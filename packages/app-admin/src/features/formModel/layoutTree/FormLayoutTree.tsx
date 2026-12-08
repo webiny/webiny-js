@@ -1,6 +1,8 @@
-import React, { useEffect } from "react";
+import React from "react";
+import { useEffect } from "react";
 import { useFeature } from "@webiny/app";
-import { cn, Text } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { createReactiveComponent } from "~/presentation/createReactiveComponent.js";
 import type { IFormVM } from "../abstractions.js";
 import { LayoutTreeFeature } from "./feature.js";

@@ -1,8 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { FormModelFeature } from "../feature.js";
 import { IdentityContextFeature } from "~/features/security/IdentityContext/feature.js";
-import { FormModelFactory, type IFormModel, type IFormModelConfig } from "../abstractions.js";
+import { FormModelFactory } from "../abstractions.js";
+import type { IFormModel } from "../abstractions.js";
+import type { IFormModelConfig } from "../abstractions.js";
 import { LayoutTreeFeature } from "./feature.js";
 import { LayoutTreePresenter } from "./abstractions.js";
 
@@ -21,9 +25,12 @@ function setup(config: IFormModelConfig): {
 }
 
 const labels = (items: LayoutTreePresenter.ItemViewModel[]): unknown[] => {
-    return items.map(item =>
-        item.children.length ? { [item.label]: labels(item.children) } : item.label
-    );
+    return items.map(item => {
+        if (!item.children.length) {
+            return item.label;
+        }
+        return { [item.label]: labels(item.children) };
+    });
 };
 
 const seoForm: IFormModelConfig = {
@@ -48,10 +55,8 @@ describe("LayoutTreePresenter", () => {
         expect(presenter.vm.items[1]).toMatchObject({ open: false, canToggle: true, children: [] });
 
         presenter.toggle(seoId);
-        expect(labels(presenter.vm.items)).toEqual([
-            "Title",
-            { SEO: ["Meta title", "Meta description"] }
-        ]);
+        const names = labels(presenter.vm.items);
+        expect(names).toEqual(["Title", { SEO: ["Meta title", "Meta description"] }]);
     });
 
     it("filters by the query, opens every container and marks the match", () => {
@@ -61,7 +66,8 @@ describe("LayoutTreePresenter", () => {
         presenter.setQuery("  DESC ");
 
         const [seo] = presenter.vm.items;
-        expect(labels(presenter.vm.items)).toEqual([{ SEO: ["Meta description"] }]);
+        const names = labels(presenter.vm.items);
+        expect(names).toEqual([{ SEO: ["Meta description"] }]);
         expect(seo).toMatchObject({ open: true, canToggle: false, match: null });
         expect(seo.children[0].match).toEqual({ start: 5, end: 9 });
         expect(presenter.vm.emptyMessage).toBeNull();
@@ -139,9 +145,7 @@ describe("LayoutTreePresenter", () => {
         presenter.setForm(form.vm);
 
         expect(presenter.vm.query).toBe("");
-        expect(labels(presenter.vm.items)).toEqual([
-            "Title",
-            { SEO: ["Meta title", "Meta description"] }
-        ]);
+        const names = labels(presenter.vm.items);
+        expect(names).toEqual(["Title", { SEO: ["Meta title", "Meta description"] }]);
     });
 });

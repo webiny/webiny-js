@@ -1,24 +1,33 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { FormModelFeature } from "../feature.js";
 import { IdentityContextFeature } from "~/features/security/IdentityContext/feature.js";
-import { FormModelFactory, type IFormModel, type IFormModelConfig } from "../abstractions.js";
-import { buildLayoutTree, type ILayoutTreeNode } from "./buildLayoutTree.js";
+import { FormModelFactory } from "../abstractions.js";
+import type { IFormModel } from "../abstractions.js";
+import type { IFormModelConfig } from "../abstractions.js";
+import { LayoutTree } from "./LayoutTree.js";
+import type { ILayoutTreeNode } from "./LayoutTree.js";
 
 function createForm(config: IFormModelConfig): IFormModel {
     const container = new Container();
     IdentityContextFeature.register(container);
     FormModelFeature.register(container);
-    return container.resolve(FormModelFactory).create(config);
+    const factory = container.resolve(FormModelFactory);
+    return factory.create(config);
 }
 
 const labels = (nodes: ILayoutTreeNode[]): unknown[] => {
-    return nodes.map(node =>
-        node.children.length ? { [node.label]: labels(node.children) } : node.label
-    );
+    return nodes.map(node => {
+        if (!node.children.length) {
+            return node.label;
+        }
+        return { [node.label]: labels(node.children) };
+    });
 };
 
-describe("buildLayoutTree", () => {
+describe("LayoutTree.fromForm", () => {
     it("lists top-level fields in layout order", () => {
         const form = createForm({
             fields: fields => ({
@@ -27,9 +36,11 @@ describe("buildLayoutTree", () => {
             })
         });
 
-        const tree = buildLayoutTree(form.vm);
+        const tree = LayoutTree.fromForm(form.vm).nodes;
 
-        expect(labels(tree)).toEqual(["Title", "Slug"]);
+        const names = labels(tree);
+
+        expect(names).toEqual(["Title", "Slug"]);
         expect(tree[1]).toMatchObject({ kind: "field", fieldType: "text", focusPath: "slug" });
     });
 
@@ -46,10 +57,11 @@ describe("buildLayoutTree", () => {
             })
         });
 
-        const [seo] = buildLayoutTree(form.vm);
+        const [seo] = LayoutTree.fromForm(form.vm).nodes;
 
         expect(seo.kind).toBe("object");
-        expect(labels(seo.children)).toEqual(["Meta title", "Meta description"]);
+        const names = labels(seo.children);
+        expect(names).toEqual(["Meta title", "Meta description"]);
         expect(seo.children[1].focusPath).toBe("seo.metaDescription");
         expect(seo.focusPath).toBe("seo.metaTitle");
     });
@@ -68,13 +80,11 @@ describe("buildLayoutTree", () => {
         });
         form.setData({ regions: [{ name: "EU" }, { name: "US" }] });
 
-        const [regions] = buildLayoutTree(form.vm);
+        const [regions] = LayoutTree.fromForm(form.vm).nodes;
 
         expect(regions.kind).toBe("list");
-        expect(labels(regions.children)).toEqual([
-            { "Regions #1": ["Name"] },
-            { "Regions #2": ["Name"] }
-        ]);
+        const names = labels(regions.children);
+        expect(names).toEqual([{ "Regions #1": ["Name"] }, { "Regions #2": ["Name"] }]);
         expect(regions.children[1].focusPath).toBe("regions.1.name");
         expect(regions.children[1].children[0].focusPath).toBe("regions.1.name");
     });
@@ -101,13 +111,11 @@ describe("buildLayoutTree", () => {
             ]
         });
 
-        const [content] = buildLayoutTree(form.vm);
+        const [content] = LayoutTree.fromForm(form.vm).nodes;
 
         expect(content.isTemplated).toBe(true);
-        expect(labels(content.children)).toEqual([
-            { "Text block": ["Body"] },
-            { Hero: ["Heading"] }
-        ]);
+        const names = labels(content.children);
+        expect(names).toEqual([{ "Text block": ["Body"] }, { Hero: ["Heading"] }]);
     });
 
     it("adds a level for the picked template of a single dynamic zone", () => {
@@ -122,11 +130,15 @@ describe("buildLayoutTree", () => {
             })
         });
 
-        expect(buildLayoutTree(form.vm)[0].children).toEqual([]);
+        const [emptyHero] = LayoutTree.fromForm(form.vm).nodes;
+        expect(emptyHero.children).toEqual([]);
 
         form.field("hero").setValue({ _templateId: "banner", heading: "Hi" });
 
-        expect(labels(buildLayoutTree(form.vm))).toEqual([{ Hero: [{ Banner: ["Heading"] }] }]);
+        const filled = LayoutTree.fromForm(form.vm);
+        const names = labels(filled.nodes);
+
+        expect(names).toEqual([{ Hero: [{ Banner: ["Heading"] }] }]);
     });
 
     it("puts tabs in the tree and activates the tab on click", () => {
@@ -147,9 +159,11 @@ describe("buildLayoutTree", () => {
             ]
         });
 
-        const tree = buildLayoutTree(form.vm);
+        const tree = LayoutTree.fromForm(form.vm).nodes;
 
-        expect(labels(tree)).toEqual([{ General: ["Title"] }, { SEO: ["Meta title"] }]);
+        const names = labels(tree);
+
+        expect(names).toEqual([{ General: ["Title"] }, { SEO: ["Meta title"] }]);
 
         tree[1].activateTab!();
         const tabs = form.vm.layout[0];
@@ -172,11 +186,12 @@ describe("buildLayoutTree", () => {
         form.setData({ title: "A", regions: [{ name: "EU" }, { name: "" }] });
 
         await form.validate();
-        const [title, regions] = buildLayoutTree(form.vm);
+        const [title, regions] = LayoutTree.fromForm(form.vm).nodes;
 
         expect(title.hasErrors).toBe(false);
         expect(regions.hasErrors).toBe(true);
-        expect(regions.children.map(item => item.hasErrors)).toEqual([false, true]);
+        const itemErrors = regions.children.map(item => item.hasErrors);
+        expect(itemErrors).toEqual([false, true]);
         expect(regions.children[1].children[0]).toMatchObject({
             error: "Name is required",
             hasErrors: true
@@ -191,6 +206,9 @@ describe("buildLayoutTree", () => {
             })
         });
 
-        expect(labels(buildLayoutTree(form.vm))).toEqual(["Title"]);
+        const filled = LayoutTree.fromForm(form.vm);
+        const names = labels(filled.nodes);
+
+        expect(names).toEqual(["Title"]);
     });
 });

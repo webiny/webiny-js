@@ -1,7 +1,12 @@
 import React from "react";
 import { useFeature } from "@webiny/app";
-import { createReactiveComponent, FormLayoutTree, LayoutTreeFeature } from "@webiny/app-admin";
-import { CollapsibleSidePanel, CollapsibleSidePanelHeader, Icon, Input } from "@webiny/admin-ui";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { FormLayoutTree } from "@webiny/app-admin";
+import { LayoutTreeFeature } from "@webiny/app-admin";
+import { CollapsibleSidePanel } from "@webiny/admin-ui";
+import { CollapsibleSidePanelHeader } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { ReactComponent as LayersIcon } from "@webiny/icons/layers.svg";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";

@@ -20,39 +20,6 @@ const SWITCH = "[role=switch]:not(:disabled)";
 
 const LABEL_ACCENT = "var(--text-color-accent-primary)";
 
-// How long the field's position has to stay put before the scroll counts as finished.
-const SETTLED_FRAMES = 3;
-// The longest wait for a scroll to finish, in case something keeps moving the page.
-const SETTLE_TIMEOUT_MS = 1200;
-
-/**
- * Calls `callback` once `el` has stopped moving: when the smooth scroll that brings it into view
- * has finished, or at once if nothing scrolls. Returns a function that cancels the wait.
- *
- * It watches the element's position rather than a `scrollend` event, because the element can sit
- * in any scroll container, and no event fires when no scroll was needed.
- */
-export function afterScrollSettles(el: HTMLElement, callback: () => void): () => void {
-    let frame = 0;
-    let lastTop = el.getBoundingClientRect().top;
-    let stillFrames = 0;
-    const started = performance.now();
-
-    const check = () => {
-        const top = el.getBoundingClientRect().top;
-        stillFrames = top === lastTop ? stillFrames + 1 : 0;
-        lastTop = top;
-        if (stillFrames >= SETTLED_FRAMES || performance.now() - started > SETTLE_TIMEOUT_MS) {
-            callback();
-            return;
-        }
-        frame = window.requestAnimationFrame(check);
-    };
-
-    frame = window.requestAnimationFrame(check);
-    return () => window.cancelAnimationFrame(frame);
-}
-
 /**
  * Marks the control a "jump to field" landed on: focus, a halo that pulses in and fades out after
  * `durationMs`, and the field's label in the accent colour. A field without one clear control (a
@@ -64,7 +31,8 @@ export function flashFocusTarget(field: HTMLElement, durationMs: number): () => 
     const label = field.querySelector<HTMLElement>("label");
     const flashes: Flash[] = [];
     if (label) {
-        flashes.push(flashStyle(label, "color", LABEL_ACCENT, durationMs));
+        const labelFlash = flashStyle(label, "color", LABEL_ACCENT, durationMs);
+        flashes.push(labelFlash);
     }
 
     const control = findControl(field);
@@ -75,7 +43,8 @@ export function flashFocusTarget(field: HTMLElement, durationMs: number): () => 
     // `preventScroll`, so focus doesn't move the page the scroll has just settled.
     control.focus({ preventScroll: true });
     const box = borderedBox(control, field);
-    flashes.push(flashStyle(box, "box-shadow", HALO, durationMs));
+    const haloFlash = flashStyle(box, "box-shadow", HALO, durationMs);
+    flashes.push(haloFlash);
     const pulse = pulseHalo(box);
 
     // Once the user moves on, the cue has done its job.
@@ -105,7 +74,9 @@ function findControl(field: HTMLElement) {
 function borderedBox(control: HTMLElement, field: HTMLElement) {
     let el: HTMLElement | null = control;
     while (el && el !== field) {
-        if (parseFloat(getComputedStyle(el).borderTopWidth) > 0) {
+        const style = getComputedStyle(el);
+        const borderWidth = parseFloat(style.borderTopWidth);
+        if (borderWidth > 0) {
             return el;
         }
         el = el.parentElement;
@@ -123,14 +94,13 @@ function pulseHalo(el: HTMLElement): Animation | null {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
         return null;
     }
-    const color = getComputedStyle(el).getPropertyValue("--ring-color-primary-dimmed").trim();
+    const style = getComputedStyle(el);
+    const color = style.getPropertyValue("--ring-color-primary-dimmed").trim();
     if (!color) {
         return null;
     }
-    return el.animate(
-        PULSE_PX.map(px => ({ boxShadow: `0 0 0 ${px}px ${color}` })),
-        { duration: PULSE_MS, easing: "ease-in-out" }
-    );
+    const keyframes = PULSE_PX.map(px => ({ boxShadow: `0 0 0 ${px}px ${color}` }));
+    return el.animate(keyframes, { duration: PULSE_MS, easing: "ease-in-out" });
 }
 
 interface Flash {

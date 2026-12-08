@@ -1,5 +1,6 @@
 import { useCallback } from "react";
-import { useLocalStorage, useLocalStorageValue } from "@webiny/app";
+import { useLocalStorage } from "@webiny/app";
+import { useLocalStorageValue } from "@webiny/app";
 
 /**
  * Open state of an entry editor side panel, kept in local storage so it survives opening

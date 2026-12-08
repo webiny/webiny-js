@@ -1,16 +1,11 @@
-import { makeAutoObservable, observableRef } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import type { IFormVM } from "../abstractions.js";
-import { buildLayoutTree, type ILayoutTreeNode } from "./buildLayoutTree.js";
-import { filterLayoutTree } from "./filterLayoutTree.js";
-import {
-    LayoutTreePresenter as Abstraction,
-    type ILayoutTreeItemViewModel,
-    type ILayoutTreeLabelMatch,
-    type ILayoutTreePresenter,
-    type ILayoutTreeViewModel
-} from "./abstractions.js";
+import { LayoutTree } from "./LayoutTree.js";
+import type { ILayoutTreeNode } from "./LayoutTree.js";
+import { LayoutTreePresenter as Abstraction } from "./abstractions.js";
 
-class LayoutTreePresenterImpl implements ILayoutTreePresenter {
+class LayoutTreePresenterImpl implements Abstraction.Interface {
     private form: IFormVM | null = null;
     private query = "";
     private collapsed = new Set<string>();
@@ -21,18 +16,18 @@ class LayoutTreePresenterImpl implements ILayoutTreePresenter {
         makeAutoObservable<LayoutTreePresenterImpl, "form">(this, { form: observableRef });
     }
 
-    get vm(): ILayoutTreeViewModel {
+    get vm(): Abstraction.ViewModel {
         const needle = this.query.trim().toLowerCase();
-        const nodes = filterLayoutTree(this.nodes, needle);
+        const tree = this.tree.filter(needle);
 
         let emptyMessage: string | null = null;
-        if (needle && nodes.length === 0) {
+        if (needle && tree.nodes.length === 0) {
             emptyMessage = `No fields match "${this.query.trim()}".`;
         }
 
         return {
             query: this.query,
-            items: nodes.map(node => this.toItem(node, needle)),
+            items: tree.nodes.map(node => this.toItem(node, needle)),
             emptyMessage
         };
     }
@@ -56,7 +51,7 @@ class LayoutTreePresenterImpl implements ILayoutTreePresenter {
     }
 
     select(id: string) {
-        const node = findNode(this.nodes, id);
+        const node = this.tree.find(id);
         if (!node || !this.form) {
             return;
         }
@@ -74,20 +69,28 @@ class LayoutTreePresenterImpl implements ILayoutTreePresenter {
         this.selectedId = null;
     }
 
-    private get nodes(): ILayoutTreeNode[] {
-        return this.form ? buildLayoutTree(this.form) : [];
+    private get tree(): LayoutTree {
+        if (!this.form) {
+            return new LayoutTree([]);
+        }
+        return LayoutTree.fromForm(this.form);
     }
 
-    private toItem(node: ILayoutTreeNode, needle: string): ILayoutTreeItemViewModel {
+    private toItem(node: ILayoutTreeNode, needle: string): Abstraction.ItemViewModel {
         const hasChildren = node.children.length > 0;
         const searching = needle !== "";
         const open = hasChildren && (searching || !this.collapsed.has(node.id));
+
+        let children: Abstraction.ItemViewModel[] = [];
+        if (open) {
+            children = node.children.map(child => this.toItem(child, needle));
+        }
 
         return {
             id: node.id,
             kind: node.kind,
             label: node.label,
-            match: findMatch(node.label, needle),
+            match: LayoutTree.findLabelMatch(node.label, needle),
             fieldType: node.fieldType,
             isTemplated: node.isTemplated,
             error: node.error,
@@ -96,31 +99,10 @@ class LayoutTreePresenterImpl implements ILayoutTreePresenter {
             open,
             canToggle: hasChildren && !searching,
             selected: node.id === this.selectedId,
-            children: open ? node.children.map(child => this.toItem(child, needle)) : []
+            children
         };
     }
 }
-
-const findMatch = (label: string, needle: string): ILayoutTreeLabelMatch | null => {
-    const start = needle ? label.toLowerCase().indexOf(needle) : -1;
-    if (start === -1) {
-        return null;
-    }
-    return { start, end: start + needle.length };
-};
-
-const findNode = (nodes: ILayoutTreeNode[], id: string): ILayoutTreeNode | null => {
-    for (const node of nodes) {
-        if (node.id === id) {
-            return node;
-        }
-        const child = findNode(node.children, id);
-        if (child) {
-            return child;
-        }
-    }
-    return null;
-};
 
 export const LayoutTreePresenter = Abstraction.createImplementation({
     implementation: LayoutTreePresenterImpl,

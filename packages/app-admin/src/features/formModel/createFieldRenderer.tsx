@@ -1,8 +1,11 @@
-import React, { useEffect, useRef } from "react";
+import React from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
 import { observer } from "mobx-react-lite";
 import { makeDecoratable } from "@webiny/react-composition";
 import type { IFieldVM, IObjectFieldVM, FieldRendererSettings } from "./abstractions.js";
-import { afterScrollSettles, flashFocusTarget } from "./flashFocusTarget.js";
+import { afterScrollSettles } from "./afterScrollSettles.js";
+import { flashFocusTarget } from "./flashFocusTarget.js";
 
 /**
  * Decoratable wrapper rendered around every leaf field's content. Features can decorate it to

@@ -1,12 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { IFormVM } from "../abstractions.js";
-import type { LayoutTreeNodeKind } from "./buildLayoutTree.js";
-
-/** Where the search text sits in a label, so the view can draw it in bold. */
-export interface ILayoutTreeLabelMatch {
-    start: number;
-    end: number;
-}
+import type { LayoutTreeNodeKind } from "./LayoutTree.js";
+import type { ILayoutTreeLabelMatch } from "./LayoutTree.js";
 
 export interface ILayoutTreeItemViewModel {
     id: string;
@@ -59,4 +54,6 @@ export namespace LayoutTreePresenter {
     export type Interface = ILayoutTreePresenter;
     export type ViewModel = ILayoutTreeViewModel;
     export type ItemViewModel = ILayoutTreeItemViewModel;
+    /** Where the search text sits in a label, so the view can draw it in bold. */
+    export type LabelMatch = ILayoutTreeLabelMatch;
 }
