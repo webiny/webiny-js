@@ -17,10 +17,8 @@ const createKnex = (): Knex => {
 };
 
 const createStorage = (knex: Knex) => {
-    return new FolderLevelPermissionsStorageOperations({
-        knex,
-        scopeTenant: createFixedScopeTenant("root")
-    });
+    const scopeTenant = createFixedScopeTenant("root");
+    return new FolderLevelPermissionsStorageOperations({ knex, scopeTenant });
 };
 
 const makeFlp = (id: string) => ({
@@ -57,11 +55,14 @@ describe("FolderLevelPermissionsStorageOperations (SQL)", () => {
     it("checks the table once per connection, not on every call", async () => {
         const schemaQueries = recordSchemaQueries(knex);
 
-        await createStorage(knex).create({ data: makeFlp("flp-1") });
+        const firstRequest = createStorage(knex);
+        const first = makeFlp("flp-1");
+        await firstRequest.create({ data: first });
         const checksOnFirstUse = schemaQueries.length;
 
         const nextRequest = createStorage(knex);
-        await nextRequest.create({ data: makeFlp("flp-2") });
+        const second = makeFlp("flp-2");
+        await nextRequest.create({ data: second });
         await nextRequest.get({ id: "flp-1" });
         await nextRequest.list({ where: { type: "cms:model" } });
 
@@ -71,14 +72,17 @@ describe("FolderLevelPermissionsStorageOperations (SQL)", () => {
 
     // Schema setup at start creates the table; requests after it don't check it again.
     it("does not check a table that schema setup created", async () => {
-        await createStorage(knex).setupSchema();
+        const setup = createStorage(knex);
+        await setup.setupSchema();
 
         const schemaQueries = recordSchemaQueries(knex);
         const storage = createStorage(knex);
-        await storage.create({ data: makeFlp("flp-1") });
+        const flp = makeFlp("flp-1");
+        await storage.create({ data: flp });
         const list = await storage.list({ where: { type: "cms:model" } });
+        const ids = list.map(item => item.id);
 
-        expect(list.map(flp => flp.id)).toEqual(["flp-1"]);
+        expect(ids).toEqual(["flp-1"]);
         expect(schemaQueries).toHaveLength(0);
     });
 });

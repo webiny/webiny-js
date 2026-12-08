@@ -25,15 +25,25 @@ interface FlpRow {
 
 const BASE_TABLE_NAME = "webiny_aco_flp";
 
+const createColumns = (table: Knex.CreateTableBuilder): void => {
+    table.text("id").notNullable();
+    table.text("tenant").notNullable();
+    table.text("type").notNullable();
+    table.text("slug").notNullable();
+    table.text("path").notNullable();
+    table.text("parentId").notNullable();
+    table.text("permissions").notNullable();
+    table.primary(["tenant", "id"]);
+};
+
 export interface StorageOperationsConfig {
     knex: Knex;
     tableNamePrefix?: string;
     /**
      * The schema was set up before the API took traffic (see `SqlSchemaConfig` in
-     * `@webiny/api-core-sql`): the table is never checked for or created at runtime. A function
-     * when it can change (a server turns it on once its schema setup at start ran).
+     * `@webiny/api-core-sql`): the table is never checked for or created at runtime.
      */
-    schemaManaged?: boolean | (() => boolean);
+    schemaManaged?: boolean;
     /** The tenant the storage acts on: its tenant scope's. The schema setup runs without one. */
     scopeTenant: ScopeTenant.Interface;
 }
@@ -55,7 +65,7 @@ export class FolderLevelPermissionsStorageOperations implements AcoFolderLevelPe
         this.scopeTenant = scopeTenant;
         this.tables = new TableManager(knex, tableNamePrefix, { schemaManaged });
         this.tableName = this.tables.resolve(BASE_TABLE_NAME);
-        this.ensureTable = this.tables.define(BASE_TABLE_NAME, table => this.createColumns(table));
+        this.ensureTable = this.tables.define(BASE_TABLE_NAME, createColumns);
     }
 
     public async list({
@@ -231,17 +241,6 @@ export class FolderLevelPermissionsStorageOperations implements AcoFolderLevelPe
     /* Creates the table if missing, whatever the mode (deploy-time schema setup). */
     public setupSchema(): Promise<void> {
         return this.tables.setup();
-    }
-
-    private createColumns(table: Knex.CreateTableBuilder): void {
-        table.text("id").notNullable();
-        table.text("tenant").notNullable();
-        table.text("type").notNullable();
-        table.text("slug").notNullable();
-        table.text("path").notNullable();
-        table.text("parentId").notNullable();
-        table.text("permissions").notNullable();
-        table.primary(["tenant", "id"]);
     }
 
     /** The permission with its scope's tenant, whatever tenant it carries. */
