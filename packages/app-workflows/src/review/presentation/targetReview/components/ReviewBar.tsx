@@ -15,6 +15,7 @@ import { ReviewBarFrame } from "./ReviewBarFrame.js";
 import { ReviewBarFailed } from "./ReviewBarFailed.js";
 import { ReviewBarSkeleton } from "./ReviewBarSkeleton.js";
 import type { ReviewBarLayout } from "./ReviewBarLayout.js";
+import type { ReviewBarPrimaryAction } from "./ReviewBarPrimaryAction.js";
 import { ReviewProgress } from "./ReviewProgress.js";
 import { ReviewStepTag } from "./ReviewStepTag.js";
 import { ReviewActionDialogs } from "../../actionDialog/components/ReviewActionDialogs.js";
@@ -32,6 +33,8 @@ export interface ReviewBarProps {
     onOpenDetails?: () => void;
     // "card" in the CMS, "strip" under the page editor's top bar (UI-7).
     layout?: ReviewBarLayout;
+    // An app action shown first in the bar's actions, only while the review is rejected.
+    primaryAction?: ReviewBarPrimaryAction;
 }
 
 /*
@@ -45,7 +48,8 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
         reviewsUrl,
         requestReviewsUrl = reviewsUrl,
         onOpenDetails,
-        layout = "card"
+        layout = "card",
+        primaryAction
     } = props;
     const { vm } = presenter;
 
@@ -155,6 +159,15 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
                             data-role={"review-bar-actions"}
                             className={"flex flex-wrap items-center justify-end gap-sm"}
                         >
+                            {primaryAction && vm.reviewKind === "rejected" ? (
+                                <Button
+                                    data-role={"review-bar-primary-action"}
+                                    variant={"primary"}
+                                    text={primaryAction.label}
+                                    disabled={primaryAction.disabled}
+                                    onClick={primaryAction.onClick}
+                                />
+                            ) : null}
                             <ReviewActionList
                                 actions={vm.actions}
                                 busy={vm.busy}

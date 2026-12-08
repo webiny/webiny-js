@@ -7,6 +7,7 @@ import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentat
 import { useCmsEntryReview } from "~/features/editorReview/useCmsEntryReview.js";
 import { Routes } from "~/routes.js";
 import { isReviewableModel } from "~/utils/isReviewableModel.js";
+import { useCreateNewRevision } from "./useCreateNewRevision.js";
 import { getModelFieldLabels } from "./getModelFieldLabels.js";
 
 export const CmsEntryReviewBar = ContentEntryFormContent.createDecorator(Original => {
@@ -16,6 +17,7 @@ export const CmsEntryReviewBar = ContentEntryFormContent.createDecorator(Origina
         const { entry, model } = formPresenter.vm;
         const hasEntry = entry !== null && isReviewableModel(model);
         const showsBar = hasEntry && session.presenter.vm.status !== "noWorkflow";
+        const newRevision = useCreateNewRevision();
         const fieldLabels = useMemo(() => getModelFieldLabels(model), [model]);
 
         if (!showsBar) {
@@ -33,6 +35,15 @@ export const CmsEntryReviewBar = ContentEntryFormContent.createDecorator(Origina
                             reviewsRoute={Routes.ContentEntries.ContentReviews}
                             fieldLabels={fieldLabels}
                             contentTypeLabel={model.name}
+                            primaryAction={
+                                newRevision.available
+                                    ? {
+                                          label: "New revision",
+                                          onClick: newRevision.create,
+                                          disabled: newRevision.disabled
+                                      }
+                                    : undefined
+                            }
                         />
                     </div>
                 </div>

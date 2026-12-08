@@ -423,6 +423,41 @@ describe("ReviewBar", () => {
         expect(within(row).queryByRole("button", { name: "1 of 3 steps approved" })).toBeNull();
     });
 
+    describe("primary action", () => {
+        const renderWithPrimary = (reviewKind: "rejected" | "inProgress", onClick = vi.fn()) => {
+            const presenter = createFakePresenter(createTargetReviewViewModel({ reviewKind }));
+            renderWithAdminUi(
+                <ReviewBar
+                    presenter={presenter}
+                    namespace={"cms.article"}
+                    reviewsUrl={null}
+                    primaryAction={{ label: "New revision", onClick }}
+                />
+            );
+            return onClick;
+        };
+
+        it("shows the primary action while the review is rejected", () => {
+            const onClick = renderWithPrimary("rejected");
+
+            fireEvent.click(screen.getByRole("button", { name: "New revision" }));
+
+            expect(onClick).toHaveBeenCalledTimes(1);
+        });
+
+        it("does not show the primary action for any other review kind", () => {
+            renderWithPrimary("inProgress");
+
+            expect(screen.queryByRole("button", { name: "New revision" })).toBeNull();
+        });
+
+        it("shows no primary action when none is provided", () => {
+            renderBar(createTargetReviewViewModel({ reviewKind: "rejected" }));
+
+            expect(screen.queryByRole("button", { name: "New revision" })).toBeNull();
+        });
+    });
+
     it("centres the actions column", () => {
         const { container } = renderBar(createTargetReviewViewModel());
 
