@@ -6,4 +6,3 @@ export { useContentEntryFormPresenter } from "~/presentation/contentEntries/form
 export { ContentEntryFormModelModifier } from "~/presentation/contentEntries/form/abstractions.js";
 export { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/abstractions.js";
 export { ContentEntryEditorConfig } from "~/admin/config/contentEntries/index.js";
-export { usePanelOpen } from "~/presentation/contentEntries/views/usePanelOpen.js";

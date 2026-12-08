@@ -5,7 +5,7 @@ import { useFeature } from "@webiny/app";
 import { AiChatsPanelRenderer } from "@webiny/app-admin";
 import { CollapsibleSidePanel } from "@webiny/admin-ui";
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
-import { usePanelOpen } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
+import { usePanelOpen } from "@webiny/app-headless-cms/presentation/contentEntries/views/usePanelOpen.js";
 import { ReactComponent as CollapseIcon } from "@webiny/icons/left_panel_open.svg";
 import { usePromptContextControl } from "~/admin/presentation/AssistantPromptContext/usePromptContextControl.js";
 import { EntryEditorAssistantFeature } from "./feature.js";
