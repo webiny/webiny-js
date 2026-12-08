@@ -35,6 +35,7 @@ import { ListReviewedModelsFeature } from "~/features/review/ListReviewedModels/
 import { ListReviewsAcrossAppsFeature } from "~/features/review/ListReviewsAcrossApps/feature.js";
 import { CancelTargetReviewsFeature } from "~/features/review/CancelTargetReviews/feature.js";
 import { DeleteTargetReviewsFeature } from "~/features/review/DeleteTargetReviews/feature.js";
+import { SyncTargetFolderFeature } from "~/features/review/SyncTargetFolder/feature.js";
 import { GetBoundWorkflowFeature } from "~/features/workflow/GetBoundWorkflow/feature.js";
 import { ReadableBlockingReviewsFeature } from "~/features/workflow/ReadableBlockingReviews/feature.js";
 import { ListReviewAssignmentsFeature } from "~/features/assignment/ListReviewAssignments/feature.js";
@@ -148,6 +149,8 @@ export const WorkflowsFeature = createFeature({
         // The dashboard lists across apps (D1); the apps register their read filter providers.
         ListReviewsAcrossAppsFeature.register(container);
         DeleteTargetReviewsFeature.register(container);
+        // Keeps the review's stored folder in sync when the target changes folder.
+        SyncTargetFolderFeature.register(container);
         CancelTargetReviewsFeature.register(container);
         GetBoundWorkflowFeature.register(container);
         ReadableBlockingReviewsFeature.register(container);

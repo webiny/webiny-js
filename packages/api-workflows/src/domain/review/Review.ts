@@ -133,6 +133,13 @@ export interface ReviewRestartParams extends ReviewStepParams {
     now: string;
 }
 
+/** The folder the target is in now; `id: null` is the root folder. */
+export interface ReviewTargetFolderParams {
+    id: string | null;
+    /** The folder type, e.g. "cms:article". */
+    type: string;
+}
+
 /** A human-held `inReview` step and its owner, as the take-over guard found them. */
 interface ReviewHeldStep {
     step: ReviewStep;
@@ -786,6 +793,27 @@ export class Review {
             previousTaskId
         });
         return Result.ok();
+    }
+
+    /**
+     * Points `targetContext.folder` at the folder the target is in now (the root clears it), so
+     * the folder-based list read filter follows the target. Records no fact and leaves
+     * `lastChangedOn` alone: no review event happened. Returns whether the folder changed.
+     */
+    public setTargetFolder(folder: ReviewTargetFolderParams): boolean {
+        const current = this.data.targetContext.folder;
+        if (!folder.id) {
+            if (!current) {
+                return false;
+            }
+            this.data.targetContext.folder = null;
+            return true;
+        }
+        if (current?.id === folder.id && current.type === folder.type) {
+            return false;
+        }
+        this.data.targetContext.folder = { id: folder.id, type: folder.type };
+        return true;
     }
 
     /**
