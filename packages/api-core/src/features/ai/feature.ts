@@ -7,6 +7,7 @@ import { Ai } from "./Ai.js";
 import { AiModelRegistry } from "./AiModelRegistry.js";
 import { RemoteAiModelCatalog } from "./RemoteAiModelCatalog.js";
 import { AiSdkTools } from "./AiSdkTools.js";
+import { AiSdkToolHandlerResolver } from "./AiSdkToolHandlerResolver.js";
 import { AiOutputToolRegistry } from "./toolPipeline/AiOutputToolRegistry.js";
 import { AiToolPipelineRunner } from "./toolPipeline/AiToolPipelineRunner.js";
 import { DefaultTextExtractor } from "./TextExtractor/DefaultTextExtractor.js";
@@ -22,6 +23,7 @@ export const AiFeature = createFeature({
         container.register(RemoteAiModelCatalog);
         container.register(AiModelRegistry);
         container.register(AiSdkTools);
+        container.register(AiSdkToolHandlerResolver);
         container.register(AiOutputToolRegistry);
         container.register(AiToolPipelineRunner);
         container.register(DefaultTextExtractor);

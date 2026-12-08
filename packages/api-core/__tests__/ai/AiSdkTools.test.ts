@@ -1,10 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { z } from "zod";
 import { Container } from "@webiny/di";
-import { AiSdkToolDefinition } from "~/features/ai/index.js";
-import { AiSdkToolHandler } from "~/features/ai/index.js";
-import { AiSdkToolHandlerResolver } from "~/features/ai/index.js";
-import { AiSdkTools } from "~/features/ai/index.js";
+import { RequestContainer } from "@webiny/api-kernel-core";
+import { AiSdkToolDefinition, AiSdkToolHandler, AiSdkTools } from "~/features/ai/index.js";
+import { AiSdkToolHandlerResolver } from "~/features/ai/AiSdkToolHandlerResolver.js";
 import { AiSdkTools as AiSdkToolsImpl } from "~/features/ai/AiSdkTools.js";
 
 type ToolSet = ReturnType<AiSdkTools.Interface["getToolSet"]>;
@@ -98,10 +97,8 @@ const setup = (options?: AiSdkTools.Options): ToolSet => {
     built.length = 0;
 
     const container = new Container();
-    // What the composition layer registers: the container builds the class the tool names.
-    container.registerInstance(AiSdkToolHandlerResolver, {
-        resolve: handler => container.resolveImplementation(handler)
-    });
+    container.registerInstance(RequestContainer, container);
+    container.register(AiSdkToolHandlerResolver);
     container.register(FirstTool);
     container.register(SecondTool);
     container.register(ReadOnlyTool);
