@@ -112,6 +112,7 @@ export const EditorHeader = ({ header, onNameChange, onSave, onDelete }: EditorH
                 <Button
                     variant="primary"
                     size="sm"
+                    containerClassName="flex"
                     text={saveText}
                     disabled={saveDisabled}
                     onClick={onSave}
