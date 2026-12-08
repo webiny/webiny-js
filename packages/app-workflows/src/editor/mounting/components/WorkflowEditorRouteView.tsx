@@ -3,6 +3,7 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { useRoute } from "@webiny/app-admin";
 import type { Route } from "@webiny/app/features/router/Route.js";
 import type { WorkflowEditorAppAdapter } from "~/editor/WorkflowEditorAppAdapter.js";
+import { WorkflowEditorModelRouteSync } from "./WorkflowEditorModelRouteSync.js";
 import { WorkflowEditorView } from "~/editor/presentation/editor/components/WorkflowEditorView.js";
 
 export interface WorkflowEditorRouteViewProps {
@@ -12,8 +13,7 @@ export interface WorkflowEditorRouteViewProps {
 }
 
 /*
- * Reads the optional `?modelId=` of the route (a route without the param, like the WB one, reads
- * as none) and opens that model first. It lives inside the route element because the router keeps
+ * Reads the optional `?modelId=` of the route (a URL without it reads as none) and opens that model first, then keeps the open model in it. It lives inside the route element because the router keeps
  * the element it was registered with, so a prop of `WorkflowEditorRoute` would never reach it.
  */
 export const WorkflowEditorRouteView = createReactiveComponent(
@@ -23,11 +23,14 @@ export const WorkflowEditorRouteView = createReactiveComponent(
         const initialModelId = typeof modelIdParam === "string" ? modelIdParam : undefined;
 
         return (
-            <WorkflowEditorView
-                app={props.app}
-                breadcrumbName={props.breadcrumbName}
-                initialModelId={initialModelId}
-            />
+            <>
+                <WorkflowEditorModelRouteSync route={props.route} />
+                <WorkflowEditorView
+                    app={props.app}
+                    breadcrumbName={props.breadcrumbName}
+                    initialModelId={initialModelId}
+                />
+            </>
         );
     }
 );
