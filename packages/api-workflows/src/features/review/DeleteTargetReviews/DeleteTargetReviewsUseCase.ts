@@ -6,7 +6,7 @@ import { AssignmentRepository } from "~/domain/assignment/abstractions/Assignmen
 import { ReviewPersistenceError } from "~/domain/review/errors.js";
 import { Review } from "~/domain/review/Review.js";
 import { ReviewTaskAbortService } from "~/features/stepRun/ReviewTaskAbortService/index.js";
-import { forEachWithConcurrency } from "@webiny/utils";
+import { forEachWithConcurrency } from "~/domain/forEachWithConcurrency.js";
 import { toChunks } from "~/domain/toChunks.js";
 import { AssignmentPageSize } from "./AssignmentPageSize.js";
 import { DeleteTargetReviewsUseCase as DeleteTargetReviewsUseCaseAbstraction } from "./abstractions.js";
