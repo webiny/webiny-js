@@ -161,6 +161,11 @@ export interface IFieldVM {
     name: string;
     /** Full dotted path of the field within the form (e.g. "author.address.street"). */
     qualifiedName: string;
+    /**
+     * The path `form.field()` and `form.focusField()` resolve to exactly this field. Same as
+     * `qualifiedName`, except inside list items, where it carries the item index (`blocks.2.title`).
+     */
+    scopedName: string;
     type: string;
     label?: string;
     help?: string;

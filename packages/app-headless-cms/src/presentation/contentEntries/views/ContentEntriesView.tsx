@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { DiContainerProvider, useContainer } from "@webiny/app";
 import { DialogsProvider } from "@webiny/app-admin";
+import { LayoutTreeFeature } from "@webiny/app-admin";
 import { FoldersFeature } from "@webiny/app-aco/features/folders/feature.js";
 import { FolderTreePresenterFeature } from "@webiny/app-aco/presentation/folderTree/feature.js";
 import { CmsModelContext } from "~/features/contentEntry/CmsModelContext.js";
@@ -43,6 +44,8 @@ export const ContentEntriesView = ({
         ContentEntriesPresenterFeature.register(child);
         CmsAdvancedSearchFeature.register(child);
         ContentEntryFormPresenterFeature.register(child);
+        // One layout tree per editor: its search, collapsed nodes and selection belong to this form.
+        LayoutTreeFeature.register(child);
         RevisionsListFeature.register(child);
         SingletonEditorPresenterFeature.register(child);
         BulkPublishFeature.register(child);
