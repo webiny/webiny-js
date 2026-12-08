@@ -6,6 +6,7 @@
     { "path": "../app" },
     { "path": "../app-admin" },
     { "path": "../app-websockets" },
+    { "path": "../background-tasks" },
     { "path": "../feature" },
     { "path": "../utils" },
     { "path": "../react-composition" }
@@ -25,6 +26,8 @@
       "@webiny/app-admin": ["../app-admin/src"],
       "@webiny/app-websockets/*": ["../app-websockets/src/*"],
       "@webiny/app-websockets": ["../app-websockets/src"],
+      "@webiny/background-tasks/*": ["../background-tasks/src/*"],
+      "@webiny/background-tasks": ["../background-tasks/src"],
       "@webiny/feature/*": ["../feature/src/*"],
       "@webiny/feature": ["../feature/src"],
       "@webiny/utils/*": ["../utils/src/*"],
