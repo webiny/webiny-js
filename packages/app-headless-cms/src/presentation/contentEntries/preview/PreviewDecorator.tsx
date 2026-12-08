@@ -1,6 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
+import { useEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { cn, CollapsibleSidePanel, CollapsibleSidePanelHeader } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { CollapsibleSidePanel } from "@webiny/admin-ui";
+import { CollapsibleSidePanelHeader } from "@webiny/admin-ui";
 import { ReactComponent as FormIcon } from "@webiny/icons/edit_note.svg";
 import { ReactComponent as PreviewIcon } from "@webiny/icons/visibility.svg";
 import {
@@ -15,13 +18,11 @@ import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form
 import { PreviewPane } from "./PreviewPane.js";
 import { PreviewDomainStatus } from "./PreviewDomainStatus.js";
 import { useLivePreviewPresenter } from "./useLivePreviewPresenter.js";
-import { usePanelOpen } from "~/presentation/contentEntries/views/usePanelOpen.js";
+import { usePreviewPanesPresenter } from "./panes/usePreviewPanesPresenter.js";
 import { getPatternRefFieldIds, getRefValues, withRefValues } from "./resolvePreviewUrl.js";
 
 /** `SidePanelRail`'s width: what a pane shrinks to while collapsed. */
 const COLLAPSED_SIZE = 45;
-/** How long the panes slide when one opens or closes. Matches `CollapsibleSidePanel`. */
-const SLIDE_MS = 200;
 
 export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original => {
     return createReactiveComponent(
@@ -31,15 +32,9 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
             const model = presenter.vm.model;
             const previewPath = model?.settings?.previewPath as string | undefined;
             const domain = usePreviewDomain();
-            const [previewOpen, setPreviewOpen] = usePanelOpen("cms-entry-editor/preview-panel");
-            const previewPanel = usePanelRef();
-            const [formOpen, setFormOpen] = usePanelOpen("cms-entry-editor/form-panel");
+            const panes = usePreviewPanesPresenter();
             const formPanel = usePanelRef();
-            // The panes animate only while one is opened or closed, not while dragging.
-            const [sliding, setSliding] = useState(false);
-            const slideTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-            // False until the saved open states are applied to the panes on mount.
-            const restored = useRef(false);
+            const previewPanel = usePanelRef();
 
             const form = presenter.vm.form;
             const entry = presenter.vm.entry;
@@ -57,69 +52,15 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                 }
             }, [refsKey]);
 
-            // The split view restores its own saved layout, which can disagree with the saved
-            // open states (another window size, a cleared layout). The open states win. Both panes
-            // collapsed leaves nothing to look at, so the form opens if both were saved closed.
-            useEffect(() => {
-                const preview = previewPanel.current;
-                const form = formPanel.current;
-                const formClosed = !formOpen && previewOpen;
-                if (preview && !previewOpen && !preview.isCollapsed()) {
-                    preview.collapse();
-                }
-                if (form && formClosed && !form.isCollapsed()) {
-                    form.collapse();
-                }
-                if (form && !formClosed && form.isCollapsed()) {
-                    form.expand();
-                }
-                restored.current = true;
-                return () => {
-                    if (slideTimeout.current) {
-                        clearTimeout(slideTimeout.current);
-                    }
-                };
-            }, []);
-
             /*
-             * The pane itself opens and closes, and `onResize` reports the result. So each pane is
+             * Each pane opens and closes itself, and `onResize` reports the result. So each pane is
              * one tree, open or closed: the preview keeps its iframe, the form its state, and the
-             * width change can animate. Collapsing one pane opens the other if it was collapsed.
+             * width change can animate. `PreviewPanesPresenter` holds the rules.
              */
-            const slide = (pane: "form" | "preview", open: boolean) => {
-                const panel = pane === "form" ? formPanel.current : previewPanel.current;
-                const other = pane === "form" ? previewPanel.current : formPanel.current;
-                if (!panel) {
-                    return;
-                }
-                if (slideTimeout.current) {
-                    clearTimeout(slideTimeout.current);
-                }
-                setSliding(true);
-                slideTimeout.current = setTimeout(() => setSliding(false), SLIDE_MS);
-                if (open) {
-                    panel.expand();
-                    return;
-                }
-                if (other?.isCollapsed()) {
-                    other.expand();
-                }
-                panel.collapse();
-            };
-
-            const onResize = () => {
-                if (!restored.current) {
-                    return;
-                }
-                const previewCollapsed = previewPanel.current?.isCollapsed() ?? false;
-                if (previewCollapsed === previewOpen) {
-                    setPreviewOpen(!previewCollapsed);
-                }
-                const formCollapsed = formPanel.current?.isCollapsed() ?? false;
-                if (formCollapsed === formOpen) {
-                    setFormOpen(!formCollapsed);
-                }
-            };
+            useEffect(() => {
+                panes.attach(formPanel.current, previewPanel.current);
+                return () => panes.detach();
+            }, []);
 
             if (!previewPath) {
                 return <Original {...props} />;
@@ -134,14 +75,14 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
 
             const formPane = (
                 <CollapsibleSidePanel
-                    open={formOpen}
+                    open={panes.vm.formOpen}
                     label={"Form"}
                     side={"left"}
                     icon={<FormIcon />}
                     // The pane sets the width, and its resize handle draws the border.
                     fill={true}
                     bordered={false}
-                    onExpand={() => slide("form", true)}
+                    onExpand={() => panes.open("form")}
                     className={"h-full bg-neutral-base"}
                 >
                     <div className={"flex h-full flex-col bg-neutral-base"}>
@@ -150,7 +91,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                                 label={"Form"}
                                 side={"left"}
                                 icon={<FormIcon />}
-                                onCollapse={() => slide("form", false)}
+                                onCollapse={() => panes.collapse("form")}
                                 className={"px-sm"}
                             />
                         </div>
@@ -168,14 +109,14 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
 
             const preview = (
                 <CollapsibleSidePanel
-                    open={previewOpen}
+                    open={panes.vm.previewOpen}
                     label={"Preview"}
                     side={"right"}
                     icon={<PreviewIcon />}
                     // The pane sets the width, and its resize handle draws the border.
                     fill={true}
                     bordered={false}
-                    onExpand={() => slide("preview", true)}
+                    onExpand={() => panes.open("preview")}
                     className={"h-full bg-neutral-base"}
                 >
                     <div className={"flex h-full flex-col bg-neutral-base px-sm pb-md"}>
@@ -184,7 +125,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                                 label={"Preview"}
                                 side={"right"}
                                 icon={<PreviewIcon />}
-                                onCollapse={() => slide("preview", false)}
+                                onCollapse={() => panes.collapse("preview")}
                                 className={"px-sm"}
                             />
                         </div>
@@ -214,7 +155,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                     namespace={"cms-live-preview"}
                     className={cn(
                         "h-full",
-                        sliding &&
+                        panes.vm.sliding &&
                             "[&>[data-panel]]:transition-[flex-grow] [&>[data-panel]]:duration-200 [&>[data-panel]]:ease-in-out"
                     )}
                 >
@@ -228,7 +169,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                         collapsible={true}
                         collapsedSize={COLLAPSED_SIZE}
                         panelRef={formPanel}
-                        onResize={onResize}
+                        onResize={() => panes.syncFromPanes()}
                         className="overflow-hidden"
                     >
                         {formPane}
@@ -239,7 +180,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                         collapsible={true}
                         collapsedSize={COLLAPSED_SIZE}
                         panelRef={previewPanel}
-                        onResize={onResize}
+                        onResize={() => panes.syncFromPanes()}
                         className="overflow-hidden"
                         style={{ overflowY: "hidden" }}
                     >
