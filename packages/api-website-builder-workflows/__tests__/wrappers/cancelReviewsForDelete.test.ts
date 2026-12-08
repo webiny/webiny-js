@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Container } from "@webiny/di";
+import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { TrashPageUseCase } from "@webiny/api-website-builder/features/pages/TrashPage/index.js";
 import { GetReviewUseCase } from "@webiny/api-workflows/features/review/GetReview/index.js";
@@ -7,7 +9,12 @@ import { createUserContext } from "~tests/__helpers/userContext.js";
 import { createPage, expectOk } from "~tests/__helpers/pages.js";
 import { approvePageReview, requestPageReview, storeWbWorkflow } from "~tests/__helpers/engine.js";
 import { createCmsReview } from "~tests/__helpers/cmsReview.js";
-import { toActor, WB_DELETER, WB_WRITER, WRITER } from "~tests/__helpers/identities.js";
+import { REQUESTER } from "~tests/__helpers/identities.js";
+import { toActor } from "~tests/__helpers/identities.js";
+import { WB_DELETER } from "~tests/__helpers/identities.js";
+import { WB_WRITER } from "~tests/__helpers/identities.js";
+import { WORKFLOWS_REASSIGN } from "~tests/__helpers/identities.js";
+import { WRITER } from "~tests/__helpers/identities.js";
 import { folderLevels } from "~tests/__helpers/FakeFolderLevelPermissions.js";
 import { countEngineCalls, engineCalls } from "~tests/__helpers/CountingEngineCalls.js";
 import {
@@ -38,12 +45,15 @@ const createScenario = async () => {
     return { admin, page, review };
 };
 
-/** WRITER with page delete rights and no workflows permission, recording events (R80). */
-const createDeleterContext = () => {
+/** WRITER with page delete rights and `reassign` (so it may cancel others' reviews), recording events (R80). */
+const createDeleterContext = (
+    permissions: SecurityPermission[] = [...WB_DELETER, WORKFLOWS_REASSIGN],
+    identity: IdentityData = WRITER
+) => {
     recordedEvents.length = 0;
     return createUserContext({
-        identity: WRITER,
-        permissions: WB_DELETER,
+        identity,
+        permissions,
         legacyPlugins: [
             countEngineCalls,
             scriptTargetReads,
@@ -438,5 +448,78 @@ describe("WB cancel-for-delete wrapper (D134)", () => {
             );
             expect(stored.state).toBe("inProgress");
         });
+    });
+
+    it("refuses a delete-only user cancelling another user's review, and cancels nothing", async () => {
+        const { admin, page, review } = await createScenario();
+        const deleter = await createDeleterContext(WB_DELETER);
+
+        const result = await cancelForDelete(deleter, {
+            targetId: page.entryId,
+            action: "trash"
+        });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(
+            recordedEvents.filter(event => event.eventType === "Workflows/Review/Cancelled")
+        ).toEqual([]);
+        const stored = expectOk(
+            await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
+        );
+        expect(stored.state).toBe("inProgress");
+    });
+
+    it("lets the requester cancel their own review without reassign", async () => {
+        const { admin, page, review } = await createScenario();
+        const requester = await createDeleterContext(WB_DELETER, REQUESTER);
+
+        const cancelled = expectOk(
+            await cancelForDelete(requester, { targetId: page.entryId, action: "trash" })
+        );
+
+        expect(cancelled.map(item => item.id)).toEqual([review.id]);
+        const stored = expectOk(
+            await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
+        );
+        expect(stored.state).toBe("cancelled");
+    });
+
+    it("refuses a requester of only one of two in-progress reviews on the page, and cancels neither", async () => {
+        const { admin, page, review } = await createScenario();
+        const second = expectOk(
+            await admin.container.resolve(CreatePageRevisionFromUseCase).execute({ id: page.id })
+        );
+        const secondReview = await requestPageReview(admin, second, WRITER);
+        const requester = await createDeleterContext(WB_DELETER, REQUESTER);
+
+        const result = await cancelForDelete(requester, {
+            targetId: page.entryId,
+            action: "trash"
+        });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(
+            recordedEvents.filter(event => event.eventType === "Workflows/Review/Cancelled")
+        ).toEqual([]);
+        const getReview = admin.container.resolve(GetReviewUseCase);
+        expect(expectOk(await getReview.execute({ id: review.id })).state).toBe("inProgress");
+        expect(expectOk(await getReview.execute({ id: secondReview.id })).state).toBe("inProgress");
+    });
+
+    it("lets a user with reassign cancel another user's review", async () => {
+        const { admin, page, review } = await createScenario();
+        const reassigner = await createDeleterContext([...WB_DELETER, WORKFLOWS_REASSIGN]);
+
+        const cancelled = expectOk(
+            await cancelForDelete(reassigner, { targetId: page.entryId, action: "trash" })
+        );
+
+        expect(cancelled.map(item => item.id)).toEqual([review.id]);
+        const stored = expectOk(
+            await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
+        );
+        expect(stored.state).toBe("cancelled");
     });
 });

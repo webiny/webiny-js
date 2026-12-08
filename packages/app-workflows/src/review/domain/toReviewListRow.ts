@@ -20,6 +20,7 @@ export const toReviewListRow = (item: ReviewWithFlags): ReviewListRow => {
         requester: review.createdBy,
         lastChangedOn: review.lastChangedOn,
         contentTypeId: review.targetContext.modelId,
+        contentTypeName: review.targetContext.contentTypeName,
         flags
     };
 };

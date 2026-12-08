@@ -18,7 +18,7 @@ export const CmsWorkflowEditor = () => {
             <WorkflowEditorRoute
                 route={Routes.ContentModels.Workflows}
                 appBreadcrumbName="cms"
-                appBreadcrumbLabel="Headless CMS"
+                appBreadcrumbLabel="CMS"
                 breadcrumbName="cms.workflows"
                 app={app}
             />

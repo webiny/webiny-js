@@ -18,6 +18,7 @@ import type { CancelReviewGatewayParams } from "./params.js";
 import type { GetReviewGatewayParams } from "./params.js";
 import type { GetStepRunGatewayParams } from "./params.js";
 import type { ListReviewStepCandidatesGatewayParams } from "./params.js";
+import type { ListReviewsAcrossAppsGatewayParams } from "./params.js";
 import type { ListReviewsGatewayParams } from "./params.js";
 import type { ReassignReviewGatewayParams } from "./params.js";
 import type { RejectReviewGatewayParams } from "./params.js";
@@ -29,7 +30,7 @@ import type { TakeOverReviewGatewayParams } from "./params.js";
  * unwraps the envelope (R346): it returns DTOs and throws only `GatewayError`, with the API's code,
  * message and data, for an error envelope, a missing answer, a failure of the app gateway, and a
  * namespace or app nobody claims (R361). `getTargetReview` and `getStepRun` answer `null` as a
- * value.
+ * value. `listReviewsAcrossApps` is not routed: the shared workflows query lists every app at once.
  */
 export interface IReviewGateway {
     // The app of the gateway that claims the namespace; the workflow cache key (R350).
@@ -43,6 +44,7 @@ export interface IReviewGateway {
     ): Promise<StepCandidateDto[]>;
     getStepRun(params: GetStepRunGatewayParams): Promise<ReviewStepRunInfoDto | null>;
     listReviews(params: ListReviewsGatewayParams): Promise<ReviewListResultDto>;
+    listReviewsAcrossApps(params: ListReviewsAcrossAppsGatewayParams): Promise<ReviewListResultDto>;
     requestReview(params: RequestReviewParams): Promise<ReviewDto>;
     startStep(params: ReviewStepGatewayParams): Promise<ReviewDto>;
     takeOverStep(params: TakeOverReviewGatewayParams): Promise<ReviewDto>;

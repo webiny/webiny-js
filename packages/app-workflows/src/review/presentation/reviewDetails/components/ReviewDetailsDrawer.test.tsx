@@ -35,6 +35,7 @@ import type { ReviewStepRunInfo } from "~/review/domain/types.js";
 import { createStepRunInfo } from "~/review/testing/reviewFixtures.js";
 import { createWorkflowsIdentityContext } from "~/review/testing/createWorkflowsIdentityContext.js";
 import { at } from "~/review/testing/at.js";
+import { TaskPermissionsFeature } from "@webiny/background-tasks/admin/features/permissions/index.js";
 import { createRunningAiStep } from "~/review/testing/createAutomatedStep.js";
 
 const createContainer = (fakes: ReviewUseCaseFakes, permissions: IPermission[] = []) => {
@@ -45,6 +46,7 @@ const createContainer = (fakes: ReviewUseCaseFakes, permissions: IPermission[] =
     container.registerInstance(ReviewToasts, { show: vi.fn() });
     ReviewDetailsPresenterFeature.register(container);
     ReviewActionDialogPresenterFeature.register(container);
+    TaskPermissionsFeature.register(container);
     return container;
 };
 
@@ -434,7 +436,8 @@ describe("ReviewDetailsDrawer, AI and automation steps (R261, R264)", () => {
 });
 
 describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => {
-    const OPERATOR: IPermission[] = [{ name: "workflows", editor: true }];
+    const TASK_ACCESS: IPermission = { name: "backgroundTasks.*" };
+    const OPERATOR: IPermission[] = [{ name: "workflows", editor: true }, TASK_ACCESS];
 
     // A failed run on top of Task 8's builder defaults.
     const FAILED_RUN: Partial<ReviewStepRunInfo> = {
@@ -462,7 +465,10 @@ describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => 
     });
 
     it("shows the link to a viewer with only the reassign permission", async () => {
-        renderDrawer(createAiUseCases(), vi.fn(), [{ name: "workflows", reassign: true }]);
+        renderDrawer(createAiUseCases(), vi.fn(), [
+            { name: "workflows", reassign: true },
+            TASK_ACCESS
+        ]);
 
         await screen.findByText("Attempts");
 
@@ -475,6 +481,26 @@ describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => 
         await screen.findByText("Attempts");
 
         expect(screen.queryByText("Background task")).toBeNull();
+    });
+
+    it("hides the link from an operator without the background tasks permission", async () => {
+        renderDrawer(createAiUseCases(), vi.fn(), [{ name: "workflows", editor: true }]);
+
+        await screen.findByText("Attempts");
+
+        expect(screen.queryByText("Background task")).toBeNull();
+        expect(screen.getAllByText("Failed").length).toBeGreaterThan(0);
+    });
+
+    it("shows the link with only the background task entity permission", async () => {
+        renderDrawer(createAiUseCases(), vi.fn(), [
+            { name: "workflows", editor: true },
+            { name: "backgroundTasks.task" }
+        ]);
+
+        await screen.findByText("Attempts");
+
+        expect(screen.getAllByText("Background task")).toHaveLength(2);
     });
 
     it("shows no link for an attempt without a task id", async () => {
@@ -744,7 +770,10 @@ describe("ReviewDetailsDrawer, header, timeline and cancelled state (RD1, RD3, P
     });
 
     it("renders Background task as a plain link button without an icon", async () => {
-        renderDrawer(createAiUseCases(), vi.fn(), [{ name: "workflows", editor: true }]);
+        renderDrawer(createAiUseCases(), vi.fn(), [
+            { name: "workflows", editor: true },
+            { name: "backgroundTasks.*" }
+        ]);
         await screen.findByText("Attempts");
 
         const button = screen.getAllByText("Background task")[0].closest("button")!;

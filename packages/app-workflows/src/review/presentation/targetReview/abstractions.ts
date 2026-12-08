@@ -104,7 +104,6 @@ export interface ITargetReviewViewModel {
     status: TargetReviewStatus;
     failureKind: TargetReviewFailureKind | null;
     reviewKind: TargetReviewKind;
-    targetTitle: string;
     namespace: string;
     targetRevisionId: string;
     message: string;
@@ -137,7 +136,6 @@ export interface ITargetReviewViewModel {
 
 // What the editor knows about the content and may change while the editor is open.
 export interface TargetReviewContext {
-    targetTitle: string;
     canRequest: boolean;
     isPublished: boolean;
     // The revision was published before and is unpublished now (R226, R-h).

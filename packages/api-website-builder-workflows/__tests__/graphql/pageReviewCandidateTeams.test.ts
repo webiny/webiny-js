@@ -97,9 +97,9 @@ const LIST_REVIEWS = /* GraphQL */ `
 `;
 
 const REQUEST_REVIEW = /* GraphQL */ `
-    mutation RequestReview($revisionId: ID!, $title: String) {
+    mutation RequestReview($revisionId: ID!) {
         websiteBuilder {
-            requestWebsiteBuilderPageReview(revisionId: $revisionId, title: $title) {
+            requestWebsiteBuilderPageReview(revisionId: $revisionId) {
                 data { ${REVIEW} }
                 ${ERROR}
             }
@@ -219,8 +219,7 @@ describe("WB review candidateTeams (R208, Q7)", () => {
         });
 
         const body = await requester.run(REQUEST_REVIEW, {
-            revisionId: quietPage.id,
-            title: "Homepage launch"
+            revisionId: quietPage.id
         });
 
         const result = body.data.websiteBuilder.requestWebsiteBuilderPageReview;

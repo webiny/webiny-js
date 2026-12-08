@@ -151,7 +151,7 @@ describe("CmsWorkflowEditor", () => {
         cleanup();
     });
 
-    it("registers the /cms/workflows route and the Headless CMS menu item for an editor", async () => {
+    it("registers the /cms/workflows route and the CMS menu item for an editor", async () => {
         const result = await mount();
         const routeNames = result.routes.map(item => item.name);
         const menuNames = result.menus.map(item => `${item.name}:${item.parent ?? ""}`);
@@ -186,7 +186,7 @@ describe("CmsWorkflowEditor", () => {
         expect(views[0].props.app).toBe(app);
     });
 
-    it("names the breadcrumbs Headless CMS and Workflows", async () => {
+    it("names the breadcrumbs CMS and Workflows", async () => {
         const result = await mount();
         const route = result.routes.find(item => item.name === "Cms/ContentModels/Workflows");
         if (!route) {
@@ -196,7 +196,7 @@ describe("CmsWorkflowEditor", () => {
         const breadcrumbs = findElements(route.element, AdminConfig.Breadcrumb);
         const texts = breadcrumbs.map(item => `${item.props.name}:${item.props.label}`);
 
-        expect(texts).toEqual(["cms:Headless CMS", "cms.workflows:Workflows"]);
+        expect(texts).toEqual(["cms:CMS", "cms.workflows:Workflows"]);
     });
 
     it("registers the route but not the menu item without the editor permission", async () => {

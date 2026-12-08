@@ -1,15 +1,19 @@
 import { GatewayError } from "@webiny/app/errors/index.js";
+import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { requireEnvelopeData } from "~/gateway/requireEnvelopeData.js";
 import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
 import { ReviewAppGateway } from "~/review/appGateway/abstractions.js";
 import type { BlockingReviewDto } from "./dto.js";
 import type { ReviewDto } from "./dto.js";
+import type { ReviewListEnvelope } from "./dto.js";
 import type { ReviewListResultDto } from "./dto.js";
 import type { ReviewStepRunInfoDto } from "./dto.js";
 import type { ReviewWithFlagsDto } from "./dto.js";
 import type { StepCandidateDto } from "./dto.js";
 import type { WorkflowDto } from "./dto.js";
+import type { WorkflowsOperationResponse } from "~/editor/gateway/dto.js";
+import { LIST_REVIEWS_ACROSS_APPS } from "./listReviewsAcrossApps.js";
 import { ReviewGateway as GatewayAbstraction } from "./abstractions.js";
 import type { ReviewTarget } from "~/review/domain/types.js";
 import type { CancelForDeleteParams } from "~/review/appGateway/IReviewAppGateway.js";
@@ -21,6 +25,7 @@ import type { CancelReviewGatewayParams } from "./params.js";
 import type { GetReviewGatewayParams } from "./params.js";
 import type { GetStepRunGatewayParams } from "./params.js";
 import type { ListReviewStepCandidatesGatewayParams } from "./params.js";
+import type { ListReviewsAcrossAppsGatewayParams } from "./params.js";
 import type { ListReviewsGatewayParams } from "./params.js";
 import type { ReassignReviewGatewayParams } from "./params.js";
 import type { RejectReviewGatewayParams } from "./params.js";
@@ -37,10 +42,14 @@ import type { TakeOverReviewGatewayParams } from "./params.js";
  * repository turns it into its NotFound error. Registration order (R349): this singleton collects
  * the app gateways when it is first built. Nothing that renders in the plugin pass may resolve it,
  * or a repository or use case built on it; route elements, editors and widgets resolve it after
- * every app has registered.
+ * every app has registered. The list across apps is the one operation no app gateway serves: it
+ * runs the shared workflows query on the main client.
  */
 class ReviewGatewayImpl implements GatewayAbstraction.Interface {
-    constructor(private appGateways: ReviewAppGateway.Interface[]) {}
+    constructor(
+        private appGateways: ReviewAppGateway.Interface[],
+        private client: MainGraphQLClient.Interface
+    ) {}
 
     getApp(namespace: string): WorkflowAppKind {
         const appGateway = this.forNamespace(namespace);
@@ -109,6 +118,27 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
                 limit: params.limit,
                 after: params.after
             });
+        });
+        return { data, meta: meta ?? null };
+    }
+
+    async listReviewsAcrossApps(
+        params: ListReviewsAcrossAppsGatewayParams
+    ): Promise<ReviewListResultDto> {
+        const { data, meta } = await requireEnvelopeData(async () => {
+            const response = await this.client.execute<
+                WorkflowsOperationResponse<"listReviewsAcrossApps", ReviewListEnvelope>
+            >({
+                query: LIST_REVIEWS_ACROSS_APPS,
+                variables: {
+                    scope: params.scope,
+                    where: params.where,
+                    sort: params.sort,
+                    limit: params.limit,
+                    after: params.after
+                }
+            });
+            return response.workflows.listReviewsAcrossApps;
         });
         return { data, meta: meta ?? null };
     }
@@ -226,5 +256,5 @@ class ReviewGatewayImpl implements GatewayAbstraction.Interface {
 
 export const ReviewGateway = GatewayAbstraction.createImplementation({
     implementation: ReviewGatewayImpl,
-    dependencies: [[ReviewAppGateway, { multiple: true }]]
+    dependencies: [[ReviewAppGateway, { multiple: true }], MainGraphQLClient]
 });

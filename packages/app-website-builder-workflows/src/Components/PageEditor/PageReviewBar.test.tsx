@@ -101,7 +101,6 @@ describe("PageReviewBar", () => {
         const params = presenter.init.mock.calls[0][0];
         expect(params).not.toHaveProperty("useCases");
         expect(params.target).toEqual({ namespace: "wb.page", targetRevisionId: "page-1#0001" });
-        expect(params.targetTitle).toBe("Home");
         expect(params.contentReloader).toBeInstanceOf(WbPageContentReloader);
         expect(params.unsavedChanges).toBeInstanceOf(WbPageUnsavedChanges);
     });

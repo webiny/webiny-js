@@ -119,6 +119,7 @@ vi.mock("@webiny/app-headless-cms-workflows/Components/ContentEntryForm/index.js
         ForcePublishNoticeDecorator: () => null,
         CmsEntryReviewFormLock: () => null,
         CmsEntryReviewNewRevision: () => null,
+        CmsEntryReviewNewRevisionButton: () => null,
         CmsEntryReviewScheduleMenuItem: () => null
     };
 });

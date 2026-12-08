@@ -39,6 +39,8 @@ export const EditorReviewBar = createReactiveComponent(function EditorReviewBar(
     const linkHandled = useRef(false);
     const { vm } = session.presenter;
     const reviewsUrl = getLink(reviewsRoute);
+    // The "Review requested" toast opens the list on the requester's own requests.
+    const requestReviewsUrl = getLink(reviewsRoute, { scope: "myRequests" });
     const namespace = vm.namespace;
 
     // The drawer runs on the namespace, which the presenter knows once the editor started it.
@@ -61,6 +63,7 @@ export const EditorReviewBar = createReactiveComponent(function EditorReviewBar(
                 presenter={session.presenter}
                 namespace={vm.namespace}
                 reviewsUrl={reviewsUrl}
+                requestReviewsUrl={requestReviewsUrl}
                 layout={layout}
                 onOpenDetails={() => setDetailsReviewId(vm.reviewId)}
             />

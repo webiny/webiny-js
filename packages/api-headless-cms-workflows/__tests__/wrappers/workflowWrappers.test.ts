@@ -201,7 +201,7 @@ describe("CMS workflow wrappers", () => {
 
         expect(result.error.code).toBe("Workflows/Workflow/Validation");
         expect(result.error.message).toBe(
-            'A Headless CMS workflow can only be bound to Headless CMS models ("cms.<modelId>").'
+            'A CMS workflow can only be bound to CMS models ("cms.<modelId>").'
         );
         expect(result.error.data).toEqual({
             stepId: null,

@@ -975,7 +975,8 @@ describe("workflows GraphQL root", () => {
             "listAiTools",
             "listNotificationTransports",
             "listUsers",
-            "listTeams"
+            "listTeams",
+            "listReviewsAcrossApps"
         ]);
         expect(memberNames(types, "WorkflowsAutomationDefinition")).toEqual([
             "id",

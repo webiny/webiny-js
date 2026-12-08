@@ -14,7 +14,7 @@ const ALL_MODELS_LABEL = "All models";
  */
 class CmsForcePublishAppImpl implements AppAbstraction.Interface {
     public readonly id = "cms";
-    public readonly label = "Headless CMS";
+    public readonly label = "CMS";
     public readonly TargetsRenderer = CmsForcePublishTargets;
     private filling = false;
 

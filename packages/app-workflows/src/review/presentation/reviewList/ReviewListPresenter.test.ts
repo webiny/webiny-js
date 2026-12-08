@@ -166,7 +166,7 @@ describe("ReviewListPresenter", () => {
         expect(row.ownerLabel).toBe("Marko Babić");
         expect(row.requesterName).toBe("Maja Kos");
         expect(row.contentTypeLabel).toBe("Type article");
-        expect(row.contentTypeApp).toBe("Headless CMS");
+        expect(row.contentTypeApp).toBe("CMS");
         expect(row.stepColor).toBe("#FA5723");
         expect(row.contentUrl).toBe("/cms/content-entries/article?id=e1#0002");
         expect(row.highlighted).toBe(false);
@@ -599,8 +599,7 @@ describe("ReviewListPresenter", () => {
         await presenter.setScope("pool");
         expect(presenter.vm.empty).toEqual({
             title: "You’re not in a reviewing team",
-            description:
-                "Ask a workflow manager to add you to a team that reviews Headless CMS content."
+            description: "Ask a workflow manager to add you to a team that reviews CMS content."
         });
 
         await presenter.setScope("teamInReview");

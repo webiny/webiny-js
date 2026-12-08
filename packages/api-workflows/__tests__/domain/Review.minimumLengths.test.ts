@@ -16,15 +16,14 @@ import {
 
 const LATER = "2026-10-09T11:00:00.000Z";
 
-const requestParams = (requestedTitle?: string | null): ReviewRequestParams => {
+const requestParams = (title = "Article 1"): ReviewRequestParams => {
     return {
         id: "review-1",
         workflow: createWorkflow(),
         model: ARTICLE_MODEL,
         targetId: "article-1",
         targetRevisionId: "article-1#0001",
-        title: "Article 1",
-        requestedTitle,
+        title,
         targetContext,
         picks: [],
         requester,
@@ -42,34 +41,26 @@ const rejectAs = (actor: Actor, comment: string | null) => {
     };
 };
 
-describe("Review request title (D135, R89)", () => {
-    it("uses the requested title, trimmed, and keeps the target's title in the context", () => {
-        const review = expectOk(Review.request(requestParams("  Spring launch  ")));
+describe("Review request title (D3)", () => {
+    it("uses the target's title and keeps it in the context", () => {
+        const review = expectOk(Review.request(requestParams()));
 
-        expect(review.toData().title).toBe("Spring launch");
+        expect(review.toData().title).toBe("Article 1");
         expect(review.toData().targetContext.title).toBe("Article 1");
     });
 
-    it("falls back to the target's title when the title is missing, null or blank", () => {
-        for (const requestedTitle of [undefined, null, "", "    "]) {
-            const review = expectOk(Review.request(requestParams(requestedTitle)));
+    it("accepts a 1-character title", () => {
+        const review = expectOk(Review.request(requestParams("A")));
 
-            expect(review.toData().title).toBe("Article 1");
+        expect(review.toData().title).toBe("A");
+    });
+
+    it("falls back to the target id when the target title is blank", () => {
+        for (const title of ["", "    "]) {
+            const review = expectOk(Review.request(requestParams(title)));
+
+            expect(review.toData().title).toBe("article-1");
         }
-    });
-
-    it("accepts a title of exactly 5 characters", () => {
-        const review = expectOk(Review.request(requestParams(" Fixes ")));
-
-        expect(review.toData().title).toBe("Fixes");
-    });
-
-    it("rejects a title shorter than 5 characters after trimming", () => {
-        const result = Review.request(requestParams("  Abcd  "));
-
-        expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Review/Validation");
-        expect(result.error.message).toBe("The review title must have at least 5 characters.");
     });
 });
 

@@ -48,12 +48,22 @@ vi.mock("@webiny/app", async importOriginal => {
     return {
         ...actual,
         useRouter: () => ({
-            getLink: (route: { path: string }) => route.path
+            getLink: (route: { path: string }, params?: { scope: string }) => {
+                return params ? `${route.path}?scope=${params.scope}` : route.path;
+            }
         }),
         useRoute: () => ({
             route: { name: "Cms/ContentEntries/List", params: routeMocks.params },
             replaceRouteParams: routeMocks.replaceRouteParams
         })
+    };
+});
+
+vi.mock("~/review/presentation/requestReview/components/RequestReviewDialog.js", () => {
+    return {
+        RequestReviewDialog: (props: { reviewsUrl: string | null }) => (
+            <div data-testid="request-dialog">{props.reviewsUrl}</div>
+        )
     };
 });
 
@@ -134,6 +144,18 @@ describe("EditorReviewBar", () => {
             expect(toasts.show).toHaveBeenCalledWith(
                 expect.objectContaining({ kind: "approved", reviewsUrl: "/cms/content-reviews" })
             )
+        );
+    });
+
+    it("gives the request dialog the url of the list on Requested by me", () => {
+        const { session, fakes } = createSession({
+            openAction: { kind: "request", stepId: null, reviewId: null }
+        });
+
+        renderBar(session, fakes);
+
+        expect(screen.getByTestId("request-dialog").textContent).toBe(
+            "/cms/content-reviews?scope=myRequests"
         );
     });
 

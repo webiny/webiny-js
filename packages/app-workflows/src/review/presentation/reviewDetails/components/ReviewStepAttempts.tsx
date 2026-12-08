@@ -3,6 +3,7 @@ import { Button } from "@webiny/admin-ui";
 import { Heading } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
 import { Tag } from "@webiny/admin-ui";
+import { HasPermission } from "@webiny/background-tasks/admin/presentation/security/HasPermission.js";
 import type { ReviewAttemptVm } from "../abstractions.js";
 import type { AttemptOutcomeTone } from "../AttemptOutcomeTone.js";
 import type { TargetReviewTagVariant } from "../../targetReview/abstractions.js";
@@ -35,12 +36,14 @@ export const ReviewStepAttempts = (props: ReviewStepAttemptsProps) => {
                     let actions: React.ReactNode = undefined;
                     if (attempt.showTaskLink && taskId !== null) {
                         actions = (
-                            <Button
-                                variant={"link"}
-                                size={"sm"}
-                                text={"Background task"}
-                                onClick={() => props.onOpenTask(taskId)}
-                            />
+                            <HasPermission entity={"task"}>
+                                <Button
+                                    variant={"link"}
+                                    size={"sm"}
+                                    text={"Background task"}
+                                    onClick={() => props.onOpenTask(taskId)}
+                                />
+                            </HasPermission>
                         );
                     }
                     return (

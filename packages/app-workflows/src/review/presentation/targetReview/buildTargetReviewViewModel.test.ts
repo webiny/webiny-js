@@ -24,7 +24,6 @@ const input = (overrides: Partial<TargetReviewViewModelInput> = {}): TargetRevie
         isUnpublished: false,
         canForcePublish: false,
         viewerTeamIds: [],
-        targetTitle: "Spring campaign",
         namespace: "cms.article",
         targetRevisionId: "entry-1#0001",
         busy: false,
@@ -229,7 +228,6 @@ describe("buildTargetReviewViewModel", () => {
     it("carries the target the bar belongs to (R-f)", () => {
         const vm = buildTargetReviewViewModel(input({ status: "none" }));
 
-        expect(vm.targetTitle).toBe("Spring campaign");
         expect(vm.namespace).toBe("cms.article");
         expect(vm.targetRevisionId).toBe("entry-1#0001");
     });

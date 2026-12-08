@@ -5,7 +5,6 @@ import type { ReviewerPickerPresenter } from "../reviewerPicker/abstractions.js"
 
 export interface RequestReviewInitParams {
     target: ReviewTarget;
-    targetTitle: string;
     reviewsUrl: string | null;
     // Called once after a conflict, so the host can refresh what it shows.
     onConflict?: () => void;
@@ -23,6 +22,8 @@ export interface RequestReviewStepVm {
     typeLabel: string;
     typeIcon: StepTypeIconName;
     labelTag: string;
+    // Who gets a people step without a manual pick; null when no line is shown.
+    assignmentNote: string | null;
     description: string | null;
     allowManualPick: boolean;
     mode: RequestReviewMode;
@@ -40,8 +41,6 @@ export interface RequestReviewConflictVm {
 // Render-ready (R234): the pickers are reached through `getPickerPresenter`, not the view model.
 export interface IRequestReviewViewModel {
     status: "loadingSteps" | "stepsFailed" | "ready" | "submitting";
-    title: string;
-    titleError: string | null;
     steps: RequestReviewStepVm[];
     dialogError: string | null;
     conflict: RequestReviewConflictVm | null;
@@ -51,7 +50,6 @@ export interface IRequestReviewViewModel {
 export interface IRequestReviewPresenter {
     readonly vm: IRequestReviewViewModel;
     init(params: RequestReviewInitParams): Promise<void>;
-    setTitle(title: string): void;
     setMode(stepId: string, mode: RequestReviewMode): void;
     getPickerPresenter(stepId: string): ReviewerPickerPresenter.Interface | null;
     retrySteps(): Promise<void>;

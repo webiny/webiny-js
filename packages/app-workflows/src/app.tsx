@@ -4,6 +4,7 @@ import { useFeatureFlags } from "@webiny/app-admin";
 import { SecurityPermissions } from "~/presentation/permissions/index.js";
 import { ActiveReviewTrashFeature } from "~/review/trash/feature.js";
 import { ActiveReviewWarningConfig } from "~/review/trash/components/ActiveReviewWarningConfig.js";
+import { ReviewDashboardWidgets } from "~/review/mounting/components/ReviewDashboardWidgets.js";
 import { TargetReviewPresenterFeature } from "~/review/presentation/targetReview/feature.js";
 import { ReviewActionDialogPresenterFeature } from "~/review/presentation/actionDialog/feature.js";
 import { ReviewerPickerPresenterFeature } from "~/review/presentation/reviewerPicker/feature.js";
@@ -54,6 +55,7 @@ export const WorkflowsAdminApp = () => {
             <RegisterFeature feature={ReviewWidgetPresenterFeature} />
             <RegisterFeature feature={ActiveReviewTrashFeature} />
             <ActiveReviewWarningConfig />
+            <ReviewDashboardWidgets />
             <RegisterFeature feature={StepDrawerPresenterFeature} />
             <RegisterFeature feature={ExclusionsPagePresenterFeature} />
             <RegisterFeature feature={ExclusionDialogPresenterFeature} />

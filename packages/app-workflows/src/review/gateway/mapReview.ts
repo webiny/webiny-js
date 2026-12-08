@@ -109,6 +109,7 @@ export const mapReview = (dto: ReviewDto): Review => {
         targetContext: {
             folder: folder ? { id: folder.id, type: folder.type } : null,
             modelId: dto.targetContext.modelId,
+            contentTypeName: dto.targetContext.contentTypeName ?? null,
             title: dto.targetContext.title,
             author: {
                 id: dto.targetContext.author.id,

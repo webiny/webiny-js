@@ -156,7 +156,6 @@ class CmsReviewGatewayImpl implements GatewayAbstraction.Interface {
             variables: {
                 modelId,
                 revisionId: params.target.targetRevisionId,
-                title: params.title,
                 picks: params.picks
             }
         });
