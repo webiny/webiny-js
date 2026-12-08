@@ -21,6 +21,17 @@
  *    verify the interface is the correct one (structural typing, generics, and
  *    `X.Interface` vs `IX<T>` aliases make that infeasible without type info).
  *    Imported classes (declaration not visible in the file) are skipped.
+ *
+ * 3. one-import-per-line
+ *    An import declaration may bring in at most one named import.
+ *    Bad:  import { foo, bar } from "./module";
+ *    Good: import { foo } from "./module";
+ *          import { bar } from "./module";
+ *
+ *    Autofixable: `--fix` splits the declaration into one per named import. A
+ *    default or namespace import stays with the first named one. Declarations
+ *    with comments or import attributes inside are reported but not fixed, so
+ *    nothing is lost.
  */
 
 function isCreateImplementationCallee(callee: any): boolean {
@@ -180,11 +191,77 @@ const requireImplements = {
     }
 };
 
+// One import declaration per named specifier. The default or namespace import,
+// if there is one, stays with the first named import.
+function splitImport(sourceCode: any, node: any, named: any[]): string {
+    const typePrefix = node.importKind === "type" ? "type " : "";
+    const source = sourceCode.getText(node.source);
+    const leadingSpecifier = node.specifiers.find(
+        (specifier: any) => specifier.type !== "ImportSpecifier"
+    );
+
+    const lines = named.map((specifier: any, index: number) => {
+        const braces = `{ ${sourceCode.getText(specifier)} }`;
+        if (index === 0 && leadingSpecifier) {
+            const leading = sourceCode.getText(leadingSpecifier);
+            return `import ${typePrefix}${leading}, ${braces} from ${source};`;
+        }
+        return `import ${typePrefix}${braces} from ${source};`;
+    });
+    return lines.join("\n");
+}
+
+const oneImportPerLine = {
+    meta: {
+        type: "layout",
+        docs: { description: "Allow only one named import per import declaration" },
+        fixable: "code",
+        messages: {
+            multipleNamedImports:
+                "Import one name per line. Split this into {{count}} import declarations."
+        },
+        schema: []
+    },
+    create(context: any) {
+        const sourceCode = context.sourceCode;
+
+        return {
+            ImportDeclaration(node: any) {
+                const named = node.specifiers.filter(
+                    (specifier: any) => specifier.type === "ImportSpecifier"
+                );
+                if (named.length < 2) {
+                    return;
+                }
+
+                const report: any = {
+                    node,
+                    messageId: "multipleNamedImports",
+                    data: { count: String(named.length) }
+                };
+
+                // Rebuilding the declaration would drop comments and import
+                // attributes, so those are reported but left for a human to split.
+                const hasAttributes = (node.attributes ?? []).length > 0;
+                const hasComments = sourceCode.getCommentsInside(node).length > 0;
+                if (!hasAttributes && !hasComments) {
+                    report.fix = (fixer: any) => {
+                        return fixer.replaceText(node, splitImport(sourceCode, node, named));
+                    };
+                }
+
+                context.report(report);
+            }
+        };
+    }
+};
+
 const plugin = {
     meta: { name: "webiny" },
     rules: {
         "no-inline-class-in-create-implementation": noInlineClass,
-        "require-implements-on-create-implementation": requireImplements
+        "require-implements-on-create-implementation": requireImplements,
+        "one-import-per-line": oneImportPerLine
     }
 };
 
