@@ -1,6 +1,9 @@
 import React from "react";
-import { makeDecoratable, useButtons, useDialogWithReport } from "@webiny/app-admin";
-import { Property, useIdGenerator } from "@webiny/react-properties";
+import { makeDecoratable } from "@webiny/app-admin";
+import { useButtons } from "@webiny/app-admin";
+import { useDialogWithReport } from "@webiny/app-admin";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
 import { useModel } from "~/admin/hooks/index.js";
 
 export interface BulkActionConfig {

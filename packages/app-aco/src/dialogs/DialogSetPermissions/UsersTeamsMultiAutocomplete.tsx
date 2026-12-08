@@ -1,6 +1,7 @@
 import React from "react";
 import { MultiAutoComplete } from "@webiny/admin-ui";
-import type { FolderLevelPermissionsTarget, FolderPermission } from "~/types.js";
+import type { FolderLevelPermissionsTarget } from "~/types.js";
+import type { FolderPermission } from "~/types.js";
 
 interface UsersTeamsMultiAutocompleteProps {
     options: FolderLevelPermissionsTarget[];

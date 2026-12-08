@@ -1,9 +1,7 @@
-import {
-    createWaitUntilHealthy,
-    OpenSearchCatClusterHealthStatus,
-    UnhealthyClusterError,
-    WaitingHealthyClusterAbortedError
-} from "@webiny/api-opensearch";
+import { createWaitUntilHealthy } from "@webiny/api-opensearch";
+import { OpenSearchCatClusterHealthStatus } from "@webiny/api-opensearch";
+import { UnhealthyClusterError } from "@webiny/api-opensearch";
+import { WaitingHealthyClusterAbortedError } from "@webiny/api-opensearch";
 import type { ApiResponse } from "@webiny/api-opensearch/types.js";
 import { WebinyError } from "@webiny/error";
 import { ExecuteSync as ExecuteSyncAbstraction } from "./abstraction.js";

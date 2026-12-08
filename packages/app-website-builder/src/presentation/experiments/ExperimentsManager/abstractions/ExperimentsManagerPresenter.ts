@@ -1,9 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { ExperimentDto } from "~/features/experiments/index.js";
-import type {
-    ExperimentFormInitial,
-    NewExperimentPayload
-} from "../../ExperimentForm/abstractions/ExperimentFormPresenter.js";
+import type { ExperimentFormInitial } from "../../ExperimentForm/abstractions/ExperimentFormPresenter.js";
+import type { NewExperimentPayload } from "../../ExperimentForm/abstractions/ExperimentFormPresenter.js";
 
 /** Which view the drawer is currently showing. */
 export type ExperimentsManagerView = "list" | "create" | "edit";

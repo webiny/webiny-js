@@ -1,6 +1,8 @@
 import type React from "react";
-import { useEffect, useRef } from "react";
-import { MessageOrigin, Messenger } from "@webiny/website-builder-sdk";
+import { useEffect } from "react";
+import { useRef } from "react";
+import { MessageOrigin } from "@webiny/website-builder-sdk";
+import { Messenger } from "@webiny/website-builder-sdk";
 import type { usePreviewData } from "~/BaseEditor/hooks/usePreviewData.js";
 
 type ConnectEditorToPreviewProps = {

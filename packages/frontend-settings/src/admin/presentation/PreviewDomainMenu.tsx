@@ -1,15 +1,14 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback } from "react";
+import { useState } from "react";
 import { ReactComponent as GlobeIcon } from "@webiny/icons/language.svg";
-import {
-    Button,
-    DropdownMenu,
-    IconButton,
-    Input,
-    Separator,
-    Text,
-    Tooltip,
-    cn
-} from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
 import { usePreviewDomain } from "~/admin/usePreviewDomain.js";
 
 const isValidUrl = (value: string) => {

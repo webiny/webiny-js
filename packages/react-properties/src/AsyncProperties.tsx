@@ -1,5 +1,9 @@
-import React, { createContext, useCallback, useContext, useRef } from "react";
-import { Properties, useProperties } from "./Properties.js";
+import React, { createContext } from "react";
+import { useCallback } from "react";
+import { useContext } from "react";
+import { useRef } from "react";
+import { Properties } from "./Properties.js";
+import { useProperties } from "./Properties.js";
 import type { Property } from "./Properties.js";
 import type { PropertyStore } from "./domain/index.js";
 

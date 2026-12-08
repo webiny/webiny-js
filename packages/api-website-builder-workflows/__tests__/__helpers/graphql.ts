@@ -1,4 +1,5 @@
-import { createUserHandler, type UserContextParams } from "./userContext.js";
+import { createUserHandler } from "./userContext.js";
+import { type UserContextParams } from "./userContext.js";
 
 /** A user that sends GraphQL requests to `/graphql`; `run` returns the response body. */
 export const asGraphQLUser = (params: UserContextParams = {}) => {

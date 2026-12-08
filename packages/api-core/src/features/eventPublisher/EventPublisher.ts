@@ -1,5 +1,6 @@
 import type { Container } from "@webiny/di";
-import { EventPublisher as Abstraction, DomainEvent } from "./abstractions.js";
+import { EventPublisher as Abstraction } from "./abstractions.js";
+import { DomainEvent } from "./abstractions.js";
 
 export class EventPublisher implements Abstraction.Interface {
     constructor(private container: Container) {}

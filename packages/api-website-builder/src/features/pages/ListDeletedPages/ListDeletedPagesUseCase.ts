@@ -1,8 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import {
-    ListDeletedPagesUseCase as UseCaseAbstraction,
-    ListDeletedPagesRepository
-} from "./abstractions.js";
+import { ListDeletedPagesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListDeletedPagesRepository } from "./abstractions.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { PageNotAuthorizedError } from "~/domain/page/errors.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";

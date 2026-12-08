@@ -1,30 +1,24 @@
 import WebinyError from "@webiny/error";
-import type {
-    CmsModel,
-    CmsEntryValues,
-    CmsEntryStorageOperationsDeleteRevisionParams
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsDeleteRevisionParams } from "@webiny/api-headless-cms/types/index.js";
 import { DeleteEntryRevisionStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/DeleteEntryRevisionStorageOperation.js";
 import { CmsDdbEsEntryEntity } from "~/abstractions/CmsDdbEsEntryEntity.js";
 import { CmsDdbEsEntriesEsEntity } from "~/abstractions/CmsDdbEsEntriesEsEntity.js";
 import { CmsDdbEsDataLoaders } from "~/abstractions/CmsDdbEsDataLoaders.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import {
-    CmsEntryOpenSearchFieldIndexRegistry,
-    CmsEntryOpenSearchValuesModifier,
-    CmsModelOpenSearchIndexProvider
-} from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
+import { CmsEntryOpenSearchFieldIndexRegistry } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
+import { CmsEntryOpenSearchValuesModifier } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
+import { CmsModelOpenSearchIndexProvider } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
 import { CompressionHandler } from "@webiny/utils/exports/api.js";
 import { createConfigurations } from "@webiny/api-headless-cms-utils-os/configurations.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { createTransformer } from "./transformations/index.js";
-import {
-    createEntryLatestKeys,
-    createEntryRevisionKeys,
-    createPartitionKey,
-    createPublishedSortKey,
-    createRevisionSortKey
-} from "./keys.js";
+import { createEntryLatestKeys } from "./keys.js";
+import { createEntryRevisionKeys } from "./keys.js";
+import { createPartitionKey } from "./keys.js";
+import { createPublishedSortKey } from "./keys.js";
+import { createRevisionSortKey } from "./keys.js";
 import { convertToStorageEntry } from "./storageEntryUtils.js";
 
 class DdbEsDeleteEntryRevisionImpl implements DeleteEntryRevisionStorageOperation.Interface {

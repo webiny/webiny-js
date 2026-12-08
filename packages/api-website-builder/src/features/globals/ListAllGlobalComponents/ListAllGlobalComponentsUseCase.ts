@@ -1,8 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import {
-    ListAllGlobalComponentsRepository,
-    ListAllGlobalComponentsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { ListAllGlobalComponentsRepository } from "./abstractions.js";
+import { ListAllGlobalComponentsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { PageNotAuthorizedError } from "~/domain/page/errors.js";
 

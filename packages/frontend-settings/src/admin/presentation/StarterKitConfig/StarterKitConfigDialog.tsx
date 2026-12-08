@@ -1,7 +1,12 @@
 import React, { useEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { compiler } from "markdown-to-jsx/react";
-import { Button, Dialog, Input, OverlayLoader, Tabs, useToast } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
+import { Tabs } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import { StarterKitConfigFeature } from "./feature.js";
 import { markdownComponents } from "./markdownComponents.js";

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { DocumentBindings, ElementMap } from "@webiny/website-builder-sdk";
+import type { DocumentBindings } from "@webiny/website-builder-sdk";
+import type { ElementMap } from "@webiny/website-builder-sdk";
 
 // A page that can be picked to preview a layout with.
 export interface LayoutPreviewPageOption {

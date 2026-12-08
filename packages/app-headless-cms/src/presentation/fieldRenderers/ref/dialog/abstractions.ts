@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { IListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
-import type { CmsReferenceEntry, CmsReferenceValue } from "~/features/contentEntry/refTypes.js";
+import type { CmsReferenceEntry } from "~/features/contentEntry/refTypes.js";
+import type { CmsReferenceValue } from "~/features/contentEntry/refTypes.js";
 
 export interface IRefDialogPresenterInitConfig {
     modelId: string;

@@ -1,5 +1,6 @@
 import * as React from "react";
-import { makeDecoratable, withStaticProps } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
 import { WidgetContent } from "./components/WidgetContent.js";
 import { WidgetHeader } from "~/Widget/components/WidgetHeader.js";
 import { WidgetBody } from "~/Widget/components/WidgetBody.js";

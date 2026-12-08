@@ -1,8 +1,6 @@
-import type {
-    CmsEntry,
-    CmsEntryValues,
-    CmsStorageEntry
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { IEntryRow } from "./types.js";
 
 const IMMUTABLE_FIELDS = new Set(["createdOn", "createdBy"]);

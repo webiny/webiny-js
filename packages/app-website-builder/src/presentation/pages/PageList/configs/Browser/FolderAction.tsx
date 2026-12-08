@@ -1,5 +1,6 @@
 import React from "react";
-import { AcoConfig, type FolderActionConfig } from "@webiny/app-aco";
+import { AcoConfig } from "@webiny/app-aco";
+import { type FolderActionConfig } from "@webiny/app-aco";
 
 const { Folder } = AcoConfig;
 

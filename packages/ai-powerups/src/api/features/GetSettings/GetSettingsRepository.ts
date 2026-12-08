@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
-import {
-    AiPowerUpsSettingsGroupHandler,
-    AiPowerUpsSettingsCache
-} from "~/api/features/shared/index.js";
+import { AiPowerUpsSettingsGroupHandler } from "~/api/features/shared/index.js";
+import { AiPowerUpsSettingsCache } from "~/api/features/shared/index.js";
 import { GetSettingsRepository } from "./abstractions.js";
 import type { IAiPowerUpsSettings } from "~/api/types.js";
 import { AI_POWER_UPS_SETTINGS } from "~/api/constants.js";

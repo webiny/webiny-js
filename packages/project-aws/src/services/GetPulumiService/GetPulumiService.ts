@@ -2,10 +2,8 @@ import { createImplementation } from "@webiny/di";
 import { GetProjectService } from "@webiny/project/abstractions/index.js";
 import { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
 import { GetPulumiService } from "~/abstractions/services/GetPulumiService.js";
-import {
-    serializeProjectSdkContext,
-    WBY_PROJECT_SDK_CONTEXT
-} from "@webiny/project/utils/index.js";
+import { serializeProjectSdkContext } from "@webiny/project/utils/index.js";
+import { WBY_PROJECT_SDK_CONTEXT } from "@webiny/project/utils/index.js";
 
 export class DefaultGetPulumiService implements GetPulumiService.Interface {
     constructor(

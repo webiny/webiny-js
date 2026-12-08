@@ -1,22 +1,21 @@
-import type {
-    EditorConfig,
-    LexicalNode,
-    NodeKey,
-    RangeSelection,
-    Spread,
-    LexicalEditor,
-    DOMExportOutput,
-    DOMConversionMap
-} from "lexical";
-import { $applyNodeReplacement, setNodeIndentFromDOM, addClassNamesToElement } from "lexical";
-import type {
-    HeadingTagType,
-    SerializedHeadingNode as BaseSerializedHeadingNode
-} from "@lexical/rich-text";
+import type { EditorConfig } from "lexical";
+import type { LexicalNode } from "lexical";
+import type { NodeKey } from "lexical";
+import type { RangeSelection } from "lexical";
+import type { Spread } from "lexical";
+import type { LexicalEditor } from "lexical";
+import type { DOMExportOutput } from "lexical";
+import type { DOMConversionMap } from "lexical";
+import { $applyNodeReplacement } from "lexical";
+import { setNodeIndentFromDOM } from "lexical";
+import { addClassNamesToElement } from "lexical";
+import type { HeadingTagType } from "@lexical/rich-text";
+import type { SerializedHeadingNode as BaseSerializedHeadingNode } from "@lexical/rich-text";
 import { HeadingNode as BaseHeadingNode } from "@lexical/rich-text";
 import { Theme } from "@webiny/lexical-theme";
 import type { ParagraphNode } from "~/ParagraphNode.js";
-import type { TypographyStylesNode, ThemeStyleValue } from "~/types.js";
+import type { TypographyStylesNode } from "~/types.js";
+import type { ThemeStyleValue } from "~/types.js";
 import { getStyleId } from "~/utils/getStyleId.js";
 
 export type SerializeHeadingNode = Spread<

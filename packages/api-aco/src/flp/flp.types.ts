@@ -1,5 +1,6 @@
 import { type Folder } from "~/types.js";
-import type { FolderLevelPermission, FolderPermission } from "@webiny/shared-aco/flp/flp.types.js";
+import type { FolderLevelPermission } from "@webiny/shared-aco/flp/flp.types.js";
+import type { FolderPermission } from "@webiny/shared-aco/flp/flp.types.js";
 
 export type * from "@webiny/shared-aco/flp/flp.types.js";
 

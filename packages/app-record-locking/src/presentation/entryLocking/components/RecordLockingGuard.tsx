@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { observer } from "mobx-react-lite";
-import { useContainer, useRouter } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useRouter } from "@webiny/app";
 import { useDialogs } from "@webiny/app-admin";
 import { OverlayLoader } from "@webiny/admin-ui";
 import { useWebsockets } from "@webiny/app-websockets";

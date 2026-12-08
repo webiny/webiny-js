@@ -3,18 +3,16 @@ import * as fecha from "fecha";
 import lodashAssign from "lodash/assign.js";
 import lodashGet from "lodash/get.js";
 
-import type {
-    Formats,
-    I18NData,
-    I18NDataValues,
-    Modifier,
-    NumberFormat,
-    PriceFormat,
-    Processor,
-    ProcessorResult,
-    Translations,
-    Translator
-} from "./types.js";
+import type { Formats } from "./types.js";
+import type { I18NData } from "./types.js";
+import type { I18NDataValues } from "./types.js";
+import type { Modifier } from "./types.js";
+import type { NumberFormat } from "./types.js";
+import type { PriceFormat } from "./types.js";
+import type { Processor } from "./types.js";
+import type { ProcessorResult } from "./types.js";
+import type { Translations } from "./types.js";
+import type { Translator } from "./types.js";
 import { hash } from "ohash";
 
 export type Translated =

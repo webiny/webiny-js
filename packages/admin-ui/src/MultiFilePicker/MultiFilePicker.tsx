@@ -1,19 +1,15 @@
-import React, { useCallback, useMemo } from "react";
-import { makeDecoratable, withStaticProps } from "~/utils.js";
-import {
-    MultiFilePickerPrimitive,
-    type MultiFilePickerPrimitiveProps
-} from "./primitives/index.js";
-import {
-    FormComponentErrorMessage,
-    FormComponentNote,
-    type FormComponentProps
-} from "~/FormComponent/index.js";
-import {
-    ImagePreview,
-    RichItemPreview,
-    TextOnlyPreview
-} from "~/FilePicker/primitives/components/index.js";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
+import { MultiFilePickerPrimitive } from "./primitives/index.js";
+import { type MultiFilePickerPrimitiveProps } from "./primitives/index.js";
+import { FormComponentErrorMessage } from "~/FormComponent/index.js";
+import { FormComponentNote } from "~/FormComponent/index.js";
+import { type FormComponentProps } from "~/FormComponent/index.js";
+import { ImagePreview } from "~/FilePicker/primitives/components/index.js";
+import { RichItemPreview } from "~/FilePicker/primitives/components/index.js";
+import { TextOnlyPreview } from "~/FilePicker/primitives/components/index.js";
 
 type MultiFilePickerProps = MultiFilePickerPrimitiveProps & FormComponentProps;
 

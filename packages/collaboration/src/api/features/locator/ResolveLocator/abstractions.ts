@@ -1,9 +1,7 @@
 import type { Result } from "@webiny/feature/api";
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    ICollabLocatorResolution,
-    ICollabLocatorResolveParams
-} from "~/api/domain/locator/abstractions.js";
+import type { ICollabLocatorResolution } from "~/api/domain/locator/abstractions.js";
+import type { ICollabLocatorResolveParams } from "~/api/domain/locator/abstractions.js";
 import type { CollabResolverNotFoundError } from "~/api/domain/locator/errors.js";
 
 export interface IResolveLocatorUseCaseErrors {

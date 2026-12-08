@@ -1,5 +1,6 @@
 import type * as aws from "@pulumi/aws";
-import { type PulumiApp, type PulumiAppResource } from "@webiny/pulumi";
+import { type PulumiApp } from "@webiny/pulumi";
+import { type PulumiAppResource } from "@webiny/pulumi";
 import type { IResolvedDomains } from "~/pulumi/apps/blueGreen/types.js";
 
 export interface IAttachDomainsToOutputParams {

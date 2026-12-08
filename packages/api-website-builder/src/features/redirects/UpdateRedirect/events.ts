@@ -1,9 +1,8 @@
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    RedirectBeforeUpdateEventHandler,
-    RedirectAfterUpdateEventHandler
-} from "./abstractions.js";
-import type { RedirectBeforeUpdatePayload, RedirectAfterUpdatePayload } from "./abstractions.js";
+import { RedirectBeforeUpdateEventHandler } from "./abstractions.js";
+import { RedirectAfterUpdateEventHandler } from "./abstractions.js";
+import type { RedirectBeforeUpdatePayload } from "./abstractions.js";
+import type { RedirectAfterUpdatePayload } from "./abstractions.js";
 
 // RedirectBeforeUpdate Event
 export class RedirectBeforeUpdateEvent extends DomainEvent<RedirectBeforeUpdatePayload> {

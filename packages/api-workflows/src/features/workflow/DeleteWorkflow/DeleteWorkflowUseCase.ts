@@ -3,11 +3,10 @@ import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.j
 import { WorkflowRepository } from "~/domain/workflow/abstractions/WorkflowRepository.js";
 import { ReviewRepository } from "~/domain/review/abstractions/ReviewRepository.js";
 import { toBlockingReview } from "~/domain/review/toBlockingReview.js";
-import {
-    WorkflowHasActiveReviewsError,
-    WorkflowPersistenceError
-} from "~/domain/workflow/errors.js";
-import { WorkflowAfterDeleteEvent, WorkflowBeforeDeleteEvent } from "./events.js";
+import { WorkflowHasActiveReviewsError } from "~/domain/workflow/errors.js";
+import { WorkflowPersistenceError } from "~/domain/workflow/errors.js";
+import { WorkflowAfterDeleteEvent } from "./events.js";
+import { WorkflowBeforeDeleteEvent } from "./events.js";
 import { DeleteWorkflowUseCase as UseCase } from "./abstractions.js";
 
 class DeleteWorkflowUseCaseImpl implements UseCase.Interface {

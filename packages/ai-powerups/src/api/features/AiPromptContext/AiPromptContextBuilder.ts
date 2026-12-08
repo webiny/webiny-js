@@ -2,15 +2,13 @@ import { GetSettingsUseCase } from "~/api/features/GetSettings/index.js";
 import { GetFileContentsByIdUseCase } from "@webiny/api-file-manager/features/file/GetFileContentsById/index.js";
 import { GetFileUseCase } from "@webiny/api-file-manager/features/file/GetFile/index.js";
 import { TextExtractor } from "@webiny/api-core/features/ai/index.js";
-import {
-    AiPromptContextBuilder as Abstraction,
-    ProjectFileAssembler,
-    type AiPromptContext,
-    type AiPromptContextParams,
-    type ProjectFileContent,
-    type ResolvedPersona,
-    type ResolvedProject
-} from "./abstractions.js";
+import { AiPromptContextBuilder as Abstraction } from "./abstractions.js";
+import { ProjectFileAssembler } from "./abstractions.js";
+import { type AiPromptContext } from "./abstractions.js";
+import { type AiPromptContextParams } from "./abstractions.js";
+import { type ProjectFileContent } from "./abstractions.js";
+import { type ResolvedPersona } from "./abstractions.js";
+import { type ResolvedProject } from "./abstractions.js";
 import type { IAiPowerUpsSettings } from "~/api/types.js";
 import type { ProjectPreset } from "~/api/features/Projects/types.js";
 import { WriterPersonaSection } from "./WriterPersonaSection.js";

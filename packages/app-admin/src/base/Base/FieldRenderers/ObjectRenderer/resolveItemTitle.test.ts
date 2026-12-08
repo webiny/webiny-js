@@ -1,6 +1,10 @@
-import { describe, it, expect } from "vitest";
-import type { IFieldValueFormatter, IFieldVM } from "~/features/formModel/index.js";
-import { resolveItemDescription, resolveItemTitle } from "./resolveItemTitle.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import type { IFieldValueFormatter } from "~/features/formModel/index.js";
+import type { IFieldVM } from "~/features/formModel/index.js";
+import { resolveItemDescription } from "./resolveItemTitle.js";
+import { resolveItemTitle } from "./resolveItemTitle.js";
 
 const field = (name: string, type: string, value: unknown, extra: Partial<IFieldVM> = {}) =>
     ({ name, type, value, ...extra }) as IFieldVM;

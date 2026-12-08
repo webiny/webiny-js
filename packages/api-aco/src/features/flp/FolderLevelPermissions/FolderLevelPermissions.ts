@@ -3,22 +3,21 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { ListUserTeamsUseCase } from "@webiny/api-core/features/users/ListUserTeams/index.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/index.js";
-import {
-    CanAccessFolder,
-    CanAccessFolderContent,
-    type CanAccessFolderContentParams,
-    type CanAccessFolderParams,
-    CanCreateFolderInRoot,
-    CheckNotInheritedPermissions,
-    GetDefaultPermissions,
-    GetDefaultPermissionsWithTeams,
-    type IGetDefaultPermissions
-} from "./useCases/index.js";
+import { CanAccessFolder } from "./useCases/index.js";
+import { CanAccessFolderContent } from "./useCases/index.js";
+import { type CanAccessFolderContentParams } from "./useCases/index.js";
+import { type CanAccessFolderParams } from "./useCases/index.js";
+import { CanCreateFolderInRoot } from "./useCases/index.js";
+import { CheckNotInheritedPermissions } from "./useCases/index.js";
+import { GetDefaultPermissions } from "./useCases/index.js";
+import { GetDefaultPermissionsWithTeams } from "./useCases/index.js";
+import { type IGetDefaultPermissions } from "./useCases/index.js";
 import { FolderLevelPermissions as FolderLevelPermissionsAbstraction } from "./abstractions.js";
 import { DefaultPermissionsMerger } from "./useCases/GetDefaultPermissions/DefaultPermissionsMerger.js";
 import { expandTeamPermissions } from "./useCases/GetDefaultPermissions/GetDefaultPermissionsWithTeams.js";
 import type { Team } from "@webiny/api-core/types/security.js";
-import type { FolderLevelPermission, FolderPermission } from "~/types.js";
+import type { FolderLevelPermission } from "~/types.js";
+import type { FolderPermission } from "~/types.js";
 import type { ListFolderPermissionsParams } from "~/features/flp/FolderPermissionsRepository/abstractions.js";
 import { ListFlpsUseCase } from "~/features/flp/ListFlps/index.js";
 import { GetFlpUseCase } from "~/features/flp/GetFlp/index.js";

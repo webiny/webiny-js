@@ -3,36 +3,32 @@ import { useCallback } from "react";
 import { useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import { useFeature } from "@webiny/app";
-import {
-    SplitView,
-    LeftPanel,
-    RightPanel,
-    SimpleForm,
-    SimpleFormHeader,
-    SimpleFormContent,
-    SimpleFormFooter,
-    EmptyView,
-    useSnackbar,
-    useConfirmationDialog,
-    SearchUI,
-    useRouter,
-    useRoute
-} from "~/index.js";
+import { SplitView } from "~/index.js";
+import { LeftPanel } from "~/index.js";
+import { RightPanel } from "~/index.js";
+import { SimpleForm } from "~/index.js";
+import { SimpleFormHeader } from "~/index.js";
+import { SimpleFormContent } from "~/index.js";
+import { SimpleFormFooter } from "~/index.js";
+import { EmptyView } from "~/index.js";
+import { useSnackbar } from "~/index.js";
+import { useConfirmationDialog } from "~/index.js";
+import { SearchUI } from "~/index.js";
+import { useRouter } from "~/index.js";
+import { useRoute } from "~/index.js";
 import { FormView } from "~/features/formModel/FormView.js";
-import {
-    Button,
-    DataList,
-    DataListModal,
-    DeleteIcon,
-    Grid,
-    Icon,
-    IconButton,
-    List,
-    OverlayLoader,
-    Select,
-    Tooltip,
-    useToast
-} from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { DataList } from "@webiny/admin-ui";
+import { DataListModal } from "@webiny/admin-ui";
+import { DeleteIcon } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as CopyIcon } from "@webiny/icons/content_copy.svg";
 import { ReactComponent as PasteIcon } from "@webiny/icons/content_paste.svg";

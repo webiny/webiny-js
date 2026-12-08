@@ -1,8 +1,10 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import type { CmsModel } from "~/types/index.js";
 import type { ICache } from "~/utils/caching/types.js";
 import type { CmsModelPlugin } from "~/plugins/CmsModelPlugin.js";
-import { ModelNotFoundError, ModelPersistenceError } from "~/domain/contentModel/errors.js";
+import { ModelNotFoundError } from "~/domain/contentModel/errors.js";
+import { ModelPersistenceError } from "~/domain/contentModel/errors.js";
 
 /**
  * Multi-instance DI token holding the code-defined CmsModelPlugin instances

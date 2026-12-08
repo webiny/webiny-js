@@ -1,8 +1,13 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { contentSdk, componentRegistry, refCache } from "@webiny/cms-sdk";
-import type { CmsEntry, CmsModelDefinition, Component, EntryStoreConfig } from "@webiny/cms-sdk";
+import { contentSdk } from "@webiny/cms-sdk";
+import { componentRegistry } from "@webiny/cms-sdk";
+import { refCache } from "@webiny/cms-sdk";
+import type { CmsEntry } from "@webiny/cms-sdk";
+import type { CmsModelDefinition } from "@webiny/cms-sdk";
+import type { Component } from "@webiny/cms-sdk";
+import type { EntryStoreConfig } from "@webiny/cms-sdk";
 import { EntryStoreProvider } from "./EntryStoreProvider.js";
 import { ConnectToEntryEditor } from "./ConnectToEntryEditor.js";
 

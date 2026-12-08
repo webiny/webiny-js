@@ -1,11 +1,9 @@
 import React from "react";
-import type {
-    CanReturnNullOrElement,
-    Decoratable,
-    DecoratableComponent,
-    DecoratableHook,
-    Decorator
-} from "~/types.js";
+import type { CanReturnNullOrElement } from "~/types.js";
+import type { Decoratable } from "~/types.js";
+import type { DecoratableComponent } from "~/types.js";
+import type { DecoratableHook } from "~/types.js";
+import type { Decorator } from "~/types.js";
 import { Compose } from "~/Compose.js";
 
 type GetBaseFunction<T> = T extends DecoratableComponent<infer F> ? F : never;

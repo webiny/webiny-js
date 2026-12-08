@@ -1,5 +1,6 @@
 import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
-import { getSignedUrl, UploadPartCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { getSignedUrl } from "@webiny/aws-sdk/client-s3/index.js";
+import { UploadPartCommand } from "@webiny/aws-sdk/client-s3/index.js";
 import type { FileData } from "~/types.js";
 import { getFileStorageKey } from "~/utils/getFileStorageKey.js";
 import { ensureNewFileId } from "~/utils/ensureNewFileId.js";

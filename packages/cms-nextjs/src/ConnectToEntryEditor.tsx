@@ -1,7 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { contentSdk, type CmsEntry, type EntryStoreConfig } from "@webiny/cms-sdk";
+import React, { useEffect } from "react";
+import { useState } from "react";
+import { contentSdk } from "@webiny/cms-sdk";
+import { type CmsEntry } from "@webiny/cms-sdk";
+import { type EntryStoreConfig } from "@webiny/cms-sdk";
 import { EntryStoreProvider } from "./EntryStoreProvider.js";
 
 interface ConnectToEntryEditorProps {

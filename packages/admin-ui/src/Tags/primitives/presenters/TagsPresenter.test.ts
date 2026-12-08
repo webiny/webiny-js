@@ -1,5 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { type ITagsPresenter, TagsPresenter } from "./TagsPresenter.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { afterEach } from "vitest";
+import { vi } from "vitest";
+import { type ITagsPresenter } from "./TagsPresenter.js";
+import { TagsPresenter } from "./TagsPresenter.js";
 import { TagsValuesPresenter } from "./TagsValuesPresenter.js";
 import { TagsInputPresenter } from "./TagsInputPresenter.js";
 

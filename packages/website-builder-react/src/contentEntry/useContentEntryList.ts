@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
+import { useState } from "react";
 import { contentSdk } from "@webiny/cms-sdk";
 import type { ResolvedContentEntryQuery } from "@webiny/website-builder-sdk";
 

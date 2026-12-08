@@ -1,7 +1,8 @@
 import React from "react";
 import { useDrop } from "react-dnd";
 import isEqual from "lodash/isEqual.js";
-import { cn, Icon } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
 import { ReactComponent as InsertIcon } from "@webiny/icons/add_circle.svg";
 import { ReactComponent as BlockIcon } from "@webiny/icons/block.svg";
 import type { Box } from "~/BaseEditor/defaultConfig/Content/Preview/Box.js";

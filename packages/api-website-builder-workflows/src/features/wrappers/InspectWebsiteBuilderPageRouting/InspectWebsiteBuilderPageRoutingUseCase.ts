@@ -5,7 +5,8 @@ import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions
 import { InspectRoutingUseCase } from "@webiny/api-workflows/features/routing/InspectRouting/index.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
 import { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
-import { WB_PAGE_FOLDER_TYPE, WB_PAGE_NAMESPACE } from "~/constants.js";
+import { WB_PAGE_FOLDER_TYPE } from "~/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/constants.js";
 import { InspectWebsiteBuilderPageRoutingUseCase as UseCase } from "./abstractions.js";
 
 /**

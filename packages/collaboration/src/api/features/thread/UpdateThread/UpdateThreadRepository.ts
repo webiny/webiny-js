@@ -2,11 +2,10 @@ import { Result } from "@webiny/feature/api";
 import { createIdentifier } from "@webiny/utils";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import type { ICollabThread, ICollabThreadValues } from "~/api/domain/thread/abstractions.js";
-import {
-    CollabThreadNotFoundError,
-    CollabThreadPersistenceError
-} from "~/api/domain/thread/errors.js";
+import type { ICollabThread } from "~/api/domain/thread/abstractions.js";
+import type { ICollabThreadValues } from "~/api/domain/thread/abstractions.js";
+import { CollabThreadNotFoundError } from "~/api/domain/thread/errors.js";
+import { CollabThreadPersistenceError } from "~/api/domain/thread/errors.js";
 import { COLLAB_THREAD_MODEL_ID } from "~/shared/constants.js";
 import { UpdateThreadRepository as Repository } from "./abstractions.js";
 

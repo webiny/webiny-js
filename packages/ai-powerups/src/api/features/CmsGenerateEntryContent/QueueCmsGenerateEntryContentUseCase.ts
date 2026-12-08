@@ -10,10 +10,8 @@ import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstract
 import { ModelNotFoundError } from "@webiny/api-headless-cms/domain/contentModel/errors.js";
 import { EntryNotAuthorizedError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
 import { QueueCmsGenerateEntryContentUseCase } from "./abstractions.js";
-import {
-    CMS_GENERATE_ENTRY_CONTENT_TASK_ID,
-    type ICmsGenerateEntryContentTaskInput
-} from "./CmsGenerateEntryContentTask.js";
+import { CMS_GENERATE_ENTRY_CONTENT_TASK_ID } from "./CmsGenerateEntryContentTask.js";
+import { type ICmsGenerateEntryContentTaskInput } from "./CmsGenerateEntryContentTask.js";
 
 class QueueCmsGenerateEntryContentUseCaseImpl
     implements QueueCmsGenerateEntryContentUseCase.Interface

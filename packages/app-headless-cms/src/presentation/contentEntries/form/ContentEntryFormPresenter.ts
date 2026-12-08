@@ -1,8 +1,14 @@
-import { computed, makeAutoObservable, runInAction, toJS } from "mobx";
-import { isPublishingEnabled, isSingletonModel } from "@webiny/app-headless-cms-common";
-import { FormModel, FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { toJS } from "mobx";
+import { isPublishingEnabled } from "@webiny/app-headless-cms-common";
+import { isSingletonModel } from "@webiny/app-headless-cms-common";
+import { FormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
-import type { CmsContentEntry, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import { GetEntryUseCase } from "~/features/contentEntry/getEntry/abstractions.js";
 import { CreateEntryUseCase } from "~/features/contentEntry/createEntry/abstractions.js";
 import { UpdateEntryUseCase } from "~/features/contentEntry/updateEntry/abstractions.js";
@@ -12,10 +18,8 @@ import { DeleteEntryUseCase } from "~/features/contentEntry/deleteEntry/abstract
 import { UpdateRevisionDescriptionUseCase } from "~/features/contentEntry/updateRevisionDescription/abstractions.js";
 import { CmsFormModelBuilder } from "~/features/formModel/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
-import {
-    ContentEntryFormModelModifier,
-    ContentEntryFormPresenter as Abstraction
-} from "./abstractions.js";
+import { ContentEntryFormModelModifier } from "./abstractions.js";
+import { ContentEntryFormPresenter as Abstraction } from "./abstractions.js";
 import { TRASH_ENTRY_DIALOG } from "~/presentation/contentEntries/list/ContentEntriesPresenter.js";
 import { CreateRevisionFromUseCase } from "~/features/contentEntry/createRevisionFrom/abstractions.js";
 import { toFormErrors } from "./toFormErrors.js";

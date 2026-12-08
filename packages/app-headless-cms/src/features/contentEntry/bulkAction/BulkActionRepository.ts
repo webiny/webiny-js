@@ -1,7 +1,5 @@
-import {
-    BulkActionRepository as RepositoryAbstraction,
-    BulkActionGateway
-} from "./abstractions.js";
+import { BulkActionRepository as RepositoryAbstraction } from "./abstractions.js";
+import { BulkActionGateway } from "./abstractions.js";
 import type { IBulkActionParams } from "./abstractions.js";
 
 class BulkActionRepositoryImpl implements RepositoryAbstraction.Interface {

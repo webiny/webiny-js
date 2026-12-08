@@ -1,24 +1,19 @@
 import { Result } from "@webiny/feature/api";
-import {
-    ExecuteScheduledActionUseCase as UseCaseAbstraction,
-    ExecutionFailedError,
-    HandlerNotFoundError
-} from "./abstractions.js";
+import { ExecuteScheduledActionUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ExecutionFailedError } from "./abstractions.js";
+import { HandlerNotFoundError } from "./abstractions.js";
 import { GetScheduledActionUseCase } from "~/features/GetScheduledAction/abstractions.js";
-import {
-    type IScheduledAction,
-    ScheduledActionHandler,
-    ScheduledActionModelProvider
-} from "~/shared/abstractions.js";
-import { ScheduledActionNotFoundError, ScheduledActionPersistenceError } from "~/domain/errors.js";
+import { type IScheduledAction } from "~/shared/abstractions.js";
+import { ScheduledActionHandler } from "~/shared/abstractions.js";
+import { ScheduledActionModelProvider } from "~/shared/abstractions.js";
+import { ScheduledActionNotFoundError } from "~/domain/errors.js";
+import { ScheduledActionPersistenceError } from "~/domain/errors.js";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { ScheduledActionIdWithVersion } from "~/domain/ScheduledActionIdWithVersion.js";
 import type { GenericRecord } from "@webiny/api/types.js";
-import {
-    AuthenticatedIdentity,
-    IdentityContext
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AuthenticatedIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 
 /**
  * Executes a scheduled action

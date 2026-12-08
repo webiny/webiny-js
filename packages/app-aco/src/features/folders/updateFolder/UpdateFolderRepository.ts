@@ -1,9 +1,7 @@
 import { Folder } from "~/domain/folder/Folder.js";
 import { FoldersCache } from "../abstractions.js";
-import {
-    UpdateFolderRepository as RepositoryAbstraction,
-    UpdateFolderGateway
-} from "./abstractions.js";
+import { UpdateFolderRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateFolderGateway } from "./abstractions.js";
 
 class UpdateFolderRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

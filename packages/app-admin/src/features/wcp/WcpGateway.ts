@@ -1,7 +1,8 @@
 import { createImplementation } from "@webiny/di";
 import { WcpGateway as WcpGatewayAbstraction } from "./abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import type { GetWcpProjectResponse, WcpProjectData } from "./types.js";
+import type { GetWcpProjectResponse } from "./types.js";
+import type { WcpProjectData } from "./types.js";
 
 const GET_WCP_PROJECT = /* GraphQL */ `
     query GetWcpProject {

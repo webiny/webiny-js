@@ -1,6 +1,7 @@
 import { matcher } from "matcher";
 import type { Document } from "@webiny/website-builder-sdk";
-import type { IMetadata, Metadata } from "./IMetadata.js";
+import type { IMetadata } from "./IMetadata.js";
+import type { Metadata } from "./IMetadata.js";
 
 export class ElementMetadata implements IMetadata {
     private readonly elementId: string;

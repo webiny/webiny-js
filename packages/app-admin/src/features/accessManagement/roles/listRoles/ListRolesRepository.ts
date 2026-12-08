@@ -1,9 +1,7 @@
-import {
-    ListRolesRepository as RepositoryAbstraction,
-    ListRolesGateway,
-    RolesListCache,
-    type IListRolesGatewayResult
-} from "./abstractions.js";
+import { ListRolesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListRolesGateway } from "./abstractions.js";
+import { RolesListCache } from "./abstractions.js";
+import { type IListRolesGatewayResult } from "./abstractions.js";
 
 class ListRolesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

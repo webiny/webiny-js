@@ -1,9 +1,11 @@
 import React from "react";
-import { DayPicker, type DayPickerProps } from "react-day-picker";
+import { DayPicker } from "react-day-picker";
+import { type DayPickerProps } from "react-day-picker";
 import { ReactComponent as ChevronLeftIcon } from "@webiny/icons/chevron_left.svg";
 import { ReactComponent as ChevronRightIcon } from "@webiny/icons/chevron_right.svg";
 import { Icon } from "~/Icon/index.js";
-import { cn, makeDecoratable } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
 import { calendarClassNames } from "./calendarClassNames.js";
 
 type CalendarProps = DayPickerProps & {

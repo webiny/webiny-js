@@ -1,17 +1,17 @@
-import React, { useCallback, useMemo } from "react";
-import type { CmsReferenceEntry, CmsReferenceValue } from "~/features/contentEntry/refTypes.js";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
+import type { CmsReferenceEntry } from "~/features/contentEntry/refTypes.js";
+import type { CmsReferenceValue } from "~/features/contentEntry/refTypes.js";
 import type { CmsModel } from "~/types.js";
 import { EntryImage } from "./EntryImage.js";
-import {
-    Tag,
-    TimeAgo,
-    Text,
-    DropdownMenu,
-    IconButton,
-    Checkbox,
-    Tooltip,
-    cn
-} from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { TimeAgo } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Checkbox } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
 import { ReactComponent as MoreVertIcon } from "@webiny/icons/more_vert.svg";
 import { ReactComponent as OpenInNewIcon } from "@webiny/icons/open_in_new.svg";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";

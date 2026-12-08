@@ -1,9 +1,7 @@
 import { WebinyError } from "@webiny/error";
-import {
-    type ISchedulerServiceCreateParams,
-    type ISchedulerServiceUpdateParams,
-    SchedulerService
-} from "@webiny/api-scheduler/shared/abstractions.js";
+import { type ISchedulerServiceCreateParams } from "@webiny/api-scheduler/shared/abstractions.js";
+import { type ISchedulerServiceUpdateParams } from "@webiny/api-scheduler/shared/abstractions.js";
+import { SchedulerService } from "@webiny/api-scheduler/shared/abstractions.js";
 import type { Logger } from "@webiny/api-core/features/logger/abstractions.js";
 import { ConcurrencySlots } from "@webiny/utils/ConcurrencySlots.js";
 

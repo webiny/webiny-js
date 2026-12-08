@@ -1,8 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    TenantStoragesGateway as GatewayAbstraction,
-    type TenantStoragesData
-} from "./abstractions.js";
+import { TenantStoragesGateway as GatewayAbstraction } from "./abstractions.js";
+import { type TenantStoragesData } from "./abstractions.js";
 
 const LIST_STORAGES = /* GraphQL */ `
     query ListTenantStorages {

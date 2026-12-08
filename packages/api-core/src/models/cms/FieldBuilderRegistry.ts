@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { createImplementation } from "@webiny/di";
-import { TextFieldBuilder, ObjectFieldBuilder, type FieldBuilder } from "./FieldBuilder.js";
-import {
-    FieldBuilderRegistry as RegistryAbstraction,
-    type IFieldBuilderRegistry
-} from "./abstractions.js";
+import { TextFieldBuilder } from "./FieldBuilder.js";
+import { ObjectFieldBuilder } from "./FieldBuilder.js";
+import { type FieldBuilder } from "./FieldBuilder.js";
+import { FieldBuilderRegistry as RegistryAbstraction } from "./abstractions.js";
+import { type IFieldBuilderRegistry } from "./abstractions.js";
 
 class FieldBuilderRegistryImpl implements IFieldBuilderRegistry {
     text(): TextFieldBuilder<z.ZodString> {

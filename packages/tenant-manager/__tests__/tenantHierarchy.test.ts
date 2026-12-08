@@ -1,14 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { createCmsTestHandler } from "@webiny/api-headless-cms-testing";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/exports/api/security.js";
 import { Result } from "@webiny/feature/api";
-import {
-    GetTenantByIdUseCase as CoreGetTenantByIdUseCase,
-    TenantScope,
-    TenantScopes
-} from "@webiny/api-core/exports/api/tenancy.js";
+import { GetTenantByIdUseCase as CoreGetTenantByIdUseCase } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantScope } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/abstractions.js";
 import { EntryBeforeCreateEventHandler } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/events.js";
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById/abstractions.js";

@@ -1,8 +1,6 @@
-import type {
-    CmsModel as BaseCmsModel,
-    CmsModelField as BaseCmsModelField,
-    CmsModelFieldSettings as BaseCmsModelFieldSettings
-} from "~/types";
+import type { CmsModel as BaseCmsModel } from "~/types";
+import type { CmsModelField as BaseCmsModelField } from "~/types";
+import type { CmsModelFieldSettings as BaseCmsModelFieldSettings } from "~/types";
 
 type CmsModelField = Omit<BaseCmsModelField, "storageId" | "settings"> & {
     settings: CmsModelFieldSettings;

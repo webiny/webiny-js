@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { GetUniqueFieldValuesUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetUniqueFieldValues";
-import {
-    ListTagsInput,
-    ListTagsRepository as RepositoryAbstraction,
-    TagItem
-} from "./abstractions.js";
+import { ListTagsInput } from "./abstractions.js";
+import { ListTagsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { TagItem } from "./abstractions.js";
 import { FileModelProvider } from "~/domain/file/abstractions.js";
 import { FilePersistenceError } from "~/domain/file/errors.js";
 import { CmsWhereMapper } from "@webiny/api-headless-cms";

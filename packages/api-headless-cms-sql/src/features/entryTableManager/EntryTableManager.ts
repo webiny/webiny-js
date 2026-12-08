@@ -1,9 +1,7 @@
-import {
-    getConnectionKey,
-    getSchemaMemory,
-    KnexClient,
-    SqlSchemaConfig
-} from "@webiny/api-core-sql";
+import { getConnectionKey } from "@webiny/api-core-sql";
+import { getSchemaMemory } from "@webiny/api-core-sql";
+import { KnexClient } from "@webiny/api-core-sql";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
 import { EntryTableManager as EntryTableManagerAbstraction } from "./abstractions.js";
 import { TableNameResolver } from "~/features/tableNameResolver/abstractions.js";
 

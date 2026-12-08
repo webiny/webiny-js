@@ -1,7 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { PrivateCmsModelBuilder } from "../PrivateCmsModelBuilder.js";
 import { FieldBuilderRegistry } from "../FieldBuilderRegistry.js";
-import { createFieldDefinitions, type InferFieldSchema } from "../FieldDefinitionsBuilder.js";
+import { createFieldDefinitions } from "../FieldDefinitionsBuilder.js";
+import { type InferFieldSchema } from "../FieldDefinitionsBuilder.js";
 import type { IModel } from "~/models/base/abstractions.js";
 
 describe("PrivateCmsModelBuilder", () => {

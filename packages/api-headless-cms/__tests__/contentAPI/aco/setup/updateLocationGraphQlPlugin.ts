@@ -1,6 +1,7 @@
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import { UpdateEntryUseCase } from "~/features/contentEntry/UpdateEntry/index.js";
-import { ErrorResponse, Response } from "@webiny/api-graphql";
+import { ErrorResponse } from "@webiny/api-graphql";
+import { Response } from "@webiny/api-graphql";
 import { createCmsGraphQLSchemaPlugin } from "~/index";
 import { ACO_TEST_MODEL_ID } from "./model";
 import type { CmsContext } from "~/types";

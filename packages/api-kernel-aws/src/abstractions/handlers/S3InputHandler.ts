@@ -1,4 +1,5 @@
-import type { S3Event, S3EventRecord } from "@webiny/aws-sdk/types/index.js";
+import type { S3Event } from "@webiny/aws-sdk/types/index.js";
+import type { S3EventRecord } from "@webiny/aws-sdk/types/index.js";
 import { Abstraction } from "@webiny/di";
 import type { InputHandler } from "@webiny/api-kernel-core";
 

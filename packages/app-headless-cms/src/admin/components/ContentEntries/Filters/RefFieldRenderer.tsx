@@ -1,9 +1,12 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { Bind } from "@webiny/form";
 import type { BindComponentRenderProp } from "@webiny/form";
 import { AutoComplete } from "@webiny/admin-ui";
-import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
+import { DiContainerProvider } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
 import { ContentEntryListConfig } from "~/admin/config/contentEntries/index.js";
 import { RefSingleAutocompletePresenterFeature } from "~/presentation/fieldRenderers/ref/autocomplete/single/feature.js";
 

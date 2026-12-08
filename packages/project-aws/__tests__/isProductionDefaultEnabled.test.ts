@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { isProductionDefaultEnabled } from "~/pulumi/apps/extensions/isProductionDefaultEnabled.js";
 import { DynamoDbPitr } from "@webiny/project-extensions-aws/extensions/DynamoDbPitr.js";
 import { S3BucketVersioning } from "@webiny/project-extensions-aws/extensions/S3BucketVersioning.js";

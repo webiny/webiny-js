@@ -1,4 +1,5 @@
-import { FolderTypeAccess as Abstraction, FolderTypePermissions } from "./abstractions.js";
+import { FolderTypeAccess as Abstraction } from "./abstractions.js";
+import { FolderTypePermissions } from "./abstractions.js";
 
 class FolderTypeAccessImpl implements Abstraction.Interface {
     constructor(private permissions: FolderTypePermissions.Interface[]) {}

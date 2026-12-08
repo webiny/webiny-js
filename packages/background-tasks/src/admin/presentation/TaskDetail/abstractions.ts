@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { Task, TaskLog } from "~/admin/shared/types.js";
+import type { Task } from "~/admin/shared/types.js";
+import type { TaskLog } from "~/admin/shared/types.js";
 
 export interface ILogsViewModel {
     rows: TaskLog[];

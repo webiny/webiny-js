@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { GetApp, ListPackagesInAppWorkspaceService } from "~/abstractions/index.js";
+import { GetApp } from "~/abstractions/index.js";
+import { ListPackagesInAppWorkspaceService } from "~/abstractions/index.js";
 import glob from "fast-glob";
 import { type AppName } from "~/abstractions/types.js";
 import path from "path";

@@ -1,12 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Abstraction } from "@webiny/di";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
 import { PROJECT_PACKAGE_FEATURE_NAME } from "@webiny/wcp/types.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import {
-    ReviewApprovedEventHandler,
-    ReviewStepApprovedEventHandler
-} from "~/features/review/ApproveReviewStep/events.js";
+import { ReviewApprovedEventHandler } from "~/features/review/ApproveReviewStep/events.js";
+import { ReviewStepApprovedEventHandler } from "~/features/review/ApproveReviewStep/events.js";
 import { ReviewCancelledEventHandler } from "~/features/review/CancelReview/events.js";
 import { ReviewRequestedEventHandler } from "~/features/review/RequestReview/events.js";
 import { ReviewStepFailedEventHandler } from "~/features/review/shared/events.js";

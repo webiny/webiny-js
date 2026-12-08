@@ -1,10 +1,15 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
-import { HttpAllowedRequestHeaders, HttpRouter } from "~/features/http/abstractions.js";
+import { HttpAllowedRequestHeaders } from "~/features/http/abstractions.js";
+import { HttpRouter } from "~/features/http/abstractions.js";
 import { HttpRouterImpl } from "~/features/http/HttpRouter.js";
 import { RequestContainer } from "~/features/kernel/RequestContainer.js";
 import { CorsHeadersDecorator } from "~/features/http/decorators/CorsHeadersDecorator.js";
-import type { IHttpRequest, IHttpRoute, IHttpResponse } from "~/features/http/abstractions.js";
+import type { IHttpRequest } from "~/features/http/abstractions.js";
+import type { IHttpRoute } from "~/features/http/abstractions.js";
+import type { IHttpResponse } from "~/features/http/abstractions.js";
 import { registerHttpRouteInstance } from "~/features/testing/index.js";
 
 const req = (method: string, path: string, origin?: string): IHttpRequest => ({

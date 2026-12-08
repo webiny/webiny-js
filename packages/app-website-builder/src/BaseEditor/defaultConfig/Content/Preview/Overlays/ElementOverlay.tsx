@@ -1,11 +1,13 @@
 import React, { useCallback } from "react";
-import { cn, Icon } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
 import { GlobalElementId } from "@webiny/website-builder-sdk";
 import { useSelectFromDocument } from "~/BaseEditor/hooks/useSelectFromDocument.js";
 import { InlineSvg } from "~/BaseEditor/defaultConfig/Toolbar/InsertElements/InlineSvg.js";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import type { Box } from "../Box.js";
-import { $highlightElement, $selectElement } from "~/editorSdk/utils/index.js";
+import { $highlightElement } from "~/editorSdk/utils/index.js";
+import { $selectElement } from "~/editorSdk/utils/index.js";
 import { Draggable } from "~/BaseEditor/components/Draggable.js";
 import { useIsDragging } from "~/BaseEditor/defaultConfig/Content/Preview/useIsDragging.js";
 import { useStyles } from "~/BaseEditor/defaultConfig/Sidebar/StyleSettings/useStyles.js";

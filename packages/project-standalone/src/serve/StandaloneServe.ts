@@ -1,14 +1,10 @@
 import { createImplementation } from "@webiny/di";
-import {
-    GetApp,
-    GetProjectConfigService,
-    Serve,
-    UiService
-} from "@webiny/project/abstractions/index.js";
-import {
-    ServersWatcher,
-    type IServerProcessSpec
-} from "@webiny/project/features/Watch/watchers/ServersWatcher.js";
+import { GetApp } from "@webiny/project/abstractions/index.js";
+import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
+import { Serve } from "@webiny/project/abstractions/index.js";
+import { UiService } from "@webiny/project/abstractions/index.js";
+import { ServersWatcher } from "@webiny/project/features/Watch/watchers/ServersWatcher.js";
+import { type IServerProcessSpec } from "@webiny/project/features/Watch/watchers/ServersWatcher.js";
 import { spawnApiServer } from "./spawnApiServer.js";
 import { spawnAdminServer } from "./spawnAdminServer.js";
 import { spawnDevProxy } from "./spawnDevProxy.js";

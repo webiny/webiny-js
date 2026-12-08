@@ -1,5 +1,6 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types";
-import type { CmsEntryWbGlobalComponent, GlobalComponent } from "./abstractions.js";
+import type { CmsEntryWbGlobalComponent } from "./abstractions.js";
+import type { GlobalComponent } from "./abstractions.js";
 import { GlobalComponentLanguage } from "./GlobalComponentLanguage.js";
 
 export class EntryToGlobalComponentMapper {

@@ -1,5 +1,6 @@
 import React from "react";
-import { cn, Text } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 
 interface GroupOperationLabelProps {
     operation: string;

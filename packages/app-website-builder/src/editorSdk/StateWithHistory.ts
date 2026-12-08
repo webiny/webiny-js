@@ -1,13 +1,15 @@
-import { makeObservable, autorun, observable } from "mobx";
+import { makeObservable } from "mobx";
+import { autorun } from "mobx";
+import { observable } from "mobx";
 import type { GenericRecord } from "@webiny/app/types.js";
 import { EditorHistory } from "./EditorHistory.js";
-import { type IState, type MutableState, State } from "./State.js";
-import {
-    type GlobalDocument,
-    GlobalElementId,
-    jsonPatch,
-    type JsonPatchOperation
-} from "@webiny/website-builder-sdk";
+import { type IState } from "./State.js";
+import { type MutableState } from "./State.js";
+import { State } from "./State.js";
+import { type GlobalDocument } from "@webiny/website-builder-sdk";
+import { GlobalElementId } from "@webiny/website-builder-sdk";
+import { jsonPatch } from "@webiny/website-builder-sdk";
+import { type JsonPatchOperation } from "@webiny/website-builder-sdk";
 
 /**
  * The instances of global components (`$global:{name}` and everything inside them) are saved on their own,

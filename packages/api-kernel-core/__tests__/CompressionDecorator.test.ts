@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import zlib from "node:zlib";
 import { Container } from "@webiny/di";
 import { HttpRouter } from "~/features/http/abstractions.js";
@@ -6,12 +8,10 @@ import { HttpRouterImpl } from "~/features/http/HttpRouter.js";
 import { CompressionDecorator } from "~/features/http/decorators/CompressionDecorator.js";
 import { RequestContainer } from "~/features/kernel/RequestContainer.js";
 import { HttpStreamBody } from "~/features/http/HttpStreamBody.js";
-import type {
-    IHttpRequest,
-    IHttpResponse,
-    IHttpResponseBuilder,
-    IHttpRoute
-} from "~/features/http/abstractions.js";
+import type { IHttpRequest } from "~/features/http/abstractions.js";
+import type { IHttpResponse } from "~/features/http/abstractions.js";
+import type { IHttpResponseBuilder } from "~/features/http/abstractions.js";
+import type { IHttpRoute } from "~/features/http/abstractions.js";
 import { registerHttpRouteInstance } from "~/features/testing/index.js";
 
 const req = (acceptEncoding?: string): IHttpRequest => ({

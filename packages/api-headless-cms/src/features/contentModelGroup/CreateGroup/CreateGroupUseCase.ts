@@ -8,10 +8,8 @@ import { GroupCreateErrorEvent } from "./events.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import {
-    GroupNotAuthorizedError,
-    GroupValidationError
-} from "~/domain/contentModelGroup/errors.js";
+import { GroupNotAuthorizedError } from "~/domain/contentModelGroup/errors.js";
+import { GroupValidationError } from "~/domain/contentModelGroup/errors.js";
 import { createZodError } from "@webiny/utils";
 import { mdbid } from "@webiny/utils";
 import { createGroupCreateValidation } from "~/domain/contentModelGroup/validation.js";

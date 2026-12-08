@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
-import {
-    ReviewActiveOnTrashError,
-    ReviewPublishBlockedError,
-    ReviewTargetLockedError
-} from "~/domain/review/errors.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { ReviewActiveOnTrashError } from "~/domain/review/errors.js";
+import { ReviewPublishBlockedError } from "~/domain/review/errors.js";
+import { ReviewTargetLockedError } from "~/domain/review/errors.js";
 
 describe("Adapter errors", () => {
     it("explains an update blocked by an active review (D62, D80)", () => {

@@ -1,8 +1,13 @@
 import React from "react";
 import { ReactComponent as EmptyIcon } from "@webiny/icons/remove.svg";
 import { ReactComponent as ChevronDown } from "@webiny/icons/keyboard_arrow_down.svg";
-import { cn, cva, Icon as IconComponent, inputVariants, type VariantProps } from "@webiny/admin-ui";
-import { IconProvider, IconRenderer } from "~/components/IconPicker/IconRenderer.js";
+import { cn } from "@webiny/admin-ui";
+import { cva } from "@webiny/admin-ui";
+import { Icon as IconComponent } from "@webiny/admin-ui";
+import { inputVariants } from "@webiny/admin-ui";
+import { type VariantProps } from "@webiny/admin-ui";
+import { IconProvider } from "~/components/IconPicker/IconRenderer.js";
+import { IconRenderer } from "~/components/IconPicker/IconRenderer.js";
 import type { Icon } from "~/components/IconPicker/types.js";
 
 const iconPickerTriggerVariants = cva("cursor-pointer fill-neutral-xstrong", {

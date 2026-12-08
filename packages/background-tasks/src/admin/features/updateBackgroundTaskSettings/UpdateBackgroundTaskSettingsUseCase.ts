@@ -1,9 +1,7 @@
 import type { BackgroundTaskSettings } from "~/admin/shared/types.js";
-import {
-    UpdateBackgroundTaskSettingsUseCase as UseCaseAbstraction,
-    UpdateBackgroundTaskSettingsGateway,
-    type UpdateBackgroundTaskSettingsInput
-} from "./abstractions.js";
+import { UpdateBackgroundTaskSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateBackgroundTaskSettingsGateway } from "./abstractions.js";
+import { type UpdateBackgroundTaskSettingsInput } from "./abstractions.js";
 
 class UpdateBackgroundTaskSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: UpdateBackgroundTaskSettingsGateway.Interface) {}

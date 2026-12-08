@@ -1,5 +1,6 @@
 import type { ReviewData } from "~/domain/review/types.js";
-import type { AssignmentEntry, ReviewWithAssignments } from "./types.js";
+import type { AssignmentEntry } from "./types.js";
+import type { ReviewWithAssignments } from "./types.js";
 
 /**
  * The review with each step's assignment-log entries (D127, R96). Pure. Records of other reviews

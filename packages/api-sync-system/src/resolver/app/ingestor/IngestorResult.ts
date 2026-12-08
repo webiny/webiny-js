@@ -1,4 +1,6 @@
-import type { IIngestorResult, IIngestorResultAddParams, IIngestorResultItem } from "./types.js";
+import type { IIngestorResult } from "./types.js";
+import type { IIngestorResultAddParams } from "./types.js";
+import type { IIngestorResultItem } from "./types.js";
 import type { ITable } from "~/sync/types.js";
 
 export class IngestorResult implements IIngestorResult {

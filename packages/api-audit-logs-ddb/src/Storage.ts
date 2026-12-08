@@ -1,14 +1,12 @@
 import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
 import { createEntity } from "~/entity.js";
-import type {
-    IStorage,
-    IStorageFetchParams,
-    IStorageFetchResult,
-    IStorageListParams,
-    IStorageListResult,
-    IStorageStoreParams,
-    IStorageStoreResult
-} from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorage } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageFetchParams } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageFetchResult } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageListParams } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageListResult } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageStoreParams } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageStoreResult } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
 import { Converter } from "~/Converter.js";
 import { createAccessPatterns } from "~/accessPatterns/index.js";
 import { AccessPatternHandler } from "~/AccessPatternHandler.js";

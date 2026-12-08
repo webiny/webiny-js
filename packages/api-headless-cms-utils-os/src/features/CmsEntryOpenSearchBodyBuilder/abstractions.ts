@@ -1,10 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
-import type {
-    CmsEntryListParams,
-    CmsEntryListWhere
-} from "@webiny/api-headless-cms/types/index.js";
-import type { PrimitiveValue, SearchBody } from "@webiny/api-opensearch/types.js";
+import type { CmsEntryListParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryListWhere } from "@webiny/api-headless-cms/types/index.js";
+import type { PrimitiveValue } from "@webiny/api-opensearch/types.js";
+import type { SearchBody } from "@webiny/api-opensearch/types.js";
 
 export interface ICmsEntryOpenSearchBodyBuilderParams {
     model: CmsModel;

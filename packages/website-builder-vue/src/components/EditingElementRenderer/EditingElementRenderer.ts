@@ -1,4 +1,8 @@
-import { defineComponent, onUnmounted, watch, h, type PropType } from "vue";
+import { defineComponent } from "vue";
+import { onUnmounted } from "vue";
+import { watch } from "vue";
+import { h } from "vue";
+import { type PropType } from "vue";
 import { type DocumentElement } from "@webiny/website-builder-sdk";
 import { EditingElementRendererPresenter } from "./EditingElementRenderer.presenter.js";
 import { LiveElementRenderer } from "../LiveElementRenderer.js";

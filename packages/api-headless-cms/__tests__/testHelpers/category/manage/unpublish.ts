@@ -1,6 +1,7 @@
 import type { TestCmsModel } from "~tests/types.js";
 import { categoryFields } from "~tests/testHelpers/category/manage/fields.js";
-import { ERROR_FIELDS, type IGraphQLErrorResponse } from "~tests/testHelpers/fields/index.js";
+import { ERROR_FIELDS } from "~tests/testHelpers/fields/index.js";
+import { type IGraphQLErrorResponse } from "~tests/testHelpers/fields/index.js";
 import type { ICategoryResponseValues } from "~tests/testHelpers/category/manage/types.js";
 import type { IManageQueryBaseResponse } from "~tests/testHelpers/types.js";
 

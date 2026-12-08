@@ -1,7 +1,9 @@
-import type { IScheduledAction, IScheduledActionEntry } from "~/shared/abstractions.js";
+import type { IScheduledAction } from "~/shared/abstractions.js";
+import type { IScheduledActionEntry } from "~/shared/abstractions.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 import { parseIdentifier } from "@webiny/utils";
-import { SCHEDULED_ACTION_PUBLISH, SCHEDULED_ACTION_UNPUBLISH } from "~/constants.js";
+import { SCHEDULED_ACTION_PUBLISH } from "~/constants.js";
+import { SCHEDULED_ACTION_UNPUBLISH } from "~/constants.js";
 
 export class ScheduledActionMapper {
     static toAction<T extends GenericRecord = GenericRecord>(

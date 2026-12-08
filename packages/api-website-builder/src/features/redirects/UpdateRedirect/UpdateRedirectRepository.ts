@@ -3,11 +3,9 @@ import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById";
 import { UpdateRedirectRepository as RepositoryAbstraction } from "./abstractions.js";
 import { RedirectModelProvider } from "~/domain/redirect/abstractions.js";
-import {
-    RedirectValidationError,
-    RedirectNotFoundError,
-    RedirectPersistenceError
-} from "~/domain/redirect/errors.js";
+import { RedirectValidationError } from "~/domain/redirect/errors.js";
+import { RedirectNotFoundError } from "~/domain/redirect/errors.js";
+import { RedirectPersistenceError } from "~/domain/redirect/errors.js";
 import { EntryToRedirectMapper } from "~/domain/redirect/EntryToRedirectMapper.js";
 
 class UpdateRedirectRepositoryImpl implements RepositoryAbstraction.Interface {

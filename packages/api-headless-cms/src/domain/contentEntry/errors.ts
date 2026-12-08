@@ -1,5 +1,6 @@
 import { BaseError } from "@webiny/feature/api";
-import type { CmsEntry, CmsModel } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 
 export class EntryNotFoundError extends BaseError {
     override readonly code = "Cms/Entry/NotFound" as const;

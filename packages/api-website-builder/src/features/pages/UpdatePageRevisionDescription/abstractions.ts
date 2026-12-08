@@ -1,12 +1,12 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { WbPage } from "~/domain/page/abstractions.js";
-import {
-    PageNotAuthorizedError,
-    PageNotFoundError,
-    PagePersistenceError,
-    PageValidationError
-} from "~/domain/page/errors.js";
+import { PageNotAuthorizedError } from "~/domain/page/errors.js";
+import { PageNotFoundError } from "~/domain/page/errors.js";
+import { PagePersistenceError } from "~/domain/page/errors.js";
+import { PageValidationError } from "~/domain/page/errors.js";
 // ============================================================================
 // Repository Abstraction
 // ============================================================================

@@ -1,5 +1,6 @@
 import type { HeadersConfig } from "@webiny/sdk";
-import type { ComponentGroup, WebsiteBuilderThemeInput } from "@webiny/website-builder-sdk";
+import type { ComponentGroup } from "@webiny/website-builder-sdk";
+import type { WebsiteBuilderThemeInput } from "@webiny/website-builder-sdk";
 
 export interface WbConfig {
     theme?: WebsiteBuilderThemeInput;

@@ -1,5 +1,6 @@
 import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import { createTable, type ITable } from "@webiny/db-dynamodb";
+import { createTable } from "@webiny/db-dynamodb";
+import { type ITable } from "@webiny/db-dynamodb";
 
 export interface ICreateOpenSearchTableParams {
     name?: string;

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useState } from "react";
 import { Separator } from "~/Separator/index.js";
 import { IconButton } from "~/Button/index.js";
 import { useSidebar } from "./SidebarProvider.js";

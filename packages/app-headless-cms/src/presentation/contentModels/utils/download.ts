@@ -1,4 +1,5 @@
-import type { CmsGroup, CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
+import type { CmsGroup } from "@webiny/app-headless-cms-common/types/index.js";
+import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 
 interface Params {
     groups: CmsGroup[];

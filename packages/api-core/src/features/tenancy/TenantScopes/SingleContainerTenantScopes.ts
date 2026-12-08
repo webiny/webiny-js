@@ -1,7 +1,10 @@
-import type { Abstraction, Container } from "@webiny/di";
+import type { Abstraction } from "@webiny/di";
+import type { Container } from "@webiny/di";
 import { RequestContainer } from "@webiny/api-kernel-core";
-import { type TenantScope, TenantScopes as Abstraction_ } from "./abstractions.js";
-import { NoTenantScopesError, TenantStorageNotConfiguredError } from "./errors.js";
+import { type TenantScope } from "./abstractions.js";
+import { TenantScopes as Abstraction_ } from "./abstractions.js";
+import { NoTenantScopesError } from "./errors.js";
+import { TenantStorageNotConfiguredError } from "./errors.js";
 import { TenantStorageId } from "~/features/tenancy/TenantStorages/TenantStorageId.js";
 import { TenantContext } from "~/features/tenancy/TenantContext/abstractions.js";
 import { assertTenantEnabled } from "~/features/tenancy/TenantContext/errors.js";

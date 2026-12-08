@@ -1,11 +1,9 @@
 import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ModelAfterUpdateEventHandler } from "~/features/contentModel/UpdateModel/index.js";
-import {
-    MODEL_STORAGE_SYNC_TASK,
-    ModelStorageSync,
-    type IModelStorageSyncTaskInput
-} from "./abstractions.js";
+import { MODEL_STORAGE_SYNC_TASK } from "./abstractions.js";
+import { ModelStorageSync } from "./abstractions.js";
+import { type IModelStorageSyncTaskInput } from "./abstractions.js";
 
 /**
  * After a model edited in the admin UI is saved, starts the background sync if its storage has work

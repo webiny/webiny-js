@@ -8,9 +8,12 @@ import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/cont
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { WorkflowModelProvider } from "~/domain/workflow/abstractions/WorkflowModelProvider.js";
 import { WorkflowRepository as Abstraction } from "~/domain/workflow/abstractions/WorkflowRepository.js";
-import { WorkflowNotFoundError, WorkflowPersistenceError } from "~/domain/workflow/errors.js";
-import type { Workflow, WorkflowValues } from "~/domain/workflow/types.js";
-import { WorkflowEntryMapper, type WorkflowEntryValues } from "./WorkflowEntryMapper.js";
+import { WorkflowNotFoundError } from "~/domain/workflow/errors.js";
+import { WorkflowPersistenceError } from "~/domain/workflow/errors.js";
+import type { Workflow } from "~/domain/workflow/types.js";
+import type { WorkflowValues } from "~/domain/workflow/types.js";
+import { WorkflowEntryMapper } from "./WorkflowEntryMapper.js";
+import { type WorkflowEntryValues } from "./WorkflowEntryMapper.js";
 
 const ENTRY_NOT_FOUND = "Cms/Entry/NotFound";
 

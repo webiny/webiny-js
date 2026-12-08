@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsEntryListWhere, CmsModelField } from "~/types/index.js";
+import type { CmsEntryListWhere } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 
 export interface ICmsWhereMapperParams<T extends GenericRecord> {

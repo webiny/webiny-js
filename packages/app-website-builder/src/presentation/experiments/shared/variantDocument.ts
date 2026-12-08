@@ -1,5 +1,6 @@
 import type { EditorPage } from "@webiny/website-builder-sdk";
-import type { UpdateVariantInput, VariantContentDto } from "~/features/experiments/index.js";
+import type { UpdateVariantInput } from "~/features/experiments/index.js";
+import type { VariantContentDto } from "~/features/experiments/index.js";
 
 /**
  * Map a variant's stored content onto an editor document that keeps the *page's* identity.

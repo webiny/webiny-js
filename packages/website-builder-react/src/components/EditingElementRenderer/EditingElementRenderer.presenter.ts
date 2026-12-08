@@ -1,7 +1,11 @@
 "use client";
-import { makeAutoObservable, observable, toJS } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observable } from "mobx";
+import { toJS } from "mobx";
 import type { DocumentStore } from "@webiny/website-builder-sdk";
-import { jsonPatch, type EditingSdk, type DocumentElement } from "@webiny/website-builder-sdk";
+import { jsonPatch } from "@webiny/website-builder-sdk";
+import { type EditingSdk } from "@webiny/website-builder-sdk";
+import { type DocumentElement } from "@webiny/website-builder-sdk";
 
 export class EditingElementRendererPresenter {
     private element: DocumentElement;

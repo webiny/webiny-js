@@ -1,10 +1,9 @@
-import {
-    UpdatePageRepository as RepositoryAbstraction,
-    UpdatePageGateway
-} from "./abstractions.js";
+import { UpdatePageRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdatePageGateway } from "./abstractions.js";
 import type { PageDto } from "./PageDto.js";
 import { Page } from "~/domain/Page/Page.js";
-import { PageListCache, FullPageCache } from "~/features/pages/shared/abstractions.js";
+import { PageListCache } from "~/features/pages/shared/abstractions.js";
+import { FullPageCache } from "~/features/pages/shared/abstractions.js";
 
 class UpdatePageRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

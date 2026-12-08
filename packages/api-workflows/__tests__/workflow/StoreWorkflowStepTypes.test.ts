@@ -1,14 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import { WorkflowValidationError } from "~/domain/workflow/errors.js";
-import type { WorkflowStep, WorkflowValues } from "~/domain/workflow/types.js";
+import type { WorkflowStep } from "~/domain/workflow/types.js";
+import type { WorkflowValues } from "~/domain/workflow/types.js";
 import { StoreWorkflowUseCase } from "~/features/workflow/StoreWorkflow/index.js";
 import { GetWorkflowUseCase } from "~/features/workflow/GetWorkflow/index.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import { createTestStepType, type TestStepTypeOptions } from "~tests/__helpers/TestStepType.js";
+import { createTestStepType } from "~tests/__helpers/TestStepType.js";
+import { type TestStepTypeOptions } from "~tests/__helpers/TestStepType.js";
 import { FakeListUsers } from "~tests/__helpers/FakeListUsers.js";
-import { createReviewStep, createWorkflowValues, editor } from "~tests/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/__helpers/fixtures.js";
+import { editor } from "~tests/__helpers/fixtures.js";
 
 const customStep = (type: string, title = "Custom step"): WorkflowStep => {
     return {

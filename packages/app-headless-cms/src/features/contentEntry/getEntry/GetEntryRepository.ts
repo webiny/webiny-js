@@ -1,4 +1,5 @@
-import { GetEntryRepository as RepositoryAbstraction, GetEntryGateway } from "./abstractions.js";
+import { GetEntryRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetEntryGateway } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import type { IGetEntryParams } from "./abstractions.js";
 

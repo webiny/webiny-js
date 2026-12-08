@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useEffect } from "react";
+import { useState } from "react";
 import type { IFullyDeleteModelState } from "../types.js";
 import { FullyDeleteModelStateStatus } from "../types.js";
-import type { CmsErrorResponse, CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
+import type { CmsErrorResponse } from "@webiny/app-headless-cms-common/types/index.js";
+import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import type { IDeleteCmsModelTask } from "~/admin/viewsGraphql.js";
 
 const getDefaultState = (model: CmsModel): IFullyDeleteModelState => {

@@ -1,5 +1,6 @@
 import { jsonPatch } from "@webiny/website-builder-sdk";
-import type { DocumentElementBindings, JsonPatchOperation } from "@webiny/website-builder-sdk";
+import type { DocumentElementBindings } from "@webiny/website-builder-sdk";
+import type { JsonPatchOperation } from "@webiny/website-builder-sdk";
 
 interface IBindingsUpdate {
     createJsonPatch(bindings: DocumentElementBindings): JsonPatchOperation[];

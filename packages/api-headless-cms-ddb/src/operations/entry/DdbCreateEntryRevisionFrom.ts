@@ -1,20 +1,16 @@
 import WebinyError from "@webiny/error";
-import type {
-    CmsModel,
-    CmsEntryValues,
-    CmsEntryStorageOperationsCreateRevisionFromParams
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsCreateRevisionFromParams } from "@webiny/api-headless-cms/types/index.js";
 import { CONTENT_ENTRY_STATUS } from "@webiny/api-headless-cms/types/index.js";
 import { CreateEntryRevisionFromStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/CreateEntryRevisionFromStorageOperation.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";
 import { CmsDdbDataLoaders } from "~/abstractions/CmsDdbDataLoaders.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import {
-    createEntryLatestKeys,
-    createEntryPublishedKeys,
-    createEntryRevisionKeys
-} from "~/operations/entry/keys.js";
+import { createEntryLatestKeys } from "~/operations/entry/keys.js";
+import { createEntryPublishedKeys } from "~/operations/entry/keys.js";
+import { createEntryRevisionKeys } from "~/operations/entry/keys.js";
 import { convertToStorageEntry } from "./storageEntryUtils.js";
 
 class DdbCreateEntryRevisionFromImpl implements CreateEntryRevisionFromStorageOperation.Interface {

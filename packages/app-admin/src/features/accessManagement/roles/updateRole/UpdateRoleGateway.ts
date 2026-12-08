@@ -1,6 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import type { Role } from "../../types.js";
-import { UpdateRoleGateway as GatewayAbstraction, type IUpdateRoleData } from "./abstractions.js";
+import { UpdateRoleGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IUpdateRoleData } from "./abstractions.js";
 
 const UPDATE_ROLE = /* GraphQL */ `
     mutation updateRole($id: ID!, $data: SecurityRoleUpdateInput!) {

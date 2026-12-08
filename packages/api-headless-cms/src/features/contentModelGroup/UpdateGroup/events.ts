@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import type { CmsGroup, CmsGroupUpdateInput } from "~/types/index.js";
+import type { CmsGroup } from "~/types/index.js";
+import type { CmsGroupUpdateInput } from "~/types/index.js";
 
 /**
  * Event payloads

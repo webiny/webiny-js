@@ -1,21 +1,18 @@
-import { Webiny, Result } from "@webiny/sdk";
-import type {
-    CmsEntryValues as SdkCmsEntryValues,
-    CreateEntryParams,
-    UpdateEntryRevisionParams,
-    DeleteEntryRevisionParams,
-    PublishEntryRevisionParams,
-    UnpublishEntryRevisionParams
-} from "@webiny/sdk";
+import { Webiny } from "@webiny/sdk";
+import { Result } from "@webiny/sdk";
+import type { CmsEntryValues as SdkCmsEntryValues } from "@webiny/sdk";
+import type { CreateEntryParams } from "@webiny/sdk";
+import type { UpdateEntryRevisionParams } from "@webiny/sdk";
+import type { DeleteEntryRevisionParams } from "@webiny/sdk";
+import type { PublishEntryRevisionParams } from "@webiny/sdk";
+import type { UnpublishEntryRevisionParams } from "@webiny/sdk";
 import { contentSdk as cmsContentSdk } from "@webiny/cms-sdk";
-import type {
-    CmsEntryValues,
-    CmsEntry,
-    CmsListResult,
-    CmsModelDefinition,
-    GetEntryParams,
-    ListEntriesParams
-} from "@webiny/cms-sdk";
+import type { CmsEntryValues } from "@webiny/cms-sdk";
+import type { CmsEntry } from "@webiny/cms-sdk";
+import type { CmsListResult } from "@webiny/cms-sdk";
+import type { CmsModelDefinition } from "@webiny/cms-sdk";
+import type { GetEntryParams } from "@webiny/cms-sdk";
+import type { ListEntriesParams } from "@webiny/cms-sdk";
 import { contentSdk as wbContentSdk } from "@webiny/website-builder-sdk";
 import type { PublicLayout } from "@webiny/website-builder-sdk";
 

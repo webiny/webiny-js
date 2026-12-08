@@ -1,6 +1,8 @@
-import { createAbstraction, createFeature } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { createFeature } from "@webiny/feature/api";
 import { SelfHostedAuthConfig } from "~/api/domain/SelfHostedAuthConfig.js";
-import { verifyCliResetToken, type CliResetTokenClaims } from "~/shared/cliResetToken.js";
+import { verifyCliResetToken } from "~/shared/cliResetToken.js";
+import { type CliResetTokenClaims } from "~/shared/cliResetToken.js";
 
 export interface ICliResetTokenVerifier {
     /** Returns the claims a reset needs, or `null` if the token is not valid. */

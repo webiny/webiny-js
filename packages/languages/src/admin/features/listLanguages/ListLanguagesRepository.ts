@@ -1,9 +1,7 @@
-import {
-    ListLanguagesRepository as RepositoryAbstraction,
-    ListLanguagesGateway,
-    LanguagesCache,
-    type LanguageDto
-} from "./abstractions.js";
+import { ListLanguagesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListLanguagesGateway } from "./abstractions.js";
+import { LanguagesCache } from "./abstractions.js";
+import { type LanguageDto } from "./abstractions.js";
 
 class ListLanguagesRepositoryImpl implements RepositoryAbstraction.Interface {
     private pending: Promise<LanguageDto[]> | undefined;

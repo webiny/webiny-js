@@ -1,14 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { InputType } from "@webiny/api-kernel-core";
-import {
-    ApiGatewayInputType,
-    S3InputType,
-    SqsInputType,
-    SnsInputType,
-    EventBridgeInputType,
-    DynamoDBInputType
-} from "~/inputTypes/index.js";
+import { ApiGatewayInputType } from "~/inputTypes/index.js";
+import { S3InputType } from "~/inputTypes/index.js";
+import { SqsInputType } from "~/inputTypes/index.js";
+import { SnsInputType } from "~/inputTypes/index.js";
+import { EventBridgeInputType } from "~/inputTypes/index.js";
+import { DynamoDBInputType } from "~/inputTypes/index.js";
 
 function resolveInputTypes(...impls: any[]) {
     const container = new Container();

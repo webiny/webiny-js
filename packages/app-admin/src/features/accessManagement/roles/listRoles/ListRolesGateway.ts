@@ -1,9 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import type { Role } from "../../types.js";
-import {
-    ListRolesGateway as GatewayAbstraction,
-    type IListRolesGatewayResult
-} from "./abstractions.js";
+import { ListRolesGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IListRolesGatewayResult } from "./abstractions.js";
 
 const ROLE_FIELDS = `
     id

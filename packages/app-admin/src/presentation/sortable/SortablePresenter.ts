@@ -1,8 +1,7 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import {
-    draggable,
-    dropTargetForElements
-} from "@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { draggable } from "@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter";
+import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter";
 import { attachClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge";
 import { extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge";
 import { SortablePresenter as Abstraction } from "./abstractions.js";

@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/api";
-import type {
-    CmsEntry,
-    CmsEntryListParams,
-    CmsEntryMeta,
-    CmsEntryValues
-} from "@webiny/api-headless-cms/types";
+import type { CmsEntry } from "@webiny/api-headless-cms/types";
+import type { CmsEntryListParams } from "@webiny/api-headless-cms/types";
+import type { CmsEntryMeta } from "@webiny/api-headless-cms/types";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types";
 
 // Entries read per request: each holds a full element document, so a page is kept small.
 const PAGE_SIZE = 100;

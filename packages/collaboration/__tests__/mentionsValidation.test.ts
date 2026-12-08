@@ -1,11 +1,12 @@
-import { describe, it, expect } from "vitest";
-import {
-    createCollabThreadValidation,
-    listCollabThreadsValidation,
-    replyToCollabThreadValidation
-} from "~/api/graphql/validation.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { createCollabThreadValidation } from "~/api/graphql/validation.js";
+import { listCollabThreadsValidation } from "~/api/graphql/validation.js";
+import { replyToCollabThreadValidation } from "~/api/graphql/validation.js";
 import { normalizeMentions } from "~/api/utils/mentions.js";
-import { MAX_MENTION_ID_LENGTH, MAX_MENTIONS } from "~/shared/constants.js";
+import { MAX_MENTION_ID_LENGTH } from "~/shared/constants.js";
+import { MAX_MENTIONS } from "~/shared/constants.js";
 
 const ids = (count: number) => Array.from({ length: count }, (_, i) => `user-${i}`);
 

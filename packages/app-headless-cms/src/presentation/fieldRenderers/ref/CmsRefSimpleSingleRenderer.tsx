@@ -1,15 +1,16 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { createFieldRenderer } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import type { IFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
-import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
-import {
-    FormComponentDescription,
-    FormComponentLabel,
-    FormComponentNote,
-    RadioGroup,
-    Text
-} from "@webiny/admin-ui";
+import { DiContainerProvider } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
+import { FormComponentDescription } from "@webiny/admin-ui";
+import { FormComponentLabel } from "@webiny/admin-ui";
+import { FormComponentNote } from "@webiny/admin-ui";
+import { RadioGroup } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import type { CmsReferenceValue } from "~/features/contentEntry/refTypes.js";
 import type { RefFieldRendererSettings } from "./types.js";
 import { RefSimplePresenterFeature } from "./simple/feature.js";

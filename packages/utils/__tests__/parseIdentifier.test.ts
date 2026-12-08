@@ -1,5 +1,8 @@
-import { describe, test, expect } from "vitest";
-import { parseIdentifier, ParseIdentifierResult } from "~/parseIdentifier";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
+import { parseIdentifier } from "~/parseIdentifier";
+import { ParseIdentifierResult } from "~/parseIdentifier";
 
 type Input = [string, ParseIdentifierResult];
 

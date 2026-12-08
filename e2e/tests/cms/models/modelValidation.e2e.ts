@@ -1,15 +1,24 @@
 import type { Browser } from "@e2e-dev/web";
-import type { Locator, Screen } from "e2e";
-import { afterAll, afterEach, beforeEach, describe, test } from "@e2e-dev/web";
+import type { Locator } from "e2e";
+import type { Screen } from "e2e";
+import { afterAll } from "@e2e-dev/web";
+import { afterEach } from "@e2e-dev/web";
+import { beforeEach } from "@e2e-dev/web";
+import { describe } from "@e2e-dev/web";
+import { test } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { captureApiSession, waitForApiSession } from "../../../support/apiSession.ts";
+import { captureApiSession } from "../../../support/apiSession.ts";
+import { waitForApiSession } from "../../../support/apiSession.ts";
 import type { ApiSession } from "../../../support/apiSession.ts";
-import { createTestModel, deleteTestModel } from "../../../support/contentModel.ts";
+import { createTestModel } from "../../../support/contentModel.ts";
+import { deleteTestModel } from "../../../support/contentModel.ts";
 import type { TestModel } from "../../../support/contentModel.ts";
 import { createRunId } from "../../../support/createRunId.ts";
-import { recordPageErrorsFromNowOn, takePageErrors } from "../../../support/pageErrors.ts";
+import { recordPageErrorsFromNowOn } from "../../../support/pageErrors.ts";
+import { takePageErrors } from "../../../support/pageErrors.ts";
 import { CMS_ENTRIES_MODEL } from "../support/cmsModel.ts";
-import { deleteStoredModel, findModelByName } from "../support/modelLookup.ts";
+import { deleteStoredModel } from "../support/modelLookup.ts";
+import { findModelByName } from "../support/modelLookup.ts";
 
 /** The open New model dialog. */
 const newModelDialog = (screen: Screen): Locator => {

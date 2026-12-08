@@ -1,5 +1,7 @@
 import { Result } from "../../Result.js";
-import type { FmFile, FmIdentity, FmLocationInput } from "./fileManagerTypes.js";
+import type { FmFile } from "./fileManagerTypes.js";
+import type { FmIdentity } from "./fileManagerTypes.js";
+import type { FmLocationInput } from "./fileManagerTypes.js";
 import { buildFieldsSelection } from "./buildFieldsSelection.js";
 import { createMethod } from "../../utils/createMethod.js";
 import { updateFileSchema } from "./schemas.js";

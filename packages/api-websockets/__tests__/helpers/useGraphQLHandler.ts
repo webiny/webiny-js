@@ -1,5 +1,6 @@
 import { createTestHttpHandler } from "@webiny/api-kernel-core/features/testing";
-import { ApiCoreFeature, registerApiCoreStorageOperations } from "@webiny/api-core";
+import { ApiCoreFeature } from "@webiny/api-core";
+import { registerApiCoreStorageOperations } from "@webiny/api-core";
 import { HeadlessCmsFeature } from "@webiny/api-headless-cms";
 import { GraphQLEngineFeature } from "@webiny/api-graphql";
 import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader.js";
@@ -11,28 +12,26 @@ import { WebsocketsFeature } from "~/features/feature.js";
 import { ConnectionRegistry } from "~/features/ConnectionRegistry/abstractions.js";
 import { WebsocketsTransport } from "~/transport/index.js";
 import { MockWebsocketsTransport } from "~tests/mocks/MockWebsocketsTransport.js";
-import { TestIdentity, TestAuthenticator } from "@webiny/api-core-testing";
-import { TestPermissions, TestAuthorizer } from "@webiny/api-core-testing";
+import { TestIdentity } from "@webiny/api-core-testing";
+import { TestAuthenticator } from "@webiny/api-core-testing";
+import { TestPermissions } from "@webiny/api-core-testing";
+import { TestAuthorizer } from "@webiny/api-core-testing";
 import { AuthTriggerHandler } from "@webiny/api-core-testing";
 import { RootTenantInitializer } from "@webiny/api-core-testing";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { getIntrospectionQuery } from "graphql";
-import type {
-    IDisconnectAllConnectionsResponse,
-    IDisconnectConnectionResponse,
-    IDisconnectConnectionVariables,
-    IDisconnectIdentityConnectionsResponse,
-    IDisconnectIdentityConnectionsVariables,
-    IListConnectionsResponse,
-    IListConnectionsVariables
-} from "./graphql/connections";
-import {
-    DISCONNECT_ALL_CONNECTIONS,
-    DISCONNECT_CONNECTIONS,
-    DISCONNECT_IDENTITY_CONNECTIONS,
-    LIST_CONNECTIONS
-} from "./graphql/connections";
+import type { IDisconnectAllConnectionsResponse } from "./graphql/connections";
+import type { IDisconnectConnectionResponse } from "./graphql/connections";
+import type { IDisconnectConnectionVariables } from "./graphql/connections";
+import type { IDisconnectIdentityConnectionsResponse } from "./graphql/connections";
+import type { IDisconnectIdentityConnectionsVariables } from "./graphql/connections";
+import type { IListConnectionsResponse } from "./graphql/connections";
+import type { IListConnectionsVariables } from "./graphql/connections";
+import { DISCONNECT_ALL_CONNECTIONS } from "./graphql/connections";
+import { DISCONNECT_CONNECTIONS } from "./graphql/connections";
+import { DISCONNECT_IDENTITY_CONNECTIONS } from "./graphql/connections";
+import { LIST_CONNECTIONS } from "./graphql/connections";
 import type { GenericRecord } from "@webiny/api/types";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { NullLogger } from "@webiny/api-core/features/logger/index.js";

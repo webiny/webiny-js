@@ -1,52 +1,28 @@
 import type { Container } from "@webiny/di";
-import {
-    ModelBeforeCreateEventHandler,
-    ModelAfterCreateEventHandler
-} from "~/features/contentModel/CreateModel/events.js";
-import {
-    ModelBeforeCreateFromEventHandler,
-    ModelAfterCreateFromEventHandler
-} from "~/features/contentModel/CreateModelFrom/events.js";
-import {
-    ModelBeforeUpdateEventHandler,
-    ModelAfterUpdateEventHandler
-} from "~/features/contentModel/UpdateModel/events.js";
-import {
-    ModelBeforeDeleteEventHandler,
-    ModelAfterDeleteEventHandler
-} from "~/features/contentModel/DeleteModel/events.js";
-import {
-    EntryBeforeCreateEventHandler,
-    EntryAfterCreateEventHandler
-} from "~/features/contentEntry/CreateEntry/events.js";
-import {
-    EntryRevisionBeforeCreateEventHandler,
-    EntryRevisionAfterCreateEventHandler
-} from "~/features/contentEntry/CreateEntryRevisionFrom/events.js";
-import {
-    EntryBeforeDuplicateEventHandler,
-    EntryAfterDuplicateEventHandler
-} from "~/features/contentEntry/DuplicateEntry/events.js";
-import {
-    EntryBeforeUpdateEventHandler,
-    EntryAfterUpdateEventHandler
-} from "~/features/contentEntry/UpdateEntry/events.js";
-import {
-    EntryBeforeDeleteEventHandler,
-    EntryAfterDeleteEventHandler
-} from "~/features/contentEntry/DeleteEntry/events.js";
-import {
-    EntryRevisionBeforeDeleteEventHandler,
-    EntryRevisionAfterDeleteEventHandler
-} from "~/features/contentEntry/DeleteEntryRevision/events.js";
-import {
-    EntryBeforePublishEventHandler,
-    EntryAfterPublishEventHandler
-} from "~/features/contentEntry/PublishEntry/events.js";
-import {
-    EntryBeforeUnpublishEventHandler,
-    EntryAfterUnpublishEventHandler
-} from "~/features/contentEntry/UnpublishEntry/events.js";
+import { ModelBeforeCreateEventHandler } from "~/features/contentModel/CreateModel/events.js";
+import { ModelAfterCreateEventHandler } from "~/features/contentModel/CreateModel/events.js";
+import { ModelBeforeCreateFromEventHandler } from "~/features/contentModel/CreateModelFrom/events.js";
+import { ModelAfterCreateFromEventHandler } from "~/features/contentModel/CreateModelFrom/events.js";
+import { ModelBeforeUpdateEventHandler } from "~/features/contentModel/UpdateModel/events.js";
+import { ModelAfterUpdateEventHandler } from "~/features/contentModel/UpdateModel/events.js";
+import { ModelBeforeDeleteEventHandler } from "~/features/contentModel/DeleteModel/events.js";
+import { ModelAfterDeleteEventHandler } from "~/features/contentModel/DeleteModel/events.js";
+import { EntryBeforeCreateEventHandler } from "~/features/contentEntry/CreateEntry/events.js";
+import { EntryAfterCreateEventHandler } from "~/features/contentEntry/CreateEntry/events.js";
+import { EntryRevisionBeforeCreateEventHandler } from "~/features/contentEntry/CreateEntryRevisionFrom/events.js";
+import { EntryRevisionAfterCreateEventHandler } from "~/features/contentEntry/CreateEntryRevisionFrom/events.js";
+import { EntryBeforeDuplicateEventHandler } from "~/features/contentEntry/DuplicateEntry/events.js";
+import { EntryAfterDuplicateEventHandler } from "~/features/contentEntry/DuplicateEntry/events.js";
+import { EntryBeforeUpdateEventHandler } from "~/features/contentEntry/UpdateEntry/events.js";
+import { EntryAfterUpdateEventHandler } from "~/features/contentEntry/UpdateEntry/events.js";
+import { EntryBeforeDeleteEventHandler } from "~/features/contentEntry/DeleteEntry/events.js";
+import { EntryAfterDeleteEventHandler } from "~/features/contentEntry/DeleteEntry/events.js";
+import { EntryRevisionBeforeDeleteEventHandler } from "~/features/contentEntry/DeleteEntryRevision/events.js";
+import { EntryRevisionAfterDeleteEventHandler } from "~/features/contentEntry/DeleteEntryRevision/events.js";
+import { EntryBeforePublishEventHandler } from "~/features/contentEntry/PublishEntry/events.js";
+import { EntryAfterPublishEventHandler } from "~/features/contentEntry/PublishEntry/events.js";
+import { EntryBeforeUnpublishEventHandler } from "~/features/contentEntry/UnpublishEntry/events.js";
+import { EntryAfterUnpublishEventHandler } from "~/features/contentEntry/UnpublishEntry/events.js";
 
 class PubSubTracker {
     private _tracked: Record<string, number> = {};

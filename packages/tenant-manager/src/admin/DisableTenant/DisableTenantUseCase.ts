@@ -1,7 +1,5 @@
-import {
-    DisableTenantUseCase as UseCaseAbstraction,
-    DisableTenantRepository
-} from "./abstractions.js";
+import { DisableTenantUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DisableTenantRepository } from "./abstractions.js";
 
 class DisableTenantUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DisableTenantRepository.Interface) {}

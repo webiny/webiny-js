@@ -8,12 +8,10 @@ import { RedirectToPublicUrlOutputStrategy } from "./RedirectToPublicUrlOutputSt
 import { RedirectToPrivateUrlOutputStrategy } from "./RedirectToPrivateUrlOutputStrategy.js";
 import { PrivateCache } from "./PrivateCache.js";
 import { PublicCache } from "./PublicCache.js";
-import {
-    AssetProcessor,
-    AssetAuthorizer,
-    type IAssetProcessor,
-    type IAssetAuthorizer
-} from "../abstractions.js";
+import { AssetProcessor } from "../abstractions.js";
+import { AssetAuthorizer } from "../abstractions.js";
+import { type IAssetProcessor } from "../abstractions.js";
+import { type IAssetAuthorizer } from "../abstractions.js";
 
 interface MaybePrivate {
     private?: boolean;

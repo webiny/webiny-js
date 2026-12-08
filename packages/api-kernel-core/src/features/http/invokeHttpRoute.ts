@@ -1,10 +1,8 @@
 import { HttpResponseBuilder } from "./HttpResponseBuilder.js";
-import type {
-    IHttpRequest,
-    IHttpResponse,
-    IHttpResponseBuilder,
-    IHttpRoute
-} from "./abstractions.js";
+import type { IHttpRequest } from "./abstractions.js";
+import type { IHttpResponse } from "./abstractions.js";
+import type { IHttpResponseBuilder } from "./abstractions.js";
+import type { IHttpRoute } from "./abstractions.js";
 
 function isResponseBuilder(value: unknown): value is IHttpResponseBuilder {
     return (

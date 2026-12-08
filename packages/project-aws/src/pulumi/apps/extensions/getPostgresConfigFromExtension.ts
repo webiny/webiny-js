@@ -1,10 +1,8 @@
-import {
-    AuroraPostgresCluster,
-    POSTGRES_DEFAULT_MAX_CAPACITY,
-    POSTGRES_DEFAULT_MIN_CAPACITY,
-    POSTGRES_DEFAULT_POOL_SIZE,
-    POSTGRES_DEFAULT_READERS
-} from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
+import { AuroraPostgresCluster } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
+import { POSTGRES_DEFAULT_MAX_CAPACITY } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
+import { POSTGRES_DEFAULT_MIN_CAPACITY } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
+import { POSTGRES_DEFAULT_POOL_SIZE } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
+import { POSTGRES_DEFAULT_READERS } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
 import { type IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 
 export interface PostgresExtensionConfig {

@@ -1,5 +1,6 @@
 import { BatchWriteCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import type { ICommandConverter, IDynamoDbCommand } from "../../types.js";
+import type { ICommandConverter } from "../../types.js";
+import type { IDynamoDbCommand } from "../../types.js";
 import { BatchWriteCommandValue } from "./commands/BatchWriteCommandValue.js";
 
 export class BatchWriteCommandConverter implements ICommandConverter {

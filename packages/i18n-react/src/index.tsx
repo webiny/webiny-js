@@ -1,6 +1,8 @@
 import React from "react";
 import lodashTrim from "lodash/trim.js";
-import type { I18NDataValues, Modifier, Processor } from "@webiny/i18n/types.js";
+import type { I18NDataValues } from "@webiny/i18n/types.js";
+import type { Modifier } from "@webiny/i18n/types.js";
+import type { Processor } from "@webiny/i18n/types.js";
 
 declare module "react" {
     namespace JSX {

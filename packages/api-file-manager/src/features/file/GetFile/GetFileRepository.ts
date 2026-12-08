@@ -3,11 +3,9 @@ import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEn
 import { GetFileRepository as RepositoryAbstraction } from "./abstractions.js";
 import { FileModelProvider } from "~/domain/file/abstractions.js";
 import type { File } from "~/domain/file/types.js";
-import {
-    FileNotAuthorizedError,
-    FileNotFoundError,
-    FilePersistenceError
-} from "~/domain/file/errors.js";
+import { FileNotAuthorizedError } from "~/domain/file/errors.js";
+import { FileNotFoundError } from "~/domain/file/errors.js";
+import { FilePersistenceError } from "~/domain/file/errors.js";
 import { EntryToFileMapper } from "../shared/EntryToFileMapper.js";
 
 class GetFileRepositoryImpl implements RepositoryAbstraction.Interface {

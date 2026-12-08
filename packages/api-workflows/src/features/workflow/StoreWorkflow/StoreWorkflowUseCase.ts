@@ -8,7 +8,8 @@ import type { Team } from "@webiny/api-core/types/security.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
 import { WorkflowRepository } from "~/domain/workflow/abstractions/WorkflowRepository.js";
 import { WorkflowValidator } from "~/domain/workflow/WorkflowValidator.js";
-import { AI_STEP_TYPE, REVIEW_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
+import { AI_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
 import { StepTypeRegistryService } from "~/features/stepTypes/StepTypeRegistryService/index.js";
 import { WorkflowModelParserService } from "~/features/model/WorkflowModelParserService/index.js";
 import { parseReviewStepConfig } from "~/domain/workflow/reviewStepConfigSchema.js";
@@ -17,19 +18,15 @@ import { RULE_TARGET_USER_NOT_MEMBER_MESSAGE } from "~/domain/workflow/ruleError
 import { RULE_TARGET_TEAM_DELETED_MESSAGE } from "~/domain/workflow/ruleErrorMessages.js";
 import { TEAMS_FEATURE_FLAG } from "~/constants.js";
 import { ReviewTeamLoader } from "~/features/identity/ReviewTeamLoader/index.js";
-import {
-    isWorkflowValidationError,
-    WorkflowConflictError,
-    WorkflowNotFoundError,
-    WorkflowPersistenceError,
-    WorkflowValidationError
-} from "~/domain/workflow/errors.js";
-import {
-    WorkflowAfterCreateEvent,
-    WorkflowAfterUpdateEvent,
-    WorkflowBeforeCreateEvent,
-    WorkflowBeforeUpdateEvent
-} from "./events.js";
+import { isWorkflowValidationError } from "~/domain/workflow/errors.js";
+import { WorkflowConflictError } from "~/domain/workflow/errors.js";
+import { WorkflowNotFoundError } from "~/domain/workflow/errors.js";
+import { WorkflowPersistenceError } from "~/domain/workflow/errors.js";
+import { WorkflowValidationError } from "~/domain/workflow/errors.js";
+import { WorkflowAfterCreateEvent } from "./events.js";
+import { WorkflowAfterUpdateEvent } from "./events.js";
+import { WorkflowBeforeCreateEvent } from "./events.js";
+import { WorkflowBeforeUpdateEvent } from "./events.js";
 import { StoreWorkflowUseCase as UseCase } from "./abstractions.js";
 
 const WORKFLOW_NOT_FOUND = "Workflows/Workflow/NotFound";

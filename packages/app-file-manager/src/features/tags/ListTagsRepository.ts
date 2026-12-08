@@ -1,11 +1,10 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import type { FmTag } from "../shared/types.js";
-import {
-    ListTagsRepository as RepositoryAbstraction,
-    ListTagsGateway,
-    type ListTagsGatewayParams,
-    type ListTagsGatewayResult
-} from "./abstractions.js";
+import { ListTagsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListTagsGateway } from "./abstractions.js";
+import { type ListTagsGatewayParams } from "./abstractions.js";
+import { type ListTagsGatewayResult } from "./abstractions.js";
 
 class ListTagsRepositoryImpl implements RepositoryAbstraction.Interface {
     tags: FmTag[] = [];

@@ -1,5 +1,6 @@
 import { createFeature } from "@webiny/feature/admin";
-import { EntryDataPreparer, EntryDataPreparerImpl } from "./EntryDataPreparer.js";
+import { EntryDataPreparer } from "./EntryDataPreparer.js";
+import { EntryDataPreparerImpl } from "./EntryDataPreparer.js";
 import { CmsEntryValueTransformer } from "./abstractions.js";
 import { DynamicZoneValueTransformer } from "./DynamicZoneValueTransformer.js";
 import { ObjectValueTransformer } from "./ObjectValueTransformer.js";

@@ -1,6 +1,7 @@
 import { getIntrospectionQuery } from "graphql";
 import { createTestHttpHandler } from "@webiny/api-kernel-core/features/testing";
-import { ApiCoreFeature, registerApiCoreStorageOperations } from "@webiny/api-core";
+import { ApiCoreFeature } from "@webiny/api-core";
+import { registerApiCoreStorageOperations } from "@webiny/api-core";
 import { GraphQLEngineFeature } from "@webiny/api-graphql";
 import { HeadlessCmsFeature } from "@webiny/api-headless-cms";
 import { AcoFeature } from "@webiny/api-aco";
@@ -9,26 +10,28 @@ import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense";
 import { getStorageOps } from "@webiny/api-core/testing/environment.js";
 import { until } from "@webiny/api/testing/until.js";
-import type {
-    ApiCoreStorageOperations,
-    ApiCoreStorageOperationsBuilder
-} from "@webiny/api-core/types/core.js";
+import type { ApiCoreStorageOperations } from "@webiny/api-core/types/core.js";
+import type { ApiCoreStorageOperationsBuilder } from "@webiny/api-core/types/core.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import type { Plugin, PluginCollection } from "@webiny/plugins/types";
+import type { Plugin } from "@webiny/plugins/types";
+import type { PluginCollection } from "@webiny/plugins/types";
 import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types";
 import type { CmsModel } from "@webiny/api-headless-cms/types";
-import {
-    CREATE_CONTENT_MODEL,
-    CREATE_CONTENT_MODEL_GROUP,
-    CREATE_ENTRY,
-    DELETE_ENTRY,
-    GET_ENTRY,
-    RESTORE_ENTRY
-} from "~tests/graphql/cms.gql";
-import { CREATE_FOLDER, DELETE_FOLDER, GET_FOLDER, UPDATE_FOLDER } from "~tests/graphql/folder.gql";
-import { TestIdentity, TestAuthenticator } from "@webiny/api-core-testing";
-import { TestPermissions, TestAuthorizer } from "@webiny/api-core-testing";
+import { CREATE_CONTENT_MODEL } from "~tests/graphql/cms.gql";
+import { CREATE_CONTENT_MODEL_GROUP } from "~tests/graphql/cms.gql";
+import { CREATE_ENTRY } from "~tests/graphql/cms.gql";
+import { DELETE_ENTRY } from "~tests/graphql/cms.gql";
+import { GET_ENTRY } from "~tests/graphql/cms.gql";
+import { RESTORE_ENTRY } from "~tests/graphql/cms.gql";
+import { CREATE_FOLDER } from "~tests/graphql/folder.gql";
+import { DELETE_FOLDER } from "~tests/graphql/folder.gql";
+import { GET_FOLDER } from "~tests/graphql/folder.gql";
+import { UPDATE_FOLDER } from "~tests/graphql/folder.gql";
+import { TestIdentity } from "@webiny/api-core-testing";
+import { TestAuthenticator } from "@webiny/api-core-testing";
+import { TestPermissions } from "@webiny/api-core-testing";
+import { TestAuthorizer } from "@webiny/api-core-testing";
 import { RootTenantInitializer } from "@webiny/api-core-testing";
 import { AuthTriggerHandler } from "@webiny/api-core-testing";
 import { processLegacyPlugins } from "./bridgeLegacyPlugins";

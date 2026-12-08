@@ -4,10 +4,8 @@ import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { useToast } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import { BulkDeleteFeature } from "~/presentation/contentEntries/bulkActions/feature.js";
-import {
-    BulkActionButton,
-    useBulkActionDialog
-} from "@webiny/app-admin/components/BulkActions/index.js";
+import { BulkActionButton } from "@webiny/app-admin/components/BulkActions/index.js";
+import { useBulkActionDialog } from "@webiny/app-admin/components/BulkActions/index.js";
 import { useContentEntriesPresenter } from "~/presentation/contentEntries/list/useContentEntriesPresenter.js";
 
 export const ActionDelete = observer(() => {

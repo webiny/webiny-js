@@ -1,8 +1,6 @@
-import {
-    IScheduledAction,
-    ScheduledActionHandler,
-    type ScheduledActionType
-} from "~/shared/abstractions.js";
+import { IScheduledAction } from "~/shared/abstractions.js";
+import { ScheduledActionHandler } from "~/shared/abstractions.js";
+import { type ScheduledActionType } from "~/shared/abstractions.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 
 /**

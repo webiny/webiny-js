@@ -1,4 +1,7 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { afterEach } from "vitest";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { Container } from "@webiny/di";

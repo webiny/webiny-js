@@ -1,6 +1,8 @@
 import React from "react";
 import { getPreviewStyles } from "./geometry.js";
-import type { ImageEditorAspectRatio, ImageEditorCrop, ImageEditorHotspot } from "./types.js";
+import type { ImageEditorAspectRatio } from "./types.js";
+import type { ImageEditorCrop } from "./types.js";
+import type { ImageEditorHotspot } from "./types.js";
 
 interface AspectRatioPreviewProps {
     src: string;

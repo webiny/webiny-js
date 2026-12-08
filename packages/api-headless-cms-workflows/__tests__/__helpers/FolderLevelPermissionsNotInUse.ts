@@ -1,14 +1,10 @@
 import type { Container } from "@webiny/di";
 import { FolderLevelPermissions } from "@webiny/api-aco/features/flp/FolderLevelPermissions/index.js";
-import type {
-    CanAccessFolderContentParams,
-    CanAccessFolderParams
-} from "@webiny/api-aco/features/flp/FolderLevelPermissions/useCases/index.js";
-import type {
-    FolderLevelPermission,
-    FolderPermission,
-    ListFlpsParams
-} from "@webiny/api-aco/types.js";
+import type { CanAccessFolderContentParams } from "@webiny/api-aco/features/flp/FolderLevelPermissions/useCases/index.js";
+import type { CanAccessFolderParams } from "@webiny/api-aco/features/flp/FolderLevelPermissions/useCases/index.js";
+import type { FolderLevelPermission } from "@webiny/api-aco/types.js";
+import type { FolderPermission } from "@webiny/api-aco/types.js";
+import type { ListFlpsParams } from "@webiny/api-aco/types.js";
 
 /** One entry of `IFolderLevelPermissions.listFolderLevelPermissions` (structurally identical). */
 interface FolderPermissionsListItem {

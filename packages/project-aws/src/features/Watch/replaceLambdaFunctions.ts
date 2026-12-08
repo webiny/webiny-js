@@ -1,10 +1,8 @@
 import pRetry from "p-retry";
-import {
-    GetFunctionConfigurationCommand,
-    LambdaClient,
-    UpdateFunctionCodeCommand,
-    UpdateFunctionConfigurationCommand
-} from "@webiny/aws-sdk/client-lambda/index.js";
+import { GetFunctionConfigurationCommand } from "@webiny/aws-sdk/client-lambda/index.js";
+import { LambdaClient } from "@webiny/aws-sdk/client-lambda/index.js";
+import { UpdateFunctionCodeCommand } from "@webiny/aws-sdk/client-lambda/index.js";
+import { UpdateFunctionConfigurationCommand } from "@webiny/aws-sdk/client-lambda/index.js";
 import { type ListAppLambdaFunctionsService } from "~/abstractions/services/ListAppLambdaFunctionsService.js";
 import { type LoggerService } from "@webiny/project/abstractions/index.js";
 import { type UiService } from "@webiny/project/abstractions/index.js";

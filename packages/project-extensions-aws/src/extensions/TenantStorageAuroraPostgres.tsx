@@ -4,7 +4,8 @@ import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { tenantStorageIdentitySchema } from "@webiny/project/tenantStorages/index.js";
 import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
 import { AcoPg } from "@webiny/api-aco-pg/project.js";
-import { auroraPostgresShape, minCapacityNotAboveMax } from "./AuroraPostgresCluster.js";
+import { auroraPostgresShape } from "./AuroraPostgresCluster.js";
+import { minCapacityNotAboveMax } from "./AuroraPostgresCluster.js";
 
 const { minCapacity, maxCapacity, readers, rdsProxy } = auroraPostgresShape;
 

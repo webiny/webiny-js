@@ -1,5 +1,6 @@
 import type { LambdaTrigger } from "~/resolver/lambda/LambdaTrigger.js";
-import type { S3Client, S3ClientConfig } from "@webiny/aws-sdk/client-s3/index.js";
+import type { S3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import type { S3ClientConfig } from "@webiny/aws-sdk/client-s3/index.js";
 import type { IDeployment } from "~/resolver/deployment/types.js";
 import type { InvokeCommandOutput } from "@webiny/aws-sdk/client-lambda/index.js";
 

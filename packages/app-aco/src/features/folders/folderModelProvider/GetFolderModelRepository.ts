@@ -1,8 +1,7 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import {
-    GetFolderModelRepository as RepositoryAbstraction,
-    GetFolderModelGateway
-} from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { GetFolderModelRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetFolderModelGateway } from "./abstractions.js";
 import type { FolderModelDto } from "./FolderModelDto.js";
 
 class GetFolderModelRepositoryImpl implements RepositoryAbstraction.Interface {

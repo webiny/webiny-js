@@ -1,6 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useGraphQLHandler } from "../testHelpers/useGraphQLHandler";
-import { CmsGroup, CmsModel, CmsModelField } from "~/types";
+import { CmsGroup } from "~/types";
+import { CmsModel } from "~/types";
+import { CmsModelField } from "~/types";
 import models from "./mocks/contentModels";
 import { createIcon } from "~tests/__helpers/icon.js";
 

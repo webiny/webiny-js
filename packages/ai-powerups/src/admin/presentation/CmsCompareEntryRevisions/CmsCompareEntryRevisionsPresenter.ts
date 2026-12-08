@@ -1,4 +1,6 @@
-import { computed, makeAutoObservable, runInAction } from "mobx";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { RevisionsListPresenter } from "@webiny/app-headless-cms/exports/admin/cms/entry/editor.js";
 import { CompareEntryRevisionsUseCase } from "~/admin/features/compareEntryRevisions/abstractions.js";
 import { CmsCompareEntryRevisionsPresenter } from "./abstractions.js";

@@ -1,7 +1,5 @@
-import {
-    FieldType,
-    type IFieldTypeFactory
-} from "@webiny/app-admin/features/formModel/abstractions.js";
+import { FieldType } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { type IFieldTypeFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { FieldBuilder } from "@webiny/app-admin/features/formModel/FieldBuilder.js";
 
 export class AssetFieldBuilder extends FieldBuilder<"asset"> {

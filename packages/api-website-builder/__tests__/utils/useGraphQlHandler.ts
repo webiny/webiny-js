@@ -1,6 +1,7 @@
 import { getIntrospectionQuery } from "graphql";
 import { until } from "@webiny/api/testing/until.js";
-import { BackgroundTasksFeature, TaskService } from "@webiny/background-tasks/api";
+import { BackgroundTasksFeature } from "@webiny/background-tasks/api";
+import { TaskService } from "@webiny/background-tasks/api";
 import { createMockTaskService } from "@webiny/background-tasks/testing/index.js";
 import { createCmsTestHandler } from "@webiny/api-headless-cms-testing";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";

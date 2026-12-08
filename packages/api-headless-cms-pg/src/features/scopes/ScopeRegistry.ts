@@ -1,16 +1,17 @@
 import { createHash } from "node:crypto";
 import type { Knex } from "knex";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
-import { getConnectionKey, KnexClient } from "@webiny/api-core-sql";
+import { getConnectionKey } from "@webiny/api-core-sql";
+import { KnexClient } from "@webiny/api-core-sql";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { CmsEntrySystemField } from "@webiny/api-headless-cms/features/contentEntry/EntrySystemField/index.js";
-import {
-    FieldFilterPathRegistry,
-    FieldFilterValueTransformRegistry
-} from "@webiny/api-headless-cms-storage";
+import { FieldFilterPathRegistry } from "@webiny/api-headless-cms-storage";
+import { FieldFilterValueTransformRegistry } from "@webiny/api-headless-cms-storage";
 import { ScopeRegistry as Abstraction } from "./abstractions.js";
-import { allocateSlots, settingsOf } from "./allocateSlots.js";
-import { scopeCache, scopeCacheKey } from "./scopeCache.js";
+import { allocateSlots } from "./allocateSlots.js";
+import { settingsOf } from "./allocateSlots.js";
+import { scopeCache } from "./scopeCache.js";
+import { scopeCacheKey } from "./scopeCache.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
 import { createIndexPlan } from "~/features/indexPlan/createIndexPlan.js";
 import type { IIndexPlan } from "~/features/indexPlan/createIndexPlan.js";

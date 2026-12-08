@@ -1,11 +1,13 @@
 import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
-import type { AssetRequest, AssetResolver } from "@webiny/api-file-manager";
+import type { AssetRequest } from "@webiny/api-file-manager";
+import type { AssetResolver } from "@webiny/api-file-manager";
 import { Asset } from "@webiny/api-file-manager";
 import { AssetResolver as AssetResolverAbstraction } from "@webiny/api-file-manager/features/assetDelivery/abstractions.js";
 import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { S3ContentsReader } from "~/assetDelivery/index.js";
 import { ObjectKey } from "~/assetDelivery/threatDetection/ObjectKey.js";
-import { S3Client, S3Bucket } from "~/assetDelivery/abstractions.js";
+import { S3Client } from "~/assetDelivery/abstractions.js";
+import { S3Bucket } from "~/assetDelivery/abstractions.js";
 
 interface AssetMetadata {
     id: string;

@@ -1,5 +1,7 @@
 import type { FormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
-import type { CmsDynamicZoneTemplate, CmsModel, CmsModelField } from "~/types.js";
+import type { CmsDynamicZoneTemplate } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
 import { CmsEntryError } from "~/features/contentEntry/CmsEntryError.js";
 
 interface ApiFieldError {

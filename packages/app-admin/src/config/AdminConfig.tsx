@@ -1,6 +1,7 @@
 import React from "react";
 import { createProvider } from "@webiny/app";
-import { Menu, type MenuConfig } from "./AdminConfig/Menu.js";
+import { Menu } from "./AdminConfig/Menu.js";
+import { type MenuConfig } from "./AdminConfig/Menu.js";
 import type { TenantConfig } from "./AdminConfig/Tenant.js";
 import { Tenant } from "./AdminConfig/Tenant.js";
 import type { SupportMenuConfig } from "./AdminConfig/Menu/SupportMenu.js";
@@ -9,7 +10,8 @@ import { Route } from "./AdminConfig/Route.js";
 import { Theme } from "./AdminConfig/Theme.js";
 import { Dashboard } from "./AdminConfig/Dashboard.js";
 import { type WidgetConfig } from "./AdminConfig/Widget.js";
-import { Breadcrumb, type BreadcrumbConfig } from "./AdminConfig/Breadcrumbs.js";
+import { Breadcrumb } from "./AdminConfig/Breadcrumbs.js";
+import { type BreadcrumbConfig } from "./AdminConfig/Breadcrumbs.js";
 import { Security } from "./AdminConfig/Security.js";
 import type { PermissionRendererConfig } from "../permissions/types.js";
 import { LexicalTheme } from "./AdminConfig/LexicalTheme.js";

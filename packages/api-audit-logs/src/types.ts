@@ -1,5 +1,7 @@
 import type { GenericRecord } from "@webiny/api/types.js";
-import type { Action, App, Entity } from "@webiny/common-audit-logs/types.js";
+import type { Action } from "@webiny/common-audit-logs/types.js";
+import type { App } from "@webiny/common-audit-logs/types.js";
+import type { Entity } from "@webiny/common-audit-logs/types.js";
 import type { IAuditLog } from "~/storage/types.js";
 import type { IStorageListParams } from "~/storage/abstractions/Storage.js";
 

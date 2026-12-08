@@ -1,7 +1,9 @@
 import { BaseFieldBuilder } from "~/features/modelBuilder/index.js";
 import { CmsModelPlugin } from "~/plugins/CmsModelPlugin.js";
-import { FieldBuilderRegistry, type IModelSettings } from "../abstractions.js";
-import type { CmsModelField, CmsModelLayoutCell } from "~/types/index.js";
+import { FieldBuilderRegistry } from "../abstractions.js";
+import { type IModelSettings } from "../abstractions.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { CmsModelLayoutCell } from "~/types/index.js";
 
 /**
  * Base class for all model builders, containing shared logic.

@@ -1,5 +1,7 @@
 import React from "react";
-import { Icon, Text, Tooltip } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { ReactComponent as GlobalIcon } from "@webiny/icons/public.svg";
 import { ReactComponent as LayoutIcon } from "@webiny/icons/dashboard.svg";

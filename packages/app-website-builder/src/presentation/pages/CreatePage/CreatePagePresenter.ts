@@ -1,13 +1,14 @@
-import { makeAutoObservable, computed, runInAction } from "mobx";
-import type { IFormModel, IFormModelFactory } from "@webiny/app-admin";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { runInAction } from "mobx";
+import type { IFormModel } from "@webiny/app-admin";
+import type { IFormModelFactory } from "@webiny/app-admin";
 import { FormModelFactory } from "@webiny/app-admin";
 import { CreatePageUseCase } from "~/features/pages/createPage/abstractions.js";
 import type { CreatePageParams } from "~/features/pages/createPage/abstractions.js";
-import {
-    CreatePagePresenter as PresenterAbstraction,
-    PageTypeProvider,
-    CreatePageFormModifier
-} from "./abstractions.js";
+import { CreatePagePresenter as PresenterAbstraction } from "./abstractions.js";
+import { PageTypeProvider } from "./abstractions.js";
+import { CreatePageFormModifier } from "./abstractions.js";
 import { PagePath } from "~/shared/PagePath.js";
 
 class CreatePagePresenterImpl implements PresenterAbstraction.Interface {

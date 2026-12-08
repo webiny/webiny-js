@@ -1,11 +1,9 @@
-import {
-    ApiAfterBuild,
-    GetApp,
-    GetProjectIdService,
-    LoggerService,
-    UiService,
-    WcpService
-} from "~/abstractions/index.js";
+import { ApiAfterBuild } from "~/abstractions/index.js";
+import { GetApp } from "~/abstractions/index.js";
+import { GetProjectIdService } from "~/abstractions/index.js";
+import { LoggerService } from "~/abstractions/index.js";
+import { UiService } from "~/abstractions/index.js";
+import { WcpService } from "~/abstractions/index.js";
 import fs from "fs";
 
 class WcpInjectTelemetryClientAfterBuildImpl implements ApiAfterBuild.Interface {

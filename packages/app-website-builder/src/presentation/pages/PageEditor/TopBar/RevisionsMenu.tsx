@@ -1,6 +1,8 @@
 import React, { useCallback } from "react";
 import { observer } from "mobx-react-lite";
-import { Button, DropdownMenu, Text } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as ArrowDown } from "@webiny/icons/keyboard_arrow_down.svg";
 import { ReactComponent as Draft } from "@webiny/icons/draw.svg";
 import { ReactComponent as Unpublished } from "@webiny/icons/lock.svg";

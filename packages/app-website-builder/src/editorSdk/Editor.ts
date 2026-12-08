@@ -1,15 +1,17 @@
-import type {
-    ComponentManifest,
-    EditorDocument,
-    EditorOptions,
-    EditorViewportData,
-    PreviewViewportData,
-    SerializedComponentGroup
-} from "@webiny/website-builder-sdk";
+import type { ComponentManifest } from "@webiny/website-builder-sdk";
+import type { EditorDocument } from "@webiny/website-builder-sdk";
+import type { EditorOptions } from "@webiny/website-builder-sdk";
+import type { EditorViewportData } from "@webiny/website-builder-sdk";
+import type { PreviewViewportData } from "@webiny/website-builder-sdk";
+import type { SerializedComponentGroup } from "@webiny/website-builder-sdk";
 import type { CommandHandler } from "./CommandBus.js";
-import { type Command, CommandBus, CommandPriority } from "./CommandBus.js";
-import { type StateChangeListener, StateWithHistory } from "./StateWithHistory.js";
-import { type MutableState, State } from "./State.js";
+import { type Command } from "./CommandBus.js";
+import { CommandBus } from "./CommandBus.js";
+import { CommandPriority } from "./CommandBus.js";
+import { type StateChangeListener } from "./StateWithHistory.js";
+import { StateWithHistory } from "./StateWithHistory.js";
+import { type MutableState } from "./State.js";
+import { State } from "./State.js";
 
 export type EditorState = {
     uiReservedSpace: { width: number; height: number };

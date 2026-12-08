@@ -1,7 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createModel } from "./mocks/model.js";
 import { createModelField } from "./mocks/field.js";
-import { getConverters, type IConvertersResponse } from "./__helpers/converters.js";
+import { getConverters } from "./__helpers/converters.js";
+import { type IConvertersResponse } from "./__helpers/converters.js";
 
 const plainValue = {
     title: ["Some text value", "Some text value 2", "Some text value 3"]

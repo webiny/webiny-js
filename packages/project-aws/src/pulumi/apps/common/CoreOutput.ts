@@ -1,4 +1,5 @@
-import { createAppModule, type PulumiAppModule } from "@webiny/pulumi";
+import { createAppModule } from "@webiny/pulumi";
+import { type PulumiAppModule } from "@webiny/pulumi";
 import { getAwsProjectSdk } from "~/pulumi/getAwsProjectSdk.js";
 import type { ApiStackOutputService } from "@webiny/project-extensions-aws/abstractions/services/ApiStackOutputService.js";
 import type { ServiceManifest } from "~/pulumi/utils/addServiceManifestTableItem.js";

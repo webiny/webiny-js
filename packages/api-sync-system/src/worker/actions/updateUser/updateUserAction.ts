@@ -1,10 +1,8 @@
 import { createWorkerActionPlugin } from "~/worker/plugins/WorkerActionPlugin.js";
 import type { IUpdateUserActionEvent } from "~/worker/actions/updateUser/types.js";
 import { createUpdateUserSchema } from "./updateUserSchema.js";
-import type {
-    CognitoIdentityProvider,
-    CognitoIdentityProviderClientConfig
-} from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import type { CognitoIdentityProvider } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
+import type { CognitoIdentityProviderClientConfig } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";
 import { UpdateUser } from "~/worker/actions/updateUser/UpdateUser.js";
 import { logValidationError } from "~/worker/actions/logValidationError.js";
 

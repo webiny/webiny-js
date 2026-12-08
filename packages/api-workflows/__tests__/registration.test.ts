@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { MailerService } from "@webiny/api-mailer";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
@@ -62,10 +64,8 @@ import { ReviewModelProvider } from "~/domain/review/abstractions/ReviewModelPro
 import { AssignmentModelProvider } from "~/domain/assignment/abstractions/AssignmentModelProvider.js";
 import { WorkflowSettingsModelProvider } from "~/domain/settings/abstractions/WorkflowSettingsModelProvider.js";
 import { WorkflowSettingsRepository } from "~/domain/settings/abstractions/WorkflowSettingsRepository.js";
-import {
-    ListNotificationTransportsRepository,
-    ListNotificationTransportsUseCase
-} from "~/features/notifications/ListNotificationTransports/abstractions.js";
+import { ListNotificationTransportsRepository } from "~/features/notifications/ListNotificationTransports/abstractions.js";
+import { ListNotificationTransportsUseCase } from "~/features/notifications/ListNotificationTransports/abstractions.js";
 import { NotificationTransport } from "~/features/notifications/NotificationTransport/index.js";
 import { CurrentUserTeams } from "~/features/identity/CurrentUserTeams/index.js";
 import { CurrentReviewViewer } from "~/features/identity/CurrentReviewViewer/index.js";
@@ -75,12 +75,10 @@ import { ReviewTaskAbortService } from "~/features/stepRun/ReviewTaskAbortServic
 import { StepRunReachService } from "~/features/stepRun/StepRunReachService/index.js";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { STEP_RUN_TASK_DEFINITION_ID } from "~/features/stepRun/constants.js";
-import {
-    AutomationDefinition,
-    type AutomationOutcome,
-    type AutomationRunParams,
-    type IAutomationDefinition
-} from "~/features/automation/AutomationDefinition/index.js";
+import { AutomationDefinition } from "~/features/automation/AutomationDefinition/index.js";
+import { type AutomationOutcome } from "~/features/automation/AutomationDefinition/index.js";
+import { type AutomationRunParams } from "~/features/automation/AutomationDefinition/index.js";
+import { type IAutomationDefinition } from "~/features/automation/AutomationDefinition/index.js";
 import { AutomationDefinitionRegistryService } from "~/features/automation/AutomationDefinitionRegistryService/index.js";
 import { WorkflowAiTool } from "~/features/aiTools/WorkflowAiTool/index.js";
 import { WorkflowAiToolRegistryService } from "~/features/aiTools/WorkflowAiToolRegistryService/index.js";

@@ -2,7 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import { DeleteTaskUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { TasksRepository } from "~/api/domain/task/abstractions.js";
-import { TaskAfterDeleteEvent, TaskBeforeDeleteEvent } from "~/api/events/index.js";
+import { TaskAfterDeleteEvent } from "~/api/events/index.js";
+import { TaskBeforeDeleteEvent } from "~/api/events/index.js";
 
 class DeleteTaskUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

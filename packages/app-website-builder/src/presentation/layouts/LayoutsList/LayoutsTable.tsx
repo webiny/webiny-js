@@ -1,14 +1,14 @@
-import React, { useMemo, useState } from "react";
-import {
-    DataTable,
-    type DataTableDefaultData,
-    Icon,
-    Link,
-    Tag,
-    Text,
-    TimeAgo
-} from "@webiny/admin-ui";
-import { createReactiveComponent, useRouter } from "@webiny/app-admin";
+import React, { useMemo } from "react";
+import { useState } from "react";
+import { DataTable } from "@webiny/admin-ui";
+import { type DataTableDefaultData } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Link } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { TimeAgo } from "@webiny/admin-ui";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
 import { ReactComponent as LayoutIcon } from "@webiny/icons/space_dashboard.svg";
 import { ReactComponent as LanguageVersionIcon } from "@webiny/icons/translate.svg";
 import type { WbStatus } from "~/constants.js";
@@ -16,7 +16,8 @@ import type { Layout } from "~/features/layouts/index.js";
 import { Routes } from "~/routes.js";
 import type { LayoutsListPresenter } from "./abstractions.js";
 import { LayoutActions } from "./LayoutActions.js";
-import { LayoutLive, LayoutStatus } from "./LayoutStatus.js";
+import { LayoutLive } from "./LayoutStatus.js";
+import { LayoutStatus } from "./LayoutStatus.js";
 import { TranslateLayoutDialog } from "./TranslateLayoutDialog.js";
 
 /**

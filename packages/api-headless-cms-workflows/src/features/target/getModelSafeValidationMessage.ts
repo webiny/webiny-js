@@ -1,4 +1,5 @@
-import type { CmsModel, CmsModelField } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModelField } from "@webiny/api-headless-cms/types/index.js";
 
 /** What the model reads when a field failed validation with a message it must not see. */
 export const GENERIC_VALIDATION_MESSAGE = "The value could not be validated.";

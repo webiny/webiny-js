@@ -1,4 +1,5 @@
-import { DeleteTaskGateway, DeleteTaskUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteTaskGateway } from "./abstractions.js";
+import { DeleteTaskUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class DeleteTaskUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: DeleteTaskGateway.Interface) {}

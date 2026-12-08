@@ -1,7 +1,9 @@
 import type { ElementFactory } from "~/ElementFactory.js";
 import type { InputAstNode } from "./ComponentManifestToAstConverter.js";
-import type { DocumentElementBindings, Document } from "~/types.js";
-import { createElement, type CreateElementParams } from "./createElement.js";
+import type { DocumentElementBindings } from "~/types.js";
+import type { Document } from "~/types.js";
+import { createElement } from "./createElement.js";
+import { type CreateElementParams } from "./createElement.js";
 import { StylesBindingsProcessor } from "~/StylesBindingsProcessor.js";
 import { InputsBindingsProcessor } from "~/InputBindingsProcessor.js";
 

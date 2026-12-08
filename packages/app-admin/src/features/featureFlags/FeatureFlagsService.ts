@@ -1,9 +1,11 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { createImplementation } from "@webiny/di";
 import { LocalStorage } from "@webiny/app/features/localStorage";
 import { FeatureFlags } from "@webiny/feature-flags";
 import type { IFeatureFlagsDto } from "@webiny/feature-flags";
-import { FeatureFlagsService as Abstraction, FeatureFlagsGateway } from "./abstractions.js";
+import { FeatureFlagsService as Abstraction } from "./abstractions.js";
+import { FeatureFlagsGateway } from "./abstractions.js";
 
 const LOCAL_STORAGE_KEY = "featureFlags";
 

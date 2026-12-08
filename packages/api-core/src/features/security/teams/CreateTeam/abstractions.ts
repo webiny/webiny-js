@@ -1,8 +1,11 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
-import type { Team, CreateTeamInput } from "../shared/types.js";
+import type { Team } from "../shared/types.js";
+import type { CreateTeamInput } from "../shared/types.js";
 import { TeamsRepository } from "../shared/abstractions.js";
-import { NotAuthorizedError, TeamExistsError, TeamValidationError } from "../shared/errors.js";
+import { NotAuthorizedError } from "../shared/errors.js";
+import { TeamExistsError } from "../shared/errors.js";
+import { TeamValidationError } from "../shared/errors.js";
 
 export interface ICreateTeamErrors {
     notAuthorized: NotAuthorizedError;

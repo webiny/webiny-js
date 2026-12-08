@@ -1,4 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import { observable } from "mobx";
 import { Container } from "@webiny/di";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
@@ -10,31 +14,23 @@ import { FolderTreePresenter } from "@webiny/app-aco/presentation/folderTree/abs
 import { GetDescendantFoldersUseCase } from "@webiny/app-aco/features/folders/getDescendantFolders/abstractions.js";
 import { Redirect } from "~/domain/Redirect/Redirect.js";
 import { RedirectsListCache } from "~/features/redirects/shared/abstractions.js";
-import {
-    ListRedirectsGateway,
-    type ListRedirectsGatewayParams,
-    type ListRedirectsGatewayResult
-} from "~/features/redirects/listRedirects/abstractions.js";
+import { ListRedirectsGateway } from "~/features/redirects/listRedirects/abstractions.js";
+import { type ListRedirectsGatewayParams } from "~/features/redirects/listRedirects/abstractions.js";
+import { type ListRedirectsGatewayResult } from "~/features/redirects/listRedirects/abstractions.js";
 import { ListRedirectsUseCase } from "~/features/redirects/listRedirects/ListRedirectsUseCase.js";
 import { ListRedirectsRepository } from "~/features/redirects/listRedirects/ListRedirectsRepository.js";
-import {
-    CreateRedirectGateway,
-    CreateRedirectUseCase as CreateRedirectUseCaseAbstraction
-} from "~/features/redirects/createRedirect/abstractions.js";
+import { CreateRedirectGateway } from "~/features/redirects/createRedirect/abstractions.js";
+import { CreateRedirectUseCase as CreateRedirectUseCaseAbstraction } from "~/features/redirects/createRedirect/abstractions.js";
 import { CreateRedirectUseCase } from "~/features/redirects/createRedirect/CreateRedirectUseCase.js";
 import { CreateRedirectRepository } from "~/features/redirects/createRedirect/CreateRedirectRepository.js";
-import {
-    UpdateRedirectGateway,
-    UpdateRedirectUseCase as UpdateRedirectUseCaseAbstraction,
-    type UpdateRedirectParams
-} from "~/features/redirects/updateRedirect/abstractions.js";
+import { UpdateRedirectGateway } from "~/features/redirects/updateRedirect/abstractions.js";
+import { UpdateRedirectUseCase as UpdateRedirectUseCaseAbstraction } from "~/features/redirects/updateRedirect/abstractions.js";
+import { type UpdateRedirectParams } from "~/features/redirects/updateRedirect/abstractions.js";
 import { UpdateRedirectUseCase } from "~/features/redirects/updateRedirect/UpdateRedirectUseCase.js";
 import { UpdateRedirectRepository } from "~/features/redirects/updateRedirect/UpdateRedirectRepository.js";
-import {
-    CreateRedirectPresenter,
-    EditRedirectPresenter,
-    RedirectListPresenter as Abstraction
-} from "./abstractions.js";
+import { CreateRedirectPresenter } from "./abstractions.js";
+import { EditRedirectPresenter } from "./abstractions.js";
+import { RedirectListPresenter as Abstraction } from "./abstractions.js";
 import { RedirectListPresenter } from "./RedirectListPresenter.js";
 
 const TOTAL_REDIRECTS = 120;

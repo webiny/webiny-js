@@ -1,14 +1,15 @@
-import React, { useEffect, useCallback, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useCallback } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import isEqual from "lodash/isEqual.js";
 import type { FormComponentProps } from "@webiny/admin-ui";
-import {
-    FormComponentDescription,
-    FormComponentErrorMessage,
-    FormComponentLabel,
-    PopoverPrimitive
-} from "@webiny/admin-ui";
-import { IconPickerContent, IconPickerTrigger } from "./components/index.js";
+import { FormComponentDescription } from "@webiny/admin-ui";
+import { FormComponentErrorMessage } from "@webiny/admin-ui";
+import { FormComponentLabel } from "@webiny/admin-ui";
+import { PopoverPrimitive } from "@webiny/admin-ui";
+import { IconPickerContent } from "./components/index.js";
+import { IconPickerTrigger } from "./components/index.js";
 import type { IconPickerPresenter } from "./IconPickerPresenter.js";
 import { IconPickerPresenterProvider } from "./IconPickerPresenterProvider.js";
 import type { Icon } from "./types.js";

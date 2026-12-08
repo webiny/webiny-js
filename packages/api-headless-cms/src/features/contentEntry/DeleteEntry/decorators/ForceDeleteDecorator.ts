@@ -5,9 +5,11 @@ import { DeleteEntryStorageOperation } from "~/features/shared/storageOperations
 import { GetLatestRevisionByEntryIdStorageOperation } from "~/features/shared/storageOperations/entry/GetLatestRevisionByEntryIdStorageOperation.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
 import { RuntimeTenant } from "~/features/runtimeTenant/abstractions.js";
-import type { CmsModel, CmsDeleteEntryOptions } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsDeleteEntryOptions } from "~/types/index.js";
 import { parseIdentifier } from "@webiny/utils";
-import { EntryNotAuthorizedError, EntryPersistenceError } from "~/domain/contentEntry/errors.js";
+import { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
+import { EntryPersistenceError } from "~/domain/contentEntry/errors.js";
 
 /**
  * Handles force delete logic for cleanup scenarios.

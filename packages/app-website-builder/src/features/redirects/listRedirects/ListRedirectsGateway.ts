@@ -1,12 +1,11 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
-import { Redirect, type RedirectData } from "~/domain/Redirect/Redirect.js";
+import { Redirect } from "~/domain/Redirect/Redirect.js";
+import { type RedirectData } from "~/domain/Redirect/Redirect.js";
 import { REDIRECT_FIELDS } from "~/features/redirects/shared/graphqlFields.js";
-import {
-    ListRedirectsGateway as GatewayAbstraction,
-    type ListRedirectsGatewayParams,
-    type ListRedirectsGatewayResult,
-    type ListRedirectsMeta
-} from "./abstractions.js";
+import { ListRedirectsGateway as GatewayAbstraction } from "./abstractions.js";
+import { type ListRedirectsGatewayParams } from "./abstractions.js";
+import { type ListRedirectsGatewayResult } from "./abstractions.js";
+import { type ListRedirectsMeta } from "./abstractions.js";
 
 const LIST_REDIRECTS = /* GraphQL */ `
     query ListRedirects(

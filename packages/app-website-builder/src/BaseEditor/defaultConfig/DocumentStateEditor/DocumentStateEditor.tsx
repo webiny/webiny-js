@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useState } from "react";
 import MonacoEditor from "@monaco-editor/react";
 import { Button } from "@webiny/admin-ui";
 import { useDialogs } from "@webiny/app-admin";
 import type { GenericFormData } from "@webiny/form";
 import { Bind } from "@webiny/form";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
-import { autorun, toJS } from "mobx";
+import { autorun } from "mobx";
+import { toJS } from "mobx";
 import { observer } from "mobx-react-lite";
 import type { EditorDocument } from "@webiny/website-builder-sdk";
 

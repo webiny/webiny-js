@@ -1,6 +1,7 @@
 import { DomainEvent } from "~/features/eventPublisher/index.js";
 import type { Tenant } from "~/types/tenancy.js";
-import { TenantBeforeUpdateEventHandler, TenantAfterUpdateEventHandler } from "./abstractions.js";
+import { TenantBeforeUpdateEventHandler } from "./abstractions.js";
+import { TenantAfterUpdateEventHandler } from "./abstractions.js";
 
 export interface TenantBeforeUpdatePayload {
     tenant: Tenant;

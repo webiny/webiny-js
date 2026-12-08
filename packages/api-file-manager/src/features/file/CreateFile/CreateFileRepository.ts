@@ -2,13 +2,12 @@ import { Result } from "@webiny/feature/api";
 import { CreateFileRepository as RepositoryAbstraction } from "./abstractions.js";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry";
 import { FileModelProvider } from "~/domain/file/abstractions.js";
-import type { File, FileInput } from "~/domain/file/types.js";
+import type { File } from "~/domain/file/types.js";
+import type { FileInput } from "~/domain/file/types.js";
 import { EntryToFileMapper } from "../shared/EntryToFileMapper.js";
-import {
-    FileAlreadyExistsError,
-    FileNotAuthorizedError,
-    FilePersistenceError
-} from "~/domain/file/errors.js";
+import { FileAlreadyExistsError } from "~/domain/file/errors.js";
+import { FileNotAuthorizedError } from "~/domain/file/errors.js";
+import { FilePersistenceError } from "~/domain/file/errors.js";
 import { FileInputToEntryInputMapper } from "~/features/file/shared/FileInputToEntryInputMapper.js";
 
 class CreateFileRepositoryImpl implements RepositoryAbstraction.Interface {

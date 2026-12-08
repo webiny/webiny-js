@@ -1,4 +1,5 @@
-import { CliCommandFactory, ErrorHandler } from "~/abstractions/index.js";
+import { CliCommandFactory } from "~/abstractions/index.js";
+import { ErrorHandler } from "~/abstractions/index.js";
 import { GracefulError } from "@webiny/project";
 
 export class CommandsWithGracefulErrorHandling<

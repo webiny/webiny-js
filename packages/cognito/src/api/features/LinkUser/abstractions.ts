@@ -1,17 +1,13 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
-import type {
-    NotAuthorizedError,
-    UserValidationError
-} from "@webiny/api-core/features/users/shared/errors.js";
+import type { NotAuthorizedError } from "@webiny/api-core/features/users/shared/errors.js";
+import type { UserValidationError } from "@webiny/api-core/features/users/shared/errors.js";
 import type { CreateUserUseCase as CoreCreateUser } from "@webiny/api-core/features/users/CreateUser/index.js";
 import type { FindUserRecordsUseCase } from "@webiny/api-core/features/users/FindUserRecords/index.js";
-import type {
-    CognitoAccountExistsError,
-    CognitoAccountNotFoundError,
-    CognitoGetUserError
-} from "~/api/domain/errors.js";
+import type { CognitoAccountExistsError } from "~/api/domain/errors.js";
+import type { CognitoAccountNotFoundError } from "~/api/domain/errors.js";
+import type { CognitoGetUserError } from "~/api/domain/errors.js";
 
 export interface LinkAdminUserInput {
     email: string;

@@ -1,8 +1,16 @@
-import React, { useCallback, useMemo, useRef } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
 import type { CallbackParams } from "@webiny/app-admin";
-import { useButtons, useDialogWithReport, Worker, useListView } from "@webiny/app-admin";
-import { Property, useIdGenerator } from "@webiny/react-properties";
-import { Page, type PageDto, PageDtoMapper } from "~/domain/Page/index.js";
+import { useButtons } from "@webiny/app-admin";
+import { useDialogWithReport } from "@webiny/app-admin";
+import { Worker } from "@webiny/app-admin";
+import { useListView } from "@webiny/app-admin";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
+import { Page } from "~/domain/Page/index.js";
+import { type PageDto } from "~/domain/Page/index.js";
+import { PageDtoMapper } from "~/domain/Page/index.js";
 import { makeDecoratable } from "@webiny/react-composition";
 
 export interface BulkActionConfig {

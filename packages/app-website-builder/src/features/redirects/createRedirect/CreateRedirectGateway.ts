@@ -1,10 +1,8 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { Redirect } from "~/domain/Redirect/Redirect.js";
 import { REDIRECT_FIELDS } from "~/features/redirects/shared/graphqlFields.js";
-import {
-    CreateRedirectGateway as GatewayAbstraction,
-    type CreateRedirectGatewayParams
-} from "./abstractions.js";
+import { CreateRedirectGateway as GatewayAbstraction } from "./abstractions.js";
+import { type CreateRedirectGatewayParams } from "./abstractions.js";
 
 const CREATE_REDIRECT = /* GraphQL */ `
     mutation CreateRedirect($data: WbRedirectCreateInput!) {

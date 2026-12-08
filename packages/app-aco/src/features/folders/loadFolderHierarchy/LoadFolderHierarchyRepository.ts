@@ -1,13 +1,9 @@
 import { Folder } from "~/domain/folder/Folder.js";
-import {
-    LoadFolderHierarchyRepository as RepositoryAbstraction,
-    LoadFolderHierarchyGateway
-} from "./abstractions.js";
-import {
-    FoldersCache,
-    LoadedFoldersCache,
-    FoldersContext
-} from "~/features/folders/abstractions.js";
+import { LoadFolderHierarchyRepository as RepositoryAbstraction } from "./abstractions.js";
+import { LoadFolderHierarchyGateway } from "./abstractions.js";
+import { FoldersCache } from "~/features/folders/abstractions.js";
+import { LoadedFoldersCache } from "~/features/folders/abstractions.js";
+import { FoldersContext } from "~/features/folders/abstractions.js";
 
 class LoadFolderHierarchyRepositoryImpl implements RepositoryAbstraction.Interface {
     private pendingPromises = new Map<string, Promise<void>>();

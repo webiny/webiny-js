@@ -1,8 +1,6 @@
 import type { UpdateModelGroupParams } from "./abstractions.js";
-import {
-    UpdateModelGroupRepository as RepositoryAbstraction,
-    UpdateModelGroupGateway
-} from "./abstractions.js";
+import { UpdateModelGroupRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateModelGroupGateway } from "./abstractions.js";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
 
 class UpdateModelGroupRepositoryImpl implements RepositoryAbstraction.Interface {

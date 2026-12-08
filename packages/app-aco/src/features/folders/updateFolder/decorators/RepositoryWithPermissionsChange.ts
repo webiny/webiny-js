@@ -1,9 +1,7 @@
 import isEqual from "lodash/isEqual.js";
 import type { Folder } from "~/domain/folder/Folder.js";
-import {
-    updateDescendantPermissions,
-    updateFolderPermissions
-} from "~/features/folders/cache/updateDescendantPermissions.js";
+import { updateDescendantPermissions } from "~/features/folders/cache/updateDescendantPermissions.js";
+import { updateFolderPermissions } from "~/features/folders/cache/updateDescendantPermissions.js";
 import { FoldersCache } from "../../abstractions.js";
 import { UpdateFolderRepository as RepositoryAbstraction } from "../abstractions.js";
 

@@ -1,6 +1,7 @@
 import React from "react";
 import { makeDecoratable } from "@webiny/app-admin";
-import { OptionsMenuItem, OptionsMenuLink } from "@webiny/app-admin";
+import { OptionsMenuItem } from "@webiny/app-admin";
+import { OptionsMenuLink } from "@webiny/app-admin";
 import type { ElementProps as BaseElementProps } from "../Element.js";
 import { Element as BaseElement } from "../Element.js";
 import type { ElementsProps as BaseElementsProps } from "../Elements.js";

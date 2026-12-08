@@ -1,15 +1,14 @@
 import { CmsModelFieldToGraphQL } from "../abstractions/CmsModelFieldToGraphQL.js";
-import type {
-    ApiEndpoint,
-    CmsDynamicZoneTemplate,
-    CmsModel,
-    CmsModelDynamicZoneField,
-    CmsModelField,
-    CmsModelFieldType,
-    CmsModelFieldDefinition
-} from "~/types/index.js";
+import type { ApiEndpoint } from "~/types/index.js";
+import type { CmsDynamicZoneTemplate } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelDynamicZoneField } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { CmsModelFieldType } from "~/types/index.js";
+import type { CmsModelFieldDefinition } from "~/types/index.js";
 import type { ValidateChildFieldsParams } from "../abstractions/CmsModelFieldToGraphQL.js";
-import type { CmsModelFieldAstNode, ICmsModelFieldToAst } from "~/types/modelAst.js";
+import type { CmsModelFieldAstNode } from "~/types/modelAst.js";
+import type { ICmsModelFieldToAst } from "~/types/modelAst.js";
 import type { GraphQLFieldResolver } from "@webiny/api-graphql/types.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 import { createTypeName } from "~/utils/createTypeName.js";

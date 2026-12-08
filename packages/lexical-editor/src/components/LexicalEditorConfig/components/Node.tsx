@@ -1,6 +1,7 @@
 import React from "react";
 import { Property } from "@webiny/react-properties";
-import type { Klass, LexicalNode } from "lexical";
+import type { Klass } from "lexical";
+import type { LexicalNode } from "lexical";
 
 export interface NodeConfig {
     name: string;

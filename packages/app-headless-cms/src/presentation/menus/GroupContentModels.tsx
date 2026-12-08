@@ -1,6 +1,7 @@
 import React from "react";
 import type { ModelGroupDto } from "~/features/modelGroup/listModelGroups/abstractions.js";
-import { AdminConfig, useRouter } from "@webiny/app-admin";
+import { AdminConfig } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
 import { HasContentEntryPermissions } from "./HasContentEntryPermissions.js";
 import { Routes } from "~/routes.js";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";

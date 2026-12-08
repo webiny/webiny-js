@@ -1,15 +1,12 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import type {
-    CmsEntry,
-    CmsEntryListParams,
-    CmsEntryMeta,
-    CmsEntryValues,
-    CmsModel
-} from "~/types/index.js";
-import type {
-    EntryNotAuthorizedError,
-    EntryPersistenceError
-} from "~/domain/contentEntry/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryListParams } from "~/types/index.js";
+import type { CmsEntryMeta } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
+import type { EntryPersistenceError } from "~/domain/contentEntry/errors.js";
 
 export interface IListEntriesResult<T extends CmsEntryValues = CmsEntryValues> {
     entries: CmsEntry<T>[];

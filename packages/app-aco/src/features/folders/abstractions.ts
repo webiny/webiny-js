@@ -2,7 +2,8 @@ import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import type { ILoadingRepository } from "@webiny/app-utils";
 import { createAbstraction } from "@webiny/feature/admin";
 import { Folder } from "~/domain/folder/Folder.js";
-import { IListCache, LoadedCache } from "./cache/index.js";
+import { IListCache } from "./cache/index.js";
+import { LoadedCache } from "./cache/index.js";
 
 export type FolderPermissionName =
     | "canManagePermissions"

@@ -1,4 +1,5 @@
-import type { RouteDefinition, MatchedRoute } from "./abstractions.js";
+import type { RouteDefinition } from "./abstractions.js";
+import type { MatchedRoute } from "./abstractions.js";
 import { RouteUrl } from "./RouteUrl.js";
 
 interface ResolveResult {

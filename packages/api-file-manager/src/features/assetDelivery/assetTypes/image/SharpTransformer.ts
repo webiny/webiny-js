@@ -1,4 +1,5 @@
-import type { TransformImageParams, TransformImageResult } from "./transformImage.js";
+import type { TransformImageParams } from "./transformImage.js";
+import type { TransformImageResult } from "./transformImage.js";
 import type { Framing } from "./imageTypes.js";
 
 export class SharpTransformer {

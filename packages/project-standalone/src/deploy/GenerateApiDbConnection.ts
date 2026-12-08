@@ -1,12 +1,10 @@
 import { replaceInPath } from "replace-in-path";
-import {
-    BuildAppWorkspaceService,
-    GetApp,
-    GetProjectConfigService,
-    GetProjectService,
-    LoggerService,
-    UiService
-} from "@webiny/project/abstractions/index.js";
+import { BuildAppWorkspaceService } from "@webiny/project/abstractions/index.js";
+import { GetApp } from "@webiny/project/abstractions/index.js";
+import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
+import { GetProjectService } from "@webiny/project/abstractions/index.js";
+import { LoggerService } from "@webiny/project/abstractions/index.js";
+import { UiService } from "@webiny/project/abstractions/index.js";
 import { getStandaloneDatabase } from "./getStandaloneDbDriver.js";
 import { formatStandaloneStoragesLine } from "./tenantStoragesEnv.js";
 

@@ -5,7 +5,8 @@
  */
 import { GenericRecord } from "@webiny/api/types.js";
 import { CmsEntryListWhere } from "~/types/types.js";
-import { CmsWhereMapper, ICmsWhereMapperParams } from "./abstractions.js";
+import { CmsWhereMapper } from "./abstractions.js";
+import { ICmsWhereMapperParams } from "./abstractions.js";
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
     if (!value || typeof value !== "object") {

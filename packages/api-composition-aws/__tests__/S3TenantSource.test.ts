@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { S3InputHandler, SqsInputHandler } from "@webiny/api-kernel-aws";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { S3InputHandler } from "@webiny/api-kernel-aws";
+import { SqsInputHandler } from "@webiny/api-kernel-aws";
 import type { InputChainRunner } from "@webiny/api-kernel-core";
 import { Container } from "@webiny/di";
 import { S3TenantSource } from "~/handlers/S3TenantSource.js";

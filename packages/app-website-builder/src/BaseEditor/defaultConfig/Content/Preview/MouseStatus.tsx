@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useState } from "react";
 import { mouseTracker } from "@webiny/website-builder-sdk";
 
 export const MouseStatus = () => {

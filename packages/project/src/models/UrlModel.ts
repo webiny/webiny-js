@@ -1,4 +1,5 @@
-import { type IUrlModel, type IUrlModelDto } from "~/abstractions/models/index.js";
+import { type IUrlModel } from "~/abstractions/models/index.js";
+import { type IUrlModelDto } from "~/abstractions/models/index.js";
 
 export class UrlModel implements IUrlModel {
     constructor(private value: string) {}

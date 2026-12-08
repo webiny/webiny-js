@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { Button, Icon, Input } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
 import { ReactComponent as SendIcon } from "@webiny/icons/send.svg";
 import { Command } from "../abstractions.js";
 

@@ -1,13 +1,12 @@
 import React from "react";
 import type { PageRevision } from "~/domain/PageRevision/index.js";
-import {
-    usePublishPage,
-    useUnpublishPage,
-    useCreatePageRevisionFrom,
-    useDeletePageRevision
-} from "~/features/pages/index.js";
+import { usePublishPage } from "~/features/pages/index.js";
+import { useUnpublishPage } from "~/features/pages/index.js";
+import { useCreatePageRevisionFrom } from "~/features/pages/index.js";
+import { useDeletePageRevision } from "~/features/pages/index.js";
 import { useCallback } from "react";
-import { Text, useToast } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { useDialogs } from "@webiny/app-admin";
 import { ReactComponent as PublishIcon } from "@webiny/icons/visibility.svg";
 import { ReactComponent as UnpublishIcon } from "@webiny/icons/visibility_off.svg";

@@ -1,4 +1,6 @@
-import type { ApiEndpoint, CmsContext, CmsModel } from "~/types/index.js";
+import type { ApiEndpoint } from "~/types/index.js";
+import type { CmsContext } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import type { ICmsGraphQLSchemaPlugin } from "~/plugins/index.js";
 import { createCmsGraphQLSchemaPlugin } from "~/plugins/index.js";
 import type { IGraphQLSchemaPlugin } from "@webiny/api-graphql";

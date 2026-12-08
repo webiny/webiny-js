@@ -1,4 +1,5 @@
-import { resolveHeaders, type HeadersConfig } from "@webiny/sdk";
+import { resolveHeaders } from "@webiny/sdk";
+import { type HeadersConfig } from "@webiny/sdk";
 
 interface QueryParams {
     query: string;

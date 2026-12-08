@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
-import { createSlotInput, createTextInput } from "@webiny/website-builder-sdk";
+import { createSlotInput } from "@webiny/website-builder-sdk";
+import { createTextInput } from "@webiny/website-builder-sdk";
 import { Editor } from "~/editorSdk/Editor.js";
 import { Commands } from "~/BaseEditor/commands.js";
 import { ElementSidebarPresenter } from "./abstractions.js";

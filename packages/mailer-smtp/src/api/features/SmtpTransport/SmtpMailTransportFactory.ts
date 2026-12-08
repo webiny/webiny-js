@@ -1,4 +1,5 @@
-import { GetSettingsRepository, MailTransportFactory } from "@webiny/api-mailer";
+import { GetSettingsRepository } from "@webiny/api-mailer";
+import { MailTransportFactory } from "@webiny/api-mailer";
 import { SmtpMailTransport } from "~/api/features/SmtpTransport/SmtpMailTransport.js";
 import { SmtpConfig } from "~/api/features/SmtpTransport/SmtpConfig.js";
 import type { TransportSettings } from "~/api/types.js";

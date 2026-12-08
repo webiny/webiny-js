@@ -1,8 +1,11 @@
-import type { CmsContext, CmsEntry, CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { GetRevisionByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionById/index.js";
-import { expectOk, getAuthorModel } from "./entries.js";
+import { expectOk } from "./entries.js";
+import { getAuthorModel } from "./entries.js";
 
 /** The values of the entry `createProfileEntry` creates by default. */
 export const PROFILE_VALUES: CmsEntryValues = {

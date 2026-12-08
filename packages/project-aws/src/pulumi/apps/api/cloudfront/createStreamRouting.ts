@@ -1,8 +1,10 @@
 import * as aws from "@pulumi/aws";
 import type { PulumiApp } from "@webiny/pulumi";
 import type { ApiGraphqlStream } from "../ApiGraphqlStream.js";
-import type { DistributionOrigin, OrderedCacheBehavior } from "./constants.js";
-import { MANAGED_CACHING_DISABLED_POLICY_ID, STREAM_ORIGIN_ID } from "./constants.js";
+import type { DistributionOrigin } from "./constants.js";
+import type { OrderedCacheBehavior } from "./constants.js";
+import { MANAGED_CACHING_DISABLED_POLICY_ID } from "./constants.js";
+import { STREAM_ORIGIN_ID } from "./constants.js";
 
 /**
  * The streaming function's origin (its Function URL) and the `/stream/*` behavior.

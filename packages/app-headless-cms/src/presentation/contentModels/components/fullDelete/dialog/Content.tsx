@@ -1,5 +1,6 @@
 import React from "react";
-import type { CmsErrorResponse, CmsModel } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import { FullyDeleteModelStateStatus } from "../types.js";
 import { Information } from "./Information.js";
 import { Confirmation } from "./Confirmation.js";

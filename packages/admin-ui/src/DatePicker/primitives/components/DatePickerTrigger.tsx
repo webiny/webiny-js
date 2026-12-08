@@ -2,7 +2,8 @@ import React, { forwardRef } from "react";
 import { ReactComponent as CalendarMonthIcon } from "@webiny/icons/calendar_month.svg";
 import { ReactComponent as ScheduleIcon } from "@webiny/icons/schedule.svg";
 import { Icon } from "~/Icon/index.js";
-import { inputVariants, type InputPrimitiveProps } from "~/Input/index.js";
+import { inputVariants } from "~/Input/index.js";
+import { type InputPrimitiveProps } from "~/Input/index.js";
 import { PopoverPrimitive } from "~/Popover/index.js";
 import { cn } from "~/utils.js";
 

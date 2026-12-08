@@ -6,14 +6,10 @@ import { CreateEntryRepository } from "@webiny/api-headless-cms/features/content
 import { CreateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
 import { GetBackgroundTaskSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
-import {
-    BackgroundTaskModelNotFoundError,
-    BackgroundTaskPersistenceError
-} from "~/api/domain/errors.js";
-import {
-    BACKGROUND_TASK_SETTINGS_MODEL_ID,
-    BACKGROUND_TASK_DEFAULT_RETENTION_DAYS
-} from "~/api/domain/constants.js";
+import { BackgroundTaskModelNotFoundError } from "~/api/domain/errors.js";
+import { BackgroundTaskPersistenceError } from "~/api/domain/errors.js";
+import { BACKGROUND_TASK_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
+import { BACKGROUND_TASK_DEFAULT_RETENTION_DAYS } from "~/api/domain/constants.js";
 import type { IBackgroundTaskSettings } from "~/api/domain/BackgroundTaskSettings.js";
 
 interface BackgroundTaskSettingsValues {

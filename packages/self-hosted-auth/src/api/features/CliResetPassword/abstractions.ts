@@ -1,12 +1,10 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type {
-    CredentialNotFoundForEmailError,
-    CredentialsPersistenceError,
-    InvalidResetTokenError,
-    NotAuthorizedError,
-    WeakPasswordError
-} from "~/api/domain/errors.js";
+import type { CredentialNotFoundForEmailError } from "~/api/domain/errors.js";
+import type { CredentialsPersistenceError } from "~/api/domain/errors.js";
+import type { InvalidResetTokenError } from "~/api/domain/errors.js";
+import type { NotAuthorizedError } from "~/api/domain/errors.js";
+import type { WeakPasswordError } from "~/api/domain/errors.js";
 
 export interface CliResetPasswordInput {
     /** Short-lived token minted by the `reset-password` CLI command. */

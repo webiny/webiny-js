@@ -1,6 +1,7 @@
 import React from "react";
 import { ReactComponent as ScheduledIcon } from "@webiny/icons/access_time.svg";
-import { Tag, Tooltip } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { ScheduleActionType } from "@webiny/app-scheduler/types.js";
 import type { SchedulerEntry } from "@webiny/app-scheduler/types.js";
 import { useDateFormatter } from "@webiny/app-admin";

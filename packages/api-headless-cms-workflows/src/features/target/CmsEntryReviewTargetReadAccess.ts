@@ -1,9 +1,11 @@
-import type { CmsGroup, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsGroup } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { ROOT_FOLDER } from "@webiny/api-headless-cms/constants.js";
 import { ReviewTargetReadAccess } from "@webiny/api-workflows/features/review/ReviewTargetReadAccess/index.js";
 import { CandidateReadAccess } from "@webiny/api-workflows/features/identity/CandidateReadAccess/index.js";
-import { getModelIdFromAppName, isCmsNamespace } from "~/utils/appName.js";
+import { getModelIdFromAppName } from "~/utils/appName.js";
+import { isCmsNamespace } from "~/utils/appName.js";
 import { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "./CmsEntryAccess/index.js";
 import { CmsModelGroupService } from "./CmsModelGroupService/index.js";

@@ -1,5 +1,7 @@
-import { createStandardEntity, type ITable } from "@webiny/db-dynamodb";
-import type { IEntryEntity, IEntryEntityAttributesData } from "~/definitions/types.js";
+import { createStandardEntity } from "@webiny/db-dynamodb";
+import { type ITable } from "@webiny/db-dynamodb";
+import type { IEntryEntity } from "~/definitions/types.js";
+import type { IEntryEntityAttributesData } from "~/definitions/types.js";
 
 export interface CreateEntryEntityParams {
     table: ITable;

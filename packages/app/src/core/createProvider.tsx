@@ -1,5 +1,6 @@
 import type React from "react";
-import type { Decorator, GenericComponent } from "@webiny/react-composition";
+import type { Decorator } from "@webiny/react-composition";
+import type { GenericComponent } from "@webiny/react-composition";
 
 export interface ChildrenProps {
     children: React.ReactNode;

@@ -1,5 +1,8 @@
 import React from "react";
-import { AdminConfig, AdminLayout, RegisterFeature, useRouter } from "@webiny/app-admin";
+import { AdminConfig } from "@webiny/app-admin";
+import { AdminLayout } from "@webiny/app-admin";
+import { RegisterFeature } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
 import { HasPermission } from "@webiny/app-admin";
 import { SendTestMailFeature } from "~/features/sendTestMail/feature.js";
 import { TransportSettingsFeature } from "~/features/transportSettings/feature.js";

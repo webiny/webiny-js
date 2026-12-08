@@ -1,13 +1,12 @@
 import React from "react";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { BuildParam } from "@webiny/project/extensions/ApiBuildParam.js";
-import { HeadlessCmsPg, PG_CMS_DEFAULTS_BUILD_PARAM } from "@webiny/api-headless-cms-pg/project.js";
+import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
+import { PG_CMS_DEFAULTS_BUILD_PARAM } from "@webiny/api-headless-cms-pg/project.js";
 import { AcoPg } from "@webiny/api-aco-pg/project.js";
-import {
-    AuroraPostgresCluster,
-    type AuroraPostgresClusterParams,
-    auroraPostgresParamsSchema
-} from "./AuroraPostgresCluster.js";
+import { AuroraPostgresCluster } from "./AuroraPostgresCluster.js";
+import { type AuroraPostgresClusterParams } from "./AuroraPostgresCluster.js";
+import { auroraPostgresParamsSchema } from "./AuroraPostgresCluster.js";
 
 /*
  * Bitmap hints make the CMS run an extra query per list. Through the proxy, lists are faster

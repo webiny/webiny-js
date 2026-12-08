@@ -1,8 +1,6 @@
 import type { WebhookDelivery } from "~/admin/shared/types.js";
-import {
-    TriggerWebhookGateway,
-    TriggerWebhookUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { TriggerWebhookGateway } from "./abstractions.js";
+import { TriggerWebhookUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class TriggerWebhookUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: TriggerWebhookGateway.Interface) {}

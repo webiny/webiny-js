@@ -1,8 +1,11 @@
 import React from "react";
-import { useState, useEffect, useMemo } from "react";
+import { useState } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
 import type { TimeAgoProps } from "./types.js";
 import { formatElapsed } from "./formatElapsed.js";
-import { DEFAULT_INTERVALS, getUpdateDelay } from "./getUpdateDelay.js";
+import { DEFAULT_INTERVALS } from "./getUpdateDelay.js";
+import { getUpdateDelay } from "./getUpdateDelay.js";
 import { getElapsedSeconds } from "./getElapsedSeconds.js";
 import { toISOString } from "./toISOString.js";
 

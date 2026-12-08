@@ -1,4 +1,5 @@
-import { ImportModelsUseCase as UseCaseAbstraction, ImportModelsGateway } from "./abstractions.js";
+import { ImportModelsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ImportModelsGateway } from "./abstractions.js";
 import type { ImportStructureVariables } from "~/presentation/importContentModels/graphql.js";
 
 class ImportModelsUseCaseImpl implements UseCaseAbstraction.Interface {

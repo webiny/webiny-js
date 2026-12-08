@@ -1,13 +1,11 @@
 import type { GraphQLHandlerParams } from "~tests/testHelpers/useGraphQLHandler";
 import { useGraphQLHandler } from "~tests/testHelpers/useGraphQLHandler";
 import type { CmsApiModel } from "~/plugins";
-import {
-    validateMutation,
-    createMutation,
-    updateMutation,
-    createRevisionMutation,
-    publishMutation
-} from "./handler.graphql";
+import { validateMutation } from "./handler.graphql";
+import { createMutation } from "./handler.graphql";
+import { updateMutation } from "./handler.graphql";
+import { createRevisionMutation } from "./handler.graphql";
+import { publishMutation } from "./handler.graphql";
 
 interface Params extends Partial<GraphQLHandlerParams> {
     model: Pick<CmsApiModel, "singularApiName">;

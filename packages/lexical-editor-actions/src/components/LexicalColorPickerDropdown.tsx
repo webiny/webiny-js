@@ -1,5 +1,7 @@
 import React from "react";
-import { useFontColorPicker, useRichTextEditor, DropDown } from "@webiny/lexical-editor";
+import { useFontColorPicker } from "@webiny/lexical-editor";
+import { useRichTextEditor } from "@webiny/lexical-editor";
+import { DropDown } from "@webiny/lexical-editor";
 import { LexicalColorPicker } from "~/components/LexicalColorPicker/LexicalColorPicker.js";
 import { ReactComponent as FontColorIcon } from "@webiny/icons/format_color_text.svg";
 

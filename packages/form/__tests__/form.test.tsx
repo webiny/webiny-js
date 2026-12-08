@@ -1,9 +1,23 @@
-import { describe, test, expect, vi, MockedFunction, afterEach } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { MockedFunction } from "vitest";
+import { afterEach } from "vitest";
 import React from "react";
-import { render, screen, waitFor, fireEvent, act, cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { FormProps as BaseFormProps, BindComponentProps, FormAPI } from "~/index";
-import { Form, useBind, Bind } from "~/index";
+import type { FormProps as BaseFormProps } from "~/index";
+import type { BindComponentProps } from "~/index";
+import type { FormAPI } from "~/index";
+import { Form } from "~/index";
+import { useBind } from "~/index";
+import { Bind } from "~/index";
 import { validation } from "@webiny/validation";
 
 type FormProps = Omit<BaseFormProps, "children" | "onSubmit"> & {

@@ -1,6 +1,7 @@
 import React, { memo } from "react";
 import type { AdminProps as BaseAdminProps } from "@webiny/app-admin";
-import { Admin as BaseAdmin, SystemInstallerProvider } from "@webiny/app-admin";
+import { Admin as BaseAdmin } from "@webiny/app-admin";
+import { SystemInstallerProvider } from "@webiny/app-admin";
 import { HeadlessCMS } from "@webiny/app-headless-cms";
 import { AdminUI } from "@webiny/app-admin-ui";
 import { FileManager } from "@webiny/app-file-manager/app.js";

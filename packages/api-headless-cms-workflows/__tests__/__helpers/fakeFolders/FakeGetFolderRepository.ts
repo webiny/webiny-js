@@ -2,11 +2,10 @@ import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import { GetFolderRepository } from "@webiny/api-aco/features/folder/GetFolder/abstractions.js";
 import type { Folder } from "@webiny/api-aco/folder/folder.types.js";
-import {
-    FolderNotFoundError,
-    FolderPersistenceError
-} from "@webiny/api-aco/domain/folder/errors.js";
-import { failingFolderReads, testFolders } from "./testFolders.js";
+import { FolderNotFoundError } from "@webiny/api-aco/domain/folder/errors.js";
+import { FolderPersistenceError } from "@webiny/api-aco/domain/folder/errors.js";
+import { failingFolderReads } from "./testFolders.js";
+import { testFolders } from "./testFolders.js";
 
 class FakeGetFolderRepository implements GetFolderRepository.Interface {
     public async execute(id: string): Promise<Result<Folder, GetFolderRepository.Error>> {

@@ -1,8 +1,6 @@
-import {
-    entryFieldFromStorageTransform,
-    entryFromStorageTransform,
-    entryToStorageTransform
-} from "./utils/entryStorage.js";
+import { entryFieldFromStorageTransform } from "./utils/entryStorage.js";
+import { entryFromStorageTransform } from "./utils/entryStorage.js";
+import { entryToStorageTransform } from "./utils/entryStorage.js";
 
 export { HeadlessCmsFeature } from "./HeadlessCmsFeature.js";
 export type { HeadlessCmsConfig } from "./HeadlessCmsFeature.js";

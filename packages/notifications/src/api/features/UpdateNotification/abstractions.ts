@@ -1,11 +1,9 @@
 import type { Result } from "@webiny/feature/api";
 import { createAbstraction } from "@webiny/feature/api";
 import type { INotification } from "~/api/domain/notification/abstractions.js";
-import type {
-    NotificationNotAuthorizedError,
-    NotificationNotFoundError,
-    NotificationPersistenceError
-} from "~/api/domain/notification/errors.js";
+import type { NotificationNotAuthorizedError } from "~/api/domain/notification/errors.js";
+import type { NotificationNotFoundError } from "~/api/domain/notification/errors.js";
+import type { NotificationPersistenceError } from "~/api/domain/notification/errors.js";
 
 export interface IUpdateNotificationRepository {
     execute(

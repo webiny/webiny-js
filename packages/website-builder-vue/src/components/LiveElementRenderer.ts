@@ -1,5 +1,13 @@
-import { defineComponent, ref, computed, watch, onMounted, h, Fragment, type PropType } from "vue";
-import { type DocumentElement, type ComponentInput } from "@webiny/website-builder-sdk";
+import { defineComponent } from "vue";
+import { ref } from "vue";
+import { computed } from "vue";
+import { watch } from "vue";
+import { onMounted } from "vue";
+import { h } from "vue";
+import { Fragment } from "vue";
+import { type PropType } from "vue";
+import { type DocumentElement } from "@webiny/website-builder-sdk";
+import { type ComponentInput } from "@webiny/website-builder-sdk";
 import { ElementSlot } from "./ElementSlot.js";
 import { useViewport } from "~/composables/useViewport.js";
 import { useBindingsForElement } from "~/composables/useBindingsForElement.js";

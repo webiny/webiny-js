@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { CmsModel } from "@webiny/api-headless-cms/types";
-import type { WbIdentity, WbLocation } from "~/domain/shared/abstractions.js";
+import type { WbIdentity } from "~/domain/shared/abstractions.js";
+import type { WbLocation } from "~/domain/shared/abstractions.js";
 
 /**
  * Provides the tenant's Website Builder redirect CMS model.

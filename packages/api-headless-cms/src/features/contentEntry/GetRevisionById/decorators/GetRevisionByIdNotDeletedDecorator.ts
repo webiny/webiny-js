@@ -2,7 +2,9 @@ import { createDecorator } from "@webiny/feature/api";
 import { GetRevisionByIdUseCase } from "../abstractions.js";
 import { Result } from "@webiny/feature/api";
 import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 
 /**
  * GetRevisionByIdNotDeletedDecorator - Filters out deleted entries.

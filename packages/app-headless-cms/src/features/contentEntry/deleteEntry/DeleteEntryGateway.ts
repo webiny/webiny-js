@@ -1,10 +1,9 @@
 import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsErrorResponse, CmsModel } from "~/types.js";
-import {
-    DeleteEntryGateway as GatewayAbstraction,
-    type IDeleteEntryParams
-} from "./abstractions.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import { DeleteEntryGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IDeleteEntryParams } from "./abstractions.js";
 
 interface DeleteEntryResponse {
     content: {

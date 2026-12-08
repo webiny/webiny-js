@@ -1,8 +1,6 @@
-import type {
-    ICreateCognitoIdentityProviderClientCb,
-    IDeleteUser,
-    IDeleteUserHandleParams
-} from "./types.js";
+import type { ICreateCognitoIdentityProviderClientCb } from "./types.js";
+import type { IDeleteUser } from "./types.js";
+import type { IDeleteUserHandleParams } from "./types.js";
 import type { LambdaTrigger } from "~/resolver/lambda/LambdaTrigger.js";
 import type { InvokeCommandOutput } from "@webiny/aws-sdk/client-lambda/index.js";
 import type { AdminGetUserCommandInput } from "@webiny/aws-sdk/client-cognito-identity-provider/index.js";

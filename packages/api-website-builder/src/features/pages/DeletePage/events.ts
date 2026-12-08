@@ -1,6 +1,8 @@
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import { PageBeforeDeleteEventHandler, PageAfterDeleteEventHandler } from "./abstractions.js";
-import type { PageBeforeDeletePayload, PageAfterDeletePayload } from "./abstractions.js";
+import { PageBeforeDeleteEventHandler } from "./abstractions.js";
+import { PageAfterDeleteEventHandler } from "./abstractions.js";
+import type { PageBeforeDeletePayload } from "./abstractions.js";
+import type { PageAfterDeletePayload } from "./abstractions.js";
 
 // PageBeforeDelete Event
 export class PageBeforeDeleteEvent extends DomainEvent<PageBeforeDeletePayload> {

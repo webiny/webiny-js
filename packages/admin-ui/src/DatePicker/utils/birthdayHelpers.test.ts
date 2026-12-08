@@ -1,17 +1,17 @@
-import { describe, expect, it } from "vitest";
-import {
-    birthdayYears,
-    daysInMonth,
-    formatBirthdayValue,
-    isDayDisabled,
-    isMonthDisabled,
-    isYearDisabled,
-    nextBirthdayStep,
-    parseBirthdayValue,
-    pickDay,
-    pickMonth,
-    pickYear
-} from "./birthdayHelpers.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { birthdayYears } from "./birthdayHelpers.js";
+import { daysInMonth } from "./birthdayHelpers.js";
+import { formatBirthdayValue } from "./birthdayHelpers.js";
+import { isDayDisabled } from "./birthdayHelpers.js";
+import { isMonthDisabled } from "./birthdayHelpers.js";
+import { isYearDisabled } from "./birthdayHelpers.js";
+import { nextBirthdayStep } from "./birthdayHelpers.js";
+import { parseBirthdayValue } from "./birthdayHelpers.js";
+import { pickDay } from "./birthdayHelpers.js";
+import { pickMonth } from "./birthdayHelpers.js";
+import { pickYear } from "./birthdayHelpers.js";
 
 describe("birthdayHelpers", () => {
     it("should read the parts of a date-only value", () => {

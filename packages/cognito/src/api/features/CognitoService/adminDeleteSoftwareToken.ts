@@ -1,6 +1,9 @@
-import { createHash, createHmac } from "node:crypto";
+import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 import type { Hash as HashInterface } from "@smithy/types";
-import type { AwsCredentialIdentity, Provider, SourceData } from "@smithy/types";
+import type { AwsCredentialIdentity } from "@smithy/types";
+import type { Provider } from "@smithy/types";
+import type { SourceData } from "@smithy/types";
 import { SignatureV4 } from "@smithy/signature-v4";
 
 /**

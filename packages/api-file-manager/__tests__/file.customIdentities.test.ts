@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import useGqlHandler from "./utils/useGqlHandler";
-import { fileAData, fileBData } from "./mocks/files";
+import { fileAData } from "./mocks/files";
+import { fileBData } from "./mocks/files";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 
 const extraFields = ["createdBy {id displayName type}", "modifiedBy {id displayName type}"];

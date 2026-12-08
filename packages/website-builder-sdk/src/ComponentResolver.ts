@@ -1,11 +1,9 @@
 import type { ComponentRegistry } from "~/ComponentRegistry.js";
-import type {
-    DocumentCache,
-    DocumentElement,
-    DocumentElementBindings,
-    DocumentState,
-    ResolvedComponent
-} from "~/types.js";
+import type { DocumentCache } from "~/types.js";
+import type { DocumentElement } from "~/types.js";
+import type { DocumentElementBindings } from "~/types.js";
+import type { DocumentState } from "~/types.js";
+import type { ResolvedComponent } from "~/types.js";
 import { logger } from "./Logger.js";
 import type { OnResolved } from "./BindingsResolver.js";
 import { BindingsResolver } from "./BindingsResolver.js";

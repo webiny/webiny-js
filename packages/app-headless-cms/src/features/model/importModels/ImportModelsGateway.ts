@@ -1,10 +1,8 @@
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import {
-    IMPORT_STRUCTURE,
-    type ImportStructureResponse,
-    type ImportStructureResponseData,
-    type ImportStructureVariables
-} from "~/presentation/importContentModels/graphql.js";
+import { IMPORT_STRUCTURE } from "~/presentation/importContentModels/graphql.js";
+import { type ImportStructureResponse } from "~/presentation/importContentModels/graphql.js";
+import { type ImportStructureResponseData } from "~/presentation/importContentModels/graphql.js";
+import { type ImportStructureVariables } from "~/presentation/importContentModels/graphql.js";
 import { ImportModelsGateway as GatewayAbstraction } from "./abstractions.js";
 
 class ImportModelsGatewayImpl implements GatewayAbstraction.Interface {

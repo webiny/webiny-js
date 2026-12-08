@@ -3,16 +3,17 @@ import { useCallback } from "react";
 import { observer } from "mobx-react-lite";
 import { useFeature } from "@webiny/app";
 import { i18n } from "@webiny/app/i18n/index.js";
-import { useSnackbar, useConfirmationDialog, SearchUI, useRouter } from "@webiny/app-admin";
-import {
-    Button,
-    DataList,
-    DataListModal,
-    DeleteIcon,
-    List,
-    Select,
-    Tooltip
-} from "@webiny/admin-ui";
+import { useSnackbar } from "@webiny/app-admin";
+import { useConfirmationDialog } from "@webiny/app-admin";
+import { SearchUI } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
+import { Button } from "@webiny/admin-ui";
+import { DataList } from "@webiny/admin-ui";
+import { DataListModal } from "@webiny/admin-ui";
+import { DeleteIcon } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ModelGroupPresenterFeature } from "~/presentation/modelGroup/feature.js";
 import { usePermission } from "~/admin/hooks/index.js";

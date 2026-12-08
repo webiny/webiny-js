@@ -1,10 +1,8 @@
 import { createImplementation } from "@webiny/di";
-import {
-    GetProjectService,
-    LoadEnvVarsService,
-    LoggerService,
-    ProjectSdkParamsService
-} from "~/abstractions/index.js";
+import { GetProjectService } from "~/abstractions/index.js";
+import { LoadEnvVarsService } from "~/abstractions/index.js";
+import { LoggerService } from "~/abstractions/index.js";
+import { ProjectSdkParamsService } from "~/abstractions/index.js";
 import dotenv from "dotenv";
 
 export class DefaultLoadEnvVarsService implements LoadEnvVarsService.Interface {

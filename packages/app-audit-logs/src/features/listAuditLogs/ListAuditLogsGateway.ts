@@ -1,5 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
-import type { IAuditLogRaw, IAuditLogsMeta, IAuditLogsError } from "~/types.js";
+import type { IAuditLogRaw } from "~/types.js";
+import type { IAuditLogsMeta } from "~/types.js";
+import type { IAuditLogsError } from "~/types.js";
 import { ListAuditLogsGateway as GatewayAbstraction } from "./abstractions/index.js";
 
 const LIST_AUDIT_LOGS = /* GraphQL */ `

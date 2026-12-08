@@ -1,8 +1,10 @@
 import React from "react";
-import { clsx, type ClassValue } from "clsx";
+import { clsx } from "clsx";
+import { type ClassValue } from "clsx";
 import { generateId as baseGenerateId } from "@webiny/utils/generateId.js";
 import { extendTailwindMerge } from "tailwind-merge";
-import { cva, type VariantProps } from "class-variance-authority";
+import { cva } from "class-variance-authority";
+import { type VariantProps } from "class-variance-authority";
 export { makeDecoratable } from "@webiny/react-composition";
 
 const BORDER_WIDTHS = ["sm", "md", "none"];

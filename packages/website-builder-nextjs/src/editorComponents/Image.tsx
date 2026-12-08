@@ -1,12 +1,12 @@
 import React from "react";
 import NextImage from "next/image";
-import type { ComponentProps, CssProperties, Asset } from "@webiny/website-builder-react";
-import {
-    getAssetUrl,
-    getImageDimensions,
-    getImageSrcSet,
-    normalizeToAsset
-} from "@webiny/website-builder-react";
+import type { ComponentProps } from "@webiny/website-builder-react";
+import type { CssProperties } from "@webiny/website-builder-react";
+import type { Asset } from "@webiny/website-builder-react";
+import { getAssetUrl } from "@webiny/website-builder-react";
+import { getImageDimensions } from "@webiny/website-builder-react";
+import { getImageSrcSet } from "@webiny/website-builder-react";
+import { normalizeToAsset } from "@webiny/website-builder-react";
 
 type ImageProps = ComponentProps<{
     title: string;

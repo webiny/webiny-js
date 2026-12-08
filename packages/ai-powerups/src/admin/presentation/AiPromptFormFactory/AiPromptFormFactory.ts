@@ -1,7 +1,9 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { FormModelFactory } from "@webiny/app-admin";
 import type { FormModel } from "@webiny/app-admin";
-import { AiPromptFormFactory as Abstraction, type AiPromptFormConfig } from "./abstractions.js";
+import { AiPromptFormFactory as Abstraction } from "./abstractions.js";
+import { type AiPromptFormConfig } from "./abstractions.js";
 import { GetSettingsUseCase } from "~/admin/features/settings/getSettings/abstractions.js";
 import type { IAiPowerUpsSettings } from "~/admin/features/settings/shared/abstractions.js";
 

@@ -1,9 +1,9 @@
 import { FolderLevelPermissions } from "@webiny/api-aco/features/flp/FolderLevelPermissions/index.js";
-import {
-    CanAccessFolderContent,
-    type CanAccessFolderContentParams
-} from "@webiny/api-aco/features/flp/FolderLevelPermissions/useCases/index.js";
-import type { FolderAccessLevel, FolderPermission, ListFlpsParams } from "@webiny/api-aco/types.js";
+import { CanAccessFolderContent } from "@webiny/api-aco/features/flp/FolderLevelPermissions/useCases/index.js";
+import { type CanAccessFolderContentParams } from "@webiny/api-aco/features/flp/FolderLevelPermissions/useCases/index.js";
+import type { FolderAccessLevel } from "@webiny/api-aco/types.js";
+import type { FolderPermission } from "@webiny/api-aco/types.js";
+import type { ListFlpsParams } from "@webiny/api-aco/types.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 
 /**

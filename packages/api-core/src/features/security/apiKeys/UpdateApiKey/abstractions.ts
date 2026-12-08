@@ -1,8 +1,10 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
-import type { ApiKey, UpdateApiKeyInput } from "../shared/types.js";
+import type { ApiKey } from "../shared/types.js";
+import type { UpdateApiKeyInput } from "../shared/types.js";
 import { ApiKeysRepository } from "../shared/abstractions.js";
-import { ApiKeyNotAuthorizedError, ApiKeyValidationError } from "../shared/errors.js";
+import { ApiKeyNotAuthorizedError } from "../shared/errors.js";
+import { ApiKeyValidationError } from "../shared/errors.js";
 
 export interface IUpdateApiKeyErrors {
     notAuthorized: ApiKeyNotAuthorizedError;

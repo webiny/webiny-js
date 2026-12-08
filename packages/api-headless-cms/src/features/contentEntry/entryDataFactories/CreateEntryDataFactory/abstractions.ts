@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    CmsEntry,
-    CmsEntryValues,
-    CmsModel,
-    CreateCmsEntryInput,
-    CreateCmsEntryOptionsInput
-} from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CreateCmsEntryInput } from "~/types/index.js";
+import type { CreateCmsEntryOptionsInput } from "~/types/index.js";
 
 export interface ICreateEntryDataResponse<TValues extends CmsEntryValues = CmsEntryValues> {
     entry: CmsEntry<TValues>;

@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { TaskDataStatus, TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
+import { TaskDataStatus } from "@webiny/api-core/features/task/TaskService/index.js";
+import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 
 export interface TriggeredTask {
     id: string;

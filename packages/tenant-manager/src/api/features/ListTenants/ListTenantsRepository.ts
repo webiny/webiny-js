@@ -4,8 +4,10 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import type { CmsEntryListWhere } from "@webiny/api-headless-cms/types/index.js";
 import { ListTenantsRepository as RepositoryAbstraction } from "./abstractions.js";
-import { TenantModelNotFoundError, TenantPersistenceError } from "../../domain/errors.js";
-import { Tenant, type TenantValues } from "~/shared/Tenant.js";
+import { TenantModelNotFoundError } from "../../domain/errors.js";
+import { TenantPersistenceError } from "../../domain/errors.js";
+import { Tenant } from "~/shared/Tenant.js";
+import { type TenantValues } from "~/shared/Tenant.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 
 /**

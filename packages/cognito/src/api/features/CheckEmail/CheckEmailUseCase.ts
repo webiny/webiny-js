@@ -1,10 +1,8 @@
 import { z } from "zod";
 import { Result } from "@webiny/feature/api";
 import { AdminUsersRepository } from "@webiny/api-core/features/users/shared/abstractions.js";
-import {
-    NotAuthorizedError,
-    UserValidationError
-} from "@webiny/api-core/features/users/shared/errors.js";
+import { NotAuthorizedError } from "@webiny/api-core/features/users/shared/errors.js";
+import { UserValidationError } from "@webiny/api-core/features/users/shared/errors.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { CheckEmailUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { Username } from "~/api/domain/Username.js";

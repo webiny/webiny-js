@@ -1,20 +1,22 @@
-import React, { useCallback, useState, useEffect } from "react";
+import React, { useCallback } from "react";
+import { useState } from "react";
+import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useRichTextEditor } from "~/hooks/index.js";
 import { getSelectedNode } from "~/utils/getSelectedNode.js";
-import { $isAutoLinkNode, $isLinkNode, TOGGLE_LINK_COMMAND } from "@webiny/lexical-nodes";
+import { $isAutoLinkNode } from "@webiny/lexical-nodes";
+import { $isLinkNode } from "@webiny/lexical-nodes";
+import { TOGGLE_LINK_COMMAND } from "@webiny/lexical-nodes";
 import { isChildOfLinkEditor } from "~/plugins/FloatingLinkEditorPlugin/isChildOfLinkEditor.js";
 import debounce from "lodash/debounce.js";
-import {
-    $getSelection,
-    $isRangeSelection,
-    BLUR_COMMAND,
-    COMMAND_PRIORITY_CRITICAL,
-    COMMAND_PRIORITY_LOW,
-    SELECTION_CHANGE_COMMAND,
-    mergeRegister,
-    $findMatchingParent
-} from "lexical";
+import { $getSelection } from "lexical";
+import { $isRangeSelection } from "lexical";
+import { BLUR_COMMAND } from "lexical";
+import { COMMAND_PRIORITY_CRITICAL } from "lexical";
+import { COMMAND_PRIORITY_LOW } from "lexical";
+import { SELECTION_CHANGE_COMMAND } from "lexical";
+import { mergeRegister } from "lexical";
+import { $findMatchingParent } from "lexical";
 import { FloatingLinkEditor } from "./FloatingLinkEditor.js";
 import { LinkFormProps } from "./types.js";
 

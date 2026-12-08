@@ -1,7 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { GraphQLFieldResolver, Resolvers } from "@webiny/api-graphql/types.js";
+import type { GraphQLFieldResolver } from "@webiny/api-graphql/types.js";
+import type { Resolvers } from "@webiny/api-graphql/types.js";
 import type { GraphQLSchemaDefinition } from "@webiny/api-graphql/types.js";
-import type { CmsModelField, CmsModelFieldType } from "~/types/modelField.js";
+import type { CmsModelField } from "~/types/modelField.js";
+import type { CmsModelFieldType } from "~/types/modelField.js";
 import type { CmsModel } from "~/types/model.js";
 import type { CmsModelFieldDefinition } from "~/types/types.js";
 import type { CmsContext } from "~/types/types.js";

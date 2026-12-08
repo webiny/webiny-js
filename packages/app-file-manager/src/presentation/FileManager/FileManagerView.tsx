@@ -1,28 +1,30 @@
-import React, { useMemo, useEffect, useCallback } from "react";
-import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
+import React, { useMemo } from "react";
+import { useEffect } from "react";
+import { useCallback } from "react";
+import { DiContainerProvider } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
 import { observer } from "mobx-react-lite";
-import {
-    BrowserFilePicker,
-    type BrowserFilePickerRenderProps
-} from "@webiny/app-admin/presentation/browserFilePicker/index.js";
+import { BrowserFilePicker } from "@webiny/app-admin/presentation/browserFilePicker/index.js";
+import { type BrowserFilePickerRenderProps } from "@webiny/app-admin/presentation/browserFilePicker/index.js";
 import debounce from "lodash/debounce.js";
-import { Heading, OverlayLoader, ScrollArea, Separator, useToast } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
+import { ScrollArea } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { i18n } from "@webiny/app/i18n/index.js";
-import {
-    LeftPanel,
-    OverlayLayout,
-    RightPanel,
-    SplitView,
-    DialogsProvider,
-    useHotkeys
-} from "@webiny/app-admin";
+import { LeftPanel } from "@webiny/app-admin";
+import { OverlayLayout } from "@webiny/app-admin";
+import { RightPanel } from "@webiny/app-admin";
+import { SplitView } from "@webiny/app-admin";
+import { DialogsProvider } from "@webiny/app-admin";
+import { useHotkeys } from "@webiny/app-admin";
 import { FoldersFeature } from "@webiny/app-aco/features/folders/feature.js";
 import { FolderTreePresenterFeature } from "@webiny/app-aco/presentation/folderTree/feature.js";
 import { FileManagerPresenterFeature } from "~/presentation/FileList/feature.js";
-import {
-    FileManagerPresenterProvider,
-    useFileManagerPresenter
-} from "~/presentation/FileList/FileManagerPresenterProvider.js";
+import { FileManagerPresenterProvider } from "~/presentation/FileList/FileManagerPresenterProvider.js";
+import { useFileManagerPresenter } from "~/presentation/FileList/FileManagerPresenterProvider.js";
 import { FileDetailsPresenterFeature } from "~/presentation/FileDetails/feature.js";
 import { SharedCacheFeature } from "~/features/shared/feature.js";
 import { ListFilesFeature } from "~/features/listFiles/feature.js";
@@ -32,10 +34,8 @@ import { UpdateFileFeature } from "~/features/updateFile/feature.js";
 import { FileUploaderFeature } from "~/features/fileUploader/feature.js";
 import { ListTagsFeature } from "~/features/tags/feature.js";
 import { GetSettingsFeature } from "~/features/settings/feature.js";
-import {
-    FileManagerViewWithConfig,
-    useFileManagerConfig
-} from "~/presentation/config/FileManagerViewConfig.js";
+import { FileManagerViewWithConfig } from "~/presentation/config/FileManagerViewConfig.js";
+import { useFileManagerConfig } from "~/presentation/config/FileManagerViewConfig.js";
 import { FolderTree } from "@webiny/app-aco/presentation/folderTree/FolderTree.js";
 import { BottomInfoBar } from "~/presentation/FileList/components/BottomInfoBar/index.js";
 import { BulkActionBar } from "~/presentation/FileList/components/BulkActions/index.js";
@@ -48,15 +48,14 @@ import { FileTable } from "~/presentation/FileList/components/Table/index.js";
 import { TagsList } from "~/presentation/FileList/components/TagsList/index.js";
 import { UploadProgress } from "~/presentation/FileList/components/Upload/index.js";
 import { GetSettingsRepository } from "~/features/settings/abstractions.js";
-import { OverlayProvider, useOverlay } from "./OverlayContext.js";
+import { OverlayProvider } from "./OverlayContext.js";
+import { useOverlay } from "./OverlayContext.js";
 import { RouteParamsSync } from "./RouteParamsSync.js";
 import { FileManagerBreadcrumbs } from "./FileManagerBreadcrumbs.js";
 
 import type { FmFile } from "~/features/shared/types.js";
-import type {
-    FileError,
-    SelectedFile
-} from "@webiny/app-admin/presentation/browserFilePicker/index.js";
+import type { FileError } from "@webiny/app-admin/presentation/browserFilePicker/index.js";
+import type { SelectedFile } from "@webiny/app-admin/presentation/browserFilePicker/index.js";
 import { outputFileSelectionError } from "~/presentation/FileManager/outputFileSelectionError.js";
 import type { ScrollPosition } from "@webiny/admin-ui";
 

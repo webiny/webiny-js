@@ -1,5 +1,7 @@
 import { WebinyError } from "@webiny/error";
-import { KnexClient, SqlSchemaConfig, SqlSchemaSetup } from "@webiny/api-core-sql";
+import { KnexClient } from "@webiny/api-core-sql";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
+import { SqlSchemaSetup } from "@webiny/api-core-sql";
 import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";
 import { TableName } from "~/TableName/abstractions.js";
 import { toIsoString } from "~/toIsoString.js";

@@ -1,7 +1,5 @@
-import {
-    DeleteEntryRepository as RepositoryAbstraction,
-    DeleteEntryGateway
-} from "./abstractions.js";
+import { DeleteEntryRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DeleteEntryGateway } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import type { IDeleteEntryParams } from "./abstractions.js";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";

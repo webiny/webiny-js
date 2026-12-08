@@ -4,13 +4,11 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/abstractions.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import { DeleteTenantEntryRepository as RepositoryAbstraction } from "./abstractions.js";
-import {
-    TenantHasChildrenError,
-    TenantModelNotFoundError,
-    TenantNotChildError,
-    TenantNotFoundError,
-    TenantPersistenceError
-} from "../../domain/errors.js";
+import { TenantHasChildrenError } from "../../domain/errors.js";
+import { TenantModelNotFoundError } from "../../domain/errors.js";
+import { TenantNotChildError } from "../../domain/errors.js";
+import { TenantNotFoundError } from "../../domain/errors.js";
+import { TenantPersistenceError } from "../../domain/errors.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 
 /* A refusal from the entry's delete handlers is returned as is; anything else is a persistence error. */

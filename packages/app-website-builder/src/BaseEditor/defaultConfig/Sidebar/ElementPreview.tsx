@@ -1,7 +1,9 @@
 import React from "react";
 import type { DocumentElement } from "@webiny/website-builder-sdk";
 import { useComponent } from "~/BaseEditor/hooks/useComponent.js";
-import { DropdownMenu, Icon, IconButton } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
 import { InlineSvg } from "~/BaseEditor/defaultConfig/Toolbar/InsertElements/InlineSvg.js";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { ElementActions } from "~/BaseEditor/config/ElementAction.js";

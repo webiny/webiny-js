@@ -1,5 +1,9 @@
-import React, { Fragment, useId, useRef, useState } from "react";
-import type { Klass, LexicalNode } from "lexical";
+import React, { Fragment } from "react";
+import { useId } from "react";
+import { useRef } from "react";
+import { useState } from "react";
+import type { Klass } from "lexical";
+import type { LexicalNode } from "lexical";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { AutoFocusPlugin } from "@lexical/react/LexicalAutoFocusPlugin";
 import { ClearEditorPlugin } from "@lexical/react/LexicalClearEditorPlugin";
@@ -12,13 +16,13 @@ import type { EditorTheme } from "@webiny/lexical-theme";
 import { allNodes } from "@webiny/lexical-nodes";
 import { RichTextEditorProvider } from "~/context/RichTextEditorContext.js";
 import { BlurEventPlugin } from "~/plugins/BlurEventPlugin/BlurEventPlugin.js";
-import type { LexicalValue, ToolbarActionPlugin } from "~/types.js";
+import type { LexicalValue } from "~/types.js";
+import type { ToolbarActionPlugin } from "~/types.js";
 import { EditorPlaceholder } from "~/components/Editor/EditorPlaceholder.js";
-import { SharedHistoryContext, useSharedHistoryContext } from "~/context/SharedHistoryContext.js";
-import {
-    LexicalEditorWithConfig,
-    useLexicalEditorConfig
-} from "~/components/LexicalEditorConfig/LexicalEditorConfig.js";
+import { SharedHistoryContext } from "~/context/SharedHistoryContext.js";
+import { useSharedHistoryContext } from "~/context/SharedHistoryContext.js";
+import { LexicalEditorWithConfig } from "~/components/LexicalEditorConfig/LexicalEditorConfig.js";
+import { useLexicalEditorConfig } from "~/components/LexicalEditorConfig/LexicalEditorConfig.js";
 import { StateHandlingPlugin } from "~/plugins/StateHandlingPlugin.js";
 
 export type InitialEditorConfig = React.ComponentProps<typeof LexicalComposer>["initialConfig"] & {

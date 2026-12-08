@@ -1,6 +1,8 @@
 import type { NodeDto } from "@webiny/admin-ui";
-import type { Document, PageLayout } from "@webiny/website-builder-sdk";
-import { LayoutContentArea, GlobalElementId } from "@webiny/website-builder-sdk";
+import type { Document } from "@webiny/website-builder-sdk";
+import type { PageLayout } from "@webiny/website-builder-sdk";
+import { LayoutContentArea } from "@webiny/website-builder-sdk";
+import { GlobalElementId } from "@webiny/website-builder-sdk";
 import type { EditorState } from "~/editorSdk/Editor.js";
 import { InlineSvg } from "~/BaseEditor/defaultConfig/Toolbar/InsertElements/InlineSvg.js";
 import React from "react";

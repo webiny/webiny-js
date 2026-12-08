@@ -1,10 +1,8 @@
-import type {
-    InvocationType,
-    InvokeCommandInput,
-    InvokeCommandOutput,
-    LambdaClient,
-    LambdaClientConfig
-} from "@webiny/aws-sdk/client-lambda/index.js";
+import type { InvocationType } from "@webiny/aws-sdk/client-lambda/index.js";
+import type { InvokeCommandInput } from "@webiny/aws-sdk/client-lambda/index.js";
+import type { InvokeCommandOutput } from "@webiny/aws-sdk/client-lambda/index.js";
+import type { LambdaClient } from "@webiny/aws-sdk/client-lambda/index.js";
+import type { LambdaClientConfig } from "@webiny/aws-sdk/client-lambda/index.js";
 import { InvokeCommand } from "@webiny/aws-sdk/client-lambda/index.js";
 import { convertException } from "@webiny/utils/exception.js";
 

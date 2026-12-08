@@ -1,5 +1,8 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import { Worker, type Report, type Result } from "./Worker.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { Worker } from "./Worker.js";
+import { type Report } from "./Worker.js";
+import { type Result } from "./Worker.js";
 
 export type { Report };
 

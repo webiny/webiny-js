@@ -1,6 +1,11 @@
 import * as React from "react";
-import { makeDecoratable, withStaticProps, cva, type VariantProps, cn } from "~/utils.js";
-import { ListItem, type ListItemProps } from "./components/index.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { ListItem } from "./components/index.js";
+import { type ListItemProps } from "./components/index.js";
 
 const listVariants = cva("group w-full", {
     variants: {

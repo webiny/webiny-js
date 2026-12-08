@@ -1,13 +1,11 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import type { CmsGroup, CmsGroupCreateInput } from "~/types/index.js";
-import type {
-    GroupPersistenceError,
-    GroupValidationError
-} from "~/domain/contentModelGroup/errors.js";
-import {
-    GroupNotAuthorizedError,
-    type GroupSlugTakenError
-} from "~/domain/contentModelGroup/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import type { CmsGroup } from "~/types/index.js";
+import type { CmsGroupCreateInput } from "~/types/index.js";
+import type { GroupPersistenceError } from "~/domain/contentModelGroup/errors.js";
+import type { GroupValidationError } from "~/domain/contentModelGroup/errors.js";
+import { GroupNotAuthorizedError } from "~/domain/contentModelGroup/errors.js";
+import { type GroupSlugTakenError } from "~/domain/contentModelGroup/errors.js";
 
 /**
  * CreateGroup Use Case

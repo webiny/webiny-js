@@ -1,8 +1,12 @@
 import { createFileManagerOnPutPlugin } from "~/resolver/recordTypes/fileManager/fileManagerOnPut.js";
 import { createRegularMockTable } from "~tests/mocks/table.js";
-import type { ICopyFile, ICopyFileHandleParams } from "~/resolver/recordTypes/fileManager/types.js";
+import type { ICopyFile } from "~/resolver/recordTypes/fileManager/types.js";
+import type { ICopyFileHandleParams } from "~/resolver/recordTypes/fileManager/types.js";
 import { createMockDeployment } from "~tests/mocks/deployments.js";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("fileManagerOnPut", () => {
     it("should check if the plugin can handle the put command", () => {

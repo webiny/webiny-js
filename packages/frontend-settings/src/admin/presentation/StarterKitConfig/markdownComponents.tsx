@@ -1,6 +1,8 @@
-import React, { useCallback, useRef } from "react";
+import React, { useCallback } from "react";
+import { useRef } from "react";
 import { ReactComponent as CopyIcon } from "@webiny/icons/content_copy.svg";
-import { IconButton, useToast } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 
 export const markdownComponents = {
     pre: ({ children }: { children: React.ReactNode }) => {

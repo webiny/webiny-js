@@ -1,13 +1,11 @@
 import type { FormPresenter } from "~/FormPresenter.js";
-import type {
-    BindComponentProps,
-    FormOnAfterSubmit,
-    FormOnSubmit,
-    FormPropsState,
-    FormValidationOptions,
-    GenericFormData,
-    UseBindHook
-} from "~/types.js";
+import type { BindComponentProps } from "~/types.js";
+import type { FormOnAfterSubmit } from "~/types.js";
+import type { FormOnSubmit } from "~/types.js";
+import type { FormPropsState } from "~/types.js";
+import type { FormValidationOptions } from "~/types.js";
+import type { GenericFormData } from "~/types.js";
+import type { UseBindHook } from "~/types.js";
 
 export interface FormApiOptions<T extends GenericFormData = GenericFormData> {
     onSubmit: FormOnSubmit<T>;

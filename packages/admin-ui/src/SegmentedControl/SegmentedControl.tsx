@@ -1,15 +1,15 @@
 import React, { useMemo } from "react";
-import { makeDecoratable, withStaticProps, generateId } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
+import { generateId } from "~/utils.js";
 import { SegmentedControlTabs } from "./SegmentedControlTabs.js";
 import type { SegmentedControlPrimitiveProps } from "./primitives/index.js";
 import { SegmentedControlPrimitive } from "./primitives/index.js";
 import type { FormComponentProps } from "~/FormComponent/index.js";
-import {
-    FormComponentDescription,
-    FormComponentErrorMessage,
-    FormComponentLabel,
-    FormComponentNote
-} from "~/FormComponent/index.js";
+import { FormComponentDescription } from "~/FormComponent/index.js";
+import { FormComponentErrorMessage } from "~/FormComponent/index.js";
+import { FormComponentLabel } from "~/FormComponent/index.js";
+import { FormComponentNote } from "~/FormComponent/index.js";
 
 type SegmentedControlProps = SegmentedControlPrimitiveProps & FormComponentProps;
 

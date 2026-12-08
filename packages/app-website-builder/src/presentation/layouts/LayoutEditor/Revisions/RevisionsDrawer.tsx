@@ -1,6 +1,9 @@
 import React from "react";
-import { Drawer, List, OverlayLoader } from "@webiny/admin-ui";
-import { createReactiveComponent, useHotkeys } from "@webiny/app-admin";
+import { Drawer } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useHotkeys } from "@webiny/app-admin";
 import { useLayoutRevisions } from "./useLayoutRevisions.js";
 import { RevisionItem } from "./RevisionItem.js";
 

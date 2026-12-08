@@ -1,14 +1,17 @@
 import type * as React from "react";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement } from "react";
+import type { ReactNode } from "react";
 import type { Plugin } from "@webiny/plugins/types.js";
-import type {
-    BindComponent as BaseBindComponent,
-    BindComponentProps as BaseBindComponentProps,
-    BindComponentRenderProp as BaseBindComponentRenderProp,
-    FormAPI
-} from "@webiny/form";
-import type { IconName, IconPrefix } from "@fortawesome/fontawesome-svg-core";
-import type { CmsEditorFieldsLayout, CmsLayoutField, CmsModel, CmsModelField } from "./model.js";
+import type { BindComponent as BaseBindComponent } from "@webiny/form";
+import type { BindComponentProps as BaseBindComponentProps } from "@webiny/form";
+import type { BindComponentRenderProp as BaseBindComponentRenderProp } from "@webiny/form";
+import type { FormAPI } from "@webiny/form";
+import type { IconName } from "@fortawesome/fontawesome-svg-core";
+import type { IconPrefix } from "@fortawesome/fontawesome-svg-core";
+import type { CmsEditorFieldsLayout } from "./model.js";
+import type { CmsLayoutField } from "./model.js";
+import type { CmsModel } from "./model.js";
+import type { CmsModelField } from "./model.js";
 import type { CmsIdentity } from "~/types/shared.js";
 import type { SourceType } from "dnd-core";
 import type { IconPickerIconDto } from "@webiny/admin-ui";

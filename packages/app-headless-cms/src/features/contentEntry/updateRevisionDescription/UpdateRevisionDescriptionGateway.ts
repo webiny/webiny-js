@@ -1,10 +1,10 @@
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsContentEntry, CmsErrorResponse, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import { EntryGraphQLFields } from "../abstractions.js";
-import {
-    UpdateRevisionDescriptionGateway as GatewayAbstraction,
-    type IUpdateRevisionDescriptionParams
-} from "./abstractions.js";
+import { UpdateRevisionDescriptionGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IUpdateRevisionDescriptionParams } from "./abstractions.js";
 
 interface UpdateRevisionDescriptionResponse {
     content: {

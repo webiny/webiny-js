@@ -3,16 +3,12 @@ import { GetModelRepository } from "@webiny/api-headless-cms/features/contentMod
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { WebhookDeliveryTransformer } from "~/api/features/Transformers/abstractions/WebhookDeliveryTransformer.js";
 import { GetWebhookDeliveryRepository as RepositoryAbstraction } from "./abstractions.js";
-import {
-    WebhookDeliveryNotFoundError,
-    WebhookModelNotFoundError,
-    WebhookPersistenceError
-} from "~/api/domain/errors.js";
+import { WebhookDeliveryNotFoundError } from "~/api/domain/errors.js";
+import { WebhookModelNotFoundError } from "~/api/domain/errors.js";
+import { WebhookPersistenceError } from "~/api/domain/errors.js";
 import { WEBHOOK_DELIVERY_MODEL_ID } from "~/api/domain/constants.js";
-import type {
-    WebhookDelivery,
-    WebhookDeliveryCmsEntryValues
-} from "~/api/domain/WebhookDelivery.js";
+import type { WebhookDelivery } from "~/api/domain/WebhookDelivery.js";
+import type { WebhookDeliveryCmsEntryValues } from "~/api/domain/WebhookDelivery.js";
 
 class GetWebhookDeliveryRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

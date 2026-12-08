@@ -1,9 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import type { WebhookSettings } from "~/admin/shared/types.js";
-import {
-    UpdateWebhookSettingsGateway as GatewayAbstraction,
-    type UpdateWebhookSettingsInput
-} from "./abstractions.js";
+import { UpdateWebhookSettingsGateway as GatewayAbstraction } from "./abstractions.js";
+import { type UpdateWebhookSettingsInput } from "./abstractions.js";
 
 const UPDATE_WEBHOOK_SETTINGS = /* GraphQL */ `
     mutation UpdateWebhookSettings($input: UpdateWebhookSettingsInput!) {

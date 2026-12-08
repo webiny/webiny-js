@@ -1,4 +1,5 @@
-import type { Abstraction, Container } from "@webiny/di";
+import type { Abstraction } from "@webiny/di";
+import type { Container } from "@webiny/di";
 import { createDecorator } from "@webiny/di";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { ApiCoreStorageOperationsFactory } from "@webiny/api-core";

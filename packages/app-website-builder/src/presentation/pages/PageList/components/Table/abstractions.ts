@@ -1,7 +1,9 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { FolderTableRow as IFolderTableRow, RecordTableRow } from "@webiny/app-aco";
+import type { FolderTableRow as IFolderTableRow } from "@webiny/app-aco";
+import type { RecordTableRow } from "@webiny/app-aco";
 import type { FolderDto } from "@webiny/app-aco/domain/folder/FolderDto.js";
-import type { Page, PageDto } from "~/domain/Page/index.js";
+import type { Page } from "~/domain/Page/index.js";
+import type { PageDto } from "~/domain/Page/index.js";
 
 export type IPageTableRow = RecordTableRow<PageDto>;
 export type ITableRow = IFolderTableRow | IPageTableRow;

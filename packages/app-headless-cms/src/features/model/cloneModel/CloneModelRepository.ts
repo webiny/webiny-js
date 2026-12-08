@@ -1,7 +1,5 @@
-import {
-    CloneModelRepository as RepositoryAbstraction,
-    CloneModelGateway
-} from "./abstractions.js";
+import { CloneModelRepository as RepositoryAbstraction } from "./abstractions.js";
+import { CloneModelGateway } from "./abstractions.js";
 import type { CloneModelParams } from "./abstractions.js";
 import { ModelsCache } from "~/features/model/abstractions.js";
 

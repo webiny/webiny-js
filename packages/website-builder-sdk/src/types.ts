@@ -3,7 +3,8 @@ import type { BindingsApi } from "~/BindingsApi.js";
 import type { ShorthandCssProperties } from "./types/ShorthandCssProperties.js";
 import type { InputFactory } from "~/createInput.js";
 import type { Breakpoint } from "~/types/WebsiteBuilderTheme.js";
-import type { ActiveExperiment, VariantContent } from "~/experiments/types.js";
+import type { ActiveExperiment } from "~/experiments/types.js";
+import type { VariantContent } from "~/experiments/types.js";
 export type { WebsiteBuilderTheme, Breakpoint } from "./types/WebsiteBuilderTheme.js";
 
 type CSSProperties = CSS.Properties<string | number>;

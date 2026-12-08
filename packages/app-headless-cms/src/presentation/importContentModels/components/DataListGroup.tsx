@@ -1,6 +1,7 @@
 import React from "react";
 import { DataListModels } from "./Model/index.js";
-import type { ImportGroupData, ImportModelData } from "../types.js";
+import type { ImportGroupData } from "../types.js";
+import type { ImportModelData } from "../types.js";
 
 interface GroupProps {
     group: Pick<ImportGroupData, "id" | "name">;

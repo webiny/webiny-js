@@ -2,35 +2,25 @@ import { Result } from "@webiny/feature/api";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { GetDefaultLanguageUseCase } from "@webiny/languages/exports/api/languages.js";
-import {
-    GetLayoutUseCase,
-    TranslateLayoutUseCase,
-    UpdateLayoutRepository,
-    type WbLayout
-} from "@webiny/api-website-builder/exports/api/website-builder/layouts.js";
-import {
-    GlobalComponentLanguage,
-    ListGlobalComponentsUseCase,
-    SaveGlobalComponentRepository,
-    type GlobalComponent
-} from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
-import {
-    AiCapabilityDisabledError,
-    ResolveAiCapabilityUseCase,
-    withAdditionalInstructions
-} from "~/api/features/Capabilities/index.js";
+import { GetLayoutUseCase } from "@webiny/api-website-builder/exports/api/website-builder/layouts.js";
+import { TranslateLayoutUseCase } from "@webiny/api-website-builder/exports/api/website-builder/layouts.js";
+import { UpdateLayoutRepository } from "@webiny/api-website-builder/exports/api/website-builder/layouts.js";
+import { type WbLayout } from "@webiny/api-website-builder/exports/api/website-builder/layouts.js";
+import { GlobalComponentLanguage } from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
+import { ListGlobalComponentsUseCase } from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
+import { SaveGlobalComponentRepository } from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
+import { type GlobalComponent } from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
+import { AiCapabilityDisabledError } from "~/api/features/Capabilities/index.js";
+import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/index.js";
+import { withAdditionalInstructions } from "~/api/features/Capabilities/index.js";
 import { WB_TRANSLATE_PAGE_CAPABILITY } from "./capability.js";
 import { LexicalParser } from "./abstractions/LexicalParser.js";
-import {
-    applyTranslatedBindings,
-    extractTranslatableBindings,
-    type TranslatableBindings
-} from "./translatableBindings.js";
-import {
-    extractTranslatableGlobals,
-    saveTranslatedGlobalComponents,
-    type TranslatableGlobals
-} from "./translatableGlobals.js";
+import { applyTranslatedBindings } from "./translatableBindings.js";
+import { extractTranslatableBindings } from "./translatableBindings.js";
+import { type TranslatableBindings } from "./translatableBindings.js";
+import { extractTranslatableGlobals } from "./translatableGlobals.js";
+import { saveTranslatedGlobalComponents } from "./translatableGlobals.js";
+import { type TranslatableGlobals } from "./translatableGlobals.js";
 import { LlmJsonResponse } from "~/domain/LlmJsonResponse.js";
 
 interface TranslationInput {

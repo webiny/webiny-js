@@ -1,4 +1,10 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll } from "vitest";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import knexLib, { type Knex } from "knex";
 import type { Context } from "@webiny/aws-sdk/types/index.js";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
@@ -7,13 +13,12 @@ import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { ServiceDiscovery } from "@webiny/api-core/features/serviceDiscovery/index.js";
 import { createWebinyApiHandler } from "@webiny/api-composition-aws";
 import { createPgStorage } from "@webiny/api-storage-pg";
-import {
-    createAwsPgApiHandler,
-    SQL_SCHEMA_SETUP_EVENT_IDENTIFIER,
-    type ISqlSchemaSetupEventPayload,
-    type ISqlSchemaSetupResult
-} from "~/index.js";
-import { postgresModules, startPglite } from "./startPglite.js";
+import { createAwsPgApiHandler } from "~/index.js";
+import { SQL_SCHEMA_SETUP_EVENT_IDENTIFIER } from "~/index.js";
+import { type ISqlSchemaSetupEventPayload } from "~/index.js";
+import { type ISqlSchemaSetupResult } from "~/index.js";
+import { postgresModules } from "./startPglite.js";
+import { startPglite } from "./startPglite.js";
 import { readCatalog } from "./readCatalog.js";
 
 /**

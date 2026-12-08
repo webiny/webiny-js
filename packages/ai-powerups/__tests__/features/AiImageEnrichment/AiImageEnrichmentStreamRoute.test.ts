@@ -1,25 +1,26 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
-import { HttpRouteHandler, HttpStreamBody, invokeHttpRoute } from "@webiny/api-kernel-core";
-import type { IHttpRequest, IHttpResponse } from "@webiny/api-kernel-core";
+import { HttpRouteHandler } from "@webiny/api-kernel-core";
+import { HttpStreamBody } from "@webiny/api-kernel-core";
+import { invokeHttpRoute } from "@webiny/api-kernel-core";
+import type { IHttpRequest } from "@webiny/api-kernel-core";
+import type { IHttpResponse } from "@webiny/api-kernel-core";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
-import {
-    AiImageEnrichmentStreamRoute,
-    AiImageEnrichmentStreamRouteDefinition
-} from "~/api/features/AiImageEnrichment/AiImageEnrichmentStreamRoute.js";
-import {
-    ApplyImageEnrichmentUseCase,
-    PrepareImageEnrichmentUseCase
-} from "~/api/features/AiImageEnrichment/abstractions.js";
+import { AiImageEnrichmentStreamRoute } from "~/api/features/AiImageEnrichment/AiImageEnrichmentStreamRoute.js";
+import { AiImageEnrichmentStreamRouteDefinition } from "~/api/features/AiImageEnrichment/AiImageEnrichmentStreamRoute.js";
+import { ApplyImageEnrichmentUseCase } from "~/api/features/AiImageEnrichment/abstractions.js";
+import { PrepareImageEnrichmentUseCase } from "~/api/features/AiImageEnrichment/abstractions.js";
 import type { IPreparedImageEnrichment } from "~/api/features/AiImageEnrichment/abstractions.js";
 import { EnrichmentCapabilityDisabledError } from "~/api/features/AiImageEnrichment/errors.js";
-import {
-    EnrichmentFileNotFoundError,
-    EnrichmentNoProviderError,
-    EnrichmentNotAnImageError
-} from "~/api/features/AiImageEnrichment/errors.js";
+import { EnrichmentFileNotFoundError } from "~/api/features/AiImageEnrichment/errors.js";
+import { EnrichmentNoProviderError } from "~/api/features/AiImageEnrichment/errors.js";
+import { EnrichmentNotAnImageError } from "~/api/features/AiImageEnrichment/errors.js";
 
 const prepared: IPreparedImageEnrichment = {
     fileId: "file-1",

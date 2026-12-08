@@ -1,7 +1,5 @@
-import {
-    BulkActionRunner,
-    type Report
-} from "@webiny/app-admin/components/BulkActions/BulkActionRunner.js";
+import { BulkActionRunner } from "@webiny/app-admin/components/BulkActions/BulkActionRunner.js";
+import { type Report } from "@webiny/app-admin/components/BulkActions/BulkActionRunner.js";
 import { parseIdentifier } from "@webiny/utils/parseIdentifier.js";
 import type { CmsContentEntry } from "~/types.js";
 import { DeleteEntryUseCase } from "~/features/contentEntry/deleteEntry/abstractions.js";

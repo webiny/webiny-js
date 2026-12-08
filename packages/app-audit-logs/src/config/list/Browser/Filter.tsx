@@ -1,6 +1,8 @@
 import React from "react";
-import { Property, useIdGenerator } from "@webiny/react-properties";
-import { createDecoratorFactory, makeDecoratable } from "@webiny/app-admin";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
+import { createDecoratorFactory } from "@webiny/app-admin";
+import { makeDecoratable } from "@webiny/app-admin";
 
 export interface FilterConfig {
     name: string;

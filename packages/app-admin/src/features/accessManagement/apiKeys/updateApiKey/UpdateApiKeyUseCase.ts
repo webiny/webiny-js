@@ -1,9 +1,7 @@
 import type { ApiKey } from "../../types.js";
-import {
-    UpdateApiKeyUseCase as UseCaseAbstraction,
-    UpdateApiKeyRepository,
-    type IUpdateApiKeyData
-} from "./abstractions.js";
+import { UpdateApiKeyUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateApiKeyRepository } from "./abstractions.js";
+import { type IUpdateApiKeyData } from "./abstractions.js";
 
 class UpdateApiKeyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdateApiKeyRepository.Interface) {}

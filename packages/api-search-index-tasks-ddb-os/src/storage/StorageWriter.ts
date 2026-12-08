@@ -1,6 +1,9 @@
 import { StorageWriter as Abstraction } from "@webiny/api-search-index-tasks/abstractions/StorageWriter.js";
-import { createTableWriteBatch, type IEntity, type IPutBatchItem } from "@webiny/db-dynamodb";
-import { createOpenSearchTable, createOpenSearchEntity } from "@webiny/api-opensearch-aws";
+import { createTableWriteBatch } from "@webiny/db-dynamodb";
+import { type IEntity } from "@webiny/db-dynamodb";
+import { type IPutBatchItem } from "@webiny/db-dynamodb";
+import { createOpenSearchTable } from "@webiny/api-opensearch-aws";
+import { createOpenSearchEntity } from "@webiny/api-opensearch-aws";
 import { DynamoDBClient } from "@webiny/db-dynamodb/exports/api/db.js";
 
 interface IBufferedRecord {

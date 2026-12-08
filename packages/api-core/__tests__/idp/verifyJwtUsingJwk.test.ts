@@ -1,10 +1,14 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import jwt from "jsonwebtoken";
-import { exportJWK, exportPKCS8, generateKeyPair, type JWK } from "jose";
-import {
-    isConfiguredJwtOption,
-    verifyJwtUsingJwk
-} from "~/features/security/utils/verifyJwtUsingJwk.js";
+import { exportJWK } from "jose";
+import { exportPKCS8 } from "jose";
+import { generateKeyPair } from "jose";
+import { type JWK } from "jose";
+import { isConfiguredJwtOption } from "~/features/security/utils/verifyJwtUsingJwk.js";
+import { verifyJwtUsingJwk } from "~/features/security/utils/verifyJwtUsingJwk.js";
 
 const ISSUER = "https://tenant.auth0.com/";
 const CLIENT_ID = "my-client-id";

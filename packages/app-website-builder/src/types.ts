@@ -1,9 +1,8 @@
 import type { PageDto } from "~/domain/Page/index.js";
-import type { FolderTableRow, RecordTableRow } from "@webiny/app-aco/table.types.js";
-import type {
-    CmsContentEntryLive,
-    CmsContentEntrySystem
-} from "@webiny/app-headless-cms-common/types/index.js";
+import type { FolderTableRow } from "@webiny/app-aco/table.types.js";
+import type { RecordTableRow } from "@webiny/app-aco/table.types.js";
+import type { CmsContentEntryLive } from "@webiny/app-headless-cms-common/types/index.js";
+import type { CmsContentEntrySystem } from "@webiny/app-headless-cms-common/types/index.js";
 
 export interface WbIdentity {
     id: string;

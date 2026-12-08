@@ -1,6 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useProductManageHandler } from "~tests/testHelpers/useProductManageHandler";
-import type { Product, ProductCategory, ProductCategoryRef } from "~tests/types";
+import type { Product } from "~tests/types";
+import type { ProductCategory } from "~tests/types";
+import type { ProductCategoryRef } from "~tests/types";
 import { useCategoryManageHandler } from "~tests/testHelpers/useCategoryManageHandler";
 import { createCategoryFactory } from "~tests/filtering/product/category";
 import { setupGroupAndModels } from "~tests/testHelpers/setup.js";

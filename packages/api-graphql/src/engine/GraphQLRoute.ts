@@ -1,12 +1,12 @@
-import { HttpRouteDefinition, HttpRouteHandler } from "@webiny/api-kernel-core";
+import { HttpRouteDefinition } from "@webiny/api-kernel-core";
+import { HttpRouteHandler } from "@webiny/api-kernel-core";
 import { GraphQLEngine } from "./abstractions.js";
-import type { IHttpRequest, IHttpResponse } from "@webiny/api-kernel-core";
+import type { IHttpRequest } from "@webiny/api-kernel-core";
+import type { IHttpResponse } from "@webiny/api-kernel-core";
 import type { IGraphQLEngine } from "./abstractions.js";
-import {
-    invalidRequestBodyResponse,
-    isJsonContentType,
-    unsupportedMediaTypeResponse
-} from "~/jsonContentType.js";
+import { invalidRequestBodyResponse } from "~/jsonContentType.js";
+import { isJsonContentType } from "~/jsonContentType.js";
+import { unsupportedMediaTypeResponse } from "~/jsonContentType.js";
 
 class GraphQLRouteImpl implements HttpRouteHandler.Interface {
     constructor(private engine: IGraphQLEngine) {}

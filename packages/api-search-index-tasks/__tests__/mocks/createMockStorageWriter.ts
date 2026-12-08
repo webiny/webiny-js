@@ -1,4 +1,5 @@
-import type { IStorageWriter, IStorageWriterRecord } from "~/abstractions/StorageWriter.js";
+import type { IStorageWriter } from "~/abstractions/StorageWriter.js";
+import type { IStorageWriterRecord } from "~/abstractions/StorageWriter.js";
 
 export const createMockStorageWriter = () => {
     const written: IStorageWriterRecord[] = [];

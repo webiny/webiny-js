@@ -1,4 +1,5 @@
-import { ListLanguagesGateway as GatewayAbstraction, LanguageDto } from "./abstractions.js";
+import { ListLanguagesGateway as GatewayAbstraction } from "./abstractions.js";
+import { LanguageDto } from "./abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 
 const LIST_LANGUAGES = /* GraphQL */ `

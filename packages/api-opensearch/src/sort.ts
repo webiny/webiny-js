@@ -1,9 +1,9 @@
 import WebinyError from "@webiny/error";
-import type { FieldSortOptions, SortOrder, SortType } from "~/types.js";
-import {
-    OpenSearchField,
-    OpenSearchFieldAll
-} from "~/features/OpenSearchField/abstractions/OpenSearchField.js";
+import type { FieldSortOptions } from "~/types.js";
+import type { SortOrder } from "~/types.js";
+import type { SortType } from "~/types.js";
+import { OpenSearchField } from "~/features/OpenSearchField/abstractions/OpenSearchField.js";
+import { OpenSearchFieldAll } from "~/features/OpenSearchField/abstractions/OpenSearchField.js";
 
 const sortRegExp = /^((?:values\.)?[a-zA-Z0-9_@-]+)_(ASC|DESC)$/;
 

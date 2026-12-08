@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useGraphQLHandler } from "../testHelpers/useGraphQLHandler";
-import { CmsModelPlugin, createModelField } from "~/index";
+import { CmsModelPlugin } from "~/index";
+import { createModelField } from "~/index";
 import { createIcon } from "~tests/__helpers/icon.js";
 
 const SINGULAR_API_NAME = "StoreSettings";

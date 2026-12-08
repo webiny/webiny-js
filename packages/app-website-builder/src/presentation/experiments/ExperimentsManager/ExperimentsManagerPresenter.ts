@@ -1,20 +1,21 @@
-import { makeAutoObservable, computed, reaction, runInAction, type IReactionDisposer } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { reaction } from "mobx";
+import { runInAction } from "mobx";
+import { type IReactionDisposer } from "mobx";
 import slugify from "slugify";
 import { ExperimentsGateway } from "~/features/experiments/index.js";
-import type { ExperimentDto, VariantDto } from "~/features/experiments/index.js";
-import type {
-    ExperimentFormInitial,
-    NewExperimentPayload
-} from "../ExperimentForm/abstractions/ExperimentFormPresenter.js";
+import type { ExperimentDto } from "~/features/experiments/index.js";
+import type { VariantDto } from "~/features/experiments/index.js";
+import type { ExperimentFormInitial } from "../ExperimentForm/abstractions/ExperimentFormPresenter.js";
+import type { NewExperimentPayload } from "../ExperimentForm/abstractions/ExperimentFormPresenter.js";
 import { bucketColor } from "../shared/variantColors.js";
 import { ExperimentsEditorPresenter } from "../ExperimentsEditor/index.js";
-import {
-    ExperimentsManagerPresenter as Abstraction,
-    type ExperimentCardViewModel,
-    type ExperimentsManagerView,
-    type IExperimentsManagerPresenter,
-    type IExperimentsManagerViewModel
-} from "./abstractions/ExperimentsManagerPresenter.js";
+import { ExperimentsManagerPresenter as Abstraction } from "./abstractions/ExperimentsManagerPresenter.js";
+import { type ExperimentCardViewModel } from "./abstractions/ExperimentsManagerPresenter.js";
+import { type ExperimentsManagerView } from "./abstractions/ExperimentsManagerPresenter.js";
+import { type IExperimentsManagerPresenter } from "./abstractions/ExperimentsManagerPresenter.js";
+import { type IExperimentsManagerViewModel } from "./abstractions/ExperimentsManagerPresenter.js";
 
 // Decorative "hero band" colours for the mini page previews (unrelated to bucket dot colours).
 const BAND_COLORS = ["#4f46e5", "#0f9d58", "#c2410c", "#1f2937", "#0891b2"];

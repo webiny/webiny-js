@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { Asset as IAsset, AssetData as IAssetData } from "~/delivery/AssetDelivery/Asset.js";
+import type { Asset as IAsset } from "~/delivery/AssetDelivery/Asset.js";
+import type { AssetData as IAssetData } from "~/delivery/AssetDelivery/Asset.js";
 
 export interface IAssetFactory {
     create(data: IAssetData): IAsset;

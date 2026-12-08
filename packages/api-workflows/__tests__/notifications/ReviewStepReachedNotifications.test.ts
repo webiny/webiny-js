@@ -1,31 +1,29 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Result } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { RecordingReviewNotifier } from "~tests/__helpers/RecordingReviewNotifier.js";
-import {
-    POOL_FAILURE_SECRET,
-    StubNotificationRecipients
-} from "~tests/__helpers/StubNotificationRecipients.js";
-import {
-    createNotificationReview,
-    EDITORIAL_CHANNEL,
-    LEGAL_CHANNEL
-} from "~tests/__helpers/notificationReviews.js";
-import { NOW, requester } from "~tests/__helpers/fixtures.js";
+import { POOL_FAILURE_SECRET } from "~tests/__helpers/StubNotificationRecipients.js";
+import { StubNotificationRecipients } from "~tests/__helpers/StubNotificationRecipients.js";
+import { createNotificationReview } from "~tests/__helpers/notificationReviews.js";
+import { EDITORIAL_CHANNEL } from "~tests/__helpers/notificationReviews.js";
+import { LEGAL_CHANNEL } from "~tests/__helpers/notificationReviews.js";
+import { NOW } from "~tests/__helpers/fixtures.js";
+import { requester } from "~tests/__helpers/fixtures.js";
 import type { ReviewStepReachedFact } from "~/domain/review/facts.js";
-import type { Actor, ReviewData } from "~/domain/review/types.js";
-import {
-    ReviewStepReachedEvent,
-    type ReviewStepReachedEventHandler
-} from "~/features/review/ReviewStepReacher/events.js";
+import type { Actor } from "~/domain/review/types.js";
+import type { ReviewData } from "~/domain/review/types.js";
+import { ReviewStepReachedEvent } from "~/features/review/ReviewStepReacher/events.js";
+import { type ReviewStepReachedEventHandler } from "~/features/review/ReviewStepReacher/events.js";
 import { ReviewNotifierService } from "~/features/notifications/ReviewNotifierService/index.js";
 import { NotificationRecipientService } from "~/features/notifications/NotificationRecipientService/index.js";
 import { ReviewStepReachedNotifications } from "~/features/notifications/handlers/ReviewStepReachedNotifications.js";
-import {
-    ListReviewCandidateTeamsUseCase,
-    type ReviewCandidateTeam
-} from "~/features/review/ListReviewCandidateTeams/index.js";
+import { ListReviewCandidateTeamsUseCase } from "~/features/review/ListReviewCandidateTeams/index.js";
+import { type ReviewCandidateTeam } from "~/features/review/ListReviewCandidateTeams/index.js";
 import { ReviewPersistenceError } from "~/domain/review/errors.js";
 
 const HANDLER_FAILED = "A workflow notification handler failed.";

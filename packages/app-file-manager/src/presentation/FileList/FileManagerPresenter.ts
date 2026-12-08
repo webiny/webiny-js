@@ -1,4 +1,7 @@
-import { makeAutoObservable, reaction, runInAction, computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { reaction } from "mobx";
+import { runInAction } from "mobx";
+import { computed } from "mobx";
 import type { FmFile } from "@webiny/sdk";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
@@ -8,13 +11,11 @@ import { LocalStorage } from "@webiny/app/features/localStorage";
 import { GetDescendantFoldersUseCase } from "@webiny/app-aco/features/folders/getDescendantFolders/abstractions.js";
 import { FoldersContext } from "@webiny/app-aco/features/folders/abstractions.js";
 import { describeFoldersForAssistant } from "@webiny/app-aco/presentation/folderTree/describeFoldersForAssistant.js";
-import {
-    FileManagerPresenter as Abstraction,
-    type IFileManagerPresenter,
-    type IFileManagerViewModel,
-    type IFileManagerActions,
-    type IFileManagerInitConfig
-} from "./abstractions.js";
+import { FileManagerPresenter as Abstraction } from "./abstractions.js";
+import { type IFileManagerPresenter } from "./abstractions.js";
+import { type IFileManagerViewModel } from "./abstractions.js";
+import { type IFileManagerActions } from "./abstractions.js";
+import { type IFileManagerInitConfig } from "./abstractions.js";
 import { FileListDataSource } from "./FileListDataSource.js";
 import { FileDetailsPresenter } from "../FileDetails/abstractions.js";
 import { FileManagerPermissions } from "~/features/permissions/abstractions.js";

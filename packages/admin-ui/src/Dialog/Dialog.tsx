@@ -1,5 +1,6 @@
 import * as React from "react";
-import { makeDecoratable, withStaticProps } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
 import { OverlayLoader } from "~/Loader/index.js";
 import { DialogContent } from "./components/DialogContent.js";
 import { DialogHeader } from "~/Dialog/components/DialogHeader.js";

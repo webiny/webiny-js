@@ -1,11 +1,9 @@
 import type { GenericRecord } from "@webiny/app/types.js";
-import type {
-    IGenericData,
-    IWebsocketsManagerCloseEvent,
-    IWebsocketsManagerErrorEvent,
-    IWebsocketsManagerMessageEvent,
-    IWebsocketsManagerOpenEvent
-} from "./types.js";
+import type { IGenericData } from "./types.js";
+import type { IWebsocketsManagerCloseEvent } from "./types.js";
+import type { IWebsocketsManagerErrorEvent } from "./types.js";
+import type { IWebsocketsManagerMessageEvent } from "./types.js";
+import type { IWebsocketsManagerOpenEvent } from "./types.js";
 
 export type IWebsocketManagerEvent = "open" | "close" | "error" | "message";
 

@@ -1,10 +1,8 @@
 import { makeAutoObservable } from "mobx";
-import {
-    ProgressItem,
-    type ProgressItemParams,
-    ProgressItemFormatter,
-    type ProgressItemFormatted
-} from "../domains/index.js";
+import { ProgressItem } from "../domains/index.js";
+import { type ProgressItemParams } from "../domains/index.js";
+import { ProgressItemFormatter } from "../domains/index.js";
+import { type ProgressItemFormatted } from "../domains/index.js";
 
 interface SteppedProgressPresenterParams {
     items: ProgressItemParams[];

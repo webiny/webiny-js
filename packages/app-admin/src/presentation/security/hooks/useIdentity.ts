@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useState } from "react";
 import { autorun } from "mobx";
 import type { Identity } from "~/domain/Identity.js";
 import { useFeature } from "@webiny/app";

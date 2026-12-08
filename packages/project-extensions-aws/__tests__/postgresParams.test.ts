@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
-import {
-    auroraPostgresClusterParamsSchema,
-    auroraPostgresParamsSchema as postgresParamsSchema
-} from "~/extensions/AuroraPostgresCluster.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { auroraPostgresClusterParamsSchema } from "~/extensions/AuroraPostgresCluster.js";
+import { auroraPostgresParamsSchema as postgresParamsSchema } from "~/extensions/AuroraPostgresCluster.js";
 import { Vpc } from "~/extensions/Vpc.js";
 
 describe("<Infra.AuroraPostgres> params", () => {

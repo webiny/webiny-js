@@ -1,9 +1,8 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { RoutingInspection } from "@webiny/api-workflows/domain/routing/types.js";
-import type {
-    WorkflowsNotAuthenticatedError,
-    WorkflowsNotAuthorizedError
-} from "@webiny/api-workflows/domain/permissions/errors.js";
+import type { WorkflowsNotAuthenticatedError } from "@webiny/api-workflows/domain/permissions/errors.js";
+import type { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
 import type { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
 import type { InspectRoutingUseCase } from "@webiny/api-workflows/features/routing/InspectRouting/index.js";
 

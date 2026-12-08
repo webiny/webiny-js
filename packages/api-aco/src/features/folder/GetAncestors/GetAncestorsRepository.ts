@@ -1,12 +1,11 @@
 import { Result } from "@webiny/feature/api";
-import {
-    type GetAncestorsParams,
-    GetAncestorsRepository as RepositoryAbstraction,
-    type IGetAncestorsRepository
-} from "./abstractions.js";
+import { type GetAncestorsParams } from "./abstractions.js";
+import { GetAncestorsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type IGetAncestorsRepository } from "./abstractions.js";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries";
 import { FolderModelProvider } from "~/domain/folder/abstractions.js";
-import type { CmsEntryFolder, Folder } from "~/folder/folder.types.js";
+import type { CmsEntryFolder } from "~/folder/folder.types.js";
+import type { Folder } from "~/folder/folder.types.js";
 import { EntryToFolderMapper } from "../shared/EntryToFolderMapper.js";
 import { FolderPersistenceError } from "~/domain/folder/errors.js";
 import { ROOT_FOLDER } from "~/constants.js";

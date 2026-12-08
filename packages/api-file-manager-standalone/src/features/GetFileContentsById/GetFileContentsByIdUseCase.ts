@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { GetFileContentsByIdUseCase as GetFileContentsByIdUseCaseAbstraction } from "@webiny/api-file-manager/features/file/GetFileContentsById/index.js";
 import type { FileContents } from "@webiny/api-file-manager/features/file/GetFileContentsById/index.js";
-import {
-    FileNotFoundError,
-    FilePersistenceError
-} from "@webiny/api-file-manager/domain/file/errors.js";
+import { FileNotFoundError } from "@webiny/api-file-manager/domain/file/errors.js";
+import { FilePersistenceError } from "@webiny/api-file-manager/domain/file/errors.js";
 import { MetadataReader } from "@webiny/api-file-manager/features/upload/ReadFileMetadata/abstractions.js";
 import { ObjectStorage } from "@webiny/api-object-storage";
 import { isTenantFileKey } from "~/utils/isTenantFileKey.js";

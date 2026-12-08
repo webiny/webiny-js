@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/feature/api";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import { TestStepRunner, registerTestStepRunner } from "~tests/__helpers/TestStepRunner.js";
+import { TestStepRunner } from "~tests/__helpers/TestStepRunner.js";
+import { registerTestStepRunner } from "~tests/__helpers/TestStepRunner.js";
 import { AUTOMATION_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
 import { StepRunner } from "~/features/stepRun/StepRunner/index.js";
 import { StepRunnerRegistryService } from "~/features/stepRun/StepRunnerRegistryService/index.js";

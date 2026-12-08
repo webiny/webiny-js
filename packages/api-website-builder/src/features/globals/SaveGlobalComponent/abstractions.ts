@@ -1,11 +1,10 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { PageNotAuthorizedError } from "~/domain/page/errors.js";
-import type {
-    GlobalComponentPersistenceError,
-    GlobalComponentValidationError
-} from "~/domain/globals/errors.js";
+import type { GlobalComponentPersistenceError } from "~/domain/globals/errors.js";
+import type { GlobalComponentValidationError } from "~/domain/globals/errors.js";
 import type { GlobalComponent as WbGlobalComponent } from "~/domain/globals/abstractions.js";
 
 export interface SaveGlobalComponentInput {

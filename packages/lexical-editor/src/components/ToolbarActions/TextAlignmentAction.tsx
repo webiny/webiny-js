@@ -1,7 +1,11 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
 import type { ElementFormatType } from "lexical";
-import { FORMAT_ELEMENT_COMMAND, INDENT_CONTENT_COMMAND, OUTDENT_CONTENT_COMMAND } from "lexical";
-import { Compose, makeDecoratable } from "@webiny/react-composition";
+import { FORMAT_ELEMENT_COMMAND } from "lexical";
+import { INDENT_CONTENT_COMMAND } from "lexical";
+import { OUTDENT_CONTENT_COMMAND } from "lexical";
+import { Compose } from "@webiny/react-composition";
+import { makeDecoratable } from "@webiny/react-composition";
 import { TextAlignmentActionContext } from "~/context/TextAlignmentActionContextProps.js";
 import { useDeriveValueFromSelection } from "~/hooks/useCurrentSelection.js";
 import { getSelectedNode } from "~/utils/getSelectedNode.js";

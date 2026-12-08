@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
-import {
-    AnonymousIdentity,
-    AuthenticatedIdentity,
-    type IdentityContext,
-    type Identity
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { AnonymousIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AuthenticatedIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { type IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { type Identity } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { FmPermissions } from "~/features/shared/abstractions.js";
 import { PrivateAuthenticatedAuthorizer } from "~/features/assetDelivery/privateFiles/PrivateAuthenticatedAuthorizer.js";
 import type { File } from "~/domain/file/types.js";

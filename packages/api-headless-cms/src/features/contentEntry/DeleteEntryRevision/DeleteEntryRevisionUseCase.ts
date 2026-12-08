@@ -8,13 +8,12 @@ import { GetPreviousRevisionByEntryIdUseCase } from "~/features/contentEntry/Get
 import { DeleteEntryUseCase } from "~/features/contentEntry/DeleteEntry/index.js";
 import type { CmsModel } from "~/types/index.js";
 import { EntryEventPublisher } from "~/features/contentEntry/EntryEventPublisher/index.js";
-import {
-    EntryRevisionBeforeDeleteEvent,
-    EntryRevisionAfterDeleteEvent,
-    EntryRevisionDeleteErrorEvent
-} from "./events.js";
+import { EntryRevisionBeforeDeleteEvent } from "./events.js";
+import { EntryRevisionAfterDeleteEvent } from "./events.js";
+import { EntryRevisionDeleteErrorEvent } from "./events.js";
 import { parseIdentifier } from "@webiny/utils";
-import { EntryNotAuthorizedError, EntryValidationError } from "~/domain/contentEntry/errors.js";
+import { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
+import { EntryValidationError } from "~/domain/contentEntry/errors.js";
 import { isSingletonModel } from "~/domain/contentModel/isSingletonModel.js";
 import { isPublishingEnabled } from "~/domain/contentModel/isPublishingEnabled.js";
 

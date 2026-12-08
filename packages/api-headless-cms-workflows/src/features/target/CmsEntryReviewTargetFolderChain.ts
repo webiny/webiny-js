@@ -1,7 +1,8 @@
 import { ReviewTargetFolderChain } from "@webiny/api-workflows/features/review/ReviewTargetFolderChain/index.js";
 import { GetFolderRepository } from "@webiny/api-aco/features/folder/GetFolder/abstractions.js";
 import { GetAncestorsUseCase } from "@webiny/api-aco/features/folder/GetAncestors/index.js";
-import { getModelIdFromAppName, isCmsNamespace } from "~/utils/appName.js";
+import { getModelIdFromAppName } from "~/utils/appName.js";
+import { isCmsNamespace } from "~/utils/appName.js";
 import { toCmsFolderType } from "~/utils/folderType.js";
 
 /**

@@ -1,9 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type {
-    ValidateImportStructureResponseData,
-    ImportStructureResponseData,
-    ImportStructureVariables
-} from "~/presentation/importContentModels/graphql.js";
+import type { ValidateImportStructureResponseData } from "~/presentation/importContentModels/graphql.js";
+import type { ImportStructureResponseData } from "~/presentation/importContentModels/graphql.js";
+import type { ImportStructureVariables } from "~/presentation/importContentModels/graphql.js";
 
 export interface IValidateImportGateway {
     execute(data: ImportStructureVariables["data"]): Promise<ValidateImportStructureResponseData>;

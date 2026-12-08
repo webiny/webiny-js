@@ -1,4 +1,5 @@
-import { Messenger, MessageOrigin } from "./messenger/index.js";
+import { Messenger } from "./messenger/index.js";
+import { MessageOrigin } from "./messenger/index.js";
 import type { ComponentManifest } from "./component/types.js";
 
 export class EditorBridge {

@@ -1,5 +1,11 @@
-import { makeObservable, observable, computed, runInAction, action } from "mobx";
-import type { IDataSource, IDataSourceQuery, IDataSourceMeta } from "./abstractions.js";
+import { makeObservable } from "mobx";
+import { observable } from "mobx";
+import { computed } from "mobx";
+import { runInAction } from "mobx";
+import { action } from "mobx";
+import type { IDataSource } from "./abstractions.js";
+import type { IDataSourceQuery } from "./abstractions.js";
+import type { IDataSourceMeta } from "./abstractions.js";
 import { QueryMatcher } from "./QueryMatcher.js";
 
 export interface FolderAwareDataSourceConfig<TRow> {

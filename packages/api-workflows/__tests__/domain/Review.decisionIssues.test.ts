@@ -1,12 +1,12 @@
-import { describe, expect, it } from "vitest";
-import {
-    createAiIssue,
-    createStartedReview,
-    expectOk,
-    otherReviewer,
-    REVIEW_TEAM_ID,
-    reviewer
-} from "~tests/__helpers/fixtures.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createAiIssue } from "~tests/__helpers/fixtures.js";
+import { createStartedReview } from "~tests/__helpers/fixtures.js";
+import { expectOk } from "~tests/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/__helpers/fixtures.js";
+import { reviewer } from "~tests/__helpers/fixtures.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
 

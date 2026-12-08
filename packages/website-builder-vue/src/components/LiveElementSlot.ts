@@ -1,5 +1,8 @@
-import { defineComponent, h, type PropType } from "vue";
-import { ElementSlotDepthProvider, useElementSlotDepth } from "./ElementSlotDepthProvider.js";
+import { defineComponent } from "vue";
+import { h } from "vue";
+import { type PropType } from "vue";
+import { ElementSlotDepthProvider } from "./ElementSlotDepthProvider.js";
+import { useElementSlotDepth } from "./ElementSlotDepthProvider.js";
 import { ElementIndexProvider } from "./ElementIndexProvider.js";
 import { setLiveElementSlot } from "./PreviewElementSlot.js";
 

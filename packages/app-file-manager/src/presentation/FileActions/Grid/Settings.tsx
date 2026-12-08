@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
-import { FileManagerViewConfig, useFile } from "~/index.js";
+import { FileManagerViewConfig } from "~/index.js";
+import { useFile } from "~/index.js";
 import { useFileManagerPresenter } from "~/presentation/FileList/FileManagerPresenterProvider.js";
 
 const { Browser } = FileManagerViewConfig;

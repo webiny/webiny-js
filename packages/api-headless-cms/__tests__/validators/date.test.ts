@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
-import type { CmsModel, CmsModelField, CmsModelFieldValidation } from "~/types";
-import { ValidationFeature, CmsModelFieldValidatorRegistry } from "~/features/validation/index.js";
+import type { CmsModel } from "~/types";
+import type { CmsModelField } from "~/types";
+import type { CmsModelFieldValidation } from "~/types";
+import { ValidationFeature } from "~/features/validation/index.js";
+import { CmsModelFieldValidatorRegistry } from "~/features/validation/index.js";
 
 const createValidator = (args: Record<string, any>): CmsModelFieldValidation => {
     return {

@@ -1,17 +1,17 @@
-import { computed, makeAutoObservable, runInAction } from "mobx";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { parseIdentifier } from "@webiny/utils";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { AcquireLockUseCase } from "~/features/acquireLock/abstractions.js";
 import { CheckLockStatusUseCase } from "~/features/checkLockStatus/abstractions.js";
 import { ReleaseLockUseCase } from "~/features/releaseLock/abstractions.js";
 import { ForceUnlockUseCase } from "~/features/forceUnlock/abstractions.js";
-import {
-    RecordLockingPresenter as Abstraction,
-    type IRecordLockingPresenter,
-    type IRecordLockingViewModel,
-    type IKickOutData,
-    type RecordLockingStatus
-} from "./abstractions.js";
+import { RecordLockingPresenter as Abstraction } from "./abstractions.js";
+import { type IRecordLockingPresenter } from "./abstractions.js";
+import { type IRecordLockingViewModel } from "./abstractions.js";
+import { type IKickOutData } from "./abstractions.js";
+import { type RecordLockingStatus } from "./abstractions.js";
 import type { IRecordLockingLockRecord } from "~/types.js";
 
 const HEARTBEAT_INTERVAL_MS = 20_000;

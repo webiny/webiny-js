@@ -1,14 +1,13 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
-import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { TransportSettingsDefinition } from "~/domain/TransportSettings/abstractions.js";
-import type {
-    SettingsValidationError,
-    SettingsPersistenceError,
-    SettingsNotAuthorized,
-    SettingsLockedByCode,
-    UnknownTransportSettings
-} from "~/domain/errors.js";
+import type { SettingsValidationError } from "~/domain/errors.js";
+import type { SettingsPersistenceError } from "~/domain/errors.js";
+import type { SettingsNotAuthorized } from "~/domain/errors.js";
+import type { SettingsLockedByCode } from "~/domain/errors.js";
+import type { UnknownTransportSettings } from "~/domain/errors.js";
 
 export interface ISaveSettingsErrors {
     validation: SettingsValidationError;

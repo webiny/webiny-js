@@ -1,7 +1,5 @@
-import type {
-    IStorageListSuccessResult,
-    IStorageListSuccessResultMeta
-} from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageListSuccessResult } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageListSuccessResultMeta } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 import { encodeCursor } from "@webiny/db-dynamodb";
 import type { IAuditLog } from "@webiny/api-audit-logs/storage/types.js";

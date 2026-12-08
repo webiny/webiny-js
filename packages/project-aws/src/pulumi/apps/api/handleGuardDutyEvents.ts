@@ -1,5 +1,6 @@
 import * as aws from "@pulumi/aws";
-import { type ApiPulumiApp, CoreOutput } from "~/pulumi/index.js";
+import { type ApiPulumiApp } from "~/pulumi/index.js";
+import { CoreOutput } from "~/pulumi/index.js";
 
 export const handleGuardDutyEvents = (app: ApiPulumiApp) => {
     const core = app.getModule(CoreOutput);

@@ -1,10 +1,8 @@
 import semver from "semver";
-import type {
-    IDependency,
-    IDependencyTree,
-    IDependencyTreePushParams,
-    IReference
-} from "./types.js";
+import type { IDependency } from "./types.js";
+import type { IDependencyTree } from "./types.js";
+import type { IDependencyTreePushParams } from "./types.js";
+import type { IReference } from "./types.js";
 import { PackageType } from "./types.js";
 
 const keys = [

@@ -1,5 +1,6 @@
 import * as React from "react";
-import { cn, cva } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
 import { type DialogProps } from "../Dialog.js";
 import { DialogTitle } from "./DialogTitle.js";
 import { DialogDescription } from "./DialogDescription.js";

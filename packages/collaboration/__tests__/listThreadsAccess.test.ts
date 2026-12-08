@@ -1,11 +1,12 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import {
-    ListThreadsRepository,
-    ListThreadsUseCase
-} from "~/api/features/thread/ListThreads/abstractions.js";
+import { ListThreadsRepository } from "~/api/features/thread/ListThreads/abstractions.js";
+import { ListThreadsUseCase } from "~/api/features/thread/ListThreads/abstractions.js";
 import { ListThreadsUseCase as ListThreadsUseCaseImplementation } from "~/api/features/thread/ListThreads/ListThreadsUseCase.js";
 import { ResolveLocatorUseCase } from "~/api/features/locator/ResolveLocator/index.js";
 import type { ICollabThread } from "~/api/domain/thread/abstractions.js";

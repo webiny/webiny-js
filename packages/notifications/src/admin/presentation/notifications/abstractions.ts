@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { Notification, NotificationCounts } from "~/admin/types.js";
+import type { Notification } from "~/admin/types.js";
+import type { NotificationCounts } from "~/admin/types.js";
 
 export type NotificationsTab = "inbox" | "archive";
 

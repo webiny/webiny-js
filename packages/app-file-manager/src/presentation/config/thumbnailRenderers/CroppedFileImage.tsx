@@ -1,7 +1,10 @@
 import * as React from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
 import { Image } from "@webiny/app/components/index.js";
-import { cn, getCroppedImageRenderStyles } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { getCroppedImageRenderStyles } from "@webiny/admin-ui";
 import type { FileItem } from "~/domain/types.js";
 
 interface CroppedFileImageProps {

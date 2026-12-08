@@ -1,9 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import type { Team } from "../../types.js";
-import {
-    ListTeamsGateway as GatewayAbstraction,
-    type IListTeamsGatewayResult
-} from "./abstractions.js";
+import { ListTeamsGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IListTeamsGatewayResult } from "./abstractions.js";
 
 const TEAM_FIELDS = `
     id

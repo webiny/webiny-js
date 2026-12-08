@@ -1,10 +1,8 @@
 import type * as pulumi from "@pulumi/pulumi";
 import type { PulumiAppModuleDefinition } from "./PulumiAppModule.js";
-import type {
-    CreatePulumiAppResourceParams,
-    PulumiAppResource,
-    PulumiAppResourceConstructor
-} from "./PulumiAppResource.js";
+import type { CreatePulumiAppResourceParams } from "./PulumiAppResource.js";
+import type { PulumiAppResource } from "./PulumiAppResource.js";
+import type { PulumiAppResourceConstructor } from "./PulumiAppResource.js";
 import type { PulumiAppRemoteResource } from "~/PulumiAppRemoteResource.js";
 import { AppName } from "@webiny/project";
 

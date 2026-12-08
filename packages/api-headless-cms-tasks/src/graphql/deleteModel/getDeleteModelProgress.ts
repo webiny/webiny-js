@@ -1,11 +1,9 @@
 import { WebinyError } from "@webiny/error";
 import { NotFoundError } from "@webiny/api-graphql";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
-import type {
-    IDeleteCmsModelTask,
-    IDeleteModelTaskInput,
-    IDeleteModelTaskOutput
-} from "~/features/DeleteModelTask/types.js";
+import type { IDeleteCmsModelTask } from "~/features/DeleteModelTask/types.js";
+import type { IDeleteModelTaskInput } from "~/features/DeleteModelTask/types.js";
+import type { IDeleteModelTaskOutput } from "~/features/DeleteModelTask/types.js";
 import { createDeleteModelStore } from "~/helpers/store.js";
 import { DELETE_MODEL_TASK } from "~/constants.js";
 import { getStatus } from "~/graphql/deleteModel/status.js";

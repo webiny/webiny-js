@@ -1,5 +1,6 @@
 import React from "react";
-import { cn, makeDecoratable } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
 import { previewVariants } from "../variants.js";
 import type { FilePreviewDefaultProps } from "../../types.js";
 import { ItemActions } from "~/FilePicker/primitives/components/previews/ItemActions.js";

@@ -3,7 +3,11 @@ import type { CmsDynamicZoneTemplate } from "~/types.js";
 import { TemplateDialog } from "./TemplateDialog.js";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as AddCircleIcon } from "@webiny/icons/add_circle_outline.svg";
-import { Button, Text, IconButton, Link, Tooltip } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Link } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 
 interface AddTemplateProps {
     onTemplate: UseAddTemplateParams["onTemplate"];

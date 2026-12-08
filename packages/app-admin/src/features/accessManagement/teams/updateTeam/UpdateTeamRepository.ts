@@ -1,10 +1,8 @@
 import type { Team } from "../../types.js";
 import { TeamsListCache } from "../listTeams/abstractions.js";
-import {
-    UpdateTeamRepository as RepositoryAbstraction,
-    UpdateTeamGateway,
-    type IUpdateTeamData
-} from "./abstractions.js";
+import { UpdateTeamRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateTeamGateway } from "./abstractions.js";
+import { type IUpdateTeamData } from "./abstractions.js";
 
 class UpdateTeamRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

@@ -1,6 +1,8 @@
 import React, { useState } from "react";
-import type { Meta, StoryObj } from "@storybook/react";
-import { MultiFilePickerPrimitive, type FileItemDto } from "./MultiFilePickerPrimitive.js";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
+import { MultiFilePickerPrimitive } from "./MultiFilePickerPrimitive.js";
+import { type FileItemDto } from "./MultiFilePickerPrimitive.js";
 
 const getRandomNumber = (min: number, max: number): number =>
     Math.floor(Math.random() * (max - min + 1)) + min;

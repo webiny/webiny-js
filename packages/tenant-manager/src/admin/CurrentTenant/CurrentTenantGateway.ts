@@ -1,6 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { CurrentTenantGateway as GatewayAbstraction } from "./abstractions.js";
-import { Tenant, type TenantDto } from "../../shared/Tenant.js";
+import { Tenant } from "../../shared/Tenant.js";
+import { type TenantDto } from "../../shared/Tenant.js";
 
 const GET_CURRENT_TENANT = /* GraphQL */ `
     query GetCurrentTenant {

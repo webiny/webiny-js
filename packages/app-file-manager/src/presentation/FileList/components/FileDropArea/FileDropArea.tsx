@@ -1,5 +1,8 @@
 import React from "react";
-import { Button, cn, Heading, Text } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as UploadFileIcon } from "@webiny/icons/file_upload.svg";
 import { ReactComponent as UploadIcon } from "@webiny/icons/cloud_upload.svg";
 

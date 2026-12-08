@@ -1,10 +1,9 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { WbVariant } from "~/domain/variant/abstractions.js";
-import type {
-    VariantNotAuthorizedError,
-    VariantNotFoundError,
-    VariantPersistenceError
-} from "~/domain/variant/errors.js";
+import type { VariantNotAuthorizedError } from "~/domain/variant/errors.js";
+import type { VariantNotFoundError } from "~/domain/variant/errors.js";
+import type { VariantPersistenceError } from "~/domain/variant/errors.js";
 
 export interface IGetVariantByIdUseCase {
     execute(id: string): Promise<Result<WbVariant, UseCaseError>>;

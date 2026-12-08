@@ -1,6 +1,7 @@
 import { createFeature } from "@webiny/feature/api";
 import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import { ApiCoreStorageOperationsFactory, TenancyStorageOperationsFactory } from "@webiny/api-core";
+import { ApiCoreStorageOperationsFactory } from "@webiny/api-core";
+import { TenancyStorageOperationsFactory } from "@webiny/api-core";
 import { createApiCoreDdb } from "./createApiCoreDdb.js";
 import { createStorageOperations as createTenancyStorageOperations } from "./tenancy/index.js";
 

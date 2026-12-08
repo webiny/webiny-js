@@ -1,8 +1,7 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type {
-    ExperimentNotFoundError,
-    ExperimentPersistenceError
-} from "~/domain/experiment/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import type { ExperimentNotFoundError } from "~/domain/experiment/errors.js";
+import type { ExperimentPersistenceError } from "~/domain/experiment/errors.js";
 
 export interface IDeleteExperimentParams {
     id: string;

@@ -1,13 +1,9 @@
-import {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
-import {
-    MODEL_STORAGE_SYNC_TASK,
-    ModelStorageSync,
-    type IModelStorageSyncTaskInput
-} from "./abstractions.js";
+import { MODEL_STORAGE_SYNC_TASK } from "./abstractions.js";
+import { ModelStorageSync } from "./abstractions.js";
+import { type IModelStorageSyncTaskInput } from "./abstractions.js";
 
 /*
  * The parts of the task controller this task uses. The full controller type is added to api-core

@@ -1,5 +1,6 @@
 import type { IGetApplicationStacksResult } from "./getApplicationDomains.js";
-import type { IDeploymentDomain, IDeploymentsDomains } from "../types.js";
+import type { IDeploymentDomain } from "../types.js";
+import type { IDeploymentsDomains } from "../types.js";
 
 export interface IConvertApplicationDomainsParams {
     input: IGetApplicationStacksResult;

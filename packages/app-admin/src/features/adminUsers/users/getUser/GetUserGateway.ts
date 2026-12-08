@@ -1,9 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    GetUserGateway as GatewayAbstraction,
-    type IGetUserGatewayParams,
-    type IGetUserGatewayResult
-} from "./abstractions/index.js";
+import { GetUserGateway as GatewayAbstraction } from "./abstractions/index.js";
+import { type IGetUserGatewayParams } from "./abstractions/index.js";
+import { type IGetUserGatewayResult } from "./abstractions/index.js";
 
 const GET_USER = /* GraphQL */ `
     query GetUser($id: ID!) {

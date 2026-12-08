@@ -1,4 +1,7 @@
-import type { ColorValue, EditorTheme, TypographyValue, FontSizes } from "~/types.js";
+import type { ColorValue } from "~/types.js";
+import type { EditorTheme } from "~/types.js";
+import type { TypographyValue } from "~/types.js";
+import type { FontSizes } from "~/types.js";
 import { createLexicalTokens } from "~/createLexicalEditorTokens.js";
 
 export interface CreateThemeParams {

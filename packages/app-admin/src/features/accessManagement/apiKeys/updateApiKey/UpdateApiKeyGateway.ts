@@ -1,9 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import type { ApiKey } from "../../types.js";
-import {
-    UpdateApiKeyGateway as GatewayAbstraction,
-    type IUpdateApiKeyData
-} from "./abstractions.js";
+import { UpdateApiKeyGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IUpdateApiKeyData } from "./abstractions.js";
 
 const UPDATE_API_KEY = /* GraphQL */ `
     mutation UpdateApiKey($id: ID!, $data: SecurityApiKeyInput!) {

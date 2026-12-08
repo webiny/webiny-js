@@ -1,5 +1,7 @@
 import React from "react";
-import { $isQuoteNode, formatToQuote, formatToParagraph } from "@webiny/lexical-nodes";
+import { $isQuoteNode } from "@webiny/lexical-nodes";
+import { formatToQuote } from "@webiny/lexical-nodes";
+import { formatToParagraph } from "@webiny/lexical-nodes";
 import { useRichTextEditor } from "~/hooks/useRichTextEditor.js";
 import { useCurrentElement } from "~/hooks/useCurrentElement.js";
 import { ReactComponent as QuoteIcon } from "@webiny/icons/format_quote.svg";

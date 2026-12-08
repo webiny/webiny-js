@@ -1,9 +1,12 @@
 import cloneDeep from "lodash/cloneDeep.js";
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { mdbid } from "@webiny/utils";
 
 import type { FilterDTO } from "../domain/index.js";
-import { FilterMapper, Loading, Sorter } from "../domain/index.js";
+import { FilterMapper } from "../domain/index.js";
+import { Loading } from "../domain/index.js";
+import { Sorter } from "../domain/index.js";
 import type { FiltersGatewayInterface } from "../gateways/index.js";
 
 export class FilterRepository {

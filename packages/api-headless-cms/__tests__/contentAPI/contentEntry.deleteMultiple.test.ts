@@ -1,14 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { setupGroupAndModels } from "~tests/testHelpers/setup";
 import { useCategoryManageHandler } from "~tests/testHelpers/useCategoryManageHandler";
 import { toSlug } from "~/utils/toSlug";
 import { useCategoryReadHandler } from "~tests/testHelpers/useCategoryReadHandler";
 import { parseIdentifier } from "@webiny/utils";
 import type { IManageQueryBaseResponse } from "~tests/testHelpers/types.js";
-import type {
-    ICategoryInputValues,
-    ICategoryResponseValues
-} from "~tests/testHelpers/category/manage/types.js";
+import type { ICategoryInputValues } from "~tests/testHelpers/category/manage/types.js";
+import type { ICategoryResponseValues } from "~tests/testHelpers/category/manage/types.js";
 
 vi.setConfig({
     testTimeout: 100_000

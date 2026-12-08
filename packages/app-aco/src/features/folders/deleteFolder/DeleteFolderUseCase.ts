@@ -1,7 +1,5 @@
-import {
-    DeleteFolderUseCase as UseCaseAbstraction,
-    DeleteFolderRepository
-} from "./abstractions.js";
+import { DeleteFolderUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteFolderRepository } from "./abstractions.js";
 
 class DeleteFolderUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DeleteFolderRepository.Interface) {}

@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
 import { Dialog as AdminUiDialog } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import type { CmsModel } from "~/types.js";

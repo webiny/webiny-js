@@ -4,7 +4,8 @@ import type { CmsModel } from "~/types/index.js";
 import { Context } from "@webiny/api";
 import { PluginsContainer } from "@webiny/plugins";
 import { createFieldConverters } from "~/fieldConverters/index.js";
-import { CmsModelFieldToGraphQLRegistry, GraphQLFeature } from "~/features/graphql/index.js";
+import { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";
+import { GraphQLFeature } from "~/features/graphql/index.js";
 
 export interface IConvertersResponse {
     convertToStorage: ReturnType<typeof createValueKeyToStorageConverter>;

@@ -6,7 +6,8 @@ import { GraphQLSchemaBuilder } from "@webiny/api-graphql/features/GraphQLSchema
 import { createZodError } from "@webiny/utils";
 import { GetAuditLogUseCase } from "~/features/GetAuditLog/abstractions.js";
 import { ListAuditLogsUseCase } from "~/features/ListAuditLogs/abstractions.js";
-import { getValidationSchema, listValidationSchema } from "./validation.js";
+import { getValidationSchema } from "./validation.js";
+import { listValidationSchema } from "./validation.js";
 
 interface IListAuditLogsWhere {
     app?: string;

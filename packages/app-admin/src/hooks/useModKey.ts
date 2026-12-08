@@ -1,4 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
+import { useEffect } from "react";
+import { useCallback } from "react";
 import { isHotkey } from "is-hotkey";
 
 export function useModKey() {

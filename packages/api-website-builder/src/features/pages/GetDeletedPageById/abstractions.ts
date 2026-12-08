@@ -1,12 +1,10 @@
 import type { Result } from "@webiny/feature/api";
 import { createAbstraction } from "@webiny/feature/api";
 import type { WbPage } from "~/domain/page/abstractions.js";
-import type {
-    PageNotAuthorizedError,
-    PageNotFoundError,
-    PageNotFoundTrashedError,
-    PagePersistenceError
-} from "~/domain/page/errors.js";
+import type { PageNotAuthorizedError } from "~/domain/page/errors.js";
+import type { PageNotFoundError } from "~/domain/page/errors.js";
+import type { PageNotFoundTrashedError } from "~/domain/page/errors.js";
+import type { PagePersistenceError } from "~/domain/page/errors.js";
 
 /**
  * GetDeletedPageById repository interface

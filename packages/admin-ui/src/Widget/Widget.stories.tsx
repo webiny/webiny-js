@@ -1,5 +1,6 @@
 import React from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
 import { Widget } from "./Widget.js";
 import { Button } from "~/Button/index.js";
 import { List } from "~/List/index.js";

@@ -1,9 +1,8 @@
-import {
-    UpdateFrontendSettingsRepository as RepositoryAbstraction,
-    UpdateFrontendSettingsGateway,
-    type FrontendSettingsInput
-} from "./abstractions.js";
-import { CACHE_KEY, settingsCache } from "~/admin/features/settingsCache.js";
+import { UpdateFrontendSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateFrontendSettingsGateway } from "./abstractions.js";
+import { type FrontendSettingsInput } from "./abstractions.js";
+import { CACHE_KEY } from "~/admin/features/settingsCache.js";
+import { settingsCache } from "~/admin/features/settingsCache.js";
 
 class UpdateFrontendSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: UpdateFrontendSettingsGateway.Interface) {}

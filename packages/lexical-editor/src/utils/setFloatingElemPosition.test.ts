@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { setFloatingElemPosition } from "./setFloatingElemPosition.js";
 
 // A selection 20px tall at (100, 300) in a 1000x800 viewport; the element is 200x40.

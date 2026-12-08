@@ -1,15 +1,13 @@
 import React from "react";
-import {
-    AdminBeforeBuild,
-    AdminBeforeWatch,
-    ApiAfterBuild,
-    ApiBeforeWatch,
-    DatabaseSetup,
-    ExtensionDefinitions,
-    Project,
-    ProjectDecorator,
-    ProjectImplementation
-} from "@webiny/project/extensions/index.js";
+import { AdminBeforeBuild } from "@webiny/project/extensions/index.js";
+import { AdminBeforeWatch } from "@webiny/project/extensions/index.js";
+import { ApiAfterBuild } from "@webiny/project/extensions/index.js";
+import { ApiBeforeWatch } from "@webiny/project/extensions/index.js";
+import { DatabaseSetup } from "@webiny/project/extensions/index.js";
+import { ExtensionDefinitions } from "@webiny/project/extensions/index.js";
+import { Project } from "@webiny/project/extensions/index.js";
+import { ProjectDecorator } from "@webiny/project/extensions/index.js";
+import { ProjectImplementation } from "@webiny/project/extensions/index.js";
 import { AdminAfterDeploy } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AfterDeploy } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ApiAfterDeploy } from "@webiny/project-extensions-aws/extensions/index.js";

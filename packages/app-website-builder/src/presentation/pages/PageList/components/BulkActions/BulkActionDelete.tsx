@@ -2,10 +2,8 @@ import React from "react";
 import { observer } from "mobx-react-lite";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { useFeature } from "@webiny/app";
-import {
-    BulkActionButton,
-    useBulkActionDialog
-} from "@webiny/app-admin/components/BulkActions/index.js";
+import { BulkActionButton } from "@webiny/app-admin/components/BulkActions/index.js";
+import { useBulkActionDialog } from "@webiny/app-admin/components/BulkActions/index.js";
 import { usePageListPresenter } from "../../PageListPresenterProvider.js";
 import { BulkDeleteFeature } from "~/presentation/pages/bulkActions/feature.js";
 

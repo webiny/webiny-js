@@ -1,5 +1,6 @@
 import React, { useCallback } from "react";
-import { $isLinkNode, TOGGLE_LINK_COMMAND } from "@webiny/lexical-nodes";
+import { $isLinkNode } from "@webiny/lexical-nodes";
+import { TOGGLE_LINK_COMMAND } from "@webiny/lexical-nodes";
 import { getNodeFromSelection } from "~/hooks/useCurrentElement.js";
 import { useDeriveValueFromSelection } from "~/hooks/useCurrentSelection.js";
 import { useRichTextEditor } from "~/hooks/index.js";

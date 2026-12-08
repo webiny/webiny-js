@@ -1,9 +1,8 @@
-import { makeAutoObservable, computed } from "mobx";
-import {
-    Notifications,
-    NotificationsPresenter as Abstraction,
-    type INotificationsViewModel
-} from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { Notifications } from "./abstractions.js";
+import { NotificationsPresenter as Abstraction } from "./abstractions.js";
+import { type INotificationsViewModel } from "./abstractions.js";
 
 class NotificationsPresenterImpl implements Abstraction.Interface {
     constructor(private service: Notifications.Interface) {

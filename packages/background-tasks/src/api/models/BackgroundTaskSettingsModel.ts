@@ -1,8 +1,6 @@
 import { ModelFactory } from "@webiny/api-headless-cms/features/modelBuilder/index.js";
-import {
-    BACKGROUND_TASK_SETTINGS_MODEL_ID,
-    BACKGROUND_TASK_MAX_RETENTION_DAYS
-} from "~/api/domain/constants.js";
+import { BACKGROUND_TASK_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
+import { BACKGROUND_TASK_MAX_RETENTION_DAYS } from "~/api/domain/constants.js";
 
 class BackgroundTaskSettingsModelFactory implements ModelFactory.Interface {
     async execute(builder: ModelFactory.Builder) {

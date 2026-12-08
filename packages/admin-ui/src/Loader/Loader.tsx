@@ -1,6 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useEffect } from "react";
 import { Text } from "~/Text/index.js";
-import { cn, cva, makeDecoratable, type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 
 const loaderVariants = cva("relative translate", {
     variants: {

@@ -1,4 +1,5 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import type { CmsModel } from "~/types/index.js";
 import type { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 import type { EntryValidationError } from "~/domain/contentEntry/errors.js";

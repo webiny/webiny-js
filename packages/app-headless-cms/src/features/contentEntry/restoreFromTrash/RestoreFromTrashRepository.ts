@@ -1,7 +1,5 @@
-import {
-    RestoreFromTrashRepository as RepositoryAbstraction,
-    RestoreFromTrashGateway
-} from "./abstractions.js";
+import { RestoreFromTrashRepository as RepositoryAbstraction } from "./abstractions.js";
+import { RestoreFromTrashGateway } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import type { IRestoreFromTrashParams } from "./abstractions.js";
 

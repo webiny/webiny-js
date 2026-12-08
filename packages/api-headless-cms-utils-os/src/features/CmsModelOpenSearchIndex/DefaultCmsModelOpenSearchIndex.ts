@@ -1,4 +1,5 @@
-import { getBaseConfiguration, isSharedOpenSearchIndex } from "@webiny/api-opensearch";
+import { getBaseConfiguration } from "@webiny/api-opensearch";
+import { isSharedOpenSearchIndex } from "@webiny/api-opensearch";
 import { CmsModelOpenSearchIndex } from "./abstractions.js";
 
 class DefaultCmsModelOpenSearchIndexImpl implements CmsModelOpenSearchIndex.Interface {

@@ -1,6 +1,7 @@
 import lodashGet from "lodash/get.js";
 import type { FormField } from "./FormField.js";
-import type { FormValidationOptions, GenericFormData } from "~/types.js";
+import type { FormValidationOptions } from "~/types.js";
+import type { GenericFormData } from "~/types.js";
 import type { FieldValidationResult } from "~/FormFieldValidator.js";
 
 interface FormValidationResult {

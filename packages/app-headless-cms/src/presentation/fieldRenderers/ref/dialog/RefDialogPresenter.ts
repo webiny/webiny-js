@@ -1,14 +1,14 @@
-import { computed, makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import { ListEntriesUseCase } from "~/features/contentEntry/listEntries/abstractions.js";
 import { GetModelUseCase } from "~/features/model/getModel/abstractions.js";
-import type { CmsReferenceEntry, CmsReferenceValue } from "~/features/contentEntry/refTypes.js";
+import type { CmsReferenceEntry } from "~/features/contentEntry/refTypes.js";
+import type { CmsReferenceValue } from "~/features/contentEntry/refTypes.js";
 import { parseIdentifier } from "@webiny/utils";
-import {
-    RefDialogPresenter as Abstraction,
-    type IRefDialogPresenterInitConfig,
-    type IRefDialogViewModel
-} from "./abstractions.js";
+import { RefDialogPresenter as Abstraction } from "./abstractions.js";
+import { type IRefDialogPresenterInitConfig } from "./abstractions.js";
+import { type IRefDialogViewModel } from "./abstractions.js";
 import { RefDialogSingleModelDataSource } from "./RefDialogSingleModelDataSource.js";
 
 class RefDialogPresenterImpl implements Abstraction.Interface {

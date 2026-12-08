@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import * as aws from "@pulumi/aws";
 import * as random from "@pulumi/random";
 import type { PulumiAppModuleDefinition } from "@webiny/pulumi";
@@ -6,7 +8,8 @@ import type { IProjectConfigModel } from "@webiny/project/abstractions/models/in
 import type { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
 import { Vpc } from "@webiny/project-extensions-aws/extensions/Vpc.js";
 import { AuroraPostgresCluster as Postgres } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
-import { CorePostgres, type CorePostgresParams } from "~/pulumi/apps/core/CorePostgres.js";
+import { CorePostgres } from "~/pulumi/apps/core/CorePostgres.js";
+import { type CorePostgresParams } from "~/pulumi/apps/core/CorePostgres.js";
 import { CoreVpc } from "~/pulumi/apps/core/CoreVpc.js";
 import { AddCorePostgresImpl } from "~/extensions/Postgres/AddCorePostgres.js";
 import { pickPostgresOutputs } from "~/pulumi/apps/common/CoreOutput.js";

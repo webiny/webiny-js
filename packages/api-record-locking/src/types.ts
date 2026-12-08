@@ -1,9 +1,8 @@
-import type {
-    CmsEntryListParams,
-    CmsEntryMeta,
-    CmsIdentity
-} from "@webiny/api-headless-cms/types/index.js";
-import { CmsEntry, CmsError } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryListParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryMeta } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsIdentity } from "@webiny/api-headless-cms/types/index.js";
+import { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import { CmsError } from "@webiny/api-headless-cms/types/index.js";
 
 export type { CmsError, CmsEntry };
 

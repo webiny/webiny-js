@@ -1,7 +1,5 @@
-import {
-    createFilterOutRecordPlugin,
-    FilterOutRecordPlugin
-} from "~/sync/plugins/FilterOutRecordPlugin.js";
+import { createFilterOutRecordPlugin } from "~/sync/plugins/FilterOutRecordPlugin.js";
+import { FilterOutRecordPlugin } from "~/sync/plugins/FilterOutRecordPlugin.js";
 
 /**
  * Order keys by what is most like to be filtered out - most inserts/updates/deletes.

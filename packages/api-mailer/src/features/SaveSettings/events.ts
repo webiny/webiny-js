@@ -1,12 +1,8 @@
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    MailerSettingsBeforeSaveEventHandler,
-    MailerSettingsAfterSaveEventHandler
-} from "./abstractions.js";
-import type {
-    MailerSettingsBeforeSavePayload,
-    MailerSettingsAfterSavePayload
-} from "./abstractions.js";
+import { MailerSettingsBeforeSaveEventHandler } from "./abstractions.js";
+import { MailerSettingsAfterSaveEventHandler } from "./abstractions.js";
+import type { MailerSettingsBeforeSavePayload } from "./abstractions.js";
+import type { MailerSettingsAfterSavePayload } from "./abstractions.js";
 
 export class MailerSettingsBeforeSaveEvent extends DomainEvent<MailerSettingsBeforeSavePayload> {
     eventType = "mailer.settings.beforeSave" as const;

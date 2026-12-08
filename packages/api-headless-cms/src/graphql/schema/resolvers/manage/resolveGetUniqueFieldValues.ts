@@ -1,8 +1,7 @@
-import { ListErrorResponse, Response } from "@webiny/api-graphql/responses.js";
-import type {
-    CmsEntryListParams,
-    CmsEntryResolverFactory as ResolverFactory
-} from "~/types/index.js";
+import { ListErrorResponse } from "@webiny/api-graphql/responses.js";
+import { Response } from "@webiny/api-graphql/responses.js";
+import type { CmsEntryListParams } from "~/types/index.js";
+import type { CmsEntryResolverFactory as ResolverFactory } from "~/types/index.js";
 import { GetUniqueFieldValuesUseCase } from "~/features/contentEntry/GetUniqueFieldValues/index.js";
 
 type ResolveGetUniqueFieldValuesList = ResolverFactory<any, CmsEntryListParams>;

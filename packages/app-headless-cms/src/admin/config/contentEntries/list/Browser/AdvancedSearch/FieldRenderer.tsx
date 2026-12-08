@@ -1,8 +1,6 @@
 import React from "react";
-import {
-    AcoConfig,
-    type AdvancedSearchFieldRendererConfig as FieldRendererConfig
-} from "@webiny/app-aco";
+import { AcoConfig } from "@webiny/app-aco";
+import { type AdvancedSearchFieldRendererConfig as FieldRendererConfig } from "@webiny/app-aco";
 import { useModel } from "~/admin/components/ModelProvider/index.js";
 
 const { AdvancedSearch } = AcoConfig;

@@ -1,10 +1,8 @@
 import { runInAction } from "mobx";
 import { FilesListCache } from "../shared/abstractions.js";
-import {
-    DeleteFileRepository as RepositoryAbstraction,
-    DeleteFileGateway,
-    type DeleteFileGatewayParams
-} from "./abstractions.js";
+import { DeleteFileRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DeleteFileGateway } from "./abstractions.js";
+import { type DeleteFileGatewayParams } from "./abstractions.js";
 
 class DeleteFileRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { ComponentManifest, EditorDocument } from "@webiny/website-builder-sdk";
+import type { ComponentManifest } from "@webiny/website-builder-sdk";
+import type { EditorDocument } from "@webiny/website-builder-sdk";
 import type { Editor } from "~/editorSdk/Editor.js";
 
 export type InsertElementsView = "list" | "grid";

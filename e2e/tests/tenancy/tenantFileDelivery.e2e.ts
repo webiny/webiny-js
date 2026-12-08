@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
-import { describe, test } from "@e2e-dev/web";
-import { expect, unique } from "e2e";
+import { copyFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { describe } from "@e2e-dev/web";
+import { test } from "@e2e-dev/web";
+import { expect } from "e2e";
+import { unique } from "e2e";
 
 const FIXTURE = "fixtures/sample.jpeg";
 

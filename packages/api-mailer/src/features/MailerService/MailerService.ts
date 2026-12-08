@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { MailerService as Abstraction } from "~/domain/MailerService/abstractions.js";
-import {
-    NoTransportAvailableError,
-    TransportCreateError,
-    TransportSendError
-} from "~/domain/MailerService/errors.js";
+import { NoTransportAvailableError } from "~/domain/MailerService/errors.js";
+import { TransportCreateError } from "~/domain/MailerService/errors.js";
+import { TransportSendError } from "~/domain/MailerService/errors.js";
 import { MailTransport } from "~/domain/MailTransport/abstractions.js";
 import { MailTransportFactory } from "~/domain/MailTransport/abstractions.js";
 import type { TransportSendData } from "~/types.js";

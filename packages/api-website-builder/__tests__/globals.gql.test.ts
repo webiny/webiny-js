@@ -1,5 +1,8 @@
 import type { Container } from "@webiny/di";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useGraphQlHandler } from "./utils/useGraphQlHandler.js";
 import { useHandler } from "./utils/useHandler.js";
 import { pageMocks } from "./mocks/page.mock.js";
@@ -10,10 +13,8 @@ import { GlobalComponentModelProvider } from "~/domain/globals/abstractions.js";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { Extension as LanguagesExtension } from "@webiny/languages/api/Extension.js";
 import { WebhookDispatcher } from "@webiny/api-core/features/webhooks/index.js";
-import {
-    GlobalComponentAfterSaveEventHandler,
-    GlobalComponentBeforeSaveEventHandler
-} from "~/features/globals/SaveGlobalComponent/index.js";
+import { GlobalComponentAfterSaveEventHandler } from "~/features/globals/SaveGlobalComponent/index.js";
+import { GlobalComponentBeforeSaveEventHandler } from "~/features/globals/SaveGlobalComponent/index.js";
 import { SaveGlobalComponentRepository } from "~/features/globals/SaveGlobalComponent/abstractions.js";
 import { GetGlobalComponentRepository } from "~/features/globals/GetGlobalComponent/abstractions.js";
 import { ListGlobalComponentsRepository } from "~/features/globals/ListGlobalComponents/abstractions.js";

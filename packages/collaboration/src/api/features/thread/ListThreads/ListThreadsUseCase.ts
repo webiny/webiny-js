@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { ListThreadsRepository, ListThreadsUseCase as UseCase } from "./abstractions.js";
+import { ListThreadsRepository } from "./abstractions.js";
+import { ListThreadsUseCase as UseCase } from "./abstractions.js";
 import { ResolveLocatorUseCase } from "~/api/features/locator/ResolveLocator/index.js";
 import type { ICollabThreadView } from "~/api/features/thread/shared/abstractions.js";
 import { CollabThreadNotAuthorizedError } from "~/api/domain/thread/errors.js";

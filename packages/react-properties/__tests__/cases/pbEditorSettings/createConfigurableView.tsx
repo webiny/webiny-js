@@ -1,7 +1,10 @@
 import * as React from "react";
-import { useEffect, useState } from "react";
-import type { GenericComponent, Decorator } from "@webiny/react-composition";
-import { Compose, makeDecoratable } from "@webiny/react-composition";
+import { useEffect } from "react";
+import { useState } from "react";
+import type { GenericComponent } from "@webiny/react-composition";
+import type { Decorator } from "@webiny/react-composition";
+import { Compose } from "@webiny/react-composition";
+import { makeDecoratable } from "@webiny/react-composition";
 import type { Property } from "~/index";
 import { Properties } from "~/index";
 

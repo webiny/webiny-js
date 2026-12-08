@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
 import { isHotkey } from "is-hotkey";
 
 type HookProps = {

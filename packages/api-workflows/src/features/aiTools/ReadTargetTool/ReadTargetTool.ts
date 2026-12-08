@@ -2,11 +2,9 @@ import zod from "zod";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ReviewTargetEditorService } from "~/features/review/ReviewTargetEditorService/index.js";
 import { WorkflowAiTool } from "~/features/aiTools/WorkflowAiTool/abstractions.js";
-import {
-    AI_STEP_CONTENT_TOO_LARGE_MESSAGE,
-    AI_STEP_MAX_INPUT_CHARACTERS,
-    READ_TARGET_TOOL_NAME
-} from "~/features/aiTools/constants.js";
+import { AI_STEP_CONTENT_TOO_LARGE_MESSAGE } from "~/features/aiTools/constants.js";
+import { AI_STEP_MAX_INPUT_CHARACTERS } from "~/features/aiTools/constants.js";
+import { READ_TARGET_TOOL_NAME } from "~/features/aiTools/constants.js";
 
 const readTargetInputSchema = zod.object({});
 

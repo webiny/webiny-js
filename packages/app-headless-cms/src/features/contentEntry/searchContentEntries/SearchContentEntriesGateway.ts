@@ -2,11 +2,9 @@ import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse } from "~/types.js";
 import type { CmsReferenceEntry } from "../refTypes.js";
 import { REFERENCE_ENTRY_FIELDS } from "../refTypes.js";
-import {
-    SearchContentEntriesGateway as GatewayAbstraction,
-    type ISearchContentEntriesGatewayParams,
-    type ISearchContentEntriesGatewayResult
-} from "./abstractions.js";
+import { SearchContentEntriesGateway as GatewayAbstraction } from "./abstractions.js";
+import { type ISearchContentEntriesGatewayParams } from "./abstractions.js";
+import { type ISearchContentEntriesGatewayResult } from "./abstractions.js";
 
 interface SearchContentEntriesResponse {
     content: {

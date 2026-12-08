@@ -1,14 +1,22 @@
 import React, { useEffect } from "react";
-import { action, runInAction } from "mobx";
-import { observer, useLocalObservable } from "mobx-react-lite";
+import { action } from "mobx";
+import { runInAction } from "mobx";
+import { observer } from "mobx-react-lite";
+import { useLocalObservable } from "mobx-react-lite";
 import capitalize from "lodash/capitalize.js";
 import pluralize from "pluralize";
-import type { ResourcePreviewCellProps, ResourcePickerProps } from "./ResourcesPicker.js";
-import { ResourcePreviewCell, ResourcePicker } from "./ResourcesPicker.js";
+import type { ResourcePreviewCellProps } from "./ResourcesPicker.js";
+import type { ResourcePickerProps } from "./ResourcesPicker.js";
+import { ResourcePreviewCell } from "./ResourcesPicker.js";
+import { ResourcePicker } from "./ResourcesPicker.js";
 import { useDialogs } from "@webiny/app-admin";
-import { Loader, Button, Text, List } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
 import { ReactComponent as Delete } from "@webiny/icons/delete.svg";
-import type { IEcommerceApi, Resource } from "~/ecommerce/index.js";
+import type { IEcommerceApi } from "~/ecommerce/index.js";
+import type { Resource } from "~/ecommerce/index.js";
 
 export type PickResourceListProps = {
     api: IEcommerceApi;

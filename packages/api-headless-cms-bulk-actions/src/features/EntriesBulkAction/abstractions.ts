@@ -1,5 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsEntry, CmsEntryMeta, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryMeta } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 
 export interface IBulkActionListParams {
     where?: Record<string, any>;

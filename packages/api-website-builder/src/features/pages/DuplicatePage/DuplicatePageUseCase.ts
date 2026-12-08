@@ -1,10 +1,10 @@
-import { Result, createImplementation } from "@webiny/feature/api";
-import {
-    EventPublisher,
-    EventPublisher as EventPublisherAbstraction
-} from "@webiny/api-core/features/eventPublisher/index.js";
+import { Result } from "@webiny/feature/api";
+import { createImplementation } from "@webiny/feature/api";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import { EventPublisher as EventPublisherAbstraction } from "@webiny/api-core/features/eventPublisher/index.js";
 import { DuplicatePageUseCase as UseCaseAbstraction } from "./abstractions.js";
-import { PageBeforeDuplicateEvent, PageAfterDuplicateEvent } from "./events.js";
+import { PageBeforeDuplicateEvent } from "./events.js";
+import { PageAfterDuplicateEvent } from "./events.js";
 import { createDuplicatePageData } from "./createDuplicatePageData.js";
 import { GetPageByIdUseCase } from "~/features/pages/GetPageById/index.js";
 import { CreatePageUseCase } from "~/features/pages/CreatePage/index.js";

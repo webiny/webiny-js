@@ -1,10 +1,8 @@
 import type { Role } from "../../types.js";
 import { RolesListCache } from "../listRoles/abstractions.js";
-import {
-    UpdateRoleRepository as RepositoryAbstraction,
-    UpdateRoleGateway,
-    type IUpdateRoleData
-} from "./abstractions.js";
+import { UpdateRoleRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateRoleGateway } from "./abstractions.js";
+import { type IUpdateRoleData } from "./abstractions.js";
 
 class UpdateRoleRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

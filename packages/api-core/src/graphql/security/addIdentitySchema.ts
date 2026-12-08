@@ -1,5 +1,6 @@
 import type { IGraphQLSchemaBuilder } from "@webiny/api-graphql/features/GraphQLSchemaBuilder/abstractions.js";
-import { ErrorResponse, Response } from "@webiny/api-graphql";
+import { ErrorResponse } from "@webiny/api-graphql";
+import { Response } from "@webiny/api-graphql";
 import { LogInUseCase } from "~/features/security/login/index.js";
 import { ResolveIdentityTenantsUseCase } from "~/features/security/ResolveIdentityTenants/index.js";
 import type { AdminUser } from "~/types/users.js";

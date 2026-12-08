@@ -1,5 +1,6 @@
 import { test } from "@e2e-dev/web";
-import { credentials, expect } from "e2e";
+import { credentials } from "e2e";
+import { expect } from "e2e";
 
 // The wizard only shows on a project that has never been installed, so on any other project this
 // test can only fail. CI sets E2E_INSTALLATION=1 on a freshly built project and runs it before

@@ -1,5 +1,6 @@
 import React from "react";
-import { AcoConfig, type TableColumnConfig as ColumnConfig } from "@webiny/app-aco";
+import { AcoConfig } from "@webiny/app-aco";
+import { type TableColumnConfig as ColumnConfig } from "@webiny/app-aco";
 import type { TableItem } from "~/domain/types.js";
 import { makeDecoratable } from "@webiny/react-composition";
 import { Property } from "@webiny/react-properties";

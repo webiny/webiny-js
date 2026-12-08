@@ -1,7 +1,11 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
-import { Avatar, TextareaPrimitive } from "@webiny/admin-ui";
+import React, { useLayoutEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
+import { Avatar } from "@webiny/admin-ui";
+import { TextareaPrimitive } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
-import { avatarColor, initials } from "../styles.js";
+import { avatarColor } from "../styles.js";
+import { initials } from "../styles.js";
 import type { CollabUser } from "~/admin/types.js";
 
 interface Props {

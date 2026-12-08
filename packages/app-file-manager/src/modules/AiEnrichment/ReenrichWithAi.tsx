@@ -3,7 +3,8 @@ import { ReactComponent as AiIcon } from "@webiny/icons/auto_awesome.svg";
 import { Dialog } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
-import { FileManagerViewConfig, useFile } from "~/index.js";
+import { FileManagerViewConfig } from "~/index.js";
+import { useFile } from "~/index.js";
 import { AiEnrichmentFeature } from "./feature.js";
 import { StreamingPlaceholder } from "./StreamingPlaceholder.js";
 

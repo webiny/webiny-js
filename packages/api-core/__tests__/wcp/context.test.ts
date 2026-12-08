@@ -1,5 +1,7 @@
 import { Container } from "@webiny/di";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { WcpContext } from "~/features/wcp/WcpContext/index.js";
 import { WcpFeature } from "~/features/wcp/WcpFeature.js";
 import { BuildParamsFeature } from "~/features/buildParams/feature.js";

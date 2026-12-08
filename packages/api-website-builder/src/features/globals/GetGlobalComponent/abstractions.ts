@@ -1,10 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { PageNotAuthorizedError } from "~/domain/page/errors.js";
-import type {
-    GlobalComponentNotFoundError,
-    GlobalComponentPersistenceError
-} from "~/domain/globals/errors.js";
+import type { GlobalComponentNotFoundError } from "~/domain/globals/errors.js";
+import type { GlobalComponentPersistenceError } from "~/domain/globals/errors.js";
 import type { GlobalComponent as WbGlobalComponent } from "~/domain/globals/abstractions.js";
 
 export interface GetGlobalComponentParams {

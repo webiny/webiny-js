@@ -1,16 +1,17 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { createLambdaHandler } from "~/createLambdaHandler.js";
-import type { InputContext, NextFunction } from "@webiny/api-kernel-core";
+import type { InputContext } from "@webiny/api-kernel-core";
+import type { NextFunction } from "@webiny/api-kernel-core";
 import { HttpFeature } from "@webiny/api-kernel-core";
-import {
-    SnsInputHandler,
-    SnsInputType,
-    ApiGatewayInputType,
-    ApiGatewayHttpRouterHandler,
-    type APIGatewayEvent,
-    type SNSEvent,
-    type SnsResult
-} from "~/index.js";
+import { SnsInputHandler } from "~/index.js";
+import { SnsInputType } from "~/index.js";
+import { ApiGatewayInputType } from "~/index.js";
+import { ApiGatewayHttpRouterHandler } from "~/index.js";
+import { type APIGatewayEvent } from "~/index.js";
+import { type SNSEvent } from "~/index.js";
+import { type SnsResult } from "~/index.js";
 import { ApiGatewayInputHandler } from "~/abstractions/handlers/ApiGatewayInputHandler.js";
 
 const apiGwEvent = {

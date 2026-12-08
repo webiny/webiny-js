@@ -2,15 +2,15 @@ import { Result } from "@webiny/feature/api";
 import { mdbid } from "@webiny/utils";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import { CreateThreadRepository, CreateThreadUseCase as UseCase } from "./abstractions.js";
+import { CreateThreadRepository } from "./abstractions.js";
+import { CreateThreadUseCase as UseCase } from "./abstractions.js";
 import { ResolveLocatorUseCase } from "~/api/features/locator/ResolveLocator/index.js";
-import { type ICollabMessage, type ICollabThreadValues } from "~/api/domain/thread/abstractions.js";
+import { type ICollabMessage } from "~/api/domain/thread/abstractions.js";
+import { type ICollabThreadValues } from "~/api/domain/thread/abstractions.js";
 import { CollabThreadCreatedEvent } from "~/api/domain/thread/events.js";
-import {
-    CollabAnchorNotFoundError,
-    CollabThreadNotAuthorizedError,
-    CollabThreadValidationError
-} from "~/api/domain/thread/errors.js";
+import { CollabAnchorNotFoundError } from "~/api/domain/thread/errors.js";
+import { CollabThreadNotAuthorizedError } from "~/api/domain/thread/errors.js";
+import { CollabThreadValidationError } from "~/api/domain/thread/errors.js";
 import { toCollabIdentity } from "~/api/utils/identity.js";
 import { normalizeMentions } from "~/api/utils/mentions.js";
 

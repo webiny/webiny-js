@@ -4,7 +4,8 @@ import { useFeature } from "@webiny/app";
 import { Button } from "@webiny/admin-ui";
 import { ReactComponent as ScienceIcon } from "@webiny/icons/science.svg";
 import { useSelectFromEditor } from "~/BaseEditor/hooks/useSelectFromEditor.js";
-import { ExperimentsSwitcher, type ExperimentItem } from "./ExperimentsSwitcher.js";
+import { ExperimentsSwitcher } from "./ExperimentsSwitcher.js";
+import { type ExperimentItem } from "./ExperimentsSwitcher.js";
 import { ExperimentIndicator } from "./ExperimentIndicator.js";
 import { ExperimentsEditorPresenterFeature } from "../feature.js";
 

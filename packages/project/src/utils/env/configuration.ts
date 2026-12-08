@@ -1,4 +1,6 @@
-import type { IConfiguration, IConfigurationCb, IConfigurationCbParams } from "./types.js";
+import type { IConfiguration } from "./types.js";
+import type { IConfigurationCb } from "./types.js";
+import type { IConfigurationCbParams } from "./types.js";
 
 export interface ICreateConfigurationCallable {
     (params: IConfigurationCbParams): IConfiguration | undefined | null;

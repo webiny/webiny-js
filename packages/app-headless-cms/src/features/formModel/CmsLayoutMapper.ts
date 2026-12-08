@@ -1,16 +1,12 @@
-import {
-    isLayoutField,
-    type CmsEditorFieldsLayout,
-    type CmsLayoutField,
-    type CmsModelField,
-    type CmsSeparatorLayoutField,
-    type CmsTabLayoutField,
-    type CmsAlertLayoutField
-} from "~/types.js";
-import type {
-    ILayoutBuilder,
-    ILayoutNodeBuilder
-} from "@webiny/app-admin/features/formModel/abstractions.js";
+import { isLayoutField } from "~/types.js";
+import { type CmsEditorFieldsLayout } from "~/types.js";
+import { type CmsLayoutField } from "~/types.js";
+import { type CmsModelField } from "~/types.js";
+import { type CmsSeparatorLayoutField } from "~/types.js";
+import { type CmsTabLayoutField } from "~/types.js";
+import { type CmsAlertLayoutField } from "~/types.js";
+import type { ILayoutBuilder } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { ILayoutNodeBuilder } from "@webiny/app-admin/features/formModel/abstractions.js";
 
 export function mapCmsLayout(
     cmsLayout: CmsEditorFieldsLayout,

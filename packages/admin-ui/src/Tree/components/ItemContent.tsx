@@ -1,5 +1,6 @@
 import React from "react";
-import { cn, makeDecoratable } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
 
 export type ItemContentProps = React.HTMLAttributes<HTMLDivElement>;
 

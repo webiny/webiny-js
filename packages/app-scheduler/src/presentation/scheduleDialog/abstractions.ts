@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { ScheduleActionType, SchedulerEntry } from "~/types.js";
+import type { ScheduleActionType } from "~/types.js";
+import type { SchedulerEntry } from "~/types.js";
 
 export interface IScheduleDialogRescheduling {
     actionName: string;

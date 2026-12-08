@@ -1,8 +1,11 @@
-import { describe, expect, test } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { test } from "vitest";
 import { useCmsUseCases } from "~tests/testHelpers/cmsUseCases";
 import { createModelPlugin } from "~/plugins";
 import type { CmsModelInput } from "~/plugins";
-import { createModelPlugins, getCmsModel } from "~tests/contentAPI/mocks/contentModels";
+import { createModelPlugins } from "~tests/contentAPI/mocks/contentModels";
+import { getCmsModel } from "~tests/contentAPI/mocks/contentModels";
 import { useGraphQLHandler } from "~tests/testHelpers/useGraphQLHandler";
 
 const PRIVATE_MODEL_ID = "privateSecretModel";

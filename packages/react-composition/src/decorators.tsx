@@ -1,14 +1,13 @@
 import React from "react";
 import { Compose } from "~/Compose.js";
-import type { GetDecoratee, GetDecorateeParams } from "~/createDecorator.js";
-import type {
-    DecoratableComponent,
-    GenericComponent,
-    Decorator,
-    GenericHook,
-    DecoratableHook,
-    ComponentDecorator
-} from "~/types.js";
+import type { GetDecoratee } from "~/createDecorator.js";
+import type { GetDecorateeParams } from "~/createDecorator.js";
+import type { DecoratableComponent } from "~/types.js";
+import type { GenericComponent } from "~/types.js";
+import type { Decorator } from "~/types.js";
+import type { GenericHook } from "~/types.js";
+import type { DecoratableHook } from "~/types.js";
+import type { ComponentDecorator } from "~/types.js";
 
 export interface ShouldDecorate<TDecorator = any, TComponent = any> {
     (decoratorProps: TDecorator, componentProps: TComponent): boolean;

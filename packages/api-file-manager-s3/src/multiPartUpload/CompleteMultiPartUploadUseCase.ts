@@ -1,8 +1,8 @@
-import type { S3, Part, ListPartsOutput } from "@webiny/aws-sdk/client-s3/index.js";
-import {
-    ListPartsCommand,
-    CompleteMultipartUploadCommand
-} from "@webiny/aws-sdk/client-s3/index.js";
+import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
+import type { Part } from "@webiny/aws-sdk/client-s3/index.js";
+import type { ListPartsOutput } from "@webiny/aws-sdk/client-s3/index.js";
+import { ListPartsCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { CompleteMultipartUploadCommand } from "@webiny/aws-sdk/client-s3/index.js";
 import { getFileStorageKey } from "~/utils/getFileStorageKey.js";
 
 interface CompleteMultiPartUploadParams {

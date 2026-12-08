@@ -1,6 +1,7 @@
 import type { Container } from "@webiny/di";
 import { createIdentifier } from "@webiny/utils";
-import type { CmsEntry, CmsModel } from "~/types";
+import type { CmsEntry } from "~/types";
+import type { CmsModel } from "~/types";
 import { createPersonModel } from "../helpers";
 import { createTestEntry } from "../entryFixtures";
 import { CreateEntryStorageOperation } from "~/features/shared/storageOperations/entry/CreateEntryStorageOperation.js";

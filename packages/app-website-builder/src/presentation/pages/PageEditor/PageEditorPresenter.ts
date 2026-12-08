@@ -1,9 +1,10 @@
-import { computed, makeAutoObservable, observableRef, runInAction } from "mobx";
-import {
-    type EditorPage,
-    GlobalComponentLanguage,
-    type PageLayout
-} from "@webiny/website-builder-sdk";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
+import { type EditorPage } from "@webiny/website-builder-sdk";
+import { GlobalComponentLanguage } from "@webiny/website-builder-sdk";
+import { type PageLayout } from "@webiny/website-builder-sdk";
 import type { Page } from "~/domain/Page/index.js";
 import { GetSettingsUseCase } from "~/features/settings/getSettings/abstractions/index.js";
 import { GetPageUseCase } from "~/features/pages/getPage/abstractions.js";

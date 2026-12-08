@@ -1,5 +1,6 @@
 import { formatStoragesLine } from "@webiny/project/tenantStorages/index.js";
-import type { StandaloneDatabase, StandaloneTenantStorage } from "./getStandaloneDbDriver.js";
+import type { StandaloneDatabase } from "./getStandaloneDbDriver.js";
+import type { StandaloneTenantStorage } from "./getStandaloneDbDriver.js";
 
 /**
  * The env var the api reads its extra storages from (`createPgTenantStorages` in

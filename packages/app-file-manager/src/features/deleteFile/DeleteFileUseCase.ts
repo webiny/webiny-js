@@ -1,9 +1,7 @@
-import {
-    DeleteFileUseCase as UseCaseAbstraction,
-    DeleteFileRepository,
-    type DeleteFileUseCaseParams,
-    type DeleteFileUseCaseResult
-} from "./abstractions.js";
+import { DeleteFileUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteFileRepository } from "./abstractions.js";
+import { type DeleteFileUseCaseParams } from "./abstractions.js";
+import { type DeleteFileUseCaseResult } from "./abstractions.js";
 
 class DeleteFileUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DeleteFileRepository.Interface) {}

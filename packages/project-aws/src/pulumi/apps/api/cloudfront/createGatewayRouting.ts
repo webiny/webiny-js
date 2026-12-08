@@ -1,6 +1,8 @@
 import type { ApiGateway } from "../ApiGateway.js";
-import type { DistributionOrigin, OrderedCacheBehavior } from "./constants.js";
-import { ALL_METHODS, FORWARD_HEADERS } from "./constants.js";
+import type { DistributionOrigin } from "./constants.js";
+import type { OrderedCacheBehavior } from "./constants.js";
+import { ALL_METHODS } from "./constants.js";
+import { FORWARD_HEADERS } from "./constants.js";
 
 /**
  * API Gateway's origin and the `/cms*` and `/wb/*` behaviors, for projects that turn the web function

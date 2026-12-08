@@ -9,7 +9,8 @@
  * makes each renderer a thin adapter over the one delivery-URL contract.
  */
 import type { Asset } from "./types.js";
-import { getAssetUrl, type AssetUrlOptions } from "./deliveryUrl.js";
+import { getAssetUrl } from "./deliveryUrl.js";
+import { type AssetUrlOptions } from "./deliveryUrl.js";
 
 /**
  * Canonical delivery-width ladder. Kept in lockstep with the server's resize ladder

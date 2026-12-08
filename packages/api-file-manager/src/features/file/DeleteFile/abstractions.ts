@@ -1,10 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import {
-    type FilePersistenceError,
-    type FileNotFoundError,
-    FileNotAuthorizedError
-} from "~/domain/file/errors.js";
+import { type FilePersistenceError } from "~/domain/file/errors.js";
+import { type FileNotFoundError } from "~/domain/file/errors.js";
+import { FileNotAuthorizedError } from "~/domain/file/errors.js";
 import { File } from "~/domain/file/types.js";
 
 /**

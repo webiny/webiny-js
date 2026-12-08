@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { useEffect } from "react";
 import { observer } from "mobx-react-lite";
-import { DelayedOnChange, ColorPicker } from "@webiny/admin-ui";
+import { DelayedOnChange } from "@webiny/admin-ui";
+import { ColorPicker } from "@webiny/admin-ui";
 
 import { useIcon } from "../index.js";
 import { IconPickerTab } from "../IconPickerTab.js";

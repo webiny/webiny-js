@@ -1,5 +1,8 @@
-import { createEntity, type ITable, standardEntityAttributes } from "@webiny/db-dynamodb";
-import type { IOpenSearchEntity, IOpenSearchEntityAttributes } from "~/db/types.js";
+import { createEntity } from "@webiny/db-dynamodb";
+import { type ITable } from "@webiny/db-dynamodb";
+import { standardEntityAttributes } from "@webiny/db-dynamodb";
+import type { IOpenSearchEntity } from "~/db/types.js";
+import type { IOpenSearchEntityAttributes } from "~/db/types.js";
 
 export interface ICreateOpenSearchEntityParams {
     table: ITable;

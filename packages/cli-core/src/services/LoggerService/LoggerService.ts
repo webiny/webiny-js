@@ -1,9 +1,11 @@
 import { createImplementation } from "@webiny/di";
-import { GetArgvService, LoggerService } from "~/abstractions/index.js";
+import { GetArgvService } from "~/abstractions/index.js";
+import { LoggerService } from "~/abstractions/index.js";
 import * as fs from "node:fs";
 import path from "node:path";
 import { findUpSync } from "find-up";
-import { pino, type Logger } from "pino";
+import { pino } from "pino";
+import { type Logger } from "pino";
 import pinoPretty from "pino-pretty";
 
 const DEFAULT_LOG_LEVEL = "info";

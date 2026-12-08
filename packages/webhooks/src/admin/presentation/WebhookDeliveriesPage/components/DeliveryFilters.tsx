@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 import { observer } from "mobx-react-lite";
-import { Drawer, IconButton, MultiSelect, Select } from "@webiny/admin-ui";
+import { Drawer } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { MultiSelect } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
 import { ReactComponent as FilterIcon } from "@webiny/icons/filter_list.svg";
 import type { IWebhookDeliveriesPagePresenter } from "../abstractions.js";
 

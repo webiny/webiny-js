@@ -1,14 +1,12 @@
 import { createAbstraction } from "@webiny/feature/api/index.js";
 import type { Knex } from "knex";
-import type {
-    CmsEntry,
-    CmsEntryStorageOperationsGetUniqueFieldValuesParams,
-    CmsEntryStorageOperationsListParams,
-    CmsEntryStorageOperationsListResponse,
-    CmsEntryUniqueValue,
-    CmsEntryValues,
-    CmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsGetUniqueFieldValuesParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsListParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsListResponse } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryUniqueValue } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 
 export interface ISearchIndexer {
     /**

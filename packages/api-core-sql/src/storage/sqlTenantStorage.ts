@@ -2,10 +2,8 @@ import type { Container } from "@webiny/feature/api";
 // Deep imports: the package root pulls in all of api-core.
 import { RequestStorage } from "@webiny/api-core/features/requestStorage/abstractions.js";
 import { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/abstractions.js";
-import {
-    SqlConnectionFeature,
-    type SqlConnectionConfig
-} from "~/connection/SqlConnectionFeature.js";
+import { SqlConnectionFeature } from "~/connection/SqlConnectionFeature.js";
+import { type SqlConnectionConfig } from "~/connection/SqlConnectionFeature.js";
 
 /** Which storage a SQL storage is: the deploy's default, or an extra one tenants can be placed on. */
 export interface SqlStorageIdentityParams {

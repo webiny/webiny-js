@@ -1,7 +1,5 @@
-import {
-    CancelDeleteModelRepository as RepositoryAbstraction,
-    CancelDeleteModelGateway
-} from "./abstractions.js";
+import { CancelDeleteModelRepository as RepositoryAbstraction } from "./abstractions.js";
+import { CancelDeleteModelGateway } from "./abstractions.js";
 import { ModelsCache } from "~/features/model/abstractions.js";
 
 class CancelDeleteModelRepositoryImpl implements RepositoryAbstraction.Interface {

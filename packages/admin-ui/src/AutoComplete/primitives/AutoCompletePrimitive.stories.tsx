@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { AutoCompletePrimitive } from "./AutoCompletePrimitive.js";
 import { Button } from "~/Button/index.js";

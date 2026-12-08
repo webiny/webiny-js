@@ -1,7 +1,5 @@
-import {
-    UpdateCurrentUserUseCase as UseCaseAbstraction,
-    UpdateCurrentUserGateway
-} from "./abstractions/index.js";
+import { UpdateCurrentUserUseCase as UseCaseAbstraction } from "./abstractions/index.js";
+import { UpdateCurrentUserGateway } from "./abstractions/index.js";
 
 class UpdateCurrentUserUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: UpdateCurrentUserGateway.Interface) {}

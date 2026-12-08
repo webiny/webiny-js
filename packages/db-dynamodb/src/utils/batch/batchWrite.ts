@@ -1,6 +1,8 @@
 import lodashChunk from "lodash/chunk.js";
 import type { TableDef } from "~/toolbox.js";
-import type { BatchWriteItem, BatchWriteResponse, BatchWriteResult } from "./types.js";
+import type { BatchWriteItem } from "./types.js";
+import type { BatchWriteResponse } from "./types.js";
+import type { BatchWriteResult } from "./types.js";
 
 export interface BatchWriteParams {
     table: TableDef | undefined;

@@ -1,4 +1,6 @@
-import type { ApiEndpoint, CmsContext, CmsModel } from "~/types/index.js";
+import type { ApiEndpoint } from "~/types/index.js";
+import type { CmsContext } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { createModelsSchema } from "./schema/contentModels.js";
 import { createContentEntriesSchema } from "./schema/contentEntries.js";
 import { createGroupsSchema } from "./schema/contentModelGroups.js";

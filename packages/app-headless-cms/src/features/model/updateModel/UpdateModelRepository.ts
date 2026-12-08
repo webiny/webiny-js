@@ -1,7 +1,5 @@
-import {
-    UpdateModelRepository as RepositoryAbstraction,
-    UpdateModelGateway
-} from "./abstractions.js";
+import { UpdateModelRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateModelGateway } from "./abstractions.js";
 import type { UpdateModelParams } from "./abstractions.js";
 import { ModelsCache } from "~/features/model/abstractions.js";
 

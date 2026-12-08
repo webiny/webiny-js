@@ -1,7 +1,8 @@
 import { vi } from "vitest";
 import { Context } from "@webiny/api/Context";
 import type { Context as ContextType } from "~/types";
-import type { Reply, Request } from "@webiny/handler/types.js";
+import type { Reply } from "@webiny/handler/types.js";
+import type { Request } from "@webiny/handler/types.js";
 
 export const createMockRequest = () => {
     return {

@@ -1,31 +1,27 @@
-import type {
-    DOMConversionMap,
-    DOMConversionOutput,
-    EditorConfig,
-    EditorThemeClasses,
-    LexicalNode,
-    NodeKey,
-    ParagraphNode,
-    RangeSelection,
-    SerializedElementNode,
-    Spread
-} from "lexical";
-import {
-    $isElementNode,
-    $isRangeSelection,
-    ElementNode,
-    addClassNamesToElement,
-    removeClassNamesFromElement
-} from "lexical";
+import type { DOMConversionMap } from "lexical";
+import type { DOMConversionOutput } from "lexical";
+import type { EditorConfig } from "lexical";
+import type { EditorThemeClasses } from "lexical";
+import type { LexicalNode } from "lexical";
+import type { NodeKey } from "lexical";
+import type { ParagraphNode } from "lexical";
+import type { RangeSelection } from "lexical";
+import type { SerializedElementNode } from "lexical";
+import type { Spread } from "lexical";
+import { $isElementNode } from "lexical";
+import { $isRangeSelection } from "lexical";
+import { ElementNode } from "lexical";
+import { addClassNamesToElement } from "lexical";
+import { removeClassNamesFromElement } from "lexical";
 import type { ListNode } from "~/ListNode.js";
-import { $createListNode, $isListNode } from "~/ListNode.js";
-import {
-    $handleIndent,
-    $handleOutdent,
-    mergeLists,
-    updateChildrenListItemValue
-} from "~/utils/formatList.js";
-import { $createParagraphNode, $isParagraphNode } from "~/ParagraphNode.js";
+import { $createListNode } from "~/ListNode.js";
+import { $isListNode } from "~/ListNode.js";
+import { $handleIndent } from "~/utils/formatList.js";
+import { $handleOutdent } from "~/utils/formatList.js";
+import { mergeLists } from "~/utils/formatList.js";
+import { updateChildrenListItemValue } from "~/utils/formatList.js";
+import { $createParagraphNode } from "~/ParagraphNode.js";
+import { $isParagraphNode } from "~/ParagraphNode.js";
 import { isNestedListNode } from "~/utils/listNode.js";
 
 export const LIST_ITEM_TYPE = "wby-list-item";

@@ -3,7 +3,8 @@ import { Tooltip } from "@webiny/admin-ui";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { observer } from "mobx-react-lite";
 import { useFeature } from "@webiny/app";
-import { BulkAction, getFilesLabel } from "./useBulkActionWorker.js";
+import { BulkAction } from "./useBulkActionWorker.js";
+import { getFilesLabel } from "./useBulkActionWorker.js";
 import { useFileManagerPresenter } from "../../FileManagerPresenterProvider.js";
 import { DeleteFileFeature } from "~/features/deleteFile/feature.js";
 

@@ -1,10 +1,9 @@
 import { GetFlpUseCase } from "@webiny/api-aco/features/flp/GetFlp/index.js";
-import type {
-    FolderAccessLevel,
-    FolderLevelPermission,
-    FolderPermission
-} from "@webiny/api-aco/types.js";
-import { folderLevels, toFolderPermissions } from "./FakeFolderLevelPermissions.js";
+import type { FolderAccessLevel } from "@webiny/api-aco/types.js";
+import type { FolderLevelPermission } from "@webiny/api-aco/types.js";
+import type { FolderPermission } from "@webiny/api-aco/types.js";
+import { folderLevels } from "./FakeFolderLevelPermissions.js";
+import { toFolderPermissions } from "./FakeFolderLevelPermissions.js";
 
 /** Folder id → team slug → access level, stored as `team:<slug>` grants. Reset it in `afterEach`. */
 export const folderTeamLevels = new Map<string, Map<string, FolderAccessLevel>>();

@@ -2,7 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry";
 import { DeleteVariantRepository as RepositoryAbstraction } from "./abstractions/DeleteVariantRepository.js";
 import { VariantModelProvider } from "~/domain/variant/abstractions.js";
-import { VariantNotFoundError, VariantPersistenceError } from "~/domain/variant/errors.js";
+import { VariantNotFoundError } from "~/domain/variant/errors.js";
+import { VariantPersistenceError } from "~/domain/variant/errors.js";
 
 class DeleteVariantRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

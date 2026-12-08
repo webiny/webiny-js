@@ -1,5 +1,6 @@
 import { EntryBeforeCreateEventHandler } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/events.js";
-import { TenantContext, TenantPath } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantPath } from "@webiny/api-core/exports/api/tenancy.js";
 import { GetTenantByIdUseCase } from "@webiny/api-core/features/tenancy/GetTenantById/index.js";
 import { TenantNotFoundError } from "~/api/domain/errors.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";

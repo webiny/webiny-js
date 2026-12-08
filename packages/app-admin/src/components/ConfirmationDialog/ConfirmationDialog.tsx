@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback } from "react";
+import { useState } from "react";
 import { Dialog } from "@webiny/admin-ui";
 
 export interface ConfirmationDialogProps {

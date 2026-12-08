@@ -1,4 +1,5 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import type { IColumnsVisibilityGateway } from "../gateways/IColumnsVisibilityGateway.js";
 import type { IColumnsVisibilityRepository } from "./IColumnsVisibilityRepository.js";
 

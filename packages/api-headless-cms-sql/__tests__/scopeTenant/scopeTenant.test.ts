@@ -1,13 +1,15 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Knex } from "knex";
 import { Container } from "@webiny/feature/api";
 import { KnexClient } from "@webiny/api-core-sql";
-import {
-    ScopeTenant,
-    createFixedScopeTenant
-} from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
+import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
+import { createFixedScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { createIdentifier } from "@webiny/utils";
-import type { CmsEntry, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { CreateModelStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/model/CreateModelStorageOperation.js";
 import { ListModelsStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/model/ListModelsStorageOperation.js";
 import { CreateEntryStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/CreateEntryStorageOperation.js";

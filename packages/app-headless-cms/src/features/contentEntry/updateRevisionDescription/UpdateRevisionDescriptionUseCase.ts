@@ -1,7 +1,5 @@
-import {
-    UpdateRevisionDescriptionUseCase as UseCaseAbstraction,
-    UpdateRevisionDescriptionRepository
-} from "./abstractions.js";
+import { UpdateRevisionDescriptionUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateRevisionDescriptionRepository } from "./abstractions.js";
 import type { IUpdateRevisionDescriptionParams } from "./abstractions.js";
 
 class UpdateRevisionDescriptionUseCaseImpl implements UseCaseAbstraction.Interface {

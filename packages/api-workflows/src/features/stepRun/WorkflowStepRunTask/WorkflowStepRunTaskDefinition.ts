@@ -1,5 +1,6 @@
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
-import { STEP_RUN_MAX_ITERATIONS, STEP_RUN_TASK_DEFINITION_ID } from "../constants.js";
+import { STEP_RUN_MAX_ITERATIONS } from "../constants.js";
+import { STEP_RUN_TASK_DEFINITION_ID } from "../constants.js";
 import { WorkflowStepRunTaskHandler } from "./WorkflowStepRunTaskHandler.js";
 
 /**

@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
-import {
-    GetAncestorsUseCase,
-    type GetAncestorsParams
-} from "@webiny/api-aco/features/folder/GetAncestors/abstractions.js";
+import { GetAncestorsUseCase } from "@webiny/api-aco/features/folder/GetAncestors/abstractions.js";
+import { type GetAncestorsParams } from "@webiny/api-aco/features/folder/GetAncestors/abstractions.js";
 import type { Folder } from "@webiny/api-aco/folder/folder.types.js";
 import { testFolders } from "./testFolders.js";
 

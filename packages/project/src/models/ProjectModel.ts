@@ -1,4 +1,5 @@
-import { type IProjectModel, type IProjectModelDto } from "~/abstractions/models/index.js";
+import { type IProjectModel } from "~/abstractions/models/index.js";
+import { type IProjectModelDto } from "~/abstractions/models/index.js";
 import { PathModel } from "./PathModel.js";
 
 export interface ProjectModelConstructorParams {

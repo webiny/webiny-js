@@ -1,7 +1,8 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Tabs } from "@webiny/admin-ui";
-import { LayoutNodeRenderer, renderTabIcon } from "~/features/formModel/FormView.js";
+import { LayoutNodeRenderer } from "~/features/formModel/FormView.js";
+import { renderTabIcon } from "~/features/formModel/FormView.js";
 import type { TabsNodeRendererProps } from "~/features/formModel/FormView.js";
 
 export const HorizontalTabsRenderer = observer(function HorizontalTabsRenderer({

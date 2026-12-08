@@ -1,4 +1,5 @@
-import { createReactAppConfig, type ReactAppConfigModifier } from "./createReactAppConfig.js";
+import { createReactAppConfig } from "./createReactAppConfig.js";
+import { type ReactAppConfigModifier } from "./createReactAppConfig.js";
 
 export const createAdminAppConfig = (modifier?: ReactAppConfigModifier) => {
     return createReactAppConfig(baseParams => {

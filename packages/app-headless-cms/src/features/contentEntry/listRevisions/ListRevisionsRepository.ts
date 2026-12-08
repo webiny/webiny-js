@@ -1,7 +1,5 @@
-import {
-    ListRevisionsRepository as RepositoryAbstraction,
-    ListRevisionsGateway
-} from "./abstractions.js";
+import { ListRevisionsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListRevisionsGateway } from "./abstractions.js";
 import type { IListRevisionsParams } from "./abstractions.js";
 
 class ListRevisionsRepositoryImpl implements RepositoryAbstraction.Interface {

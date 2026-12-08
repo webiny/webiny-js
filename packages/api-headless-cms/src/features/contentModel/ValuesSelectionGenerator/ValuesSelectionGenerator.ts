@@ -1,15 +1,11 @@
-import {
-    ValuesSelectionGenerator as Abstraction,
-    type IValuesSelectionGenerator
-} from "./abstractions.js";
+import { ValuesSelectionGenerator as Abstraction } from "./abstractions.js";
+import { type IValuesSelectionGenerator } from "./abstractions.js";
 import { ModelToAstConverter } from "../ModelToAstConverter/abstractions.js";
-import type {
-    CmsModel,
-    CmsModelAst,
-    CmsModelFieldAstNode,
-    CmsModelFieldAstNodeCollection,
-    CmsModelFieldAstNodeField
-} from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelAst } from "~/types/index.js";
+import type { CmsModelFieldAstNode } from "~/types/index.js";
+import type { CmsModelFieldAstNodeCollection } from "~/types/index.js";
+import type { CmsModelFieldAstNodeField } from "~/types/index.js";
 import { createTypeName } from "~/utils/createTypeName.js";
 
 const REF_SELECTION = "{ id modelId }";

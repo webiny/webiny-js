@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import type { GenericComponent, Decorator } from "~/index.js";
+import type { GenericComponent } from "~/index.js";
+import type { Decorator } from "~/index.js";
 import { useApp } from "~/index.js";
 
 export interface ProviderProps {

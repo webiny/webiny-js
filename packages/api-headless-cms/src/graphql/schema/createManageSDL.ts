@@ -4,11 +4,10 @@ import { renderSortEnum } from "~/utils/renderSortEnum.js";
 import { renderGetFilterFields } from "~/utils/renderGetFilterFields.js";
 import { renderInputFields } from "~/utils/renderInputFields.js";
 import { renderFields } from "~/utils/renderFields.js";
-import { ENTRY_META_FIELDS, isDateTimeEntryMetaField } from "~/constants.js";
-import {
-    CmsGraphQLSchemaSorter,
-    type CmsModelFieldToGraphQLRegistry
-} from "~/features/graphql/index.js";
+import { ENTRY_META_FIELDS } from "~/constants.js";
+import { isDateTimeEntryMetaField } from "~/constants.js";
+import { CmsGraphQLSchemaSorter } from "~/features/graphql/index.js";
+import { type CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";
 
 interface CreateManageSDLParams {
     models: CmsModel[];

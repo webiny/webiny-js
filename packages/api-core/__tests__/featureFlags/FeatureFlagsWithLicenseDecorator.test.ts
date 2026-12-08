@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { FeatureFlags as FeatureFlagsClass } from "@webiny/feature-flags";
 import type { WCP_FEATURE_LABEL } from "@webiny/wcp";
 import type { ILicense } from "@webiny/wcp/types.js";

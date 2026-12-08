@@ -1,7 +1,8 @@
 import { makeAutoObservable } from "mobx";
 import type { SwitchPrimitivVm } from "../SwitchPrimitive.js";
 import type { SwitchItemDto } from "../../domains/index.js";
-import { SwitchItem, SwitchItemMapper } from "../../domains/index.js";
+import { SwitchItem } from "../../domains/index.js";
+import { SwitchItemMapper } from "../../domains/index.js";
 
 type SwitchPresenterParams = SwitchItemDto & {
     onChange?: (checked: boolean) => void;

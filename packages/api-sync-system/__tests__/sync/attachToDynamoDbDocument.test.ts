@@ -1,28 +1,26 @@
-import {
-    attachToDynamoDbDocument,
-    decorateClientWithHandler
-} from "~/sync/attachToDynamoDbDocument.js";
+import { attachToDynamoDbDocument } from "~/sync/attachToDynamoDbDocument.js";
+import { decorateClientWithHandler } from "~/sync/attachToDynamoDbDocument.js";
 import { createHandler } from "~/sync/createHandler.js";
 import { createMockSystem } from "~tests/mocks/system.js";
 import { createMockManifest } from "~tests/mocks/manifest.js";
 import { getDocumentClient } from "@webiny/aws-sdk/client-dynamodb/getDocumentClient.js";
 import { createMockPluginsContainer } from "~tests/mocks/plugins.js";
-import type { IDynamoDbCommand, IHandler } from "~/sync/types.js";
-import type {
-    BatchWriteCommandInput,
-    DeleteCommandInput,
-    DynamoDBDocument,
-    PutCommandInput,
-    UpdateCommandInput
-} from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { IDynamoDbCommand } from "~/sync/types.js";
+import type { IHandler } from "~/sync/types.js";
+import type { BatchWriteCommandInput } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { DeleteCommandInput } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { PutCommandInput } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { UpdateCommandInput } from "@webiny/aws-sdk/client-dynamodb/index.js";
 import { PutCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import {
-    createEventBridgeClient,
-    EventBridgeClient,
-    PutEventsCommand
-} from "@webiny/aws-sdk/client-eventbridge/index.js";
+import { createEventBridgeClient } from "@webiny/aws-sdk/client-eventbridge/index.js";
+import { EventBridgeClient } from "@webiny/aws-sdk/client-eventbridge/index.js";
+import { PutEventsCommand } from "@webiny/aws-sdk/client-eventbridge/index.js";
 import { mockClient } from "aws-sdk-client-mock";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("attachToDynamoDbDocument", () => {
     it("should not have attached decorator", async () => {

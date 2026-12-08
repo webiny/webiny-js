@@ -1,13 +1,19 @@
-import { computed, makeAutoObservable, observableRef, runInAction } from "mobx";
-import { type EditorDocument, LayoutContentArea } from "@webiny/website-builder-sdk";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
+import { type EditorDocument } from "@webiny/website-builder-sdk";
+import { LayoutContentArea } from "@webiny/website-builder-sdk";
 import type { Editor } from "~/editorSdk/Editor.js";
 import { CommandPriority } from "~/editorSdk/CommandBus.js";
 import { Commands } from "~/BaseEditor/commands.js";
 import { GetSettingsUseCase } from "~/features/settings/getSettings/abstractions/index.js";
-import { GetLayoutUseCase, getLayoutErrorMessage } from "~/features/layouts/index.js";
+import { GetLayoutUseCase } from "~/features/layouts/index.js";
+import { getLayoutErrorMessage } from "~/features/layouts/index.js";
 import { LayoutEditorPresenter as PresenterAbstraction } from "./abstractions.js";
 import { LayoutIdentity } from "~/domain/Layout/index.js";
-import { type LayoutEditorDocument, layoutToEditorDocument } from "./layoutDocument.js";
+import { type LayoutEditorDocument } from "./layoutDocument.js";
+import { layoutToEditorDocument } from "./layoutDocument.js";
 
 class LayoutEditorPresenterImpl implements PresenterAbstraction.Interface {
     private document: LayoutEditorDocument | null = null;

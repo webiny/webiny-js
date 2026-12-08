@@ -1,4 +1,5 @@
-import { type CreateLayoutData, LayoutsRepository } from "../shared/abstractions.js";
+import { type CreateLayoutData } from "../shared/abstractions.js";
+import { LayoutsRepository } from "../shared/abstractions.js";
 import { CreateLayoutUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class CreateLayoutUseCaseImpl implements UseCaseAbstraction.Interface {

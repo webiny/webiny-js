@@ -1,14 +1,13 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import type { CmsModel } from "~/types/index.js";
-import {
-    ModelCannotDeleteCodeModelError,
-    ModelCannotDeleteHasEntriesError,
-    ModelCannotDeleteHasEntriesInTrashError,
-    ModelNotAuthorizedError,
-    type ModelNotFoundError,
-    type ModelPersistenceError,
-    type ModelValidationError
-} from "~/domain/contentModel/errors.js";
+import { ModelCannotDeleteCodeModelError } from "~/domain/contentModel/errors.js";
+import { ModelCannotDeleteHasEntriesError } from "~/domain/contentModel/errors.js";
+import { ModelCannotDeleteHasEntriesInTrashError } from "~/domain/contentModel/errors.js";
+import { ModelNotAuthorizedError } from "~/domain/contentModel/errors.js";
+import { type ModelNotFoundError } from "~/domain/contentModel/errors.js";
+import { type ModelPersistenceError } from "~/domain/contentModel/errors.js";
+import { type ModelValidationError } from "~/domain/contentModel/errors.js";
 
 /**
  * DeleteModel Use Case

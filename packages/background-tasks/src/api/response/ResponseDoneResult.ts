@@ -1,8 +1,6 @@
 import type { IResponseDoneResult } from "./abstractions/index.js";
-import {
-    TaskDefinition,
-    TaskResultStatus
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 
 export class ResponseDoneResult<
     O extends TaskDefinition.TaskOutput = TaskDefinition.TaskOutput

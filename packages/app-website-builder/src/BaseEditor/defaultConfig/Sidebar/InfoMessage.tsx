@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import React from "react";
-import { Text, Icon } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
 
 export interface InfoMessageProps {
     message: string;

@@ -5,7 +5,8 @@ import { PgSchema } from "~/features/schema/abstractions.js";
 import { SearchIndexer } from "~/features/search/abstractions.js";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { parseIdentifier } from "@webiny/utils";
-import { modelRef, patchAllEntryRevisions } from "~/features/entries/entryQueries.js";
+import { modelRef } from "~/features/entries/entryQueries.js";
+import { patchAllEntryRevisions } from "~/features/entries/entryQueries.js";
 
 class PgMoveEntryImpl implements MoveEntryStorageOperation.Interface {
     public constructor(

@@ -1,7 +1,10 @@
 import React from "react";
-import { DropdownMenuItem, type DropdownMenuItemLinkProps } from "./DropdownMenuItem.js";
-import { makeDecoratable, withStaticProps } from "~/utils.js";
-import { DropdownMenuItemIcon, type DropdownMenuItemIconProps } from "./DropdownMenuItemIcon.js";
+import { DropdownMenuItem } from "./DropdownMenuItem.js";
+import { type DropdownMenuItemLinkProps } from "./DropdownMenuItem.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
+import { DropdownMenuItemIcon } from "./DropdownMenuItemIcon.js";
+import { type DropdownMenuItemIconProps } from "./DropdownMenuItemIcon.js";
 
 export type DropdownMenuLinkProps = DropdownMenuItemLinkProps;
 

@@ -1,6 +1,7 @@
 export { Entity, Table } from "dynamodb-toolbox";
 
-import { Entity, Table } from "dynamodb-toolbox";
+import { Entity } from "dynamodb-toolbox";
+import { Table } from "dynamodb-toolbox";
 
 export type ScanOptions = NonNullable<Parameters<Entity["scan"]>[0]>;
 export type DynamoDBTypes =

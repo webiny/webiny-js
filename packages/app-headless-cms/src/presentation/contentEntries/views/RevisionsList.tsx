@@ -1,7 +1,8 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { useFeature } from "@webiny/app";
-import { List, OverlayLoader } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { RevisionsListFeature } from "../revisionsList/feature.js";
 import { RevisionListItem } from "./RevisionListItem.js";

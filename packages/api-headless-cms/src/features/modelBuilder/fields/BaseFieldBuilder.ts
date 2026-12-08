@@ -1,4 +1,6 @@
-import type { CmsModelField, CmsModelLayoutCell, FieldRule } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { CmsModelLayoutCell } from "~/types/index.js";
+import type { FieldRule } from "~/types/index.js";
 
 export interface DataFieldBuildResult {
     type: "data";

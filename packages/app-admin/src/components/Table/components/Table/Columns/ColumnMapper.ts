@@ -1,6 +1,7 @@
 import type React from "react";
 import type { DataTableColumn } from "@webiny/admin-ui";
-import type { Column, ColumnDTO } from "./Column.js";
+import type { Column } from "./Column.js";
+import type { ColumnDTO } from "./Column.js";
 
 export class ColumnMapper {
     static toDTO(column: Column | ColumnDTO): ColumnDTO {

@@ -1,7 +1,5 @@
-import {
-    UnpublishEntryRepository as RepositoryAbstraction,
-    UnpublishEntryGateway
-} from "./abstractions.js";
+import { UnpublishEntryRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UnpublishEntryGateway } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import type { IUnpublishEntryParams } from "./abstractions.js";
 

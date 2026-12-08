@@ -2,7 +2,8 @@ import React from "react";
 import { ReactComponent as Publish } from "@webiny/icons/visibility.svg";
 import { ReactComponent as Unpublish } from "@webiny/icons/visibility_off.svg";
 import { ContentEntryListConfig } from "~/admin/config/contentEntries/index.js";
-import { useEntry, usePermission } from "~/admin/hooks/index.js";
+import { useEntry } from "~/admin/hooks/index.js";
+import { usePermission } from "~/admin/hooks/index.js";
 import { useToast } from "@webiny/admin-ui";
 import { useContentEntriesPresenter } from "~/presentation/contentEntries/list/useContentEntriesPresenter.js";
 

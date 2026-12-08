@@ -1,8 +1,6 @@
-import {
-    LocalStorageConfig,
-    LocalStorageGateway,
-    LocalStorage as Abstraction
-} from "./abstractions.js";
+import { LocalStorageConfig } from "./abstractions.js";
+import { LocalStorageGateway } from "./abstractions.js";
+import { LocalStorage as Abstraction } from "./abstractions.js";
 import { BrowserLocalStorageGateway } from "./BrowserLocalStorageGateway.js";
 import { LocalStorageRepository } from "./LocalStorageRepository.js";
 import { LocalStorage } from "./LocalStorage.js";

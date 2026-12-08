@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
+import { useState } from "react";
 import { useSnackbar } from "@webiny/app-admin";
 import { useContainer } from "@webiny/app";
 import type { ImageEditorValue } from "@webiny/admin-ui";

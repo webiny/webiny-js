@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { IDeleteCmsModelTask, IStoreValue } from "~/features/DeleteModelTask/types.js";
+import type { IDeleteCmsModelTask } from "~/features/DeleteModelTask/types.js";
+import type { IStoreValue } from "~/features/DeleteModelTask/types.js";
 
 export interface IDeleteModelOperations {
     listModelsBeingDeleted(): Promise<IStoreValue[]>;

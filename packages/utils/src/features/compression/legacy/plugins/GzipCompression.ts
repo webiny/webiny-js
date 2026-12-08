@@ -1,5 +1,7 @@
-import { CompressionPlugin, type ICompressedValue } from "../CompressionPlugin.js";
-import { compress as gzip, decompress as ungzip } from "../gzip.js";
+import { CompressionPlugin } from "../CompressionPlugin.js";
+import { type ICompressedValue } from "../CompressionPlugin.js";
+import { compress as gzip } from "../gzip.js";
+import { decompress as ungzip } from "../gzip.js";
 
 const GZIP = "gzip";
 const TO_STORAGE_ENCODING = "base64";

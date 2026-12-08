@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { createConfigurableComponent } from "@webiny/react-properties";
-import { Browser, type BrowserConfig } from "./Browser/index.js";
+import { Browser } from "./Browser/index.js";
+import { type BrowserConfig } from "./Browser/index.js";
 import { useAcoConfig } from "@webiny/app-aco";
 
 const base = createConfigurableComponent<RedirectListConfig>("WbRedirectList");

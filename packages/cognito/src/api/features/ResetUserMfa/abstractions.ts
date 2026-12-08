@@ -2,7 +2,8 @@ import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { NotAuthorizedError } from "@webiny/api-core/features/users/shared/errors.js";
 import type { GetUserUseCase } from "@webiny/api-core/features/users/GetUser/index.js";
-import type { CognitoExternalUserError, CognitoResetMfaError } from "~/api/domain/errors.js";
+import type { CognitoExternalUserError } from "~/api/domain/errors.js";
+import type { CognitoResetMfaError } from "~/api/domain/errors.js";
 
 export interface IResetUserMfaUseCaseErrors {
     authorization: NotAuthorizedError;

@@ -1,7 +1,9 @@
 import React, { useMemo } from "react";
 import { createConfigurableComponent } from "@webiny/react-properties";
-import { Browser, type BrowserConfig } from "./Browser/index.js";
-import { type AcoConfig, useAcoConfig } from "@webiny/app-aco";
+import { Browser } from "./Browser/index.js";
+import { type BrowserConfig } from "./Browser/index.js";
+import { type AcoConfig } from "@webiny/app-aco";
+import { useAcoConfig } from "@webiny/app-aco";
 
 const base = createConfigurableComponent<PageListConfig>("WbPageList");
 

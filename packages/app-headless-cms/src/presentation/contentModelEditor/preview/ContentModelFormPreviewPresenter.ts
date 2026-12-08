@@ -1,5 +1,7 @@
-import { computed, makeAutoObservable } from "mobx";
-import { FormModelFactory, FormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { FormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { CmsFormModelBuilder } from "~/features/formModel/abstractions.js";
 import type { CmsModel } from "~/types.js";
 import { ContentModelFormPreviewPresenter as Abstraction } from "./abstractions.js";

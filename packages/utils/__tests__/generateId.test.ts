@@ -1,11 +1,11 @@
-import { describe, it, expect } from "vitest";
-import {
-    generateAlphaLowerCaseId,
-    generateAlphaNumericId,
-    generateAlphaUpperCaseId,
-    generateId,
-    generateAlphaId
-} from "~/generateId.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { generateAlphaLowerCaseId } from "~/generateId.js";
+import { generateAlphaNumericId } from "~/generateId.js";
+import { generateAlphaUpperCaseId } from "~/generateId.js";
+import { generateId } from "~/generateId.js";
+import { generateAlphaId } from "~/generateId.js";
 
 describe("Generate ID", () => {
     const sizes: (number | undefined)[] = [undefined, 7, 15, 22, 36];

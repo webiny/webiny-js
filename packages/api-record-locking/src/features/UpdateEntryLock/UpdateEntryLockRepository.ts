@@ -10,7 +10,8 @@ import { RecordLockingModelProvider } from "~/domain/abstractions.js";
 import type { ILockRecord } from "~/domain/LockRecord.js";
 import { LockRecord } from "~/domain/LockRecord.js";
 import type { LockRecordValues } from "~/domain/types.js";
-import type { CmsEntry, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { LockRecordPersistenceError } from "~/domain/errors.js";
 import { createLockRecordDatabaseId } from "~/utils/lockRecordDatabaseId.js";
 

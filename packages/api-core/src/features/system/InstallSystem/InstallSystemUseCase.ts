@@ -1,4 +1,5 @@
-import { Result, createImplementation } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import { createImplementation } from "@webiny/feature/api";
 import { EventPublisher } from "~/features/eventPublisher/index.js";
 import { InstallSystemUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { InstallTenantUseCase } from "~/features/tenancy/InstallTenant/index.js";

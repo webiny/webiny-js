@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsModel, ICmsEntryLive } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { ICmsEntryLive } from "@webiny/api-headless-cms/types/index.js";
 import type { WbIdentity } from "~/domain/shared/abstractions.js";
 
 /**

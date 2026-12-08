@@ -1,5 +1,6 @@
 import React from "react";
-import { makeDecoratable, useOptionsMenuItem } from "@webiny/app-admin";
+import { makeDecoratable } from "@webiny/app-admin";
+import { useOptionsMenuItem } from "@webiny/app-admin";
 import type { BaseActionProps } from "./BaseAction.js";
 import { BaseAction } from "./BaseAction.js";
 

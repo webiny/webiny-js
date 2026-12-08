@@ -4,18 +4,14 @@ import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
-import {
-    CreateTenantUseCase,
-    InstallTenantUseCase,
-    TenantScope
-} from "@webiny/api-core/exports/api/tenancy.js";
+import { CreateTenantUseCase } from "@webiny/api-core/exports/api/tenancy.js";
+import { InstallTenantUseCase } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantScope } from "@webiny/api-core/exports/api/tenancy.js";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import { Authorizer } from "@webiny/api-core/features/security/authorization/Authorizer/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import {
-    GlobalKeyValueStore,
-    KeyValueStore
-} from "@webiny/api-core/features/keyValueStore/abstractions.js";
+import { GlobalKeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
+import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/abstractions.js";
 import { AuditLogsStorage } from "@webiny/api-audit-logs/abstractions.js";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/abstractions.js";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/abstractions.js";

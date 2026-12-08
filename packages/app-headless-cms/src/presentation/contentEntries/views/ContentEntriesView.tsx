@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
-import { DiContainerProvider, useContainer } from "@webiny/app";
+import { DiContainerProvider } from "@webiny/app";
+import { useContainer } from "@webiny/app";
 import { DialogsProvider } from "@webiny/app-admin";
 import { FoldersFeature } from "@webiny/app-aco/features/folders/feature.js";
 import { FolderTreePresenterFeature } from "@webiny/app-aco/presentation/folderTree/feature.js";
@@ -8,12 +9,10 @@ import { ContentEntriesPresenterFeature } from "../list/feature.js";
 import { CmsAdvancedSearchFeature } from "../advancedSearch/feature.js";
 import { ContentEntryFormPresenterFeature } from "../form/feature.js";
 import { SingletonEditorPresenterFeature } from "../singletonEditor/feature.js";
-import {
-    BulkPublishFeature,
-    BulkUnpublishFeature,
-    BulkDeleteFeature,
-    BulkMoveFeature
-} from "../bulkActions/feature.js";
+import { BulkPublishFeature } from "../bulkActions/feature.js";
+import { BulkUnpublishFeature } from "../bulkActions/feature.js";
+import { BulkDeleteFeature } from "../bulkActions/feature.js";
+import { BulkMoveFeature } from "../bulkActions/feature.js";
 import { RevisionsListFeature } from "../revisionsList/feature.js";
 import { CmsTrashBinFeature } from "~/features/contentEntry/trashBin/feature.js";
 import { TableRowMapper } from "./Table/TableRowMapper.js";

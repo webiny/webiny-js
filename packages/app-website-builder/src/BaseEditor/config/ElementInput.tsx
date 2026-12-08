@@ -1,11 +1,10 @@
 import React from "react";
-import { Property, useIdGenerator } from "@webiny/react-properties";
-import type {
-    ComponentInput,
-    DocumentElement,
-    DocumentElementBindings,
-    InputAstNode
-} from "@webiny/website-builder-sdk";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
+import type { ComponentInput } from "@webiny/website-builder-sdk";
+import type { DocumentElement } from "@webiny/website-builder-sdk";
+import type { DocumentElementBindings } from "@webiny/website-builder-sdk";
+import type { InputAstNode } from "@webiny/website-builder-sdk";
 import type { InputBindingOnChange } from "../defaultConfig/Sidebar/ElementSettings/useInputValue.js";
 import type { IMetadata } from "~/BaseEditor/metadata/index.js";
 

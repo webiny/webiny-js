@@ -1,9 +1,8 @@
 import { ModelToAstConverter as ConverterAbstraction } from "./abstractions.js";
-import {
-    CmsModelFieldToAstConverterFromPlugins,
-    CmsModelToAstConverter
-} from "~/utils/contentModelAst/index.js";
-import type { CmsModel, CmsModelAst } from "~/types/index.js";
+import { CmsModelFieldToAstConverterFromPlugins } from "~/utils/contentModelAst/index.js";
+import { CmsModelToAstConverter } from "~/utils/contentModelAst/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelAst } from "~/types/index.js";
 import { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";
 
 /**

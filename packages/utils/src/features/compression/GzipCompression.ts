@@ -1,7 +1,5 @@
-import {
-    Compression as CompressionAbstraction,
-    ICompressedValue
-} from "./abstractions/Compression.js";
+import { Compression as CompressionAbstraction } from "./abstractions/Compression.js";
+import { ICompressedValue } from "./abstractions/Compression.js";
 import { createGzipCompression } from "./legacy/index.js";
 
 const plugin = createGzipCompression();

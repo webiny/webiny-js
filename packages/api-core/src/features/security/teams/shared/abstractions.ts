@@ -1,7 +1,10 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
-import type { Team, GetTeamInput, ListTeamsInput } from "./types.js";
-import { TeamNotFoundError, TeamStorageError } from "./errors.js";
+import type { Team } from "./types.js";
+import type { GetTeamInput } from "./types.js";
+import type { ListTeamsInput } from "./types.js";
+import { TeamNotFoundError } from "./errors.js";
+import { TeamStorageError } from "./errors.js";
 
 export interface ITeamsRepositoryErrors {
     base: TeamNotFoundError | TeamStorageError;

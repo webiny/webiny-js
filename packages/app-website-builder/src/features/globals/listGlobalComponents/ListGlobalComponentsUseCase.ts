@@ -1,7 +1,5 @@
-import {
-    ListGlobalComponentsGateway,
-    ListGlobalComponentsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { ListGlobalComponentsGateway } from "./abstractions.js";
+import { ListGlobalComponentsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class ListGlobalComponentsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: ListGlobalComponentsGateway.Interface) {}

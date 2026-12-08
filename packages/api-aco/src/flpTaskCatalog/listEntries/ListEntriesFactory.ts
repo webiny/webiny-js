@@ -1,8 +1,6 @@
-import type {
-    CmsEntry,
-    CmsEntryListParams,
-    CmsEntryValues
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryListParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
 import { type CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import type { IListEntriesResult } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/abstractions.js";
 import { hasRootFolderId } from "./hasRootFolderId.js";

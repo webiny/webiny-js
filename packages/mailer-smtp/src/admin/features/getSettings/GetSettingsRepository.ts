@@ -1,9 +1,8 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import type { MailerSettings } from "~/admin/types.js";
-import {
-    GetSettingsRepository as RepositoryAbstraction,
-    GetSettingsGateway
-} from "./abstractions.js";
+import { GetSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetSettingsGateway } from "./abstractions.js";
 
 class GetSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
     settings: MailerSettings | null = null;

@@ -1,9 +1,7 @@
-import {
-    ListWebhookDeliveriesGateway,
-    ListWebhookDeliveriesUseCase as UseCaseAbstraction,
-    type ListWebhookDeliveriesParams,
-    type ListWebhookDeliveriesResult
-} from "./abstractions.js";
+import { ListWebhookDeliveriesGateway } from "./abstractions.js";
+import { ListWebhookDeliveriesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { type ListWebhookDeliveriesParams } from "./abstractions.js";
+import { type ListWebhookDeliveriesResult } from "./abstractions.js";
 
 class ListWebhookDeliveriesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: ListWebhookDeliveriesGateway.Interface) {}

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { CmsContentEntryRevision, CmsModel } from "~/types.js";
+import type { CmsContentEntryRevision } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 
 export interface IListRevisionsParams {
     model: CmsModel;

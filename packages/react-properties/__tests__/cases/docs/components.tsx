@@ -1,5 +1,6 @@
 import React from "react";
-import { Property, useParentProperty } from "~/index";
+import { Property } from "~/index";
+import { useParentProperty } from "~/index";
 
 export const Draft = ({ children }: { children: React.ReactNode }) => {
     if (process.env.VERCEL_ENV === "production") {

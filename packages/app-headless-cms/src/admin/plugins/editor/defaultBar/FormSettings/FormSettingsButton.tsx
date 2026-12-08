@@ -1,8 +1,10 @@
-import React, { useState, useCallback } from "react";
+import React, { useState } from "react";
+import { useCallback } from "react";
 import FormSettings from "./FormSettings.js";
 
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
-import { IconButton, Tooltip } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 
 const FormSettingsButton = () => {
     const [opened, setOpened] = useState(false);

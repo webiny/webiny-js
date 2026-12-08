@@ -1,6 +1,8 @@
 import { createImplementation } from "@webiny/di";
 import { ProjectSdk } from "@webiny/project";
-import { CliParamsService, GetArgvService, GetProjectSdkService } from "~/abstractions/index.js";
+import { CliParamsService } from "~/abstractions/index.js";
+import { GetArgvService } from "~/abstractions/index.js";
+import { GetProjectSdkService } from "~/abstractions/index.js";
 
 export class DefaultGetProjectSdkService implements GetProjectSdkService.Interface {
     constructor(

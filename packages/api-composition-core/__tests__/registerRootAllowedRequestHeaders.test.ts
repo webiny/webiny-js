@@ -1,13 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
-import { Abstraction, Container } from "@webiny/di";
-import { createRegisterExtensionPlugin, registerExtensions } from "@webiny/handler";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { Abstraction } from "@webiny/di";
+import { Container } from "@webiny/di";
+import { createRegisterExtensionPlugin } from "@webiny/handler";
+import { registerExtensions } from "@webiny/handler";
 import { HttpAllowedRequestHeaders } from "@webiny/api-kernel-core";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ApiRequestRegistration } from "~/requestRegistration/index.js";
-import {
-    AllowedRequestHeadersError,
-    registerRootAllowedRequestHeaders
-} from "~/http/registerRootAllowedRequestHeaders.js";
+import { AllowedRequestHeadersError } from "~/http/registerRootAllowedRequestHeaders.js";
+import { registerRootAllowedRequestHeaders } from "~/http/registerRootAllowedRequestHeaders.js";
 
 const allowing = (...headers: string[]) => {
     return createRegisterExtensionPlugin(({ container }) => {

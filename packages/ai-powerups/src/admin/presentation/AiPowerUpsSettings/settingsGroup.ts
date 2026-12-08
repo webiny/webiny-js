@@ -1,5 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import { FormModelFactory, FormModel, Icon } from "@webiny/app-admin";
+import { FormModelFactory } from "@webiny/app-admin";
+import { FormModel } from "@webiny/app-admin";
+import { Icon } from "@webiny/app-admin";
 
 export interface IAiPowerUpsSettingsGroupFormBuilder {
     fields(

@@ -1,5 +1,10 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef } from "react";
-import { getUniqueId, toObject } from "./utils.js";
+import React, { createContext } from "react";
+import { useContext } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
+import { getUniqueId } from "./utils.js";
+import { toObject } from "./utils.js";
 import { PropertyStore } from "./domain/index.js";
 import { usePropertyPriority } from "./PropertyPriority.js";
 

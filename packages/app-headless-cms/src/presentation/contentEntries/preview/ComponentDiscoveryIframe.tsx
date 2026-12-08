@@ -1,5 +1,7 @@
-import React, { useRef, useEffect } from "react";
-import { Messenger, MessageOrigin } from "@webiny/cms-sdk/messenger";
+import React, { useRef } from "react";
+import { useEffect } from "react";
+import { Messenger } from "@webiny/cms-sdk/messenger";
+import { MessageOrigin } from "@webiny/cms-sdk/messenger";
 import { useLivePreviewPresenter } from "./useLivePreviewPresenter.js";
 import { buildEditorUrl } from "./resolvePreviewUrl.js";
 

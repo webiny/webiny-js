@@ -1,5 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { CollabThread, CollabThreadType, CollabUser } from "~/admin/types.js";
+import type { CollabThread } from "~/admin/types.js";
+import type { CollabThreadType } from "~/admin/types.js";
+import type { CollabUser } from "~/admin/types.js";
 
 export interface ICreateThreadParams {
     locator: string;

@@ -1,9 +1,7 @@
 import type { Webhook } from "~/admin/shared/types.js";
-import {
-    UpdateWebhookUseCase as UseCaseAbstraction,
-    UpdateWebhookGateway,
-    type UpdateWebhookInput
-} from "./abstractions.js";
+import { UpdateWebhookUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateWebhookGateway } from "./abstractions.js";
+import { type UpdateWebhookInput } from "./abstractions.js";
 
 class UpdateWebhookUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: UpdateWebhookGateway.Interface) {}

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { ModelField, ModelFields } from "~/operations/entry/elasticsearch/types.js";
+import type { ModelField } from "~/operations/entry/elasticsearch/types.js";
+import type { ModelFields } from "~/operations/entry/elasticsearch/types.js";
 import type { OpenSearchBoolQueryConfig } from "@webiny/api-opensearch/types.js";
 
 interface ApplyParams {

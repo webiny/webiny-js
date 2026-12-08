@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { createImplementation } from "@webiny/feature/api";
-import { GetFolderUseCase as UseCaseAbstraction, GetFolderRepository } from "./abstractions.js";
+import { GetFolderUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetFolderRepository } from "./abstractions.js";
 import type { Folder } from "~/folder/folder.types.js";
 
 class GetFolderUseCaseImpl implements UseCaseAbstraction.Interface {

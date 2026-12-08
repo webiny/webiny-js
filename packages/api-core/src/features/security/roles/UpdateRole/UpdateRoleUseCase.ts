@@ -2,22 +2,20 @@ import { Result } from "@webiny/feature/api";
 import { UpdateRoleUseCase as UseCase } from "./abstractions.js";
 import { RolesRepository } from "../shared/abstractions.js";
 import { IdentityContext } from "../../IdentityContext/abstractions.js";
-import {
-    canGrantPermissions,
-    CANNOT_GRANT_PERMISSIONS_MESSAGE
-} from "../../utils/canGrantPermissions.js";
+import { canGrantPermissions } from "../../utils/canGrantPermissions.js";
+import { CANNOT_GRANT_PERMISSIONS_MESSAGE } from "../../utils/canGrantPermissions.js";
 import { EventPublisher } from "~/features/eventPublisher/index.js";
 import { updateRoleValidation } from "./schema.js";
-import { RoleBeforeUpdateEvent, RoleAfterUpdateEvent } from "./events.js";
-import type { Role, UpdateRoleInput } from "../shared/types.js";
+import { RoleBeforeUpdateEvent } from "./events.js";
+import { RoleAfterUpdateEvent } from "./events.js";
+import type { Role } from "../shared/types.js";
+import type { UpdateRoleInput } from "../shared/types.js";
 import { descriptionOnUpdate } from "../../shared/description.js";
 import { definedOnly } from "../../shared/definedOnly.js";
-import {
-    NotAuthorizedError,
-    CannotUpdatePluginRolesError,
-    CannotUpdateSystemRolesError,
-    RoleValidationError
-} from "../shared/errors.js";
+import { NotAuthorizedError } from "../shared/errors.js";
+import { CannotUpdatePluginRolesError } from "../shared/errors.js";
+import { CannotUpdateSystemRolesError } from "../shared/errors.js";
+import { RoleValidationError } from "../shared/errors.js";
 
 class UpdateRoleUseCaseImpl implements UseCase.Interface {
     private repository: RolesRepository.Interface;

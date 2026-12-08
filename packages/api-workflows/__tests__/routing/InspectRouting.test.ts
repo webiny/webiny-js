@@ -1,27 +1,24 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
-import {
-    createRoutingContext,
-    LEGAL_TEAM_ID,
-    resetRoutingFakes,
-    ROUTING_USERS
-} from "~tests/__helpers/routingContext.js";
+import { createRoutingContext } from "~tests/__helpers/routingContext.js";
+import { LEGAL_TEAM_ID } from "~tests/__helpers/routingContext.js";
+import { resetRoutingFakes } from "~tests/__helpers/routingContext.js";
+import { ROUTING_USERS } from "~tests/__helpers/routingContext.js";
 import { FakeListUsers } from "~tests/__helpers/FakeListUsers.js";
-import {
-    readableUsers,
-    readChecks,
-    throwingReadChecks
-} from "~tests/__helpers/FakeReviewTargetReadAccess.js";
-import {
-    ARTICLE_MODEL,
-    NOW,
-    OTHER_TEAM_ID,
-    requester,
-    REVIEW_TEAM_ID,
-    targetContext
-} from "~tests/__helpers/fixtures.js";
+import { readableUsers } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { readChecks } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { throwingReadChecks } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { ARTICLE_MODEL } from "~tests/__helpers/fixtures.js";
+import { NOW } from "~tests/__helpers/fixtures.js";
+import { OTHER_TEAM_ID } from "~tests/__helpers/fixtures.js";
+import { requester } from "~tests/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/__helpers/fixtures.js";
+import { targetContext } from "~tests/__helpers/fixtures.js";
 import { InspectRoutingUseCase } from "~/features/routing/InspectRouting/index.js";
 
 const userRule = (id: string, userId: string) => {

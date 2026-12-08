@@ -8,10 +8,8 @@ import { GroupAfterUpdateEvent } from "./events.js";
 import { GroupUpdateErrorEvent } from "./events.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
-import {
-    GroupNotAuthorizedError,
-    GroupValidationError
-} from "~/domain/contentModelGroup/errors.js";
+import { GroupNotAuthorizedError } from "~/domain/contentModelGroup/errors.js";
+import { GroupValidationError } from "~/domain/contentModelGroup/errors.js";
 import { createZodError } from "@webiny/utils";
 import { createGroupUpdateValidation } from "~/domain/contentModelGroup/validation.js";
 import type { CmsGroup } from "~/types/index.js";

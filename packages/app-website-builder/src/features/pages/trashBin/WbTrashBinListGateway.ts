@@ -1,11 +1,11 @@
-import type {
-    ITrashBinListGateway,
-    ITrashBinListGatewayParams,
-    ITrashBinListGatewayResult
-} from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { ITrashBinListGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { ITrashBinListGatewayParams } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { ITrashBinListGatewayResult } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
 import { TrashBinListGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
-import { TRASH_PAGE_FIELDS, toTrashBinItem, type TrashPageDto } from "./shared.js";
+import { TRASH_PAGE_FIELDS } from "./shared.js";
+import { toTrashBinItem } from "./shared.js";
+import { type TrashPageDto } from "./shared.js";
 
 interface ListDeletedPagesResponse {
     websiteBuilder: {

@@ -1,9 +1,7 @@
-import type {
-    Component,
-    ComponentInput,
-    ComponentManifest,
-    ComponentManifestInput
-} from "./types.js";
+import type { Component } from "./types.js";
+import type { ComponentInput } from "./types.js";
+import type { ComponentManifest } from "./types.js";
+import type { ComponentManifestInput } from "./types.js";
 import type { InputFactory } from "./createInput.js";
 import { createSlotInput } from "./createInput.js";
 

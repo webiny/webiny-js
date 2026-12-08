@@ -1,12 +1,10 @@
-import {
-    defineComponent,
-    provide,
-    inject,
-    watch,
-    type InjectionKey,
-    type PropType,
-    type Slot
-} from "vue";
+import { defineComponent } from "vue";
+import { provide } from "vue";
+import { inject } from "vue";
+import { watch } from "vue";
+import { type InjectionKey } from "vue";
+import { type PropType } from "vue";
+import { type Slot } from "vue";
 import { useContentClient } from "./ContentClientProvider.js";
 
 /**

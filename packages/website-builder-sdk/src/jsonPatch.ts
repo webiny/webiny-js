@@ -1,4 +1,6 @@
-import type { Operation, Validator, PatchResult } from "fast-json-patch";
+import type { Operation } from "fast-json-patch";
+import type { Validator } from "fast-json-patch";
+import type { PatchResult } from "fast-json-patch";
 // @ts-expect-error We need this hack.
 import * as fjp from "fast-json-patch/index.mjs";
 

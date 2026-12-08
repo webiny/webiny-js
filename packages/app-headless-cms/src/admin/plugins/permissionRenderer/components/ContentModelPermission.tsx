@@ -1,11 +1,15 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
 import get from "lodash/get.js";
 import { i18n } from "@webiny/app/i18n/index.js";
-import type { CmsDataCmsGroup, CmsDataCmsModel } from "./useCmsData.js";
+import type { CmsDataCmsGroup } from "./useCmsData.js";
+import type { CmsDataCmsModel } from "./useCmsData.js";
 import { useCmsData } from "./useCmsData.js";
 import ContentModelList from "./ContentModelList.js";
 import type { BindComponent } from "@webiny/form/types.js";
-import { FormComponentNote, Grid, Select } from "@webiny/admin-ui";
+import { FormComponentNote } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
 import { PermissionsGroup } from "@webiny/app-admin";
 
 const t = i18n.ns("app-headless-cms/admin/plugins/permissionRenderer");

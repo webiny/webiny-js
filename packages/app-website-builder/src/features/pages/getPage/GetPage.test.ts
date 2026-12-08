@@ -1,11 +1,13 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { WbPageStatus } from "~/constants.js";
 import { fullPageCache } from "~/domain/Page/index.js";
-import {
-    GetPageUseCase as UseCaseAbstraction,
-    GetPageGateway as GatewayAbstraction
-} from "./abstractions.js";
+import { GetPageUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetPageGateway as GatewayAbstraction } from "./abstractions.js";
 import { GetPageUseCase } from "./GetPageUseCase.js";
 import { GetPageRepository } from "./GetPageRepository.js";
 import { FullPageCache } from "~/features/pages/shared/abstractions.js";

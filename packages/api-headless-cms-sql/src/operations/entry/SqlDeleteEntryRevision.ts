@@ -1,17 +1,16 @@
 import type { Knex } from "knex";
-import type {
-    CmsEntryStorageOperationsDeleteRevisionParams,
-    CmsEntryValues,
-    CmsModel,
-    CmsStorageEntry
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsDeleteRevisionParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
 import { DeleteEntryRevisionStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/DeleteEntryRevisionStorageOperation.js";
 import { KnexClient } from "@webiny/api-core-sql";
 import { EntryTableManager } from "~/features/entryTableManager/abstractions.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import type { IEntryRow } from "./types.js";
 import { entryToRow } from "./mappers.js";
-import { createModelEntryQuery, patchAllEntryRevisions } from "./queryHelpers.js";
+import { createModelEntryQuery } from "./queryHelpers.js";
+import { patchAllEntryRevisions } from "./queryHelpers.js";
 
 class SqlDeleteEntryRevisionImpl implements DeleteEntryRevisionStorageOperation.Interface {
     private readonly knex: Knex;

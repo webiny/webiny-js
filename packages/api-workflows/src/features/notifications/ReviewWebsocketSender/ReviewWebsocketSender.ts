@@ -1,9 +1,7 @@
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
-import {
-    WebsocketsListConnectionsUseCase,
-    WebsocketsSendToConnectionsUseCase
-} from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsListConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsSendToConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
 import { NOTIFICATION_SEND_CONCURRENCY } from "~/features/notifications/shared/constants.js";
 import { getErrorLogFields } from "~/features/notifications/shared/getErrorLogFields.js";
 import { ReviewWebsocketSender as Abstraction } from "./abstractions.js";

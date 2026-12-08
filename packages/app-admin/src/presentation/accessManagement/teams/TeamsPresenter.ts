@@ -1,23 +1,21 @@
 import { z } from "zod";
-import { makeAutoObservable, runInAction, computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { computed } from "mobx";
 import { StringFormatter } from "~/features/stringFormatter/abstractions.js";
 import { ListPresenter } from "~/presentation/listPresenter/abstractions.js";
 import { FormModelFactory } from "~/features/formModel/abstractions.js";
 import type { IFormModel } from "~/features/formModel/abstractions.js";
 import type { Team } from "~/features/accessManagement/types.js";
-import {
-    ListTeamsUseCase,
-    TeamsListCache
-} from "~/features/accessManagement/teams/listTeams/abstractions.js";
+import { ListTeamsUseCase } from "~/features/accessManagement/teams/listTeams/abstractions.js";
+import { TeamsListCache } from "~/features/accessManagement/teams/listTeams/abstractions.js";
 import { GetTeamUseCase } from "~/features/accessManagement/teams/getTeam/abstractions.js";
 import { CreateTeamUseCase } from "~/features/accessManagement/teams/createTeam/abstractions.js";
 import { UpdateTeamUseCase } from "~/features/accessManagement/teams/updateTeam/abstractions.js";
 import { DeleteTeamUseCase } from "~/features/accessManagement/teams/deleteTeam/abstractions.js";
-import {
-    TeamsPresenter as Abstraction,
-    type ITeamsPresenter,
-    type ITeamsPresenterViewModel
-} from "./abstractions.js";
+import { TeamsPresenter as Abstraction } from "./abstractions.js";
+import { type ITeamsPresenter } from "./abstractions.js";
+import { type ITeamsPresenterViewModel } from "./abstractions.js";
 import { TeamsDataSource } from "./TeamsDataSource.js";
 
 class TeamsPresenterImpl implements ITeamsPresenter {

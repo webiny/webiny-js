@@ -2,18 +2,14 @@ import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import type { CmsModel } from "~/types/index.js";
 import type { CmsModelUpdateInput } from "~/types/index.js";
-import {
-    type ModelSlugTakenError,
-    ModelNotAuthorizedError,
-    type ModelNotFoundError,
-    type ModelValidationError,
-    type ModelPersistenceError,
-    ModelCannotUpdateCodeModelError
-} from "~/domain/contentModel/errors.js";
-import {
-    type GroupNotFoundError,
-    type GroupNotAuthorizedError
-} from "~/domain/contentModelGroup/errors.js";
+import { type ModelSlugTakenError } from "~/domain/contentModel/errors.js";
+import { ModelNotAuthorizedError } from "~/domain/contentModel/errors.js";
+import { type ModelNotFoundError } from "~/domain/contentModel/errors.js";
+import { type ModelValidationError } from "~/domain/contentModel/errors.js";
+import { type ModelPersistenceError } from "~/domain/contentModel/errors.js";
+import { ModelCannotUpdateCodeModelError } from "~/domain/contentModel/errors.js";
+import { type GroupNotFoundError } from "~/domain/contentModelGroup/errors.js";
+import { type GroupNotAuthorizedError } from "~/domain/contentModelGroup/errors.js";
 
 /**
  * UpdateModel Use Case

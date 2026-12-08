@@ -1,22 +1,24 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { CmsEntryReviewNamespace } from "@webiny/api-headless-cms-workflows/features/target/CmsEntryReviewNamespace/index.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
-import { createPage, getPageModel } from "~tests/__helpers/pages.js";
-import {
-    createApiKeyIdentity,
-    NOBODY,
-    READER,
-    WB_DELETE_ONLY,
-    WB_DELETER,
-    WB_OWN_DELETER,
-    WB_OWN_WRITER,
-    WB_READER,
-    WB_WRITE_ONLY,
-    WB_WRITER,
-    WRITER
-} from "~tests/__helpers/identities.js";
+import { createPage } from "~tests/__helpers/pages.js";
+import { getPageModel } from "~tests/__helpers/pages.js";
+import { createApiKeyIdentity } from "~tests/__helpers/identities.js";
+import { NOBODY } from "~tests/__helpers/identities.js";
+import { READER } from "~tests/__helpers/identities.js";
+import { WB_DELETE_ONLY } from "~tests/__helpers/identities.js";
+import { WB_DELETER } from "~tests/__helpers/identities.js";
+import { WB_OWN_DELETER } from "~tests/__helpers/identities.js";
+import { WB_OWN_WRITER } from "~tests/__helpers/identities.js";
+import { WB_READER } from "~tests/__helpers/identities.js";
+import { WB_WRITE_ONLY } from "~tests/__helpers/identities.js";
+import { WB_WRITER } from "~tests/__helpers/identities.js";
+import { WRITER } from "~tests/__helpers/identities.js";
 import { folderLevels } from "~tests/__helpers/FakeFolderLevelPermissions.js";
 import { WbPageTargetReader } from "~/features/target/WbPageTargetReader/index.js";
 import { WbPageAccess } from "~/features/target/WbPageAccess/index.js";

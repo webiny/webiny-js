@@ -1,6 +1,9 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { CmsEntryMeta } from "@webiny/api-headless-cms/types/index.js";
-import type { AssignmentRecord, AssignmentRecordKind, AssignmentRecordValues } from "../types.js";
+import type { AssignmentRecord } from "../types.js";
+import type { AssignmentRecordKind } from "../types.js";
+import type { AssignmentRecordValues } from "../types.js";
 import type { AssignmentPersistenceError } from "../errors.js";
 
 /**

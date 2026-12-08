@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { ComponentProps } from "react";
 import type { IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 import type { GetProjectConfigService } from "@webiny/project/abstractions/index.js";

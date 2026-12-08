@@ -1,16 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Review } from "~/domain/review/Review.js";
-import {
-    createAiIssue,
-    createRequestedReview,
-    expectOk,
-    requester
-} from "~tests/__helpers/fixtures.js";
-import {
-    AUTOMATION_STEP_ID,
-    createFailedAutomationReview,
-    createPendingAutomationReview
-} from "~tests/__helpers/stepRunReviews.js";
+import { createAiIssue } from "~tests/__helpers/fixtures.js";
+import { createRequestedReview } from "~tests/__helpers/fixtures.js";
+import { expectOk } from "~tests/__helpers/fixtures.js";
+import { requester } from "~tests/__helpers/fixtures.js";
+import { AUTOMATION_STEP_ID } from "~tests/__helpers/stepRunReviews.js";
+import { createFailedAutomationReview } from "~tests/__helpers/stepRunReviews.js";
+import { createPendingAutomationReview } from "~tests/__helpers/stepRunReviews.js";
 
 const EVEN_LATER = "2026-10-09T12:00:00.000Z";
 

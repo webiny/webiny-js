@@ -1,6 +1,7 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { useContainer, useRouter } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useRouter } from "@webiny/app";
 import { useWebsockets } from "@webiny/app-websockets";
 import { useDialogs } from "@webiny/app-admin";
 import { isSingletonModel } from "@webiny/app-headless-cms-common";

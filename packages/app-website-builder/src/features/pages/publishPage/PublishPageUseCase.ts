@@ -1,4 +1,5 @@
-import { PublishPageUseCase as UseCaseAbstraction, PublishPageRepository } from "./abstractions.js";
+import { PublishPageUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PublishPageRepository } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
 
 class PublishPageUseCaseImpl implements UseCaseAbstraction.Interface {

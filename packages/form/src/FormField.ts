@@ -1,5 +1,7 @@
 import lodashNoop from "lodash/noop.js";
-import type { BindComponentProps, FormAPI, FormValidationOptions } from "~/types.js";
+import type { BindComponentProps } from "~/types.js";
+import type { FormAPI } from "~/types.js";
+import type { FormValidationOptions } from "~/types.js";
 import type { Validator } from "@webiny/validation/types.js";
 import type { FieldValidationResult } from "./FormFieldValidator.js";
 import { FormFieldValidator } from "./FormFieldValidator.js";

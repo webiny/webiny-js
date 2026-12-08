@@ -1,4 +1,5 @@
-import type { CmsEntryValues, CmsModel } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 
 const TITLE_PREFIX = "Copy of ";
 

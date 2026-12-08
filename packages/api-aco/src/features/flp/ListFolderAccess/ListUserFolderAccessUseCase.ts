@@ -5,17 +5,13 @@ import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/er
 import { GetUserUseCase } from "@webiny/api-core/features/users/GetUser/index.js";
 import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListTeams/index.js";
 import { ListRolesUseCase } from "@webiny/api-core/features/security/roles/ListRoles/index.js";
-import {
-    ListUserFolderAccessUseCase as UseCaseAbstraction,
-    UserFolderCandidates
-} from "./abstractions.js";
+import { ListUserFolderAccessUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UserFolderCandidates } from "./abstractions.js";
 import type { UserFolderAccessFolder } from "./abstractions.js";
 import { ListFlpsUseCase } from "~/features/flp/ListFlps/abstractions.js";
-import {
-    createAccessDirectory,
-    createUserAccessProfile,
-    getUserFolderLevel
-} from "./userFolderLevel.js";
+import { createAccessDirectory } from "./userFolderLevel.js";
+import { createUserAccessProfile } from "./userFolderLevel.js";
+import { getUserFolderLevel } from "./userFolderLevel.js";
 import { mayAskAboutUser } from "./mayAskAboutUser.js";
 
 /**

@@ -1,10 +1,13 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
 import { FileManager } from "~/components/index.js";
 import { RichTextEditor as BaseEditor } from "@webiny/lexical-editor";
 import type { RichTextEditorProps } from "@webiny/lexical-editor/types.js";
 import { DelayedOnChange } from "@webiny/admin-ui";
 import { useAdminConfig } from "~/config/AdminConfig.js";
-import { lexicalValueWithHtml, type RichTextValueWithHtml } from "./lexicalValueWithHtml.js";
+import { lexicalValueWithHtml } from "./lexicalValueWithHtml.js";
+import { type RichTextValueWithHtml } from "./lexicalValueWithHtml.js";
 import { lexicalValueFromHtml } from "./lexicalValueFromHtml.js";
 
 export interface LexicalEditorProps extends Omit<

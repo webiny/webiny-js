@@ -1,12 +1,15 @@
 import React from "react";
 import { Bind } from "@webiny/form";
 
-import { AutoComplete, Grid, Select } from "@webiny/admin-ui";
+import { AutoComplete } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
 
 import { InputField } from "./InputField.js";
 import { RemoveFilter } from "./controls/index.js";
 
-import type { FieldDTOWithElement, FilterGroupFilterDTO } from "../../../domain/index.js";
+import type { FieldDTOWithElement } from "../../../domain/index.js";
+import type { FilterGroupFilterDTO } from "../../../domain/index.js";
 
 interface FilterProps {
     name: string;

@@ -1,9 +1,11 @@
 import React from "react";
 import { ReactComponent as ChevronRight } from "@webiny/icons/chevron_right.svg";
-import { IconButton, type IconButtonProps } from "~/Button/index.js";
+import { IconButton } from "~/Button/index.js";
+import { type IconButtonProps } from "~/Button/index.js";
 import { Loader } from "~/Loader/index.js";
 import { Icon } from "~/Icon/index.js";
-import { makeDecoratable, cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { cn } from "~/utils.js";
 
 interface ItemCollapseTriggerProps extends IconButtonProps {
     open?: boolean;

@@ -1,7 +1,5 @@
-import {
-    ListDefinitionsGateway,
-    ListDefinitionsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { ListDefinitionsGateway } from "./abstractions.js";
+import { ListDefinitionsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import type { TaskDefinition } from "~/admin/shared/types.js";
 
 class ListDefinitionsUseCaseImpl implements UseCaseAbstraction.Interface {

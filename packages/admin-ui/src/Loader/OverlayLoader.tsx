@@ -1,7 +1,8 @@
 import React from "react";
 import type { LoaderProps } from "./Loader.js";
 import { Loader } from "./Loader.js";
-import { cn, makeDecoratable } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
 
 type OverlayLoaderProps = LoaderProps;
 

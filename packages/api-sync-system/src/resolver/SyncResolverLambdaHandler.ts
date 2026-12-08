@@ -1,6 +1,7 @@
 import { SqsInputHandler } from "@webiny/api-kernel-aws/abstractions/handlers/SqsInputHandler.js";
 import type { SqsResult } from "@webiny/api-kernel-aws/abstractions/handlers/SqsInputHandler.js";
-import type { InputContext, NextFunction } from "@webiny/api-kernel-core";
+import type { InputContext } from "@webiny/api-kernel-core";
+import type { NextFunction } from "@webiny/api-kernel-core";
 import type { SQSEvent } from "@webiny/aws-sdk/types/index.js";
 import { PluginsContainer } from "@webiny/plugins";
 import { WebinyError } from "@webiny/error";
@@ -28,12 +29,10 @@ import { CopyUser } from "~/resolver/recordTypes/users/CopyUser.js";
 import { DeleteUser } from "~/resolver/recordTypes/users/DeleteUser.js";
 import { createPutCommandHandlerPlugin } from "~/resolver/app/commandHandler/put.js";
 import { createDeleteCommandHandlerPlugin } from "~/resolver/app/commandHandler/delete.js";
-import type {
-    ICopyFileLambdaPayload,
-    IDeleteFileLambdaPayload,
-    ICopyUserLambdaPayload,
-    IDeleteUserLambdaPayload
-} from "~/types.js";
+import type { ICopyFileLambdaPayload } from "~/types.js";
+import type { IDeleteFileLambdaPayload } from "~/types.js";
+import type { ICopyUserLambdaPayload } from "~/types.js";
+import type { IDeleteUserLambdaPayload } from "~/types.js";
 
 async function processResolverEvent(
     records: SQSEvent["Records"],

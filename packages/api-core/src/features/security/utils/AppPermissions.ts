@@ -1,4 +1,6 @@
-import type { SecurityPermission, SecurityIdentity, CreatedBy } from "~/types/security.js";
+import type { SecurityPermission } from "~/types/security.js";
+import type { SecurityIdentity } from "~/types/security.js";
+import type { CreatedBy } from "~/types/security.js";
 
 const FULL_ACCESS_PERMISSION_NAME = "*";
 

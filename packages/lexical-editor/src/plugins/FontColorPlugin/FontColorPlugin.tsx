@@ -1,5 +1,7 @@
 import { useEffect } from "react";
-import { $getSelection, $isRangeSelection, COMMAND_PRIORITY_EDITOR } from "lexical";
+import { $getSelection } from "lexical";
+import { $isRangeSelection } from "lexical";
+import { COMMAND_PRIORITY_EDITOR } from "lexical";
 import type { FontColorPayload } from "@webiny/lexical-nodes";
 import { ADD_FONT_COLOR_COMMAND } from "@webiny/lexical-nodes";
 import { useRichTextEditor } from "~/hooks/index.js";

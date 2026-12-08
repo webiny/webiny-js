@@ -1,8 +1,6 @@
 import type { Knex } from "knex";
-import type {
-    CmsEntryStorageOperationsDeleteEntriesParams,
-    CmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsDeleteEntriesParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { DeleteMultipleEntriesStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/DeleteMultipleEntriesStorageOperation.js";
 import { KnexClient } from "@webiny/api-core-sql";
 import { EntryTableManager } from "~/features/entryTableManager/abstractions.js";

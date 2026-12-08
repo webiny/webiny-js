@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/api";
-import {
-    GetAncestorsUseCase as UseCaseAbstraction,
-    GetAncestorsRepository,
-    type GetAncestorsParams
-} from "./abstractions.js";
+import { GetAncestorsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetAncestorsRepository } from "./abstractions.js";
+import { type GetAncestorsParams } from "./abstractions.js";
 import type { Folder } from "~/folder/folder.types.js";
 import { createImplementation } from "@webiny/di";
 

@@ -1,8 +1,6 @@
 import type { CmsModel } from "~/types/index.js";
-import {
-    CMS_MODEL_PUBLISHING_DISABLED_TAG,
-    CMS_MODEL_PUBLISHING_ENABLED_TAG
-} from "~/constants.js";
+import { CMS_MODEL_PUBLISHING_DISABLED_TAG } from "~/constants.js";
+import { CMS_MODEL_PUBLISHING_ENABLED_TAG } from "~/constants.js";
 import { isSingletonModel } from "./isSingletonModel.js";
 
 /**

@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/api";
-import type { CmsContentEntry, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import type { CmsEntryError } from "~/features/contentEntry/CmsEntryError.js";
 
 export interface IGetLatestSingletonEntryUseCase {

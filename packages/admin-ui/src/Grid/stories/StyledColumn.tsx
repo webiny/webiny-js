@@ -1,5 +1,6 @@
 import React from "react";
-import { type ColumnProps, Grid } from "~/Grid/index.js";
+import { type ColumnProps } from "~/Grid/index.js";
+import { Grid } from "~/Grid/index.js";
 
 export interface StyledColumnProps extends ColumnProps {
     index: number;

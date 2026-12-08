@@ -1,5 +1,7 @@
 import type React from "react";
-import { useContext, useEffect, useRef } from "react";
+import { useContext } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
 import { generateId } from "~/utils.js";
 import { SegmentedControlTabsContext } from "./SegmentedControlTabsContext.js";
 

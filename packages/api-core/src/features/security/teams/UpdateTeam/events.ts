@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { DomainEvent } from "~/features/eventPublisher/index.js";
 import type { IEventHandler } from "~/features/eventPublisher/index.js";
-import type { TeamBeforeUpdatePayload, TeamAfterUpdatePayload } from "./abstractions.js";
+import type { TeamBeforeUpdatePayload } from "./abstractions.js";
+import type { TeamAfterUpdatePayload } from "./abstractions.js";
 
 export class TeamBeforeUpdateEvent extends DomainEvent<TeamBeforeUpdatePayload> {
     eventType = "team.beforeUpdate" as const;

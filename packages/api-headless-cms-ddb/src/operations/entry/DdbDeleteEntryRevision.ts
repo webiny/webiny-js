@@ -1,22 +1,19 @@
 import WebinyError from "@webiny/error";
-import type {
-    CmsModel,
-    CmsEntryValues,
-    CmsEntryStorageOperationsDeleteRevisionParams
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsDeleteRevisionParams } from "@webiny/api-headless-cms/types/index.js";
 import { DeleteEntryRevisionStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/DeleteEntryRevisionStorageOperation.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { CmsDdbEntryEntity } from "~/abstractions/CmsDdbEntryEntity.js";
 import { CmsDdbDataLoaders } from "~/abstractions/CmsDdbDataLoaders.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import {
-    createEntryLatestKeys,
-    createEntryRevisionKeys,
-    createPartitionKey,
-    createPublishedSortKey,
-    createRevisionSortKey
-} from "~/operations/entry/keys.js";
-import { convertFromStorageEntry, convertToStorageEntry } from "./storageEntryUtils.js";
+import { createEntryLatestKeys } from "~/operations/entry/keys.js";
+import { createEntryRevisionKeys } from "~/operations/entry/keys.js";
+import { createPartitionKey } from "~/operations/entry/keys.js";
+import { createPublishedSortKey } from "~/operations/entry/keys.js";
+import { createRevisionSortKey } from "~/operations/entry/keys.js";
+import { convertFromStorageEntry } from "./storageEntryUtils.js";
+import { convertToStorageEntry } from "./storageEntryUtils.js";
 
 class DdbDeleteEntryRevisionImpl implements DeleteEntryRevisionStorageOperation.Interface {
     constructor(

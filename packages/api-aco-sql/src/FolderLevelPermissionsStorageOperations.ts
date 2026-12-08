@@ -1,15 +1,13 @@
 import type { Knex } from "knex";
 import { WebinyError } from "@webiny/error";
-import type {
-    AcoFolderLevelPermissionsStorageOperations,
-    FolderLevelPermission,
-    StorageOperationsBatchUpdateFlpParams,
-    StorageOperationsCreateFlpParams,
-    StorageOperationsDeleteFlpParams,
-    StorageOperationsGetFlpParams,
-    StorageOperationsListFlpsParams,
-    StorageOperationsUpdateFlpParams
-} from "@webiny/api-aco/types.js";
+import type { AcoFolderLevelPermissionsStorageOperations } from "@webiny/api-aco/types.js";
+import type { FolderLevelPermission } from "@webiny/api-aco/types.js";
+import type { StorageOperationsBatchUpdateFlpParams } from "@webiny/api-aco/types.js";
+import type { StorageOperationsCreateFlpParams } from "@webiny/api-aco/types.js";
+import type { StorageOperationsDeleteFlpParams } from "@webiny/api-aco/types.js";
+import type { StorageOperationsGetFlpParams } from "@webiny/api-aco/types.js";
+import type { StorageOperationsListFlpsParams } from "@webiny/api-aco/types.js";
+import type { StorageOperationsUpdateFlpParams } from "@webiny/api-aco/types.js";
 import type { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 
 interface FlpRow {

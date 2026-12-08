@@ -1,5 +1,6 @@
 import React from "react";
-import { LogoRenderer, useAdminConfig } from "@webiny/app-admin";
+import { LogoRenderer } from "@webiny/app-admin";
+import { useAdminConfig } from "@webiny/app-admin";
 import { useIsInNavigation } from "@webiny/app-admin";
 
 const minHeight = { minHeight: 48 };

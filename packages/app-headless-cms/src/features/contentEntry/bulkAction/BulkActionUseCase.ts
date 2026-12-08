@@ -1,4 +1,5 @@
-import { BulkActionUseCase as UseCaseAbstraction, BulkActionRepository } from "./abstractions.js";
+import { BulkActionUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { BulkActionRepository } from "./abstractions.js";
 import type { IBulkActionParams } from "./abstractions.js";
 
 class BulkActionUseCaseImpl implements UseCaseAbstraction.Interface {

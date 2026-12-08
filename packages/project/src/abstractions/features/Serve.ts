@@ -1,9 +1,7 @@
 import { createAbstraction } from "~/abstractions/createAbstraction.js";
 import { type GetApp } from "~/abstractions/index.js";
-import {
-    type ServersWatcher,
-    type RunnableServerProcess
-} from "~/features/Watch/watchers/ServersWatcher.js";
+import { type ServersWatcher } from "~/features/Watch/watchers/ServersWatcher.js";
+import { type RunnableServerProcess } from "~/features/Watch/watchers/ServersWatcher.js";
 
 export interface IServeParams {
     /**

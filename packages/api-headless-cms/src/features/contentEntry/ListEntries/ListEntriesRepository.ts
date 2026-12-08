@@ -1,17 +1,16 @@
 import { Result } from "@webiny/feature/api";
 import { ListEntriesRepository as RepositoryAbstraction } from "./abstractions.js";
 import { EntryPersistenceError } from "~/domain/contentEntry/errors.js";
-import type {
-    CmsEntryListParams,
-    CmsEntryMeta,
-    CmsEntryStorageOperationsListParams,
-    CmsEntryStorageOperationsListResponse,
-    CmsEntryValues,
-    CmsModel,
-    CmsStorageEntry
-} from "~/types/index.js";
+import type { CmsEntryListParams } from "~/types/index.js";
+import type { CmsEntryMeta } from "~/types/index.js";
+import type { CmsEntryStorageOperationsListParams } from "~/types/index.js";
+import type { CmsEntryStorageOperationsListResponse } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsStorageEntry } from "~/types/index.js";
 import { ListEntriesStorageOperation } from "~/features/shared/storageOperations/entry/ListEntriesStorageOperation.js";
-import { EntryFromStorageTransform, SearchableFieldsProvider } from "~/legacy/abstractions.js";
+import { EntryFromStorageTransform } from "~/legacy/abstractions.js";
+import { SearchableFieldsProvider } from "~/legacy/abstractions.js";
 import { RuntimeTenant } from "~/features/runtimeTenant/abstractions.js";
 
 /**

@@ -1,6 +1,9 @@
 import type { Context } from "@webiny/api/types.js";
 import { Plugin } from "@webiny/plugins";
-import type { GraphQLSchemaDefinition, ResolverDecorators, Resolvers, TypeDefs } from "~/types.js";
+import type { GraphQLSchemaDefinition } from "~/types.js";
+import type { ResolverDecorators } from "~/types.js";
+import type { Resolvers } from "~/types.js";
+import type { TypeDefs } from "~/types.js";
 
 export interface IGraphQLSchemaPlugin<TContext = Context> extends Plugin {
     schema: GraphQLSchemaDefinition<TContext>;

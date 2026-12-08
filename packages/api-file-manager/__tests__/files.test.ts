@@ -1,8 +1,15 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { mdbid } from "@webiny/utils";
 import useGqlHandler from "~tests/utils/useGqlHandler";
 import testFiles from "./data";
-import { fileAData, fileBData, fileCData, fileDData, ids } from "./mocks/files";
+import { fileAData } from "./mocks/files";
+import { fileBData } from "./mocks/files";
+import { fileCData } from "./mocks/files";
+import { fileDData } from "./mocks/files";
+import { ids } from "./mocks/files";
 
 describe("Files CRUD test", { timeout: 100_000, retry: 3 }, () => {
     const { createFile, updateFile, createFiles, getFile, listFiles, listTags } = useGqlHandler();

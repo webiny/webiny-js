@@ -8,11 +8,9 @@ import { ListRolesUseCase } from "@webiny/api-core/features/security/roles/ListR
 import { GetUserFolderAccessUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { GetFlpUseCase } from "~/features/flp/GetFlp/abstractions.js";
 import { ROOT_FOLDER } from "~/constants.js";
-import {
-    createAccessDirectory,
-    createUserAccessProfile,
-    getUserFolderLevel
-} from "./userFolderLevel.js";
+import { createAccessDirectory } from "./userFolderLevel.js";
+import { createUserAccessProfile } from "./userFolderLevel.js";
+import { getUserFolderLevel } from "./userFolderLevel.js";
 import { mayAskAboutUser } from "./mayAskAboutUser.js";
 
 /**

@@ -1,6 +1,9 @@
-import { createDecorator, Result } from "@webiny/feature/api";
+import { createDecorator } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import { GetRevisionsByEntryIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionsByEntryId/abstractions.js";
-import type { CmsModel, CmsEntryValues, CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { FolderLevelPermissions } from "~/features/flp/FolderLevelPermissions/index.js";
 import { filterEntriesByFolderAccess } from "./canAccessEntryFolder.js";
 

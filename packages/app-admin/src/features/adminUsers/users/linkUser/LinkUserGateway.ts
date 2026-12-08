@@ -1,10 +1,8 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { AdminUsersError } from "../shared/AdminUsersError.js";
-import {
-    LinkUserGateway as GatewayAbstraction,
-    type ILinkUserGatewayParams,
-    type ILinkUserGatewayResult
-} from "./abstractions/index.js";
+import { LinkUserGateway as GatewayAbstraction } from "./abstractions/index.js";
+import { type ILinkUserGatewayParams } from "./abstractions/index.js";
+import { type ILinkUserGatewayResult } from "./abstractions/index.js";
 
 const LINK_USER = /* GraphQL */ `
     mutation LinkUser($data: AdminUsersLinkInput!) {

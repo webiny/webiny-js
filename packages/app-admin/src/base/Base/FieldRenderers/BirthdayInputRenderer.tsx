@@ -1,7 +1,8 @@
 import React, { useMemo } from "react";
 import { DatePicker } from "@webiny/admin-ui";
 import { createFieldRenderer } from "~/features/formModel/createFieldRenderer.js";
-import { getDateLimits, resolveDateLimits } from "~/features/formModel/fieldTypes/dateLimits.js";
+import { getDateLimits } from "~/features/formModel/fieldTypes/dateLimits.js";
+import { resolveDateLimits } from "~/features/formModel/fieldTypes/dateLimits.js";
 
 declare module "../../../features/formModel/abstractions.js" {
     interface IFieldRendererRegistry {

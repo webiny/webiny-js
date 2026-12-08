@@ -6,7 +6,8 @@ import { GraduateVariantRepository as RepositoryAbstraction } from "./abstractio
 import { PageModelProvider } from "~/domain/page/abstractions.js";
 import type { WbPage } from "~/domain/page/abstractions.js";
 import { EntryToPageMapper } from "~/domain/page/EntryToPageMapper.js";
-import { PageNotFoundError, PagePersistenceError } from "~/domain/page/errors.js";
+import { PageNotFoundError } from "~/domain/page/errors.js";
+import { PagePersistenceError } from "~/domain/page/errors.js";
 import { ExperimentModelProvider } from "~/domain/experiment/abstractions.js";
 import type { CmsEntryWbExperimentValues } from "~/domain/experiment/abstractions.js";
 import { ExperimentPersistenceError } from "~/domain/experiment/errors.js";

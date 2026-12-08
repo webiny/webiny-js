@@ -1,12 +1,11 @@
 import { parseIdentifier } from "@webiny/utils";
-import type { CmsEntry, CmsIdentity } from "@webiny/api-headless-cms/types/index.js";
-import type {
-    Workflow,
-    WorkflowIdentity,
-    WorkflowStep,
-    WorkflowStepNotification,
-    WorkflowValues
-} from "~/domain/workflow/types.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsIdentity } from "@webiny/api-headless-cms/types/index.js";
+import type { Workflow } from "~/domain/workflow/types.js";
+import type { WorkflowIdentity } from "~/domain/workflow/types.js";
+import type { WorkflowStep } from "~/domain/workflow/types.js";
+import type { WorkflowStepNotification } from "~/domain/workflow/types.js";
+import type { WorkflowValues } from "~/domain/workflow/types.js";
 
 export interface WorkflowEntryStep {
     id: string;

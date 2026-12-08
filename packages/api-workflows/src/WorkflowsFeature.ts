@@ -1,4 +1,5 @@
-import { type Container, createFeature } from "@webiny/feature/api";
+import { type Container } from "@webiny/feature/api";
+import { createFeature } from "@webiny/feature/api";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { WorkflowModel } from "~/domain/workflow/workflow.model.js";
 import { ReviewModel } from "~/domain/review/review.model.js";

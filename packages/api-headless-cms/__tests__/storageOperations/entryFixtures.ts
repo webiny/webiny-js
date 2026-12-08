@@ -1,4 +1,8 @@
-import type { CmsEntry, CmsEntryStatus, CmsEntryValues, CmsIdentity, CmsModel } from "~/types";
+import type { CmsEntry } from "~/types";
+import type { CmsEntryStatus } from "~/types";
+import type { CmsEntryValues } from "~/types";
+import type { CmsIdentity } from "~/types";
+import type { CmsModel } from "~/types";
 import { createIdentifier } from "@webiny/utils";
 
 const identity: CmsIdentity = {

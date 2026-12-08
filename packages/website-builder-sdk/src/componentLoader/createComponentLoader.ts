@@ -1,4 +1,5 @@
-import type { ComponentLoader, ComponentLoaderFactory } from "./ComponentLoader.js";
+import type { ComponentLoader } from "./ComponentLoader.js";
+import type { ComponentLoaderFactory } from "./ComponentLoader.js";
 import type { ComponentLoaderFactoryParams } from "./ComponentLoader.js";
 import { getDefaultComponentLoader } from "./defaultComponentLoader.js";
 import { RegistryOnlyComponentLoader } from "./RegistryOnlyComponentLoader.js";

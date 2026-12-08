@@ -1,16 +1,18 @@
 import React, { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
-import { Button, Input, Text } from "@webiny/admin-ui";
+import { DiContainerProvider } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
+import { Button } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as InfoIcon } from "@webiny/icons/info.svg";
 import { ReactComponent as CloseIcon } from "@webiny/icons/close.svg";
 import { VariantSplitRow } from "./VariantSplitRow.js";
 import { ExperimentFormPresenterFeature } from "../feature.js";
-import type {
-    ExperimentFormInitial,
-    NewExperimentPayload
-} from "../abstractions/ExperimentFormPresenter.js";
+import type { ExperimentFormInitial } from "../abstractions/ExperimentFormPresenter.js";
+import type { NewExperimentPayload } from "../abstractions/ExperimentFormPresenter.js";
 
 interface Props {
     onCancel: () => void;

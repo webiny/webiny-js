@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { useRouter } from "@webiny/app";
-import { createReactiveComponent, useRoute } from "@webiny/app-admin";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useRoute } from "@webiny/app-admin";
 import { useContentEntryEditorConfig } from "~/admin/config/contentEntries/index.js";
 import { Routes } from "~/routes.js";
 import { useContentEntriesPresenter } from "~/presentation/contentEntries/list/useContentEntriesPresenter.js";

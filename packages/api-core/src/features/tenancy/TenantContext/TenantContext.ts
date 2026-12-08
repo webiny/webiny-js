@@ -2,12 +2,11 @@ import { createImplementation } from "@webiny/feature/api";
 import { KernelExecution } from "@webiny/api-kernel-core";
 import { TenantContext as Abstraction } from "./abstractions.js";
 import type { Tenant } from "~/types/tenancy.js";
-import {
-    TenantAlreadySetError,
-    TenantScopesUnavailableError,
-    assertTenantEnabled
-} from "./errors.js";
-import { type TenantScope, TenantScopes } from "~/features/tenancy/TenantScopes/abstractions.js";
+import { TenantAlreadySetError } from "./errors.js";
+import { TenantScopesUnavailableError } from "./errors.js";
+import { assertTenantEnabled } from "./errors.js";
+import { type TenantScope } from "~/features/tenancy/TenantScopes/abstractions.js";
+import { TenantScopes } from "~/features/tenancy/TenantScopes/abstractions.js";
 
 /**
  * The tenant of a tenant scope's container. Every service of the container is built for that

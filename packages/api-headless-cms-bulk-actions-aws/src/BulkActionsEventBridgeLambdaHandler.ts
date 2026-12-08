@@ -1,8 +1,6 @@
 import type { EventBridgeEvent } from "@webiny/aws-sdk/types/index.js";
-import {
-    EventBridgeInputHandler,
-    type EventBridgeResult
-} from "@webiny/api-kernel-aws/abstractions/handlers/EventBridgeInputHandler.js";
+import { EventBridgeInputHandler } from "@webiny/api-kernel-aws/abstractions/handlers/EventBridgeInputHandler.js";
+import { type EventBridgeResult } from "@webiny/api-kernel-aws/abstractions/handlers/EventBridgeInputHandler.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { TaskService } from "@webiny/api-core/features/task/TaskService/abstractions.js";
 import type { InputContext } from "@webiny/api-kernel-core";

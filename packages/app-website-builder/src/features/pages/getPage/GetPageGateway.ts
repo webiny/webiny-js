@@ -1,14 +1,10 @@
-import {
-    GetPageGateway as GatewayAbstraction,
-    GetPageGraphQLFieldSelection
-} from "./abstractions.js";
+import { GetPageGateway as GatewayAbstraction } from "./abstractions.js";
+import { GetPageGraphQLFieldSelection } from "./abstractions.js";
 import type { IGetPageGraphQLFieldSelection } from "./abstractions.js";
 import type { PageGatewayDto } from "./PageGatewayDto.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
-import {
-    getPageGraphQLFields,
-    PAGE_LAYOUT_GRAPHQL_FIELDS
-} from "~/features/pages/shared/pageGraphQLFields.js";
+import { getPageGraphQLFields } from "~/features/pages/shared/pageGraphQLFields.js";
+import { PAGE_LAYOUT_GRAPHQL_FIELDS } from "~/features/pages/shared/pageGraphQLFields.js";
 
 type GetPageResponse = {
     websiteBuilder: {

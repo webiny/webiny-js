@@ -1,5 +1,6 @@
 import React from "react";
-import { cn, FormComponentLabel } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { FormComponentLabel } from "@webiny/admin-ui";
 import { createFieldRenderer } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import { FolderTree } from "~/components/FolderTree/index.js";
 import { ROOT_FOLDER } from "~/constants.js";

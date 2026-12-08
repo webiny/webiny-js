@@ -1,4 +1,5 @@
-import { createModelPlugin, createPrivateModelPlugin } from "@webiny/api-headless-cms";
+import { createModelPlugin } from "@webiny/api-headless-cms";
+import { createPrivateModelPlugin } from "@webiny/api-headless-cms";
 
 export const createMockModels = () => {
     return [

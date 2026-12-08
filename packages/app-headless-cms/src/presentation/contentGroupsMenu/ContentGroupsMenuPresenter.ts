@@ -1,11 +1,11 @@
-import { makeAutoObservable, runInAction, computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { computed } from "mobx";
 import { ListModelGroupsUseCase } from "~/features/modelGroup/listModelGroups/abstractions.js";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
-import {
-    ContentGroupsMenuPresenter as Abstraction,
-    type IContentGroupsMenuPresenter,
-    type IContentGroupsMenuPresenterViewModel
-} from "./abstractions.js";
+import { ContentGroupsMenuPresenter as Abstraction } from "./abstractions.js";
+import { type IContentGroupsMenuPresenter } from "./abstractions.js";
+import { type IContentGroupsMenuPresenterViewModel } from "./abstractions.js";
 
 class ContentGroupsMenuPresenterImpl implements IContentGroupsMenuPresenter {
     private loading = true;

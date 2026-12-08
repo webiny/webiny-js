@@ -1,5 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import { GetFileUseCase as UseCaseAbstraction, GetFileRepository } from "./abstractions.js";
+import { GetFileUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetFileRepository } from "./abstractions.js";
 import type { File } from "~/domain/file/types.js";
 import { FileNotAuthorizedError } from "~/domain/file/errors.js";
 import { FmPermissions } from "~/features/shared/abstractions.js";

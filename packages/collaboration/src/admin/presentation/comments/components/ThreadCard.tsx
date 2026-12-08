@@ -1,6 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
-import { createReactiveComponent, useSecurity } from "@webiny/app-admin";
-import { Button, DropdownMenu, IconButton } from "@webiny/admin-ui";
+import React, { useEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useSecurity } from "@webiny/app-admin";
+import { Button } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
 import { ReactComponent as ArrowOutwardIcon } from "@webiny/icons/arrow_outward.svg";
 import { ReactComponent as CheckCircleIcon } from "@webiny/icons/check_circle.svg";
 import { ReactComponent as MoreHorizIcon } from "@webiny/icons/more_horiz.svg";
@@ -9,7 +14,8 @@ import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import type { CommentsPresenter } from "../abstractions.js";
 import { Message } from "./Message.js";
 import { MentionTextarea } from "./MentionTextarea.js";
-import { COLLAB_THREAD_PARAM, COLLAB_FIELD_PARAM } from "~/admin/constants.js";
+import { COLLAB_THREAD_PARAM } from "~/admin/constants.js";
+import { COLLAB_FIELD_PARAM } from "~/admin/constants.js";
 import type { CollabThread } from "~/admin/types.js";
 
 interface Props {

@@ -1,4 +1,5 @@
-import { MAX_REVIEW_LIST_SCAN, REVIEW_LIST_PAGE_SIZE } from "~/constants.js";
+import { MAX_REVIEW_LIST_SCAN } from "~/constants.js";
+import { REVIEW_LIST_PAGE_SIZE } from "~/constants.js";
 import { ReviewListLimits } from "./ReviewListLimits.js";
 
 class DefaultReviewListLimitsImpl implements ReviewListLimits.Interface {

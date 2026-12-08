@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { GetCwdService, ProjectSdkParamsService } from "~/abstractions/index.js";
+import { GetCwdService } from "~/abstractions/index.js";
+import { ProjectSdkParamsService } from "~/abstractions/index.js";
 
 export class DefaultGetCwdService implements GetCwdService.Interface {
     constructor(private readonly projectSdkParamsService: ProjectSdkParamsService.Interface) {}

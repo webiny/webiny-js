@@ -1,6 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { StepRunTaskIdentity } from "~/domain/review/getStaleStepRunReason.js";
-import type { Actor, AiIssue, ReviewData, ReviewStep } from "~/domain/review/types.js";
+import type { Actor } from "~/domain/review/types.js";
+import type { AiIssue } from "~/domain/review/types.js";
+import type { ReviewData } from "~/domain/review/types.js";
+import type { ReviewStep } from "~/domain/review/types.js";
 
 /**
  * `approved` and `rejected` end the step; a `rejected` outcome needs a comment of 10 or more

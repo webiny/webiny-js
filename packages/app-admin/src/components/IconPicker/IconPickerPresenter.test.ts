@@ -1,4 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { IconPickerPresenter } from "./IconPickerPresenter.js";
 import { IconRepository } from "./IconRepository.js";
 import type { Icon } from "./types.js";

@@ -1,19 +1,19 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { GetDefaultLanguageUseCase } from "@webiny/languages/exports/api/languages.js";
-import {
-    GetLayoutUseCase,
-    TranslateLayoutUseCase,
-    UpdateLayoutRepository
-} from "@webiny/api-website-builder/exports/api/website-builder/layouts.js";
-import {
-    ListGlobalComponentsUseCase,
-    SaveGlobalComponentRepository,
-    type GlobalComponent
-} from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
+import { GetLayoutUseCase } from "@webiny/api-website-builder/exports/api/website-builder/layouts.js";
+import { TranslateLayoutUseCase } from "@webiny/api-website-builder/exports/api/website-builder/layouts.js";
+import { UpdateLayoutRepository } from "@webiny/api-website-builder/exports/api/website-builder/layouts.js";
+import { ListGlobalComponentsUseCase } from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
+import { SaveGlobalComponentRepository } from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
+import { type GlobalComponent } from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
 import { AiCapabilityDisabledError } from "~/api/features/Capabilities/index.js";
 import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/index.js";
 import { LexicalParser } from "~/api/features/WbTranslatePage/abstractions/LexicalParser.js";

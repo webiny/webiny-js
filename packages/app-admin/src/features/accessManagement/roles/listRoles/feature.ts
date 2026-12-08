@@ -1,7 +1,8 @@
 import { createFeature } from "@webiny/feature/admin";
 import { ListCache } from "~/features/listCache/index.js";
 import type { Role } from "../../types.js";
-import { ListRolesUseCase as UseCaseAbstraction, RolesListCache } from "./abstractions.js";
+import { ListRolesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { RolesListCache } from "./abstractions.js";
 import { ListRolesUseCase } from "./ListRolesUseCase.js";
 import { ListRolesRepository } from "./ListRolesRepository.js";
 import { ListRolesGateway } from "./ListRolesGateway.js";

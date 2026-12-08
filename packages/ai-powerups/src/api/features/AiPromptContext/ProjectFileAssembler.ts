@@ -1,10 +1,8 @@
 import { GetFileContentsByIdUseCase } from "@webiny/api-file-manager/features/file/GetFileContentsById/index.js";
 import { GetFileUseCase } from "@webiny/api-file-manager/features/file/GetFile/index.js";
-import {
-    ProjectFileAssembler as Abstraction,
-    ProjectFileCache,
-    type ProjectFileContent
-} from "./abstractions.js";
+import { ProjectFileAssembler as Abstraction } from "./abstractions.js";
+import { ProjectFileCache } from "./abstractions.js";
+import { type ProjectFileContent } from "./abstractions.js";
 
 const SUPPORTED_MIME_PREFIXES = ["text/"];
 const SUPPORTED_MIME_TYPES = new Set(["application/json", "application/csv"]);

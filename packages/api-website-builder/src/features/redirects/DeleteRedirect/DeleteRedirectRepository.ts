@@ -2,7 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry";
 import { DeleteRedirectRepository as RepositoryAbstraction } from "./abstractions.js";
 import { RedirectModelProvider } from "~/domain/redirect/abstractions.js";
-import { RedirectNotFoundError, RedirectPersistenceError } from "~/domain/redirect/errors.js";
+import { RedirectNotFoundError } from "~/domain/redirect/errors.js";
+import { RedirectPersistenceError } from "~/domain/redirect/errors.js";
 
 class DeleteRedirectRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

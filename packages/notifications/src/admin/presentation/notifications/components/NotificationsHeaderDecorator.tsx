@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
-import { createReactiveComponent, UserMenu } from "@webiny/app-admin";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { UserMenu } from "@webiny/app-admin";
 import { useNotificationsPresenter } from "~/admin/presentation/notifications/useNotifications.js";
 import { NotificationsBell } from "~/admin/presentation/notifications/components/NotificationsBell.js";
 import { NotificationsPanel } from "~/admin/presentation/notifications/components/NotificationsPanel.js";

@@ -1,12 +1,10 @@
 import type { Result } from "@webiny/feature/api";
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    INotification,
-    INotificationValues,
-    NotificationIdentity,
-    NotificationLink,
-    NotificationType
-} from "~/api/domain/notification/abstractions.js";
+import type { INotification } from "~/api/domain/notification/abstractions.js";
+import type { INotificationValues } from "~/api/domain/notification/abstractions.js";
+import type { NotificationIdentity } from "~/api/domain/notification/abstractions.js";
+import type { NotificationLink } from "~/api/domain/notification/abstractions.js";
+import type { NotificationType } from "~/api/domain/notification/abstractions.js";
 import type { NotificationPersistenceError } from "~/api/domain/notification/errors.js";
 
 export interface ICreateNotificationInput {

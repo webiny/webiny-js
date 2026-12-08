@@ -1,16 +1,17 @@
-import {
-    type Klass,
-    type LexicalNode,
-    type LexicalNodeReplacement,
-    ParagraphNode as BaseParagraphNode
-} from "lexical";
-import { HeadingNode as BaseHeadingNode, QuoteNode as BaseQuoteNode } from "@lexical/rich-text";
-import { CodeHighlightNode, CodeNode } from "@lexical/code";
+import { type Klass } from "lexical";
+import { type LexicalNode } from "lexical";
+import { type LexicalNodeReplacement } from "lexical";
+import { ParagraphNode as BaseParagraphNode } from "lexical";
+import { HeadingNode as BaseHeadingNode } from "@lexical/rich-text";
+import { QuoteNode as BaseQuoteNode } from "@lexical/rich-text";
+import { CodeHighlightNode } from "@lexical/code";
+import { CodeNode } from "@lexical/code";
 import { HashtagNode } from "@lexical/hashtag";
 import { MarkNode } from "@lexical/mark";
 import { OverflowNode } from "@lexical/overflow";
 
-import { AutoLinkNode, LinkNode } from "./LinkNode.js";
+import { AutoLinkNode } from "./LinkNode.js";
+import { LinkNode } from "./LinkNode.js";
 import { FontColorNode } from "./FontColorNode.js";
 import { ListNode } from "./ListNode.js";
 import { ListItemNode } from "./ListItemNode.js";

@@ -1,8 +1,6 @@
 import type { CreateModelGroupParams } from "./abstractions.js";
-import {
-    CreateModelGroupRepository as RepositoryAbstraction,
-    CreateModelGroupGateway
-} from "./abstractions.js";
+import { CreateModelGroupRepository as RepositoryAbstraction } from "./abstractions.js";
+import { CreateModelGroupGateway } from "./abstractions.js";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
 
 class CreateModelGroupRepositoryImpl implements RepositoryAbstraction.Interface {

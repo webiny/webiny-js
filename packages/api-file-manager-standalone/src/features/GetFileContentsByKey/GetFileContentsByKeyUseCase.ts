@@ -2,10 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { GetFileContentsByKeyUseCase as GetFileContentsByKeyUseCaseAbstraction } from "@webiny/api-file-manager/features/file/GetFileContentsByKey/index.js";
 import type { FileContents } from "@webiny/api-file-manager/features/file/GetFileContentsById/index.js";
-import {
-    FileNotFoundError,
-    FilePersistenceError
-} from "@webiny/api-file-manager/domain/file/errors.js";
+import { FileNotFoundError } from "@webiny/api-file-manager/domain/file/errors.js";
+import { FilePersistenceError } from "@webiny/api-file-manager/domain/file/errors.js";
 import { ObjectStorage } from "@webiny/api-object-storage";
 import { toTenantFileKey } from "~/utils/toTenantFileKey.js";
 

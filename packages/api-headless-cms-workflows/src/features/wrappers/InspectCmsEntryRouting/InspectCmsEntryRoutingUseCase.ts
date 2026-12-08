@@ -4,10 +4,8 @@ import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/Cur
 import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js";
 import { InspectRoutingUseCase } from "@webiny/api-workflows/features/routing/InspectRouting/index.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
-import {
-    WorkflowPersistenceError,
-    WorkflowValidationError
-} from "@webiny/api-workflows/domain/workflow/errors.js";
+import { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
+import { WorkflowValidationError } from "@webiny/api-workflows/domain/workflow/errors.js";
 import { getModelIdFromAppName } from "~/utils/appName.js";
 import { toCmsFolderType } from "~/utils/folderType.js";
 import { InspectCmsEntryRoutingUseCase as UseCase } from "./abstractions.js";

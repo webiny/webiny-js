@@ -1,5 +1,6 @@
 import { Container } from "@webiny/di";
-import { KernelConfig, RootContainerFactory } from "./abstractions.js";
+import { KernelConfig } from "./abstractions.js";
+import { RootContainerFactory } from "./abstractions.js";
 import { KernelExecutionId } from "./KernelExecutionId.js";
 import { DefaultKernelExecutionId } from "./DefaultKernelExecutionId.js";
 import { KernelExecutionScope } from "./KernelExecutionScope.js";

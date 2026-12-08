@@ -1,6 +1,10 @@
 import React from "react";
-import { createReactiveComponent, Route, useRouter } from "@webiny/app-admin";
-import { Avatar, IconButton, TimeAgo } from "@webiny/admin-ui";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { Route } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
+import { Avatar } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { TimeAgo } from "@webiny/admin-ui";
 import { ReactComponent as MentionIcon } from "@webiny/icons/alternate_email.svg";
 import { ReactComponent as ReplyIcon } from "@webiny/icons/reply.svg";
 import { ReactComponent as ReviewIcon } from "@webiny/icons/rate_review.svg";
@@ -9,8 +13,11 @@ import { ReactComponent as RejectedIcon } from "@webiny/icons/cancel.svg";
 import { ReactComponent as ArchiveIcon } from "@webiny/icons/archive.svg";
 import { ReactComponent as UnarchiveIcon } from "@webiny/icons/unarchive.svg";
 import type { NotificationsPresenter } from "../abstractions.js";
-import { avatarColor, initials } from "../styles.js";
-import type { Notification, NotificationLink, NotificationType } from "~/admin/types.js";
+import { avatarColor } from "../styles.js";
+import { initials } from "../styles.js";
+import type { Notification } from "~/admin/types.js";
+import type { NotificationLink } from "~/admin/types.js";
+import type { NotificationType } from "~/admin/types.js";
 
 // Mirrors the Headless CMS "content entries" route so we can navigate without depending on
 // @webiny/app-headless-cms. `goToRoute` resolves by the route name.

@@ -1,4 +1,8 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/feature/api";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
 import { getStorageOps } from "@webiny/api-core/testing/environment.js";
@@ -14,11 +18,9 @@ import { CreateUserUseCase } from "~/api/features/CreateUser/index.js";
 import { UpdateUserUseCase } from "~/api/features/UpdateUser/index.js";
 import { DeleteUserUseCase } from "~/api/features/DeleteUser/index.js";
 import { adminUsers } from "~tests/mocks/users.js";
-import {
-    CognitoCreateUserError,
-    CognitoDeleteUserError,
-    CognitoUpdateUserError
-} from "~/api/domain/errors.js";
+import { CognitoCreateUserError } from "~/api/domain/errors.js";
+import { CognitoDeleteUserError } from "~/api/domain/errors.js";
+import { CognitoUpdateUserError } from "~/api/domain/errors.js";
 import { MockCognitoService } from "./mocks/MockCognitoService.js";
 import { MockAuthorizer } from "./mocks/MockAuthorizer.js";
 import { CognitoService } from "~/api/features/CognitoService/index.js";

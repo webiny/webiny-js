@@ -1,5 +1,8 @@
 import React from "react";
-import { Alert, Button, Grid, Text } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { makeDecoratable } from "@webiny/app-admin";
 import { View } from "./View.js";
 import type { PasswordResetCodeSentVM } from "~/admin/presentation/Cognito/abstractions.js";

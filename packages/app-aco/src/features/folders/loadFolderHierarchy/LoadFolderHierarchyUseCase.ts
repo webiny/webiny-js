@@ -1,7 +1,5 @@
-import {
-    LoadFolderHierarchyUseCase as UseCaseAbstraction,
-    LoadFolderHierarchyRepository
-} from "./abstractions.js";
+import { LoadFolderHierarchyUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { LoadFolderHierarchyRepository } from "./abstractions.js";
 
 class LoadFolderHierarchyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: LoadFolderHierarchyRepository.Interface) {}

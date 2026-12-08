@@ -1,7 +1,10 @@
 import React, { useCallback } from "react";
 import { observer } from "mobx-react-lite";
 import LazyLoad from "react-lazy-load";
-import { cn, CheckboxPrimitive, Text, TimeAgo } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { CheckboxPrimitive } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { TimeAgo } from "@webiny/admin-ui";
 import { useOverlay } from "~/presentation/FileManager/OverlayContext.js";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { FolderIcon } from "@webiny/app-aco";

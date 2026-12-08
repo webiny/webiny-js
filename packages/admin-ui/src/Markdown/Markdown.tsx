@@ -1,6 +1,8 @@
 import React from "react";
-import { cn, makeDecoratable } from "~/utils.js";
-import { Text, type TextProps } from "~/Text/index.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { Text } from "~/Text/index.js";
+import { type TextProps } from "~/Text/index.js";
 import { useAdminUi } from "~/AdminUiProvider/index.js";
 
 /**

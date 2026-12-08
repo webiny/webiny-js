@@ -1,11 +1,10 @@
 import { Result } from "@webiny/feature/api";
 import { UpdateModelRepository as RepositoryAbstraction } from "./abstractions.js";
-import { ModelCache, ModelsFetcher } from "~/features/contentModel/shared/abstractions.js";
-import {
-    ModelCannotUpdateCodeModelError,
-    ModelPersistenceError,
-    ModelValidationError
-} from "~/domain/contentModel/errors.js";
+import { ModelCache } from "~/features/contentModel/shared/abstractions.js";
+import { ModelsFetcher } from "~/features/contentModel/shared/abstractions.js";
+import { ModelCannotUpdateCodeModelError } from "~/domain/contentModel/errors.js";
+import { ModelPersistenceError } from "~/domain/contentModel/errors.js";
+import { ModelValidationError } from "~/domain/contentModel/errors.js";
 import { CmsContext } from "~/features/shared/abstractions.js";
 import { UpdateModelStorageOperation } from "~/features/shared/storageOperations/model/UpdateModelStorageOperation.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/abstractions.js";

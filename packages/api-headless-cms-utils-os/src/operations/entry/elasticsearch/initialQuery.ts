@@ -1,7 +1,9 @@
 import WebinyError from "@webiny/error";
 import type { OpenSearchBoolQueryConfig } from "@webiny/api-opensearch/types.js";
-import type { CmsEntryListWhere, CmsModel } from "@webiny/api-headless-cms/types/index.js";
-import { createLatestRecordType, createPublishedRecordType } from "../recordType.js";
+import type { CmsEntryListWhere } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import { createLatestRecordType } from "../recordType.js";
+import { createPublishedRecordType } from "../recordType.js";
 
 export const createBaseQuery = (): OpenSearchBoolQueryConfig => {
     return {

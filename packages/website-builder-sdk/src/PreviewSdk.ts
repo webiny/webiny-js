@@ -1,12 +1,10 @@
-import type {
-    GetLayoutParams,
-    IContentSdk,
-    IDataProvider,
-    ListPagesOptions,
-    ListPagesResult,
-    PublicLayout,
-    PublicPage
-} from "~/types.js";
+import type { GetLayoutParams } from "~/types.js";
+import type { IContentSdk } from "~/types.js";
+import type { IDataProvider } from "~/types.js";
+import type { ListPagesOptions } from "~/types.js";
+import type { ListPagesResult } from "~/types.js";
+import type { PublicLayout } from "~/types.js";
+import type { PublicPage } from "~/types.js";
 import { PreviewDocument } from "~/PreviewDocument.js";
 import { environment } from "./Environment.js";
 import type { HeadersProvider } from "./headersProvider.js";

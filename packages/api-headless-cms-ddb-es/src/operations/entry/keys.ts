@@ -1,4 +1,5 @@
-import { parseIdentifier, zeroPad } from "@webiny/utils";
+import { parseIdentifier } from "@webiny/utils";
+import { zeroPad } from "@webiny/utils";
 
 export interface PartitionKeyParams {
     id: string;

@@ -1,9 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    ListTasksGateway as GatewayAbstraction,
-    type IListTasksInput,
-    type IListTasksOutput
-} from "./abstractions.js";
+import { ListTasksGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IListTasksInput } from "./abstractions.js";
+import { type IListTasksOutput } from "./abstractions.js";
 import type { Task } from "~/admin/shared/types.js";
 
 const LIST_TASKS = /* GraphQL */ `

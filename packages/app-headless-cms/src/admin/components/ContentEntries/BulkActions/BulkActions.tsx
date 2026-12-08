@@ -1,7 +1,10 @@
 import React, { useMemo } from "react";
-import { Text, IconButton, Button } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
 import { ReactComponent as Close } from "@webiny/icons/close.svg";
-import { Buttons, useListView } from "@webiny/app-admin";
+import { Buttons } from "@webiny/app-admin";
+import { useListView } from "@webiny/app-admin";
 
 import { useContentEntryListConfig } from "~/admin/config/contentEntries/index.js";
 

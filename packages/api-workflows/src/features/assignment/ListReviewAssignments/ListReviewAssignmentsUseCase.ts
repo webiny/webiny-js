@@ -4,7 +4,8 @@ import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/inde
 import type { AdminUser } from "@webiny/api-core/features/users/shared/types.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { AssignmentRepository } from "~/domain/assignment/abstractions/AssignmentRepository.js";
-import type { AssignmentEntry, AssignmentRecord } from "~/domain/assignment/types.js";
+import type { AssignmentEntry } from "~/domain/assignment/types.js";
+import type { AssignmentRecord } from "~/domain/assignment/types.js";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";
 import { ListReviewAssignmentsUseCase as UseCase } from "./abstractions.js";
 

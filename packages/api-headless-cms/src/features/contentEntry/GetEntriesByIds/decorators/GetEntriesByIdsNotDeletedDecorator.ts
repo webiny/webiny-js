@@ -1,7 +1,9 @@
 import { createDecorator } from "@webiny/feature/api";
 import { GetEntriesByIdsUseCase } from "../abstractions.js";
 import { Result } from "@webiny/feature/api";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 
 /**
  * GetEntriesByIdsNotDeletedDecorator - Filters out deleted entries.

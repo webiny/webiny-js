@@ -1,9 +1,12 @@
 import React, { useMemo } from "react";
 import { ReactComponent as ChevronDown } from "@webiny/icons/keyboard_arrow_down.svg";
 import { Icon as IconComponent } from "~/Icon/index.js";
-import { cn, cva, type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 import { IconPickerIcon as IconPickerIconComponent } from "./IconPickerIcon.js";
-import { IconPickerIcon, IconPickerIconFormatter } from "../../domains/index.js";
+import { IconPickerIcon } from "../../domains/index.js";
+import { IconPickerIconFormatter } from "../../domains/index.js";
 
 const iconPickerTriggerVariants = cva("flex items-center", {
     variants: {

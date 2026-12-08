@@ -6,24 +6,28 @@
  *
  */
 import * as React from "react";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense } from "react";
+import { useCallback } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
 
-import type { LexicalEditor, NodeKey, BaseSelection } from "lexical";
+import type { LexicalEditor } from "lexical";
+import type { NodeKey } from "lexical";
+import type { BaseSelection } from "lexical";
 import { mergeRegister } from "lexical";
 
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { useLexicalNodeSelection } from "@lexical/react/useLexicalNodeSelection";
-import {
-    $getNodeByKey,
-    $getSelection,
-    $isNodeSelection,
-    CLICK_COMMAND,
-    COMMAND_PRIORITY_LOW,
-    DRAGSTART_COMMAND,
-    KEY_BACKSPACE_COMMAND,
-    KEY_DELETE_COMMAND,
-    SELECTION_CHANGE_COMMAND
-} from "lexical";
+import { $getNodeByKey } from "lexical";
+import { $getSelection } from "lexical";
+import { $isNodeSelection } from "lexical";
+import { CLICK_COMMAND } from "lexical";
+import { COMMAND_PRIORITY_LOW } from "lexical";
+import { DRAGSTART_COMMAND } from "lexical";
+import { KEY_BACKSPACE_COMMAND } from "lexical";
+import { KEY_DELETE_COMMAND } from "lexical";
+import { SELECTION_CHANGE_COMMAND } from "lexical";
 import { ImageResizer } from "./ImageResizer.js";
 import { $isImageNode } from "~/ImageNode.js";
 

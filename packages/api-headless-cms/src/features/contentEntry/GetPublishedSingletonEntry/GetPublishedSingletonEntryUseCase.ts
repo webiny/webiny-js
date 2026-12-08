@@ -3,15 +3,15 @@ import { GetPublishedSingletonEntryUseCase as UseCaseAbstraction } from "./abstr
 import { GetPublishedRevisionByEntryIdUseCase } from "~/features/contentEntry/GetPublishedRevisionByEntryId/index.js";
 import { GetRevisionByIdUseCase } from "~/features/contentEntry/GetRevisionById/index.js";
 import { CreateEntryUseCase } from "~/features/contentEntry/CreateEntry/index.js";
-import {
-    EntryAlreadyExistsError,
-    EntryNotFoundError,
-    EntryValidationError
-} from "~/domain/contentEntry/errors.js";
+import { EntryAlreadyExistsError } from "~/domain/contentEntry/errors.js";
+import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
+import { EntryValidationError } from "~/domain/contentEntry/errors.js";
 import { isSingletonModel } from "~/domain/contentModel/isSingletonModel.js";
 import { createSingletonEntryId } from "~/domain/contentModel/createSingletonEntryId.js";
 import { isPublishingEnabled } from "~/domain/contentModel/isPublishingEnabled.js";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 
 /**
  * Tagged models return the published revision. When nothing is published, `#0001` is returned

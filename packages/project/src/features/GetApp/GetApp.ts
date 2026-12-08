@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { GetApp, GetAppService } from "~/abstractions/index.js";
+import { GetApp } from "~/abstractions/index.js";
+import { GetAppService } from "~/abstractions/index.js";
 
 export class DefaultGetApp implements GetApp.Interface {
     constructor(private getAppService: GetAppService.Interface) {}

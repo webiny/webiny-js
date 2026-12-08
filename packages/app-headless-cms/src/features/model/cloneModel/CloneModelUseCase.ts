@@ -1,4 +1,5 @@
-import { CloneModelUseCase as UseCaseAbstraction, CloneModelRepository } from "./abstractions.js";
+import { CloneModelUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CloneModelRepository } from "./abstractions.js";
 import type { CloneModelParams } from "./abstractions.js";
 
 class CloneModelUseCaseImpl implements UseCaseAbstraction.Interface {

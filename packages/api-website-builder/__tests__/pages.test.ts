@@ -1,14 +1,15 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useHandler } from "./utils/useHandler.js";
 import { pageMocks } from "./mocks/page.mock.js";
 import type { Container } from "@webiny/di";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { until } from "@webiny/api/testing/until.js";
-import {
-    CreatePageUseCase,
-    PageAfterCreateEventHandler,
-    PageBeforeCreateEventHandler
-} from "~/features/pages/CreatePage/index.js";
+import { CreatePageUseCase } from "~/features/pages/CreatePage/index.js";
+import { PageAfterCreateEventHandler } from "~/features/pages/CreatePage/index.js";
+import { PageBeforeCreateEventHandler } from "~/features/pages/CreatePage/index.js";
 import { UpdatePageUseCase } from "~/features/pages/UpdatePage/index.js";
 import { UpdatePageRevisionDescriptionUseCase } from "~/features/pages/UpdatePageRevisionDescription/index.js";
 import { GetPageByIdUseCase } from "~/features/pages/GetPageById/index.js";
@@ -16,23 +17,17 @@ import { GetPageByPathUseCase } from "~/features/pages/GetPageByPath/index.js";
 import { ListPagesUseCase } from "~/features/pages/ListPages/index.js";
 import { PublishPageUseCase } from "~/features/pages/PublishPage/index.js";
 import { UnpublishPageUseCase } from "~/features/pages/UnpublishPage/index.js";
-import {
-    DuplicatePageUseCase,
-    DuplicatePageRepository,
-    PageAfterDuplicateEventHandler,
-    PageBeforeDuplicateEventHandler
-} from "~/features/pages/DuplicatePage/index.js";
-import {
-    EntryAfterCreateEventHandler,
-    EntryBeforeCreateEventHandler
-} from "@webiny/api-headless-cms/features/contentEntry/CreateEntry";
+import { DuplicatePageUseCase } from "~/features/pages/DuplicatePage/index.js";
+import { DuplicatePageRepository } from "~/features/pages/DuplicatePage/index.js";
+import { PageAfterDuplicateEventHandler } from "~/features/pages/DuplicatePage/index.js";
+import { PageBeforeDuplicateEventHandler } from "~/features/pages/DuplicatePage/index.js";
+import { EntryAfterCreateEventHandler } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry";
+import { EntryBeforeCreateEventHandler } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry";
 import { EntryBeforeUpdateEventHandler } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry";
 import { CreatePageRevisionFromUseCase } from "~/features/pages/CreatePageRevisionFrom/index.js";
 import { GetPageRevisionsUseCase } from "~/features/pages/GetPageRevisions/index.js";
-import {
-    DeletePageUseCase,
-    PageAfterDeleteEventHandler
-} from "~/features/pages/DeletePage/index.js";
+import { DeletePageUseCase } from "~/features/pages/DeletePage/index.js";
+import { PageAfterDeleteEventHandler } from "~/features/pages/DeletePage/index.js";
 import { TrashPageUseCase } from "~/features/pages/TrashPage/index.js";
 import { RestorePageUseCase } from "~/features/pages/RestorePage/index.js";
 import { GetDeletedPageByIdUseCase } from "~/features/pages/GetDeletedPageById/index.js";

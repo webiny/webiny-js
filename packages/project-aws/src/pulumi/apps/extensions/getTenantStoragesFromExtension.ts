@@ -1,9 +1,7 @@
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/TenantStorageAuroraPostgres.js";
-import {
-    POSTGRES_DEFAULT_MAX_CAPACITY,
-    POSTGRES_DEFAULT_MIN_CAPACITY,
-    POSTGRES_DEFAULT_READERS
-} from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
+import { POSTGRES_DEFAULT_MAX_CAPACITY } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
+import { POSTGRES_DEFAULT_MIN_CAPACITY } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
+import { POSTGRES_DEFAULT_READERS } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
 import { DatabaseSetup } from "@webiny/project/extensions/index.js";
 import type { TenantStorageDeclaration } from "@webiny/project/tenantStorages/index.js";
 import { type IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";

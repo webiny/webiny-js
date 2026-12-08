@@ -4,11 +4,9 @@ import { Masker } from "@webiny/api-core/features/masker/index.js";
 import { AiPowerUpsSettingsGroupHandler } from "~/api/features/shared/index.js";
 import { readLegacyProviderPresets } from "./legacyProviders.js";
 import { sdkNameFromModel } from "~/api/features/shared/modelId.js";
-import type {
-    ConnectionsSettings,
-    PersistedAiConnectionPreset,
-    PersistedConnections
-} from "./types.js";
+import type { ConnectionsSettings } from "./types.js";
+import type { PersistedAiConnectionPreset } from "./types.js";
+import type { PersistedConnections } from "./types.js";
 
 const inputSchema = z.object({
     presets: z.array(

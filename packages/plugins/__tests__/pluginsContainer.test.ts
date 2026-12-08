@@ -1,4 +1,9 @@
-import { describe, test, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { afterEach } from "vitest";
+import { vi } from "vitest";
 
 import { PluginsContainer } from "~/index";
 

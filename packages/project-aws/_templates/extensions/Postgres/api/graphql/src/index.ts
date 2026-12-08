@@ -9,7 +9,8 @@
  * DynamoDB variant of this file for why streaming needs its own Lambda function. The same bundle also
  * answers the `WebinySqlSchemaSetup` event, which the api deploy sends to set the database schema up.
  */
-import { createAwsPgApiHandler, createAwsPgStreamApiHandler } from "@webiny/api-composition-aws-pg";
+import { createAwsPgApiHandler } from "@webiny/api-composition-aws-pg";
+import { createAwsPgStreamApiHandler } from "@webiny/api-composition-aws-pg";
 import { extensions } from "./extensions";
 
 export const handler = createAwsPgApiHandler({ extensions });

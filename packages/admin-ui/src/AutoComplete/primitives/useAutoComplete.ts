@@ -1,15 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import { autorun } from "mobx";
 import type { AutoCompletePrimitiveProps } from "./AutoCompletePrimitive.js";
-import type {
-    AutoCompletePresenterParams,
-    AutoCompleteInputPresenterParams
-} from "./presenters/index.js";
-import {
-    AutoCompletePresenter,
-    AutoCompleteInputPresenter,
-    AutoCompleteListOptionsPresenter
-} from "./presenters/index.js";
+import type { AutoCompletePresenterParams } from "./presenters/index.js";
+import type { AutoCompleteInputPresenterParams } from "./presenters/index.js";
+import { AutoCompletePresenter } from "./presenters/index.js";
+import { AutoCompleteInputPresenter } from "./presenters/index.js";
+import { AutoCompleteListOptionsPresenter } from "./presenters/index.js";
 
 export const useAutoComplete = (props: AutoCompletePrimitiveProps) => {
     const params: AutoCompletePresenterParams = useMemo(

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { IAuditLog, IAuditLogsMeta } from "~/types.js";
+import type { IAuditLog } from "~/types.js";
+import type { IAuditLogsMeta } from "~/types.js";
 
 export interface IListAuditLogsUseCaseParams {
     where?: Record<string, unknown>;

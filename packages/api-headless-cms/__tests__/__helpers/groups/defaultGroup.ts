@@ -1,4 +1,5 @@
-import { type CmsGroup, createModelGroupPlugin } from "~/index.js";
+import { type CmsGroup } from "~/index.js";
+import { createModelGroupPlugin } from "~/index.js";
 
 export const createDefaultGroup = (input?: Partial<CmsGroup>) => {
     return createModelGroupPlugin({

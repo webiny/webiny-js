@@ -1,9 +1,12 @@
 import { WebinyError } from "@webiny/error";
 import { Path } from "~/utils/Path.js";
-import { Permissions, ROOT_FOLDER } from "@webiny/shared-aco";
+import { Permissions } from "@webiny/shared-aco";
+import { ROOT_FOLDER } from "@webiny/shared-aco";
 import type { UpdateFlpParams } from "~/features/flp/UpdateFlp/abstractions.js";
 import { UpdateFlpUseCase as UseCaseAbstraction } from "~/features/flp/UpdateFlp/abstractions.js";
-import type { Folder, FolderLevelPermission, FolderPermission } from "~/types.js";
+import type { Folder } from "~/types.js";
+import type { FolderLevelPermission } from "~/types.js";
+import type { FolderPermission } from "~/types.js";
 import { AcoFlpCrud } from "~/features/folder/shared/abstractions.js";
 import { ListFoldersUseCase } from "~/features/folder/ListFolders/abstractions.js";
 import { FolderModelProvider } from "~/domain/folder/abstractions.js";

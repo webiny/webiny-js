@@ -1,10 +1,13 @@
 import * as aws from "@pulumi/aws";
-import { createPulumiApp, type PulumiAppParamCallback } from "@webiny/pulumi";
+import { createPulumiApp } from "@webiny/pulumi";
+import { type PulumiAppParamCallback } from "@webiny/pulumi";
 import { addDomainsUrlsOutputs } from "~/pulumi/utils/index.js";
 import { createPrivateAppBucket } from "../createAppBucket.js";
-import { applyCustomDomain, type CustomDomainParams } from "../customDomain.js";
+import { applyCustomDomain } from "../customDomain.js";
+import { type CustomDomainParams } from "../customDomain.js";
 import { withServiceManifest } from "~/pulumi/utils/withServiceManifest.js";
-import { ApiOutput, CoreOutput } from "~/pulumi/apps/index.js";
+import { ApiOutput } from "~/pulumi/apps/index.js";
+import { CoreOutput } from "~/pulumi/apps/index.js";
 import { type AppName } from "@webiny/project";
 import { getAwsProjectSdk } from "~/pulumi/getAwsProjectSdk.js";
 import { applyAwsResourceTags } from "~/pulumi/apps/awsUtils.js";

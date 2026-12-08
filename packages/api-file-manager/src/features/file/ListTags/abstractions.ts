@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import { type FilePersistenceError, FileNotAuthorizedError } from "~/domain/file/errors.js";
+import { type FilePersistenceError } from "~/domain/file/errors.js";
+import { FileNotAuthorizedError } from "~/domain/file/errors.js";
 
 export interface ListTagsInput {
     where?: Record<string, any>;

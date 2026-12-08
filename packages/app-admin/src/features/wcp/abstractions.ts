@@ -1,5 +1,6 @@
 import { Abstraction } from "@webiny/di";
-import type { DecryptedWcpProjectLicense, ILicense } from "@webiny/wcp/types.js";
+import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
+import type { ILicense } from "@webiny/wcp/types.js";
 
 export interface IWcpGateway {
     fetchProject(): Promise<DecryptedWcpProjectLicense | null>;

@@ -1,9 +1,7 @@
 import type { CmsModelField as BaseModelField } from "@webiny/api-headless-cms/types/index.js";
-import {
-    type CmsModelField,
-    FolderCmsModelModifierPlugin,
-    type IFolderModelFieldsModifier
-} from "@webiny/api-aco";
+import { type CmsModelField } from "@webiny/api-aco";
+import { FolderCmsModelModifierPlugin } from "@webiny/api-aco";
+import { type IFolderModelFieldsModifier } from "@webiny/api-aco";
 
 class FolderModelFieldsModifier implements IFolderModelFieldsModifier {
     private fields: BaseModelField[] = [];

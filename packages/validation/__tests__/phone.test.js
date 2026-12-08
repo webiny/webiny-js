@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { validation, ValidationError } from "../src";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { validation } from "../src";
+import { ValidationError } from "../src";
 
 describe("phone test", () => {
     it("should not get triggered if an empty value was set", async () => {

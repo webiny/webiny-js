@@ -1,5 +1,6 @@
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import type { FolderTableRow, RecordTableRow } from "@webiny/app-aco";
+import type { FolderTableRow } from "@webiny/app-aco";
+import type { RecordTableRow } from "@webiny/app-aco";
 
 export type * from "@webiny/app-headless-cms-common/types/index.js";
 export { isLayoutField } from "@webiny/app-headless-cms-common/types/index.js";

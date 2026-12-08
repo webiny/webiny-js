@@ -1,5 +1,10 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import { CallbackParams, Worker } from "~/components/BulkActions/Worker";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { vi } from "vitest";
+import { CallbackParams } from "~/components/BulkActions/Worker";
+import { Worker } from "~/components/BulkActions/Worker";
 
 interface Item {
     id: number;

@@ -1,11 +1,11 @@
-import { Result, type Result as ResultType } from "@webiny/feature/api";
-import {
-    GetWebhookDeliveryUseCase as UseCaseAbstraction,
-    GetWebhookDeliveryRepository
-} from "./abstractions.js";
+import { Result } from "@webiny/feature/api";
+import { type Result as ResultType } from "@webiny/feature/api";
+import { GetWebhookDeliveryUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetWebhookDeliveryRepository } from "./abstractions.js";
 import { GetWebhookDeliveryInputSchema } from "./schema.js";
 import { WebhookPermissions } from "~/api/features/WebhookPermissions/abstractions.js";
-import { WebhookNotAuthorizedError, WebhookValidationError } from "~/api/domain/errors.js";
+import { WebhookNotAuthorizedError } from "~/api/domain/errors.js";
+import { WebhookValidationError } from "~/api/domain/errors.js";
 import type { WebhookDelivery } from "~/api/domain/WebhookDelivery.js";
 
 class GetWebhookDeliveryUseCaseImpl implements UseCaseAbstraction.Interface {

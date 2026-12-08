@@ -1,7 +1,12 @@
-import React, { useCallback, useRef, useState } from "react";
-import { Text, Textarea } from "@webiny/admin-ui";
-import { usePublishPage, useUpdatePageRevisionDescription } from "~/features/pages/index.js";
-import { useConfirmationDialog, useSnackbar } from "@webiny/app-admin";
+import React, { useCallback } from "react";
+import { useRef } from "react";
+import { useState } from "react";
+import { Text } from "@webiny/admin-ui";
+import { Textarea } from "@webiny/admin-ui";
+import { usePublishPage } from "~/features/pages/index.js";
+import { useUpdatePageRevisionDescription } from "~/features/pages/index.js";
+import { useConfirmationDialog } from "@webiny/app-admin";
+import { useSnackbar } from "@webiny/app-admin";
 import type { PageDto } from "~/domain/Page/index.js";
 
 interface IDialogContentMessageProps {

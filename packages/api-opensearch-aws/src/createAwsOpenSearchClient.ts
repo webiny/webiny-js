@@ -1,9 +1,7 @@
 import { AwsSigv4Signer } from "@opensearch-project/opensearch/aws";
-import {
-    createOpenSearchClient,
-    type OpenSearchClientOptions,
-    type Client
-} from "@webiny/api-opensearch";
+import { createOpenSearchClient } from "@webiny/api-opensearch";
+import { type OpenSearchClientOptions } from "@webiny/api-opensearch";
+import { type Client } from "@webiny/api-opensearch";
 import WebinyError from "@webiny/error";
 
 export const createAwsOpenSearchClient = (options: OpenSearchClientOptions): Client => {

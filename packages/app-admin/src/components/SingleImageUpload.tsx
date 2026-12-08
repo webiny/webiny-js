@@ -2,7 +2,9 @@ import React, { useCallback } from "react";
 import type { FileManagerFileItem } from "~/base/ui/FileManager.js";
 import { FileManager } from "~/base/ui/FileManager.js";
 import type { FormComponentProps } from "@webiny/admin-ui";
-import { FileItem, FilePicker, type FilePickerProps } from "@webiny/admin-ui";
+import { FileItem } from "@webiny/admin-ui";
+import { FilePicker } from "@webiny/admin-ui";
+import { type FilePickerProps } from "@webiny/admin-ui";
 
 export interface SingleImageUploadProps extends FormComponentProps {
     /**

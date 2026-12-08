@@ -3,7 +3,8 @@ import { observer } from "mobx-react-lite";
 import { InheritanceLabel } from "../../../InheritanceLabel.js";
 import { SidebarRow } from "~/BaseEditor/defaultConfig/Sidebar/StyleSettings/SidebarRow.js";
 import { useStyleValue } from "../../useStyleValue.js";
-import { UnitValuePicker, type UnitOption } from "../../UnitValuePicker.js";
+import { UnitValuePicker } from "../../UnitValuePicker.js";
+import { type UnitOption } from "../../UnitValuePicker.js";
 
 interface LengthWithUnitInputProps {
     elementId: string;

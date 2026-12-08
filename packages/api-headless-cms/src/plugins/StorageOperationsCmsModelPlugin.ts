@@ -1,5 +1,7 @@
 import { Plugin } from "@webiny/plugins";
-import type { CmsEntryValues, CmsModel, StorageOperationsCmsModel } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { StorageOperationsCmsModel } from "~/types/index.js";
 
 export interface StorageOperationsCmsModelPluginCallable {
     (model: CmsModel): StorageOperationsCmsModel;

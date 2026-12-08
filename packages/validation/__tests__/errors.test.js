@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { validation, ValidationError } from "../src";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { validation } from "../src";
+import { ValidationError } from "../src";
 
 describe("disabling error throwing test", () => {
     it("by default it must throw errors on invalid data", async () => {

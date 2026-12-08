@@ -1,20 +1,17 @@
 import { Result } from "@webiny/feature/api";
-import {
-    GetFolderHierarchyRepository as RepositoryAbstraction,
-    type IGetFolderHierarchyRepository
-} from "./abstractions.js";
+import { GetFolderHierarchyRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type IGetFolderHierarchyRepository } from "./abstractions.js";
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries";
 import { EntryId } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { FolderModelProvider } from "~/domain/folder/abstractions.js";
-import type {
-    CmsEntryFolder,
-    Folder,
-    GetFolderHierarchyParams,
-    GetFolderHierarchyResponse
-} from "~/folder/folder.types.js";
+import type { CmsEntryFolder } from "~/folder/folder.types.js";
+import type { Folder } from "~/folder/folder.types.js";
+import type { GetFolderHierarchyParams } from "~/folder/folder.types.js";
+import type { GetFolderHierarchyResponse } from "~/folder/folder.types.js";
 import { EntryToFolderMapper } from "../shared/EntryToFolderMapper.js";
-import { FolderNotFoundError, FolderPersistenceError } from "~/domain/folder/errors.js";
+import { FolderNotFoundError } from "~/domain/folder/errors.js";
+import { FolderPersistenceError } from "~/domain/folder/errors.js";
 import { ROOT_FOLDER } from "~/constants.js";
 
 const FIXED_FOLDER_LISTING_LIMIT = 10_000;

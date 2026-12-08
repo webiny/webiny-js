@@ -1,10 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
-import { HttpRouteHandler, HttpRouter } from "~/features/http/abstractions.js";
+import { HttpRouteHandler } from "~/features/http/abstractions.js";
+import { HttpRouter } from "~/features/http/abstractions.js";
 import { registerHttpRouteInstance } from "~/features/testing/index.js";
 import { RequestContainer } from "~/features/kernel/RequestContainer.js";
 import { HttpRouterImpl } from "~/features/http/HttpRouter.js";
-import type { IHttpRequest, IHttpResponse } from "~/features/http/abstractions.js";
+import type { IHttpRequest } from "~/features/http/abstractions.js";
+import type { IHttpResponse } from "~/features/http/abstractions.js";
 
 /** A route plus the method/path its definition carries, mirroring the production pair. */
 interface TestRoute {

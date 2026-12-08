@@ -1,4 +1,6 @@
-import { defineComponent, h, type PropType } from "vue";
+import { defineComponent } from "vue";
+import { h } from "vue";
+import { type PropType } from "vue";
 import { environment } from "@webiny/website-builder-sdk";
 import { LiveElementSlot } from "./LiveElementSlot.js";
 import { PreviewElementSlot } from "./PreviewElementSlot.js";

@@ -1,4 +1,5 @@
-import type { CmsModel, CmsModelLayout } from "./model.js";
+import type { CmsModel } from "./model.js";
+import type { CmsModelLayout } from "./model.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 import type { CmsDynamicZoneTemplate } from "~/types/fields/dynamicZoneField.js";
 import type { IModelSettings } from "~/features/modelBuilder/abstractions.js";

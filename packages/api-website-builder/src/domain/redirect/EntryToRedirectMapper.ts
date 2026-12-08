@@ -1,5 +1,6 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types";
-import type { CmsEntryWbRedirect, WbRedirect } from "~/domain/redirect/abstractions.js";
+import type { CmsEntryWbRedirect } from "~/domain/redirect/abstractions.js";
+import type { WbRedirect } from "~/domain/redirect/abstractions.js";
 import { ROOT_FOLDER } from "~/constants.js";
 
 export class EntryToRedirectMapper {

@@ -1,4 +1,5 @@
-import { type Container, createFeature } from "@webiny/feature/api";
+import { type Container } from "@webiny/feature/api";
+import { createFeature } from "@webiny/feature/api";
 import { ModelBuilderFeature } from "@webiny/api-headless-cms/features/modelBuilder/index.js";
 import { StorageFeature } from "@webiny/api-headless-cms/features/storage/index.js";
 import { ContentModelFeature } from "@webiny/api-headless-cms/features/contentModel/ContentModelFeature.js";

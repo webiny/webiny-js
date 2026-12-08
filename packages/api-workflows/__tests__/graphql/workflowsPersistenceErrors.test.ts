@@ -1,9 +1,13 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { GetWorkflowSettingsUseCase } from "~/features/settings/GetWorkflowSettings/index.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
 import { FakeWorkflowSettings } from "~tests/__helpers/FakeWorkflowSettings.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 
 const EDITOR: SecurityPermission[] = [{ name: "workflows", editor: true }];
 

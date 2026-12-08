@@ -1,9 +1,7 @@
 import { getOpenSearchIndexPrefix } from "@webiny/api-opensearch";
 import type { StorageCmsModel } from "@webiny/api-headless-cms/types/index.js";
-import type {
-    CmsModelOpenSearchIndexProvider,
-    ICmsModelOpenSearchIndexProviderResult
-} from "./features/CmsModelOpenSearchIndex/CmsModelOpenSearchIndexProvider.js";
+import type { CmsModelOpenSearchIndexProvider } from "./features/CmsModelOpenSearchIndex/CmsModelOpenSearchIndexProvider.js";
+import type { ICmsModelOpenSearchIndexProviderResult } from "./features/CmsModelOpenSearchIndex/CmsModelOpenSearchIndexProvider.js";
 
 export interface CmsElasticsearchParams {
     model: StorageCmsModel;

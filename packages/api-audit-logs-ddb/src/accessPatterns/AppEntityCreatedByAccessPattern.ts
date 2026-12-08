@@ -1,11 +1,9 @@
 import type { IAuditLog } from "@webiny/api-audit-logs/storage/types.js";
 import type { IStorageListByAppEntityCreatedByParams } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
 import { BaseAccessPattern } from "~/accessPatterns/BaseAccessPattern.js";
-import type {
-    IAccessPatternCreateKeysResult,
-    IAccessPatternHandles,
-    IAccessPatternListResult
-} from "~/abstractions/AccessPattern.js";
+import type { IAccessPatternCreateKeysResult } from "~/abstractions/AccessPattern.js";
+import type { IAccessPatternHandles } from "~/abstractions/AccessPattern.js";
+import type { IAccessPatternListResult } from "~/abstractions/AccessPattern.js";
 
 interface ICreatePartitionKeyParams {
     tenant: string;

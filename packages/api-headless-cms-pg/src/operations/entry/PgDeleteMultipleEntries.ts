@@ -3,12 +3,12 @@ import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index
 import { DeleteMultipleEntriesStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/DeleteMultipleEntriesStorageOperation.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
 import { SearchIndexer } from "~/features/search/abstractions.js";
-import type {
-    CmsEntryStorageOperationsDeleteEntriesParams,
-    CmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsDeleteEntriesParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { parseIdentifier } from "@webiny/utils";
-import { modelRef, modelRows, whereTextIn } from "~/features/entries/entryQueries.js";
+import { modelRef } from "~/features/entries/entryQueries.js";
+import { modelRows } from "~/features/entries/entryQueries.js";
+import { whereTextIn } from "~/features/entries/entryQueries.js";
 
 class PgDeleteMultipleEntriesImpl implements DeleteMultipleEntriesStorageOperation.Interface {
     public constructor(

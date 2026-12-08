@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
-import {
-    createWbWorkflowValues,
-    createWbWorkflowValuesWithAssignment
-} from "~tests/__helpers/engine.js";
-import { asGraphQLUser, STORE_WORKFLOW } from "~tests/__helpers/graphql.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createWbWorkflowValues } from "~tests/__helpers/engine.js";
+import { createWbWorkflowValuesWithAssignment } from "~tests/__helpers/engine.js";
+import { asGraphQLUser } from "~tests/__helpers/graphql.js";
+import { STORE_WORKFLOW } from "~tests/__helpers/graphql.js";
 
 describe("WB workflow validation errors carry their data (R267)", () => {
     it("marks the models field when the workflow is bound to a model of another app", async () => {

@@ -1,4 +1,5 @@
-import type { CmsGroup, CmsModel } from "@webiny/api-headless-cms/types";
+import type { CmsGroup } from "@webiny/api-headless-cms/types";
+import type { CmsModel } from "@webiny/api-headless-cms/types";
 
 export const createModel = (): CmsModel => {
     const group: Pick<CmsGroup, "id" | "name"> = {

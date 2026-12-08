@@ -1,5 +1,6 @@
 import { autorun } from "mobx";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useState } from "react";
 import { useFeature } from "@webiny/app";
 import { FeatureFlagsFeature } from "~/features/featureFlags/feature.js";
 import { DevToolsSection } from "~/components/index.js";

@@ -1,11 +1,10 @@
-import {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import { WebsocketsSendToIdentityUseCase } from "@webiny/api-core/features/websockets/index.js";
-import { ApplyImageEnrichmentUseCase, PrepareImageEnrichmentUseCase } from "./abstractions.js";
+import { ApplyImageEnrichmentUseCase } from "./abstractions.js";
+import { PrepareImageEnrichmentUseCase } from "./abstractions.js";
 import { buildEnrichmentAiRequest } from "./buildEnrichmentAiRequest.js";
 import { EnrichmentCapabilityDisabledError } from "./errors.js";
 import { EnrichmentNotAnImageError } from "./errors.js";

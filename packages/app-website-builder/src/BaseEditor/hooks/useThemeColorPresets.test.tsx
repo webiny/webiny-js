@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { renderHook } from "@testing-library/react";
 import type { WebsiteBuilderTheme } from "@webiny/website-builder-sdk";
 import { ThemeProvider } from "~/BaseEditor/components/ThemeProvider.js";

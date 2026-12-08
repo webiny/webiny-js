@@ -1,5 +1,10 @@
-import { describe, it, expect } from "vitest";
-import { getCropRect, getImageRenderData, getVisibleRect, resolveAssetImage } from "./geometry.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { getCropRect } from "./geometry.js";
+import { getImageRenderData } from "./geometry.js";
+import { getVisibleRect } from "./geometry.js";
+import { resolveAssetImage } from "./geometry.js";
 import type { AssetImage } from "@webiny/sdk";
 
 const image = (overrides?: Partial<AssetImage>): AssetImage => ({

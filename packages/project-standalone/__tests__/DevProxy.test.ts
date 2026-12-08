@@ -1,6 +1,9 @@
 import http from "node:http";
 import { type AddressInfo } from "node:net";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { DevProxy } from "~/serve/devProxy/DevProxy.js";
 import { findFreePort } from "~/serve/findFreePort.js";
 

@@ -1,5 +1,6 @@
 import React, { useCallback } from "react";
-import { cn, FormComponentLabel } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { FormComponentLabel } from "@webiny/admin-ui";
 import { FolderTree } from "~/components/index.js";
 import type { FolderDto } from "~/domain/folder/FolderDto.js";
 

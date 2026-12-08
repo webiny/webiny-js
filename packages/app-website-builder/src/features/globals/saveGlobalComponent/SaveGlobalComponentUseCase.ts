@@ -1,7 +1,5 @@
-import {
-    SaveGlobalComponentUseCase as UseCaseAbstraction,
-    SaveGlobalComponentRepository
-} from "./abstractions.js";
+import { SaveGlobalComponentUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { SaveGlobalComponentRepository } from "./abstractions.js";
 
 class SaveGlobalComponentUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: SaveGlobalComponentRepository.Interface) {}

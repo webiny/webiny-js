@@ -6,7 +6,8 @@ import { HeadlessCmsEndpointConfig } from "./HeadlessCmsEndpointConfig.js";
 import { createCmsRoute } from "./createCmsRoute.js";
 import { checkEndpointAccess } from "~/graphql/checkEndpointAccess.js";
 import { ModelAccessGuard } from "~/features/contentModel/ModelAccessGuard/index.js";
-import { createRequestBody, processRequestBody } from "@webiny/api-graphql";
+import { createRequestBody } from "@webiny/api-graphql";
+import { processRequestBody } from "@webiny/api-graphql";
 import { BenchmarkAbstraction } from "@webiny/api";
 import { Benchmark } from "@webiny/api/Benchmark.js";
 import { PluginsContainer } from "@webiny/plugins";
@@ -24,35 +25,30 @@ import { CmsWhereMapperFeature } from "~/features/whereMapper/feature.js";
 import { CmsSortMapperFeature } from "~/features/sortMapper/feature.js";
 import { CmsWebhooksFeature } from "~/features/webhooks/feature.js";
 import { ModelStorageSyncFeature } from "~/features/modelStorageSync/index.js";
-import type { ApiEndpoint, CmsContext } from "~/types/index.js";
+import type { ApiEndpoint } from "~/types/index.js";
+import type { CmsContext } from "~/types/index.js";
 import { CmsBaseErrorTypeFactory } from "~/graphql/schema/cms/CmsBaseErrorTypeFactory.js";
 import { CmsSchemaExecutor } from "~/graphql/CmsSchemaExecutor.js";
-import {
-    CmsResponseTypeDefsImpl,
-    CmsQueryTypeDefsImpl,
-    CmsMutationTypeDefsImpl
-} from "~/graphql/schema/cms/typeDefs/index.js";
-import {
-    QueryCmsResolverImpl,
-    MutationCmsResolverImpl,
-    GetModelResolverImpl,
-    GetEntryResolverImpl,
-    ListEntriesResolverImpl,
-    CreateEntryResolverImpl,
-    UpdateEntryRevisionResolverImpl,
-    DeleteEntryRevisionResolverImpl,
-    PublishEntryRevisionResolverImpl,
-    UnpublishEntryRevisionResolverImpl
-} from "~/graphql/schema/cms/resolvers/index.js";
+import { CmsResponseTypeDefsImpl } from "~/graphql/schema/cms/typeDefs/index.js";
+import { CmsQueryTypeDefsImpl } from "~/graphql/schema/cms/typeDefs/index.js";
+import { CmsMutationTypeDefsImpl } from "~/graphql/schema/cms/typeDefs/index.js";
+import { QueryCmsResolverImpl } from "~/graphql/schema/cms/resolvers/index.js";
+import { MutationCmsResolverImpl } from "~/graphql/schema/cms/resolvers/index.js";
+import { GetModelResolverImpl } from "~/graphql/schema/cms/resolvers/index.js";
+import { GetEntryResolverImpl } from "~/graphql/schema/cms/resolvers/index.js";
+import { ListEntriesResolverImpl } from "~/graphql/schema/cms/resolvers/index.js";
+import { CreateEntryResolverImpl } from "~/graphql/schema/cms/resolvers/index.js";
+import { UpdateEntryRevisionResolverImpl } from "~/graphql/schema/cms/resolvers/index.js";
+import { DeleteEntryRevisionResolverImpl } from "~/graphql/schema/cms/resolvers/index.js";
+import { PublishEntryRevisionResolverImpl } from "~/graphql/schema/cms/resolvers/index.js";
+import { UnpublishEntryRevisionResolverImpl } from "~/graphql/schema/cms/resolvers/index.js";
 // Facade wiring (moved here from HeadlessCmsInitializer so the facade can be a lazy DI factory).
 import { AccessControl } from "~/crud/AccessControl/AccessControl.js";
 import type { ICmsGraphQLSchemaPlugin } from "~/plugins/index.js";
-import {
-    CmsGraphQLSchemaPlugin,
-    CmsGroupPlugin,
-    CmsModelPlugin,
-    StorageOperationsCmsModelPlugin
-} from "~/plugins/index.js";
+import { CmsGraphQLSchemaPlugin } from "~/plugins/index.js";
+import { CmsGroupPlugin } from "~/plugins/index.js";
+import { CmsModelPlugin } from "~/plugins/index.js";
+import { StorageOperationsCmsModelPlugin } from "~/plugins/index.js";
 import { createCmsModelFieldConvertersAttachFactory } from "~/utils/converters/valueKeyStorageConverter.js";
 import { registerFieldConverters } from "~/fieldConverters/abstractions.js";
 import { CmsModelPluginInstance } from "~/features/contentModel/shared/abstractions.js";
@@ -64,22 +60,20 @@ import { createBaseSchemaPlugins } from "~/graphql/schema/baseSchema.js";
 import { exportPlugin } from "~/export/graphql/index.js";
 import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { CmsGraphQLSchemaFactory } from "~/graphql/CmsGraphQLSchemaFactory.js";
-import { CmsExport, CmsImport } from "~/export/abstractions.js";
+import { CmsExport } from "~/export/abstractions.js";
+import { CmsImport } from "~/export/abstractions.js";
 import { ListGroupsUseCase } from "~/features/contentModelGroup/ListGroups/index.js";
 import { RevisionIdScalar } from "~/graphql/scalars/RevisionId.js";
-import {
-    AccessControl as AccessControlAbstraction,
-    CmsContext as CmsContextAbstraction,
-    CmsStorageModelProvider
-} from "~/features/shared/abstractions.js";
+import { AccessControl as AccessControlAbstraction } from "~/features/shared/abstractions.js";
+import { CmsContext as CmsContextAbstraction } from "~/features/shared/abstractions.js";
+import { CmsStorageModelProvider } from "~/features/shared/abstractions.js";
 
-import {
-    EntryFromStorageTransform,
-    EntryToStorageTransform,
-    PluginsContainer as PluginsContainerAbstraction,
-    SearchableFieldsProvider
-} from "~/legacy/abstractions.js";
-import { entryFromStorageTransform, entryToStorageTransform } from "~/utils/entryStorage.js";
+import { EntryFromStorageTransform } from "~/legacy/abstractions.js";
+import { EntryToStorageTransform } from "~/legacy/abstractions.js";
+import { PluginsContainer as PluginsContainerAbstraction } from "~/legacy/abstractions.js";
+import { SearchableFieldsProvider } from "~/legacy/abstractions.js";
+import { entryFromStorageTransform } from "~/utils/entryStorage.js";
+import { entryToStorageTransform } from "~/utils/entryStorage.js";
 import { getSearchableFields } from "~/crud/contentEntry/searchableFields.js";
 
 export interface HeadlessCmsConfig {

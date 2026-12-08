@@ -1,7 +1,5 @@
-import {
-    ListAuditLogsRepository,
-    ListAuditLogsUseCase as UseCaseAbstraction
-} from "./abstractions/index.js";
+import { ListAuditLogsRepository } from "./abstractions/index.js";
+import { ListAuditLogsUseCase as UseCaseAbstraction } from "./abstractions/index.js";
 
 class ListAuditLogsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: ListAuditLogsRepository.Interface) {}

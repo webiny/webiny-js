@@ -1,12 +1,11 @@
-import { makeAutoObservable, toJS } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { toJS } from "mobx";
 import { createImplementation } from "@webiny/di";
 import { Route } from "./Route.js";
-import {
-    RouterRepository,
-    RouterPresenter as Abstraction,
-    type RouteTransitionGuardConfig,
-    type GuardDisposer
-} from "./abstractions.js";
+import { RouterRepository } from "./abstractions.js";
+import { RouterPresenter as Abstraction } from "./abstractions.js";
+import { type RouteTransitionGuardConfig } from "./abstractions.js";
+import { type GuardDisposer } from "./abstractions.js";
 
 class RouterPresenterImpl implements Abstraction.Interface {
     private routerRepository: RouterRepository.Interface;

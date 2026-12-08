@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { LayoutPersistenceError, LayoutSlugTakenError } from "~/domain/layout/errors.js";
+import type { LayoutPersistenceError } from "~/domain/layout/errors.js";
+import type { LayoutSlugTakenError } from "~/domain/layout/errors.js";
 import type { Layout as WbLayout } from "~/domain/layout/abstractions.js";
 import type { LayoutSlug } from "~/domain/layout/LayoutSlug.js";
 

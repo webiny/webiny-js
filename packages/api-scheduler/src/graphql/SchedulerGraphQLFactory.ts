@@ -2,12 +2,15 @@ import { GraphQLSchemaBuilder } from "@webiny/api-graphql/features/GraphQLSchema
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.core.js";
 import { GetScheduledActionUseCase } from "~/features/GetScheduledAction/index.js";
-import { ErrorResponse, ListResponse, Response } from "@webiny/api-graphql/responses.js";
+import { ErrorResponse } from "@webiny/api-graphql/responses.js";
+import { ListResponse } from "@webiny/api-graphql/responses.js";
+import { Response } from "@webiny/api-graphql/responses.js";
 import { ListScheduledActionsUseCase } from "~/features/ListScheduledActions/index.js";
 import { ScheduleActionUseCase } from "~/features/ScheduleAction/index.js";
 import { CancelScheduledActionUseCase } from "~/features/CancelScheduledAction/index.js";
 import { ScheduledActionNotFoundError } from "~/domain/errors.js";
-import type { Identity, ScheduledActionType } from "~/shared/abstractions.js";
+import type { Identity } from "~/shared/abstractions.js";
+import type { ScheduledActionType } from "~/shared/abstractions.js";
 import { ScheduledActionMapper } from "~/domain/ScheduledActionMapper.js";
 import { GetTargetScheduledActionUseCase } from "~/features/GetTargetScheduledAction/index.js";
 

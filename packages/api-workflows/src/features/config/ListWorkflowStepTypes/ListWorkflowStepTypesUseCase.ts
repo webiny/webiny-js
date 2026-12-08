@@ -3,11 +3,9 @@ import zod from "zod";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { WorkflowPersistenceError } from "~/domain/workflow/errors.js";
 import type { WorkflowStepTypeInfo } from "~/domain/config/types.js";
-import {
-    AI_STEP_TYPE,
-    AUTOMATION_STEP_TYPE,
-    REVIEW_STEP_TYPE
-} from "~/domain/workflow/stepTypes.js";
+import { AI_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
+import { AUTOMATION_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
+import { REVIEW_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
 import { StepTypeRegistryService } from "~/features/stepTypes/StepTypeRegistryService/index.js";
 import { WorkflowEditorAccess } from "~/features/permissions/WorkflowEditorAccess/index.js";
 import { ListWorkflowStepTypesUseCase as UseCase } from "./abstractions.js";

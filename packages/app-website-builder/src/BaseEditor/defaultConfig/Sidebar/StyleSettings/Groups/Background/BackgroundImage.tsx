@@ -1,6 +1,9 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useState } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { FileManager, type FileManagerFileItem } from "@webiny/app-admin";
+import { FileManager } from "@webiny/app-admin";
+import { type FileManagerFileItem } from "@webiny/app-admin";
 import { FilePicker } from "@webiny/admin-ui";
 import type { FileItemDto } from "@webiny/admin-ui";
 import { useStyles } from "~/BaseEditor/defaultConfig/Sidebar/StyleSettings/useStyles.js";

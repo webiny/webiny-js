@@ -1,4 +1,5 @@
-import type { DynamoDBStreamEvent, DynamoDBRecord } from "@webiny/aws-sdk/types/index.js";
+import type { DynamoDBStreamEvent } from "@webiny/aws-sdk/types/index.js";
+import type { DynamoDBRecord } from "@webiny/aws-sdk/types/index.js";
 import { Abstraction } from "@webiny/di";
 import type { InputHandler } from "@webiny/api-kernel-core";
 

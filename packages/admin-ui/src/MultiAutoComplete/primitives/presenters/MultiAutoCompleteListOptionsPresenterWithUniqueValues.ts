@@ -1,8 +1,6 @@
 import type { CommandOption } from "~/Command/domain/CommandOption.js";
-import type {
-    IMultiAutoCompleteListOptionsPresenter,
-    IMultiAutoCompleteListOptionsPresenterParams
-} from "./MultiAutoCompleteListOptionsPresenter.js";
+import type { IMultiAutoCompleteListOptionsPresenter } from "./MultiAutoCompleteListOptionsPresenter.js";
+import type { IMultiAutoCompleteListOptionsPresenterParams } from "./MultiAutoCompleteListOptionsPresenter.js";
 
 export class MultiAutoCompleteListOptionsPresenterWithUniqueValues implements IMultiAutoCompleteListOptionsPresenter {
     private decoretee: IMultiAutoCompleteListOptionsPresenter;

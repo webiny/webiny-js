@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { Container } from "@webiny/di";
-import {
-    EventPublisher,
-    EventPublisherFeature
-} from "@webiny/app/features/eventPublisher/index.js";
+import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
+import { EventPublisherFeature } from "@webiny/app/features/eventPublisher/index.js";
 import { EnvConfig } from "@webiny/app/features/envConfig/index.js";
 import { WebsocketEvent } from "@webiny/app-websockets/events/WebsocketEvent.js";
 import { GetFolderGateway } from "~/features/folders/getFolder/abstractions.js";

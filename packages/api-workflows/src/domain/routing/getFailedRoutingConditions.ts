@@ -1,5 +1,6 @@
 import type { RoutingRuleConditions } from "~/domain/workflow/types.js";
-import type { RoutingCondition, RoutingRuleFacts } from "./types.js";
+import type { RoutingCondition } from "./types.js";
+import type { RoutingRuleFacts } from "./types.js";
 import { matchesRequesterUserCondition } from "./matchesRequesterUserCondition.js";
 import { matchesRequesterTeamCondition } from "./matchesRequesterTeamCondition.js";
 import { matchesFolderCondition } from "./matchesFolderCondition.js";

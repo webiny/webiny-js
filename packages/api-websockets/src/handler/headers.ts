@@ -1,5 +1,6 @@
 import { parseJsonBody } from "@webiny/api-kernel-core";
-import type { IWebsocketsEventData, IWebsocketsIncomingEvent } from "~/handler/types.js";
+import type { IWebsocketsEventData } from "~/handler/types.js";
+import type { IWebsocketsIncomingEvent } from "~/handler/types.js";
 
 const getEventBody = (event: IWebsocketsIncomingEvent): IWebsocketsEventData => {
     if (!event.body) {

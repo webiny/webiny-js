@@ -1,12 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import type { Knex } from "knex";
 import { Container } from "@webiny/feature/api";
 import { KnexClient } from "@webiny/api-core-sql";
 import { TableNameResolverConfig } from "@webiny/api-headless-cms-sql/features/tableNameResolver/abstractions.js";
-import {
-    FolderCatalogSchema,
-    FolderCatalogSchemaImplementation
-} from "~/catalog/FolderCatalogSchema.js";
+import { FolderCatalogSchema } from "~/catalog/FolderCatalogSchema.js";
+import { FolderCatalogSchemaImplementation } from "~/catalog/FolderCatalogSchema.js";
 
 /**
  * Schema setup runs every step in one transaction. A later step can still fail and roll it back, and

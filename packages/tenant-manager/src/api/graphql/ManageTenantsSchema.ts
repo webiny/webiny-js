@@ -1,6 +1,8 @@
 import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
-import { ErrorResponse, ListResponse, Response } from "@webiny/api-graphql";
+import { ErrorResponse } from "@webiny/api-graphql";
+import { ListResponse } from "@webiny/api-graphql";
+import { Response } from "@webiny/api-graphql";
 import { ListTenantsUseCase } from "../features/ListTenants/abstractions.js";
 import { DeleteTenantEntryUseCase } from "../features/DeleteTenantEntry/abstractions.js";
 

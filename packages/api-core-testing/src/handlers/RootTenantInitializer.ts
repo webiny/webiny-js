@@ -1,5 +1,6 @@
 import { TestHttpInputHandler } from "@webiny/api-kernel-core/features/testing";
-import type { InputContext, NextFunction } from "@webiny/api-kernel-core";
+import type { InputContext } from "@webiny/api-kernel-core";
+import type { NextFunction } from "@webiny/api-kernel-core";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/abstractions.js";
 import type { ITenantContext } from "@webiny/api-core/features/tenancy/TenantContext/abstractions.js";
 

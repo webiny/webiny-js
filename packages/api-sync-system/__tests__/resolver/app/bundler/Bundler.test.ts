@@ -1,12 +1,17 @@
-import { describe, expect, it } from "vitest";
-import { Bundler, createBundler } from "~/resolver/app/bundler/Bundler.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { Bundler } from "~/resolver/app/bundler/Bundler.js";
+import { createBundler } from "~/resolver/app/bundler/Bundler.js";
 import { createBundles } from "~/resolver/app/bundler/Bundles.js";
 import { BaseBundle } from "~/resolver/app/bundler/BaseBundle.js";
 import { createMockDeployment } from "~tests/mocks/deployments.js";
 import { createRegularMockTable } from "~tests/mocks/table.js";
 import type { IIngestorResultItem } from "~/resolver/app/ingestor/types.js";
-import { CommandBundle, createCommandBundle } from "~/resolver/app/bundler/CommandBundle.js";
-import { createTableBundle, TableBundle } from "~/resolver/app/bundler/TableBundle.js";
+import { CommandBundle } from "~/resolver/app/bundler/CommandBundle.js";
+import { createCommandBundle } from "~/resolver/app/bundler/CommandBundle.js";
+import { createTableBundle } from "~/resolver/app/bundler/TableBundle.js";
+import { TableBundle } from "~/resolver/app/bundler/TableBundle.js";
 
 class MockBundle extends BaseBundle {
     public override canAdd(item: IIngestorResultItem): boolean {

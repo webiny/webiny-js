@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { getRequesterIdentity } from "~/domain/automation/getRequesterIdentity.js";
 import { requester } from "~tests/__helpers/fixtures.js";
 

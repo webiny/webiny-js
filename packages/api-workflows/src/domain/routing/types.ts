@@ -1,7 +1,9 @@
-import type { AssignmentDecision, AssignmentSource } from "~/domain/assignment/types.js";
+import type { AssignmentDecision } from "~/domain/assignment/types.js";
+import type { AssignmentSource } from "~/domain/assignment/types.js";
 import type { TargetContextFolder } from "~/domain/review/types.js";
 import type { WorkflowExclusion } from "~/domain/settings/types.js";
-import type { ReviewStepConfig, RoutingStrategy } from "~/domain/workflow/types.js";
+import type { ReviewStepConfig } from "~/domain/workflow/types.js";
+import type { RoutingStrategy } from "~/domain/workflow/types.js";
 import type { RoutingSkipReason } from "./reasons.js";
 
 /** Read access to a target revision: step reach, request candidates, reassign. */

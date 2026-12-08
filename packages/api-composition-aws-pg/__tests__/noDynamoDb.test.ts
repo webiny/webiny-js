@@ -1,11 +1,17 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import type { Knex } from "knex";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { Authorizer } from "@webiny/api-core/features/security/authorization/Authorizer/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import { postgresModules, startPglite } from "./startPglite.js";
+import { postgresModules } from "./startPglite.js";
+import { startPglite } from "./startPglite.js";
 
 /*
  * Every DynamoDB client anything builds, counted: the real class, with a counting constructor.

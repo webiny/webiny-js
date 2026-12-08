@@ -1,5 +1,10 @@
-import { describe, it, expect } from "vitest";
-import { AsyncProcessor, composeAsync, SyncProcessor, composeSync } from "~/compose";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { AsyncProcessor } from "~/compose";
+import { composeAsync } from "~/compose";
+import { SyncProcessor } from "~/compose";
+import { composeSync } from "~/compose";
 
 interface ValueFnParams {
     value: number;

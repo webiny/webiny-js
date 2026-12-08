@@ -1,12 +1,11 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { ResetUserMfaUseCase } from "~/features/adminUsers/users/resetUserMfa/index.js";
 import { AdminUsersCapabilities } from "~/features/adminUsers/capabilities/index.js";
-import {
-    ResetMfaPresenter as PresenterAbstraction,
-    type ResetMfaInitParams,
-    type ResetMfaResult,
-    type ResetMfaUser
-} from "./abstractions.js";
+import { ResetMfaPresenter as PresenterAbstraction } from "./abstractions.js";
+import { type ResetMfaInitParams } from "./abstractions.js";
+import { type ResetMfaResult } from "./abstractions.js";
+import { type ResetMfaUser } from "./abstractions.js";
 
 export const RESET_MFA_TITLE = "Reset MFA";
 

@@ -1,6 +1,8 @@
 import type { ReviewData } from "~/domain/review/types.js";
 import type { Workflow } from "~/domain/workflow/types.js";
-import { createReviewStep, createStartedReview, createWorkflow } from "./fixtures.js";
+import { createReviewStep } from "./fixtures.js";
+import { createStartedReview } from "./fixtures.js";
+import { createWorkflow } from "./fixtures.js";
 
 /** The channels of the two steps differ, so a handler that picks the wrong step is caught (D103). */
 export const LEGAL_CHANNEL = "channel-legal";

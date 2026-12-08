@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useState } from "react";
 import { autorun } from "mobx";
-import type { Route, RouteParamsDefinition, RouteParamsInfer } from "~/features/router/Route.js";
+import type { Route } from "~/features/router/Route.js";
+import type { RouteParamsDefinition } from "~/features/router/Route.js";
+import type { RouteParamsInfer } from "~/features/router/Route.js";
 import { MatchedRoute } from "~/features/router/abstractions.js";
 import { RouterFeature } from "~/features/router/feature.js";
 import { useFeature } from "~/shared/di/useFeature.js";

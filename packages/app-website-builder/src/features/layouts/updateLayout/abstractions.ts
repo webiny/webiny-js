@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { Layout, UpdateLayoutData } from "../shared/abstractions.js";
+import type { Layout } from "../shared/abstractions.js";
+import type { UpdateLayoutData } from "../shared/abstractions.js";
 
 export interface IUpdateLayoutUseCase {
     // Save a draft revision. Resolves with the saved revision.

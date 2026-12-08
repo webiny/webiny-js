@@ -1,5 +1,9 @@
 import React from "react";
-import { cn, cva, HeaderBar, IconButton, type VariantProps } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { cva } from "@webiny/admin-ui";
+import { HeaderBar } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { type VariantProps } from "@webiny/admin-ui";
 import { ReactComponent as CloseIcon } from "@webiny/icons/close.svg";
 
 const overlayHeaderVariants = cva("", {

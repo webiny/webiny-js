@@ -1,5 +1,6 @@
 import WebinyError from "@webiny/error";
-import { disallowedEnding, isModelEndingAllowed } from "./isModelEndingAllowed.js";
+import { disallowedEnding } from "./isModelEndingAllowed.js";
+import { isModelEndingAllowed } from "./isModelEndingAllowed.js";
 import type { CmsModel } from "~/types/index.js";
 
 interface Params {

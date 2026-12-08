@@ -1,5 +1,6 @@
 import * as aws from "@pulumi/aws";
-import { createPulumiApp, isResourceOfType } from "@webiny/pulumi";
+import { createPulumiApp } from "@webiny/pulumi";
+import { isResourceOfType } from "@webiny/pulumi";
 import { CoreCognito } from "./CoreCognito.js";
 import { OpenSearch } from "./CoreOpenSearch.js";
 import { CoreEventBus } from "./CoreEventBus.js";
@@ -7,12 +8,11 @@ import { CoreFileManger } from "./CoreFileManager.js";
 import { CoreVpc } from "./CoreVpc.js";
 import { WatchCommand } from "./WatchCommand.js";
 import { withServiceManifest } from "~/pulumi/utils/withServiceManifest.js";
-import {
-    addServiceManifestTableItem,
-    type TableDefinition
-} from "~/pulumi/utils/addServiceManifestTableItem.js";
+import { addServiceManifestTableItem } from "~/pulumi/utils/addServiceManifestTableItem.js";
+import { type TableDefinition } from "~/pulumi/utils/addServiceManifestTableItem.js";
 import * as random from "@pulumi/random";
-import { addServiceManifestsOutput, createCoreServiceManifest } from "./coreServiceManifests.js";
+import { addServiceManifestsOutput } from "./coreServiceManifests.js";
+import { createCoreServiceManifest } from "./coreServiceManifests.js";
 import { projectUsesPostgres } from "~/pulumi/apps/extensions/projectUsesPostgres.js";
 
 import { getAwsProjectSdk } from "~/pulumi/getAwsProjectSdk.js";
@@ -24,10 +24,12 @@ import { isVpcEnabled } from "~/pulumi/apps/extensions/isVpcEnabled.js";
 import { isProductionDefaultEnabled } from "~/pulumi/apps/extensions/isProductionDefaultEnabled.js";
 import { DynamoDbPitr } from "@webiny/project-extensions-aws/extensions/DynamoDbPitr.js";
 import { S3BucketVersioning } from "@webiny/project-extensions-aws/extensions/S3BucketVersioning.js";
-import { applyAwsResourceTags, getAwsRegion } from "~/pulumi/apps/awsUtils.js";
+import { applyAwsResourceTags } from "~/pulumi/apps/awsUtils.js";
+import { getAwsRegion } from "~/pulumi/apps/awsUtils.js";
 import { configureS3BucketMalwareProtection } from "./configureS3BucketMalwareProtection.js";
 import { addCoreDynamoDb } from "./coreDynamoDb.js";
-import { addCoreVpcEndpoints, addDynamoDbGatewayEndpoint } from "./coreVpcEndpoints.js";
+import { addCoreVpcEndpoints } from "./coreVpcEndpoints.js";
+import { addDynamoDbGatewayEndpoint } from "./coreVpcEndpoints.js";
 import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
 import { getPostgresConfigFromExtension } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
 

@@ -6,11 +6,9 @@ import { Identity } from "~/features/security/IdentityContext/index.js";
 import type { AdminUser } from "~/features/users/shared/types.js";
 import type { UserStorageError } from "~/features/users/shared/errors.js";
 import type { IdentityTenant } from "~/features/security/ResolveIdentityTenants/abstractions.js";
-import type {
-    LogInNotAuthenticatedError,
-    LogInMissingProfileError,
-    LogInTenantAccessDeniedError
-} from "./errors.js";
+import type { LogInNotAuthenticatedError } from "./errors.js";
+import type { LogInMissingProfileError } from "./errors.js";
+import type { LogInTenantAccessDeniedError } from "./errors.js";
 
 export interface AfterLoginPayload {
     identity: Identity;

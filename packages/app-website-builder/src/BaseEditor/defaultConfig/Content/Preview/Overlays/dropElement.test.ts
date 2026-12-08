@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Editor } from "~/editorSdk/Editor.js";
 import { Commands } from "~/BaseEditor/index.js";
-import { $createElement, $moveElement } from "~/editorSdk/utils/index.js";
+import { $createElement } from "~/editorSdk/utils/index.js";
+import { $moveElement } from "~/editorSdk/utils/index.js";
 import { dropElement } from "./dropElement.js";
 
 const slot = { name: "children", type: "slot", list: true };

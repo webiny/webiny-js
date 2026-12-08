@@ -1,5 +1,6 @@
 import React from "react";
-import { Heading, Separator } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
 
 export interface SidebarSectionProps {
     grow?: boolean;

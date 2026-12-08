@@ -1,15 +1,11 @@
-import {
-    PublishPageRepository as RepositoryAbstraction,
-    PublishPageGateway
-} from "./abstractions.js";
+import { PublishPageRepository as RepositoryAbstraction } from "./abstractions.js";
+import { PublishPageGateway } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
 import { PageRevision } from "~/domain/PageRevision/PageRevision.js";
 import { WbPageStatus } from "~/constants.js";
-import {
-    PageListCache,
-    FullPageCache,
-    PageRevisionsCache
-} from "~/features/pages/shared/abstractions.js";
+import { PageListCache } from "~/features/pages/shared/abstractions.js";
+import { FullPageCache } from "~/features/pages/shared/abstractions.js";
+import { PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
 
 class PublishPageRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

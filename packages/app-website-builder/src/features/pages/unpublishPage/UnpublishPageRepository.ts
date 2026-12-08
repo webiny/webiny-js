@@ -1,14 +1,10 @@
-import {
-    UnpublishPageRepository as RepositoryAbstraction,
-    UnpublishPageGateway
-} from "./abstractions.js";
+import { UnpublishPageRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UnpublishPageGateway } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
 import { PageRevision } from "~/domain/PageRevision/PageRevision.js";
-import {
-    PageListCache,
-    FullPageCache,
-    PageRevisionsCache
-} from "~/features/pages/shared/abstractions.js";
+import { PageListCache } from "~/features/pages/shared/abstractions.js";
+import { FullPageCache } from "~/features/pages/shared/abstractions.js";
+import { PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
 
 class UnpublishPageRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

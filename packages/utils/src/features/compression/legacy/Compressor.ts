@@ -1,5 +1,6 @@
 import type { PluginsContainer } from "@webiny/plugins";
-import { CompressionPlugin, type ICompressedValue } from "./CompressionPlugin.js";
+import { CompressionPlugin } from "./CompressionPlugin.js";
+import { type ICompressedValue } from "./CompressionPlugin.js";
 import { createGzipCompression } from "./plugins/GzipCompression.js";
 import { createJsonpackCompression } from "./plugins/JsonpackCompression.js";
 

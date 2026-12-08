@@ -2,13 +2,13 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstra
 import zod from "zod";
 import { createZodError } from "@webiny/utils/createZodError.js";
 import { schedulerEntrySchema } from "~/domain/schedulerEntry.js";
-import { SCHEDULER_ENTRY_FIELDS, ERROR_FIELDS } from "~/features/graphqlFields.js";
-import {
-    GetScheduledActionGateway as GatewayAbstraction,
-    type IGetScheduledActionGatewayExecuteParams,
-    type IGetScheduledActionGatewayResponse
-} from "./abstractions.js";
-import type { SchedulerEntry, SchedulerErrorResponse } from "~/types.js";
+import { SCHEDULER_ENTRY_FIELDS } from "~/features/graphqlFields.js";
+import { ERROR_FIELDS } from "~/features/graphqlFields.js";
+import { GetScheduledActionGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IGetScheduledActionGatewayExecuteParams } from "./abstractions.js";
+import { type IGetScheduledActionGatewayResponse } from "./abstractions.js";
+import type { SchedulerEntry } from "~/types.js";
+import type { SchedulerErrorResponse } from "~/types.js";
 
 const GET_SCHEDULED_ACTION_QUERY = /* GraphQL */ `
     query GetTargetScheduledActionQuery($namespace: String!, $id: ID!) {

@@ -21,11 +21,9 @@ import { Watch } from "~/abstractions/index.js";
 import { Serve } from "~/abstractions/index.js";
 import { WcpService } from "~/abstractions/index.js";
 import { GetProjectVersionService } from "~/abstractions/index.js";
-import {
-    isValidRegionName,
-    isValidVariantName,
-    getProjectSdkContextFromEnv
-} from "./utils/index.js";
+import { isValidRegionName } from "./utils/index.js";
+import { isValidVariantName } from "./utils/index.js";
+import { getProjectSdkContextFromEnv } from "./utils/index.js";
 
 const projectSdkCache = new Map<string, ProjectSdk>();
 

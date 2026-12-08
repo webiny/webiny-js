@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsModel, CmsModelAst } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelAst } from "~/types/index.js";
 
 /**
  * Convert model to AST

@@ -1,7 +1,9 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
-import { DelayedOnChange, Icon, Input } from "@webiny/admin-ui";
+import { DelayedOnChange } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
 import type { ISchedulerListPresenter } from "../abstractions.js";
 
 interface SearchInputProps {

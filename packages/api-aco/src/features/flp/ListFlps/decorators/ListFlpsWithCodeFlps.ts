@@ -1,5 +1,6 @@
 import { ListFlpsUseCase } from "../abstractions.js";
-import { CodeFlpMerger, CodeFlpsProvider } from "~/features/flp/shared/index.js";
+import { CodeFlpMerger } from "~/features/flp/shared/index.js";
+import { CodeFlpsProvider } from "~/features/flp/shared/index.js";
 import type { FolderLevelPermission } from "~/flp/flp.types.js";
 
 class ListFlpsWithCodeFlpsImpl implements ListFlpsUseCase.Interface {

@@ -1,9 +1,8 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import {
-    TenantStoragesRepository as RepositoryAbstraction,
-    TenantStoragesGateway,
-    type TenantStoragesData
-} from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { TenantStoragesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { TenantStoragesGateway } from "./abstractions.js";
+import { type TenantStoragesData } from "./abstractions.js";
 
 class TenantStoragesRepositoryImpl implements RepositoryAbstraction.Interface {
     private data: TenantStoragesData | undefined = undefined;

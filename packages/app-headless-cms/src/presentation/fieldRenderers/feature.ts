@@ -1,34 +1,32 @@
 import { createFeature } from "@webiny/feature/admin";
-import {
-    TextInputRenderer,
-    TextInputsRenderer,
-    TagsRenderer,
-    LongTextRenderer,
-    LongTextsRenderer,
-    NumberInputRenderer,
-    NumberInputsRenderer,
-    BooleanSwitchRenderer,
-    DateTimeInputRenderer,
-    DateTimeInputsRenderer,
-    BirthdayInputRenderer,
-    SelectBoxRenderer,
-    RadioButtonsRenderer,
-    CheckboxesRenderer,
-    HiddenRenderer,
-    PassthroughRenderer,
-    LexicalTextInputRenderer,
-    LexicalTextInputsRenderer,
-    ObjectAccordionRenderer,
-    ObjectsAccordionRenderer,
-    ObjectAccordionMultipleRenderer,
-    DynamicZoneRenderer,
-    RefInputRenderer,
-    RefInputsRenderer,
-    RefSimpleSingleRenderer,
-    RefSimpleMultipleRenderer,
-    RefDetailedSingleRenderer,
-    RefDetailedMultipleRenderer
-} from "../fieldTypes/renderers/index.js";
+import { TextInputRenderer } from "../fieldTypes/renderers/index.js";
+import { TextInputsRenderer } from "../fieldTypes/renderers/index.js";
+import { TagsRenderer } from "../fieldTypes/renderers/index.js";
+import { LongTextRenderer } from "../fieldTypes/renderers/index.js";
+import { LongTextsRenderer } from "../fieldTypes/renderers/index.js";
+import { NumberInputRenderer } from "../fieldTypes/renderers/index.js";
+import { NumberInputsRenderer } from "../fieldTypes/renderers/index.js";
+import { BooleanSwitchRenderer } from "../fieldTypes/renderers/index.js";
+import { DateTimeInputRenderer } from "../fieldTypes/renderers/index.js";
+import { DateTimeInputsRenderer } from "../fieldTypes/renderers/index.js";
+import { BirthdayInputRenderer } from "../fieldTypes/renderers/index.js";
+import { SelectBoxRenderer } from "../fieldTypes/renderers/index.js";
+import { RadioButtonsRenderer } from "../fieldTypes/renderers/index.js";
+import { CheckboxesRenderer } from "../fieldTypes/renderers/index.js";
+import { HiddenRenderer } from "../fieldTypes/renderers/index.js";
+import { PassthroughRenderer } from "../fieldTypes/renderers/index.js";
+import { LexicalTextInputRenderer } from "../fieldTypes/renderers/index.js";
+import { LexicalTextInputsRenderer } from "../fieldTypes/renderers/index.js";
+import { ObjectAccordionRenderer } from "../fieldTypes/renderers/index.js";
+import { ObjectsAccordionRenderer } from "../fieldTypes/renderers/index.js";
+import { ObjectAccordionMultipleRenderer } from "../fieldTypes/renderers/index.js";
+import { DynamicZoneRenderer } from "../fieldTypes/renderers/index.js";
+import { RefInputRenderer } from "../fieldTypes/renderers/index.js";
+import { RefInputsRenderer } from "../fieldTypes/renderers/index.js";
+import { RefSimpleSingleRenderer } from "../fieldTypes/renderers/index.js";
+import { RefSimpleMultipleRenderer } from "../fieldTypes/renderers/index.js";
+import { RefDetailedSingleRenderer } from "../fieldTypes/renderers/index.js";
+import { RefDetailedMultipleRenderer } from "../fieldTypes/renderers/index.js";
 
 export const CmsFieldRendererFeature = createFeature({
     name: "CmsFieldRenderers",

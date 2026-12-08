@@ -1,8 +1,8 @@
-import { GetApp, GetProjectConfigService, Watch } from "@webiny/project/abstractions/index.js";
-import {
-    ServersWatcher,
-    type IServerProcessSpec
-} from "@webiny/project/features/Watch/watchers/ServersWatcher.js";
+import { GetApp } from "@webiny/project/abstractions/index.js";
+import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
+import { Watch } from "@webiny/project/abstractions/index.js";
+import { ServersWatcher } from "@webiny/project/features/Watch/watchers/ServersWatcher.js";
+import { type IServerProcessSpec } from "@webiny/project/features/Watch/watchers/ServersWatcher.js";
 import { spawnApiServer } from "../../serve/spawnApiServer.js";
 import { spawnDevProxy } from "../../serve/spawnDevProxy.js";
 import { isDevProxyEnabled } from "../../serve/devProxy/index.js";

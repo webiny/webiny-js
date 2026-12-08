@@ -1,7 +1,5 @@
-import type {
-    GraphQLSchemaPluginConfig as BaseGraphQLSchemaPluginConfig,
-    IGraphQLSchemaPlugin
-} from "@webiny/api-graphql";
+import type { GraphQLSchemaPluginConfig as BaseGraphQLSchemaPluginConfig } from "@webiny/api-graphql";
+import type { IGraphQLSchemaPlugin } from "@webiny/api-graphql";
 import { GraphQLSchemaPlugin } from "@webiny/api-graphql";
 import type { CmsContext } from "~/types/index.js";
 

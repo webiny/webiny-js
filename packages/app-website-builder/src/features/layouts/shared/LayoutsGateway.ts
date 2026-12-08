@@ -1,13 +1,12 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
-import {
-    type CreateLayoutData,
-    type Layout,
-    type LayoutSettings,
-    type LayoutUsage,
-    LayoutsGateway as GatewayAbstraction,
-    type UpdateLayoutData
-} from "./abstractions.js";
-import { LAYOUT_NOT_FOUND_ERROR, LayoutError } from "./errors.js";
+import { type CreateLayoutData } from "./abstractions.js";
+import { type Layout } from "./abstractions.js";
+import { type LayoutSettings } from "./abstractions.js";
+import { type LayoutUsage } from "./abstractions.js";
+import { LayoutsGateway as GatewayAbstraction } from "./abstractions.js";
+import { type UpdateLayoutData } from "./abstractions.js";
+import { LAYOUT_NOT_FOUND_ERROR } from "./errors.js";
+import { LayoutError } from "./errors.js";
 
 const LAYOUT_FIELDS = /* GraphQL */ `
     id

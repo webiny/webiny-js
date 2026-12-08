@@ -1,6 +1,7 @@
 import { reaction } from "mobx";
 import { ContentEntryFormModelModifier } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
-import type { IField, IFormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IField } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IFormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
 import type { CmsModel } from "@webiny/app-headless-cms/types.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 

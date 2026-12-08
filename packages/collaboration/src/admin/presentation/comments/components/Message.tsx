@@ -1,10 +1,15 @@
 import React, { useState } from "react";
-import { Avatar, Button, DropdownMenu, IconButton, TimeAgo } from "@webiny/admin-ui";
+import { Avatar } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { TimeAgo } from "@webiny/admin-ui";
 import { ReactComponent as MoreHorizIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
 import type { CommentsPresenter } from "../abstractions.js";
-import { avatarColor, initials } from "../styles.js";
+import { avatarColor } from "../styles.js";
+import { initials } from "../styles.js";
 import { AutoTextarea } from "./AutoTextarea.js";
 import type { CollabMessage } from "~/admin/types.js";
 

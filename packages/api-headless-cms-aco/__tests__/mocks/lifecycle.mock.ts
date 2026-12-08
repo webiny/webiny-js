@@ -1,8 +1,6 @@
 import { LifecycleEventTracker } from "@webiny/api/testing/lifecycleTracker.js";
-import {
-    EntryAfterRestoreFromBinEventHandler,
-    EntryBeforeRestoreFromBinEventHandler
-} from "@webiny/api-headless-cms/features/contentEntry/RestoreEntryFromBin/events.js";
+import { EntryAfterRestoreFromBinEventHandler } from "@webiny/api-headless-cms/features/contentEntry/RestoreEntryFromBin/events.js";
+import { EntryBeforeRestoreFromBinEventHandler } from "@webiny/api-headless-cms/features/contentEntry/RestoreEntryFromBin/events.js";
 import type { Container } from "@webiny/di";
 
 export const tracker = new LifecycleEventTracker();

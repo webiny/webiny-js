@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { IListCache } from "@webiny/app-admin/features/listCache/index.js";
-import type { CmsContentEntry, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 
 export interface IEntryGraphQLFields {
     getSystemFields(model: CmsModel): string;

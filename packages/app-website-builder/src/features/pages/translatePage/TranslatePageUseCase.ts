@@ -1,8 +1,6 @@
-import {
-    TranslatePageUseCase as UseCaseAbstraction,
-    TranslatePageRepository,
-    type TranslatedPageDto
-} from "./abstractions.js";
+import { TranslatePageUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { TranslatePageRepository } from "./abstractions.js";
+import { type TranslatedPageDto } from "./abstractions.js";
 
 class TranslatePageUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: TranslatePageRepository.Interface) {}

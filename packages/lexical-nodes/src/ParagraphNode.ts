@@ -1,19 +1,19 @@
-import type {
-    DOMConversionMap,
-    DOMConversionOutput,
-    ElementFormatType,
-    LexicalNode,
-    NodeKey,
-    SerializedParagraphNode as SerializedBaseParagraphNode,
-    Spread,
-    LexicalEditor,
-    DOMExportOutput,
-    RangeSelection
-} from "lexical";
-import { ParagraphNode as BaseParagraphNode, addClassNamesToElement } from "lexical";
+import type { DOMConversionMap } from "lexical";
+import type { DOMConversionOutput } from "lexical";
+import type { ElementFormatType } from "lexical";
+import type { LexicalNode } from "lexical";
+import type { NodeKey } from "lexical";
+import type { SerializedParagraphNode as SerializedBaseParagraphNode } from "lexical";
+import type { Spread } from "lexical";
+import type { LexicalEditor } from "lexical";
+import type { DOMExportOutput } from "lexical";
+import type { RangeSelection } from "lexical";
+import { ParagraphNode as BaseParagraphNode } from "lexical";
+import { addClassNamesToElement } from "lexical";
 import type { EditorConfig } from "lexical";
 import { Theme } from "@webiny/lexical-theme";
-import type { TypographyStylesNode, ThemeStyleValue } from "~/types.js";
+import type { TypographyStylesNode } from "~/types.js";
+import type { ThemeStyleValue } from "~/types.js";
 import { getStyleId } from "./utils/getStyleId.js";
 
 function convertParagraphElement(element: HTMLElement): DOMConversionOutput {

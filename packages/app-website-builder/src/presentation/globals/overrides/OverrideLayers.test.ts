@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { GlobalDocument } from "@webiny/website-builder-sdk";
-import { OverrideLayers, splitStoredOverrides } from "./OverrideLayers.js";
+import { OverrideLayers } from "./OverrideLayers.js";
+import { splitStoredOverrides } from "./OverrideLayers.js";
 
 const HEADER = "$global:Demo/Header";
 

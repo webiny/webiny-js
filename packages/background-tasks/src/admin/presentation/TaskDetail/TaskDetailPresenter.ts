@@ -1,10 +1,11 @@
-import { makeAutoObservable, runInAction, computed } from "mobx";
-import type { Task, TaskLog } from "~/admin/shared/types.js";
-import {
-    TaskDetailPresenter as Abstraction,
-    type ITaskDetailPresenter,
-    type ITaskDetailViewModel
-} from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { computed } from "mobx";
+import type { Task } from "~/admin/shared/types.js";
+import type { TaskLog } from "~/admin/shared/types.js";
+import { TaskDetailPresenter as Abstraction } from "./abstractions.js";
+import { type ITaskDetailPresenter } from "./abstractions.js";
+import { type ITaskDetailViewModel } from "./abstractions.js";
 import { GetTaskUseCase } from "~/admin/features/getTask/abstractions.js";
 import { ListLogsUseCase } from "~/admin/features/listLogs/abstractions.js";
 

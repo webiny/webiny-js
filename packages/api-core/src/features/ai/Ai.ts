@@ -5,7 +5,8 @@ import { Ai as AiAbstraction } from "./abstractions.js";
 import { AiSdkFactory } from "./abstractions.js";
 import { AiConnectionFactory } from "./abstractions.js";
 import { AiModelRegistry } from "./abstractions.js";
-import type { AiGenerateTextParams, AiModel } from "./abstractions.js";
+import type { AiGenerateTextParams } from "./abstractions.js";
+import type { AiModel } from "./abstractions.js";
 import type { AiStreamTextParams } from "./abstractions.js";
 import type { IAiSdk } from "./abstractions.js";
 import type { IAiConnection } from "./abstractions.js";
@@ -13,12 +14,10 @@ import type { IAiConnectionInline } from "./abstractions.js";
 import type { LanguageModel } from "ai";
 import { mdbid } from "@webiny/utils/mdbid.js";
 import { EventPublisher } from "~/features/eventPublisher/index.js";
-import {
-    AiBeforeGenerateTextEvent,
-    AiAfterGenerateTextEvent,
-    AiGenerateTextErrorEvent,
-    AiBeforeStreamTextEvent
-} from "./events.js";
+import { AiBeforeGenerateTextEvent } from "./events.js";
+import { AiAfterGenerateTextEvent } from "./events.js";
+import { AiGenerateTextErrorEvent } from "./events.js";
+import { AiBeforeStreamTextEvent } from "./events.js";
 
 /**
  * Drops call options the model doesn't accept. Several current models reject `temperature` outright

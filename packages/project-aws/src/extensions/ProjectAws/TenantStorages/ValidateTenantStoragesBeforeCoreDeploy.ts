@@ -1,20 +1,14 @@
 import { CoreBeforeDeploy } from "@webiny/project-extensions-aws/abstractions/index.js";
-import {
-    GetProductionEnvironments,
-    GetProjectConfigService,
-    ProjectSdkParamsService,
-    UiService
-} from "@webiny/project/abstractions/index.js";
+import { GetProductionEnvironments } from "@webiny/project/abstractions/index.js";
+import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
+import { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
+import { UiService } from "@webiny/project/abstractions/index.js";
 import { GracefulError } from "@webiny/project";
-import {
-    assertTenantStorageIds,
-    formatStoragesLine
-} from "@webiny/project/tenantStorages/index.js";
-import {
-    getDefaultStorageFamily,
-    getTenantStoragesFromExtension,
-    type AuroraPostgresTenantStorage
-} from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { assertTenantStorageIds } from "@webiny/project/tenantStorages/index.js";
+import { formatStoragesLine } from "@webiny/project/tenantStorages/index.js";
+import { getDefaultStorageFamily } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { type AuroraPostgresTenantStorage } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
 import { assertPostgresNetwork } from "~/extensions/Postgres/assertPostgresNetwork.js";
 
 /**

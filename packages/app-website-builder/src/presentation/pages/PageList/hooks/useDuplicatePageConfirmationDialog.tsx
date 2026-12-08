@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { useDuplicatePage } from "~/features/pages/index.js";
-import { useConfirmationDialog, useSnackbar } from "@webiny/app-admin";
+import { useConfirmationDialog } from "@webiny/app-admin";
+import { useSnackbar } from "@webiny/app-admin";
 import type { PageDto } from "~/domain/Page/index.js";
 
 interface UseDuplicatePageConfirmationDialogProps {

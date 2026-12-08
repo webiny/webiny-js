@@ -5,14 +5,12 @@ import { StaticToolbar } from "@webiny/lexical-editor";
 import { createFieldRenderer } from "~/features/formModel/createFieldRenderer.js";
 import { LexicalEditor } from "~/components/LexicalEditor/LexicalEditor.js";
 import type { RichTextValueWithHtml } from "~/components/LexicalEditor/lexicalValueWithHtml.js";
-import {
-    Button,
-    FormComponentDescription,
-    FormComponentErrorMessage,
-    FormComponentNote,
-    IconButton,
-    Separator
-} from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { FormComponentDescription } from "@webiny/admin-ui";
+import { FormComponentErrorMessage } from "@webiny/admin-ui";
+import { FormComponentNote } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
 
 declare module "../../../features/formModel/abstractions.js" {
     interface IFieldRendererRegistry {

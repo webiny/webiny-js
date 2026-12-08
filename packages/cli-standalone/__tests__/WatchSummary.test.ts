@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { type UiService } from "@webiny/cli-core/abstractions/index.js";
 import { WatchSummary } from "~/features/WatchSummary.js";
 

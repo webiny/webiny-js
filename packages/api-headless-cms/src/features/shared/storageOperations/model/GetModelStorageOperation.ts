@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { StorageCmsModel, CmsModelStorageOperationsGetParams } from "~/types/index.js";
+import type { StorageCmsModel } from "~/types/index.js";
+import type { CmsModelStorageOperationsGetParams } from "~/types/index.js";
 
 export interface IGetModelStorageOperation {
     execute(params: CmsModelStorageOperationsGetParams): Promise<StorageCmsModel | null>;

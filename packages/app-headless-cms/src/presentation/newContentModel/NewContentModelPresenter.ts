@@ -1,22 +1,21 @@
-import { makeAutoObservable, runInAction, computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { computed } from "mobx";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
-import type { IFormModel, IRowNodeVM } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IFormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IRowNodeVM } from "@webiny/app-admin/features/formModel/abstractions.js";
 import type { CmsModel } from "~/types.js";
 import { ListModelGroupsUseCase } from "~/features/modelGroup/listModelGroups/abstractions.js";
 import { CreateModelUseCase } from "~/features/model/createModel/abstractions.js";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
 import { ModelsCache } from "~/features/model/abstractions.js";
-import {
-    CMS_MODEL_PUBLISHING_ENABLED_TAG,
-    CMS_MODEL_SINGLETON_TAG
-} from "@webiny/app-headless-cms-common";
+import { CMS_MODEL_PUBLISHING_ENABLED_TAG } from "@webiny/app-headless-cms-common";
+import { CMS_MODEL_SINGLETON_TAG } from "@webiny/app-headless-cms-common";
 import { createApiNameSchema } from "./createApiNameSchema.js";
 import { getInvalidFieldErrors } from "./getInvalidFieldErrors.js";
-import {
-    NewContentModelPresenter as Abstraction,
-    type INewContentModelPresenter,
-    type INewContentModelPresenterViewModel
-} from "./abstractions.js";
+import { NewContentModelPresenter as Abstraction } from "./abstractions.js";
+import { type INewContentModelPresenter } from "./abstractions.js";
+import { type INewContentModelPresenterViewModel } from "./abstractions.js";
 
 class NewContentModelPresenterImpl implements INewContentModelPresenter {
     private loading = true;

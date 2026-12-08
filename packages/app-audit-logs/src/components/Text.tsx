@@ -1,5 +1,6 @@
 import React from "react";
-import { Text as BaseText, Heading } from "@webiny/admin-ui";
+import { Text as BaseText } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
 import type { HeadingLevels } from "@webiny/admin-ui";
 
 type TypographyT =

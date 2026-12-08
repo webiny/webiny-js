@@ -1,5 +1,6 @@
 import React from "react";
-import { AdminConfig, RegisterFeature } from "@webiny/app-admin";
+import { AdminConfig } from "@webiny/app-admin";
+import { RegisterFeature } from "@webiny/app-admin";
 import { FrontendPermissionsFeature } from "./features/permissions/feature.js";
 import { GetFrontendSettingsFeature } from "./features/getSettings/feature.js";
 import { UpdateFrontendSettingsFeature } from "./features/updateSettings/feature.js";

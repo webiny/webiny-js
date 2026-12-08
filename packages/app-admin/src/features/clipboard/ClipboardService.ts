@@ -1,5 +1,7 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import { Clipboard as Abstraction, type IClipboardItem } from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { Clipboard as Abstraction } from "./abstractions.js";
+import { type IClipboardItem } from "./abstractions.js";
 
 const BROADCAST_CHANNEL_NAME = "wby-clipboard";
 

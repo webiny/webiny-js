@@ -1,11 +1,9 @@
-import {
-    LoadMoreFeature as Abstraction,
-    type ILoadMoreFeature,
-    ListDataRepository,
-    ListQueryParamsRepository,
-    LoadingRepository,
-    type BaseListParams
-} from "./abstractions.js";
+import { LoadMoreFeature as Abstraction } from "./abstractions.js";
+import { type ILoadMoreFeature } from "./abstractions.js";
+import { ListDataRepository } from "./abstractions.js";
+import { ListQueryParamsRepository } from "./abstractions.js";
+import { LoadingRepository } from "./abstractions.js";
+import { type BaseListParams } from "./abstractions.js";
 
 class LoadMoreFeatureImpl<TItem, TParams extends BaseListParams> implements ILoadMoreFeature {
     constructor(

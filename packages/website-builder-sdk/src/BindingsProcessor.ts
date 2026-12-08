@@ -1,4 +1,5 @@
-import type { DocumentElementBindings, CssProperties } from "~/types.js";
+import type { DocumentElementBindings } from "~/types.js";
+import type { CssProperties } from "~/types.js";
 
 type RequiredBindings<T extends DocumentElementBindings> = T & {
     inputs: NonNullable<T["inputs"]>;

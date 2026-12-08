@@ -1,7 +1,10 @@
 import { ApiRequestRegistration } from "@webiny/api-composition-core";
 import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
-import { SqlSchemaSetupRunner, SqlServiceManifestWriter, TableManager } from "@webiny/api-core-sql";
-import { SqlSchemaSetupConnection, SqlSchemaSetupService } from "./abstractions.js";
+import { SqlSchemaSetupRunner } from "@webiny/api-core-sql";
+import { SqlServiceManifestWriter } from "@webiny/api-core-sql";
+import { TableManager } from "@webiny/api-core-sql";
+import { SqlSchemaSetupConnection } from "./abstractions.js";
+import { SqlSchemaSetupService } from "./abstractions.js";
 import { waitForApiConnection } from "./waitForApiConnection.js";
 
 /** Postgres closes a session of the API's user after it has been idle this long, by default. */

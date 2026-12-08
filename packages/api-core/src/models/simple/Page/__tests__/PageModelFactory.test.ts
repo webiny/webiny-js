@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { PageModelBuilder } from "~/models/simple/Page/PageModelBuilder.js";
 import { PageModelFactory } from "~/models/simple/Page/PageModelFactory.js";

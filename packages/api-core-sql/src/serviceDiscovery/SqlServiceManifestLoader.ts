@@ -1,11 +1,9 @@
 import type { Knex } from "knex";
 import type { IServiceManifestLoader } from "@webiny/api-core/features/serviceDiscovery/index.js";
 import type { TableManager } from "~/TableManager.js";
-import {
-    defineServiceManifestsTable,
-    SERVICE_MANIFESTS_TABLE,
-    type IServiceManifestRow
-} from "./serviceManifestsTable.js";
+import { defineServiceManifestsTable } from "./serviceManifestsTable.js";
+import { SERVICE_MANIFESTS_TABLE } from "./serviceManifestsTable.js";
+import { type IServiceManifestRow } from "./serviceManifestsTable.js";
 
 export class SqlServiceManifestLoader implements IServiceManifestLoader {
     private readonly knex: Knex;

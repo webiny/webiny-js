@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import {
-    registerTestAutomation,
-    TEST_AUTOMATION_ID
-} from "~tests/__helpers/TestAutomationDefinition.js";
+import { registerTestAutomation } from "~tests/__helpers/TestAutomationDefinition.js";
+import { TEST_AUTOMATION_ID } from "~tests/__helpers/TestAutomationDefinition.js";
 import { AutomationDefinitionRegistryService } from "~/features/automation/AutomationDefinitionRegistryService/index.js";
 
 describe("AutomationDefinitionRegistryService (R133)", () => {

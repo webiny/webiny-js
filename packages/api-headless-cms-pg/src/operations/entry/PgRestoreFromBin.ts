@@ -3,16 +3,12 @@ import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index
 import { RestoreFromBinStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/RestoreFromBinStorageOperation.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
 import { SearchIndexer } from "~/features/search/abstractions.js";
-import type {
-    CmsEntryStorageOperationsRestoreFromBinParams,
-    CmsEntryValues,
-    CmsModel
-} from "@webiny/api-headless-cms/types/index.js";
-import {
-    copyEntryLevelMeta,
-    modelRef,
-    patchAllEntryRevisions
-} from "~/features/entries/entryQueries.js";
+import type { CmsEntryStorageOperationsRestoreFromBinParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import { copyEntryLevelMeta } from "~/features/entries/entryQueries.js";
+import { modelRef } from "~/features/entries/entryQueries.js";
+import { patchAllEntryRevisions } from "~/features/entries/entryQueries.js";
 
 class PgRestoreFromBinImpl implements RestoreFromBinStorageOperation.Interface {
     public constructor(

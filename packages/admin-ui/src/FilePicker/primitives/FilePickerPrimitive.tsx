@@ -1,13 +1,25 @@
 import * as React from "react";
-import { cn, cva, type VariantProps, makeDecoratable, withStaticProps } from "~/utils.js";
-import { FilePickerLabel, FilePickerDescription, Trigger } from "./components/index.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
+import { FilePickerLabel } from "./components/index.js";
+import { FilePickerDescription } from "./components/index.js";
+import { Trigger } from "./components/index.js";
 import type { Label } from "~/Label/index.js";
 import type { InputPrimitiveProps } from "~/Input/index.js";
 import { inputVariants } from "~/Input/index.js";
-import { ImagePreview, RichItemPreview, TextOnlyPreview, FilePreview } from "./components/index.js";
-import { FileItem, type FileItemDto, type FileItemFormatted } from "../domains/index.js";
+import { ImagePreview } from "./components/index.js";
+import { RichItemPreview } from "./components/index.js";
+import { TextOnlyPreview } from "./components/index.js";
+import { FilePreview } from "./components/index.js";
+import { FileItem } from "../domains/index.js";
+import { type FileItemDto } from "../domains/index.js";
+import { type FileItemFormatted } from "../domains/index.js";
 import { useFilePicker } from "./useFilePicker.js";
-import type { FilePreviewRendererProps, TriggerRendererProps } from "./components/types.js";
+import type { FilePreviewRendererProps } from "./components/types.js";
+import type { TriggerRendererProps } from "./components/types.js";
 
 const filePickerVariants = cva(
     [

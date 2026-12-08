@@ -1,5 +1,8 @@
-import { makeAutoObservable, computed, toJS } from "mobx";
-import { FormModelFactory, FormModel } from "@webiny/app-admin";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { toJS } from "mobx";
+import { FormModelFactory } from "@webiny/app-admin";
+import { FormModel } from "@webiny/app-admin";
 import { PageSettingsPresenter as PresenterAbstraction } from "./abstractions.js";
 import { PageSettingsGroup } from "./abstractions.js";
 import { PageSettingsGroupModifier } from "./abstractions.js";

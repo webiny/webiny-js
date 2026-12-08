@@ -1,16 +1,12 @@
 import { WebinyError } from "@webiny/error";
-import {
-    type ISchedulerServiceCreateParams,
-    type ISchedulerServiceUpdateParams,
-    SchedulerService
-} from "@webiny/api-scheduler/shared/abstractions.js";
-import {
-    CreateScheduleCommand,
-    DeleteScheduleCommand,
-    GetScheduleCommand,
-    type SchedulerClient,
-    UpdateScheduleCommand
-} from "@webiny/aws-sdk/client-scheduler/index.js";
+import { type ISchedulerServiceCreateParams } from "@webiny/api-scheduler/shared/abstractions.js";
+import { type ISchedulerServiceUpdateParams } from "@webiny/api-scheduler/shared/abstractions.js";
+import { SchedulerService } from "@webiny/api-scheduler/shared/abstractions.js";
+import { CreateScheduleCommand } from "@webiny/aws-sdk/client-scheduler/index.js";
+import { DeleteScheduleCommand } from "@webiny/aws-sdk/client-scheduler/index.js";
+import { GetScheduleCommand } from "@webiny/aws-sdk/client-scheduler/index.js";
+import { type SchedulerClient } from "@webiny/aws-sdk/client-scheduler/index.js";
+import { UpdateScheduleCommand } from "@webiny/aws-sdk/client-scheduler/index.js";
 import { SCHEDULED_ACTION_EVENT_IDENTIFIER } from "@webiny/api-scheduler/constants.js";
 import type { IScheduledActionEventPayload } from "~/createEventHandler.js";
 

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { EditorPage, GlobalComponentRecord } from "@webiny/website-builder-sdk";
+import type { EditorPage } from "@webiny/website-builder-sdk";
+import type { GlobalComponentRecord } from "@webiny/website-builder-sdk";
 import type { GlobalComponentsPresenter } from "~/presentation/globals/overrides/abstractions.js";
 
 /**

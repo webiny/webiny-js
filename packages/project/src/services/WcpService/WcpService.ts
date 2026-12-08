@@ -1,20 +1,22 @@
 import { createImplementation } from "@webiny/di";
 import type { ILicense } from "@webiny/wcp/types";
-import { LocalStorageService, LoggerService, WcpService } from "~/abstractions/index.js";
+import { LocalStorageService } from "~/abstractions/index.js";
+import { LoggerService } from "~/abstractions/index.js";
+import { WcpService } from "~/abstractions/index.js";
 import { GetUser } from "./GetUser.js";
 import { GenerateUserPat } from "./GenerateUserPat.js";
 import { GetUserPat } from "./GetUserPat.js";
 import { CreateUserPat } from "~/services/WcpService/CreateUserPat.js";
 import { UrlModel } from "~/models/index.js";
-import { getWcpApiUrl, getWcpGqlApiUrl, getWcpAppUrl } from "@webiny/wcp";
+import { getWcpApiUrl } from "@webiny/wcp";
+import { getWcpGqlApiUrl } from "@webiny/wcp";
+import { getWcpAppUrl } from "@webiny/wcp";
 import { StorePatToLocalStorage } from "~/services/WcpService/StorePatToLocalStorage.js";
 import { UnsetPatFromLocalStorage } from "./UnsetPatFromLocalStorage.js";
 import { GetProjectEnvironment } from "./GetProjectEnvironment.js";
 import { GetProjectLicense } from "./GetProjectLicense.js";
-import {
-    IGetProjectEnvironmentParams,
-    IGetProjectLicenseParams
-} from "~/abstractions/services/WcpService.js";
+import { IGetProjectEnvironmentParams } from "~/abstractions/services/WcpService.js";
+import { IGetProjectLicenseParams } from "~/abstractions/services/WcpService.js";
 
 export class DefaultWcpService implements WcpService.Interface {
     private cachedLicense: ILicense | null = null;

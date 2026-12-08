@@ -1,10 +1,8 @@
-import {
-    ListPagesGateway as GatewayAbstraction,
-    ListPagesGraphQLFieldSelection,
-    type IListPagesGatewayParams,
-    type IListPagesGatewayResult,
-    type IListPagesGraphQLFieldSelection
-} from "./abstractions.js";
+import { ListPagesGateway as GatewayAbstraction } from "./abstractions.js";
+import { ListPagesGraphQLFieldSelection } from "./abstractions.js";
+import { type IListPagesGatewayParams } from "./abstractions.js";
+import { type IListPagesGatewayResult } from "./abstractions.js";
+import { type IListPagesGraphQLFieldSelection } from "./abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { Page } from "~/domain/Page/Page.js";
 import type { WbListMeta } from "~/types.js";

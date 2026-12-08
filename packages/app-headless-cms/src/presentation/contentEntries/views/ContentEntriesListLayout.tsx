@@ -1,7 +1,8 @@
 import React, { useCallback } from "react";
 import { observer } from "mobx-react-lite";
 import { useCreateDialog } from "@webiny/app-aco";
-import { ListView, EmptyView } from "@webiny/app-admin";
+import { ListView } from "@webiny/app-admin";
+import { EmptyView } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { ReactComponent as HomeIcon } from "@webiny/icons/home.svg";
 import { ReactComponent as FolderIcon } from "@webiny/icons/folder.svg";

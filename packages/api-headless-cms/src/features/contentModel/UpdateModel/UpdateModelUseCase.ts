@@ -7,11 +7,9 @@ import { ModelAfterUpdateEvent } from "./events.js";
 import { ModelUpdateErrorEvent } from "./events.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
-import {
-    ModelNotAuthorizedError,
-    ModelPersistenceError,
-    ModelValidationError
-} from "~/domain/contentModel/errors.js";
+import { ModelNotAuthorizedError } from "~/domain/contentModel/errors.js";
+import { ModelPersistenceError } from "~/domain/contentModel/errors.js";
+import { ModelValidationError } from "~/domain/contentModel/errors.js";
 import { createZodError } from "@webiny/utils";
 import { removeUndefinedValues } from "@webiny/utils";
 import { createModelUpdateValidation } from "~/domain/contentModel/schemas.js";
@@ -20,7 +18,8 @@ import type { CmsModel } from "~/types/index.js";
 import type { CmsModelUpdateInput } from "~/types/index.js";
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import { GetGroupUseCase } from "~/features/contentModelGroup/GetGroup/abstractions.js";
-import { GroupNotAuthorizedError, GroupNotFoundError } from "~/domain/contentModelGroup/errors.js";
+import { GroupNotAuthorizedError } from "~/domain/contentModelGroup/errors.js";
+import { GroupNotFoundError } from "~/domain/contentModelGroup/errors.js";
 
 /**
  * UpdateModelUseCase - Core model update orchestration.

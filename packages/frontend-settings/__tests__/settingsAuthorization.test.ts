@@ -1,16 +1,15 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
-import {
-    FrontendGetSettingsUseCase,
-    FrontendGetSettingsRepository
-} from "~/api/features/getSettings/abstractions.js";
+import { FrontendGetSettingsUseCase } from "~/api/features/getSettings/abstractions.js";
+import { FrontendGetSettingsRepository } from "~/api/features/getSettings/abstractions.js";
 import { FrontendGetSettingsUseCase as GetSettingsUseCaseImpl } from "~/api/features/getSettings/FrontendGetSettingsUseCase.js";
-import {
-    FrontendUpdateSettingsUseCase,
-    FrontendUpdateSettingsRepository
-} from "~/api/features/updateSettings/abstractions.js";
+import { FrontendUpdateSettingsUseCase } from "~/api/features/updateSettings/abstractions.js";
+import { FrontendUpdateSettingsRepository } from "~/api/features/updateSettings/abstractions.js";
 import { StarterKitsProvider } from "~/api/features/starterKits/abstractions.js";
 import { FrontendPermissionsFeature } from "~/api/features/permissions/feature.js";
 import { FrontendUpdateSettingsUseCase as UpdateSettingsUseCaseImpl } from "~/api/features/updateSettings/FrontendUpdateSettingsUseCase.js";

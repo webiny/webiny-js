@@ -1,13 +1,14 @@
 import set from "lodash/set.js";
 import type { Resolvers } from "@webiny/api-graphql/types.js";
 import WebinyError from "@webiny/error";
-import type { ApiEndpoint, CmsContext, CmsModel, CmsModelField } from "~/types/index.js";
+import type { ApiEndpoint } from "~/types/index.js";
+import type { CmsContext } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 import { entryFieldFromStorageTransform } from "~/utils/entryStorage.js";
 import { getBaseFieldType } from "~/utils/getBaseFieldType.js";
-import type {
-    CmsModelFieldToGraphQL,
-    CmsModelFieldToGraphQLRegistry
-} from "~/features/graphql/index.js";
+import type { CmsModelFieldToGraphQL } from "~/features/graphql/index.js";
+import type { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";
 
 interface CreateFieldResolvers {
     graphQLType: string;

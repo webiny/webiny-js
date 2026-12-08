@@ -1,4 +1,5 @@
-import { Response, ErrorResponse } from "@webiny/api-graphql";
+import { Response } from "@webiny/api-graphql";
+import { ErrorResponse } from "@webiny/api-graphql";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { ListLanguagesUseCase } from "~/api/features/ListLanguages/index.js";
 import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.core.js";

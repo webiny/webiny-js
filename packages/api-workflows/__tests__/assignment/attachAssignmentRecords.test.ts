@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { createRequestedReview, toSaveData } from "~tests/__helpers/fixtures.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createRequestedReview } from "~tests/__helpers/fixtures.js";
+import { toSaveData } from "~tests/__helpers/fixtures.js";
 import type { AssignmentEntry } from "~/domain/assignment/types.js";
 import { attachAssignmentRecords } from "~/domain/assignment/attachAssignmentRecords.js";
 

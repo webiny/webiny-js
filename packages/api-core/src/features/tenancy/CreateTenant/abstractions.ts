@@ -1,13 +1,15 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import type { IEventHandler, DomainEvent } from "~/features/eventPublisher/index.js";
-import type { Tenant, CreateTenantInput } from "~/types/tenancy.js";
-import type { TenantBeforeCreatePayload, TenantAfterCreatePayload } from "./events.js";
-import type {
-    CreateTenantError,
-    InvalidTenantIdError,
-    ParentTenantNotFoundError,
-    TenantAlreadyExistsError
-} from "./errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import type { IEventHandler } from "~/features/eventPublisher/index.js";
+import type { DomainEvent } from "~/features/eventPublisher/index.js";
+import type { Tenant } from "~/types/tenancy.js";
+import type { CreateTenantInput } from "~/types/tenancy.js";
+import type { TenantBeforeCreatePayload } from "./events.js";
+import type { TenantAfterCreatePayload } from "./events.js";
+import type { CreateTenantError } from "./errors.js";
+import type { InvalidTenantIdError } from "./errors.js";
+import type { ParentTenantNotFoundError } from "./errors.js";
+import type { TenantAlreadyExistsError } from "./errors.js";
 
 /**
  * Errors

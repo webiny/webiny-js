@@ -1,4 +1,6 @@
-import { describe, expect, test } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { test } from "vitest";
 import { useGraphQlHandler } from "./utils/useGraphQlHandler";
 import { AuthenticatedIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
 

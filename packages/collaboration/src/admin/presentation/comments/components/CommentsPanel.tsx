@@ -1,6 +1,8 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, EmptyState, IconButton } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { EmptyState } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
 import { ReactComponent as CloseIcon } from "@webiny/icons/close.svg";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import type { CommentsPresenter } from "../abstractions.js";

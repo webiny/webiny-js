@@ -1,9 +1,7 @@
-import {
-    GetFileUseCase as UseCaseAbstraction,
-    GetFileRepository,
-    type GetFileUseCaseParams,
-    type GetFileUseCaseResult
-} from "./abstractions.js";
+import { GetFileUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetFileRepository } from "./abstractions.js";
+import { type GetFileUseCaseParams } from "./abstractions.js";
+import { type GetFileUseCaseResult } from "./abstractions.js";
 
 class GetFileUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetFileRepository.Interface) {}

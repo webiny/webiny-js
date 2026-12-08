@@ -1,11 +1,10 @@
 import { runInAction } from "mobx";
-import { FilesListCache, FileFieldsProvider } from "../shared/abstractions.js";
+import { FilesListCache } from "../shared/abstractions.js";
+import { FileFieldsProvider } from "../shared/abstractions.js";
 import type { FmFile } from "../shared/types.js";
-import {
-    UpdateFileRepository as RepositoryAbstraction,
-    UpdateFileGateway,
-    type UpdateFileGatewayParams
-} from "./abstractions.js";
+import { UpdateFileRepository as RepositoryAbstraction } from "./abstractions.js";
+import { UpdateFileGateway } from "./abstractions.js";
+import { type UpdateFileGatewayParams } from "./abstractions.js";
 
 class UpdateFileRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

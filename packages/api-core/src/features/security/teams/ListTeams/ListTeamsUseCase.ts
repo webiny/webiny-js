@@ -3,7 +3,8 @@ import { Result } from "@webiny/feature/api";
 import { ListTeamsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { TeamsRepository } from "../shared/abstractions.js";
 import { IdentityContext } from "../../IdentityContext/abstractions.js";
-import type { Team, ListTeamsInput } from "../shared/types.js";
+import type { Team } from "../shared/types.js";
+import type { ListTeamsInput } from "../shared/types.js";
 import { NotAuthorizedError } from "../shared/errors.js";
 
 export class ListTeamsUseCase implements UseCaseAbstraction.Interface {

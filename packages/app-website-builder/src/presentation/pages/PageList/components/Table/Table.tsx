@@ -5,7 +5,8 @@ import { useListViewTableProps } from "@webiny/app-admin";
 import { useContainer } from "@webiny/app";
 import { usePageListPresenter } from "../../PageListPresenterProvider.js";
 import { usePageListConfig } from "../../configs/index.js";
-import { TableRowMapper, folderToTableRow } from "./abstractions.js";
+import { TableRowMapper } from "./abstractions.js";
+import { folderToTableRow } from "./abstractions.js";
 
 export const Table = observer(() => {
     const { vm, list } = usePageListPresenter();

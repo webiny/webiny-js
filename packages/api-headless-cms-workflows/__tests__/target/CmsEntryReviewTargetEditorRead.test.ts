@@ -1,20 +1,22 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ReviewTargetEditor } from "@webiny/api-workflows/features/review/ReviewTargetEditor/index.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { createTestContext } from "~tests/__helpers/testContext.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
-import {
-    malformedModelCmsEntryTargetReader,
-    throwingCmsEntryTargetReader
-} from "~tests/__helpers/ThrowingCmsEntryTargetReader.js";
-import {
-    createProfileEntry,
-    PROFILE_VALUES,
-    readProfile
-} from "~tests/__helpers/profileEntries.js";
-import { createProfilePlugins, PROFILE_NAMESPACE } from "~tests/__cms/profileModel.js";
-import { NOBODY, READER } from "~tests/__helpers/identities.js";
+import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { malformedModelCmsEntryTargetReader } from "~tests/__helpers/ThrowingCmsEntryTargetReader.js";
+import { throwingCmsEntryTargetReader } from "~tests/__helpers/ThrowingCmsEntryTargetReader.js";
+import { createProfileEntry } from "~tests/__helpers/profileEntries.js";
+import { PROFILE_VALUES } from "~tests/__helpers/profileEntries.js";
+import { readProfile } from "~tests/__helpers/profileEntries.js";
+import { createProfilePlugins } from "~tests/__cms/profileModel.js";
+import { PROFILE_NAMESPACE } from "~tests/__cms/profileModel.js";
+import { NOBODY } from "~tests/__helpers/identities.js";
+import { READER } from "~tests/__helpers/identities.js";
 import { CMS_READER } from "~tests/__helpers/permissions.js";
 
 const createProfileContext = (legacyPlugins: unknown[] = []) => {

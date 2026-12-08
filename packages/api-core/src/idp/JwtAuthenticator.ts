@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import { Authenticator } from "~/features/security/authentication/Authenticator/abstractions.js";
-import { IdentityProvider, JwtIdentityProvider } from "./abstractions.js";
+import { IdentityProvider } from "./abstractions.js";
+import { JwtIdentityProvider } from "./abstractions.js";
 import { isJwt } from "~/features/security/utils/isJwt.js";
 import type { IdentityData } from "~/features/security/IdentityContext/Identity.js";
 

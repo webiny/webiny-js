@@ -2,13 +2,11 @@ import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { File } from "~/domain/file/types.js";
 import type { StoreFileInput } from "~/domain/file/StoreFileInput.js";
-import type {
-    FileAlreadyExistsError,
-    FileNotAuthorizedError,
-    FilePersistenceError,
-    InvalidFileKeyError,
-    InvalidFileSizeError
-} from "~/domain/file/errors.js";
+import type { FileAlreadyExistsError } from "~/domain/file/errors.js";
+import type { FileNotAuthorizedError } from "~/domain/file/errors.js";
+import type { FilePersistenceError } from "~/domain/file/errors.js";
+import type { InvalidFileKeyError } from "~/domain/file/errors.js";
+import type { InvalidFileSizeError } from "~/domain/file/errors.js";
 
 export interface StoreFileResult {
     file: File;

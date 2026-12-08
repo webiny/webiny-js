@@ -1,10 +1,10 @@
-import type { ICmsFieldTypeMapper, ICmsFieldMapperContext } from "../abstractions.js";
-import type {
-    IFieldBuilder,
-    IFieldBuilderRegistry,
-    IObjectFieldBuilder
-} from "@webiny/app-admin/features/formModel/abstractions.js";
-import type { CmsModelField, CmsDynamicZoneTemplate } from "~/types.js";
+import type { ICmsFieldTypeMapper } from "../abstractions.js";
+import type { ICmsFieldMapperContext } from "../abstractions.js";
+import type { IFieldBuilder } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IFieldBuilderRegistry } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IObjectFieldBuilder } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { CmsModelField } from "~/types.js";
+import type { CmsDynamicZoneTemplate } from "~/types.js";
 import { applyFieldProps } from "./applyFieldProps.js";
 import { mapCmsNestedLayout } from "../CmsLayoutMapper.js";
 import type { ITemplateIcon } from "@webiny/app-admin/features/formModel/index.js";

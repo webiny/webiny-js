@@ -1,13 +1,11 @@
-import { Result, createImplementation } from "@webiny/feature/api";
-import {
-    EventPublisher,
-    EventPublisher as EventPublisherAbstraction
-} from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    MoveRedirectUseCase as UseCaseAbstraction,
-    MoveRedirectRepository
-} from "./abstractions.js";
-import { RedirectBeforeMoveEvent, RedirectAfterMoveEvent } from "./events.js";
+import { Result } from "@webiny/feature/api";
+import { createImplementation } from "@webiny/feature/api";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import { EventPublisher as EventPublisherAbstraction } from "@webiny/api-core/features/eventPublisher/index.js";
+import { MoveRedirectUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { MoveRedirectRepository } from "./abstractions.js";
+import { RedirectBeforeMoveEvent } from "./events.js";
+import { RedirectAfterMoveEvent } from "./events.js";
 import { GetRedirectByIdUseCase } from "~/features/redirects/GetRedirectById/index.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { RedirectNotAuthorizedError } from "~/domain/redirect/errors.js";

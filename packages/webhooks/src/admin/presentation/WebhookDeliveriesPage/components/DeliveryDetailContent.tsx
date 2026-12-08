@@ -1,5 +1,6 @@
 import React from "react";
-import { Separator, Tabs } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { Tabs } from "@webiny/admin-ui";
 import type { WebhookDelivery } from "~/admin/shared/types.js";
 
 interface DeliveryDetailContentProps {

@@ -1,7 +1,15 @@
 import React, { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { Button, Heading, Icon, IconButton, Skeleton, Tooltip } from "@webiny/admin-ui";
-import { Filters, type FiltersOnSubmit, FiltersToggle, OptionsMenu } from "@webiny/app-admin";
+import { Button } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Skeleton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { Filters } from "@webiny/app-admin";
+import { type FiltersOnSubmit } from "@webiny/app-admin";
+import { FiltersToggle } from "@webiny/app-admin";
+import { OptionsMenu } from "@webiny/app-admin";
 import { FolderProvider } from "@webiny/app-aco";
 import { ReactComponent as HomeIcon } from "@webiny/icons/home.svg";
 import { ReactComponent as FolderIcon } from "@webiny/icons/folder.svg";

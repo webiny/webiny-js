@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { resolveAssetUrl } from "~/features/modelBuilder/fields/resolveAssetUrl.js";
 
 describe("resolveAssetUrl", () => {

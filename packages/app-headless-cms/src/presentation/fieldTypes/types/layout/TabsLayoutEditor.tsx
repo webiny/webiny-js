@@ -1,18 +1,21 @@
-import React, { useCallback, useRef, useEffect } from "react";
-import { Accordion, Tabs, ScrollArea } from "@webiny/admin-ui";
+import React, { useCallback } from "react";
+import { useRef } from "react";
+import { useEffect } from "react";
+import { Accordion } from "@webiny/admin-ui";
+import { Tabs } from "@webiny/admin-ui";
+import { ScrollArea } from "@webiny/admin-ui";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { ReactComponent as ArrowUpIcon } from "@webiny/icons/expand_less.svg";
 import { ReactComponent as ArrowDownIcon } from "@webiny/icons/expand_more.svg";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { generateAlphaNumericLowerCaseId } from "@webiny/utils";
-import type {
-    CmsTabLayoutField,
-    CmsTabLayoutTab,
-    CmsLayoutField,
-    CmsEditorFieldsLayout
-} from "~/types.js";
-import { useConfirmationDialog, useDialogs } from "@webiny/app-admin";
+import type { CmsTabLayoutField } from "~/types.js";
+import type { CmsTabLayoutTab } from "~/types.js";
+import type { CmsLayoutField } from "~/types.js";
+import type { CmsEditorFieldsLayout } from "~/types.js";
+import { useConfirmationDialog } from "@webiny/app-admin";
+import { useDialogs } from "@webiny/app-admin";
 import { Grid } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";

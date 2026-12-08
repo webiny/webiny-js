@@ -1,10 +1,8 @@
 import { InputType } from "@webiny/api-kernel-core";
 
-import {
-    SQL_SCHEMA_SETUP_EVENT_IDENTIFIER,
-    SqlSchemaSetupInputHandler,
-    type ISqlSchemaSetupEvent
-} from "./abstractions.js";
+import { SQL_SCHEMA_SETUP_EVENT_IDENTIFIER } from "./abstractions.js";
+import { SqlSchemaSetupInputHandler } from "./abstractions.js";
+import { type ISqlSchemaSetupEvent } from "./abstractions.js";
 
 /** Recognizes the schema-setup event and routes it to `SqlSchemaSetupInputHandler`. */
 class SqlSchemaSetupInputTypeImpl implements InputType.Interface<ISqlSchemaSetupEvent> {

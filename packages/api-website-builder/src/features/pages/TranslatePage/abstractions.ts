@@ -1,12 +1,11 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { WbPage } from "~/domain/page/abstractions.js";
-import {
-    PageValidationError,
-    PageNotFoundError,
-    PagePersistenceError,
-    PageNotAuthorizedError,
-    PageTranslationError
-} from "~/domain/page/errors.js";
+import { PageValidationError } from "~/domain/page/errors.js";
+import { PageNotFoundError } from "~/domain/page/errors.js";
+import { PagePersistenceError } from "~/domain/page/errors.js";
+import { PageNotAuthorizedError } from "~/domain/page/errors.js";
+import { PageTranslationError } from "~/domain/page/errors.js";
 
 // ============================================================================
 // Type Definitions

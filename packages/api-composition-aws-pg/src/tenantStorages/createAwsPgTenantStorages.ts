@@ -1,16 +1,12 @@
 import type { Knex } from "knex";
 import type { Container } from "@webiny/di";
 import type { AwsTenantStorages } from "@webiny/api-composition-aws";
-import {
-    createPgStorage,
-    readTenantStoragesEnv,
-    TENANT_STORAGES_ENV,
-    type TenantStorageEnvEntry
-} from "@webiny/api-storage-pg";
-import {
-    createLambdaPgConnection,
-    getLambdaPgKnex
-} from "~/connection/createLambdaPgConnection.js";
+import { createPgStorage } from "@webiny/api-storage-pg";
+import { readTenantStoragesEnv } from "@webiny/api-storage-pg";
+import { TENANT_STORAGES_ENV } from "@webiny/api-storage-pg";
+import { type TenantStorageEnvEntry } from "@webiny/api-storage-pg";
+import { createLambdaPgConnection } from "~/connection/createLambdaPgConnection.js";
+import { getLambdaPgKnex } from "~/connection/createLambdaPgConnection.js";
 import { SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
 import { SqlSchemaSetupFeature } from "~/schemaSetup/feature.js";
 

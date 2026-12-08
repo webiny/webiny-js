@@ -1,6 +1,8 @@
 import { Abstraction } from "@webiny/di";
-import type { IModel, IModelData } from "~/models/base/abstractions.js";
-import type { ICmsModelBuilder, ICmsModelFactory } from "~/models/cms/abstractions.js";
+import type { IModel } from "~/models/base/abstractions.js";
+import type { IModelData } from "~/models/base/abstractions.js";
+import type { ICmsModelBuilder } from "~/models/cms/abstractions.js";
+import type { ICmsModelFactory } from "~/models/cms/abstractions.js";
 import type { PageFieldsSchema } from "./Page.fields.js";
 
 // Extension interface for plugins to augment

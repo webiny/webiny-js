@@ -1,5 +1,7 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import { LoadingRepository as Abstraction, type ILoadingRepository } from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { LoadingRepository as Abstraction } from "./abstractions.js";
+import { type ILoadingRepository } from "./abstractions.js";
 
 class LoadingRepositoryImpl implements ILoadingRepository {
     private loadingStates: Record<string, boolean> = {};

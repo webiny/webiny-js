@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
 import type { DataTableColumns } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { SettingsMutedText } from "~/settings/presentation/components/SettingsUserCell.js";

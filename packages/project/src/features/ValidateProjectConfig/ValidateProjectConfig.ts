@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { ValidateProjectConfig, ValidateProjectConfigService } from "~/abstractions/index.js";
+import { ValidateProjectConfig } from "~/abstractions/index.js";
+import { ValidateProjectConfigService } from "~/abstractions/index.js";
 
 export class DefaultValidateProjectConfig implements ValidateProjectConfig.Interface {
     constructor(private validateProjectConfigService: ValidateProjectConfigService.Interface) {}

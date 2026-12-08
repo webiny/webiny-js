@@ -2,11 +2,9 @@ import fs from "fs";
 import path from "path";
 import { replaceInPath } from "replace-in-path";
 import { createImplementation } from "@webiny/di";
-import {
-    BuildAppWorkspaceService,
-    GetApp,
-    LoggerService
-} from "@webiny/project/abstractions/index.js";
+import { BuildAppWorkspaceService } from "@webiny/project/abstractions/index.js";
+import { GetApp } from "@webiny/project/abstractions/index.js";
+import { LoggerService } from "@webiny/project/abstractions/index.js";
 import { getStandaloneTemplatesFolderPath } from "../utils/getStandaloneTemplatesFolderPath.js";
 
 const wait = () => new Promise(resolve => setTimeout(resolve, 10));

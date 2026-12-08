@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { observable } from "mobx";
-import type { IFileManagerPresenter, IFileManagerViewModel } from "../../abstractions.js";
+import type { IFileManagerPresenter } from "../../abstractions.js";
+import type { IFileManagerViewModel } from "../../abstractions.js";
 import type { FolderDto } from "@webiny/app-aco";
 import type { FmFile } from "~/features/shared/types.js";
 

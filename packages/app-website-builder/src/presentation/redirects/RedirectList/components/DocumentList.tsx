@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { observer } from "mobx-react-lite";
-import { useCreateDialog, useGetFolderLevelPermission } from "@webiny/app-aco";
+import { useCreateDialog } from "@webiny/app-aco";
+import { useGetFolderLevelPermission } from "@webiny/app-aco";
 import { ListView } from "@webiny/app-admin";
 import { ReactComponent as HomeIcon } from "@webiny/icons/home.svg";
 import { ReactComponent as FolderIcon } from "@webiny/icons/folder.svg";
@@ -8,7 +9,8 @@ import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { FolderTree } from "@webiny/app-aco/presentation/folderTree/FolderTree.js";
 import { EmptyView } from "@webiny/app-admin";
-import { Button, Tooltip } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { useRedirectListPresenter } from "./RedirectListPresenterProvider.js";
 import { useRedirectListConfig } from "../configs/RedirectListConfig.js";
 import { ButtonsCreate } from "./ButtonsCreate.js";

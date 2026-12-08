@@ -1,11 +1,10 @@
 import React from "react";
-import {
-    FloatingToolbar as BaseFloatingToolbar,
-    LexicalEditorConfig as BaseConfig,
-    StaticToolbar as BaseStaticToolbar
-} from "@webiny/lexical-editor";
+import { FloatingToolbar as BaseFloatingToolbar } from "@webiny/lexical-editor";
+import { LexicalEditorConfig as BaseConfig } from "@webiny/lexical-editor";
+import { StaticToolbar as BaseStaticToolbar } from "@webiny/lexical-editor";
 import { CompositionScope } from "@webiny/react-composition";
-import { CompactToolbar, ExpandedToolbar } from "./toolbars.js";
+import { CompactToolbar } from "./toolbars.js";
+import { ExpandedToolbar } from "./toolbars.js";
 import "./wbStaticToolbar.css";
 import "./wbFloatingToolbar.css";
 

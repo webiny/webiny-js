@@ -9,7 +9,8 @@ import { canAssignRolesAndTeams } from "@webiny/api-core/features/security/utils
 import { CANNOT_GRANT_PERMISSIONS_MESSAGE } from "@webiny/api-core/features/security/utils/canGrantPermissions.js";
 import { ResetUserMfaUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { Username } from "~/api/domain/Username.js";
-import { CognitoExternalUserError, CognitoResetMfaError } from "~/api/domain/errors.js";
+import { CognitoExternalUserError } from "~/api/domain/errors.js";
+import { CognitoResetMfaError } from "~/api/domain/errors.js";
 import { CognitoService } from "../CognitoService/abstractions.js";
 
 class ResetUserMfaUseCaseImpl implements UseCaseAbstraction.Interface {

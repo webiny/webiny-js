@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-    SELECTION_CHANGE_COMMAND,
-    type BaseSelection,
-    type LexicalEditor,
-    COMMAND_PRIORITY_LOW,
-    $getSelection,
-    $isRangeSelection,
-    mergeRegister
-} from "lexical";
-import { $isLinkNode, TOGGLE_LINK_COMMAND } from "@webiny/lexical-nodes";
+import { useCallback } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
+import { useState } from "react";
+import { SELECTION_CHANGE_COMMAND } from "lexical";
+import { type BaseSelection } from "lexical";
+import { type LexicalEditor } from "lexical";
+import { COMMAND_PRIORITY_LOW } from "lexical";
+import { $getSelection } from "lexical";
+import { $isRangeSelection } from "lexical";
+import { mergeRegister } from "lexical";
+import { $isLinkNode } from "@webiny/lexical-nodes";
+import { TOGGLE_LINK_COMMAND } from "@webiny/lexical-nodes";
 import { getSelectedNode } from "~/utils/getSelectedNode.js";
 import { setFloatingElemPosition } from "~/utils/setFloatingElemPosition.js";
 import { sanitizeUrl } from "~/utils/sanitizeUrl.js";

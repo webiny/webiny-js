@@ -1,6 +1,7 @@
 import type { EditorDocument } from "@webiny/website-builder-sdk";
 import type { WbStatus } from "~/constants.js";
-import type { Layout, LayoutPreviewPage } from "~/features/layouts/index.js";
+import type { Layout } from "~/features/layouts/index.js";
+import type { LayoutPreviewPage } from "~/features/layouts/index.js";
 import { LAYOUT_PREVIEW_PATH } from "../constants.js";
 
 /**

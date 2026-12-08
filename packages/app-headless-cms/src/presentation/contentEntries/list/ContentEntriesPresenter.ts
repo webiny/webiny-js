@@ -1,4 +1,6 @@
-import { computed, makeAutoObservable, reaction } from "mobx";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { reaction } from "mobx";
 import type { IReactionDisposer } from "mobx";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import { FolderTreePresenter } from "@webiny/app-aco/presentation/folderTree/abstractions.js";
@@ -16,15 +18,11 @@ import { UnpublishEntryUseCase } from "~/features/contentEntry/unpublishEntry/ab
 import { MoveEntryUseCase } from "~/features/contentEntry/moveEntry/abstractions.js";
 import { DuplicateEntryUseCase } from "~/features/contentEntry/duplicateEntry/abstractions.js";
 import { UpdateRevisionDescriptionUseCase } from "~/features/contentEntry/updateRevisionDescription/abstractions.js";
-import {
-    ContentEntriesCacheProvider,
-    CmsModelContext
-} from "~/features/contentEntry/abstractions.js";
-import {
-    ContentEntriesPresenter as Abstraction,
-    type IContentEntriesViewModel,
-    type IDuplicateEntryResult
-} from "./abstractions.js";
+import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
+import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
+import { ContentEntriesPresenter as Abstraction } from "./abstractions.js";
+import { type IContentEntriesViewModel } from "./abstractions.js";
+import { type IDuplicateEntryResult } from "./abstractions.js";
 import { ContentEntriesDataSource } from "./ContentEntriesDataSource.js";
 
 export const TRASH_ENTRY_DIALOG = "trash-entry";

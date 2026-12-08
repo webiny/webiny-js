@@ -1,4 +1,5 @@
-import { type Container, createFeature } from "@webiny/feature/api";
+import { type Container } from "@webiny/feature/api";
+import { createFeature } from "@webiny/feature/api";
 import { AssetDeliveryFeature } from "~/features/assetDelivery/feature.js";
 import { AssetDeliveryRouteDefinition } from "./delivery/AssetDeliveryRoute.js";
 import { FileModel } from "~/domain/file/file.model.js";

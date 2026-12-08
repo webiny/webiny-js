@@ -1,6 +1,9 @@
 import { useEffect } from "react";
-import { $getSelection, $isRangeSelection, COMMAND_PRIORITY_EDITOR } from "lexical";
-import { formatToParagraph, formatToHeading } from "@webiny/lexical-nodes";
+import { $getSelection } from "lexical";
+import { $isRangeSelection } from "lexical";
+import { COMMAND_PRIORITY_EDITOR } from "lexical";
+import { formatToParagraph } from "@webiny/lexical-nodes";
+import { formatToHeading } from "@webiny/lexical-nodes";
 import type { HeadingTagType } from "@lexical/rich-text";
 import { useRichTextEditor } from "~/hooks/index.js";
 import type { TypographyPayload } from "~/commands/index.js";

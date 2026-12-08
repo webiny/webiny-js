@@ -1,17 +1,17 @@
 import React, { useEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import {
-    SplitView,
-    LeftPanel,
-    RightPanel
-} from "@webiny/app-admin/components/SplitView/SplitView.js";
+import { SplitView } from "@webiny/app-admin/components/SplitView/SplitView.js";
+import { LeftPanel } from "@webiny/app-admin/components/SplitView/SplitView.js";
+import { RightPanel } from "@webiny/app-admin/components/SplitView/SplitView.js";
 import { usePreviewDomain } from "@webiny/frontend-settings/exports/admin.js";
 import { ContentEntryFormContent } from "~/presentation/contentEntries/views/layout/ContentEntryFormContent.js";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { PreviewPane } from "./PreviewPane.js";
 import { PreviewDomainStatus } from "./PreviewDomainStatus.js";
 import { useLivePreviewPresenter } from "./useLivePreviewPresenter.js";
-import { getPatternRefFieldIds, getRefValues, withRefValues } from "./resolvePreviewUrl.js";
+import { getPatternRefFieldIds } from "./resolvePreviewUrl.js";
+import { getRefValues } from "./resolvePreviewUrl.js";
+import { withRefValues } from "./resolvePreviewUrl.js";
 
 export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original => {
     return createReactiveComponent(

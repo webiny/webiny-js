@@ -1,10 +1,8 @@
-import {
-    AdminBeforeWatch,
-    IsTelemetryEnabled,
-    GetProjectIdService,
-    GetProjectInstallationIdService,
-    GetProjectVersionService
-} from "~/abstractions/index.js";
+import { AdminBeforeWatch } from "~/abstractions/index.js";
+import { IsTelemetryEnabled } from "~/abstractions/index.js";
+import { GetProjectIdService } from "~/abstractions/index.js";
+import { GetProjectInstallationIdService } from "~/abstractions/index.js";
+import { GetProjectVersionService } from "~/abstractions/index.js";
 import { globalConfig } from "@webiny/global-config";
 import { isCI } from "ci-info";
 

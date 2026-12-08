@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ForcePublishMarkers } from "~/features/publishRule/ForcePublishMarkers/ForcePublishMarkers.js";
 
 const marker = { namespace: "cms.author", revisionId: "entry-1#0001" };

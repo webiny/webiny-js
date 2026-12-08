@@ -1,7 +1,12 @@
 import React from "react";
-import { Button, Grid, Input, Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
 import { makeDecoratable } from "@webiny/app-admin";
-import { Form, Bind, useForm } from "@webiny/form";
+import { Form } from "@webiny/form";
+import { Bind } from "@webiny/form";
+import { useForm } from "@webiny/form";
 import { validation } from "@webiny/validation";
 import { View } from "./View.js";
 import type { SetNewPasswordVM } from "~/admin/presentation/Cognito/abstractions.js";

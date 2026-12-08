@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsGroup, CmsGroupStorageOperationsListParams } from "~/types/index.js";
+import type { CmsGroup } from "~/types/index.js";
+import type { CmsGroupStorageOperationsListParams } from "~/types/index.js";
 
 export interface IListGroupsStorageOperation {
     execute(params: CmsGroupStorageOperationsListParams): Promise<CmsGroup[]>;

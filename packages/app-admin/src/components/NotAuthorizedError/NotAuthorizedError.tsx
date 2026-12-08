@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Link, Text } from "@webiny/admin-ui";
+import { Link } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import authErrorImg from "./SecureRouteError.svg";
 
 export const NotAuthorizedError = () => {

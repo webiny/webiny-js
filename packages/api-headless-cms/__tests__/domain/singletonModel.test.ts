@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createCacheKey } from "@webiny/utils";
 import { isPublishingEnabled } from "~/domain/contentModel/isPublishingEnabled.js";
 import { createSingletonEntryId } from "~/domain/contentModel/createSingletonEntryId.js";

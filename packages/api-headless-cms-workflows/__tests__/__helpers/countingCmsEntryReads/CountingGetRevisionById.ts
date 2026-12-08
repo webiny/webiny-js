@@ -1,5 +1,6 @@
 import type { Container } from "@webiny/di";
-import type { CmsEntryValues, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { GetRevisionByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionById/index.js";
 import { cmsEntryReads } from "./cmsEntryReads.js";
 

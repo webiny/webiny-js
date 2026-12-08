@@ -1,5 +1,6 @@
 import * as React from "react";
-import { FormComponentLabel, type FormComponentProps } from "~/FormComponent/index.js";
+import { FormComponentLabel } from "~/FormComponent/index.js";
+import { type FormComponentProps } from "~/FormComponent/index.js";
 
 type FilePickerLabelProps = Pick<FormComponentProps, "label" | "disabled" | "required" | "hint"> & {
     invalid?: boolean;

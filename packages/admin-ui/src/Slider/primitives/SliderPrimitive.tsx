@@ -1,7 +1,10 @@
 import * as React from "react";
 import type { Slider as SliderPrimitives } from "radix-ui";
 import { useSlider } from "./useSlider.js";
-import { SliderRoot, SliderThumb, SliderTrack, type SliderThumbProps } from "./components/index.js";
+import { SliderRoot } from "./components/index.js";
+import { SliderThumb } from "./components/index.js";
+import { SliderTrack } from "./components/index.js";
+import { type SliderThumbProps } from "./components/index.js";
 
 type SliderRootProps = Omit<SliderPrimitives.SliderProps, "min"> & {
     min: number;

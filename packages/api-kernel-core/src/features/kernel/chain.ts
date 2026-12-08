@@ -1,4 +1,5 @@
-import type { InputHandler, InputContext } from "~/features/kernel/InputHandler.js";
+import type { InputHandler } from "~/features/kernel/InputHandler.js";
+import type { InputContext } from "~/features/kernel/InputHandler.js";
 
 export function executeChain(handlers: InputHandler.Interface[], input: any): Promise<any> {
     if (handlers.length === 0) {

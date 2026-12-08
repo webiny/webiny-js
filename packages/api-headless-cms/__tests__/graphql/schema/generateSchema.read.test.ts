@@ -1,5 +1,7 @@
 import { ListModelsUseCase } from "~/features/contentModel/ListModels/index.js";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { generateSchema } from "~/graphql/generateSchema.js";
 import { useHandler } from "~tests/testHelpers/useHandler.js";
 import { useGraphQLHandler } from "~tests/testHelpers/useGraphQLHandler.js";

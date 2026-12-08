@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import zod from "zod";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/feature/api";
@@ -6,23 +8,21 @@ import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/inde
 import { WorkflowValidationError } from "~/domain/workflow/errors.js";
 import type { WorkflowValidationErrorData } from "~/domain/workflow/errors.js";
 import { WorkflowValidator } from "~/domain/workflow/WorkflowValidator.js";
-import type { WorkflowStep, WorkflowValues } from "~/domain/workflow/types.js";
+import type { WorkflowStep } from "~/domain/workflow/types.js";
+import type { WorkflowValues } from "~/domain/workflow/types.js";
 import { AutomationDefinition } from "~/features/automation/AutomationDefinition/index.js";
 import { StoreWorkflowUseCase } from "~/features/workflow/StoreWorkflow/index.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import { FakeListUsers, type FakeUser } from "~tests/__helpers/FakeListUsers.js";
-import {
-    createAutomationStep,
-    registerTestAutomation,
-    TEST_AUTOMATION_ID
-} from "~tests/__helpers/TestAutomationDefinition.js";
-import {
-    createReviewStep,
-    createWorkflowValues,
-    editor,
-    expectOk,
-    REVIEW_TEAM_ID
-} from "~tests/__helpers/fixtures.js";
+import { FakeListUsers } from "~tests/__helpers/FakeListUsers.js";
+import { type FakeUser } from "~tests/__helpers/FakeListUsers.js";
+import { createAutomationStep } from "~tests/__helpers/TestAutomationDefinition.js";
+import { registerTestAutomation } from "~tests/__helpers/TestAutomationDefinition.js";
+import { TEST_AUTOMATION_ID } from "~tests/__helpers/TestAutomationDefinition.js";
+import { createReviewStep } from "~tests/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/__helpers/fixtures.js";
+import { editor } from "~tests/__helpers/fixtures.js";
+import { expectOk } from "~tests/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/__helpers/fixtures.js";
 
 const MEMBER_ID = "user-member";
 const OUTSIDER_ID = "user-outsider";

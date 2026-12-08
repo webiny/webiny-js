@@ -1,9 +1,8 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type {
-    ExperimentNotAuthorizedError,
-    ExperimentNotFoundError,
-    ExperimentPersistenceError
-} from "~/domain/experiment/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
+import type { ExperimentNotAuthorizedError } from "~/domain/experiment/errors.js";
+import type { ExperimentNotFoundError } from "~/domain/experiment/errors.js";
+import type { ExperimentPersistenceError } from "~/domain/experiment/errors.js";
 import type { IDeleteExperimentParams } from "./DeleteExperimentRepository.js";
 
 export interface IDeleteExperimentUseCase {

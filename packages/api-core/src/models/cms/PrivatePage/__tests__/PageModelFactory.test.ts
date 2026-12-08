@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { FieldBuilderRegistry } from "~/models/cms/FieldBuilderRegistry.js";
 import { PrivateCmsModelBuilder } from "~/models/cms/PrivateCmsModelBuilder.js";

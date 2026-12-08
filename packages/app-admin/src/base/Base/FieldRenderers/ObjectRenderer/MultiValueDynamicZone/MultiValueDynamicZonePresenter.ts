@@ -1,13 +1,9 @@
-import type {
-    ISortablePresenter,
-    ISortableItemProps
-} from "~/presentation/sortable/abstractions.js";
+import type { ISortablePresenter } from "~/presentation/sortable/abstractions.js";
+import type { ISortableItemProps } from "~/presentation/sortable/abstractions.js";
 import { SortablePresenter } from "~/presentation/sortable/abstractions.js";
-import {
-    MultiValueDynamicZonePresenter as Abstraction,
-    type IMultiValueDynamicZonePresenter,
-    type IMultiValueDynamicZonePresenterConfig
-} from "./abstractions.js";
+import { MultiValueDynamicZonePresenter as Abstraction } from "./abstractions.js";
+import { type IMultiValueDynamicZonePresenter } from "./abstractions.js";
+import { type IMultiValueDynamicZonePresenterConfig } from "./abstractions.js";
 
 class MultiValueDynamicZonePresenterImpl implements IMultiValueDynamicZonePresenter {
     private sortable: ISortablePresenter;

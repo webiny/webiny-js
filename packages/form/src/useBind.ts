@@ -1,6 +1,8 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
 import { makeDecoratable } from "@webiny/react-composition";
-import type { BindComponentProps, UseBindHook } from "~/types.js";
+import type { BindComponentProps } from "~/types.js";
+import type { UseBindHook } from "~/types.js";
 import { useBindPrefix } from "~/BindPrefix.js";
 import { useForm } from "./FormContext.js";
 

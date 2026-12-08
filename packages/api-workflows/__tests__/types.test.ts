@@ -1,4 +1,7 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { expectTypeOf } from "vitest";
+import { it } from "vitest";
 import type { ICmsEntrySystem } from "@webiny/api-headless-cms/types/types.js";
 import type { ReviewSystemWorkflow } from "~/domain/review/types.js";
 // Consumers see the augmentation through the package entry point, which re-exports `types.ts`.

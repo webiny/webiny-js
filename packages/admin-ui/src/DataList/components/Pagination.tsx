@@ -1,6 +1,8 @@
 import React from "react";
 import { DropdownMenu } from "~/DropdownMenu/index.js";
-import { NextPageIcon, OptionsIcon, PreviousPageIcon } from "../DataListIcons.js";
+import { NextPageIcon } from "../DataListIcons.js";
+import { OptionsIcon } from "../DataListIcons.js";
+import { PreviousPageIcon } from "../DataListIcons.js";
 import type { DataListProps } from "../types.js";
 import { Tooltip } from "~/Tooltip/index.js";
 

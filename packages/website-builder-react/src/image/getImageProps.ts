@@ -1,10 +1,8 @@
 import type { CSSProperties } from "react";
-import {
-    getAssetImageRenderData,
-    normalizeToAsset,
-    type AspectRatioInput,
-    type Asset
-} from "@webiny/website-builder-sdk";
+import { getAssetImageRenderData } from "@webiny/website-builder-sdk";
+import { normalizeToAsset } from "@webiny/website-builder-sdk";
+import { type AspectRatioInput } from "@webiny/website-builder-sdk";
+import { type Asset } from "@webiny/website-builder-sdk";
 
 export interface ImageProps {
     /** Wrapper style: an aspect-ratio box that clips overflow. Spread onto a container. */

@@ -1,7 +1,9 @@
 import * as React from "react";
 import { ReactComponent as Check } from "@webiny/icons/check.svg";
 import { Command as CommandPrimitive } from "cmdk";
-import { cn, cva, type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 
 const commandItemVariants = cva(
     [

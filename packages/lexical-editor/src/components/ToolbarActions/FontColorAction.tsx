@@ -1,9 +1,14 @@
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
 import type { LexicalCommand } from "lexical";
-import { Compose, makeDecoratable } from "@webiny/react-composition";
+import { Compose } from "@webiny/react-composition";
+import { makeDecoratable } from "@webiny/react-composition";
 import { FontColorActionContext } from "~/context/FontColorActionContext.js";
 import type { FontColorPayload } from "@webiny/lexical-nodes";
-import { $isFontColorNode, ADD_FONT_COLOR_COMMAND, ThemeColorValue } from "@webiny/lexical-nodes";
+import { $isFontColorNode } from "@webiny/lexical-nodes";
+import { ADD_FONT_COLOR_COMMAND } from "@webiny/lexical-nodes";
+import { ThemeColorValue } from "@webiny/lexical-nodes";
 import { getSelectedNode } from "~/utils/getSelectedNode.js";
 import { useDeriveValueFromSelection } from "~/hooks/useCurrentSelection.js";
 import { useRichTextEditor } from "~/hooks/index.js";

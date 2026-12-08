@@ -1,5 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { ReviewData, ReviewStep, StepAssignmentResolution } from "~/domain/review/types.js";
+import type { ReviewData } from "~/domain/review/types.js";
+import type { ReviewStep } from "~/domain/review/types.js";
+import type { StepAssignmentResolution } from "~/domain/review/types.js";
 
 /**
  * Resolvers must read the step being reached from `params.step`. The review-level current-step

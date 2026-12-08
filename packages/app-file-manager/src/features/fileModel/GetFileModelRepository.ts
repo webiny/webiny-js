@@ -1,9 +1,8 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
-import {
-    GetFileModelRepository as RepositoryAbstraction,
-    GetFileModelGateway
-} from "./abstractions.js";
+import { GetFileModelRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetFileModelGateway } from "./abstractions.js";
 
 class GetFileModelRepositoryImpl implements RepositoryAbstraction.Interface {
     private model: CmsModel | undefined;

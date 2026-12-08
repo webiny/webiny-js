@@ -1,4 +1,5 @@
-import { ListEntriesUseCase as UseCaseAbstraction, ListEntriesRepository } from "./abstractions.js";
+import { ListEntriesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListEntriesRepository } from "./abstractions.js";
 import type { IListEntriesUseCaseParams } from "./abstractions.js";
 
 class ListEntriesUseCaseImpl implements UseCaseAbstraction.Interface {

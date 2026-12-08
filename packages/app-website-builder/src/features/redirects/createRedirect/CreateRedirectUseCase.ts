@@ -1,8 +1,6 @@
-import {
-    CreateRedirectUseCase as UseCaseAbstraction,
-    CreateRedirectRepository,
-    type CreateRedirectUseCaseParams
-} from "./abstractions.js";
+import { CreateRedirectUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreateRedirectRepository } from "./abstractions.js";
+import { type CreateRedirectUseCaseParams } from "./abstractions.js";
 import type { Redirect } from "~/domain/Redirect/Redirect.js";
 
 class CreateRedirectUseCaseImpl implements UseCaseAbstraction.Interface {

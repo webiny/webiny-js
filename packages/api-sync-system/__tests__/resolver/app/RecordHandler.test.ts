@@ -1,11 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { createRecordHandler, RecordHandler } from "~/resolver/app/RecordHandler.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createRecordHandler } from "~/resolver/app/RecordHandler.js";
+import { RecordHandler } from "~/resolver/app/RecordHandler.js";
 import { createMockTransformHandler } from "~tests/mocks/transformHandler.js";
-import { createMockCommandBundler, createMockTableBundler } from "~tests/mocks/bundler.js";
-import {
-    createMockSourceDeployment,
-    createMockTargetDeployment
-} from "~tests/mocks/deployments.js";
+import { createMockCommandBundler } from "~tests/mocks/bundler.js";
+import { createMockTableBundler } from "~tests/mocks/bundler.js";
+import { createMockSourceDeployment } from "~tests/mocks/deployments.js";
+import { createMockTargetDeployment } from "~tests/mocks/deployments.js";
 import { createMockStorer } from "~tests/mocks/storer.js";
 import { getDocumentClient } from "@webiny/db-dynamodb/testing/getDocumentClient.js";
 import { createMockFetcher } from "~tests/mocks/fetcher.js";

@@ -1,7 +1,5 @@
-import {
-    GetPageRevisionsRepository as RepositoryAbstraction,
-    GetPageRevisionsGateway
-} from "./abstractions.js";
+import { GetPageRevisionsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetPageRevisionsGateway } from "./abstractions.js";
 import { PageRevision } from "~/domain/PageRevision/PageRevision.js";
 import { PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
 

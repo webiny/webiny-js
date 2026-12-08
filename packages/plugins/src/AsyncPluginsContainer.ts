@@ -1,4 +1,6 @@
-import type { Plugin, PluginCollection, PluginFactory } from "~/types.js";
+import type { Plugin } from "~/types.js";
+import type { PluginCollection } from "~/types.js";
+import type { PluginFactory } from "~/types.js";
 import { PluginsContainer } from "~/types.js";
 
 const isPluginLoader = (value: unknown): value is PluginFactory => {

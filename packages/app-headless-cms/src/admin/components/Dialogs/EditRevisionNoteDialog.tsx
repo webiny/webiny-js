@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback } from "react";
+import { useState } from "react";
 import { Textarea } from "@webiny/admin-ui";
 import { ConfirmationDialog } from "@webiny/app-admin/components/ConfirmationDialog/index.js";
 import { useNamedConfirmationDialog } from "@webiny/app-admin";

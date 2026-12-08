@@ -1,8 +1,7 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import {
-    CurrentTenantPresenter as PresenterAbstraction,
-    CurrentTenantRepository
-} from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { CurrentTenantPresenter as PresenterAbstraction } from "./abstractions.js";
+import { CurrentTenantRepository } from "./abstractions.js";
 
 class CurrentTenantPresenterImpl implements PresenterAbstraction.Interface {
     private loading = false;

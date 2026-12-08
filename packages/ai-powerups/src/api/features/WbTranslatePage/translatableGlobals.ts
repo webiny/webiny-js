@@ -1,14 +1,10 @@
 import type { Logger } from "@webiny/api-core/features/logger/index.js";
-import type {
-    GlobalComponent,
-    SaveGlobalComponentRepository
-} from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
+import type { GlobalComponent } from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
+import type { SaveGlobalComponentRepository } from "@webiny/api-website-builder/exports/api/website-builder/globals.js";
 import type { LexicalParser } from "./abstractions/LexicalParser.js";
-import {
-    applyTranslatedBindings,
-    extractTranslatableBindings,
-    type TranslatableBindings
-} from "./translatableBindings.js";
+import { applyTranslatedBindings } from "./translatableBindings.js";
+import { extractTranslatableBindings } from "./translatableBindings.js";
+import { type TranslatableBindings } from "./translatableBindings.js";
 
 /**
  * Creating the target-language records of global components while a page or layout is translated.

@@ -1,8 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    ListUsersGateway as GatewayAbstraction,
-    type IListUsersGatewayResult
-} from "./abstractions/index.js";
+import { ListUsersGateway as GatewayAbstraction } from "./abstractions/index.js";
+import { type IListUsersGatewayResult } from "./abstractions/index.js";
 
 const LIST_USERS = /* GraphQL */ `
     query ListUsers {

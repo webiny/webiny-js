@@ -1,10 +1,10 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import type {
-    IDataSource,
-    IDataSourceMeta,
-    IDataSourceQuery
-} from "~/presentation/listPresenter/abstractions.js";
-import type { TrashBinItem, ITrashBinListGateway } from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import type { IDataSource } from "~/presentation/listPresenter/abstractions.js";
+import type { IDataSourceMeta } from "~/presentation/listPresenter/abstractions.js";
+import type { IDataSourceQuery } from "~/presentation/listPresenter/abstractions.js";
+import type { TrashBinItem } from "./abstractions.js";
+import type { ITrashBinListGateway } from "./abstractions.js";
 
 export class TrashBinDataSource implements IDataSource<TrashBinItem> {
     private _rows: TrashBinItem[] = [];

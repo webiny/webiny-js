@@ -1,16 +1,12 @@
 import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { GetFileUseCase } from "@webiny/api-file-manager/features/file/GetFile/index.js";
-import {
-    contentTypeForFormat,
-    DEFAULT_IMAGE_QUALITY,
-    type ImageFormat
-} from "@webiny/api-file-manager/features/assetDelivery/transformation/index.js";
-import type {
-    AssetImageEdit,
-    Framing,
-    ImageRequestOptions
-} from "@webiny/api-file-manager/features/assetDelivery/assetTypes/image/imageTypes.js";
+import { contentTypeForFormat } from "@webiny/api-file-manager/features/assetDelivery/transformation/index.js";
+import { DEFAULT_IMAGE_QUALITY } from "@webiny/api-file-manager/features/assetDelivery/transformation/index.js";
+import { type ImageFormat } from "@webiny/api-file-manager/features/assetDelivery/transformation/index.js";
+import type { AssetImageEdit } from "@webiny/api-file-manager/features/assetDelivery/assetTypes/image/imageTypes.js";
+import type { Framing } from "@webiny/api-file-manager/features/assetDelivery/assetTypes/image/imageTypes.js";
+import type { ImageRequestOptions } from "@webiny/api-file-manager/features/assetDelivery/assetTypes/image/imageTypes.js";
 import { normalizeImageOptions } from "@webiny/api-file-manager/features/assetDelivery/assetTypes/image/normalizeImageOptions.js";
 import { CallableContentsReader } from "@webiny/api-file-manager/features/assetDelivery/transformation/index.js";
 import { AssetKeyGenerator } from "@webiny/api-file-manager/features/assetDelivery/assetTypes/image/index.js";
@@ -18,7 +14,9 @@ import { ImageAssetTypeHandler } from "@webiny/api-file-manager/features/assetDe
 import type { Asset } from "@webiny/api-file-manager/delivery/AssetDelivery/Asset.js";
 import type { AssetRequest } from "@webiny/api-file-manager/delivery/AssetDelivery/AssetRequest.js";
 import type { SharpTransformer } from "@webiny/api-file-manager/features/assetDelivery/assetTypes/image/SharpTransformer.js";
-import { S3Client, S3Bucket, S3AssetDeliveryConfig } from "~/assetDelivery/abstractions.js";
+import { S3Client } from "~/assetDelivery/abstractions.js";
+import { S3Bucket } from "~/assetDelivery/abstractions.js";
+import { S3AssetDeliveryConfig } from "~/assetDelivery/abstractions.js";
 import type { IS3AssetDeliveryConfig } from "~/assetDelivery/abstractions.js";
 
 type TransformOptions = Omit<ImageRequestOptions, "original" | "crop" | "focal" | "aspectRatio">;

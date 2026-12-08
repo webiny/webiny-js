@@ -1,19 +1,15 @@
 import { Result } from "@webiny/feature/api";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
-import {
-    RootTenantId,
-    TenantContext,
-    TenantStorages
-} from "@webiny/api-core/exports/api/tenancy.js";
+import { RootTenantId } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantStorages } from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
 import { TenantStoragesDisabledError } from "~/api/domain/errors.js";
 import { TenantStorageLabel } from "~/shared/TenantStorageLabel.js";
 import { PER_TENANT_STORAGE_FLAG } from "~/shared/constants.js";
-import {
-    ListTenantStoragesUseCase as UseCaseAbstraction,
-    type TenantStoragesDto
-} from "./abstractions.js";
+import { ListTenantStoragesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { type TenantStoragesDto } from "./abstractions.js";
 
 class ListTenantStoragesUseCase implements UseCaseAbstraction.Interface {
     constructor(

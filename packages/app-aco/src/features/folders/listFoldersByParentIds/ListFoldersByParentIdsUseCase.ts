@@ -1,7 +1,5 @@
-import {
-    ListFoldersByParentIdsUseCase as UseCaseAbstraction,
-    ListFoldersByParentIdsRepository
-} from "./abstractions.js";
+import { ListFoldersByParentIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListFoldersByParentIdsRepository } from "./abstractions.js";
 import { ROOT_FOLDER } from "~/constants.js";
 
 class ListFoldersByParentIdsUseCaseImpl implements UseCaseAbstraction.Interface {

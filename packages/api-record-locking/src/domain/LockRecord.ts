@@ -1,15 +1,13 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types";
 import type { CmsIdentity } from "@webiny/api-headless-cms/types";
 import { RecordLockingLockRecordActionType } from "./types.js";
-import type {
-    LockRecordAction,
-    LockRecordApprovedAction,
-    LockRecordDeniedAction,
-    LockRecordEntryType,
-    LockRecordObject,
-    LockRecordRequestedAction,
-    LockRecordValues
-} from "./types.js";
+import type { LockRecordAction } from "./types.js";
+import type { LockRecordApprovedAction } from "./types.js";
+import type { LockRecordDeniedAction } from "./types.js";
+import type { LockRecordEntryType } from "./types.js";
+import type { LockRecordObject } from "./types.js";
+import type { LockRecordRequestedAction } from "./types.js";
+import type { LockRecordValues } from "./types.js";
 import { removeLockRecordDatabasePrefix } from "~/utils/lockRecordDatabaseId.js";
 import { calculateExpiresOn } from "./calculateExpiresOn.js";
 

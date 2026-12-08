@@ -1,11 +1,10 @@
-import { makeAutoObservable, computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import type { Webhook } from "~/admin/shared/types.js";
-import {
-    WebhookListPresenter as Abstraction,
-    type IWebhookListPresenter,
-    type IWebhookListViewModel
-} from "./abstractions.js";
+import { WebhookListPresenter as Abstraction } from "./abstractions.js";
+import { type IWebhookListPresenter } from "./abstractions.js";
+import { type IWebhookListViewModel } from "./abstractions.js";
 import { WebhookListDataSource } from "./WebhookListDataSource.js";
 import { ListWebhooksUseCase } from "~/admin/features/ListWebhooks/abstractions.js";
 import { DeleteWebhookUseCase } from "~/admin/features/deleteWebhook/abstractions.js";

@@ -1,6 +1,8 @@
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import { ModelToAstConverter } from "~/features/contentModel/ModelToAstConverter/index.js";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useHandler } from "~tests/testHelpers/useHandler";
 import { articleModel } from "./mocks/article.model";
 import type { CmsModelAst } from "~/types";

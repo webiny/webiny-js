@@ -1,7 +1,5 @@
-import {
-    SCHEDULED_ACTION_EVENT_IDENTIFIER,
-    ScheduledActionInputHandler
-} from "@webiny/api-kernel-core";
+import { SCHEDULED_ACTION_EVENT_IDENTIFIER } from "@webiny/api-kernel-core";
+import { ScheduledActionInputHandler } from "@webiny/api-kernel-core";
 import type { InputChainRunner } from "@webiny/api-kernel-core";
 import { InputTenantSource } from "./abstractions.js";
 

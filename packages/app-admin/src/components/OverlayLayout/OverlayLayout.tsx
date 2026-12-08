@@ -1,9 +1,15 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
+import { useState } from "react";
 import noop from "lodash/noop.js";
 import type { ExitHandler } from "react-transition-group/Transition";
 import type { overlayHeaderVariants } from "./components/index.js";
-import { OverlayBackdrop, OverlayContent, OverlayHeader, OverlayRoot } from "./components/index.js";
-import { Portal, type VariantProps } from "@webiny/admin-ui";
+import { OverlayBackdrop } from "./components/index.js";
+import { OverlayContent } from "./components/index.js";
+import { OverlayHeader } from "./components/index.js";
+import { OverlayRoot } from "./components/index.js";
+import { Portal } from "@webiny/admin-ui";
+import { type VariantProps } from "@webiny/admin-ui";
 
 const noScrollBodyClassNames = ["overflow-hidden", "h-screen"];
 

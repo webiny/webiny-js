@@ -1,4 +1,5 @@
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
+import { useState } from "react";
 import { ReactComponent as ChevronDownIcon } from "@webiny/icons/expand_more.svg";
 
 function MenuContainer({

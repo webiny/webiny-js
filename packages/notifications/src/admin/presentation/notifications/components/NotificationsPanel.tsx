@@ -1,10 +1,16 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Checkbox, Drawer, EmptyState, IconButton, Tabs, Tag } from "@webiny/admin-ui";
+import { Checkbox } from "@webiny/admin-ui";
+import { Drawer } from "@webiny/admin-ui";
+import { EmptyState } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tabs } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
 import { ReactComponent as DoneAllIcon } from "@webiny/icons/done_all.svg";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import { ReactComponent as InboxIcon } from "@webiny/icons/inbox.svg";
-import type { NotificationsPresenter, NotificationsTab } from "../abstractions.js";
+import type { NotificationsPresenter } from "../abstractions.js";
+import type { NotificationsTab } from "../abstractions.js";
 import { groupByTime } from "../styles.js";
 import { NotificationItem } from "./NotificationItem.js";
 import { NotificationsSkeleton } from "./NotificationsSkeleton.js";

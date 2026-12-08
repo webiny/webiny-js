@@ -1,5 +1,6 @@
 import camelCase from "lodash/camelCase.js";
-import type { CmsModelField, CmsModelFieldValidation } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { CmsModelFieldValidation } from "~/types/index.js";
 
 export interface CreateModelFieldParams extends Omit<
     CmsModelField,

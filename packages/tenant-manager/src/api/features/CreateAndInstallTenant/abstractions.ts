@@ -2,16 +2,14 @@ import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import type { Tenant } from "~/shared/Tenant.js";
-import type {
-    TenantCreationError,
-    TenantInstallationError,
-    TenantUpdateError,
-    TenantNotFoundError,
-    TenantNotChildError,
-    TenantPersistenceError,
-    TenantModelNotFoundError,
-    TenantStorageNotAvailableError
-} from "../../domain/errors.js";
+import type { TenantCreationError } from "../../domain/errors.js";
+import type { TenantInstallationError } from "../../domain/errors.js";
+import type { TenantUpdateError } from "../../domain/errors.js";
+import type { TenantNotFoundError } from "../../domain/errors.js";
+import type { TenantNotChildError } from "../../domain/errors.js";
+import type { TenantPersistenceError } from "../../domain/errors.js";
+import type { TenantModelNotFoundError } from "../../domain/errors.js";
+import type { TenantStorageNotAvailableError } from "../../domain/errors.js";
 
 /**
  * CreateAndInstallTenant Use Case

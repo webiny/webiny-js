@@ -1,4 +1,5 @@
-import { Abstraction, Container } from "@webiny/di";
+import { Abstraction } from "@webiny/di";
+import { Container } from "@webiny/di";
 import type { Constructor } from "@webiny/di";
 import type { KernelPlatform } from "./KernelPlatform.js";
 import type { KernelSetup } from "./types.js";

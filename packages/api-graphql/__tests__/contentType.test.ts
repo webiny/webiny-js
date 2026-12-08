@@ -1,6 +1,9 @@
-import { describe, test, expect } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
 import useGqlHandler from "./useGqlHandler";
-import { booksSchemaPlugin, booksCrudPlugin } from "~tests/mocks/booksSchema";
+import { booksSchemaPlugin } from "~tests/mocks/booksSchema";
+import { booksCrudPlugin } from "~tests/mocks/booksSchema";
 
 const QUERY = { query: `{ books { name } }` };
 

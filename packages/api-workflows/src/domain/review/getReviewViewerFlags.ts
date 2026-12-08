@@ -1,8 +1,11 @@
-import { Review, type ReviewActorCheckParams } from "./Review.js";
+import { Review } from "./Review.js";
+import { type ReviewActorCheckParams } from "./Review.js";
 import { canCancelByPermission } from "./canCancelByPermission.js";
 import { canReassignByPermission } from "./canReassignByPermission.js";
 import { canRestartByPermission } from "./canRestartByPermission.js";
-import type { ReviewData, ReviewViewer, ReviewViewerFlags } from "./types.js";
+import type { ReviewData } from "./types.js";
+import type { ReviewViewer } from "./types.js";
+import type { ReviewViewerFlags } from "./types.js";
 
 /**
  * Viewer flags for one review and one reading user (spec 5.3, D5, D54). Pure.

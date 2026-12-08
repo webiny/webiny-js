@@ -1,5 +1,6 @@
 import React from "react";
-import { Button, Text } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { createReactiveComponent } from "@webiny/app-admin";
 import type { GlobalComponentsPresenter } from "~/presentation/globals/overrides/abstractions.js";
 

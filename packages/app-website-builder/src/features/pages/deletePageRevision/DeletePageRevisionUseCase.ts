@@ -1,7 +1,5 @@
-import {
-    DeletePageRevisionUseCase as UseCaseAbstraction,
-    DeletePageRevisionRepository
-} from "./abstractions.js";
+import { DeletePageRevisionUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeletePageRevisionRepository } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
 
 class DeletePageRevisionUseCaseImpl implements UseCaseAbstraction.Interface {

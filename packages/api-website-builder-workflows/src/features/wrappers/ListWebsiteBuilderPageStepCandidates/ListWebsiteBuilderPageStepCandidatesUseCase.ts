@@ -5,10 +5,8 @@ import { GetWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetW
 import { redactStepCandidates } from "@webiny/api-workflows/domain/routing/redactStepCandidates.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
 import { WorkflowNotFoundError } from "@webiny/api-workflows/domain/workflow/errors.js";
-import {
-    ReviewPersistenceError,
-    ReviewTargetNotFoundError
-} from "@webiny/api-workflows/domain/review/errors.js";
+import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
+import { ReviewTargetNotFoundError } from "@webiny/api-workflows/domain/review/errors.js";
 import { WbPageTargetReader } from "~/features/target/WbPageTargetReader/index.js";
 import { WbPageAccess } from "~/features/target/WbPageAccess/index.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";

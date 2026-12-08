@@ -1,8 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import {
-    GetWebhookSettingsRepository,
-    GetWebhookSettingsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { GetWebhookSettingsRepository } from "./abstractions.js";
+import { GetWebhookSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { WebhookPermissions } from "~/api/features/WebhookPermissions/abstractions.js";
 import { WebhookNotAuthorizedError } from "~/api/domain/errors.js";
 import type { IWebhookSettings } from "~/api/domain/WebhookSettings.js";

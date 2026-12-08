@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useState } from "react";
 import { useFeature } from "@webiny/app";
 import { ListModelsFeature } from "~/features/model/listModels/feature.js";
 import { ListModelGroupsFeature } from "~/features/modelGroup/listModelGroups/feature.js";

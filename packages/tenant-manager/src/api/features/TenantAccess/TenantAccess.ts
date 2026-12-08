@@ -1,11 +1,13 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
-import { TenantContext, TenantPath } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantPath } from "@webiny/api-core/exports/api/tenancy.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import { GetTenantByIdUseCase } from "@webiny/api-core/features/tenancy/GetTenantById/index.js";
 import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/features/security/ResolveIdentityTenants/index.js";
 import { TenantAccess as Abstraction } from "./abstractions.js";
-import { TenantNotChildError, TenantNotFoundError } from "../../domain/errors.js";
+import { TenantNotChildError } from "../../domain/errors.js";
+import { TenantNotFoundError } from "../../domain/errors.js";
 import type { Tenant } from "~/shared/Tenant.js";
 
 const ROOT_TENANT_ID = "root";

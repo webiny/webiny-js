@@ -1,7 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import { LockEntryInput, LockEntryRepository as RepositoryAbstraction } from "./abstractions.js";
+import { LockEntryInput } from "./abstractions.js";
+import { LockEntryRepository as RepositoryAbstraction } from "./abstractions.js";
 import { RecordLockingConfig } from "~/domain/abstractions.js";
 import { RecordLockingModelProvider } from "~/domain/abstractions.js";
 import type { ILockRecord } from "~/domain/LockRecord.js";

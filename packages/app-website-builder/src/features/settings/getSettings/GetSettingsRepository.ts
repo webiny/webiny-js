@@ -1,7 +1,5 @@
-import {
-    GetSettingsRepository as RepositoryAbstraction,
-    GetSettingsGateway
-} from "./abstractions/index.js";
+import { GetSettingsRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import { GetSettingsGateway } from "./abstractions/index.js";
 import { settingsCache } from "~/shared/settingsCache.js";
 
 const SETTINGS_KEY = "WebsiteBuilder/Settings";

@@ -1,6 +1,8 @@
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import { PageBeforeMoveEventHandler, PageAfterMoveEventHandler } from "./abstractions.js";
-import type { PageBeforeMovePayload, PageAfterMovePayload } from "./abstractions.js";
+import { PageBeforeMoveEventHandler } from "./abstractions.js";
+import { PageAfterMoveEventHandler } from "./abstractions.js";
+import type { PageBeforeMovePayload } from "./abstractions.js";
+import type { PageAfterMovePayload } from "./abstractions.js";
 
 // PageBeforeMove Event
 export class PageBeforeMoveEvent extends DomainEvent<PageBeforeMovePayload> {

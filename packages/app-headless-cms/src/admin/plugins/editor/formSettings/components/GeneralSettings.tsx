@@ -1,5 +1,9 @@
 import React from "react";
-import { Grid, Input, Switch, Textarea, Tags } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Switch } from "@webiny/admin-ui";
+import { Textarea } from "@webiny/admin-ui";
+import { Tags } from "@webiny/admin-ui";
 import { validation } from "@webiny/validation";
 import type { BindComponent } from "@webiny/form";
 import GroupSelect from "./GroupSelect.js";

@@ -1,5 +1,9 @@
-import { createIngestorResult, IngestorResult } from "~/resolver/app/ingestor/IngestorResult.js";
-import { describe, expect, it, vi } from "vitest";
+import { createIngestorResult } from "~/resolver/app/ingestor/IngestorResult.js";
+import { IngestorResult } from "~/resolver/app/ingestor/IngestorResult.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("IngestorResult", () => {
     it("should create result and have no items", async () => {

@@ -1,13 +1,12 @@
-import { computed, makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
 import slugify from "slugify";
-import {
-    ExperimentFormPresenter as Abstraction,
-    type ExperimentFormInitial,
-    type FormBucket,
-    type IExperimentFormPresenter,
-    type IExperimentFormViewModel,
-    type NewExperimentPayload
-} from "./abstractions/ExperimentFormPresenter.js";
+import { ExperimentFormPresenter as Abstraction } from "./abstractions/ExperimentFormPresenter.js";
+import { type ExperimentFormInitial } from "./abstractions/ExperimentFormPresenter.js";
+import { type FormBucket } from "./abstractions/ExperimentFormPresenter.js";
+import { type IExperimentFormPresenter } from "./abstractions/ExperimentFormPresenter.js";
+import { type IExperimentFormViewModel } from "./abstractions/ExperimentFormPresenter.js";
+import { type NewExperimentPayload } from "./abstractions/ExperimentFormPresenter.js";
 
 const toKey = (value: string): string => slugify(value, { lower: true, strict: true });
 

@@ -1,8 +1,6 @@
-import {
-    ListLockRecordsUseCase as UseCaseAbstraction,
-    ListLockRecordsGateway,
-    type IListLockRecordsParams
-} from "./abstractions.js";
+import { ListLockRecordsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListLockRecordsGateway } from "./abstractions.js";
+import { type IListLockRecordsParams } from "./abstractions.js";
 
 class ListLockRecordsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: ListLockRecordsGateway.Interface) {}

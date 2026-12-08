@@ -1,6 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import { FormModel, FormModelFactory } from "@webiny/app-admin";
-import type { CmsModel, CmsModelField } from "~/types.js";
+import { FormModel } from "@webiny/app-admin";
+import { FormModelFactory } from "@webiny/app-admin";
+import type { CmsModel } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
 import type { ICmsFieldType } from "~/presentation/fieldTypes/abstractions.js";
 
 export interface ICmsFieldEditorFormBuilder {

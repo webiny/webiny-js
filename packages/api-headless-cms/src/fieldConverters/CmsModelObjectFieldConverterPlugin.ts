@@ -1,6 +1,7 @@
 import type { ConvertParams } from "~/plugins/CmsModelFieldConverterPlugin.js";
 import { CmsModelFieldConverterPlugin } from "~/plugins/CmsModelFieldConverterPlugin.js";
-import type { CmsEntryValues, CmsModelFieldWithParent } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModelFieldWithParent } from "~/types/index.js";
 import type { ConverterCollection } from "~/utils/converters/ConverterCollection.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 

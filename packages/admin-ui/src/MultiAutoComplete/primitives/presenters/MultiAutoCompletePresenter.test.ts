@@ -3,7 +3,11 @@ import { MultiAutoCompletePresenter } from "./MultiAutoCompletePresenter.js";
 import { MultiAutoCompleteInputPresenter } from "./MultiAutoCompleteInputPresenter.js";
 import { MultiAutoCompleteSelectedOptionPresenter } from "./MultiAutoCompleteSelectedOptionsPresenter.js";
 import { MultiAutoCompleteListOptionsPresenter } from "./MultiAutoCompleteListOptionsPresenter.js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("MultiAutoCompletePresenter", () => {
     let presenter: IMultiAutoCompletePresenter;

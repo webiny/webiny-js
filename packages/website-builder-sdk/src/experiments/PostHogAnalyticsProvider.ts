@@ -1,4 +1,5 @@
-import type { AnalyticsProvider, ExposureEvent } from "./types.js";
+import type { AnalyticsProvider } from "./types.js";
+import type { ExposureEvent } from "./types.js";
 
 /**
  * The minimal shape of a PostHog client (server-side `posthog-node` or browser `posthog-js`).

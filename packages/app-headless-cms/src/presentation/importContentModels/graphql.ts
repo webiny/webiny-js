@@ -1,6 +1,10 @@
 import gql from "graphql-tag";
-import type { CmsEditorFieldsLayout, CmsErrorResponse, CmsModelField } from "~/types.js";
-import type { ImportAction, ValidatedCmsGroup, ValidatedCmsModel } from "./types.js";
+import type { CmsEditorFieldsLayout } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
+import type { ImportAction } from "./types.js";
+import type { ValidatedCmsGroup } from "./types.js";
+import type { ValidatedCmsModel } from "./types.js";
 
 const ERROR = /* GraphQL */ `
     error {

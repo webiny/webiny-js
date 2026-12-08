@@ -1,5 +1,6 @@
 import type { Role } from "../../types.js";
-import { GetRoleUseCase as UseCaseAbstraction, GetRoleRepository } from "./abstractions.js";
+import { GetRoleUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetRoleRepository } from "./abstractions.js";
 
 class GetRoleUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetRoleRepository.Interface) {}

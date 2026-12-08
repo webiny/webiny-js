@@ -1,8 +1,11 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import type { IEventHandler, DomainEvent } from "~/features/eventPublisher/index.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import type { IEventHandler } from "~/features/eventPublisher/index.js";
+import type { DomainEvent } from "~/features/eventPublisher/index.js";
 import type { Tenant } from "~/types/tenancy.js";
 import type { TenantInstalledPayload } from "./events.js";
-import { InstallTenantError, InstallationDependencyError } from "./errors.js";
+import { InstallTenantError } from "./errors.js";
+import { InstallationDependencyError } from "./errors.js";
 
 export type { Tenant };
 

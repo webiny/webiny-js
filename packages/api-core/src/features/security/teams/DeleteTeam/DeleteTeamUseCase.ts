@@ -4,12 +4,11 @@ import { DeleteTeam } from "./abstractions.js";
 import { TeamsRepository } from "../shared/abstractions.js";
 import { IdentityContext } from "../../IdentityContext/abstractions.js";
 import { EventPublisher } from "~/features/eventPublisher/index.js";
-import { TeamBeforeDeleteEvent, TeamAfterDeleteEvent } from "./events.js";
-import {
-    NotAuthorizedError,
-    CannotDeletePluginTeamsError,
-    CannotDeleteSystemTeamsError
-} from "../shared/errors.js";
+import { TeamBeforeDeleteEvent } from "./events.js";
+import { TeamAfterDeleteEvent } from "./events.js";
+import { NotAuthorizedError } from "../shared/errors.js";
+import { CannotDeletePluginTeamsError } from "../shared/errors.js";
+import { CannotDeleteSystemTeamsError } from "../shared/errors.js";
 
 export class DeleteTeamUseCase {
     private repository: TeamsRepository.Interface;

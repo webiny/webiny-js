@@ -1,11 +1,10 @@
 import camelCase from "lodash/camelCase.js";
-import type {
-    CmsModelField,
-    CmsModelFieldPredefinedValues,
-    CmsModelFieldValidation
-} from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { CmsModelFieldPredefinedValues } from "~/types/index.js";
+import type { CmsModelFieldValidation } from "~/types/index.js";
 import { getBaseFieldType } from "~/utils/getBaseFieldType.js";
-import { BaseFieldBuilder, type DataFieldBuildResult } from "./BaseFieldBuilder.js";
+import { BaseFieldBuilder } from "./BaseFieldBuilder.js";
+import { type DataFieldBuildResult } from "./BaseFieldBuilder.js";
 
 export interface FieldBuilderConfig extends Omit<
     CmsModelField,

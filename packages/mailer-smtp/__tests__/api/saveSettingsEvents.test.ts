@@ -1,13 +1,14 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import type { Container } from "@webiny/di";
 import { createContextHandler } from "./contextHandler";
-import {
-    SaveSettingsUseCase,
-    MailerSettingsBeforeSaveEventHandler,
-    MailerSettingsAfterSaveEventHandler,
-    type MailerSettingsBeforeSavePayload,
-    type MailerSettingsAfterSavePayload
-} from "@webiny/api-mailer";
+import { SaveSettingsUseCase } from "@webiny/api-mailer";
+import { MailerSettingsBeforeSaveEventHandler } from "@webiny/api-mailer";
+import { MailerSettingsAfterSaveEventHandler } from "@webiny/api-mailer";
+import { type MailerSettingsBeforeSavePayload } from "@webiny/api-mailer";
+import { type MailerSettingsAfterSavePayload } from "@webiny/api-mailer";
 
 /**
  * Invariant: no mailer save event may carry the password to its subscribers.

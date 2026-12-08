@@ -2,25 +2,21 @@ import { findUpSync } from "find-up";
 import path from "path";
 import * as pulumi from "@pulumi/pulumi";
 import type { PulumiAppModuleDefinition } from "./PulumiAppModule.js";
-import type {
-    CreatePulumiAppResourceParams,
-    PulumiAppResource,
-    PulumiAppResourceArgs,
-    PulumiAppResourceConfigModifier,
-    PulumiAppResourceConfigProxy,
-    PulumiAppResourceConfigSetter,
-    PulumiAppResourceConstructor,
-    PulumiAppResourceType
-} from "./PulumiAppResource.js";
-import type {
-    CreatePulumiAppParams,
-    ProgramDecorator,
-    PulumiApp,
-    PulumiAppParam,
-    PulumiAppParamCallback,
-    PulumiProgram,
-    ResourceHandler
-} from "~/types.js";
+import type { CreatePulumiAppResourceParams } from "./PulumiAppResource.js";
+import type { PulumiAppResource } from "./PulumiAppResource.js";
+import type { PulumiAppResourceArgs } from "./PulumiAppResource.js";
+import type { PulumiAppResourceConfigModifier } from "./PulumiAppResource.js";
+import type { PulumiAppResourceConfigProxy } from "./PulumiAppResource.js";
+import type { PulumiAppResourceConfigSetter } from "./PulumiAppResource.js";
+import type { PulumiAppResourceConstructor } from "./PulumiAppResource.js";
+import type { PulumiAppResourceType } from "./PulumiAppResource.js";
+import type { CreatePulumiAppParams } from "~/types.js";
+import type { ProgramDecorator } from "~/types.js";
+import type { PulumiApp } from "~/types.js";
+import type { PulumiAppParam } from "~/types.js";
+import type { PulumiAppParamCallback } from "~/types.js";
+import type { PulumiProgram } from "~/types.js";
+import type { ResourceHandler } from "~/types.js";
 import type { PulumiAppRemoteResource } from "~/PulumiAppRemoteResource.js";
 import cloneDeep from "lodash/cloneDeep.js";
 import { getProjectSdk } from "@webiny/project";

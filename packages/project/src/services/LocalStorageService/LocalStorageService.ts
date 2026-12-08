@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { GetProjectService, LocalStorageService } from "~/abstractions/index.js";
+import { GetProjectService } from "~/abstractions/index.js";
+import { LocalStorageService } from "~/abstractions/index.js";
 import fs from "fs";
 
 const LOCAL_STORAGE_FILENAME = "local.json";

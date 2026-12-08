@@ -1,9 +1,7 @@
 import type { FmFile } from "../shared/types.js";
-import {
-    GetFileRepository as RepositoryAbstraction,
-    GetFileGateway,
-    type GetFileGatewayParams
-} from "./abstractions.js";
+import { GetFileRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetFileGateway } from "./abstractions.js";
+import { type GetFileGatewayParams } from "./abstractions.js";
 
 class GetFileRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: GetFileGateway.Interface) {}

@@ -1,6 +1,9 @@
 import React from "react";
 import { makeDecoratable } from "@webiny/app";
-import { Button, Heading, Link, Text } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Link } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import type { Tenant } from "~/features/tenancy/abstractions.js";
 
 export interface LoginTenantPickerProps {

@@ -1,6 +1,9 @@
 import React, { useEffect } from "react";
-import { Heading, Scrollbar, Separator } from "@webiny/admin-ui";
-import { AdminLayout, createReactiveComponent } from "@webiny/app-admin";
+import { Heading } from "@webiny/admin-ui";
+import { Scrollbar } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { AdminLayout } from "@webiny/app-admin";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
 import { HasPermission } from "~/presentation/security/HasPermission.js";
 import { LayoutsListFeature } from "./feature.js";

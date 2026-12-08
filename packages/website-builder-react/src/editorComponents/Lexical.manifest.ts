@@ -1,7 +1,8 @@
 "use client";
 import { createLexicalInput } from "@webiny/website-builder-sdk";
 import { createComponent } from "~/createComponent.js";
-import { LexicalComponent, createLexicalValue } from "./Lexical.js";
+import { LexicalComponent } from "./Lexical.js";
+import { createLexicalValue } from "./Lexical.js";
 
 export const Lexical = createComponent(LexicalComponent, {
     name: "Webiny/Lexical",

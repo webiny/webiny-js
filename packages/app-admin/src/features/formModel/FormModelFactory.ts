@@ -1,14 +1,12 @@
 import { FormModel } from "./FormModel.js";
-import {
-    FormModelFactory as Abstraction,
-    FieldBuilderRegistry,
-    RuleEvaluator,
-    type IFormModelFactory,
-    type IFormModelConfig,
-    type IFormModel,
-    type IFieldBuilderRegistry,
-    type IRuleEvaluator
-} from "./abstractions.js";
+import { FormModelFactory as Abstraction } from "./abstractions.js";
+import { FieldBuilderRegistry } from "./abstractions.js";
+import { RuleEvaluator } from "./abstractions.js";
+import { type IFormModelFactory } from "./abstractions.js";
+import { type IFormModelConfig } from "./abstractions.js";
+import { type IFormModel } from "./abstractions.js";
+import { type IFieldBuilderRegistry } from "./abstractions.js";
+import { type IRuleEvaluator } from "./abstractions.js";
 
 class FormModelFactoryImpl implements IFormModelFactory {
     constructor(

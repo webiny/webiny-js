@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { parseWhereKey, ParseWhereKeyResult } from "~/where.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { parseWhereKey } from "~/where.js";
+import { ParseWhereKeyResult } from "~/where.js";
 
 describe("where", () => {
     const whereKeys: [string, ParseWhereKeyResult][] = [

@@ -1,4 +1,5 @@
-import type { ICache, ICacheKey } from "./types.js";
+import type { ICache } from "./types.js";
+import type { ICacheKey } from "./types.js";
 
 export interface ICacheParams {
     id?: string;

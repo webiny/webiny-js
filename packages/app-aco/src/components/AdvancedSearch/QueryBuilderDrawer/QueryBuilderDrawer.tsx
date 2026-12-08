@@ -1,11 +1,15 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
 import { observer } from "mobx-react-lite";
-import { Button, Drawer } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Drawer } from "@webiny/admin-ui";
 import { useHotkeys } from "@webiny/app-admin";
 import type { FormAPI } from "@webiny/form";
 import { QueryBuilder } from "./QueryBuilder/index.js";
 
-import type { FieldDTOWithElement, FilterDTO } from "~/components/AdvancedSearch/domain/index.js";
+import type { FieldDTOWithElement } from "~/components/AdvancedSearch/domain/index.js";
+import type { FilterDTO } from "~/components/AdvancedSearch/domain/index.js";
 
 import type { QueryBuilderFormData } from "./QueryBuilderDrawerPresenter.js";
 import { QueryBuilderDrawerPresenter } from "./QueryBuilderDrawerPresenter.js";

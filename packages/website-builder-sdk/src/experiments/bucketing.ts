@@ -1,9 +1,7 @@
-import type {
-    ActiveExperiment,
-    ExperimentTargeting,
-    VariantAssignment,
-    VisitorContext
-} from "./types.js";
+import type { ActiveExperiment } from "./types.js";
+import type { ExperimentTargeting } from "./types.js";
+import type { VariantAssignment } from "./types.js";
+import type { VisitorContext } from "./types.js";
 
 /**
  * cyrb53 — a fast, well-distributed non-cryptographic string hash. Deterministic across

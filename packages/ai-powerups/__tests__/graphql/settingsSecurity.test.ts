@@ -1,11 +1,11 @@
-import { describe, test, expect } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { GetDecryptedSettingsUseCase } from "~/api/features/GetDecryptedSettings/index.js";
-import {
-    useContext,
-    useGraphQLHandler,
-    TEST_SDK_NAME
-} from "~tests/__helpers/useGraphQLHandler.js";
+import { useContext } from "~tests/__helpers/useGraphQLHandler.js";
+import { useGraphQLHandler } from "~tests/__helpers/useGraphQLHandler.js";
+import { TEST_SDK_NAME } from "~tests/__helpers/useGraphQLHandler.js";
 
 const API_KEY = "fake-provider-key-for-tests";
 

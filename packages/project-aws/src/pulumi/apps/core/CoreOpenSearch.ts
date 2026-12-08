@@ -7,13 +7,11 @@ import path from "path";
 import * as pulumi from "@pulumi/pulumi";
 import * as aws from "@pulumi/aws";
 import * as random from "@pulumi/random";
-import {
-    createAppModule,
-    type PulumiApp,
-    type PulumiAppRemoteResource,
-    type PulumiAppResource,
-    type PulumiAppResourceConstructor
-} from "@webiny/pulumi";
+import { createAppModule } from "@webiny/pulumi";
+import { type PulumiApp } from "@webiny/pulumi";
+import { type PulumiAppRemoteResource } from "@webiny/pulumi";
+import { type PulumiAppResource } from "@webiny/pulumi";
+import { type PulumiAppResourceConstructor } from "@webiny/pulumi";
 
 import { getAwsAccountId } from "../awsUtils.js";
 import { CoreVpc } from "./CoreVpc.js";

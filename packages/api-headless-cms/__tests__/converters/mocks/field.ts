@@ -1,4 +1,5 @@
-import type { CmsModelDynamicZoneField, CmsModelField } from "~/types/index.js";
+import type { CmsModelDynamicZoneField } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 import camelCase from "lodash/camelCase";
 
 export type BaseCmsModelField =

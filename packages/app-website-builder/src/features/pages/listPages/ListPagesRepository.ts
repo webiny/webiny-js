@@ -1,9 +1,7 @@
-import {
-    ListPagesRepository as RepositoryAbstraction,
-    ListPagesGateway,
-    type IListPagesRepositoryParams,
-    type IListPagesRepositoryResult
-} from "./abstractions.js";
+import { ListPagesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListPagesGateway } from "./abstractions.js";
+import { type IListPagesRepositoryParams } from "./abstractions.js";
+import { type IListPagesRepositoryResult } from "./abstractions.js";
 import { PageListCache } from "~/features/pages/shared/abstractions.js";
 
 class ListPagesRepositoryImpl implements RepositoryAbstraction.Interface {

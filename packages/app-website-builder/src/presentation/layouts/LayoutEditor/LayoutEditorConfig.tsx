@@ -1,6 +1,7 @@
 import React from "react";
 import { CompositionScope } from "@webiny/app-admin";
-import { EditorConfig, EditorConfigComponents } from "~/BaseEditor/index.js";
+import { EditorConfig } from "~/BaseEditor/index.js";
+import { EditorConfigComponents } from "~/BaseEditor/index.js";
 import { LAYOUT_EDITOR_NAME } from "../constants.js";
 
 interface LayoutEditorConfigProps {

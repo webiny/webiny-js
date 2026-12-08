@@ -4,7 +4,8 @@ import type { Identity } from "@webiny/api-core/features/security/IdentityContex
 import type { ConnectionRegistry } from "~/features/ConnectionRegistry/abstractions.js";
 import type { WebsocketsResponse } from "~/response/index.js";
 import type { IWebsocketsRunnerResponse } from "~/runner/abstractions/WebsocketsRunner.js";
-import type { IWebsocketsEvent, IWebsocketsEventData } from "~/types.js";
+import type { IWebsocketsEvent } from "~/types.js";
+import type { IWebsocketsEventData } from "~/types.js";
 
 /**
  * Parameters passed to a route handler's `run` method. Route handlers for the same

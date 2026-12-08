@@ -1,6 +1,7 @@
 import DataLoader from "dataloader";
 import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
-import { createPartitionKey, createRevisionSortKey } from "~/operations/entry/keys.js";
+import { createPartitionKey } from "~/operations/entry/keys.js";
+import { createRevisionSortKey } from "~/operations/entry/keys.js";
 import type { IDataLoaderParams } from "./types.js";
 import { parseIdentifier } from "@webiny/utils";
 import { createBatchScheduleFn } from "./createBatchScheduleFn.js";

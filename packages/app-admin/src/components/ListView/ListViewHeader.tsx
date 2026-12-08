@@ -1,7 +1,11 @@
 import React from "react";
-import { Heading, Icon, Separator, Skeleton } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { Skeleton } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
-import { DelayedOnChange, Input } from "@webiny/admin-ui";
+import { DelayedOnChange } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
 import { FiltersToggle } from "~/components/Filters/FiltersToggle.js";
 import { observer } from "mobx-react-lite";
 import { useListView } from "./context.js";

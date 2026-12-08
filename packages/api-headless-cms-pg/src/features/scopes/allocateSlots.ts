@@ -1,6 +1,8 @@
-import type { IIndexPath, IIndexPlan } from "~/features/indexPlan/createIndexPlan.js";
+import type { IIndexPath } from "~/features/indexPlan/createIndexPlan.js";
+import type { IIndexPlan } from "~/features/indexPlan/createIndexPlan.js";
 import type { SlotFamily } from "~/features/schema/slots.js";
-import { familyOfSlot, SLOT_CAPACITY } from "~/features/schema/slots.js";
+import { familyOfSlot } from "~/features/schema/slots.js";
+import { SLOT_CAPACITY } from "~/features/schema/slots.js";
 import type { ScopeRegistry } from "./abstractions.js";
 
 type ISlotPath = IIndexPath & { family: SlotFamily };

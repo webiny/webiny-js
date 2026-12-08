@@ -6,16 +6,15 @@
  *
  */
 import React, { Suspense } from "react";
-import type {
-    DOMConversionMap,
-    DOMExportOutput,
-    EditorConfig,
-    LexicalNode,
-    NodeKey,
-    SerializedLexicalNode,
-    Spread
-} from "lexical";
-import { $applyNodeReplacement, DecoratorNode } from "lexical";
+import type { DOMConversionMap } from "lexical";
+import type { DOMExportOutput } from "lexical";
+import type { EditorConfig } from "lexical";
+import type { LexicalNode } from "lexical";
+import type { NodeKey } from "lexical";
+import type { SerializedLexicalNode } from "lexical";
+import type { Spread } from "lexical";
+import { $applyNodeReplacement } from "lexical";
+import { DecoratorNode } from "lexical";
 
 const ImageComponent = React.lazy(() => {
     return import(

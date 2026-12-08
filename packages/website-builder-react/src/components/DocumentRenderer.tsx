@@ -1,10 +1,8 @@
 import React from "react";
-import {
-    type Component,
-    type ContentClient,
-    type Document,
-    withGlobalElementDefaults
-} from "@webiny/website-builder-sdk";
+import { type Component } from "@webiny/website-builder-sdk";
+import { type ContentClient } from "@webiny/website-builder-sdk";
+import { type Document } from "@webiny/website-builder-sdk";
+import { withGlobalElementDefaults } from "@webiny/website-builder-sdk";
 import { DocumentStoreProvider } from "./DocumentStoreProvider.js";
 import { ConnectToEditor } from "./ConnectToEditor.js";
 import { editorComponents } from "../editorComponents/index.js";

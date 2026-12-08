@@ -2,7 +2,8 @@ import DataLoader from "dataloader";
 import { cleanupItems } from "@webiny/db-dynamodb/utils/cleanup.js";
 import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
 import { createBatchScheduleFn } from "./createBatchScheduleFn.js";
-import { createLatestSortKey, createPartitionKey } from "~/operations/entry/keys.js";
+import { createLatestSortKey } from "~/operations/entry/keys.js";
+import { createPartitionKey } from "~/operations/entry/keys.js";
 import type { IDataLoaderParams } from "./types.js";
 import { parseIdentifier } from "@webiny/utils";
 

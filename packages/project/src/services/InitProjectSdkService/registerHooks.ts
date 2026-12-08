@@ -2,20 +2,18 @@ import { type IProjectModel } from "~/abstractions/models/index.js";
 import { type IProjectConfigModel } from "~/abstractions/models/index.js";
 import { Container } from "@webiny/di";
 import { registerSrcExtensions } from "~/utils/index.js";
-import {
-    AdminAfterBuild as AdminAfterBuildExt,
-    AdminBeforeBuild as AdminBeforeBuildExt,
-    AdminBeforeWatch as AdminBeforeWatchExt,
-    AfterBuild as AfterBuildExt,
-    BeforeWatch as BeforeWatchExt,
-    ApiAfterBuild as ApiAfterBuildExt,
-    ApiBeforeBuild as ApiBeforeBuildExt,
-    ApiBeforeWatch as ApiBeforeWatchExt,
-    BeforeBuild as BeforeBuildExt,
-    CoreAfterBuild as CoreAfterBuildExt,
-    CoreBeforeBuild as CoreBeforeBuildExt,
-    CoreBeforeWatch as CoreBeforeWatchExt
-} from "~/extensions/hooks/index.js";
+import { AdminAfterBuild as AdminAfterBuildExt } from "~/extensions/hooks/index.js";
+import { AdminBeforeBuild as AdminBeforeBuildExt } from "~/extensions/hooks/index.js";
+import { AdminBeforeWatch as AdminBeforeWatchExt } from "~/extensions/hooks/index.js";
+import { AfterBuild as AfterBuildExt } from "~/extensions/hooks/index.js";
+import { BeforeWatch as BeforeWatchExt } from "~/extensions/hooks/index.js";
+import { ApiAfterBuild as ApiAfterBuildExt } from "~/extensions/hooks/index.js";
+import { ApiBeforeBuild as ApiBeforeBuildExt } from "~/extensions/hooks/index.js";
+import { ApiBeforeWatch as ApiBeforeWatchExt } from "~/extensions/hooks/index.js";
+import { BeforeBuild as BeforeBuildExt } from "~/extensions/hooks/index.js";
+import { CoreAfterBuild as CoreAfterBuildExt } from "~/extensions/hooks/index.js";
+import { CoreBeforeBuild as CoreBeforeBuildExt } from "~/extensions/hooks/index.js";
+import { CoreBeforeWatch as CoreBeforeWatchExt } from "~/extensions/hooks/index.js";
 
 export const registerHooks = async (
     container: Container,

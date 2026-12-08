@@ -1,12 +1,10 @@
 import React, { useLayoutEffect } from "react";
-import {
-    Icon,
-    Text,
-    ScrollArea,
-    InputPrimitive,
-    ToggleGroupPrimitive,
-    FillViewportHeight
-} from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { ScrollArea } from "@webiny/admin-ui";
+import { InputPrimitive } from "@webiny/admin-ui";
+import { ToggleGroupPrimitive } from "@webiny/admin-ui";
+import { FillViewportHeight } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { ReactComponent as ListIcon } from "@webiny/icons/format_list_bulleted.svg";
 import { ReactComponent as GridIcon } from "@webiny/icons/grid_view.svg";

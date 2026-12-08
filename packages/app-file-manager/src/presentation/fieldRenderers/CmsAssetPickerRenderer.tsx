@@ -2,16 +2,17 @@ import React, { useState } from "react";
 import { createFieldRenderer } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import { FileManager } from "@webiny/app-admin/base/ui/FileManager.js";
 import type { FileManagerFileItem } from "@webiny/app-admin/base/ui/FileManager.js";
-import { FilePicker, RichItemPreview, ImageEditor, type ImageEditorValue } from "@webiny/admin-ui";
-import {
-    applyImageEditToAsset,
-    assetImageToEditorValue,
-    fileItemToAsset,
-    hasAsset,
-    hasImageEdit,
-    isImageAsset,
-    type Asset
-} from "./assetValue.js";
+import { FilePicker } from "@webiny/admin-ui";
+import { RichItemPreview } from "@webiny/admin-ui";
+import { ImageEditor } from "@webiny/admin-ui";
+import { type ImageEditorValue } from "@webiny/admin-ui";
+import { applyImageEditToAsset } from "./assetValue.js";
+import { assetImageToEditorValue } from "./assetValue.js";
+import { fileItemToAsset } from "./assetValue.js";
+import { hasAsset } from "./assetValue.js";
+import { hasImageEdit } from "./assetValue.js";
+import { isImageAsset } from "./assetValue.js";
+import { type Asset } from "./assetValue.js";
 import { CroppedAssetThumb } from "./CroppedAssetThumb.js";
 
 export interface AssetFieldRendererSettings extends Record<string, unknown> {

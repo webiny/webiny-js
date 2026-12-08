@@ -1,4 +1,5 @@
-import { useCallback, useEffect } from "react";
+import { useCallback } from "react";
+import { useEffect } from "react";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import { useKeyHandler } from "~/BaseEditor/hooks/useKeyHandler.js";
 import { $getActiveElementId } from "~/editorSdk/utils/index.js";

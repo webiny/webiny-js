@@ -1,6 +1,8 @@
 import { createFeature } from "@webiny/feature/api";
 import { createS3 } from "@webiny/aws-sdk/client-s3/index.js";
-import { S3Client, S3Bucket, S3AssetDeliveryConfig } from "./abstractions.js";
+import { S3Client } from "./abstractions.js";
+import { S3Bucket } from "./abstractions.js";
+import { S3AssetDeliveryConfig } from "./abstractions.js";
 import type { AssetDeliveryParams } from "./types.js";
 import { S3AssetResolverImpl } from "./s3/S3AssetResolver.js";
 import { S3OutputStrategyImpl } from "./s3/S3OutputStrategy.js";

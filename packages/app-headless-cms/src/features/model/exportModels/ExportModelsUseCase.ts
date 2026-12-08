@@ -1,4 +1,5 @@
-import { ExportModelsUseCase as UseCaseAbstraction, ExportModelsGateway } from "./abstractions.js";
+import { ExportModelsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ExportModelsGateway } from "./abstractions.js";
 
 class ExportModelsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: ExportModelsGateway.Interface) {}

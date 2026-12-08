@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { Encryption } from "@webiny/api-core/features/encryption/index.js";
@@ -9,10 +11,8 @@ import { AiPowerUpsSettingsGroupHandler } from "~/api/features/shared/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { GetSettingsRepository } from "~/api/features/GetSettings/abstractions.js";
 import GetDecryptedSettingsUseCase from "~/api/features/GetDecryptedSettings/GetDecryptedSettingsUseCase.js";
-import {
-    AiCapability,
-    ResolveAiCapabilityUseCase
-} from "~/api/features/Capabilities/abstractions.js";
+import { AiCapability } from "~/api/features/Capabilities/abstractions.js";
+import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/abstractions.js";
 import { ConfiguredAiModelsService } from "~/api/features/ConfiguredAiModels/index.js";
 import { ResolveAiCapabilityUseCaseImplementation } from "~/api/features/Capabilities/ResolveAiCapabilityUseCase.js";
 import type { IAiPowerUpsSettings } from "~/api/types.js";

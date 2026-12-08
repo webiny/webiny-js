@@ -1,10 +1,16 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import type { CmsContentEntry, CmsContentEntryRevision, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsContentEntryRevision } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { CmsModelContext as CmsModelContextImpl } from "~/features/contentEntry/CmsModelContext.js";
 import { ListRevisionsUseCase } from "~/features/contentEntry/listRevisions/abstractions.js";

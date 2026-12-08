@@ -1,12 +1,11 @@
 import { Result } from "@webiny/feature/api";
 import { MoveRedirectRepository as RepositoryAbstraction } from "./abstractions.js";
-import { RedirectModelProvider, type WbRedirect } from "~/domain/redirect/abstractions.js";
-import {
-    RedirectNotAuthorizedError,
-    RedirectNotFoundError,
-    RedirectPersistenceError,
-    RedirectValidationError
-} from "~/domain/redirect/errors.js";
+import { RedirectModelProvider } from "~/domain/redirect/abstractions.js";
+import { type WbRedirect } from "~/domain/redirect/abstractions.js";
+import { RedirectNotAuthorizedError } from "~/domain/redirect/errors.js";
+import { RedirectNotFoundError } from "~/domain/redirect/errors.js";
+import { RedirectPersistenceError } from "~/domain/redirect/errors.js";
+import { RedirectValidationError } from "~/domain/redirect/errors.js";
 import { MoveEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/MoveEntry/index.js";
 import { GetFolderUseCase } from "@webiny/api-aco/features/folder/GetFolder/index.js";
 import { GetRedirectByIdRepository } from "~/features/redirects/GetRedirectById/abstractions.js";

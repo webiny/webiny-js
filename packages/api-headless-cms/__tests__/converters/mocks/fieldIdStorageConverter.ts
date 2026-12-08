@@ -1,4 +1,6 @@
-import type { CmsEntry, CmsModel, CmsModelField } from "~/types";
+import type { CmsEntry } from "~/types";
+import type { CmsModel } from "~/types";
+import type { CmsModelField } from "~/types";
 import { createModelField } from "./field";
 import { createModel as createBaseModel } from "./model";
 

@@ -1,9 +1,7 @@
 import { WebhookDeliveryTransformer as WebhookDeliveryTransformerAbstraction } from "./abstractions/WebhookDeliveryTransformer.js";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import type {
-    WebhookDelivery,
-    WebhookDeliveryCmsEntryValues
-} from "~/api/domain/WebhookDelivery.js";
+import type { WebhookDelivery } from "~/api/domain/WebhookDelivery.js";
+import type { WebhookDeliveryCmsEntryValues } from "~/api/domain/WebhookDelivery.js";
 
 class WebhookDeliveryTransformerImpl implements WebhookDeliveryTransformerAbstraction.Interface {
     public fromStorage(entry: CmsEntry<WebhookDeliveryCmsEntryValues>): WebhookDelivery {

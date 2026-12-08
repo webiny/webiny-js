@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import type { Auth0ClientOptions } from "@auth0/auth0-spa-js";
 import { useFeature } from "@webiny/app";

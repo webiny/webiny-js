@@ -1,8 +1,6 @@
 import { FolderModelProvider } from "~/features/folders/abstractions.js";
-import {
-    GetFolderExtensionsFieldsUseCase as UseCaseAbstraction,
-    FolderExtensionsFieldFilter
-} from "./abstractions.js";
+import { GetFolderExtensionsFieldsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { FolderExtensionsFieldFilter } from "./abstractions.js";
 
 class GetFolderExtensionsFieldsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

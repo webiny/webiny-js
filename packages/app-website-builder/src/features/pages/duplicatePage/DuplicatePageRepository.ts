@@ -1,9 +1,8 @@
-import {
-    DuplicatePageRepository as RepositoryAbstraction,
-    DuplicatePageGateway
-} from "./abstractions.js";
+import { DuplicatePageRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DuplicatePageGateway } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
-import { PageListCache, WbPageMetaRepository } from "~/features/pages/shared/abstractions.js";
+import { PageListCache } from "~/features/pages/shared/abstractions.js";
+import { WbPageMetaRepository } from "~/features/pages/shared/abstractions.js";
 
 class DuplicatePageRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

@@ -2,11 +2,10 @@ import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
 import { Result } from "@webiny/feature/api";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { FileContentsStorage } from "@webiny/api-file-manager/features/file/FileContentsStorage/index.js";
-import {
-    FileAlreadyExistsError,
-    FilePersistenceError
-} from "@webiny/api-file-manager/domain/file/errors.js";
-import { S3Client, S3Bucket } from "~/assetDelivery/abstractions.js";
+import { FileAlreadyExistsError } from "@webiny/api-file-manager/domain/file/errors.js";
+import { FilePersistenceError } from "@webiny/api-file-manager/domain/file/errors.js";
+import { S3Client } from "~/assetDelivery/abstractions.js";
+import { S3Bucket } from "~/assetDelivery/abstractions.js";
 
 /**
  * S3 refuses a conditional write (`IfNoneMatch: "*"`) with 412 when the key already exists, and

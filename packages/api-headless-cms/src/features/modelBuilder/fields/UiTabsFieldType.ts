@@ -1,18 +1,15 @@
-import { FieldType, type IFieldTypeFactory } from "./abstractions.js";
-import {
-    BaseFieldBuilder,
-    type FieldBuildResult,
-    type LayoutFieldBuildResult
-} from "./BaseFieldBuilder.js";
+import { FieldType } from "./abstractions.js";
+import { type IFieldTypeFactory } from "./abstractions.js";
+import { BaseFieldBuilder } from "./BaseFieldBuilder.js";
+import { type FieldBuildResult } from "./BaseFieldBuilder.js";
+import { type LayoutFieldBuildResult } from "./BaseFieldBuilder.js";
 import { LayoutFieldBuilder } from "./LayoutFieldBuilder.js";
 import { type IFieldBuilderRegistry } from "../abstractions.js";
-import type {
-    CmsIcon,
-    CmsModelField,
-    CmsModelLayout,
-    CmsModelLayoutCell,
-    FieldRule
-} from "~/types/index.js";
+import type { CmsIcon } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { CmsModelLayout } from "~/types/index.js";
+import type { CmsModelLayoutCell } from "~/types/index.js";
+import type { FieldRule } from "~/types/index.js";
 
 interface ITab {
     id: string;

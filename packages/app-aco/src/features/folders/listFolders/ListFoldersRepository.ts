@@ -1,9 +1,8 @@
 import { Folder } from "~/domain/folder/Folder.js";
-import {
-    ListFoldersRepository as RepositoryAbstraction,
-    ListFoldersGateway
-} from "./abstractions.js";
-import { FoldersCache, FoldersContext } from "~/features/folders/abstractions.js";
+import { ListFoldersRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListFoldersGateway } from "./abstractions.js";
+import { FoldersCache } from "~/features/folders/abstractions.js";
+import { FoldersContext } from "~/features/folders/abstractions.js";
 
 class ListFoldersRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

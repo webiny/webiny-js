@@ -1,15 +1,14 @@
 import upperFirst from "lodash/upperFirst.js";
 import { CmsModelFieldToGraphQL } from "../abstractions/CmsModelFieldToGraphQL.js";
 import type { CmsModelFieldToGraphQLRegistry } from "../abstractions/CmsModelFieldToGraphQLRegistry.js";
-import type {
-    CmsModel,
-    CmsModelField,
-    CmsModelFieldType,
-    CmsModelFieldDefinition,
-    CmsModelObjectField
-} from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { CmsModelFieldType } from "~/types/index.js";
+import type { CmsModelFieldDefinition } from "~/types/index.js";
+import type { CmsModelObjectField } from "~/types/index.js";
 import type { ValidateChildFieldsParams } from "../abstractions/CmsModelFieldToGraphQL.js";
-import type { CmsModelFieldAstNode, ICmsModelFieldToAst } from "~/types/modelAst.js";
+import type { CmsModelFieldAstNode } from "~/types/modelAst.js";
+import type { ICmsModelFieldToAst } from "~/types/modelAst.js";
 import { createTypeFromFields } from "~/utils/createTypeFromFields.js";
 
 interface CreateTypeNameParams {

@@ -2,10 +2,8 @@ import { WorkflowBeforeCreateEventHandler } from "@webiny/api-workflows/features
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { WorkflowValidationError } from "@webiny/api-workflows/domain/workflow/errors.js";
 import { getModelIdFromAppName } from "~/utils/appName.js";
-import {
-    CMS_MODEL_PUBLISHING_DISABLED_TAG,
-    isSingletonModel
-} from "@webiny/api-headless-cms/exports/api/cms/model.js";
+import { CMS_MODEL_PUBLISHING_DISABLED_TAG } from "@webiny/api-headless-cms/exports/api/cms/model.js";
+import { isSingletonModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 
 const MODEL_NOT_FOUND = "Cms/Model/NotFound";
 const MODEL_NOT_AUTHORIZED = "Cms/Model/NotAuthorized";

@@ -1,17 +1,15 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { WbPage } from "~/domain/page/abstractions.js";
-import type {
-    ExperimentNotAuthorizedError,
-    ExperimentNotFoundError,
-    ExperimentPersistenceError,
-    ExperimentValidationError
-} from "~/domain/experiment/errors.js";
-import type {
-    VariantNotAuthorizedError,
-    VariantNotFoundError,
-    VariantPersistenceError
-} from "~/domain/variant/errors.js";
-import type { PageNotFoundError, PagePersistenceError } from "~/domain/page/errors.js";
+import type { ExperimentNotAuthorizedError } from "~/domain/experiment/errors.js";
+import type { ExperimentNotFoundError } from "~/domain/experiment/errors.js";
+import type { ExperimentPersistenceError } from "~/domain/experiment/errors.js";
+import type { ExperimentValidationError } from "~/domain/experiment/errors.js";
+import type { VariantNotAuthorizedError } from "~/domain/variant/errors.js";
+import type { VariantNotFoundError } from "~/domain/variant/errors.js";
+import type { VariantPersistenceError } from "~/domain/variant/errors.js";
+import type { PageNotFoundError } from "~/domain/page/errors.js";
+import type { PagePersistenceError } from "~/domain/page/errors.js";
 
 /** Use case input: conclude an experiment by graduating one variant into a new revision. */
 export interface IGraduateVariantParams {

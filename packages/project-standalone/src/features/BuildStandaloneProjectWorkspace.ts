@@ -1,10 +1,8 @@
 import path from "path";
 import fs from "fs";
-import {
-    BuildProjectWorkspaceService,
-    GetProjectService,
-    LoggerService
-} from "@webiny/project/abstractions/index.js";
+import { BuildProjectWorkspaceService } from "@webiny/project/abstractions/index.js";
+import { GetProjectService } from "@webiny/project/abstractions/index.js";
+import { LoggerService } from "@webiny/project/abstractions/index.js";
 import { getStandaloneTemplatesFolderPath } from "../utils/getStandaloneTemplatesFolderPath.js";
 
 /**

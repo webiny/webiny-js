@@ -1,10 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
-import {
-    resolveContentEntryValue,
-    isQueryValue,
-    isAlreadyResolved,
-    type ContentEntryLoader
-} from "./resolveContentEntry.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { resolveContentEntryValue } from "./resolveContentEntry.js";
+import { isQueryValue } from "./resolveContentEntry.js";
+import { isAlreadyResolved } from "./resolveContentEntry.js";
+import { type ContentEntryLoader } from "./resolveContentEntry.js";
 
 const entry = (id: string) => ({ id, entryId: id, values: { title: `T${id}` } });
 

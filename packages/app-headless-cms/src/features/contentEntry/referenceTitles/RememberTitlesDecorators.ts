@@ -1,11 +1,7 @@
-import {
-    GetContentEntriesUseCase,
-    type IGetContentEntriesUseCaseParams
-} from "../getContentEntries/abstractions.js";
-import {
-    SearchContentEntriesUseCase,
-    type ISearchContentEntriesUseCaseParams
-} from "../searchContentEntries/abstractions.js";
+import { GetContentEntriesUseCase } from "../getContentEntries/abstractions.js";
+import { type IGetContentEntriesUseCaseParams } from "../getContentEntries/abstractions.js";
+import { SearchContentEntriesUseCase } from "../searchContentEntries/abstractions.js";
+import { type ISearchContentEntriesUseCaseParams } from "../searchContentEntries/abstractions.js";
 import { ReferenceTitles } from "./abstractions.js";
 
 // The reference inputs already load the entries they show. Keeping those titles means an

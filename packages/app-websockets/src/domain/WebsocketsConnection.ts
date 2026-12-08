@@ -1,12 +1,10 @@
-import type {
-    IGenericData,
-    IWebsocketsConnection,
-    IWebsocketsConnectionFactory,
-    IWebsocketsConnectProtocol,
-    IWebsocketsManagerMessageEvent,
-    IWebsocketsSubscriptionManager,
-    WebsocketsCloseCode
-} from "./types.js";
+import type { IGenericData } from "./types.js";
+import type { IWebsocketsConnection } from "./types.js";
+import type { IWebsocketsConnectionFactory } from "./types.js";
+import type { IWebsocketsConnectProtocol } from "./types.js";
+import type { IWebsocketsManagerMessageEvent } from "./types.js";
+import type { IWebsocketsSubscriptionManager } from "./types.js";
+import type { WebsocketsCloseCode } from "./types.js";
 import { WebsocketsReadyState } from "./types.js";
 
 interface ICreateUrlResult {

@@ -1,26 +1,23 @@
-import type {
-    ITrashBinListGateway,
-    ITrashBinListGatewayParams,
-    ITrashBinListGatewayResult,
-    ITrashBinDeleteGateway,
-    ITrashBinRestoreGateway,
-    ITrashBinBulkActionGateway,
-    ITrashBinBulkActionParams,
-    ITrashBinBulkActionResult,
-    TrashBinItem
-} from "@webiny/app-admin/presentation/trashBin/abstractions.js";
-import {
-    TrashBinListGateway,
-    TrashBinDeleteGateway,
-    TrashBinRestoreGateway,
-    TrashBinBulkActionGateway
-} from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { ITrashBinListGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { ITrashBinListGatewayParams } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { ITrashBinListGatewayResult } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { ITrashBinDeleteGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { ITrashBinRestoreGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { ITrashBinBulkActionGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { ITrashBinBulkActionParams } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { ITrashBinBulkActionResult } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import type { TrashBinItem } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import { TrashBinListGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import { TrashBinDeleteGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import { TrashBinRestoreGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
+import { TrashBinBulkActionGateway } from "@webiny/app-admin/presentation/trashBin/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { ListDeletedEntriesUseCase } from "~/features/contentEntry/listDeletedEntries/abstractions.js";
 import { RestoreFromTrashUseCase } from "~/features/contentEntry/restoreFromTrash/abstractions.js";
 import { PermanentlyDeleteEntryUseCase } from "~/features/contentEntry/permanentlyDeleteEntry/abstractions.js";
 import { BulkActionUseCase } from "~/features/contentEntry/bulkAction/abstractions.js";
-import { CmsTrashBinItemMapper, type ICmsTrashBinItemMapper } from "./abstractions.js";
+import { CmsTrashBinItemMapper } from "./abstractions.js";
+import { type ICmsTrashBinItemMapper } from "./abstractions.js";
 
 class CmsTrashBinListGatewayAdapterImpl implements ITrashBinListGateway {
     constructor(

@@ -1,8 +1,10 @@
-import { Result, createImplementation } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import { createImplementation } from "@webiny/feature/api";
 import { EventPublisher } from "~/features/eventPublisher/index.js";
 import { InstallTenantUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { AppInstaller } from "./abstractions.js";
-import { InstallTenantError, InstallationDependencyError } from "./errors.js";
+import { InstallTenantError } from "./errors.js";
+import { InstallationDependencyError } from "./errors.js";
 import { TenantInstalledEvent } from "./events.js";
 import { DependencyResolver } from "./DependencyResolver.js";
 import type { TenantInstallationInput } from "./abstractions.js";

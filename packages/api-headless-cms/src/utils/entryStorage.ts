@@ -1,11 +1,10 @@
-import type {
-    CmsContext,
-    CmsEntry,
-    CmsEntryValues,
-    CmsModel,
-    CmsModelField
-} from "~/types/index.js";
-import { StorageTransform, StorageTransformRegistry } from "~/features/storage/index.js";
+import type { CmsContext } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import { StorageTransform } from "~/features/storage/index.js";
+import { StorageTransformRegistry } from "~/features/storage/index.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 import { getBaseFieldType } from "~/utils/getBaseFieldType.js";
 

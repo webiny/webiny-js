@@ -1,5 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 
 export interface SetValuesCb<T extends CmsEntryValues = CmsEntryValues> {
     (prev: T): T;

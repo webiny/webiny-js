@@ -1,10 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { Constructor } from "@webiny/di";
 import { GetRunnableTaskDefinitionUseCaseImpl } from "~/api/features/GetRunnableTaskDefinition/GetRunnableTaskDefinitionUseCase.js";
-import {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import type { TaskHandlerResolver } from "~/api/features/TaskHandlerResolver/index.js";
 
 /**

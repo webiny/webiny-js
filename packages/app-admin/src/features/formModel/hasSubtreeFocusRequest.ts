@@ -1,4 +1,5 @@
-import type { IFieldVM, IObjectFieldVM } from "~/features/formModel/abstractions.js";
+import type { IFieldVM } from "~/features/formModel/abstractions.js";
+import type { IObjectFieldVM } from "~/features/formModel/abstractions.js";
 
 /**
  * Reactively checks whether any field in `fields`, or (recursively) any child

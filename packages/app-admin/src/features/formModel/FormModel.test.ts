@@ -1,20 +1,21 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { z } from "zod";
 import { Container } from "@webiny/di";
 import { FormModelFeature } from "./feature.js";
 import { IdentityContextFeature } from "~/features/security/IdentityContext/feature.js";
-import {
-    FormModelFactory,
-    type IFormModel,
-    type IFormModelConfig,
-    type IRowNodeVM,
-    type ITabsNodeVM,
-    type IElementNodeVM,
-    type IRule,
-    type IObjectFieldVM,
-    type ILayoutNodeAccessHandle,
-    type LayoutNodeVM
-} from "./abstractions.js";
+import { FormModelFactory } from "./abstractions.js";
+import { type IFormModel } from "./abstractions.js";
+import { type IFormModelConfig } from "./abstractions.js";
+import { type IRowNodeVM } from "./abstractions.js";
+import { type ITabsNodeVM } from "./abstractions.js";
+import { type IElementNodeVM } from "./abstractions.js";
+import { type IRule } from "./abstractions.js";
+import { type IObjectFieldVM } from "./abstractions.js";
+import { type ILayoutNodeAccessHandle } from "./abstractions.js";
+import { type LayoutNodeVM } from "./abstractions.js";
 
 function createForm(config: IFormModelConfig): IFormModel {
     const container = new Container();

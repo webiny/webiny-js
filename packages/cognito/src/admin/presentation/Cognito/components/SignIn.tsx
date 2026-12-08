@@ -1,6 +1,13 @@
 import React from "react";
-import { Grid, Input, Alert, Link, Button, Text, OverlayLoader } from "@webiny/admin-ui";
-import { Form, Bind } from "@webiny/form";
+import { Grid } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Link } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
+import { Form } from "@webiny/form";
+import { Bind } from "@webiny/form";
 import { validation } from "@webiny/validation";
 import { makeDecoratable } from "@webiny/app-admin";
 import { View } from "./View.js";

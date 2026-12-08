@@ -7,22 +7,16 @@ import { ListTagsUseCase } from "@webiny/api-file-manager/features/file/ListTags
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { ModelToAstConverter } from "@webiny/api-headless-cms/features/contentModel/ModelToAstConverter/index.js";
 import { CmsModelToJsonSchemaConverter } from "@webiny/api-headless-cms/utils/contentModelToJsonSchema/index.js";
-import {
-    ResolveAiCapabilityUseCase,
-    withAdditionalInstructions
-} from "~/api/features/Capabilities/index.js";
+import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/index.js";
+import { withAdditionalInstructions } from "~/api/features/Capabilities/index.js";
 import { CMS_GENERATE_ENTRY_CAPABILITY } from "./capability.js";
-import {
-    AiPromptContextBuilder,
-    formatAdditionalFilesContext
-} from "~/api/features/AiPromptContext/index.js";
+import { AiPromptContextBuilder } from "~/api/features/AiPromptContext/index.js";
+import { formatAdditionalFilesContext } from "~/api/features/AiPromptContext/index.js";
 import { createReadProjectFileTool } from "~/api/features/AiPromptContext/ReadProjectFileTool.js";
 import { CmsGenerateEntryContentUseCase } from "./abstractions.js";
-import type {
-    CmsGenerateEntryContentParams,
-    GenerateEntryContentResult,
-    GenerateEntryContentTelemetry
-} from "./abstractions.js";
+import type { CmsGenerateEntryContentParams } from "./abstractions.js";
+import type { GenerateEntryContentResult } from "./abstractions.js";
+import type { GenerateEntryContentTelemetry } from "./abstractions.js";
 import { buildEntryPrompt } from "./buildPrompt.js";
 import { LlmJsonResponse } from "~/domain/LlmJsonResponse.js";
 import { injectDynamicZoneTypenames } from "./injectDynamicZoneTypenames.js";

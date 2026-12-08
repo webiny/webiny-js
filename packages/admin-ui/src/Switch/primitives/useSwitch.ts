@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import { autorun } from "mobx";
 import type { SwitchPrimitiveProps } from "./SwitchPrimitive.js";
 import type { SwitchPresenterParams } from "./presenters/SwitchPresenter.js";

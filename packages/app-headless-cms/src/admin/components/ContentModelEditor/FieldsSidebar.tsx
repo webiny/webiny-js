@@ -8,11 +8,10 @@ import { GridItem } from "./GridItem.js";
 import { SectionHeader } from "./SectionHeader.js";
 import { FieldsGrid } from "./FieldsGrid.js";
 import { ReactComponent as CollapseSidebarIcon } from "@webiny/icons/right_panel_open.svg";
-import { CmsFieldType, type ICmsFieldType } from "~/presentation/fieldTypes/abstractions.js";
-import {
-    CmsLayoutFieldType,
-    type ICmsLayoutFieldType
-} from "~/presentation/fieldTypes/abstractions.js";
+import { CmsFieldType } from "~/presentation/fieldTypes/abstractions.js";
+import { type ICmsFieldType } from "~/presentation/fieldTypes/abstractions.js";
+import { CmsLayoutFieldType } from "~/presentation/fieldTypes/abstractions.js";
+import { type ICmsLayoutFieldType } from "~/presentation/fieldTypes/abstractions.js";
 
 interface FieldProps {
     onFieldDragStart: DragEventHandler;

@@ -8,14 +8,17 @@
  * missing the File Manager crashes (webiny-js#6308).
  */
 import React from "react";
-import { afterEach, describe, expect, it } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { CompositionProvider } from "@webiny/react-composition";
-import {
-    FileManagerViewConfig,
-    FileManagerViewWithConfig,
-    useFileManagerConfig
-} from "./FileManagerViewConfig.js";
+import { FileManagerViewConfig } from "./FileManagerViewConfig.js";
+import { FileManagerViewWithConfig } from "./FileManagerViewConfig.js";
+import { useFileManagerConfig } from "./FileManagerViewConfig.js";
 
 const { Browser } = FileManagerViewConfig;
 

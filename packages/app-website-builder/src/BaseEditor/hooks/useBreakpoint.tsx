@@ -1,4 +1,5 @@
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
+import { useMemo } from "react";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import { useSelectFromEditor } from "~/BaseEditor/hooks/useSelectFromEditor.js";
 import { BASE_BREAKPOINT } from "~/constants.js";

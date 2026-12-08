@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { InlineTaskServiceFeature } from "@webiny/api-core-testing";
 import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
@@ -7,11 +10,9 @@ import { ModelFactory } from "~/features/modelBuilder/index.js";
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import { CreateEntryUseCase } from "~/features/contentEntry/CreateEntry/index.js";
 import { ListLatestEntriesUseCase } from "~/features/contentEntry/ListEntries/index.js";
-import {
-    MODEL_STORAGE_SYNC_TASK,
-    ModelStorageSync,
-    type IModelStorageSyncTaskInput
-} from "~/features/modelStorageSync/index.js";
+import { MODEL_STORAGE_SYNC_TASK } from "~/features/modelStorageSync/index.js";
+import { ModelStorageSync } from "~/features/modelStorageSync/index.js";
+import { type IModelStorageSyncTaskInput } from "~/features/modelStorageSync/index.js";
 import type { CmsEntryListParams } from "~/types/index.js";
 
 const isPg = (process.env.WEBINY_STORAGE || "").split(",").includes("pg");

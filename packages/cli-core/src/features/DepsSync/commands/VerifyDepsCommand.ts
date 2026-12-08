@@ -1,10 +1,14 @@
 import { createImplementation } from "@webiny/di";
-import { CliCommandFactory, GetProjectSdkService, UiService } from "~/abstractions/index.js";
+import { CliCommandFactory } from "~/abstractions/index.js";
+import { GetProjectSdkService } from "~/abstractions/index.js";
+import { UiService } from "~/abstractions/index.js";
 import { loadJsonFileSync } from "load-json-file";
-import { getDuplicatesFilePath, getReferencesFilePath } from "../paths.js";
+import { getDuplicatesFilePath } from "../paths.js";
+import { getReferencesFilePath } from "../paths.js";
 import fs from "fs";
 import { createDependencyTree } from "../createDependencyTree.js";
-import type { IDependencyCollection, IReference } from "~/features/DepsSync/types.js";
+import type { IDependencyCollection } from "~/features/DepsSync/types.js";
+import type { IReference } from "~/features/DepsSync/types.js";
 
 /**
  * Number of offending dependencies to list in an error before summarizing the rest.

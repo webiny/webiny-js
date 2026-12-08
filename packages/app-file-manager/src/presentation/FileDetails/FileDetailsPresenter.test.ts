@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { GetFileUseCase } from "../../features/getFile/abstractions.js";
@@ -10,7 +14,8 @@ import type { IFormModel } from "@webiny/app-admin/features/formModel/abstractio
 import type { IFormVM } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { FileManagerPermissions } from "../../features/permissions/abstractions.js";
 import { GetSettingsRepository } from "../../features/settings/abstractions.js";
-import { FileDetailsPresenter as Abstraction, type IFileDetailsPresenter } from "./abstractions.js";
+import { FileDetailsPresenter as Abstraction } from "./abstractions.js";
+import { type IFileDetailsPresenter } from "./abstractions.js";
 import { FileDetailsPresenter } from "./FileDetailsPresenter.js";
 import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
 import type { FmFile } from "../../features/shared/types.js";

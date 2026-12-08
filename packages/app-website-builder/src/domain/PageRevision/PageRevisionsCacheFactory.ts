@@ -1,4 +1,5 @@
-import { type IListCache, ListCache } from "./ListCache.js";
+import { type IListCache } from "./ListCache.js";
+import { ListCache } from "./ListCache.js";
 import type { PageRevision } from "./PageRevision.js";
 
 export class PageRevisionsCacheFactory {

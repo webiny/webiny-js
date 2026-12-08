@@ -1,5 +1,6 @@
 import { ModelFactory } from "@webiny/api-headless-cms/features/modelBuilder/index.js";
-import { RootTenantId, TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
+import { RootTenantId } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantContext } from "@webiny/api-core/exports/api/tenancy.js";
 import { TenantModelExtension } from "./TenantModelExtension.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";
 

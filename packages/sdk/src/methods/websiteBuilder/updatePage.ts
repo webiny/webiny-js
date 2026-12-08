@@ -3,7 +3,8 @@ import { createMethod } from "../../utils/createMethod.js";
 import { buildFieldsSelection } from "../fileManager/buildFieldsSelection.js";
 import { updatePageSchema } from "./schemas.js";
 import { executeWbOperation } from "./executeWbOperation.js";
-import type { WbPage, WbPageInput } from "./websiteBuilderTypes.js";
+import type { WbPage } from "./websiteBuilderTypes.js";
+import type { WbPageInput } from "./websiteBuilderTypes.js";
 
 export interface UpdatePageParams {
     /** Revision id. A published revision is locked: create a new revision first. */

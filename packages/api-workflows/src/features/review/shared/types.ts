@@ -1,4 +1,5 @@
-import type { Actor, AiIssue } from "~/domain/review/types.js";
+import type { Actor } from "~/domain/review/types.js";
+import type { AiIssue } from "~/domain/review/types.js";
 
 /**
  * Input of step transitions. Internal (D132): the app wrapper builds the actor and team ids

@@ -3,7 +3,8 @@ import { Result } from "@webiny/feature/api";
 import { DeleteApiKeyUseCase as DeleteApiKeyUseCaseAbstraction } from "./abstractions.js";
 import { ApiKeysRepository } from "../shared/abstractions.js";
 import { IdentityContext } from "../../IdentityContext/abstractions.js";
-import { ApiKeyBeforeDeleteEvent, ApiKeyAfterDeleteEvent } from "./events.js";
+import { ApiKeyBeforeDeleteEvent } from "./events.js";
+import { ApiKeyAfterDeleteEvent } from "./events.js";
 import { ApiKeyNotAuthorizedError } from "~/features/security/apiKeys/shared/errors.js";
 
 class DeleteApiKeyUseCaseImpl implements DeleteApiKeyUseCaseAbstraction.Interface {

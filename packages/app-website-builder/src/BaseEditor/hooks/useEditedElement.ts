@@ -1,7 +1,10 @@
-import { autorun, toJS } from "mobx";
-import { useEffect, useState } from "react";
+import { autorun } from "mobx";
+import { toJS } from "mobx";
+import { useEffect } from "react";
+import { useState } from "react";
 import isEqual from "lodash/isEqual.js";
-import { type DocumentElement, GlobalElementId } from "@webiny/website-builder-sdk";
+import { type DocumentElement } from "@webiny/website-builder-sdk";
+import { GlobalElementId } from "@webiny/website-builder-sdk";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import { $getEditableElement } from "~/editorSdk/utils/$getEditableElement.js";
 

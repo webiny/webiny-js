@@ -1,20 +1,20 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { ComponentManifestToAstConverter } from "./ComponentManifestToAstConverter.js";
 import { InputsBindingsProcessor } from "./InputBindingsProcessor.js";
 import { ElementFactory } from "./ElementFactory.js";
-import {
-    createColorInput,
-    createObjectInput,
-    createRadioInput,
-    createTextInput
-} from "./createInput.js";
-import {
-    getRadioOptionNodes,
-    getSelectedRadioValue,
-    hasRadioOptionInputs,
-    withRadioValue
-} from "./radioOptionInputs.js";
-import type { ComponentManifest, Document, DocumentElementBindings } from "~/types.js";
+import { createColorInput } from "./createInput.js";
+import { createObjectInput } from "./createInput.js";
+import { createRadioInput } from "./createInput.js";
+import { createTextInput } from "./createInput.js";
+import { getRadioOptionNodes } from "./radioOptionInputs.js";
+import { getSelectedRadioValue } from "./radioOptionInputs.js";
+import { hasRadioOptionInputs } from "./radioOptionInputs.js";
+import { withRadioValue } from "./radioOptionInputs.js";
+import type { ComponentManifest } from "~/types.js";
+import type { Document } from "~/types.js";
+import type { DocumentElementBindings } from "~/types.js";
 
 const header = (maxLength: number) => {
     return createTextInput({

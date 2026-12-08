@@ -1,7 +1,10 @@
 import React, { useEffect } from "react";
 import { useFeature } from "@webiny/app";
-import { createReactiveComponent, FormView, useRouter } from "@webiny/app-admin";
-import { Dialog, OverlayLoader } from "@webiny/admin-ui";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { FormView } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
+import { Dialog } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
 import { Routes } from "~/routes.js";
 import { CreateLayoutDialogFeature } from "./feature.js";
 

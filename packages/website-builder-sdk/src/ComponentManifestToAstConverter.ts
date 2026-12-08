@@ -1,6 +1,10 @@
 import deepEqual from "deep-equal";
-import type { ComponentInput, RadioInput, RadioOption, ResolvedInputRenderer } from "./types.js";
-import { createListItemIdInput, LIST_ITEM_ID } from "./listItemId.js";
+import type { ComponentInput } from "./types.js";
+import type { RadioInput } from "./types.js";
+import type { RadioOption } from "./types.js";
+import type { ResolvedInputRenderer } from "./types.js";
+import { createListItemIdInput } from "./listItemId.js";
+import { LIST_ITEM_ID } from "./listItemId.js";
 
 export type InputAstNode = {
     name: string;

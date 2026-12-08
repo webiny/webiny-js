@@ -6,8 +6,12 @@ import { FolderCatalogSync } from "~/features/flp/FolderCatalogSync/abstractions
 import { CreateFlpUseCase } from "~/features/flp/CreateFlp/abstractions.js";
 import { FOLDER_RECORD_TYPE } from "~/features/folder/NotifyFolderChange/recordType.js";
 import type { Folder } from "~/folder/folder.types.js";
-import type { ICreateFlpTaskInput, IDeleteFlpTaskInput, IUpdateFlpTaskInput } from "~/types.js";
-import { CREATE_FLP_TASK_ID, DELETE_FLP_TASK_ID, UPDATE_FLP_TASK_ID } from "~/flp/tasks/index.js";
+import type { ICreateFlpTaskInput } from "~/types.js";
+import type { IDeleteFlpTaskInput } from "~/types.js";
+import type { IUpdateFlpTaskInput } from "~/types.js";
+import { CREATE_FLP_TASK_ID } from "~/flp/tasks/index.js";
+import { DELETE_FLP_TASK_ID } from "~/flp/tasks/index.js";
+import { UPDATE_FLP_TASK_ID } from "~/flp/tasks/index.js";
 
 /**
  * Keeps the FLP catalog in step by triggering the FLP tasks.

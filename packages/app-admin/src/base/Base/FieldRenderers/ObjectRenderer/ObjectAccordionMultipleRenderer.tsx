@@ -1,9 +1,12 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { Accordion } from "@webiny/admin-ui";
 import { useContainer } from "@webiny/app";
 import { createObjectFieldRenderer } from "~/features/formModel/createFieldRenderer.js";
-import { ListItemRenderer, AddItemButton } from "./ObjectFieldComponents.js";
+import { ListItemRenderer } from "./ObjectFieldComponents.js";
+import { AddItemButton } from "./ObjectFieldComponents.js";
 import { SortablePresenter } from "~/presentation/sortable/index.js";
 import type { IObjectFieldVM } from "~/features/formModel/index.js";
 import { hasSubtreeFocusRequest } from "~/features/formModel/index.js";

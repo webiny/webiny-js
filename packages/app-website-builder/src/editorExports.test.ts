@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import * as editor from "~/exports/admin/website-builder/page/editor.js";
 import { Editor } from "~/editorSdk/Editor.js";
 import { DocumentEditor } from "~/DocumentEditor/index.js";

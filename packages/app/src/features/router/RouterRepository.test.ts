@@ -1,4 +1,8 @@
-import { describe, it, beforeEach, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { beforeEach } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { createMemoryHistory } from "history";
 import { HistoryRouterGateway } from "./HistoryRouterGateway.js";
 import { RouterRepository } from "./RouterRepository.js";

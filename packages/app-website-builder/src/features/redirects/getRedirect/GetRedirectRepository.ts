@@ -1,9 +1,7 @@
 import { RedirectDtoMapper } from "~/domain/Redirect/RedirectDto.js";
 import { RedirectsListCache } from "~/features/redirects/shared/abstractions.js";
-import {
-    GetRedirectRepository as RepositoryAbstraction,
-    type GetRedirectParams
-} from "./abstractions.js";
+import { GetRedirectRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type GetRedirectParams } from "./abstractions.js";
 import type { RedirectDto } from "~/domain/Redirect/RedirectDto.js";
 
 class GetRedirectRepositoryImpl implements RepositoryAbstraction.Interface {

@@ -1,18 +1,17 @@
 import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.core.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
-import { NotFoundError, resolve, resolveList } from "@webiny/api-graphql";
+import { NotFoundError } from "@webiny/api-graphql";
+import { resolve } from "@webiny/api-graphql";
+import { resolveList } from "@webiny/api-graphql";
 import { createZodError } from "@webiny/utils";
 import { ListNotificationsUseCase } from "~/api/features/ListNotifications/index.js";
 import { NotificationCountsUseCase } from "~/api/features/NotificationCounts/index.js";
-import {
-    MarkAllNotificationsReadUseCase,
-    MarkNotificationReadUseCase
-} from "~/api/features/MarkNotifications/index.js";
-import {
-    ArchiveNotificationUseCase,
-    UnarchiveNotificationUseCase
-} from "~/api/features/ArchiveNotifications/index.js";
-import { listNotificationsValidation, idValidation } from "./validation.js";
+import { MarkAllNotificationsReadUseCase } from "~/api/features/MarkNotifications/index.js";
+import { MarkNotificationReadUseCase } from "~/api/features/MarkNotifications/index.js";
+import { ArchiveNotificationUseCase } from "~/api/features/ArchiveNotifications/index.js";
+import { UnarchiveNotificationUseCase } from "~/api/features/ArchiveNotifications/index.js";
+import { listNotificationsValidation } from "./validation.js";
+import { idValidation } from "./validation.js";
 
 interface IIdArgs {
     id: string;

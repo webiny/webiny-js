@@ -1,4 +1,5 @@
-import type { IResponseError, IResponseErrorResult } from "./abstractions/index.js";
+import type { IResponseError } from "./abstractions/index.js";
+import type { IResponseErrorResult } from "./abstractions/index.js";
 import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 
 export class ResponseErrorResult implements IResponseErrorResult {

@@ -1,7 +1,5 @@
-import {
-    CommandHandlerPlugin,
-    createCommandHandlerPlugin
-} from "~/resolver/plugins/CommandHandlerPlugin.js";
+import { CommandHandlerPlugin } from "~/resolver/plugins/CommandHandlerPlugin.js";
+import { createCommandHandlerPlugin } from "~/resolver/plugins/CommandHandlerPlugin.js";
 import { PutCommandHandler } from "./PutCommandHandler.js";
 
 export const createPutCommandHandlerPlugin = () => {

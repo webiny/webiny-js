@@ -1,10 +1,8 @@
 import { runInAction } from "mobx";
 import { RedirectsListCache } from "~/features/redirects/shared/abstractions.js";
-import {
-    MoveRedirectRepository as RepositoryAbstraction,
-    MoveRedirectGateway,
-    type MoveRedirectParams
-} from "./abstractions.js";
+import { MoveRedirectRepository as RepositoryAbstraction } from "./abstractions.js";
+import { MoveRedirectGateway } from "./abstractions.js";
+import { type MoveRedirectParams } from "./abstractions.js";
 
 class MoveRedirectRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

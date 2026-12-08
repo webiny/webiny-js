@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useEffect } from "react";
 import { autorun } from "mobx";
 import type { ILicense } from "@webiny/wcp/types.js";
 import { useFeature } from "@webiny/app";

@@ -1,4 +1,5 @@
-import { createModelGroupPlugin, createModelPlugin } from "@webiny/api-headless-cms";
+import { createModelGroupPlugin } from "@webiny/api-headless-cms";
+import { createModelPlugin } from "@webiny/api-headless-cms";
 
 const group = {
     id: "recordLockingGroup",

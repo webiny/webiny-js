@@ -1,7 +1,10 @@
 import type { PresignedPostOptions } from "@webiny/aws-sdk/client-s3/index.js";
-import { S3Client, createPresignedPost, createS3 } from "@webiny/aws-sdk/client-s3/index.js";
+import { S3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import { createPresignedPost } from "@webiny/aws-sdk/client-s3/index.js";
+import { createS3 } from "@webiny/aws-sdk/client-s3/index.js";
 import { validation } from "@webiny/validation";
-import type { FileData, PresignedPostPayloadDataResponse } from "~/types.js";
+import type { FileData } from "~/types.js";
+import type { PresignedPostPayloadDataResponse } from "~/types.js";
 import type { FileManagerSettings } from "@webiny/api-file-manager/domain/settings/types.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { getFileStorageKey } from "./getFileStorageKey.js";

@@ -1,9 +1,7 @@
 import type { Client } from "@opensearch-project/opensearch";
-import type {
-    Search_RequestBody as SearchRequestBody,
-    Search_Response,
-    Indices_Create_RequestBody
-} from "@opensearch-project/opensearch/api/index.js";
+import type { Search_RequestBody as SearchRequestBody } from "@opensearch-project/opensearch/api/index.js";
+import type { Search_Response } from "@opensearch-project/opensearch/api/index.js";
+import type { Indices_Create_RequestBody } from "@opensearch-project/opensearch/api/index.js";
 
 // ---------------------------------------------------------------------------
 // Types inferred from the accessible API surface.

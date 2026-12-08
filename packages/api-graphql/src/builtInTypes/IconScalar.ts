@@ -1,4 +1,5 @@
-import { GraphQLScalarType, GraphQLError } from "graphql";
+import { GraphQLScalarType } from "graphql";
+import { GraphQLError } from "graphql";
 import { Kind } from "graphql/language/index.js";
 
 export const IconScalar = new GraphQLScalarType({

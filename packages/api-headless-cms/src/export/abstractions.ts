@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { HeadlessCmsExport, HeadlessCmsImport } from "./types.js";
+import type { HeadlessCmsExport } from "./types.js";
+import type { HeadlessCmsImport } from "./types.js";
 
 export const CmsExport = createAbstraction<HeadlessCmsExport>("CmsExport");
 

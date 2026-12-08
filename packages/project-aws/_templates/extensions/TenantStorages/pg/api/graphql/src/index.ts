@@ -11,11 +11,9 @@
  * Exports both the buffered (API Gateway) and the response-streaming (Function URL) handler; see the
  * DynamoDB variant of this file for why streaming needs its own Lambda function.
  */
-import {
-    createAwsPgApiHandler,
-    createAwsPgStreamApiHandler,
-    createAwsPgTenantStorages
-} from "@webiny/api-composition-aws-pg";
+import { createAwsPgApiHandler } from "@webiny/api-composition-aws-pg";
+import { createAwsPgStreamApiHandler } from "@webiny/api-composition-aws-pg";
+import { createAwsPgTenantStorages } from "@webiny/api-composition-aws-pg";
 import { extensions } from "./extensions";
 
 const tenantStorages = createAwsPgTenantStorages();

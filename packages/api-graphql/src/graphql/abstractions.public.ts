@@ -2,11 +2,9 @@
  * This file contains abstraction for use by third party developers.
  */
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    Resolvers as IResolvers,
-    TypeDefs as ITypeDefs,
-    ResolverDecorators as IResolverDecorators
-} from "~/types.js";
+import type { Resolvers as IResolvers } from "~/types.js";
+import type { TypeDefs as ITypeDefs } from "~/types.js";
+import type { ResolverDecorators as IResolverDecorators } from "~/types.js";
 import type { GraphQLSchemaBuilder } from "~/features/GraphQLSchemaBuilder/abstractions.js";
 
 export interface IGraphQLSchema {

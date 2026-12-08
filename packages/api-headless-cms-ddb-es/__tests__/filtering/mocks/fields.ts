@@ -1,7 +1,5 @@
-import type {
-    ModelField,
-    ModelFields
-} from "@webiny/api-headless-cms-utils-os/operations/entry/elasticsearch/types.js";
+import type { ModelField } from "@webiny/api-headless-cms-utils-os/operations/entry/elasticsearch/types.js";
+import type { ModelFields } from "@webiny/api-headless-cms-utils-os/operations/entry/elasticsearch/types.js";
 import type { CmsModel } from "@webiny/api-headless-cms/types";
 
 export interface Fields extends ModelFields {

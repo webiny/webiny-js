@@ -1,6 +1,11 @@
 import React from "react";
-import { cn, IconButton, Text, TimeAgo, Icon } from "@webiny/admin-ui";
-import { FolderIcon, FolderSharedIcon } from "../FolderIcons/index.js";
+import { cn } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { TimeAgo } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { FolderIcon } from "../FolderIcons/index.js";
+import { FolderSharedIcon } from "../FolderIcons/index.js";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { OptionsMenu } from "@webiny/app-admin";
 import type { FolderActionConfig } from "~/config/index.js";

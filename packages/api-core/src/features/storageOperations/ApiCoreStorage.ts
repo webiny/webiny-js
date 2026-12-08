@@ -6,7 +6,8 @@ import { KeyValueStorageOperations } from "~/features/keyValueStore/abstractions
 import { SecurityStorageOperations } from "~/features/security/shared/abstractions.js";
 import { AdminUsersStorageOperations } from "~/features/users/shared/storageAbstractions.js";
 import { ScopeTenant } from "~/features/tenancy/ScopeTenant/abstractions.js";
-import { ApiCoreStorage, ApiCoreStorageOperationsFactory } from "./abstractions.js";
+import { ApiCoreStorage } from "./abstractions.js";
+import { ApiCoreStorageOperationsFactory } from "./abstractions.js";
 
 class ApiCoreStorageImpl implements ApiCoreStorage.Interface {
     public readonly usersStorageOperations: IAdminUsersStorageOperations;

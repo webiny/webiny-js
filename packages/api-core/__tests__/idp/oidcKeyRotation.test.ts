@@ -1,7 +1,10 @@
 import { generateKeyPairSync } from "node:crypto";
 import jwt from "jsonwebtoken";
 import { Container } from "@webiny/di";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { JwkCache } from "~/idp/abstractions.js";
 import { JwtIdentityProvider } from "~/idp/abstractions.js";
 import { OidcIdentityProvider } from "~/idp/abstractions.js";

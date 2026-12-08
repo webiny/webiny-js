@@ -1,6 +1,7 @@
 import React from "react";
 import { makeDecoratable } from "@webiny/react-composition";
-import { AcoConfig, type TableColumnConfig as ColumnConfig } from "@webiny/app-aco";
+import { AcoConfig } from "@webiny/app-aco";
+import { type TableColumnConfig as ColumnConfig } from "@webiny/app-aco";
 import type { TableItem } from "~/types.js";
 import { IsApplicableToCurrentModel } from "~/admin/config/IsApplicableToCurrentModel.js";
 

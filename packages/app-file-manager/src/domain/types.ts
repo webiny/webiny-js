@@ -1,6 +1,7 @@
 import type * as React from "react";
 import type { Plugin } from "@webiny/plugins/types.js";
-import type { FolderTableRow, RecordTableRow } from "@webiny/app-aco";
+import type { FolderTableRow } from "@webiny/app-aco";
+import type { RecordTableRow } from "@webiny/app-aco";
 import type { Identity } from "@webiny/app-admin/domain/Identity.js";
 import type { FmFile } from "@webiny/sdk";
 

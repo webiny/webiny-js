@@ -1,5 +1,7 @@
 import type { AccessControl } from "~/features/shared/abstractions.js";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { isSingletonModel } from "~/domain/contentModel/isSingletonModel.js";
 
 /**

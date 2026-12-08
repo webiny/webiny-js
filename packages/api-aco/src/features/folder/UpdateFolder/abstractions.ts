@@ -1,14 +1,14 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
-import type { Folder, UpdateFolderParams } from "~/folder/folder.types.js";
-import {
-    FolderCannotMoveToNewParent,
-    type FolderNotAuthorizedError,
-    type FolderNotFoundError,
-    type FolderPersistenceError,
-    type FolderValidationError
-} from "~/domain/folder/errors.js";
+import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { Folder } from "~/folder/folder.types.js";
+import type { UpdateFolderParams } from "~/folder/folder.types.js";
+import { FolderCannotMoveToNewParent } from "~/domain/folder/errors.js";
+import { type FolderNotAuthorizedError } from "~/domain/folder/errors.js";
+import { type FolderNotFoundError } from "~/domain/folder/errors.js";
+import { type FolderPersistenceError } from "~/domain/folder/errors.js";
+import { type FolderValidationError } from "~/domain/folder/errors.js";
 
 /**
  * UpdateFolder repository interface

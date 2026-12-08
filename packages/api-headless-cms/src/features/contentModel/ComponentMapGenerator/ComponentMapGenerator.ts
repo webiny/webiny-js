@@ -1,14 +1,10 @@
-import {
-    ComponentMapGenerator as Abstraction,
-    type IComponentMapGenerator
-} from "./abstractions.js";
+import { ComponentMapGenerator as Abstraction } from "./abstractions.js";
+import { type IComponentMapGenerator } from "./abstractions.js";
 import { ModelToAstConverter } from "../ModelToAstConverter/abstractions.js";
-import type {
-    CmsModel,
-    CmsModelAst,
-    CmsModelFieldAstNode,
-    CmsModelFieldAstNodeCollection
-} from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelAst } from "~/types/index.js";
+import type { CmsModelFieldAstNode } from "~/types/index.js";
+import type { CmsModelFieldAstNodeCollection } from "~/types/index.js";
 
 class ComponentMapGeneratorImpl implements IComponentMapGenerator {
     constructor(private readonly modelToAst: ModelToAstConverter.Interface) {}

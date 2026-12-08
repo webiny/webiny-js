@@ -1,5 +1,6 @@
 import type { LexicalEditor } from "lexical";
-import { $getSelection, $isRangeSelection } from "lexical";
+import { $getSelection } from "lexical";
+import { $isRangeSelection } from "lexical";
 import { $setBlocksType } from "@lexical/selection";
 import { $createParagraphNode } from "~/ParagraphNode.js";
 

@@ -1,6 +1,8 @@
 import { createImplementation } from "@webiny/di";
 import { ModelBuilder as Builder } from "~/models/base/ModelBuilder.js";
-import { PageSchema, PageModelBuilder as BuilderAbstraction, type IPage } from "./abstractions.js";
+import { PageSchema } from "./abstractions.js";
+import { PageModelBuilder as BuilderAbstraction } from "./abstractions.js";
+import { type IPage } from "./abstractions.js";
 
 class PageModelBuilderImpl implements BuilderAbstraction.Interface {
     async buildModel() {

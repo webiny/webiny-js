@@ -1,7 +1,8 @@
 import type { Container } from "@webiny/di";
 import { createCmsTestHandler } from "@webiny/api-headless-cms-testing";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
-import { BackgroundTasksFeature, TaskService } from "@webiny/background-tasks/api";
+import { BackgroundTasksFeature } from "@webiny/background-tasks/api";
+import { TaskService } from "@webiny/background-tasks/api";
 import { createMockTaskService } from "@webiny/background-tasks/testing/index.js";
 import { WebsiteBuilderFeature } from "@webiny/api-website-builder";
 import { Extension as LanguagesExtension } from "@webiny/languages/api/Extension.js";
@@ -13,10 +14,8 @@ import { registerNoAcoFolders } from "./NoAcoFolders.js";
 import { createArticleModelPlugins } from "./cmsModel.js";
 import { MailerService } from "@webiny/api-mailer";
 import { SendMailFeature } from "@webiny/api-mailer/features/SendMail/feature.js";
-import {
-    WebsocketsListConnectionsUseCase,
-    WebsocketsSendToConnectionsUseCase
-} from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsListConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
+import { WebsocketsSendToConnectionsUseCase } from "@webiny/api-websockets/exports/api.js";
 import { InertMailer } from "./InertMailer.js";
 import { InertWebsocketConnections } from "./InertWebsocketConnections.js";
 import { InertWebsocketsSend } from "./InertWebsocketsSend.js";

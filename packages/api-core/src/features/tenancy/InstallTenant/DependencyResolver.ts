@@ -1,5 +1,6 @@
 import { InstallationDependencyError } from "./errors.js";
-import { type AppInstallationData, AppInstaller } from "./abstractions.js";
+import { type AppInstallationData } from "./abstractions.js";
+import { AppInstaller } from "./abstractions.js";
 
 export class DependencyResolver {
     resolve(

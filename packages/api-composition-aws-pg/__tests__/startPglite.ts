@@ -4,7 +4,8 @@ import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { HeadlessCmsPgExtension } from "@webiny/api-headless-cms-pg";
 import { AcoPgExtension } from "@webiny/api-aco-pg";
-import { createAwsPgApiHandler, SQL_SCHEMA_SETUP_EVENT_IDENTIFIER } from "~/index.js";
+import { createAwsPgApiHandler } from "~/index.js";
+import { SQL_SCHEMA_SETUP_EVENT_IDENTIFIER } from "~/index.js";
 
 /**
  * The Postgres modules a project adds with `<HeadlessCmsPg />` and `<AcoPg />`, as they land in its

@@ -1,4 +1,5 @@
-import type { PresignedPostPayload, UploadProgress } from "../fileManagerTypes.js";
+import type { PresignedPostPayload } from "../fileManagerTypes.js";
+import type { UploadProgress } from "../fileManagerTypes.js";
 import { isBrowser } from "../../../utils/platform.js";
 import { isBuffer } from "./fileTypeDetection.js";
 

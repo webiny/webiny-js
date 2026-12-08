@@ -1,18 +1,15 @@
 import { Result } from "@webiny/feature/api";
-import {
-    type IUpdateEntryDataFactory,
-    UpdateEntryDataFactory as FactoryAbstraction
-} from "./abstractions.js";
-import { AccessControl, CmsContext } from "~/features/shared/abstractions.js";
+import { type IUpdateEntryDataFactory } from "./abstractions.js";
+import { UpdateEntryDataFactory as FactoryAbstraction } from "./abstractions.js";
+import { AccessControl } from "~/features/shared/abstractions.js";
+import { CmsContext } from "~/features/shared/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import type {
-    CmsEntry,
-    CmsEntryStatus,
-    CmsEntryValues,
-    CmsModel,
-    UpdateCmsEntryInput,
-    UpdateCmsEntryOptionsInput
-} from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryStatus } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { UpdateCmsEntryInput } from "~/types/index.js";
+import type { UpdateCmsEntryOptionsInput } from "~/types/index.js";
 import { getDate } from "~/utils/date.js";
 import { getIdentity } from "~/utils/identity.js";
 import { validateModelEntryData } from "~/crud/contentEntry/entryDataValidation.js";

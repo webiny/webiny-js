@@ -1,6 +1,9 @@
 import React, { useState } from "react";
-import { Alert, Dialog, IconButton } from "@webiny/admin-ui";
-import { createReactiveComponent, FormView } from "@webiny/app-admin";
+import { Alert } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { FormView } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";

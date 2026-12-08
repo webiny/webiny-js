@@ -1,8 +1,11 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
 import { Popover } from "radix-ui";
 import { ReactComponent as ChevronDown } from "@webiny/icons/keyboard_arrow_down.svg";
 import { ReactComponent as Close } from "@webiny/icons/close.svg";
-import { cn, makeDecoratable, type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 import { CheckboxPrimitiveRenderer } from "~/Checkbox/index.js";
 import { Icon } from "~/Icon/index.js";
 import { IconButton } from "~/Button/index.js";

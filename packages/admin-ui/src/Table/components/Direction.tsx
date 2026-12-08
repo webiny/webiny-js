@@ -1,7 +1,9 @@
 import React from "react";
 import { ReactComponent as ArrowDown } from "@webiny/icons/keyboard_arrow_up.svg";
 import { Icon } from "~/Icon/index.js";
-import { cn, cva, type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 
 const directionVariants = cva("inline", {
     variants: {

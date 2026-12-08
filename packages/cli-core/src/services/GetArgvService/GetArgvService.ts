@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { ArgvParserService, GetArgvService } from "~/abstractions/index.js";
+import { ArgvParserService } from "~/abstractions/index.js";
+import { GetArgvService } from "~/abstractions/index.js";
 
 export class DefaultGetArgvService implements GetArgvService.Interface {
     constructor(private readonly argvParserService: ArgvParserService.Interface) {}

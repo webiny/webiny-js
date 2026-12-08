@@ -1,7 +1,5 @@
-import {
-    InstallTenantRepository as RepositoryAbstraction,
-    InstallTenantGateway
-} from "./abstractions.js";
+import { InstallTenantRepository as RepositoryAbstraction } from "./abstractions.js";
+import { InstallTenantGateway } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
 import { TENANT_MODEL_ID } from "~/shared/constants.js";

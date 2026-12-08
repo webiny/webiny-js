@@ -1,15 +1,17 @@
 import type { WebinyConfig } from "./types.js";
-import type { HttpError, ApiError, NetworkError, ValidationError } from "./errors.js";
+import type { HttpError } from "./errors.js";
+import type { ApiError } from "./errors.js";
+import type { NetworkError } from "./errors.js";
+import type { ValidationError } from "./errors.js";
 import type { Result } from "./Result.js";
-import type {
-    WbGlobalComponent,
-    WbPage,
-    WbPageRevision
-} from "./methods/websiteBuilder/websiteBuilderTypes.js";
+import type { WbGlobalComponent } from "./methods/websiteBuilder/websiteBuilderTypes.js";
+import type { WbPage } from "./methods/websiteBuilder/websiteBuilderTypes.js";
+import type { WbPageRevision } from "./methods/websiteBuilder/websiteBuilderTypes.js";
 import type { GetPageByIdParams } from "./methods/websiteBuilder/getPageById.js";
 import type { GetPageByPathParams } from "./methods/websiteBuilder/getPageByPath.js";
 import type { GetPageRevisionsParams } from "./methods/websiteBuilder/getPageRevisions.js";
-import type { ListPagesParams, ListPagesResult } from "./methods/websiteBuilder/listPages.js";
+import type { ListPagesParams } from "./methods/websiteBuilder/listPages.js";
+import type { ListPagesResult } from "./methods/websiteBuilder/listPages.js";
 import type { CreatePageParams } from "./methods/websiteBuilder/createPage.js";
 import type { UpdatePageParams } from "./methods/websiteBuilder/updatePage.js";
 import type { PublishPageParams } from "./methods/websiteBuilder/publishPage.js";

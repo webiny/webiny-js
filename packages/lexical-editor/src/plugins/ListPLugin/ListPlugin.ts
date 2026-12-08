@@ -1,29 +1,23 @@
 import { useEffect } from "react";
-import {
-    $getSelection,
-    $isRangeSelection,
-    mergeRegister,
-    COMMAND_PRIORITY_LOW,
-    INDENT_CONTENT_COMMAND,
-    INSERT_PARAGRAPH_COMMAND,
-    KEY_BACKSPACE_COMMAND,
-    OUTDENT_CONTENT_COMMAND
-} from "lexical";
-import {
-    $handleListInsertParagraph,
-    indentList,
-    insertList,
-    outdentList,
-    removeList,
-    $isListNode,
-    ListNode,
-    ListItemNode
-} from "@webiny/lexical-nodes";
-import {
-    INSERT_ORDERED_LIST_COMMAND,
-    INSERT_UNORDERED_LIST_COMMAND,
-    REMOVE_LIST_COMMAND
-} from "~/commands/index.js";
+import { $getSelection } from "lexical";
+import { $isRangeSelection } from "lexical";
+import { mergeRegister } from "lexical";
+import { COMMAND_PRIORITY_LOW } from "lexical";
+import { INDENT_CONTENT_COMMAND } from "lexical";
+import { INSERT_PARAGRAPH_COMMAND } from "lexical";
+import { KEY_BACKSPACE_COMMAND } from "lexical";
+import { OUTDENT_CONTENT_COMMAND } from "lexical";
+import { $handleListInsertParagraph } from "@webiny/lexical-nodes";
+import { indentList } from "@webiny/lexical-nodes";
+import { insertList } from "@webiny/lexical-nodes";
+import { outdentList } from "@webiny/lexical-nodes";
+import { removeList } from "@webiny/lexical-nodes";
+import { $isListNode } from "@webiny/lexical-nodes";
+import { ListNode } from "@webiny/lexical-nodes";
+import { ListItemNode } from "@webiny/lexical-nodes";
+import { INSERT_ORDERED_LIST_COMMAND } from "~/commands/index.js";
+import { INSERT_UNORDERED_LIST_COMMAND } from "~/commands/index.js";
+import { REMOVE_LIST_COMMAND } from "~/commands/index.js";
 import { useRichTextEditor } from "~/hooks/index.js";
 import { getNodeFromSelection } from "~/hooks/useCurrentElement.js";
 

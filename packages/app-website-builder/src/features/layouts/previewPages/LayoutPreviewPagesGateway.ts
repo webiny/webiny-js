@@ -1,9 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { LayoutError } from "../shared/errors.js";
-import {
-    type LayoutPreviewPage,
-    LayoutPreviewPagesGateway as GatewayAbstraction
-} from "./abstractions.js";
+import { type LayoutPreviewPage } from "./abstractions.js";
+import { LayoutPreviewPagesGateway as GatewayAbstraction } from "./abstractions.js";
 
 // Without `raw`, the page is delivered composed: with its global components and overrides merged.
 const GET_PAGE = /* GraphQL */ `

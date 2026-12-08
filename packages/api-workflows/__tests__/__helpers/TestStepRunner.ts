@@ -1,18 +1,18 @@
 import type { Container } from "@webiny/feature/api";
 import { Review } from "~/domain/review/Review.js";
-import type { Actor, ReviewData, ReviewStep } from "~/domain/review/types.js";
+import type { Actor } from "~/domain/review/types.js";
+import type { ReviewData } from "~/domain/review/types.js";
+import type { ReviewStep } from "~/domain/review/types.js";
 import { StepRunner } from "~/features/stepRun/StepRunner/index.js";
 import { AUTOMATION_STEP_ID } from "./stepRunReviews.js";
 import { createAutomationStep } from "./TestAutomationDefinition.js";
-import {
-    ARTICLE_MODEL,
-    createWorkflow,
-    expectOk,
-    NOW,
-    requester,
-    targetContext,
-    toSaveData
-} from "./fixtures.js";
+import { ARTICLE_MODEL } from "./fixtures.js";
+import { createWorkflow } from "./fixtures.js";
+import { expectOk } from "./fixtures.js";
+import { NOW } from "./fixtures.js";
+import { requester } from "./fixtures.js";
+import { targetContext } from "./fixtures.js";
+import { toSaveData } from "./fixtures.js";
 
 export const FAKE_STEP_TYPE = "fake-runner";
 

@@ -1,9 +1,7 @@
-import type {
-    CmsEntry,
-    CmsEntryValues,
-    CmsStorageEntry,
-    StorageOperationsCmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { StorageOperationsCmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { prepareEntryToIndex } from "~/helpers/index.js";
 import type { CmsEntryOpenSearchFieldIndexRegistry } from "~/features/CmsEntryOpenSearchFieldIndex/index.js";
 

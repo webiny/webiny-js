@@ -9,12 +9,11 @@ import { TeamsRepository } from "~/features/security/teams/shared/abstractions.j
 import { canAssignRolesAndTeams } from "~/features/security/utils/canAssignRolesAndTeams.js";
 import { CANNOT_GRANT_PERMISSIONS_MESSAGE } from "~/features/security/utils/canGrantPermissions.js";
 import { updateUserValidation } from "./schema.js";
-import {
-    NotAuthorizedError,
-    EmailTakenError,
-    UserValidationError
-} from "~/features/users/shared/errors.js";
-import { UserBeforeUpdateEvent, UserAfterUpdateEvent } from "./events.js";
+import { NotAuthorizedError } from "~/features/users/shared/errors.js";
+import { EmailTakenError } from "~/features/users/shared/errors.js";
+import { UserValidationError } from "~/features/users/shared/errors.js";
+import { UserBeforeUpdateEvent } from "./events.js";
+import { UserAfterUpdateEvent } from "./events.js";
 import type { AdminUser } from "~/features/users/shared/types.js";
 import type { UpdateUserInput } from "~/features/users/shared/types.js";
 

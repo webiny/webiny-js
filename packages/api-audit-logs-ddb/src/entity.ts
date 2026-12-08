@@ -1,6 +1,8 @@
 import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import type { IEntity, IStandardEntityAttributes } from "@webiny/db-dynamodb";
-import { createEntity as baseCreateEntity, createTable } from "@webiny/db-dynamodb";
+import type { IEntity } from "@webiny/db-dynamodb";
+import type { IStandardEntityAttributes } from "@webiny/db-dynamodb";
+import { createEntity as baseCreateEntity } from "@webiny/db-dynamodb";
+import { createTable } from "@webiny/db-dynamodb";
 import type { GenericRecord } from "@webiny/api/types.js";
 import type { IStorageAuditLog } from "~/types.js";
 

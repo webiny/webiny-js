@@ -1,8 +1,6 @@
-import {
-    CheckLockStatusUseCase as UseCaseAbstraction,
-    CheckLockStatusGateway,
-    type ICheckLockStatusParams
-} from "./abstractions.js";
+import { CheckLockStatusUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CheckLockStatusGateway } from "./abstractions.js";
+import { type ICheckLockStatusParams } from "./abstractions.js";
 
 class CheckLockStatusUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: CheckLockStatusGateway.Interface) {}

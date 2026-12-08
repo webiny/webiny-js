@@ -1,7 +1,5 @@
-import {
-    SearchContentEntriesUseCase as UseCaseAbstraction,
-    SearchContentEntriesGateway
-} from "./abstractions.js";
+import { SearchContentEntriesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { SearchContentEntriesGateway } from "./abstractions.js";
 import type { ISearchContentEntriesUseCaseParams } from "./abstractions.js";
 
 class SearchContentEntriesUseCaseImpl implements UseCaseAbstraction.Interface {

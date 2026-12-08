@@ -6,10 +6,8 @@ import { getReviewViewerFlags } from "@webiny/api-workflows/domain/review/getRev
 import { redactAssignmentRecords } from "@webiny/api-workflows/domain/assignment/redactAssignmentRecords.js";
 import { attachAssignmentRecords } from "@webiny/api-workflows/domain/assignment/attachAssignmentRecords.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
-import {
-    ReviewPersistenceError,
-    ReviewTargetNotFoundError
-} from "@webiny/api-workflows/domain/review/errors.js";
+import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
+import { ReviewTargetNotFoundError } from "@webiny/api-workflows/domain/review/errors.js";
 import { CmsEntryTargetReader } from "~/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "~/features/target/CmsEntryAccess/index.js";
 import { isCmsNamespace } from "~/utils/appName.js";

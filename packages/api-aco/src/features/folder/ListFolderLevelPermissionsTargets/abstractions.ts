@@ -1,8 +1,7 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import type {
-    FolderLevelPermissionsTarget,
-    FolderLevelPermissionsTargetListMeta
-} from "~/folder/folder.types.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import type { FolderLevelPermissionsTarget } from "~/folder/folder.types.js";
+import type { FolderLevelPermissionsTargetListMeta } from "~/folder/folder.types.js";
 
 // Use Case Abstraction
 export interface IListFolderLevelPermissionsTargetsUseCase {

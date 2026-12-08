@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
-import type { Team, ListTeamsInput } from "../shared/types.js";
+import type { Team } from "../shared/types.js";
+import type { ListTeamsInput } from "../shared/types.js";
 import { TeamsRepository } from "../shared/abstractions.js";
 import { NotAuthorizedError } from "../shared/errors.js";
 

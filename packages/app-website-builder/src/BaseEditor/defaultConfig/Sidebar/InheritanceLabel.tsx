@@ -1,13 +1,11 @@
 import React, { useMemo } from "react";
-import {
-    Text,
-    Tag,
-    Icon,
-    Button,
-    Separator,
-    DropdownMenu,
-    FormComponentLabel
-} from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { FormComponentLabel } from "@webiny/admin-ui";
 import { useBreakpoint } from "~/BaseEditor/hooks/useBreakpoint.js";
 import { InlineSvg } from "~/BaseEditor/defaultConfig/Toolbar/InsertElements/InlineSvg.js";
 import type { Breakpoint } from "@webiny/website-builder-sdk";

@@ -1,7 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { useGraphQlHandler } from "./utils/useGraphQlHandler";
 
-import { assignFolderLifecycleEvents, tracker } from "./mocks/lifecycle.mock";
+import { assignFolderLifecycleEvents } from "./mocks/lifecycle.mock";
+import { tracker } from "./mocks/lifecycle.mock";
 
 const title = "Folder Lifecycle Events";
 const slug = "folder-lifecycle-events";

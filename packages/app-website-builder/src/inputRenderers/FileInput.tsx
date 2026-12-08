@@ -1,20 +1,17 @@
 import React, { useState } from "react";
-import {
-    FilePicker,
-    ImageEditor,
-    RichItemPreview,
-    getCroppedImageRenderStyles,
-    type ImageEditorValue
-} from "@webiny/admin-ui";
+import { FilePicker } from "@webiny/admin-ui";
+import { ImageEditor } from "@webiny/admin-ui";
+import { RichItemPreview } from "@webiny/admin-ui";
+import { getCroppedImageRenderStyles } from "@webiny/admin-ui";
+import { type ImageEditorValue } from "@webiny/admin-ui";
 import type { ElementInputRendererProps } from "~/BaseEditor/index.js";
-import { FileManager, type FileManagerFileItem } from "@webiny/app-admin";
+import { FileManager } from "@webiny/app-admin";
+import { type FileManagerFileItem } from "@webiny/app-admin";
 import { useBreakpoint } from "~/BaseEditor/hooks/useBreakpoint.js";
-import {
-    normalizeToAsset,
-    getAssetCropParam,
-    type Asset,
-    type AssetImage
-} from "@webiny/website-builder-sdk";
+import { normalizeToAsset } from "@webiny/website-builder-sdk";
+import { getAssetCropParam } from "@webiny/website-builder-sdk";
+import { type Asset } from "@webiny/website-builder-sdk";
+import { type AssetImage } from "@webiny/website-builder-sdk";
 import type { FileInput } from "@webiny/website-builder-sdk";
 import { fileManagerItemToValue } from "~/shared/fileManagerItemToValue.js";
 

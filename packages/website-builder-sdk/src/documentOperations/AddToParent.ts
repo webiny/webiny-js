@@ -1,4 +1,5 @@
-import type { Document, DocumentElement } from "~/types.js";
+import type { Document } from "~/types.js";
+import type { DocumentElement } from "~/types.js";
 import type { IDocumentOperation } from "./IDocumentOperation.js";
 import { $addElementReferenceToParent } from "./$addElementReferenceToParent.js";
 

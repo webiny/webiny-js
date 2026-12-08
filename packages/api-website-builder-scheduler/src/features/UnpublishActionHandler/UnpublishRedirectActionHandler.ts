@@ -1,8 +1,6 @@
-import {
-    type IScheduledAction,
-    ScheduledActionHandler,
-    ScheduledActionTypeUnpublish
-} from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { type IScheduledAction } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduledActionHandler } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduledActionTypeUnpublish } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { UpdateRedirectUseCase } from "@webiny/api-website-builder/exports/api/website-builder/redirect.js";
 import type { IScheduledActionPayload } from "~/types.js";
 import { extractModelIdFromNamespace } from "~/utils/namespace.js";

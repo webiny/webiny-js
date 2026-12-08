@@ -1,13 +1,11 @@
 import React from "react";
 import { AcoConfig } from "~/config/index.js";
 import { FieldType } from "~/components/AdvancedSearch/domain/index.js";
-import {
-    Boolean,
-    DateWithoutTimezone,
-    DateWithTimezone,
-    Input,
-    PredefinedValues
-} from "~/components/AdvancedSearch/fields/index.js";
+import { Boolean } from "~/components/AdvancedSearch/fields/index.js";
+import { DateWithoutTimezone } from "~/components/AdvancedSearch/fields/index.js";
+import { DateWithTimezone } from "~/components/AdvancedSearch/fields/index.js";
+import { Input } from "~/components/AdvancedSearch/fields/index.js";
+import { PredefinedValues } from "~/components/AdvancedSearch/fields/index.js";
 
 const { AdvancedSearch } = AcoConfig;
 

@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
-import type { Server as HttpServer, IncomingMessage } from "node:http";
+import type { Server as HttpServer } from "node:http";
+import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import { mdbid } from "@webiny/utils";
 import type { WebsocketsServerAdapter } from "~/adapter/abstractions.js";
@@ -10,12 +11,10 @@ import { NodeWsAdapterImpl } from "~/adapter/NodeWsAdapter.js";
 import { DefaultUpgradeHandlerImpl } from "~/upgradeHandler/DefaultUpgradeHandler.js";
 import { HeartbeatManager } from "~/heartbeat/HeartbeatManager.js";
 import { WEBSOCKETS_PATH } from "./constants.js";
-import type {
-    CreateWebsocketsServerParams,
-    AttachWebsocketsServerParams,
-    IWebsocketsServer,
-    WebsocketsConnectionAuthenticator
-} from "./types.js";
+import type { CreateWebsocketsServerParams } from "./types.js";
+import type { AttachWebsocketsServerParams } from "./types.js";
+import type { IWebsocketsServer } from "./types.js";
+import type { WebsocketsConnectionAuthenticator } from "./types.js";
 
 const DEFAULT_HEARTBEAT_INTERVAL = 60_000;
 // Three admin ping intervals (5 minutes each): one late ping is not enough to evict a live tab.

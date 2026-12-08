@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { AiSdkToolDefinition, AiSdkToolHandler } from "@webiny/api-core/features/ai/index.js";
+import { AiSdkToolDefinition } from "@webiny/api-core/features/ai/index.js";
+import { AiSdkToolHandler } from "@webiny/api-core/features/ai/index.js";
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import { GetLatestRevisionByEntryIdUseCase } from "~/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { PublishEntryUseCase } from "~/features/contentEntry/PublishEntry/index.js";
@@ -7,7 +8,8 @@ import { NotifyRecordChangeUseCase } from "@webiny/api-core/features/websockets/
 import { ENTRY_RECORD_TYPE } from "~/features/contentEntry/NotifyEntryChange/index.js";
 import { getLatestEntryRevision } from "./models.js";
 import { getWritableModel } from "./models.js";
-import { toEntrySummary, type EntrySummary } from "./entrySummary.js";
+import { toEntrySummary } from "./entrySummary.js";
+import { type EntrySummary } from "./entrySummary.js";
 
 const inputSchema = z.object({
     modelId: z.string().describe("Model ID as returned by listContentModels."),

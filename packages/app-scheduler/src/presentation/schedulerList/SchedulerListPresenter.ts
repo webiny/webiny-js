@@ -2,10 +2,8 @@ import { makeAutoObservable } from "mobx";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import { ListScheduledActionsGateway } from "~/features/listScheduledActions/abstractions.js";
 import { CancelScheduledActionGateway } from "~/features/cancelScheduledAction/abstractions.js";
-import {
-    SchedulerListPresenter as Abstraction,
-    type ISchedulerListPresenter
-} from "./abstractions.js";
+import { SchedulerListPresenter as Abstraction } from "./abstractions.js";
+import { type ISchedulerListPresenter } from "./abstractions.js";
 import { SchedulerListDataSource } from "./SchedulerListDataSource.js";
 import type { SchedulerEntry } from "~/types.js";
 

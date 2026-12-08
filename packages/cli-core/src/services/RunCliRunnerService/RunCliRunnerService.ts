@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { GetCliRunnerService, RunCliRunnerService } from "~/abstractions/index.js";
+import { GetCliRunnerService } from "~/abstractions/index.js";
+import { RunCliRunnerService } from "~/abstractions/index.js";
 import { hideBin } from "yargs/helpers";
 import { Argv } from "yargs";
 

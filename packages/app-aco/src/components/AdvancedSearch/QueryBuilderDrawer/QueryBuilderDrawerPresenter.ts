@@ -1,6 +1,9 @@
 import { makeAutoObservable } from "mobx";
-import type { FilterDTO, FilterGroupDTO, FilterGroupFilterDTO } from "../domain/index.js";
-import { Filter, Operation } from "../domain/index.js";
+import type { FilterDTO } from "../domain/index.js";
+import type { FilterGroupDTO } from "../domain/index.js";
+import type { FilterGroupFilterDTO } from "../domain/index.js";
+import { Filter } from "../domain/index.js";
+import { Operation } from "../domain/index.js";
 import type { FormInvalidFields } from "@webiny/form";
 
 export interface QueryBuilderDrawerPresenterInterface {

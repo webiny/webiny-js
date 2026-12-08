@@ -1,6 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import type { Tenant } from "~/features/tenancy/abstractions.js";
-import { LogInGateway as Abstraction, LogInRepository } from "./abstractions.js";
+import { LogInGateway as Abstraction } from "./abstractions.js";
+import { LogInRepository } from "./abstractions.js";
 import { createLoginMutation } from "./createLoginMutation.js";
 import { LogInError } from "./LogInError.js";
 

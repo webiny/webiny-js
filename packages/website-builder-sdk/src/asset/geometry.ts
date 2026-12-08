@@ -1,9 +1,7 @@
-import {
-    getImageRenderData,
-    getVisibleRect,
-    type ImageRenderData,
-    type NormalizedRect
-} from "../image/geometry.js";
+import { getImageRenderData } from "../image/geometry.js";
+import { getVisibleRect } from "../image/geometry.js";
+import { type ImageRenderData } from "../image/geometry.js";
+import { type NormalizedRect } from "../image/geometry.js";
 import type { AspectRatioInput } from "../image/types.js";
 import type { Asset } from "./types.js";
 

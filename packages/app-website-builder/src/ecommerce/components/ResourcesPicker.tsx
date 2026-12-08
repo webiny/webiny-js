@@ -1,19 +1,19 @@
 import React, { useEffect } from "react";
-import { runInAction, action } from "mobx";
-import { observer, useLocalObservable } from "mobx-react-lite";
+import { runInAction } from "mobx";
+import { action } from "mobx";
+import { observer } from "mobx-react-lite";
+import { useLocalObservable } from "mobx-react-lite";
 import pluralize from "pluralize";
 import throttle from "lodash/throttle.js";
 import { useDialogs } from "@webiny/app-admin";
-import {
-    Avatar,
-    Button,
-    Loader,
-    List,
-    Input,
-    Text,
-    DelayedOnChange,
-    useToast
-} from "@webiny/admin-ui";
+import { Avatar } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { DelayedOnChange } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import type { Resource } from "../types.js";
 import type { CustomResourcePickerProps } from "~/ecommerce/index.js";
 

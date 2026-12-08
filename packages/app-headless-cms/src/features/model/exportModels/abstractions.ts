@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { CmsModel, CmsGroup } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsGroup } from "~/types.js";
 
 export interface IExportModelsGateway {
     execute(models?: string[]): Promise<string>;

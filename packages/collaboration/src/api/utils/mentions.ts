@@ -1,4 +1,5 @@
-import { MAX_MENTION_ID_LENGTH, MAX_MENTIONS } from "~/shared/constants.js";
+import { MAX_MENTION_ID_LENGTH } from "~/shared/constants.js";
+import { MAX_MENTIONS } from "~/shared/constants.js";
 
 /**
  * Security: de-duplicates mentions, drops empty / oversized ids and caps the count, so use cases

@@ -1,6 +1,7 @@
 import React from "react";
 import { ReactComponent as RefIcon } from "@webiny/icons/link.svg";
-import { CmsFieldType, type ICmsFieldType } from "../abstractions.js";
+import { CmsFieldType } from "../abstractions.js";
+import { type ICmsFieldType } from "../abstractions.js";
 import { renderInfo } from "./ref/renderInfo.js";
 
 class RefFieldTypeImpl implements CmsFieldType.Interface {

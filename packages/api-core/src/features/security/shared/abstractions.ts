@@ -1,9 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    SecurityStorageOperations as ISecurityStorageOperations,
-    Role,
-    Team
-} from "~/types/security.js";
+import type { SecurityStorageOperations as ISecurityStorageOperations } from "~/types/security.js";
+import type { Role } from "~/types/security.js";
+import type { Team } from "~/types/security.js";
 
 /** Storage operations for all security entities. */
 export const SecurityStorageOperations = createAbstraction<ISecurityStorageOperations>(

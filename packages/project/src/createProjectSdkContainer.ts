@@ -1,34 +1,32 @@
 import { Container } from "@webiny/di";
-import {
-    beforeBuild,
-    afterBuild,
-    beforeWatch,
-    adminAfterBuild,
-    adminBeforeBuild,
-    adminBeforeWatch,
-    apiAfterBuild,
-    apiBeforeBuild,
-    apiBeforeWatch,
-    coreAfterBuild,
-    coreBeforeBuild,
-    coreBeforeWatch,
-    buildApp,
-    getApp,
-    getLogger,
-    getProductionEnvironments,
-    getProject,
-    getProjectConfig,
-    getProjectInfo,
-    getFeatureFlags,
-    installExtension,
-    isCi,
-    isTelemetryEnabled,
-    isWcpEnabled,
-    isWebinyJsRepo,
-    validateProjectConfig,
-    watch,
-    serve
-} from "./features/index.js";
+import { beforeBuild } from "./features/index.js";
+import { afterBuild } from "./features/index.js";
+import { beforeWatch } from "./features/index.js";
+import { adminAfterBuild } from "./features/index.js";
+import { adminBeforeBuild } from "./features/index.js";
+import { adminBeforeWatch } from "./features/index.js";
+import { apiAfterBuild } from "./features/index.js";
+import { apiBeforeBuild } from "./features/index.js";
+import { apiBeforeWatch } from "./features/index.js";
+import { coreAfterBuild } from "./features/index.js";
+import { coreBeforeBuild } from "./features/index.js";
+import { coreBeforeWatch } from "./features/index.js";
+import { buildApp } from "./features/index.js";
+import { getApp } from "./features/index.js";
+import { getLogger } from "./features/index.js";
+import { getProductionEnvironments } from "./features/index.js";
+import { getProject } from "./features/index.js";
+import { getProjectConfig } from "./features/index.js";
+import { getProjectInfo } from "./features/index.js";
+import { getFeatureFlags } from "./features/index.js";
+import { installExtension } from "./features/index.js";
+import { isCi } from "./features/index.js";
+import { isTelemetryEnabled } from "./features/index.js";
+import { isWcpEnabled } from "./features/index.js";
+import { isWebinyJsRepo } from "./features/index.js";
+import { validateProjectConfig } from "./features/index.js";
+import { watch } from "./features/index.js";
+import { serve } from "./features/index.js";
 
 import { getAppService } from "./services/index.js";
 import { buildAppWorkspaceService } from "./services/index.js";
@@ -59,15 +57,13 @@ import { uiService } from "./services/index.js";
 import { validateProjectConfigService } from "./services/index.js";
 import { wcpService } from "./services/index.js";
 
-import {
-    GetProjectConfig,
-    BuildProjectWorkspaceService,
-    ProjectSdkParamsService,
-    LoadEnvVarsService,
-    ValidateProjectConfig,
-    LoggerService,
-    InitProjectSdkService
-} from "~/abstractions/index.js";
+import { GetProjectConfig } from "~/abstractions/index.js";
+import { BuildProjectWorkspaceService } from "~/abstractions/index.js";
+import { ProjectSdkParamsService } from "~/abstractions/index.js";
+import { LoadEnvVarsService } from "~/abstractions/index.js";
+import { ValidateProjectConfig } from "~/abstractions/index.js";
+import { LoggerService } from "~/abstractions/index.js";
+import { InitProjectSdkService } from "~/abstractions/index.js";
 import { getFeatureFlagsWithLicense } from "./decorators/index.js";
 import { traceAsync } from "./utils/trace/index.js";
 import { applyEnvVars } from "./services/InitProjectSdkService/applyEnvVars.js";

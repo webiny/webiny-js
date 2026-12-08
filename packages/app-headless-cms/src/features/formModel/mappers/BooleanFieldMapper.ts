@@ -1,4 +1,5 @@
-import type { ICmsFieldTypeMapper, ICmsFieldMapperContext } from "../abstractions.js";
+import type { ICmsFieldTypeMapper } from "../abstractions.js";
+import type { ICmsFieldMapperContext } from "../abstractions.js";
 import type { IFieldBuilderRegistry } from "@webiny/app-admin/features/formModel/abstractions.js";
 import type { CmsModelField } from "~/types.js";
 import { applyFieldProps } from "./applyFieldProps.js";

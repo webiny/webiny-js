@@ -1,8 +1,7 @@
-import { AdminBeforeBuild, ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
-import {
-    CoreStackOutputService,
-    ApiStackOutputService
-} from "@webiny/project-extensions-aws/abstractions/index.js";
+import { AdminBeforeBuild } from "@webiny/project/abstractions/index.js";
+import { ProjectSdkParamsService } from "@webiny/project/abstractions/index.js";
+import { CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
+import { ApiStackOutputService } from "@webiny/project-extensions-aws/abstractions/index.js";
 import { SetAdminEnvVars } from "./SetAdminEnvVars.js";
 
 class SetAdminEnvVarsBeforeBuildImpl implements AdminBeforeBuild.Interface {

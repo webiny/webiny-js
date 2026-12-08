@@ -1,21 +1,17 @@
 import { z } from "zod";
 import { Result } from "@webiny/feature/api";
 import { AdminUsersRepository } from "@webiny/api-core/features/users/shared/abstractions.js";
-import {
-    NotAuthorizedError,
-    UserValidationError
-} from "@webiny/api-core/features/users/shared/errors.js";
+import { NotAuthorizedError } from "@webiny/api-core/features/users/shared/errors.js";
+import { UserValidationError } from "@webiny/api-core/features/users/shared/errors.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { CreateUserUseCase as CoreCreateUser } from "@webiny/api-core/features/users/CreateUser/index.js";
 import { FindUserRecordsUseCase } from "@webiny/api-core/features/users/FindUserRecords/index.js";
 import { LinkUserUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { Username } from "~/api/domain/Username.js";
-import {
-    CognitoAccountExistsError,
-    CognitoAccountNotFoundError,
-    CognitoGetUserError
-} from "~/api/domain/errors.js";
+import { CognitoAccountExistsError } from "~/api/domain/errors.js";
+import { CognitoAccountNotFoundError } from "~/api/domain/errors.js";
+import { CognitoGetUserError } from "~/api/domain/errors.js";
 import { CognitoService } from "~/api/features/CognitoService/index.js";
 
 const linkAdminUserValidation = z.object({

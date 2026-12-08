@@ -1,7 +1,11 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { makeAutoObservable } from "mobx";
@@ -12,7 +16,8 @@ import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractio
 import { AssistantPageContext } from "@webiny/app-admin/features/assistantPageContext/abstractions.js";
 import { AssistantPageContext as AssistantPageContextImpl } from "@webiny/app-admin/features/assistantPageContext/AssistantPageContext.js";
 import { FoldersContext } from "@webiny/app-aco/features/folders/abstractions.js";
-import type { CmsContentEntry, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/ContentEntriesCacheProvider.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { CmsModelContext as CmsModelContextImpl } from "~/features/contentEntry/CmsModelContext.js";
@@ -25,10 +30,8 @@ import { DuplicateEntryFeature } from "~/features/contentEntry/duplicateEntry/fe
 import { UpdateRevisionDescriptionFeature } from "~/features/contentEntry/updateRevisionDescription/feature.js";
 import { ListEntriesGateway } from "~/features/contentEntry/listEntries/abstractions.js";
 import { DeleteEntryGateway } from "~/features/contentEntry/deleteEntry/abstractions.js";
-import {
-    PublishEntryGateway,
-    PublishEntryUseCase
-} from "~/features/contentEntry/publishEntry/abstractions.js";
+import { PublishEntryGateway } from "~/features/contentEntry/publishEntry/abstractions.js";
+import { PublishEntryUseCase } from "~/features/contentEntry/publishEntry/abstractions.js";
 import { UnpublishEntryGateway } from "~/features/contentEntry/unpublishEntry/abstractions.js";
 import { MoveEntryGateway } from "~/features/contentEntry/moveEntry/abstractions.js";
 import { DuplicateEntryGateway } from "~/features/contentEntry/duplicateEntry/abstractions.js";
@@ -37,10 +40,8 @@ import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
 import { ContentEntriesPresenter as Abstraction } from "./abstractions.js";
 import { ContentEntriesPresenter } from "./ContentEntriesPresenter.js";
 import type { IContentEntriesPresenter } from "./abstractions.js";
-import type {
-    IFolderTreeViewModel,
-    IFolderOperationState
-} from "@webiny/app-aco/presentation/folderTree/abstractions.js";
+import type { IFolderTreeViewModel } from "@webiny/app-aco/presentation/folderTree/abstractions.js";
+import type { IFolderOperationState } from "@webiny/app-aco/presentation/folderTree/abstractions.js";
 
 const MODEL: CmsModel = {
     modelId: "testModel",

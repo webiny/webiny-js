@@ -1,7 +1,9 @@
 import React, { useEffect } from "react";
 import { useFeature } from "@webiny/app";
-import { createReactiveComponent, useRoute } from "@webiny/app-admin";
-import { Alert, OverlayLoader } from "@webiny/admin-ui";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useRoute } from "@webiny/app-admin";
+import { Alert } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
 import type { CmsModel } from "~/types.js";
 import { Routes } from "~/routes.js";
 import { ContentEntryEditorWithConfig } from "~/admin/config/contentEntries/editor/ContentEntryEditorConfig.js";

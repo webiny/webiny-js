@@ -1,8 +1,11 @@
 import React from "react";
 import { useFeature } from "@webiny/app";
 import { observer } from "mobx-react-lite";
-import { Button, DropdownMenu, Text } from "@webiny/admin-ui";
-import { useRoute, useRouter } from "@webiny/app-admin";
+import { Button } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { useRoute } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
 import { ReactComponent as DownButton } from "@webiny/icons/keyboard_arrow_down.svg";
 import { statuses } from "~/admin/constants.js";
 import { Routes } from "~/routes.js";

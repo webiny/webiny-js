@@ -1,4 +1,5 @@
-import { UiService, StdioService } from "@webiny/cli-core/abstractions/index.js";
+import { UiService } from "@webiny/cli-core/abstractions/index.js";
+import { StdioService } from "@webiny/cli-core/abstractions/index.js";
 import { IDeploySingleAppParams } from "../DeployCommand.js";
 import { type DeployApp } from "@webiny/project-extensions-aws/abstractions/index.js";
 

@@ -1,4 +1,5 @@
-import { makeObservable, observable } from "mobx";
+import { makeObservable } from "mobx";
+import { observable } from "mobx";
 import { SimpleDataSource } from "@webiny/app-admin/presentation/listPresenter/SimpleDataSource.js";
 import type { FetchResult } from "@webiny/app-admin/presentation/listPresenter/FolderAwareDataSource.js";
 import type { IDataSourceQuery } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";

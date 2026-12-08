@@ -1,6 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import type { Role } from "../../types.js";
-import { CreateRoleGateway as GatewayAbstraction, type ICreateRoleData } from "./abstractions.js";
+import { CreateRoleGateway as GatewayAbstraction } from "./abstractions.js";
+import { type ICreateRoleData } from "./abstractions.js";
 
 const CREATE_ROLE = /* GraphQL */ `
     mutation createRole($data: SecurityRoleCreateInput!) {

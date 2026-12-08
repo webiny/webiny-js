@@ -1,7 +1,12 @@
 import React from "react";
 import { renderToString } from "react-dom/server";
-import { beforeAll, describe, expect, it } from "vitest";
-import { contentSdk, createTextInput, type PublicLayout } from "@webiny/website-builder-sdk";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { contentSdk } from "@webiny/website-builder-sdk";
+import { createTextInput } from "@webiny/website-builder-sdk";
+import { type PublicLayout } from "@webiny/website-builder-sdk";
 import { createComponent } from "~/createComponent.js";
 import type { ComponentProps } from "~/types.js";
 import { LayoutRenderer } from "./LayoutRenderer.js";

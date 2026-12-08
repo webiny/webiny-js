@@ -1,7 +1,10 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { CmsEntryMeta } from "@webiny/api-headless-cms/types/index.js";
-import type { Workflow, WorkflowValues } from "../types.js";
-import type { WorkflowNotFoundError, WorkflowPersistenceError } from "../errors.js";
+import type { Workflow } from "../types.js";
+import type { WorkflowValues } from "../types.js";
+import type { WorkflowNotFoundError } from "../errors.js";
+import type { WorkflowPersistenceError } from "../errors.js";
 
 export interface WorkflowRepositoryListWhere {
     /** Workflows bound to any of these namespace ids. */

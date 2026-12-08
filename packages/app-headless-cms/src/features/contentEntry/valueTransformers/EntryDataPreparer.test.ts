@@ -1,15 +1,16 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { Container } from "@webiny/di";
 import { EntryDataPreparer } from "./EntryDataPreparer.js";
 import { ValueTransformersFeature } from "./feature.js";
-import {
-    blocksField,
-    formValues,
-    graphQLInputValues,
-    metaTitleField,
-    pageModel,
-    singleBlockField
-} from "./entryValueFixtures.js";
+import { blocksField } from "./entryValueFixtures.js";
+import { formValues } from "./entryValueFixtures.js";
+import { graphQLInputValues } from "./entryValueFixtures.js";
+import { metaTitleField } from "./entryValueFixtures.js";
+import { pageModel } from "./entryValueFixtures.js";
+import { singleBlockField } from "./entryValueFixtures.js";
 
 describe("EntryDataPreparer", () => {
     let preparer: EntryDataPreparer.Interface;

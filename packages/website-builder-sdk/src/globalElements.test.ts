@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import type { ComponentManifest, GlobalDocument } from "~/types.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import type { ComponentManifest } from "~/types.js";
+import type { GlobalDocument } from "~/types.js";
 import { GlobalElementId } from "./globalElements.js";
 import { withGlobalElementDefaults } from "./withGlobalElementDefaults.js";
 import { createComponent } from "./createComponent.js";

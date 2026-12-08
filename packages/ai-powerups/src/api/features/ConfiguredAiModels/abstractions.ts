@@ -1,4 +1,5 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { AiConnectionPreset } from "~/api/features/Connections/index.js";
 
 export interface ConfiguredAiModel {

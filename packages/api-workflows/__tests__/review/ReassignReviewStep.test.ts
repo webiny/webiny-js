@@ -1,31 +1,26 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";
-import {
-    createRoutingContext,
-    LEGAL_TEAM_ID,
-    resetRoutingFakes
-} from "~tests/__helpers/routingContext.js";
+import { createRoutingContext } from "~tests/__helpers/routingContext.js";
+import { LEGAL_TEAM_ID } from "~tests/__helpers/routingContext.js";
+import { resetRoutingFakes } from "~tests/__helpers/routingContext.js";
 import { FakeReviewTargetLoader } from "~tests/__helpers/FakeReviewTargetLoader.js";
-import {
-    RecordingEventPublisher,
-    recordedEvents,
-    workflowEventTypes
-} from "~tests/__helpers/RecordingEventPublisher.js";
-import {
-    readableUsers,
-    readChecks,
-    throwingReadChecks
-} from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { RecordingEventPublisher } from "~tests/__helpers/RecordingEventPublisher.js";
+import { recordedEvents } from "~tests/__helpers/RecordingEventPublisher.js";
+import { workflowEventTypes } from "~tests/__helpers/RecordingEventPublisher.js";
+import { readableUsers } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { readChecks } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { throwingReadChecks } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
 import { createRequestInput } from "~tests/__helpers/reviewContext.js";
-import {
-    createReviewStep,
-    createWorkflowValues,
-    editor,
-    expectOk,
-    requester,
-    REVIEW_TEAM_ID,
-    reviewer
-} from "~tests/__helpers/fixtures.js";
+import { createReviewStep } from "~tests/__helpers/fixtures.js";
+import { createWorkflowValues } from "~tests/__helpers/fixtures.js";
+import { editor } from "~tests/__helpers/fixtures.js";
+import { expectOk } from "~tests/__helpers/fixtures.js";
+import { requester } from "~tests/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/__helpers/fixtures.js";
+import { reviewer } from "~tests/__helpers/fixtures.js";
 import type { Actor } from "~/domain/review/types.js";
 import type { WorkflowStep } from "~/domain/workflow/types.js";
 import type { ReviewStepReassignedEvent } from "~/features/review/ReassignReviewStep/events.js";

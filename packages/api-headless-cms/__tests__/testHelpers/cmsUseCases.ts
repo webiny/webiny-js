@@ -3,7 +3,9 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import { CreateEntryUseCase } from "~/features/contentEntry/CreateEntry/index.js";
 import { PublishEntryUseCase } from "~/features/contentEntry/PublishEntry/index.js";
-import type { CmsEntry, CmsModel, CreateCmsEntryInput } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CreateCmsEntryInput } from "~/types/index.js";
 
 /**
  * Thin helpers over the CMS use cases for tests that set up data from a captured container.

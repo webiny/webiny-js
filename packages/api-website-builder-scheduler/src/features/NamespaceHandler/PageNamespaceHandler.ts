@@ -1,8 +1,6 @@
-import {
-    NamespaceHandler as NamespaceHandlerAbstraction,
-    SchedulerNotAuthorizedError,
-    ScheduledActionTypePublish
-} from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { NamespaceHandler as NamespaceHandlerAbstraction } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { SchedulerNotAuthorizedError } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduledActionTypePublish } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { WbPermissions } from "@webiny/api-website-builder/features/permissions/abstractions.js";
 import { extractModelIdFromNamespace } from "~/utils/namespace.js";
 import { Result } from "@webiny/feature/exports/api.js";

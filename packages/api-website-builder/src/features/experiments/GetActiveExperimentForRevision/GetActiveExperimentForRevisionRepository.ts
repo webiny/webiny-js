@@ -4,7 +4,8 @@ import { GetActiveExperimentForRevisionRepository as RepositoryAbstraction } fro
 import { ExperimentModelProvider } from "~/domain/experiment/abstractions.js";
 import type { CmsEntryWbExperimentValues } from "~/domain/experiment/abstractions.js";
 import { EntryToExperimentMapper } from "~/domain/experiment/EntryToExperimentMapper.js";
-import { ExperimentPersistenceError, NoActiveExperimentError } from "~/domain/experiment/errors.js";
+import { ExperimentPersistenceError } from "~/domain/experiment/errors.js";
+import { NoActiveExperimentError } from "~/domain/experiment/errors.js";
 
 class GetActiveExperimentForRevisionRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
-import { Label, MultiAutoComplete } from "@webiny/admin-ui";
+import { Label } from "@webiny/admin-ui";
+import { MultiAutoComplete } from "@webiny/admin-ui";
 import { useBind } from "@webiny/form";
 import { useFileManagerPresenter } from "~/presentation/FileList/FileManagerPresenterProvider.js";
 import { THREAT_SCAN } from "~/modules/Enterprise/constants.js";

@@ -1,6 +1,7 @@
 import React from "react";
 import { Icon } from "@webiny/admin-ui";
-import type { ComponentGroupItem, ComponentManifest } from "@webiny/website-builder-sdk";
+import type { ComponentGroupItem } from "@webiny/website-builder-sdk";
+import type { ComponentManifest } from "@webiny/website-builder-sdk";
 import { useSelectFromEditor } from "~/BaseEditor/hooks/useSelectFromEditor.js";
 import { InlineSvg } from "./InlineSvg.js";
 

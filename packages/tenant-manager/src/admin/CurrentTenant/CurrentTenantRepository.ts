@@ -1,8 +1,7 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import {
-    CurrentTenantRepository as RepositoryAbstraction,
-    CurrentTenantGateway
-} from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { CurrentTenantRepository as RepositoryAbstraction } from "./abstractions.js";
+import { CurrentTenantGateway } from "./abstractions.js";
 import type { Tenant } from "../../shared/Tenant.js";
 
 class CurrentTenantRepositoryImpl implements RepositoryAbstraction.Interface {

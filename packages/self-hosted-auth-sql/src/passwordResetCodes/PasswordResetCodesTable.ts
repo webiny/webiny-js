@@ -1,6 +1,7 @@
 import type { Knex } from "knex";
 import { createAbstraction } from "@webiny/feature/api";
-import { KnexClient, SqlSchemaConfig } from "@webiny/api-core-sql";
+import { KnexClient } from "@webiny/api-core-sql";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
 import { TableManager } from "@webiny/api-core-sql/TableManager.js";
 import { createTableManager } from "~/createTableManager.js";
 import type { StoredPasswordResetCode } from "@webiny/self-hosted-auth";

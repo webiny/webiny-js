@@ -1,4 +1,5 @@
-import type { CmsModelField, CmsEditorFieldsLayout } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
+import type { CmsEditorFieldsLayout } from "~/types.js";
 import { isLayoutField } from "~/types.js";
 import type { ICmsLayoutFieldType } from "~/presentation/fieldTypes/abstractions.js";
 

@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
-import {
-    describeWbPageEditorValue,
-    isWbPageEditorValue
-} from "~/features/target/isWbPageEditorValue.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { describeWbPageEditorValue } from "~/features/target/isWbPageEditorValue.js";
+import { isWbPageEditorValue } from "~/features/target/isWbPageEditorValue.js";
 
 describe("isWbPageEditorValue", () => {
     it.each([

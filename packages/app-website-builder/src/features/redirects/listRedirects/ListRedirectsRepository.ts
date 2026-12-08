@@ -1,9 +1,7 @@
-import {
-    ListRedirectsRepository as RepositoryAbstraction,
-    ListRedirectsGateway,
-    type ListRedirectsGatewayParams,
-    type ListRedirectsGatewayResult
-} from "./abstractions.js";
+import { ListRedirectsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListRedirectsGateway } from "./abstractions.js";
+import { type ListRedirectsGatewayParams } from "./abstractions.js";
+import { type ListRedirectsGatewayResult } from "./abstractions.js";
 import { RedirectsListCache } from "~/features/redirects/shared/abstractions.js";
 
 class ListRedirectsRepositoryImpl implements RepositoryAbstraction.Interface {

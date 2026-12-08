@@ -1,7 +1,8 @@
 import React, { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { useFeature } from "@webiny/app";
-import type { CmsModel as BaseCmsModel, CmsModelField } from "~/types.js";
+import type { CmsModel as BaseCmsModel } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
 import { Tag } from "@webiny/admin-ui";
 import { ListModelsFeature } from "~/features/model/listModels/feature.js";
 

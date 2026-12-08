@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AiPowerUpsSettingsGroupHandler } from "~/api/features/shared/index.js";
-import type { PersistedReaderPersonas, ReaderPersonasSettings } from "./types.js";
+import type { PersistedReaderPersonas } from "./types.js";
+import type { ReaderPersonasSettings } from "./types.js";
 
 const inputSchema = z.object({
     presets: z.array(

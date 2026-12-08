@@ -2,7 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { GetTeamUseCase as Abstraction } from "./abstractions.js";
 import { TeamsRepository } from "../shared/abstractions.js";
 import { IdentityContext } from "../../IdentityContext/abstractions.js";
-import type { Team, GetTeamInput } from "../shared/types.js";
+import type { Team } from "../shared/types.js";
+import type { GetTeamInput } from "../shared/types.js";
 import { NotAuthorizedError } from "../shared/errors.js";
 
 class GetTeamUseCaseImpl implements Abstraction.Interface {

@@ -3,7 +3,8 @@ import WebinyError from "@webiny/error";
 import { UpdateGroupStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/group/UpdateGroupStorageOperation.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import { CmsDdbGroupEntity } from "~/abstractions/CmsDdbGroupEntity.js";
-import { createKeys, createType } from "./keys.js";
+import { createKeys } from "./keys.js";
+import { createType } from "./keys.js";
 
 class DdbUpdateGroupImpl implements UpdateGroupStorageOperation.Interface {
     constructor(

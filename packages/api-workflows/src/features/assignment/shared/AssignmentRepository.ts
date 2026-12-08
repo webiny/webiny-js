@@ -6,9 +6,11 @@ import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/cont
 import { AssignmentModelProvider } from "~/domain/assignment/abstractions/AssignmentModelProvider.js";
 import { AssignmentRepository as Abstraction } from "~/domain/assignment/abstractions/AssignmentRepository.js";
 import { AssignmentPersistenceError } from "~/domain/assignment/errors.js";
-import type { AssignmentRecord, AssignmentRecordValues } from "~/domain/assignment/types.js";
+import type { AssignmentRecord } from "~/domain/assignment/types.js";
+import type { AssignmentRecordValues } from "~/domain/assignment/types.js";
 import { toChunks } from "~/domain/toChunks.js";
-import { AssignmentEntryMapper, type AssignmentEntryValues } from "./AssignmentEntryMapper.js";
+import { AssignmentEntryMapper } from "./AssignmentEntryMapper.js";
+import { type AssignmentEntryValues } from "./AssignmentEntryMapper.js";
 
 const DEFAULT_LIMIT = 100;
 /** The most entries one `DeleteMultipleEntriesUseCase` call deletes. */

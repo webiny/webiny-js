@@ -1,6 +1,7 @@
 import React from "react";
 import { ReactComponent as AddIcon } from "@webiny/icons/add_circle_outline.svg";
-import { IconButton, Tooltip } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 
 interface AddFilterProps {
     onClick: () => void;

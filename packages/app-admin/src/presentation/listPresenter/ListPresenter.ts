@@ -1,16 +1,18 @@
-import { makeAutoObservable, runInAction, computed, reaction, compareStructural } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { computed } from "mobx";
+import { reaction } from "mobx";
+import { compareStructural } from "mobx";
 import type { IReactionDisposer } from "mobx";
-import {
-    ListPresenter as Abstraction,
-    type IListPresenter,
-    type IListPresenterConfig,
-    type IListAssistantConfig,
-    type IListViewModel,
-    type IListActions,
-    type IListError,
-    type IDataSource,
-    type IDataSourceQuery
-} from "./abstractions.js";
+import { ListPresenter as Abstraction } from "./abstractions.js";
+import { type IListPresenter } from "./abstractions.js";
+import { type IListPresenterConfig } from "./abstractions.js";
+import { type IListAssistantConfig } from "./abstractions.js";
+import { type IListViewModel } from "./abstractions.js";
+import { type IListActions } from "./abstractions.js";
+import { type IListError } from "./abstractions.js";
+import { type IDataSource } from "./abstractions.js";
+import { type IDataSourceQuery } from "./abstractions.js";
 import { SelectionController } from "./SelectionController.js";
 import { AssistantPageContext } from "~/features/assistantPageContext/abstractions.js";
 

@@ -1,4 +1,5 @@
-import type { WbIdentity, WbLocation } from "~/types.js";
+import type { WbIdentity } from "~/types.js";
+import type { WbLocation } from "~/types.js";
 import { ROOT_FOLDER } from "~/constants.js";
 
 export interface RedirectData {

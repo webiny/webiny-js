@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useState } from "react";
 import { Dialog as AdminDialog } from "@webiny/admin-ui";
-import type { FormOnSubmit, GenericFormData } from "@webiny/form";
+import type { FormOnSubmit } from "@webiny/form";
+import type { GenericFormData } from "@webiny/form";
 import { Form } from "@webiny/form";
 
 export interface DialogProps {

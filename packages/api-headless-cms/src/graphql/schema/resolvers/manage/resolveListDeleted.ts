@@ -1,8 +1,7 @@
-import { ListResponse, ListErrorResponse } from "@webiny/api-graphql/responses.js";
-import type {
-    CmsEntryResolverFactory as ResolverFactory,
-    CmsEntryListParams
-} from "~/types/index.js";
+import { ListResponse } from "@webiny/api-graphql/responses.js";
+import { ListErrorResponse } from "@webiny/api-graphql/responses.js";
+import type { CmsEntryResolverFactory as ResolverFactory } from "~/types/index.js";
+import type { CmsEntryListParams } from "~/types/index.js";
 import { ListDeletedEntriesUseCase } from "~/features/contentEntry/ListEntries/index.js";
 
 type ResolveListDeleted = ResolverFactory<any, CmsEntryListParams>;

@@ -1,11 +1,9 @@
-import type {
-    CmsEntryValues,
-    CmsModelAst,
-    CmsModelFieldAstNode,
-    CmsModelFieldAstNodeCollection,
-    CmsModelFieldAstNodeField,
-    ContentEntryValueVisitor
-} from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModelAst } from "~/types/index.js";
+import type { CmsModelFieldAstNode } from "~/types/index.js";
+import type { CmsModelFieldAstNodeCollection } from "~/types/index.js";
+import type { CmsModelFieldAstNodeField } from "~/types/index.js";
+import type { ContentEntryValueVisitor } from "~/types/index.js";
 
 type ParentNode = CmsModelAst | CmsModelFieldAstNode | null;
 

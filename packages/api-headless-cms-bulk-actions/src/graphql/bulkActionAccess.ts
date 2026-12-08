@@ -3,7 +3,8 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { FolderLevelPermissions } from "@webiny/api-aco/features/flp/FolderLevelPermissions/index.js";
 import { ROOT_FOLDER } from "@webiny/api-aco/constants.js";
-import type { CmsEntryListWhere, CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryListWhere } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 
 /**
  * The permission each bulk action requires on the model, matching the single-entry use case it runs.

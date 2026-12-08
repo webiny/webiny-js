@@ -1,7 +1,5 @@
-import {
-    GetModelGroupRepository as RepositoryAbstraction,
-    GetModelGroupGateway
-} from "./abstractions.js";
+import { GetModelGroupRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetModelGroupGateway } from "./abstractions.js";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
 
 class GetModelGroupRepositoryImpl implements RepositoryAbstraction.Interface {

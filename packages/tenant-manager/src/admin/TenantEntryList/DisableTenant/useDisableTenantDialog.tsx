@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import type { TenantEntry } from "~/admin/types.js";
-import { useToast, Text } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { useDialogs } from "@webiny/app-admin";
 import { useDisableTenant } from "~/admin/DisableTenant/index.js";
 

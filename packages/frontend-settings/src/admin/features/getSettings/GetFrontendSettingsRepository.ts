@@ -1,9 +1,8 @@
-import {
-    GetFrontendSettingsRepository as RepositoryAbstraction,
-    GetFrontendSettingsGateway
-} from "./abstractions.js";
+import { GetFrontendSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetFrontendSettingsGateway } from "./abstractions.js";
 import type { IFrontendSettings } from "~/shared/types.js";
-import { CACHE_KEY, settingsCache } from "~/admin/features/settingsCache.js";
+import { CACHE_KEY } from "~/admin/features/settingsCache.js";
+import { settingsCache } from "~/admin/features/settingsCache.js";
 
 class GetFrontendSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
     private pending: Promise<IFrontendSettings> | null = null;

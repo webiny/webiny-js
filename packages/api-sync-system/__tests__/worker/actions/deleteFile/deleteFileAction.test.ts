@@ -1,13 +1,15 @@
 import type { DeleteObjectCommandInput } from "@webiny/aws-sdk/client-s3/index.js";
-import {
-    createS3Client,
-    DeleteObjectCommand,
-    HeadObjectCommand,
-    S3Client
-} from "@webiny/aws-sdk/client-s3/index.js";
+import { createS3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import { DeleteObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { HeadObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { S3Client } from "@webiny/aws-sdk/client-s3/index.js";
 import { mockClient } from "aws-sdk-client-mock";
 import { createDeleteFileAction } from "~/worker/actions/deleteFile/deleteFileAction.js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("deleteFileAction", () => {
     beforeEach(() => {

@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Separator, type SeparatorProps } from "~/Separator/index.js";
+import { Separator } from "~/Separator/index.js";
+import { type SeparatorProps } from "~/Separator/index.js";
 import { makeDecoratable } from "~/utils.js";
 
 type DropdownMenuSeparatorProps = SeparatorProps;

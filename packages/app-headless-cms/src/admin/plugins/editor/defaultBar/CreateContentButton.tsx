@@ -3,7 +3,8 @@ import { useRouter } from "@webiny/app-admin";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { ReactComponent as ListViewIcon } from "@webiny/icons/list.svg";
 import { useModelEditor } from "~/admin/hooks/index.js";
-import { IconButton, Tooltip } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { Routes } from "~/routes.js";
 
 const t = i18n.namespace("app-headless-cms/admin/editor/top-bar/save-button");

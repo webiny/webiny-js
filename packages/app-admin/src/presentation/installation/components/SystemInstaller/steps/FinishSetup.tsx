@@ -1,11 +1,12 @@
 import React, { useEffect } from "react";
-import { Button, Grid, Loader, Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
 import { Center } from "./Center.js";
 import { Container } from "./Container.js";
-import type {
-    ErrorObject,
-    ISystemInstallerPresenter
-} from "~/presentation/installation/presenters/SystemInstaller/abstractions.js";
+import type { ErrorObject } from "~/presentation/installation/presenters/SystemInstaller/abstractions.js";
+import type { ISystemInstallerPresenter } from "~/presentation/installation/presenters/SystemInstaller/abstractions.js";
 import { handleStartUsing } from "./FinishSetup/handleStartUsing.js";
 import { handleRestartInstallation } from "./FinishSetup/handleRestartInstallation.js";
 

@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
 import { MultiAutoComplete } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import { observer } from "mobx-react-lite";

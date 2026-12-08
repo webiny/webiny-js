@@ -1,6 +1,8 @@
 import React from "react";
-import { useButtons, useDialogWithReport } from "@webiny/app-admin";
-import { Property, useIdGenerator } from "@webiny/react-properties";
+import { useButtons } from "@webiny/app-admin";
+import { useDialogWithReport } from "@webiny/app-admin";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
 
 export interface BulkActionConfig {
     name: string;

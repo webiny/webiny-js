@@ -2,8 +2,11 @@ import { z } from "zod";
 import { Abstraction } from "@webiny/di";
 import type { IPrivateCmsModelConfiguration } from "./PrivateCmsModelBuilder.js";
 import type { FieldDefinitionsFactory } from "./FieldDefinitionsBuilder.js";
-import { type TextFieldBuilder, type ObjectFieldBuilder, FieldBuilder } from "./FieldBuilder.js";
-import type { BaseModel, IModelData } from "~/models/base/BaseModel.js";
+import { type TextFieldBuilder } from "./FieldBuilder.js";
+import { type ObjectFieldBuilder } from "./FieldBuilder.js";
+import { FieldBuilder } from "./FieldBuilder.js";
+import type { BaseModel } from "~/models/base/BaseModel.js";
+import type { IModelData } from "~/models/base/BaseModel.js";
 
 /**
  * Field Builder Registry - provides field builders

@@ -2,11 +2,9 @@ import * as aws from "@pulumi/aws";
 import { type UserPoolDomainArgs } from "@pulumi/aws/cognito/userPoolDomain.js";
 import { type IdentityProviderArgs } from "@pulumi/aws/cognito/index.js";
 import * as pulumi from "@pulumi/pulumi";
-import {
-    type PulumiApp,
-    type PulumiAppResource,
-    type PulumiAppResourceConstructor
-} from "@webiny/pulumi";
+import { type PulumiApp } from "@webiny/pulumi";
+import { type PulumiAppResource } from "@webiny/pulumi";
+import { type PulumiAppResourceConstructor } from "@webiny/pulumi";
 import { getIdpConfig } from "./getIdpConfig.js";
 import { getUserWritableAttributes } from "../CoreCognito.js";
 import { getEnvVariableAwsRegion } from "~/pulumi/env/awsRegion.js";

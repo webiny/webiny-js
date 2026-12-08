@@ -7,10 +7,8 @@ import { GetThreadUseCase } from "~/api/features/thread/GetThread/index.js";
 import { UpdateThreadRepository } from "~/api/features/thread/UpdateThread/index.js";
 import type { ICollabMessage } from "~/api/domain/thread/abstractions.js";
 import { CollabReplyAddedEvent } from "~/api/domain/thread/events.js";
-import {
-    CollabThreadNotAuthorizedError,
-    CollabThreadValidationError
-} from "~/api/domain/thread/errors.js";
+import { CollabThreadNotAuthorizedError } from "~/api/domain/thread/errors.js";
+import { CollabThreadValidationError } from "~/api/domain/thread/errors.js";
 import { toCollabIdentity } from "~/api/utils/identity.js";
 import { normalizeMentions } from "~/api/utils/mentions.js";
 

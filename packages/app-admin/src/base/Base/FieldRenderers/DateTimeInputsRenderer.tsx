@@ -2,14 +2,12 @@ import React from "react";
 import { createFieldRenderer } from "~/features/formModel/createFieldRenderer.js";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
-import {
-    Button,
-    DatePickerPrimitive,
-    type DatePickerPrimitiveProps,
-    FormComponentDescription,
-    FormComponentErrorMessage,
-    Separator
-} from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { DatePickerPrimitive } from "@webiny/admin-ui";
+import { type DatePickerPrimitiveProps } from "@webiny/admin-ui";
+import { FormComponentDescription } from "@webiny/admin-ui";
+import { FormComponentErrorMessage } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
 
 declare module "../../../features/formModel/abstractions.js" {

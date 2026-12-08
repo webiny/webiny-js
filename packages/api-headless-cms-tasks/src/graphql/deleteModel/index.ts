@@ -1,7 +1,8 @@
 import zod from "zod";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/abstractions.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { CmsGraphQLSchemaPlugin, CmsGraphQLSchemaFactory } from "@webiny/api-headless-cms";
+import { CmsGraphQLSchemaPlugin } from "@webiny/api-headless-cms";
+import { CmsGraphQLSchemaFactory } from "@webiny/api-headless-cms";
 import { HeadlessCmsEndpointConfig } from "@webiny/api-headless-cms/HeadlessCmsEndpointConfig.js";
 import { DeleteModelOperations } from "~/graphql/deleteModel/abstractions.js";
 import type { IHeadlessCmsEndpointConfig } from "@webiny/api-headless-cms/HeadlessCmsEndpointConfig.js";

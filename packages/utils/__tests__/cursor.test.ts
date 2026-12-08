@@ -1,5 +1,10 @@
-import { describe, it, expect } from "vitest";
-import { encodeCursor, decodeCursor, CursorInput, CursorOutput } from "~/cursor";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { encodeCursor } from "~/cursor";
+import { decodeCursor } from "~/cursor";
+import { CursorInput } from "~/cursor";
+import { CursorOutput } from "~/cursor";
 
 describe("Cursor", () => {
     const rawValues: [CursorInput, CursorOutput][] = [

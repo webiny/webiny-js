@@ -1,14 +1,14 @@
 import { Result } from "@webiny/feature/api";
-import {
-    EventPublisher,
-    EventPublisher as EventPublisherAbstraction
-} from "@webiny/api-core/features/eventPublisher/index.js";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import { EventPublisher as EventPublisherAbstraction } from "@webiny/api-core/features/eventPublisher/index.js";
 import { DuplicateLayoutUseCase as UseCaseAbstraction } from "./abstractions.js";
-import { LayoutAfterDuplicateEvent, LayoutBeforeDuplicateEvent } from "./events.js";
+import { LayoutAfterDuplicateEvent } from "./events.js";
+import { LayoutBeforeDuplicateEvent } from "./events.js";
 import { GetLayoutRepository } from "~/features/layouts/GetLayout/index.js";
 import { CreateLayoutUseCase } from "~/features/layouts/CreateLayout/index.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
-import { LayoutNotAuthorizedError, LayoutValidationError } from "~/domain/layout/errors.js";
+import { LayoutNotAuthorizedError } from "~/domain/layout/errors.js";
+import { LayoutValidationError } from "~/domain/layout/errors.js";
 import { LayoutSlug } from "~/domain/layout/LayoutSlug.js";
 import { LayoutLineage } from "~/domain/layout/LayoutLineage.js";
 import { LayoutSlugAvailability } from "~/features/layouts/LayoutSlugs/index.js";

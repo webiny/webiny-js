@@ -1,6 +1,7 @@
 import { getIntrospectionQuery } from "graphql";
 import { createTestHttpHandler } from "@webiny/api-kernel-core/features/testing";
-import { ApiCoreFeature, registerApiCoreStorageOperations } from "@webiny/api-core";
+import { ApiCoreFeature } from "@webiny/api-core";
+import { registerApiCoreStorageOperations } from "@webiny/api-core";
 import { HeadlessCmsFeature } from "@webiny/api-headless-cms";
 import { GraphQLEngineFeature } from "@webiny/api-graphql";
 import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader.js";
@@ -11,41 +12,39 @@ import { WebsocketsSendToIdentityUseCase } from "@webiny/api-core/features/webso
 import { RecordLockingAppFeature } from "~/index";
 import { processLegacyPlugins } from "./bridgeLegacyPlugins";
 import { createTestModelPlugins } from "./models";
-import { TestIdentity, TestAuthenticator } from "@webiny/api-core-testing";
-import { TestPermissions, TestAuthorizer } from "@webiny/api-core-testing";
+import { TestIdentity } from "@webiny/api-core-testing";
+import { TestAuthenticator } from "@webiny/api-core-testing";
+import { TestPermissions } from "@webiny/api-core-testing";
+import { TestAuthorizer } from "@webiny/api-core-testing";
 import { AuthTriggerHandler } from "@webiny/api-core-testing";
 import { RootTenantInitializer } from "@webiny/api-core-testing";
 import type { ApiCoreStorageOperationsBuilder } from "@webiny/api-core/types/core.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import type {
-    IGetLockedEntryLockRecordGraphQlResponse,
-    IGetLockedEntryLockRecordGraphQlVariables,
-    IGetLockRecordGraphQlResponse,
-    IGetLockRecordGraphQlVariables,
-    IIsEntryLockedGraphQlResponse,
-    IIsEntryLockedGraphQlVariables,
-    IListLockRecordsGraphQlResponse,
-    IListLockRecordsGraphQlVariables,
-    ILockEntryGraphQlResponse,
-    ILockEntryGraphQlVariables,
-    IUnlockEntryGraphQlResponse,
-    IUnlockEntryGraphQlVariables,
-    IUnlockEntryRequestGraphQlResponse,
-    IUnlockEntryRequestGraphQlVariables,
-    IUpdateEntryLockGraphQlResponse,
-    IUpdateEntryLockGraphQlVariables
-} from "./graphql/recordLocking";
-import {
-    GET_LOCK_RECORD_QUERY,
-    GET_LOCKED_ENTRY_LOCK_RECORD_QUERY,
-    IS_ENTRY_LOCKED_QUERY,
-    LIST_LOCK_RECORDS_QUERY,
-    LOCK_ENTRY_MUTATION,
-    UNLOCK_ENTRY_MUTATION,
-    UNLOCK_ENTRY_REQUEST_MUTATION,
-    UPDATE_ENTRY_LOCK_MUTATION
-} from "./graphql/recordLocking";
+import type { IGetLockedEntryLockRecordGraphQlResponse } from "./graphql/recordLocking";
+import type { IGetLockedEntryLockRecordGraphQlVariables } from "./graphql/recordLocking";
+import type { IGetLockRecordGraphQlResponse } from "./graphql/recordLocking";
+import type { IGetLockRecordGraphQlVariables } from "./graphql/recordLocking";
+import type { IIsEntryLockedGraphQlResponse } from "./graphql/recordLocking";
+import type { IIsEntryLockedGraphQlVariables } from "./graphql/recordLocking";
+import type { IListLockRecordsGraphQlResponse } from "./graphql/recordLocking";
+import type { IListLockRecordsGraphQlVariables } from "./graphql/recordLocking";
+import type { ILockEntryGraphQlResponse } from "./graphql/recordLocking";
+import type { ILockEntryGraphQlVariables } from "./graphql/recordLocking";
+import type { IUnlockEntryGraphQlResponse } from "./graphql/recordLocking";
+import type { IUnlockEntryGraphQlVariables } from "./graphql/recordLocking";
+import type { IUnlockEntryRequestGraphQlResponse } from "./graphql/recordLocking";
+import type { IUnlockEntryRequestGraphQlVariables } from "./graphql/recordLocking";
+import type { IUpdateEntryLockGraphQlResponse } from "./graphql/recordLocking";
+import type { IUpdateEntryLockGraphQlVariables } from "./graphql/recordLocking";
+import { GET_LOCK_RECORD_QUERY } from "./graphql/recordLocking";
+import { GET_LOCKED_ENTRY_LOCK_RECORD_QUERY } from "./graphql/recordLocking";
+import { IS_ENTRY_LOCKED_QUERY } from "./graphql/recordLocking";
+import { LIST_LOCK_RECORDS_QUERY } from "./graphql/recordLocking";
+import { LOCK_ENTRY_MUTATION } from "./graphql/recordLocking";
+import { UNLOCK_ENTRY_MUTATION } from "./graphql/recordLocking";
+import { UNLOCK_ENTRY_REQUEST_MUTATION } from "./graphql/recordLocking";
+import { UPDATE_ENTRY_LOCK_MUTATION } from "./graphql/recordLocking";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { NullLogger } from "@webiny/api-core/features/logger/index.js";
 

@@ -1,11 +1,13 @@
-import { useSnackbar, useTenantContext } from "@webiny/app-admin";
+import { useSnackbar } from "@webiny/app-admin";
+import { useTenantContext } from "@webiny/app-admin";
 import { AuthenticationContextFeature } from "@webiny/app-admin/features/security/AuthenticationContext/feature.js";
 import { useFeature } from "@webiny/app";
 import { config as appConfig } from "@webiny/app/config.js";
 import { Webiny } from "@webiny/sdk";
 import type { editor } from "monaco-editor";
 import type { MutableRefObject } from "react";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
+import { useState } from "react";
 import { createCustomConsole } from "./consoleCapture.js";
 import type { ConsoleMessage } from "./types.js";
 

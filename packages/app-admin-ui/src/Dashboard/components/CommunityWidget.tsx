@@ -1,5 +1,7 @@
 import React from "react";
-import { Widget, Icon, Text } from "@webiny/admin-ui";
+import { Widget } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { SimpleLink } from "@webiny/app-admin";
 // Icons
 import { ReactComponent as YouTubeIcon } from "./assets/youtube.svg";

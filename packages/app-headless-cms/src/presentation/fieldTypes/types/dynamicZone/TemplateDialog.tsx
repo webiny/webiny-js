@@ -1,12 +1,18 @@
 import React, { useState } from "react";
-import type { FormAPI, FormOnSubmit } from "@webiny/form";
+import type { FormAPI } from "@webiny/form";
+import type { FormOnSubmit } from "@webiny/form";
 import { Form } from "@webiny/form";
 import { validation } from "@webiny/validation";
 import type { CmsDynamicZoneTemplate } from "~/types.js";
 import { generateAlphaNumericLowerCaseId } from "@webiny/utils";
 import { IconPicker } from "~/admin/components/IconPicker.js";
 import { Tags } from "@webiny/admin-ui";
-import { Alert, Dialog, Grid, Input, Select, Textarea } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Textarea } from "@webiny/admin-ui";
 import { useLivePreviewPresenter } from "~/presentation/contentEntries/preview/useLivePreviewPresenter.js";
 
 const typeNameValidator = (value: string) => {

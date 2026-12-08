@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler";
 import { useRawHandler } from "~tests/helpers/useRawHandler";

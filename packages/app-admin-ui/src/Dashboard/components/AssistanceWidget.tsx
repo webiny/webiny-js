@@ -1,5 +1,8 @@
 import React from "react";
-import { Widget, List, Link, Text } from "@webiny/admin-ui";
+import { Widget } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Link } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as HelpIcon } from "@webiny/icons/help_outline.svg";
 import { ReactComponent as ArrowForwardIcon } from "@webiny/icons/arrow_forward.svg";
 import { SimpleLink } from "@webiny/app-admin";

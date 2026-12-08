@@ -1,5 +1,7 @@
-import type { CmsModelField, CmsModelFieldValidation } from "../modelField.js";
-import type { CmsIcon, CmsModelLayoutCell } from "~/types/index.js";
+import type { CmsModelField } from "../modelField.js";
+import type { CmsModelFieldValidation } from "../modelField.js";
+import type { CmsIcon } from "~/types/index.js";
+import type { CmsModelLayoutCell } from "~/types/index.js";
 
 export interface CmsDynamicZoneTemplate {
     id: string;

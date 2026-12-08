@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { Layout, CreateLayoutData } from "../shared/abstractions.js";
+import type { Layout } from "../shared/abstractions.js";
+import type { CreateLayoutData } from "../shared/abstractions.js";
 
 export interface ICreateLayoutUseCase {
     // Create a source layout. Fails if the title is empty.

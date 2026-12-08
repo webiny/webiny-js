@@ -1,5 +1,6 @@
 import React from "react";
-import { Card, Separator } from "@webiny/admin-ui";
+import { Card } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
 import type { ReviewBarLayout } from "./ReviewBarLayout.js";
 
 export interface ReviewBarFrameProps extends React.HTMLAttributes<HTMLDivElement> {

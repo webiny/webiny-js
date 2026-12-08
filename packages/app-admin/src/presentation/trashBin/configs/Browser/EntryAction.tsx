@@ -1,6 +1,7 @@
 import React from "react";
 import { CompositionScope } from "@webiny/react-composition";
-import { Property, useIdGenerator } from "@webiny/react-properties";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
 import { OptionsMenuItem } from "~/components/OptionsMenu/index.js";
 
 export interface EntryActionConfig {

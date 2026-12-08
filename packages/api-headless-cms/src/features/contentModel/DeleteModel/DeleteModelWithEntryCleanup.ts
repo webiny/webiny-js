@@ -1,18 +1,14 @@
 import { Result } from "@webiny/feature/api";
 import { DeleteModelUseCase } from "./abstractions.js";
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
-import {
-    ListDeletedEntriesUseCase,
-    ListLatestEntriesUseCase
-} from "~/features/contentEntry/ListEntries/index.js";
+import { ListDeletedEntriesUseCase } from "~/features/contentEntry/ListEntries/index.js";
+import { ListLatestEntriesUseCase } from "~/features/contentEntry/ListEntries/index.js";
 import { DeleteEntryUseCase } from "~/features/contentEntry/DeleteEntry/index.js";
 import { CMS_MODEL_SINGLETON_TAG } from "~/constants.js";
-import {
-    ModelCannotDeleteHasEntriesError,
-    ModelCannotDeleteHasEntriesInTrashError,
-    ModelPersistenceError,
-    ModelValidationError
-} from "~/domain/contentModel/errors.js";
+import { ModelCannotDeleteHasEntriesError } from "~/domain/contentModel/errors.js";
+import { ModelCannotDeleteHasEntriesInTrashError } from "~/domain/contentModel/errors.js";
+import { ModelPersistenceError } from "~/domain/contentModel/errors.js";
+import { ModelValidationError } from "~/domain/contentModel/errors.js";
 import type { CmsModel } from "~/types/model.js";
 import type { CmsEntry } from "~/types/index.js";
 

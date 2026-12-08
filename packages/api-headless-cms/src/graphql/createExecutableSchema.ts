@@ -1,9 +1,11 @@
 import { makeExecutableSchema } from "@graphql-tools/schema";
 import { mergeResolvers } from "@graphql-tools/merge";
 import { ResolverDecoration } from "@webiny/api-graphql";
-import type { Resolvers, TypeDefs } from "@webiny/api-graphql/types.js";
+import type { Resolvers } from "@webiny/api-graphql/types.js";
+import type { TypeDefs } from "@webiny/api-graphql/types.js";
 import type { ICmsGraphQLSchemaPlugin } from "~/plugins/index.js";
-import type { GraphQLField, GraphQLSchema } from "graphql";
+import type { GraphQLField } from "graphql";
+import type { GraphQLSchema } from "graphql";
 
 interface Params {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

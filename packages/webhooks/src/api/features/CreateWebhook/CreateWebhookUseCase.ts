@@ -1,13 +1,13 @@
 import { Result } from "@webiny/feature/api";
-import {
-    CreateWebhookRepository,
-    CreateWebhookUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { CreateWebhookRepository } from "./abstractions.js";
+import { CreateWebhookUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { CreateWebhookInputSchema } from "./schema.js";
 import { ListWebhooksRepository } from "~/api/features/ListWebhooks/abstractions.js";
 import { WebhookPermissions } from "~/api/features/WebhookPermissions/abstractions.js";
-import { WebhookNotAuthorizedError, WebhookValidationError } from "~/api/domain/errors.js";
-import type { Webhook, WebhookCmsEntryValues } from "~/api/domain/Webhook.js";
+import { WebhookNotAuthorizedError } from "~/api/domain/errors.js";
+import { WebhookValidationError } from "~/api/domain/errors.js";
+import type { Webhook } from "~/api/domain/Webhook.js";
+import type { WebhookCmsEntryValues } from "~/api/domain/Webhook.js";
 
 const generateSlug = (name: string): string => {
     return name

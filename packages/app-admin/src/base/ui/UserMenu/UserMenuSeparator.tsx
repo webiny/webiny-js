@@ -1,5 +1,6 @@
 import React from "react";
-import { createVoidComponent, makeDecoratable } from "@webiny/react-composition";
+import { createVoidComponent } from "@webiny/react-composition";
+import { makeDecoratable } from "@webiny/react-composition";
 import type { DropdownMenuSeparatorProps } from "@webiny/admin-ui/DropdownMenu/components/DropdownMenuSeparator.js";
 
 type UserMenuSeparatorRendererProps = DropdownMenuSeparatorProps;

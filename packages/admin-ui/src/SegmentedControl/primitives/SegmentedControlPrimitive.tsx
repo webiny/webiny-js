@@ -1,9 +1,9 @@
 import * as React from "react";
-import { cn, cva, type VariantProps } from "~/utils.js";
-import type {
-    SegmentedControlItemParams,
-    SegmentedControlItemFormatted
-} from "../domains/index.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
+import type { SegmentedControlItemParams } from "../domains/index.js";
+import type { SegmentedControlItemFormatted } from "../domains/index.js";
 import { useSegmentedControl } from "./useSegmentedControl.js";
 import { Icon } from "~/Icon/index.js";
 

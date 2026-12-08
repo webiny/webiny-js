@@ -1,8 +1,6 @@
-import {
-    GetRedirectUseCase as UseCaseAbstraction,
-    GetRedirectRepository,
-    type GetRedirectParams
-} from "./abstractions.js";
+import { GetRedirectUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetRedirectRepository } from "./abstractions.js";
+import { type GetRedirectParams } from "./abstractions.js";
 import type { RedirectDto } from "~/domain/Redirect/RedirectDto.js";
 
 class GetRedirectUseCaseImpl implements UseCaseAbstraction.Interface {

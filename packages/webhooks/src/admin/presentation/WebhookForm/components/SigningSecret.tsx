@@ -1,6 +1,8 @@
-import React, { useState, useCallback } from "react";
+import React, { useState } from "react";
+import { useCallback } from "react";
 import { observer } from "mobx-react-lite";
-import { IconButton, Text } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { useSnackbar } from "@webiny/app-admin/hooks/index.js";
 import { ReactComponent as VisibilityIcon } from "@webiny/icons/visibility.svg";
 import { ReactComponent as VisibilityOffIcon } from "@webiny/icons/visibility_off.svg";

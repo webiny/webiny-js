@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    CmsModel,
-    CmsEntry,
-    CmsEntryValues,
-    CmsEntryStorageOperationsListParams,
-    CmsEntryStorageOperationsListResponse
-} from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsEntryStorageOperationsListParams } from "~/types/index.js";
+import type { CmsEntryStorageOperationsListResponse } from "~/types/index.js";
 
 export interface IListEntriesStorageOperation {
     execute<T extends CmsEntryValues = CmsEntryValues>(

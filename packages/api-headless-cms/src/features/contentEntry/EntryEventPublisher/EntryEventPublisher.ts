@@ -1,6 +1,7 @@
 import { createImplementation } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import { EntryEventPublisher as Abstraction, type EntryDomainEvent } from "./abstractions.js";
+import { EntryEventPublisher as Abstraction } from "./abstractions.js";
+import { type EntryDomainEvent } from "./abstractions.js";
 import type { CmsModel } from "~/types/index.js";
 
 class EntryEventPublisherImpl implements Abstraction.Interface {

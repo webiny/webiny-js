@@ -1,6 +1,8 @@
 import type { z } from "zod";
 import type { History } from "history";
-import type { RouteDefinition, RouteTransitionGuardConfig, GuardDisposer } from "./abstractions.js";
+import type { RouteDefinition } from "./abstractions.js";
+import type { RouteTransitionGuardConfig } from "./abstractions.js";
+import type { GuardDisposer } from "./abstractions.js";
 import { RouterGateway } from "./abstractions.js";
 import { RouteUrl } from "./RouteUrl.js";
 import { Router } from "./Router.js";

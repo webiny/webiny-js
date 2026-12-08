@@ -1,6 +1,8 @@
 import React from "react";
 import { makeDecoratable } from "@webiny/app-admin";
-import { Button, Icon, OverlayLoader } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
 import { ReactComponent as Auth0Icon } from "./auth0-icon.svg";
 import { View } from "./View.js";
 

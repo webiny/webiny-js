@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback } from "react";
+import { useState } from "react";
 import { CompositionScope } from "@webiny/react-composition";
 import { SchedulerListWithConfig } from "~/presentation/configs/index.js";
 import { SchedulerListView } from "./components/SchedulerListView.js";

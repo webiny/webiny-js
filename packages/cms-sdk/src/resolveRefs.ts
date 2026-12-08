@@ -1,5 +1,9 @@
-import type { CmsEntry, CmsEntryValues, CmsModelMetadata, GetEntryParams } from "./types.js";
-import { collectRefs, setAtPath } from "./refUtils.js";
+import type { CmsEntry } from "./types.js";
+import type { CmsEntryValues } from "./types.js";
+import type { CmsModelMetadata } from "./types.js";
+import type { GetEntryParams } from "./types.js";
+import { collectRefs } from "./refUtils.js";
+import { setAtPath } from "./refUtils.js";
 
 export interface EntryFetcher {
     getEntry(params: GetEntryParams): Promise<CmsEntry | null>;

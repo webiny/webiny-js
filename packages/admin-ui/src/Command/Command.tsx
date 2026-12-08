@@ -1,7 +1,14 @@
 import * as React from "react";
 import { Command as CommandPrimitive } from "cmdk";
-import { cn, withStaticProps } from "~/utils.js";
-import { Empty, Group, Input, Item, List, Loading, Separator } from "./components/index.js";
+import { cn } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
+import { Empty } from "./components/index.js";
+import { Group } from "./components/index.js";
+import { Input } from "./components/index.js";
+import { Item } from "./components/index.js";
+import { List } from "./components/index.js";
+import { Loading } from "./components/index.js";
+import { Separator } from "./components/index.js";
 
 type CommandProps = React.ComponentPropsWithoutRef<typeof CommandPrimitive>;
 

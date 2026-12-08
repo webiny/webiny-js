@@ -1,7 +1,9 @@
 import type { StepRunTaskIdentity } from "~/domain/review/getStaleStepRunReason.js";
 import { WorkflowAiTool } from "~/features/aiTools/WorkflowAiTool/index.js";
-import { AUTOMATION_STEP_ID, createRunningAutomationReview } from "./stepRunReviews.js";
-import { requester, toSaveData } from "./fixtures.js";
+import { AUTOMATION_STEP_ID } from "./stepRunReviews.js";
+import { createRunningAutomationReview } from "./stepRunReviews.js";
+import { requester } from "./fixtures.js";
+import { toSaveData } from "./fixtures.js";
 
 /** The task id the running test review carries, created by the requester (R148, R149). */
 export const AI_TOOL_TASK: StepRunTaskIdentity = { id: "task-1", createdById: requester.id };

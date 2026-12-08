@@ -1,6 +1,7 @@
 import React from "react";
 import { OptionsMenu } from "@webiny/app-admin";
-import { cn, IconButton } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import type { FolderActionConfig } from "~/config/index.js";
 import { useFolder } from "~/hooks/index.js";

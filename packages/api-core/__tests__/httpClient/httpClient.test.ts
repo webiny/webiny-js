@@ -1,7 +1,11 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { Container } from "@webiny/di";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { HttpClient } from "~/features/httpClient/HttpClient.js";
 import { HttpClient as HttpClientAbstraction } from "~/features/httpClient/abstractions.js";
 import { HttpRequestError } from "~/features/httpClient/HttpRequestError.js";

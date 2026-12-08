@@ -1,8 +1,6 @@
 import type { WebhookSettings } from "~/admin/shared/types.js";
-import {
-    GetWebhookSettingsUseCase as UseCaseAbstraction,
-    GetWebhookSettingsGateway
-} from "./abstractions.js";
+import { GetWebhookSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetWebhookSettingsGateway } from "./abstractions.js";
 
 class GetWebhookSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: GetWebhookSettingsGateway.Interface) {}

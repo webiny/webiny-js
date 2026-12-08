@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { IRecordLockingIdentity, IRecordLockingLockRecord } from "~/types.js";
+import type { IRecordLockingIdentity } from "~/types.js";
+import type { IRecordLockingLockRecord } from "~/types.js";
 
 export type RecordLockingStatus =
     | "checking"

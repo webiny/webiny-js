@@ -1,7 +1,5 @@
-import {
-    ValidateImportUseCase as UseCaseAbstraction,
-    ValidateImportGateway
-} from "./abstractions.js";
+import { ValidateImportUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ValidateImportGateway } from "./abstractions.js";
 import type { ImportStructureVariables } from "~/presentation/importContentModels/graphql.js";
 
 class ValidateImportUseCaseImpl implements UseCaseAbstraction.Interface {

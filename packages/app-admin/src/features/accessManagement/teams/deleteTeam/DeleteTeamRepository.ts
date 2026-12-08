@@ -1,8 +1,6 @@
 import { TeamsListCache } from "../listTeams/abstractions.js";
-import {
-    DeleteTeamRepository as RepositoryAbstraction,
-    DeleteTeamGateway
-} from "./abstractions.js";
+import { DeleteTeamRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DeleteTeamGateway } from "./abstractions.js";
 
 class DeleteTeamRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

@@ -1,6 +1,7 @@
 import { createImplementation } from "@webiny/feature/api";
 import { AiSdkFactory as AiSdkFactoryAbstraction } from "./abstractions.js";
-import type { IAiSdk, IAiSdkModel } from "./abstractions.js";
+import type { IAiSdk } from "./abstractions.js";
+import type { IAiSdkModel } from "./abstractions.js";
 
 /*
  * OpenRouter model ids carry their own vendor prefix, so the composite Webiny id has two slashes:

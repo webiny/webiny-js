@@ -1,14 +1,14 @@
 import React from "react";
 import { TrashBinListConfig } from "../configs/index.js";
-import { BulkActionsRestoreItems, BulkActionsDeleteItems } from "./BulkActions/index.js";
-import {
-    CellActions,
-    CellCreatedBy,
-    CellDeletedBy,
-    CellDeletedOn,
-    CellTitle
-} from "./Cells/index.js";
-import { DeleteItemAction, RestoreItemAction } from "./Actions/index.js";
+import { BulkActionsRestoreItems } from "./BulkActions/index.js";
+import { BulkActionsDeleteItems } from "./BulkActions/index.js";
+import { CellActions } from "./Cells/index.js";
+import { CellCreatedBy } from "./Cells/index.js";
+import { CellDeletedBy } from "./Cells/index.js";
+import { CellDeletedOn } from "./Cells/index.js";
+import { CellTitle } from "./Cells/index.js";
+import { DeleteItemAction } from "./Actions/index.js";
+import { RestoreItemAction } from "./Actions/index.js";
 
 const { Browser } = TrashBinListConfig;
 

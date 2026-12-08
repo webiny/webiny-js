@@ -2,7 +2,8 @@
 
 // This is why this file is necessary: https://github.com/ai/nanoid/issues/363
 import { randomFillSync } from "crypto";
-import { TextEncoder, TextDecoder } from "util";
+import { TextEncoder } from "util";
+import { TextDecoder } from "util";
 
 // @ts-expect-error
 global.TextEncoder = TextEncoder;

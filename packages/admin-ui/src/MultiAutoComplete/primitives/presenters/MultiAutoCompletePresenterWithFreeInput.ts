@@ -1,9 +1,7 @@
 import { makeAutoObservable } from "mobx";
 import type { IMultiAutoCompleteTemporaryOptionPresenter } from "./MultiAutoCompleteTemporaryOptionPresenter.js";
-import type {
-    IMultiAutoCompletePresenter,
-    MultiAutoCompletePresenterParams
-} from "./MultiAutoCompletePresenter.js";
+import type { IMultiAutoCompletePresenter } from "./MultiAutoCompletePresenter.js";
+import type { MultiAutoCompletePresenterParams } from "./MultiAutoCompletePresenter.js";
 
 class MultiAutoCompletePresenterWithFreeInput implements IMultiAutoCompletePresenter {
     private temporaryOptionPresenter: IMultiAutoCompleteTemporaryOptionPresenter;

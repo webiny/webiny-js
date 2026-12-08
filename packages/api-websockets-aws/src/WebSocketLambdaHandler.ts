@@ -7,19 +7,19 @@ import { AuthenticationContext } from "@webiny/api-core/features/security/authen
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { IAuthenticationContext } from "@webiny/api-core/features/security/authentication/AuthenticationContext/abstractions.js";
 import type { IIdentityContext } from "@webiny/api-core/features/security/IdentityContext/abstractions.js";
-import type { InputContext, NextFunction } from "@webiny/api-kernel-core";
+import type { InputContext } from "@webiny/api-kernel-core";
+import type { NextFunction } from "@webiny/api-kernel-core";
 import type { APIGatewayProxyResult } from "@webiny/aws-sdk/types/index.js";
 import { WebsocketsRunner } from "@webiny/api-websockets/runner/index.js";
 import { WebsocketsResponse } from "@webiny/api-websockets/response/index.js";
-import type {
-    Context,
-    IWebsocketsEvent,
-    WebsocketsEventType,
-    WebsocketsRoute
-} from "@webiny/api-websockets/types.js";
+import type { Context } from "@webiny/api-websockets/types.js";
+import type { IWebsocketsEvent } from "@webiny/api-websockets/types.js";
+import type { WebsocketsEventType } from "@webiny/api-websockets/types.js";
+import type { WebsocketsRoute } from "@webiny/api-websockets/types.js";
 import { getEventValues } from "@webiny/api-websockets/handler/headers.js";
 import type { IWebsocketsIncomingEvent } from "@webiny/api-websockets/handler/types.js";
-import { WebsocketsEventRequestContextEventType, WebsocketsEventRoute } from "~/handler/types.js";
+import { WebsocketsEventRequestContextEventType } from "~/handler/types.js";
+import { WebsocketsEventRoute } from "~/handler/types.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 
 const getBody = (body: GenericRecord | string | undefined) => {

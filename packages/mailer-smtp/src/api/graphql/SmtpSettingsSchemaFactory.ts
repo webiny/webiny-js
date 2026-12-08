@@ -2,7 +2,8 @@ import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.j
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import type { GraphQLSchemaBuilder } from "@webiny/api-graphql/features/GraphQLSchemaBuilder/abstractions.js";
 import { ErrorResponse } from "@webiny/api-graphql/responses.js";
-import { GetSettingsUseCase, SaveSettingsUseCase } from "@webiny/api-mailer";
+import { GetSettingsUseCase } from "@webiny/api-mailer";
+import { SaveSettingsUseCase } from "@webiny/api-mailer";
 import type { MailerSettingsSource } from "@webiny/api-mailer";
 import type { TransportSettings } from "~/api/types.js";
 import { SMTP_TRANSPORT_NAME } from "~/api/constants.js";

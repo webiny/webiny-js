@@ -1,7 +1,9 @@
-import type { ApiEndpoint, CmsModel } from "~/types/index.js";
+import type { ApiEndpoint } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { renderInputFields } from "~/utils/renderInputFields.js";
 import { renderFields } from "~/utils/renderFields.js";
-import { ENTRY_META_FIELDS, isDateTimeEntryMetaField } from "~/constants.js";
+import { ENTRY_META_FIELDS } from "~/constants.js";
+import { isDateTimeEntryMetaField } from "~/constants.js";
 import type { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";
 
 interface CreateSingularSDLParams {

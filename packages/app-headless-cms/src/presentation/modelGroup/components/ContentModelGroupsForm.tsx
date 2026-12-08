@@ -1,18 +1,19 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import { useFeature } from "@webiny/app";
 import { i18n } from "@webiny/app/i18n/index.js";
-import {
-    SimpleForm,
-    SimpleFormHeader,
-    SimpleFormContent,
-    SimpleFormFooter,
-    EmptyView,
-    useSnackbar,
-    useRouter
-} from "@webiny/app-admin";
+import { SimpleForm } from "@webiny/app-admin";
+import { SimpleFormHeader } from "@webiny/app-admin";
+import { SimpleFormContent } from "@webiny/app-admin";
+import { SimpleFormFooter } from "@webiny/app-admin";
+import { EmptyView } from "@webiny/app-admin";
+import { useSnackbar } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
 import { FormView } from "@webiny/app-admin/features/formModel/FormView.js";
-import { Button, OverlayLoader, Tooltip } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as DevicesIcon } from "@webiny/icons/devices_other.svg";
 import { ModelGroupPresenterFeature } from "~/presentation/modelGroup/feature.js";

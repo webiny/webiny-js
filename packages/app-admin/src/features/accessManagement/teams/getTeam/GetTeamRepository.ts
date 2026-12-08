@@ -1,5 +1,6 @@
 import type { Team } from "../../types.js";
-import { GetTeamRepository as RepositoryAbstraction, GetTeamGateway } from "./abstractions.js";
+import { GetTeamRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetTeamGateway } from "./abstractions.js";
 
 class GetTeamRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: GetTeamGateway.Interface) {}

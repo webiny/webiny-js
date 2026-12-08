@@ -1,4 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { SmtpMailTransport } from "~/api/features/SmtpTransport/SmtpMailTransport.js";
 import { SendMailUseCase } from "@webiny/api-mailer/features/SendMail/abstractions.js";
 import { createContextHandler } from "./contextHandler";

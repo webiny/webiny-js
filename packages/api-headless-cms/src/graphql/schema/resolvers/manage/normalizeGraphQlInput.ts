@@ -1,6 +1,7 @@
 import set from "lodash/set.js";
 import type { GenericRecord } from "@webiny/api/types.js";
-import type { CmsEntryResolverFactory, CmsModel } from "~/types/index.js";
+import type { CmsEntryResolverFactory } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import type { IContentEntryTraverser } from "~/features/contentEntry/ContentEntryTraverser/ContentEntryTraverser.js";
 import { ContentEntryTraverserProvider } from "~/features/contentEntry/ContentEntryTraverser/index.js";
 import type { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";

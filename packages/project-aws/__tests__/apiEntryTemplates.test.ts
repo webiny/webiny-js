@@ -1,6 +1,8 @@
 import path from "path";
 import fs from "fs";
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 
 const templatesRoot = path.resolve(import.meta.dirname, "..", "_templates");
 const baseSrc = path.join(templatesRoot, "appTemplates", "api", "graphql", "src");

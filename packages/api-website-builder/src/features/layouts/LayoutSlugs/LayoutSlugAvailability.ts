@@ -1,8 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import {
-    LayoutSlugAvailability as ServiceAbstraction,
-    ListLayoutsBySlugRepository
-} from "./abstractions.js";
+import { LayoutSlugAvailability as ServiceAbstraction } from "./abstractions.js";
+import { ListLayoutsBySlugRepository } from "./abstractions.js";
 import { LayoutSlugTakenError } from "~/domain/layout/errors.js";
 import type { LayoutSlug } from "~/domain/layout/LayoutSlug.js";
 

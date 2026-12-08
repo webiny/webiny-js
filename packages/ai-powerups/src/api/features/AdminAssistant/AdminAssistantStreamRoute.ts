@@ -1,5 +1,8 @@
-import { HttpRouteDefinition, HttpRouteHandler, toSseFrame } from "@webiny/api-kernel-core";
-import type { IHttpRequest, IHttpResponseBuilder } from "@webiny/api-kernel-core";
+import { HttpRouteDefinition } from "@webiny/api-kernel-core";
+import { HttpRouteHandler } from "@webiny/api-kernel-core";
+import { toSseFrame } from "@webiny/api-kernel-core";
+import type { IHttpRequest } from "@webiny/api-kernel-core";
+import type { IHttpResponseBuilder } from "@webiny/api-kernel-core";
 import { AdminAssistantUseCase } from "./abstractions.js";
 import type { AdminAssistantEvent } from "./events.js";
 import { parseChatBody } from "./parseChatBody.js";

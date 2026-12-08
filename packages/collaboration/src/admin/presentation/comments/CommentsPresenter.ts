@@ -1,9 +1,11 @@
-import { makeAutoObservable, toJS } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { toJS } from "mobx";
 import { CommentsPresenter as PresenterAbstraction } from "./abstractions.js";
 import type { ICreateThreadParams } from "./abstractions.js";
 import { CollaborationApi } from "~/admin/features/api/abstractions.js";
 import { CONTENT_TYPE_CMS_ENTRY } from "~/admin/constants.js";
-import type { CollabThread, CollabUser } from "~/admin/types.js";
+import type { CollabThread } from "~/admin/types.js";
+import type { CollabUser } from "~/admin/types.js";
 
 /**
  * Extracts a human-readable message from an Apollo-style error (which otherwise surfaces the

@@ -1,7 +1,8 @@
 import { setStorageOps } from "@webiny/api-core/testing/environment.js";
 import { HeadlessCmsPgFeature } from "../../src/index.js";
 import { FieldSortingRegistry } from "@webiny/api-headless-cms-storage";
-import { registerSQLCore, SqlSchemaConfig } from "@webiny/api-core-sql";
+import { registerSQLCore } from "@webiny/api-core-sql";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 
 /*

@@ -1,15 +1,13 @@
-import type {
-    GetValueResult,
-    GetValuesResult,
-    IListValuesParams,
-    IStore,
-    ListValuesResult,
-    RemoveValueResult,
-    RemoveValuesResult,
-    StorageKey,
-    StoreValueResult,
-    StoreValuesResult
-} from "./types.js";
+import type { GetValueResult } from "./types.js";
+import type { GetValuesResult } from "./types.js";
+import type { IListValuesParams } from "./types.js";
+import type { IStore } from "./types.js";
+import type { ListValuesResult } from "./types.js";
+import type { RemoveValueResult } from "./types.js";
+import type { RemoveValuesResult } from "./types.js";
+import type { StorageKey } from "./types.js";
+import type { StoreValueResult } from "./types.js";
+import type { StoreValuesResult } from "./types.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 import type { DbDriver } from "~/index.js";
 

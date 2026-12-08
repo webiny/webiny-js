@@ -1,5 +1,7 @@
 import React, { useMemo } from "react";
-import { Text, IconButton, cn } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
 import { ReactComponent as Close } from "@webiny/icons/close.svg";
 import { Buttons } from "@webiny/app-admin";
 import { observer } from "mobx-react-lite";

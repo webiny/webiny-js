@@ -1,6 +1,7 @@
 import React from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import type { IconName, IconPrefix } from "@fortawesome/fontawesome-svg-core";
+import type { IconName } from "@fortawesome/fontawesome-svg-core";
+import type { IconPrefix } from "@fortawesome/fontawesome-svg-core";
 
 interface IconPickerIconProps extends React.HTMLAttributes<HTMLDivElement> {
     name: IconName;

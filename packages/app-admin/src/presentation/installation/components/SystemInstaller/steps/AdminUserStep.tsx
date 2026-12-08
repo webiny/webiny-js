@@ -1,6 +1,10 @@
 import React from "react";
-import { Button, Grid, Input } from "@webiny/admin-ui";
-import { Bind, Form, useForm } from "@webiny/form";
+import { Button } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Bind } from "@webiny/form";
+import { Form } from "@webiny/form";
+import { useForm } from "@webiny/form";
 import { validation } from "@webiny/validation";
 import { Center } from "./Center.js";
 import { Container } from "./Container.js";

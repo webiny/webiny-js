@@ -1,7 +1,5 @@
-import {
-    ListDeletedEntriesRepository as RepositoryAbstraction,
-    ListDeletedEntriesGateway
-} from "./abstractions.js";
+import { ListDeletedEntriesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListDeletedEntriesGateway } from "./abstractions.js";
 import type { IListDeletedEntriesParams } from "./abstractions.js";
 
 class ListDeletedEntriesRepositoryImpl implements RepositoryAbstraction.Interface {

@@ -1,10 +1,8 @@
 import { toJS } from "mobx";
-import {
-    type ConstraintResult,
-    evaluateConstraints,
-    generateElementId,
-    GlobalElementId
-} from "@webiny/website-builder-sdk";
+import { type ConstraintResult } from "@webiny/website-builder-sdk";
+import { evaluateConstraints } from "@webiny/website-builder-sdk";
+import { generateElementId } from "@webiny/website-builder-sdk";
+import { GlobalElementId } from "@webiny/website-builder-sdk";
 import type { Editor } from "~/editorSdk/Editor.js";
 import type { CommandPayload } from "~/editorSdk/createCommand.js";
 import type { Commands } from "~/BaseEditor/index.js";

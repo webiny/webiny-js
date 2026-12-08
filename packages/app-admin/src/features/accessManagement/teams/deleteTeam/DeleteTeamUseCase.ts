@@ -1,4 +1,5 @@
-import { DeleteTeamUseCase as UseCaseAbstraction, DeleteTeamRepository } from "./abstractions.js";
+import { DeleteTeamUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteTeamRepository } from "./abstractions.js";
 
 class DeleteTeamUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DeleteTeamRepository.Interface) {}

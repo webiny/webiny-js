@@ -1,6 +1,8 @@
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import { FolderBeforeDeleteEventHandler, FolderAfterDeleteEventHandler } from "./abstractions.js";
-import type { FolderBeforeDeletePayload, FolderAfterDeletePayload } from "./abstractions.js";
+import { FolderBeforeDeleteEventHandler } from "./abstractions.js";
+import { FolderAfterDeleteEventHandler } from "./abstractions.js";
+import type { FolderBeforeDeletePayload } from "./abstractions.js";
+import type { FolderAfterDeletePayload } from "./abstractions.js";
 
 // FolderBeforeDelete Event
 export class FolderBeforeDeleteEvent extends DomainEvent<FolderBeforeDeletePayload> {

@@ -9,7 +9,9 @@
  * Keeping the math here guarantees that what an editor previews is exactly what
  * a visitor sees. Everything is framework-agnostic and side-effect free.
  */
-import type { AssetCrop, AssetFocalPoint, AssetImage } from "@webiny/sdk";
+import type { AssetCrop } from "@webiny/sdk";
+import type { AssetFocalPoint } from "@webiny/sdk";
+import type { AssetImage } from "@webiny/sdk";
 import type { AspectRatioInput } from "./types.js";
 
 /** A rectangle in normalized (0..1) coordinates of the original image. */

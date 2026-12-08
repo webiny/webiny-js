@@ -1,17 +1,15 @@
-import {
-    PopoverAnchor,
-    PopoverArrow,
-    PopoverContent,
-    PopoverClose,
-    PopoverRoot,
-    PopoverTrigger,
-    type PopoverAnchorProps as PopoverPrimitiveAnchorProps,
-    type PopoverArrowProps as PopoverPrimitiveArrowProps,
-    type PopoverCloseProps as PopoverPrimitiveCloseProps,
-    type PopoverContentProps as PopoverPrimitiveContentProps,
-    type PopoverRootProps as PopoverPrimitiveProps,
-    type PopoverTriggerProps as PopoverPrimitiveTriggerProps
-} from "./components/index.js";
+import { PopoverAnchor } from "./components/index.js";
+import { PopoverArrow } from "./components/index.js";
+import { PopoverContent } from "./components/index.js";
+import { PopoverClose } from "./components/index.js";
+import { PopoverRoot } from "./components/index.js";
+import { PopoverTrigger } from "./components/index.js";
+import { type PopoverAnchorProps as PopoverPrimitiveAnchorProps } from "./components/index.js";
+import { type PopoverArrowProps as PopoverPrimitiveArrowProps } from "./components/index.js";
+import { type PopoverCloseProps as PopoverPrimitiveCloseProps } from "./components/index.js";
+import { type PopoverContentProps as PopoverPrimitiveContentProps } from "./components/index.js";
+import { type PopoverRootProps as PopoverPrimitiveProps } from "./components/index.js";
+import { type PopoverTriggerProps as PopoverPrimitiveTriggerProps } from "./components/index.js";
 import { withStaticProps } from "~/utils.js";
 
 const PopoverPrimitive = withStaticProps(PopoverRoot, {

@@ -1,7 +1,10 @@
 import React, { Fragment } from "react";
 import LazyLoad from "react-lazy-load";
 import { makeDecoratable } from "@webiny/app-admin";
-import { Text, TimeAgo, cn, CheckboxPrimitive } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { TimeAgo } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { CheckboxPrimitive } from "@webiny/admin-ui";
 import { useFileManagerConfig } from "~/presentation/config/FileManagerViewConfig.js";
 import type { FileItem } from "~/domain/types.js";
 

@@ -1,9 +1,8 @@
-import {
-    UpdatePageRevisionDescriptionGateway,
-    UpdatePageRevisionDescriptionRepository as RepositoryAbstraction
-} from "./abstractions.js";
+import { UpdatePageRevisionDescriptionGateway } from "./abstractions.js";
+import { UpdatePageRevisionDescriptionRepository as RepositoryAbstraction } from "./abstractions.js";
 import { Page } from "~/domain/Page/Page.js";
-import { FullPageCache, PageListCache } from "~/features/pages/shared/abstractions.js";
+import { FullPageCache } from "~/features/pages/shared/abstractions.js";
+import { PageListCache } from "~/features/pages/shared/abstractions.js";
 
 class UpdatePageRevisionDescriptionRepositoryImpl implements RepositoryAbstraction.Interface {
     public constructor(

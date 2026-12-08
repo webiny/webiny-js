@@ -1,5 +1,6 @@
 import type { ApiKey } from "../../types.js";
-import { GetApiKeyRepository as RepositoryAbstraction, GetApiKeyGateway } from "./abstractions.js";
+import { GetApiKeyRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetApiKeyGateway } from "./abstractions.js";
 
 class GetApiKeyRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: GetApiKeyGateway.Interface) {}

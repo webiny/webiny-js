@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useSingletonCategoryHandler } from "~tests/testHelpers/useSingletonCategoryHandler";
 import { useGraphQLHandler } from "~tests/testHelpers/useGraphQLHandler";
-import { createPluginFromCmsModel, getCmsModel } from "~tests/contentAPI/mocks/contentModels";
-import { CMS_MODEL_PUBLISHING_ENABLED_TAG, CMS_MODEL_SINGLETON_TAG } from "~/constants";
+import { createPluginFromCmsModel } from "~tests/contentAPI/mocks/contentModels";
+import { getCmsModel } from "~tests/contentAPI/mocks/contentModels";
+import { CMS_MODEL_PUBLISHING_ENABLED_TAG } from "~/constants";
+import { CMS_MODEL_SINGLETON_TAG } from "~/constants";
 import { createSingletonEntryId } from "~/domain/contentModel/createSingletonEntryId";
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import { CreateEntryUseCase } from "~/features/contentEntry/CreateEntry/index.js";

@@ -1,10 +1,8 @@
 "use client";
-import {
-    createFileInput,
-    createTextInput,
-    createBooleanInput,
-    createComponent
-} from "@webiny/website-builder-react";
+import { createFileInput } from "@webiny/website-builder-react";
+import { createTextInput } from "@webiny/website-builder-react";
+import { createBooleanInput } from "@webiny/website-builder-react";
+import { createComponent } from "@webiny/website-builder-react";
 import { ImageComponent } from "./Image.js";
 
 export const Image = createComponent(ImageComponent, {

@@ -1,9 +1,7 @@
 import deepMerge from "deepmerge";
-import type {
-    Breakpoint,
-    WebsiteBuilderTheme,
-    WebsiteBuilderThemeInput
-} from "~/types/WebsiteBuilderTheme.js";
+import type { Breakpoint } from "~/types/WebsiteBuilderTheme.js";
+import type { WebsiteBuilderTheme } from "~/types/WebsiteBuilderTheme.js";
+import type { WebsiteBuilderThemeInput } from "~/types/WebsiteBuilderTheme.js";
 import { defaultBreakpoints } from "~/defaultBreakpoints.js";
 
 export class Theme {

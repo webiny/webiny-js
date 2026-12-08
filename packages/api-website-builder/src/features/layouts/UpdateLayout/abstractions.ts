@@ -1,15 +1,15 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
-import type {
-    LayoutLockedError,
-    LayoutNotAuthorizedError,
-    LayoutNotFoundError,
-    LayoutPersistenceError,
-    LayoutSlugTakenError,
-    LayoutValidationError
-} from "~/domain/layout/errors.js";
-import type { CmsEntryWbLayout, Layout as WbLayout } from "~/domain/layout/abstractions.js";
+import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { LayoutLockedError } from "~/domain/layout/errors.js";
+import type { LayoutNotAuthorizedError } from "~/domain/layout/errors.js";
+import type { LayoutNotFoundError } from "~/domain/layout/errors.js";
+import type { LayoutPersistenceError } from "~/domain/layout/errors.js";
+import type { LayoutSlugTakenError } from "~/domain/layout/errors.js";
+import type { LayoutValidationError } from "~/domain/layout/errors.js";
+import type { CmsEntryWbLayout } from "~/domain/layout/abstractions.js";
+import type { Layout as WbLayout } from "~/domain/layout/abstractions.js";
 
 export interface UpdateLayoutData {
     // Merged into the stored properties. A language version keeps its `language` and `sourceLayout`, and has

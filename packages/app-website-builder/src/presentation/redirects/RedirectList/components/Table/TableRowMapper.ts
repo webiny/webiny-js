@@ -1,7 +1,10 @@
-import type { FolderTableRow, RecordTableRow } from "@webiny/app-aco";
+import type { FolderTableRow } from "@webiny/app-aco";
+import type { RecordTableRow } from "@webiny/app-aco";
 import type { Folder } from "@webiny/app-aco/domain/folder/Folder.js";
 import { FolderDtoMapper } from "@webiny/app-aco/domain/folder/FolderDtoMapper.js";
-import { type Redirect, type RedirectDto, RedirectDtoMapper } from "~/domain/Redirect/index.js";
+import { type Redirect } from "~/domain/Redirect/index.js";
+import { type RedirectDto } from "~/domain/Redirect/index.js";
+import { RedirectDtoMapper } from "~/domain/Redirect/index.js";
 
 export type RedirectTableRow = RecordTableRow<RedirectDto>;
 export type TableRow = FolderTableRow | RedirectTableRow;

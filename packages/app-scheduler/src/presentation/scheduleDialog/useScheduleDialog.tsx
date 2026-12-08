@@ -1,4 +1,6 @@
-import React, { useCallback, useMemo, useRef } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
 import { useContainer } from "@webiny/app";
 import { useToast } from "@webiny/admin-ui";
 import { useDialogs } from "@webiny/app-admin";

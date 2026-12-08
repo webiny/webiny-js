@@ -5,11 +5,10 @@ import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/f
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { GetWebhookSettingsRepository } from "~/api/features/GetWebhookSettings/abstractions.js";
-import {
-    UpdateWebhookSettingsRepository as RepositoryAbstraction,
-    type IUpdateWebhookSettingsInput
-} from "./abstractions.js";
-import { WebhookModelNotFoundError, WebhookPersistenceError } from "~/api/domain/errors.js";
+import { UpdateWebhookSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type IUpdateWebhookSettingsInput } from "./abstractions.js";
+import { WebhookModelNotFoundError } from "~/api/domain/errors.js";
+import { WebhookPersistenceError } from "~/api/domain/errors.js";
 import { WEBHOOK_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
 import type { IWebhookSettings } from "~/api/domain/WebhookSettings.js";
 

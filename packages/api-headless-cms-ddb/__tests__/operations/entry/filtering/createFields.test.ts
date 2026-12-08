@@ -1,9 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { createFields, type Field } from "@webiny/api-headless-cms-storage";
-import {
-    FieldFilterPathRegistry,
-    FieldFilterValueTransformRegistry
-} from "@webiny/api-headless-cms-storage";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createFields } from "@webiny/api-headless-cms-storage";
+import { type Field } from "@webiny/api-headless-cms-storage";
+import { FieldFilterPathRegistry } from "@webiny/api-headless-cms-storage";
+import { FieldFilterValueTransformRegistry } from "@webiny/api-headless-cms-storage";
 import { CmsModel } from "@webiny/api-headless-cms/types";
 import { createModelField } from "@webiny/api-headless-cms";
 import { createModel } from "../../helpers/createModel";

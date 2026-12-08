@@ -1,5 +1,7 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import type { CmsEntry, GetEntryParams } from "./types.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import type { CmsEntry } from "./types.js";
+import type { GetEntryParams } from "./types.js";
 
 export interface RefCacheResolver {
     getEntry(params: GetEntryParams): Promise<CmsEntry | null>;

@@ -14,11 +14,15 @@
  * Docs: https://opencode.ai/docs/mcp-servers/
  */
 
-import { readFileSync, writeFileSync, existsSync } from "fs";
+import { readFileSync } from "fs";
+import { writeFileSync } from "fs";
+import { existsSync } from "fs";
 import { join } from "path";
 import type { IUi } from "../ui.js";
 import type { AgentPreset } from "./types.js";
-import { writeHintFile, webinyHintBlock, printDone } from "./shared.js";
+import { writeHintFile } from "./shared.js";
+import { webinyHintBlock } from "./shared.js";
+import { printDone } from "./shared.js";
 
 export const preset: AgentPreset = {
     slug: "opencode",

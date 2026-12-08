@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import { autorun } from "mobx";
 import type { ProgressBarProps } from "./ProgressBar.js";
-import { ProgressBarPresenter, type ProgressBarPresenterParams } from "./presenters/index.js";
+import { ProgressBarPresenter } from "./presenters/index.js";
+import { type ProgressBarPresenterParams } from "./presenters/index.js";
 
 export const useProgressBar = (props: ProgressBarProps) => {
     const params: ProgressBarPresenterParams = useMemo(

@@ -1,14 +1,19 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { createPgTenantStorages, TENANT_STORAGES_ENV } from "@webiny/api-storage-pg";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { createPgTenantStorages } from "@webiny/api-storage-pg";
+import { TENANT_STORAGES_ENV } from "@webiny/api-storage-pg";
 import { DECLARED_TENANT_STORAGES_KEY } from "@webiny/api-composition-standalone";
-import {
-    createMultiStorageServer,
-    startPglite,
-    type MultiStorageServer,
-    type StartedPglite
-} from "./createMultiStorageServer.js";
+import { createMultiStorageServer } from "./createMultiStorageServer.js";
+import { startPglite } from "./createMultiStorageServer.js";
+import { type MultiStorageServer } from "./createMultiStorageServer.js";
+import { type StartedPglite } from "./createMultiStorageServer.js";
 import { createStorageProbe } from "./storageProbe.js";
-import { admin, INSTALL, LOGIN } from "./installAndLogIn.js";
+import { admin } from "./installAndLogIn.js";
+import { INSTALL } from "./installAndLogIn.js";
+import { LOGIN } from "./installAndLogIn.js";
 
 /**
  * The storages a project declares with `<Infra.TenantStorage.*>`, as the standalone server gets

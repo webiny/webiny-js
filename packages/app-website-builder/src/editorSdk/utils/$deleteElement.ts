@@ -1,9 +1,11 @@
-import { ElementFactory, evaluateDeleteConstraint } from "@webiny/website-builder-sdk";
+import { ElementFactory } from "@webiny/website-builder-sdk";
+import { evaluateDeleteConstraint } from "@webiny/website-builder-sdk";
 import { $getElementById } from "./$getElementById.js";
 import { $removeElementReferenceFromParent } from "./$removeElementReferenceFromParent.js";
 import type { Editor } from "~/editorSdk/Editor.js";
 import { Commands } from "~/BaseEditor/index.js";
-import { executeOnChange, applyAncestorUpdates } from "./executeOnChange.js";
+import { executeOnChange } from "./executeOnChange.js";
+import { applyAncestorUpdates } from "./executeOnChange.js";
 
 export function $deleteElement(editor: Editor, id: string, ignoreConstraints = false) {
     const document = editor.getDocumentState().read();

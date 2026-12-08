@@ -3,7 +3,8 @@ import { GetModelRepository } from "@webiny/api-headless-cms/features/contentMod
 import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { WebhookTransformer } from "~/api/features/Transformers/abstractions/WebhookTransformer.js";
 import { ListWebhooksRepository as RepositoryAbstraction } from "./abstractions.js";
-import { WebhookModelNotFoundError, WebhookPersistenceError } from "~/api/domain/errors.js";
+import { WebhookModelNotFoundError } from "~/api/domain/errors.js";
+import { WebhookPersistenceError } from "~/api/domain/errors.js";
 import { WEBHOOK_MODEL_ID } from "~/api/domain/constants.js";
 import type { IListWebhooksInput } from "./abstractions.js";
 import type { WebhookCmsEntryValues } from "~/api/domain/Webhook.js";

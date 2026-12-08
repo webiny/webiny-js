@@ -1,7 +1,5 @@
-import {
-    CreateEntryRepository as RepositoryAbstraction,
-    CreateEntryGateway
-} from "./abstractions.js";
+import { CreateEntryRepository as RepositoryAbstraction } from "./abstractions.js";
+import { CreateEntryGateway } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import type { ICreateEntryGatewayParams } from "./abstractions.js";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";

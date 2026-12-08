@@ -1,5 +1,7 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import { ListModelsRepository as RepoAbstraction, ListModelsGateway } from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { ListModelsRepository as RepoAbstraction } from "./abstractions.js";
+import { ListModelsGateway } from "./abstractions.js";
 import type { AiModel } from "./abstractions.js";
 
 class ListModelsRepositoryImpl implements RepoAbstraction.Interface {

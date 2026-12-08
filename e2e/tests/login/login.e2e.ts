@@ -1,5 +1,6 @@
 import { test } from "@e2e-dev/web";
-import { credentials, expect } from "e2e";
+import { credentials } from "e2e";
+import { expect } from "e2e";
 
 // No licence tag and no agent steps: runs on any project, licensed or not, without a model.
 test(

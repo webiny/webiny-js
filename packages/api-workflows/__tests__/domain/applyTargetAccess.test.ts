@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { applyTargetAccess } from "~/domain/review/applyTargetAccess.js";
 import type { ReviewViewerFlags } from "~/domain/review/types.js";
 

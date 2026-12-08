@@ -1,6 +1,9 @@
 import React from "react";
 import { ReactComponent as LockIcon } from "@webiny/icons/lock.svg";
-import { Grid, Heading, Icon, Text } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ForceUnlockButton } from "./ForceUnlockButton.js";
 import type { IRecordLockingViewModel } from "../abstractions.js";
 

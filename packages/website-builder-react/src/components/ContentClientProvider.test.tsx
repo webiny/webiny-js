@@ -1,15 +1,18 @@
 import React from "react";
 import { renderToString } from "react-dom/server";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import {
-    componentRegistry,
-    contentSdk,
-    createContentClient,
-    type Component,
-    type ComponentLoaderFactory,
-    type Document,
-    type ElementComponent
-} from "@webiny/website-builder-sdk";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { afterEach } from "vitest";
+import { vi } from "vitest";
+import { componentRegistry } from "@webiny/website-builder-sdk";
+import { contentSdk } from "@webiny/website-builder-sdk";
+import { createContentClient } from "@webiny/website-builder-sdk";
+import { type Component } from "@webiny/website-builder-sdk";
+import { type ComponentLoaderFactory } from "@webiny/website-builder-sdk";
+import { type Document } from "@webiny/website-builder-sdk";
+import { type ElementComponent } from "@webiny/website-builder-sdk";
 import { ContentClientProvider } from "./ContentClientProvider.js";
 import { DocumentRenderer } from "./DocumentRenderer.js";
 

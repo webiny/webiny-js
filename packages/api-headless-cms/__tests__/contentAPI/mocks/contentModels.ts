@@ -1,5 +1,7 @@
 import type { CmsModel } from "~/types";
-import type { CmsGroupPlugin, CmsModelInput, CmsModelPlugin } from "~/plugins";
+import type { CmsGroupPlugin } from "~/plugins";
+import type { CmsModelInput } from "~/plugins";
+import type { CmsModelPlugin } from "~/plugins";
 import { createModelPlugin } from "~/plugins";
 
 export interface Fruit {

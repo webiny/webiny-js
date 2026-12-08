@@ -1,4 +1,6 @@
-import type { ComponentManifest, DocumentElementBindings, GlobalDocument } from "./types.js";
+import type { ComponentManifest } from "./types.js";
+import type { DocumentElementBindings } from "./types.js";
+import type { GlobalDocument } from "./types.js";
 import { GlobalElementId } from "./globalElements.js";
 import { createGlobalElementDocument } from "./createGlobalElementDocument.js";
 

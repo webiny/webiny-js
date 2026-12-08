@@ -1,6 +1,8 @@
 import type { GenericRecord } from "@webiny/api/types.js";
 import type { DynamoDBDocument } from "@webiny/aws-sdk/client-dynamodb/index.js";
-import { createGlobalEntity, createTable, globalEntityAttributes } from "@webiny/db-dynamodb";
+import { createGlobalEntity } from "@webiny/db-dynamodb";
+import { createTable } from "@webiny/db-dynamodb";
+import { globalEntityAttributes } from "@webiny/db-dynamodb";
 
 interface CreateKeysParams {
     scopedKey: string;

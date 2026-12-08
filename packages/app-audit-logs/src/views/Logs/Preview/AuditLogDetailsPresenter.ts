@@ -1,8 +1,7 @@
-import { makeAutoObservable, computed } from "mobx";
-import {
-    AuditLogDetailsPresenter as Abstraction,
-    type IAuditLogDetailsVm
-} from "./abstractions.js";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { AuditLogDetailsPresenter as Abstraction } from "./abstractions.js";
+import { type IAuditLogDetailsVm } from "./abstractions.js";
 import type { IAuditLog } from "~/types.js";
 
 class AuditLogDetailsPresenterImpl implements Abstraction.Interface {

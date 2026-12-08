@@ -1,13 +1,15 @@
-import { action, computed, makeObservable, observableRef } from "mobx";
-import {
-    ComponentManifestToAstConverter,
-    type EditorDocument,
-    GlobalElementId,
-    LayoutContentArea
-} from "@webiny/website-builder-sdk";
+import { action } from "mobx";
+import { computed } from "mobx";
+import { makeObservable } from "mobx";
+import { observableRef } from "mobx";
+import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
+import { type EditorDocument } from "@webiny/website-builder-sdk";
+import { GlobalElementId } from "@webiny/website-builder-sdk";
+import { LayoutContentArea } from "@webiny/website-builder-sdk";
 import type { Editor } from "~/editorSdk/Editor.js";
 import { Commands } from "~/BaseEditor/commands.js";
-import { $getEditableElement, $isLayoutElement } from "~/editorSdk/utils/$getEditableElement.js";
+import { $getEditableElement } from "~/editorSdk/utils/$getEditableElement.js";
+import { $isLayoutElement } from "~/editorSdk/utils/$getEditableElement.js";
 import { ElementSidebarPresenter as PresenterAbstraction } from "./abstractions.js";
 
 const getLayoutAreaDescription = (area: string | null) => {

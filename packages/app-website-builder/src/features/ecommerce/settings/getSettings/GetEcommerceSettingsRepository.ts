@@ -1,7 +1,5 @@
-import {
-    GetEcommerceSettingsRepository as RepositoryAbstraction,
-    GetEcommerceSettingsGateway
-} from "./abstractions/index.js";
+import { GetEcommerceSettingsRepository as RepositoryAbstraction } from "./abstractions/index.js";
+import { GetEcommerceSettingsGateway } from "./abstractions/index.js";
 import { settingsCache } from "~/shared/settingsCache.js";
 import { SETTINGS_KEY } from "~/features/ecommerce/settings/constants.js";
 

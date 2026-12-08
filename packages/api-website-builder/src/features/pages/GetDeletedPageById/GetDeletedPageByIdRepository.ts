@@ -1,7 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { GetDeletedPageByIdRepository as RepositoryAbstraction } from "./abstractions.js";
 import { PageModelProvider } from "~/domain/page/abstractions.js";
-import { PageNotFoundTrashedError, PagePersistenceError } from "~/domain/page/errors.js";
+import { PageNotFoundTrashedError } from "~/domain/page/errors.js";
+import { PagePersistenceError } from "~/domain/page/errors.js";
 import { EntryToPageMapper } from "~/domain/page/EntryToPageMapper.js";
 import { GetLatestRevisionByEntryIdIncludingDeletedUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 

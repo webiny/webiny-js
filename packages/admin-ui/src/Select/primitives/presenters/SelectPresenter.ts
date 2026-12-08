@@ -1,11 +1,10 @@
 import { makeAutoObservable } from "mobx";
-import type {
-    SelectOptionsVm,
-    SelectTriggerVm,
-    SelectOption as SelectOptionParams
-} from "../SelectPrimitive.js";
+import type { SelectOptionsVm } from "../SelectPrimitive.js";
+import type { SelectTriggerVm } from "../SelectPrimitive.js";
+import type { SelectOption as SelectOptionParams } from "../SelectPrimitive.js";
 import { type SelectRootVm } from "../SelectPrimitive.js";
-import { SelectOption, SelectOptionMapper } from "../../domains/index.js";
+import { SelectOption } from "../../domains/index.js";
+import { SelectOptionMapper } from "../../domains/index.js";
 
 interface SelectPresenterParams {
     options?: SelectOptionParams[];

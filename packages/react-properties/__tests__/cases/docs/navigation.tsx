@@ -1,5 +1,9 @@
 import React from "react";
-import { Collapsable, Section, Page, Separator, NavGroup } from "./components";
+import { Collapsable } from "./components";
+import { Section } from "./components";
+import { Page } from "./components";
+import { Separator } from "./components";
+import { NavGroup } from "./components";
 
 const createPages = (prefix, count = 300) => {
     const elements = [];

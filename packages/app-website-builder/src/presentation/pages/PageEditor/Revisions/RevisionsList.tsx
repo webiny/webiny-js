@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { observer } from "mobx-react-lite";
-import { List, OverlayLoader } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app";
 import RevisionListItem from "./RevisionListItem.js";
 import type { Page } from "~/domain/Page/index.js";

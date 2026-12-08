@@ -3,11 +3,13 @@ import { createCmsTestHandler } from "@webiny/api-headless-cms-testing";
 import { until } from "@webiny/api/testing/until.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import type { Plugin, PluginCollection } from "@webiny/plugins/types";
+import type { Plugin } from "@webiny/plugins/types";
+import type { PluginCollection } from "@webiny/plugins/types";
 import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types";
 import { BackgroundTasksFeature } from "@webiny/background-tasks/api";
 import { HcmsBulkActionsFeature } from "~/index";
-import { createIdentity, createPermissions } from "~tests/context/helpers";
+import { createIdentity } from "~tests/context/helpers";
+import { createPermissions } from "~tests/context/helpers";
 
 export interface UseGQLHandlerParams {
     identity?: IdentityData;

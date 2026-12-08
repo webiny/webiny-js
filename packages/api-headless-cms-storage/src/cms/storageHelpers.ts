@@ -1,11 +1,9 @@
-import type {
-    CmsEntry,
-    CmsEntryUniqueValue,
-    CmsEntryValues,
-    CmsModel,
-    CmsModelField,
-    StorageOperationsCmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryUniqueValue } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModelField } from "@webiny/api-headless-cms/types/index.js";
+import type { StorageOperationsCmsModel } from "@webiny/api-headless-cms/types/index.js";
 import type { Container } from "@webiny/di";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { getBaseFieldType } from "@webiny/api-headless-cms/utils/getBaseFieldType.js";

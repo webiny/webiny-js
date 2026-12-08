@@ -1,7 +1,8 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Skeleton } from "@webiny/admin-ui";
-import type { IFormModel, IFieldVM } from "@webiny/app-admin";
+import type { IFormModel } from "@webiny/app-admin";
+import type { IFieldVM } from "@webiny/app-admin";
 import type { IPageType } from "~/presentation/pages/CreatePage/abstractions.js";
 import type { CreatePageParams } from "~/features/pages/createPage/abstractions.js";
 import type { IEcommerceApiProvider } from "~/features/index.js";

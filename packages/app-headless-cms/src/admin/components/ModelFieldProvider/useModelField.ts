@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import { makeDecoratable } from "@webiny/react-composition";
-import { ModelFieldContext, useParentValueIndex } from "./ModelFieldContext.js";
+import { ModelFieldContext } from "./ModelFieldContext.js";
+import { useParentValueIndex } from "./ModelFieldContext.js";
 import type { CmsModelField } from "~/types.js";
 
 export interface UseModelField {

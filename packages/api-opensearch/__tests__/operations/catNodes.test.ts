@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { getTestOpenSearchClient } from "~/testing/index.js";
 import { OpenSearchCatNodes } from "~/operations/index.js";
 import { IOpenSearchCatNodeResponse } from "~/operations/types.js";

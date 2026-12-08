@@ -1,6 +1,7 @@
 import React from "react";
 import { ReactComponent as Restore } from "@webiny/icons/restore.svg";
-import { useRestoreTrashBinItem, useTrashBinItem } from "../../hooks/index.js";
+import { useRestoreTrashBinItem } from "../../hooks/index.js";
+import { useTrashBinItem } from "../../hooks/index.js";
 import { TrashBinListConfig } from "../../configs/index.js";
 
 export const RestoreItemAction = () => {

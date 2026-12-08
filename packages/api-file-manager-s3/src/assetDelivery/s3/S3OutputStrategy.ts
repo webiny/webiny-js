@@ -1,10 +1,15 @@
-import type { Asset, AssetOutputStrategy, AssetReply } from "@webiny/api-file-manager";
+import type { Asset } from "@webiny/api-file-manager";
+import type { AssetOutputStrategy } from "@webiny/api-file-manager";
+import type { AssetReply } from "@webiny/api-file-manager";
 import { AssetOutputStrategy as AssetOutputStrategyAbstraction } from "@webiny/api-file-manager/features/assetDelivery/abstractions.js";
 import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
-import { GetObjectCommand, getSignedUrl } from "@webiny/aws-sdk/client-s3/index.js";
+import { GetObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { getSignedUrl } from "@webiny/aws-sdk/client-s3/index.js";
 import { S3RedirectAssetReply } from "~/assetDelivery/s3/S3RedirectAssetReply.js";
 import { S3StreamAssetReply } from "~/assetDelivery/s3/S3StreamAssetReply.js";
-import { S3Client, S3Bucket, S3AssetDeliveryConfig } from "~/assetDelivery/abstractions.js";
+import { S3Client } from "~/assetDelivery/abstractions.js";
+import { S3Bucket } from "~/assetDelivery/abstractions.js";
+import { S3AssetDeliveryConfig } from "~/assetDelivery/abstractions.js";
 import type { IS3AssetDeliveryConfig } from "~/assetDelivery/abstractions.js";
 
 export class S3OutputStrategy implements AssetOutputStrategy {

@@ -1,6 +1,8 @@
 import React from "react";
-import { Button, useToast } from "@webiny/admin-ui";
-import { useDialogs, useRouter } from "@webiny/app-admin";
+import { Button } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
+import { useDialogs } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
 import { ReactComponent as NewRevisionIcon } from "@webiny/icons/add.svg";
 import { useCreatePageRevisionFrom } from "~/features/pages/index.js";
 import { useSelectFromDocument } from "~/BaseEditor/hooks/useSelectFromDocument.js";

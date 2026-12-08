@@ -1,4 +1,5 @@
-import { NotificationsApi as ApiAbstraction, NotificationsGateway } from "./abstractions.js";
+import { NotificationsApi as ApiAbstraction } from "./abstractions.js";
+import { NotificationsGateway } from "./abstractions.js";
 import type { IListNotificationsParams } from "./abstractions.js";
 
 class NotificationsApiImpl implements ApiAbstraction.Interface {

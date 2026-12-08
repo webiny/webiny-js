@@ -1,10 +1,14 @@
 import * as React from "react";
 import { useMemo } from "react";
 import { ToggleGroup as ToggleGroupPrimitives } from "radix-ui";
-import { cn, cva, makeDecoratable, type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 import { Tooltip } from "~/Tooltip/index.js";
 import { useToggleGroup } from "./useToggleGroup.js";
-import type { ToggleGroupItemFormatted, ToggleGroupItemParams } from "../domains/index.js";
+import type { ToggleGroupItemFormatted } from "../domains/index.js";
+import type { ToggleGroupItemParams } from "../domains/index.js";
 
 /**
  * Toggle Group Item

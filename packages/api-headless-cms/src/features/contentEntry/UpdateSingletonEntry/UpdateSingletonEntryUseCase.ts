@@ -2,13 +2,11 @@ import { Result } from "@webiny/feature/api";
 import { UpdateSingletonEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { UpdateEntryUseCase } from "~/features/contentEntry/UpdateEntry/index.js";
 import { checkSingletonRevision } from "~/features/contentEntry/shared/checkSingletonRevision.js";
-import type {
-    CmsEntry,
-    CmsEntryValues,
-    CmsModel,
-    UpdateCmsEntryInput,
-    UpdateCmsEntryOptionsInput
-} from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { UpdateCmsEntryInput } from "~/types/index.js";
+import type { UpdateCmsEntryOptionsInput } from "~/types/index.js";
 
 /**
  * UpdateSingletonEntryUseCase - Updates a revision of the singleton entry.

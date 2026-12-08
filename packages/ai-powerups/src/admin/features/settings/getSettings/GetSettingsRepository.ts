@@ -1,7 +1,5 @@
-import {
-    GetSettingsRepository as RepositoryAbstraction,
-    GetSettingsGateway
-} from "./abstractions.js";
+import { GetSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetSettingsGateway } from "./abstractions.js";
 import { SettingsCache } from "../shared/abstractions.js";
 import type { IAiPowerUpsSettings } from "../shared/abstractions.js";
 

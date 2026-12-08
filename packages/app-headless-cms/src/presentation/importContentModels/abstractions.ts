@@ -1,6 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { CmsGroup, CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
-import type { ImportGroupData, ImportModelData } from "./types.js";
+import type { CmsGroup } from "@webiny/app-headless-cms-common/types/index.js";
+import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
+import type { ImportGroupData } from "./types.js";
+import type { ImportModelData } from "./types.js";
 
 export interface IImportContentModelsPresenterViewModel {
     data: { groups: CmsGroup[]; models: CmsModel[] } | null;

@@ -24,12 +24,10 @@ import { resolve } from "./resolve.js";
 import { resolveList } from "./resolve.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import {
-    checkListAllPermissions,
-    checkPermissions,
-    checkTypePermissions,
-    createLockTypeAccess
-} from "./checkPermissions.js";
+import { checkListAllPermissions } from "./checkPermissions.js";
+import { checkPermissions } from "./checkPermissions.js";
+import { checkTypePermissions } from "./checkPermissions.js";
+import { createLockTypeAccess } from "./checkPermissions.js";
 
 interface IEntryArgs {
     id: string;

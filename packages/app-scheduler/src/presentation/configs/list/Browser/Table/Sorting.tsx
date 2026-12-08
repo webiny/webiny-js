@@ -1,5 +1,6 @@
 import React from "react";
-import { AcoConfig, type TableSortingConfig as SortingConfig } from "@webiny/app-aco";
+import { AcoConfig } from "@webiny/app-aco";
+import { type TableSortingConfig as SortingConfig } from "@webiny/app-aco";
 
 const { Table } = AcoConfig;
 

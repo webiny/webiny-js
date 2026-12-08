@@ -1,4 +1,5 @@
-import type { FilterDTO, FilterStorage } from "~/components/AdvancedSearch/domain/index.js";
+import type { FilterDTO } from "~/components/AdvancedSearch/domain/index.js";
+import type { FilterStorage } from "~/components/AdvancedSearch/domain/index.js";
 import type { AcoError } from "~/types.js";
 
 export interface ListFiltersQueryVariables {

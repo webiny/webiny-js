@@ -1,4 +1,6 @@
-import { ok, err, type Result } from "neverthrow";
+import { ok } from "neverthrow";
+import { err } from "neverthrow";
+import { type Result } from "neverthrow";
 
 const disallowedVariants = ["none", "empty", "blank"];
 

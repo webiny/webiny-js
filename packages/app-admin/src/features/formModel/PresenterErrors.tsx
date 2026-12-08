@@ -1,6 +1,8 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
+import { useRef } from "react";
 import { observer } from "mobx-react-lite";
-import { Alert, Heading } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
 
 interface PresenterErrorsProps {
     title?: string;

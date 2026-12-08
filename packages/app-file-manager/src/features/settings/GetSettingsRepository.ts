@@ -1,11 +1,10 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import type { FmSettings } from "../shared/types.js";
 import type { FmSettingsInput } from "../shared/types.js";
-import {
-    GetSettingsRepository as RepositoryAbstraction,
-    GetSettingsGateway,
-    SaveSettingsGateway
-} from "./abstractions.js";
+import { GetSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetSettingsGateway } from "./abstractions.js";
+import { SaveSettingsGateway } from "./abstractions.js";
 
 class GetSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
     settings: FmSettings | null = null;

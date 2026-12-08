@@ -4,7 +4,8 @@ import { ReactComponent as XIcon } from "@webiny/icons/close.svg";
 import { Icon } from "~/Icon/index.js";
 import { useAlertProps } from "./AlertPropsProvider.js";
 import { useMemo } from "react";
-import { DEFAULT_TYPE, DEFAULT_VARIANT } from "./constants.js";
+import { DEFAULT_TYPE } from "./constants.js";
+import { DEFAULT_VARIANT } from "./constants.js";
 
 export const AlertCloseButton = () => {
     const {

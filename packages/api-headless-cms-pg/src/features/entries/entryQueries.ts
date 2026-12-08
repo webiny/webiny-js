@@ -1,5 +1,6 @@
 import type { Knex } from "knex";
-import type { CmsEntry, CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
 import { mergeEntryLevelMeta } from "@webiny/api-headless-cms-sql/operations/entry/mappers.js";
 import { SqlFragment } from "~/features/search/SqlFragment.js";
 import type { IEntryRow } from "./entryRow.js";

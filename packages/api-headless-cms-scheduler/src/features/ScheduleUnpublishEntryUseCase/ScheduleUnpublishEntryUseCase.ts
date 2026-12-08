@@ -1,17 +1,13 @@
 import { ScheduleUnpublishEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
-import {
-    ScheduleActionUseCase,
-    ScheduledActionTypeUnpublish
-} from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduleActionUseCase } from "@webiny/api-scheduler/exports/api/scheduler.js";
+import { ScheduledActionTypeUnpublish } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { createNamespace } from "~/utils/namespace.js";
 import { Result } from "@webiny/feature/exports/api.js";
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { isPublishingEnabled } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import {
-    EntryNotAuthorizedError,
-    EntryValidationError
-} from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
+import { EntryNotAuthorizedError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
+import { EntryValidationError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
 
 class ScheduleUnpublishEntryUseCaseImpl implements UseCaseAbstraction.Interface {
     public constructor(

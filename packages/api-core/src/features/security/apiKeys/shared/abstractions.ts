@@ -1,11 +1,10 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
-import type { ApiKey, ListApiKeysInput } from "./types.js";
-import {
-    type ApiKeyNotFoundError,
-    ApiKeyPersistenceError,
-    ApiKeyValidationError
-} from "./errors.js";
+import type { ApiKey } from "./types.js";
+import type { ListApiKeysInput } from "./types.js";
+import { type ApiKeyNotFoundError } from "./errors.js";
+import { ApiKeyPersistenceError } from "./errors.js";
+import { ApiKeyValidationError } from "./errors.js";
 
 export interface IApiKeysRepositoryErrors {
     base: ApiKeyNotFoundError | ApiKeyPersistenceError | ApiKeyValidationError;

@@ -1,6 +1,7 @@
 import pReduce from "p-reduce";
 import pMap from "p-map";
-import type { CmsModel, CmsModelField } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 import { StorageTransform } from "../abstractions/StorageTransform.js";
 import { getBaseFieldType } from "~/utils/getBaseFieldType.js";
 import type { GenericRecord } from "@webiny/api/types.js";

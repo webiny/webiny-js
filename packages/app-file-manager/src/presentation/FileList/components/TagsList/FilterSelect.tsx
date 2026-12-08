@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Select, Text } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { useFileManagerPresenter } from "~/presentation/FileList/FileManagerPresenterProvider.js";
 
 const options = [

@@ -2,7 +2,8 @@ import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import type { ILockRecord } from "~/domain/LockRecord.js";
 import type { LockRecordPersistenceError } from "~/domain/errors.js";
-import type { CmsEntryListParams, CmsEntryMeta } from "@webiny/api-headless-cms/types";
+import type { CmsEntryListParams } from "@webiny/api-headless-cms/types";
+import type { CmsEntryMeta } from "@webiny/api-headless-cms/types";
 
 // Input/Output types
 export type ListAllLockRecordsInput = Pick<

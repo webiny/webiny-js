@@ -1,4 +1,5 @@
-import { DescribeEndpointCommand, IoTClient } from "@webiny/aws-sdk/client-iot/index.js";
+import { DescribeEndpointCommand } from "@webiny/aws-sdk/client-iot/index.js";
+import { IoTClient } from "@webiny/aws-sdk/client-iot/index.js";
 import { type CoreStackOutputService } from "@webiny/project-extensions-aws/abstractions/services/CoreStackOutputService.js";
 
 export const getIotEndpoint = (coreStackOutput: CoreStackOutputService.Output): Promise<string> => {

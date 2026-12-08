@@ -1,7 +1,5 @@
-import {
-    ResendWebhookDeliveryGateway,
-    ResendWebhookDeliveryUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { ResendWebhookDeliveryGateway } from "./abstractions.js";
+import { ResendWebhookDeliveryUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class ResendWebhookDeliveryUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: ResendWebhookDeliveryGateway.Interface) {}

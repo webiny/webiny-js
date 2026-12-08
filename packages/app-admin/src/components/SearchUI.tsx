@@ -1,7 +1,8 @@
 import React from "react";
 
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
-import { Icon, InputPrimitive } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { InputPrimitive } from "@webiny/admin-ui";
 
 export interface SearchProps {
     value: string;

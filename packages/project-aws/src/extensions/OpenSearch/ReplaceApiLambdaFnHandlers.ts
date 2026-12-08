@@ -1,11 +1,9 @@
 import path from "path";
 import fs from "fs";
-import {
-    BuildAppWorkspaceService,
-    GetApp,
-    GetProjectConfigService,
-    LoggerService
-} from "@webiny/project/abstractions/index.js";
+import { BuildAppWorkspaceService } from "@webiny/project/abstractions/index.js";
+import { GetApp } from "@webiny/project/abstractions/index.js";
+import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
+import { LoggerService } from "@webiny/project/abstractions/index.js";
 import { getTemplatesFolderPath } from "~/utils/index.js";
 import { hasTenantStorages } from "~/extensions/ProjectAws/TenantStorages/ApplyTenantStoragesApiEntry.js";
 

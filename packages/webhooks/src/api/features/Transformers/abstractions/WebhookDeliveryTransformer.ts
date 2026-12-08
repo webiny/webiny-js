@@ -1,8 +1,6 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import type {
-    WebhookDelivery,
-    WebhookDeliveryCmsEntryValues
-} from "~/api/domain/WebhookDelivery.js";
+import type { WebhookDelivery } from "~/api/domain/WebhookDelivery.js";
+import type { WebhookDeliveryCmsEntryValues } from "~/api/domain/WebhookDelivery.js";
 import { createAbstraction } from "@webiny/feature/api";
 
 export interface IWebhookDeliveryTransformer {

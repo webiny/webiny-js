@@ -1,4 +1,5 @@
-import { GetModelRepository as RepositoryAbstraction, GetModelGateway } from "./abstractions.js";
+import { GetModelRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetModelGateway } from "./abstractions.js";
 import { ModelsCache } from "~/features/model/abstractions.js";
 import type { IGetModelParams } from "./abstractions.js";
 import type { CmsModel } from "~/types.js";

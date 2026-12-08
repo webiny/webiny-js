@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { GetNotificationRepository, GetNotificationUseCase as UseCase } from "./abstractions.js";
+import { GetNotificationRepository } from "./abstractions.js";
+import { GetNotificationUseCase as UseCase } from "./abstractions.js";
 import { NotificationNotAuthorizedError } from "~/api/domain/notification/errors.js";
 
 class GetNotificationUseCaseImpl implements UseCase.Interface {

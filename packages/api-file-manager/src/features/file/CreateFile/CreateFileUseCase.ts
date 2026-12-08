@@ -1,19 +1,17 @@
 import { Result } from "@webiny/feature/api";
-import {
-    CreateFileUseCase as UseCaseAbstraction,
-    CreateFileInput,
-    CreateFileRepository
-} from "./abstractions.js";
+import { CreateFileUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreateFileInput } from "./abstractions.js";
+import { CreateFileRepository } from "./abstractions.js";
 import { GetSettingsUseCase } from "../../settings/GetSettings/abstractions.js";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import type { File, FileInput } from "~/domain/file/types.js";
-import {
-    FileNotAuthorizedError,
-    InvalidFileKeyError,
-    InvalidFileSizeError
-} from "~/domain/file/errors.js";
+import type { File } from "~/domain/file/types.js";
+import type { FileInput } from "~/domain/file/types.js";
+import { FileNotAuthorizedError } from "~/domain/file/errors.js";
+import { InvalidFileKeyError } from "~/domain/file/errors.js";
+import { InvalidFileSizeError } from "~/domain/file/errors.js";
 import { validateFileKey } from "~/domain/file/validateFileKey.js";
-import { FileBeforeCreateEvent, FileAfterCreateEvent } from "./events.js";
+import { FileBeforeCreateEvent } from "./events.js";
+import { FileAfterCreateEvent } from "./events.js";
 import { FmPermissions } from "~/features/shared/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { Identity } from "~/domain/identity/Identity.js";

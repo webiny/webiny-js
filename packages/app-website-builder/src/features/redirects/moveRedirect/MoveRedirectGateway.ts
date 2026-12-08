@@ -1,8 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
-import {
-    MoveRedirectGateway as GatewayAbstraction,
-    type MoveRedirectParams
-} from "./abstractions.js";
+import { MoveRedirectGateway as GatewayAbstraction } from "./abstractions.js";
+import { type MoveRedirectParams } from "./abstractions.js";
 
 const MOVE_REDIRECT = /* GraphQL */ `
     mutation MoveRedirect($id: ID!, $folderId: ID!) {

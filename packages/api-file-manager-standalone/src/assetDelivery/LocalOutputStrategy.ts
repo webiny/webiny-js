@@ -1,7 +1,5 @@
-import {
-    AssetOutputStrategy as AssetOutputStrategyAbstraction,
-    StreamAssetReply
-} from "@webiny/api-file-manager/exports/api/file-manager/assetDelivery.js";
+import { AssetOutputStrategy as AssetOutputStrategyAbstraction } from "@webiny/api-file-manager/exports/api/file-manager/assetDelivery.js";
+import { StreamAssetReply } from "@webiny/api-file-manager/exports/api/file-manager/assetDelivery.js";
 
 class AssetOutputStrategyImpl implements AssetOutputStrategyAbstraction.Interface {
     private readonly streamAssetReply: StreamAssetReply.Interface;

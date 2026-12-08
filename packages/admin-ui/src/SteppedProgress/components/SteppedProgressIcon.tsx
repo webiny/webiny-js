@@ -1,7 +1,9 @@
 import React from "react";
 import { ReactComponent as CheckIcon } from "@webiny/icons/check.svg";
 import { ReactComponent as ErrorIcon } from "@webiny/icons/error_outline.svg";
-import { cn, cva, type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 import { ProgressItemState } from "~/SteppedProgress/domains/index.js";
 import { Icon } from "~/Icon/index.js";
 

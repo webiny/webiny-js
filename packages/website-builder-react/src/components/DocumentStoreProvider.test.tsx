@@ -1,8 +1,16 @@
 // @vitest-environment jsdom
 import React from "react";
-import { act, cleanup, render, screen } from "@testing-library/react";
-import { describe, it, expect, afterEach, vi } from "vitest";
-import { createContentClient, type Document } from "@webiny/website-builder-sdk";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { afterEach } from "vitest";
+import { vi } from "vitest";
+import { createContentClient } from "@webiny/website-builder-sdk";
+import { type Document } from "@webiny/website-builder-sdk";
 import { ContentClientProvider } from "./ContentClientProvider.js";
 import { DocumentStoreProvider } from "./DocumentStoreProvider.js";
 import { useDocumentState } from "./useDocumentState.js";

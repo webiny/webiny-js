@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
-import { observable, runInAction } from "mobx";
+import { observable } from "mobx";
+import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
@@ -18,7 +23,8 @@ import { FoldersContext } from "@webiny/app-aco/features/folders/abstractions.js
 import { FileModelProvider } from "../../features/fileModel/abstractions.js";
 import { FileDetailsPresenter } from "../FileDetails/abstractions.js";
 import type { IFileDetailsPresenter } from "../FileDetails/abstractions.js";
-import { FileManagerPresenter as Abstraction, type IFileManagerPresenter } from "./abstractions.js";
+import { FileManagerPresenter as Abstraction } from "./abstractions.js";
+import { type IFileManagerPresenter } from "./abstractions.js";
 import { FileManagerPresenter } from "./FileManagerPresenter.js";
 import type { FmFile } from "../../features/shared/types.js";
 

@@ -1,14 +1,15 @@
-import { computed, makeAutoObservable, runInAction } from "mobx";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { SearchContentEntriesUseCase } from "~/features/contentEntry/searchContentEntries/abstractions.js";
 import { GetContentEntriesUseCase } from "~/features/contentEntry/getContentEntries/abstractions.js";
 import type { CmsReferenceValue } from "~/features/contentEntry/refTypes.js";
-import type { IRefEntryOption, IDropdownOption } from "../abstractions.js";
+import type { IRefEntryOption } from "../abstractions.js";
+import type { IDropdownOption } from "../abstractions.js";
 import { BaseAutocompletePresenter } from "../BaseAutocompletePresenter.js";
-import {
-    RefMultiAutocompletePresenter as Abstraction,
-    type IRefMultiAutocompleteInitConfig,
-    type IRefMultiAutocompleteViewModel
-} from "./abstractions.js";
+import { RefMultiAutocompletePresenter as Abstraction } from "./abstractions.js";
+import { type IRefMultiAutocompleteInitConfig } from "./abstractions.js";
+import { type IRefMultiAutocompleteViewModel } from "./abstractions.js";
 
 class RefMultiAutocompletePresenterImpl implements Abstraction.Interface {
     private base: BaseAutocompletePresenter;

@@ -1,27 +1,29 @@
-import type { ElementNode, LexicalEditor, LexicalNode, NodeKey } from "lexical";
-import {
-    $getSelection,
-    $isElementNode,
-    $isLeafNode,
-    $isParagraphNode,
-    $isRangeSelection,
-    $isRootOrShadowRoot
-} from "lexical";
+import type { ElementNode } from "lexical";
+import type { LexicalEditor } from "lexical";
+import type { LexicalNode } from "lexical";
+import type { NodeKey } from "lexical";
+import { $getSelection } from "lexical";
+import { $isElementNode } from "lexical";
+import { $isLeafNode } from "lexical";
+import { $isParagraphNode } from "lexical";
+import { $isRangeSelection } from "lexical";
+import { $isRootOrShadowRoot } from "lexical";
 import type { ListNode } from "~/ListNode.js";
-import { $createListNode, $isListNode } from "~/ListNode.js";
+import { $createListNode } from "~/ListNode.js";
+import { $isListNode } from "~/ListNode.js";
 import { $getNearestNodeOfType } from "@lexical/utils";
-import { $createListItemNode, $isListItemNode, ListItemNode } from "~/ListItemNode.js";
+import { $createListItemNode } from "~/ListItemNode.js";
+import { $isListItemNode } from "~/ListItemNode.js";
+import { ListItemNode } from "~/ListItemNode.js";
 import type { ListType } from "@lexical/list";
 import type { ParagraphNode } from "~/ParagraphNode.js";
 import { $createParagraphNode } from "~/ParagraphNode.js";
-import {
-    $getAllListItems,
-    $getTopListNode,
-    $removeHighestEmptyListParent,
-    findNearestListItemNode,
-    getUniqueListItemNodes,
-    isNestedListNode
-} from "~/utils/listNode.js";
+import { $getAllListItems } from "~/utils/listNode.js";
+import { $getTopListNode } from "~/utils/listNode.js";
+import { $removeHighestEmptyListParent } from "~/utils/listNode.js";
+import { findNearestListItemNode } from "~/utils/listNode.js";
+import { getUniqueListItemNodes } from "~/utils/listNode.js";
+import { isNestedListNode } from "~/utils/listNode.js";
 
 const DEFAULT_LIST_START_NUMBER = 1;
 

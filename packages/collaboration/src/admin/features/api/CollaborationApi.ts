@@ -1,6 +1,8 @@
-import { CollaborationApi as ApiAbstraction, CollaborationGateway } from "./abstractions.js";
+import { CollaborationApi as ApiAbstraction } from "./abstractions.js";
+import { CollaborationGateway } from "./abstractions.js";
 import type { IListThreadsOptions } from "./abstractions.js";
-import type { CreateThreadInput, ListThreadsWhere } from "~/admin/types.js";
+import type { CreateThreadInput } from "~/admin/types.js";
+import type { ListThreadsWhere } from "~/admin/types.js";
 
 class CollaborationApiImpl implements ApiAbstraction.Interface {
     constructor(private gateway: CollaborationGateway.Interface) {}

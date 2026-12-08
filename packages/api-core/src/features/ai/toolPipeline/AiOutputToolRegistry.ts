@@ -1,9 +1,7 @@
-import {
-    AiOutputTool,
-    AiOutputToolRegistry as Abstraction,
-    type IAiOutputTool,
-    type IAiOutputToolRegistry
-} from "./abstractions.js";
+import { AiOutputTool } from "./abstractions.js";
+import { AiOutputToolRegistry as Abstraction } from "./abstractions.js";
+import { type IAiOutputTool } from "./abstractions.js";
+import { type IAiOutputToolRegistry } from "./abstractions.js";
 
 class AiOutputToolRegistryImpl implements IAiOutputToolRegistry {
     private toolMap: Map<string, IAiOutputTool>;

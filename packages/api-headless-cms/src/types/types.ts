@@ -1,20 +1,21 @@
-import type { Context, GenericRecord } from "@webiny/api/types.js";
+import type { Context } from "@webiny/api/types.js";
+import type { GenericRecord } from "@webiny/api/types.js";
 import type { GraphQLFieldResolver } from "@webiny/api-graphql/types.js";
 import type { CmsModelConverterCallable } from "~/utils/converters/ConverterCollection.js";
 import type { ICmsModelFieldToGraphQLRegistry } from "~/features/graphql/fields/abstractions/CmsModelFieldToGraphQLRegistry.js";
-import type { CmsModelField, CmsModelFieldValidation } from "./modelField.js";
-import type { CmsModel, StorageCmsModel } from "./model.js";
+import type { CmsModelField } from "./modelField.js";
+import type { CmsModelFieldValidation } from "./modelField.js";
+import type { CmsModel } from "./model.js";
+import type { StorageCmsModel } from "./model.js";
 import type { CmsGroup } from "./modelGroup.js";
 import type { CmsIdentity } from "./identity.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import type {
-    DateStringInterfaceGenerator,
-    IdentityInterfaceGenerator,
-    IdInterfaceGenerator,
-    IdMixedInterfaceGenerator,
-    NumericInterfaceGenerator,
-    TruthfulInterfaceGenerator
-} from "@webiny/api";
+import type { DateStringInterfaceGenerator } from "@webiny/api";
+import type { IdentityInterfaceGenerator } from "@webiny/api";
+import type { IdInterfaceGenerator } from "@webiny/api";
+import type { IdMixedInterfaceGenerator } from "@webiny/api";
+import type { NumericInterfaceGenerator } from "@webiny/api";
+import type { TruthfulInterfaceGenerator } from "@webiny/api";
 
 export type CmsIcon = {
     type: string;

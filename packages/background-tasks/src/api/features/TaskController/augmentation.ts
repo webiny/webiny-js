@@ -1,9 +1,7 @@
 import type { IResponseError } from "@webiny/api-core/features/task/TaskDefinition";
 import type { TaskDataStatus } from "~/api/types.js";
-import {
-    type ITaskTriggerParams,
-    TaskService
-} from "@webiny/api-core/features/task/TaskService/index.js";
+import { type ITaskTriggerParams } from "@webiny/api-core/features/task/TaskService/index.js";
+import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import type { ITaskResponse } from "~/api/response/abstractions/index.js";
 import { Result } from "@webiny/feature/api";

@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
-import { cn, makeDecoratable } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
 import type { LabelProps } from "~/Label/index.js";
 import { Label } from "~/Label/index.js";
 import type { GenericRecord } from "@webiny/utils";

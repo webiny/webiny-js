@@ -3,11 +3,9 @@ import { UpdateUserUseCase as CoreUpdateUser } from "@webiny/api-core/features/u
 import { GetUserUseCase } from "@webiny/api-core/features/users/GetUser/index.js";
 import { FindUserRecordsUseCase } from "@webiny/api-core/features/users/FindUserRecords/index.js";
 import { AdminUsersRepository } from "@webiny/api-core/features/users/shared/abstractions.js";
-import {
-    NotAuthorizedError,
-    UserStorageError,
-    UserValidationError
-} from "@webiny/api-core/features/users/shared/errors.js";
+import { NotAuthorizedError } from "@webiny/api-core/features/users/shared/errors.js";
+import { UserStorageError } from "@webiny/api-core/features/users/shared/errors.js";
+import { UserValidationError } from "@webiny/api-core/features/users/shared/errors.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { GetTenantByIdUseCase } from "@webiny/api-core/features/tenancy/GetTenantById/index.js";
@@ -15,11 +13,9 @@ import type { AdminUser } from "@webiny/api-core/types/users.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { UpdateUserUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { Username } from "~/api/domain/Username.js";
-import {
-    CognitoSharedAccountError,
-    CognitoUpdateRollbackError,
-    CognitoUpdateUserError
-} from "~/api/domain/errors.js";
+import { CognitoSharedAccountError } from "~/api/domain/errors.js";
+import { CognitoUpdateRollbackError } from "~/api/domain/errors.js";
+import { CognitoUpdateUserError } from "~/api/domain/errors.js";
 import { updateAdminUserValidation } from "./schema.js";
 import type { UpdateAdminUserInput } from "./abstractions.js";
 import { CognitoService } from "~/api/features/CognitoService/index.js";

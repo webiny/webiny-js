@@ -1,12 +1,8 @@
 import type { Context } from "~/types.js";
-import type {
-    IMockDataCreatorInput,
-    IMockDataCreatorOutput
-} from "~/tasks/MockDataCreator/types.js";
-import {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import type { IMockDataCreatorInput } from "~/tasks/MockDataCreator/types.js";
+import type { IMockDataCreatorOutput } from "~/tasks/MockDataCreator/types.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { CmsContext } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { MockDataCreator } from "./MockDataCreator/MockDataCreator.js";
 import { OpenSearchClient } from "@webiny/api-opensearch/exports/api/opensearch.js";

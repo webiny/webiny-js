@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { useHandler } from "~tests/testHelpers/useHandler";
 import { createPrivateModelPlugin } from "~/plugins";
 import { createModelField } from "~/utils/createModelField";
@@ -6,10 +9,8 @@ import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import { CreateEntryUseCase } from "~/features/contentEntry/CreateEntry/index.js";
 import { GetRevisionByIdUseCase } from "~/features/contentEntry/GetRevisionById/index.js";
 import { EntryAfterUpdateEventHandler } from "~/features/contentEntry/UpdateEntry/index.js";
-import {
-    EntryAfterUpdateSystemEventHandler,
-    UpdateEntrySystemUseCase
-} from "~/features/contentEntry/UpdateEntrySystem/index.js";
+import { EntryAfterUpdateSystemEventHandler } from "~/features/contentEntry/UpdateEntrySystem/index.js";
+import { UpdateEntrySystemUseCase } from "~/features/contentEntry/UpdateEntrySystem/index.js";
 import type { ICmsEntrySystem } from "~/types/index.js";
 
 interface ITestSystem {

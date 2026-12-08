@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import {
-    UpdateNotificationRepository,
-    UpdateNotificationUseCase as UseCase
-} from "./abstractions.js";
+import { UpdateNotificationRepository } from "./abstractions.js";
+import { UpdateNotificationUseCase as UseCase } from "./abstractions.js";
 import { NotificationNotAuthorizedError } from "~/api/domain/notification/errors.js";
 import type { INotification } from "~/api/domain/notification/abstractions.js";
 

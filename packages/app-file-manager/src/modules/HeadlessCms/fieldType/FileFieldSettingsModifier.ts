@@ -1,8 +1,6 @@
 import { CmsFieldEditorGroupModifier } from "@webiny/app-headless-cms/presentation/fieldEditor/abstractions.js";
-import type {
-    ICmsFieldEditorFormBuilder,
-    ICmsFieldEditorContext
-} from "@webiny/app-headless-cms/presentation/fieldEditor/abstractions.js";
+import type { ICmsFieldEditorFormBuilder } from "@webiny/app-headless-cms/presentation/fieldEditor/abstractions.js";
+import type { ICmsFieldEditorContext } from "@webiny/app-headless-cms/presentation/fieldEditor/abstractions.js";
 import type { CmsModelField } from "@webiny/app-headless-cms-common/types/index.js";
 
 class FileFieldSettingsModifierImpl implements CmsFieldEditorGroupModifier.Interface {

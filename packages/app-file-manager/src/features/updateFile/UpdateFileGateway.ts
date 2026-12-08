@@ -1,9 +1,7 @@
 import { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";
 import type { FmFile } from "../shared/types.js";
-import {
-    UpdateFileGateway as GatewayAbstraction,
-    type UpdateFileGatewayParams
-} from "./abstractions.js";
+import { UpdateFileGateway as GatewayAbstraction } from "./abstractions.js";
+import { type UpdateFileGatewayParams } from "./abstractions.js";
 
 class UpdateFileGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private sdk: WebinySdk.Interface) {}

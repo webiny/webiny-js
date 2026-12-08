@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { getImageProps } from "./getImageProps.js";
 import type { Asset } from "@webiny/website-builder-sdk";
 

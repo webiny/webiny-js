@@ -1,11 +1,9 @@
 import type { Result } from "@webiny/feature/api";
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    CollabMessageNotFoundError,
-    CollabThreadNotAuthorizedError,
-    CollabThreadNotFoundError,
-    CollabThreadPersistenceError
-} from "~/api/domain/thread/errors.js";
+import type { CollabMessageNotFoundError } from "~/api/domain/thread/errors.js";
+import type { CollabThreadNotAuthorizedError } from "~/api/domain/thread/errors.js";
+import type { CollabThreadNotFoundError } from "~/api/domain/thread/errors.js";
+import type { CollabThreadPersistenceError } from "~/api/domain/thread/errors.js";
 
 export interface IDeleteMessageUseCaseErrors {
     threadNotFound: CollabThreadNotFoundError;

@@ -1,5 +1,6 @@
 import { customAlphabet } from "nanoid";
-import { lowercase, numbers } from "nanoid-dictionary";
+import { lowercase } from "nanoid-dictionary";
+import { numbers } from "nanoid-dictionary";
 import type { TextInput } from "./types.js";
 
 /**

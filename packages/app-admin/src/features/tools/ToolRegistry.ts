@@ -1,9 +1,7 @@
-import {
-    Tool,
-    ToolRegistry as ToolRegistryAbstraction,
-    type ITool,
-    type IToolRegistry
-} from "./abstractions.js";
+import { Tool } from "./abstractions.js";
+import { ToolRegistry as ToolRegistryAbstraction } from "./abstractions.js";
+import { type ITool } from "./abstractions.js";
+import { type IToolRegistry } from "./abstractions.js";
 
 class ToolRegistryImpl implements IToolRegistry {
     private toolMap: Map<string, ITool>;

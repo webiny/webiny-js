@@ -1,10 +1,14 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import {
-    createWebsocketsConnection,
-    WEBSOCKETS_HEARTBEAT_ACTION
-} from "~/domain/WebsocketsConnection.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { afterEach } from "vitest";
+import { vi } from "vitest";
+import { createWebsocketsConnection } from "~/domain/WebsocketsConnection.js";
+import { WEBSOCKETS_HEARTBEAT_ACTION } from "~/domain/WebsocketsConnection.js";
 import { createWebsocketsSubscriptionManager } from "~/domain/WebsocketsSubscriptionManager.js";
-import { WebsocketsCloseCode, WebsocketsReadyState } from "~/domain/types.js";
+import { WebsocketsCloseCode } from "~/domain/types.js";
+import { WebsocketsReadyState } from "~/domain/types.js";
 
 class FakeSocket extends EventTarget {
     public readyState: number = WebsocketsReadyState.CONNECTING;

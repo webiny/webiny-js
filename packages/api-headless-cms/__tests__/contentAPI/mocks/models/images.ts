@@ -1,4 +1,5 @@
-import type { CmsGroup, TestCmsModel } from "~tests/types";
+import type { CmsGroup } from "~tests/types";
+import type { TestCmsModel } from "~tests/types";
 import { createModelField } from "~/utils/createModelField.js";
 
 export const createImageModel = (group: Pick<CmsGroup, "slug">): TestCmsModel => {

@@ -1,13 +1,11 @@
 import WebinyError from "@webiny/error";
 import { CmsModelFieldToGraphQL } from "../abstractions/CmsModelFieldToGraphQL.js";
-import type {
-    CmsContext,
-    CmsEntry,
-    CmsModel,
-    CmsModelField,
-    CmsModelFieldType,
-    CmsModelFieldDefinition
-} from "~/types/index.js";
+import type { CmsContext } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { CmsModelFieldType } from "~/types/index.js";
+import type { CmsModelFieldDefinition } from "~/types/index.js";
 import type { GraphQLSchemaDefinition } from "@webiny/api-graphql/types.js";
 import { createTypeName } from "~/utils/createTypeName.js";
 import { parseIdentifier } from "@webiny/utils";

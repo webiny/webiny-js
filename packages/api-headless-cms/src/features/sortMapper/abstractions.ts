@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsEntryListSort, CmsModelField } from "~/types/index.js";
+import type { CmsEntryListSort } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 
 export interface ICmsSortMapperParams {
     fields: Pick<CmsModelField, "fieldId">[];

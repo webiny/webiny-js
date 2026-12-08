@@ -1,5 +1,6 @@
 import type { AttributeDefinitions } from "~/toolbox.js";
-import { createEntity, type EntityConstructor } from "~/utils/entity/index.js";
+import { createEntity } from "~/utils/entity/index.js";
+import { type EntityConstructor } from "~/utils/entity/index.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 
 export type IGlobalEntityAttributes<T = undefined> = {

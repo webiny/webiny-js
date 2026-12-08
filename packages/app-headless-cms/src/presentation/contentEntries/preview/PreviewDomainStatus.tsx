@@ -1,5 +1,6 @@
 import React from "react";
-import { Alert, OverlayLoader } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
 
 interface PreviewDomainStatusProps {
     error: string | null;

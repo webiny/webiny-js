@@ -1,21 +1,18 @@
-import React, { useCallback, useMemo } from "react";
-import { makeDecoratable, withStaticProps, generateId } from "~/utils.js";
-import {
-    FilePickerDescription,
-    FilePickerLabel,
-    FilePickerPrimitive,
-    type FilePickerPrimitiveProps
-} from "./primitives/index.js";
-import {
-    FormComponentErrorMessage,
-    FormComponentNote,
-    type FormComponentProps
-} from "~/FormComponent/index.js";
-import {
-    ImagePreview,
-    RichItemPreview,
-    TextOnlyPreview
-} from "~/FilePicker/primitives/components/index.js";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
+import { generateId } from "~/utils.js";
+import { FilePickerDescription } from "./primitives/index.js";
+import { FilePickerLabel } from "./primitives/index.js";
+import { FilePickerPrimitive } from "./primitives/index.js";
+import { type FilePickerPrimitiveProps } from "./primitives/index.js";
+import { FormComponentErrorMessage } from "~/FormComponent/index.js";
+import { FormComponentNote } from "~/FormComponent/index.js";
+import { type FormComponentProps } from "~/FormComponent/index.js";
+import { ImagePreview } from "~/FilePicker/primitives/components/index.js";
+import { RichItemPreview } from "~/FilePicker/primitives/components/index.js";
+import { TextOnlyPreview } from "~/FilePicker/primitives/components/index.js";
 
 type FilePickerProps = FilePickerPrimitiveProps & Omit<FormComponentProps, "value">;
 

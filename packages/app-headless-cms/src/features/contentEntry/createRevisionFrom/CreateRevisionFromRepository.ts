@@ -1,7 +1,5 @@
-import {
-    CreateRevisionFromRepository as RepositoryAbstraction,
-    CreateRevisionFromGateway
-} from "./abstractions.js";
+import { CreateRevisionFromRepository as RepositoryAbstraction } from "./abstractions.js";
+import { CreateRevisionFromGateway } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import type { ICreateRevisionFromParams } from "./abstractions.js";
 

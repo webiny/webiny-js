@@ -1,6 +1,8 @@
 import type { GraphQLSchemaBuilder as Abstraction } from "./abstractions.js";
 import type { IGraphQLSchema } from "~/graphql/abstractions.public.js";
-import type { ResolverDecorator, ResolverDecorators, Resolvers } from "~/types.js";
+import type { ResolverDecorator } from "~/types.js";
+import type { ResolverDecorators } from "~/types.js";
+import type { Resolvers } from "~/types.js";
 import type { Dependency } from "@webiny/di";
 
 export class GraphQLSchemaBuilder implements Abstraction.Interface {

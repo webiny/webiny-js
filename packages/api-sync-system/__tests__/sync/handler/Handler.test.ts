@@ -1,26 +1,23 @@
 import { Handler } from "~/sync/handler/Handler.js";
 import { createMockHandlerConverter } from "~tests/mocks/handlerConverter.js";
-import {
-    DeleteCommand,
-    GetCommand,
-    PutCommand,
-    QueryCommand,
-    ScanCommand,
-    UpdateCommand
-} from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { DeleteCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { GetCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { PutCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { QueryCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { ScanCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import { UpdateCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
 import { createMockSyncHandler } from "~tests/mocks/syncHandler.js";
-import type {
-    PutEventsCommandInput,
-    PutEventsCommandOutput
-} from "@webiny/aws-sdk/client-eventbridge/index.js";
-import {
-    createEventBridgeClient,
-    EventBridgeClient,
-    PutEventsCommand
-} from "@webiny/aws-sdk/client-eventbridge/index.js";
+import type { PutEventsCommandInput } from "@webiny/aws-sdk/client-eventbridge/index.js";
+import type { PutEventsCommandOutput } from "@webiny/aws-sdk/client-eventbridge/index.js";
+import { createEventBridgeClient } from "@webiny/aws-sdk/client-eventbridge/index.js";
+import { EventBridgeClient } from "@webiny/aws-sdk/client-eventbridge/index.js";
+import { PutEventsCommand } from "@webiny/aws-sdk/client-eventbridge/index.js";
 import { generateAlphaNumericId } from "@webiny/utils";
 import { mockClient } from "aws-sdk-client-mock";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("Handler", () => {
     const tableName = process.env.DB_TABLE as string;

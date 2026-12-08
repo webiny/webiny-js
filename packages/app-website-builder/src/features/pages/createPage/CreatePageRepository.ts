@@ -1,7 +1,5 @@
-import {
-    CreatePageRepository as RepositoryAbstraction,
-    CreatePageGateway
-} from "./abstractions.js";
+import { CreatePageRepository as RepositoryAbstraction } from "./abstractions.js";
+import { CreatePageGateway } from "./abstractions.js";
 import type { PageDto } from "./PageDto.js";
 import { Page } from "~/domain/Page/Page.js";
 import { PageListCache } from "~/features/pages/shared/abstractions.js";

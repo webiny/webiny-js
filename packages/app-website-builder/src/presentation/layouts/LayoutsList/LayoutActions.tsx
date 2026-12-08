@@ -1,6 +1,8 @@
 import React from "react";
-import { DropdownMenu, IconButton } from "@webiny/admin-ui";
-import { useDialogs, useRouter } from "@webiny/app-admin";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { useDialogs } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_vert.svg";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
 import { ReactComponent as DuplicateIcon } from "@webiny/icons/content_copy.svg";

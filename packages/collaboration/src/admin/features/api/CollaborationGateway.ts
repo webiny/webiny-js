@@ -1,15 +1,16 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { CollaborationGateway as GatewayAbstraction } from "./abstractions.js";
-import type { IListThreadsOptions, IListThreadsResult } from "./abstractions.js";
-import type {
-    CollabMessage,
-    CollabThread,
-    CollabThreadsMeta,
-    CollabUser,
-    CreateThreadInput,
-    ListThreadsWhere
-} from "~/admin/types.js";
-import { ERROR_FIELDS, MESSAGE_FIELDS, THREAD_FIELDS } from "./graphqlFields.js";
+import type { IListThreadsOptions } from "./abstractions.js";
+import type { IListThreadsResult } from "./abstractions.js";
+import type { CollabMessage } from "~/admin/types.js";
+import type { CollabThread } from "~/admin/types.js";
+import type { CollabThreadsMeta } from "~/admin/types.js";
+import type { CollabUser } from "~/admin/types.js";
+import type { CreateThreadInput } from "~/admin/types.js";
+import type { ListThreadsWhere } from "~/admin/types.js";
+import { ERROR_FIELDS } from "./graphqlFields.js";
+import { MESSAGE_FIELDS } from "./graphqlFields.js";
+import { THREAD_FIELDS } from "./graphqlFields.js";
 
 interface GqlError {
     code: string;

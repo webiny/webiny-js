@@ -23,7 +23,9 @@ import { ToolsFeature } from "~/features/tools/feature.js";
 import { TextToLexicalToolFeature } from "~/presentation/textToLexicalTool/feature.js";
 import { ConfirmationFeature } from "~/features/confirmation/feature.js";
 import { ClipboardFeature } from "~/features/clipboard/feature.js";
-import { resolveApiUrl, resolveGraphqlUrl, resolveWebsocketUrl } from "./resolveApiUrl.js";
+import { resolveApiUrl } from "./resolveApiUrl.js";
+import { resolveGraphqlUrl } from "./resolveApiUrl.js";
+import { resolveWebsocketUrl } from "./resolveApiUrl.js";
 
 const isUndefined = (value: any) => [undefined, "undefined"].includes(value);
 

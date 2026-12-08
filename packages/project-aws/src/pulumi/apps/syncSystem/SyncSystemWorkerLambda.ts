@@ -1,6 +1,7 @@
 import path from "path";
 import * as aws from "@pulumi/aws";
-import type { PulumiApp, PulumiAppModule } from "@webiny/pulumi";
+import type { PulumiApp } from "@webiny/pulumi";
+import type { PulumiAppModule } from "@webiny/pulumi";
 import { createAppModule } from "@webiny/pulumi";
 import { LAMBDA_RUNTIME } from "~/pulumi/constants.js";
 import { createSyncResourceName } from "./createSyncResourceName.js";

@@ -1,6 +1,7 @@
 import React from "react";
 import { CompositionScope } from "@webiny/react-composition";
-import { AcoConfig, type RecordActionConfig } from "@webiny/app-aco";
+import { AcoConfig } from "@webiny/app-aco";
+import { type RecordActionConfig } from "@webiny/app-aco";
 
 const { Record } = AcoConfig;
 

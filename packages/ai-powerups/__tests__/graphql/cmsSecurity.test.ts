@@ -1,4 +1,6 @@
-import { describe, test, expect } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
 import type { Container } from "@webiny/di";
 import { ModelFactory } from "@webiny/api-headless-cms/features/modelBuilder/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
@@ -8,10 +10,8 @@ import { Result } from "@webiny/feature/api";
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById/index.js";
 import { EntryNotFoundError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
 import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/abstractions.js";
-import {
-    useGraphQLHandler,
-    type UseGraphQLHandlerParams
-} from "~tests/__helpers/useGraphQLHandler.js";
+import { useGraphQLHandler } from "~tests/__helpers/useGraphQLHandler.js";
+import { type UseGraphQLHandlerParams } from "~tests/__helpers/useGraphQLHandler.js";
 
 class ArticleModelFactory implements ModelFactory.Interface {
     async execute(builder: ModelFactory.Builder) {

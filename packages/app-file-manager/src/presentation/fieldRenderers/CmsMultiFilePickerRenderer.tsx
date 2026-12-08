@@ -4,7 +4,8 @@ import { FileManager } from "@webiny/app-admin/base/ui/FileManager.js";
 import type { FileManagerFileItem } from "@webiny/app-admin/base/ui/FileManager.js";
 import { MultiFilePicker } from "@webiny/admin-ui";
 import type { FileFieldSettings } from "@webiny/app-admin/features/formModel/fieldTypes/FileFieldType.js";
-import { isEditableImageUrl, useCmsImageEditor } from "~/presentation/hooks/useCmsImageEditor.js";
+import { isEditableImageUrl } from "~/presentation/hooks/useCmsImageEditor.js";
+import { useCmsImageEditor } from "~/presentation/hooks/useCmsImageEditor.js";
 import { CmsImageEditorDialog } from "./CmsImageEditorDialog.js";
 
 declare module "@webiny/app-admin/features/formModel/abstractions.js" {

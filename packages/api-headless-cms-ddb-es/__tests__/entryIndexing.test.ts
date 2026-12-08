@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { createFieldRegistry, createFieldIndexRegistry } from "./helpers/createTestContainer.js";
-import type { CmsEntry, CmsModel, CmsModelField } from "@webiny/api-headless-cms/types/index.js";
-import {
-    extractEntriesFromIndex,
-    prepareEntryToIndex
-} from "@webiny/api-headless-cms-utils-os/helpers/index.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createFieldRegistry } from "./helpers/createTestContainer.js";
+import { createFieldIndexRegistry } from "./helpers/createTestContainer.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModelField } from "@webiny/api-headless-cms/types/index.js";
+import { extractEntriesFromIndex } from "@webiny/api-headless-cms-utils-os/helpers/index.js";
+import { prepareEntryToIndex } from "@webiny/api-headless-cms-utils-os/helpers/index.js";
 import type { CmsIndexEntry } from "~/types.js";
 
 const mockRichTextValue = [

@@ -1,12 +1,16 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import { toJS } from "mobx";
-import {
-    ComponentManifestToAstConverter,
-    createBooleanInput,
-    createRadioInput,
-    createTextInput
-} from "@webiny/website-builder-sdk";
+import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
+import { createBooleanInput } from "@webiny/website-builder-sdk";
+import { createRadioInput } from "@webiny/website-builder-sdk";
+import { createTextInput } from "@webiny/website-builder-sdk";
 import { Editor } from "~/editorSdk/Editor.js";
 import { useInputValue } from "./useInputValue.js";
 

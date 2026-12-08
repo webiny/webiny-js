@@ -1,7 +1,5 @@
-import {
-    GetContentEntriesUseCase as UseCaseAbstraction,
-    GetContentEntriesGateway
-} from "./abstractions.js";
+import { GetContentEntriesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetContentEntriesGateway } from "./abstractions.js";
 import type { IGetContentEntriesUseCaseParams } from "./abstractions.js";
 
 class GetContentEntriesUseCaseImpl implements UseCaseAbstraction.Interface {

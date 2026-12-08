@@ -1,12 +1,11 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
-import {
-    TenantCreationError,
-    TenantModelNotFoundError,
-    type TenantPersistenceError
-} from "~/api/domain/errors.js";
-import type { Tenant, TenantExtensions } from "~/shared/Tenant.js";
+import { TenantCreationError } from "~/api/domain/errors.js";
+import { TenantModelNotFoundError } from "~/api/domain/errors.js";
+import { type TenantPersistenceError } from "~/api/domain/errors.js";
+import type { Tenant } from "~/shared/Tenant.js";
+import type { TenantExtensions } from "~/shared/Tenant.js";
 
 // USE CASE
 

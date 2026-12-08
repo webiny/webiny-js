@@ -1,5 +1,11 @@
-import type { EditorConfig, LexicalNode, SerializedTextNode, Spread } from "lexical";
-import { $getSelection, $isRangeSelection, createCommand, TextNode } from "lexical";
+import type { EditorConfig } from "lexical";
+import type { LexicalNode } from "lexical";
+import type { SerializedTextNode } from "lexical";
+import type { Spread } from "lexical";
+import { $getSelection } from "lexical";
+import { $isRangeSelection } from "lexical";
+import { createCommand } from "lexical";
+import { TextNode } from "lexical";
 import { Theme } from "@webiny/lexical-theme";
 
 export class ThemeColorValue {

@@ -1,9 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
+import { useState } from "react";
 import { useFeature } from "@webiny/app";
 import { ListAuditLogsFeature } from "~/features/listAuditLogs/index.js";
 import type { IListAuditLogsVariablesWhere } from "~/hooks/graphql.js";
-import type { IAuditLog, IAuditLogsMeta } from "~/types.js";
-import type { OnDataTableSortingChange, DataTableSorting } from "@webiny/admin-ui";
+import type { IAuditLog } from "~/types.js";
+import type { IAuditLogsMeta } from "~/types.js";
+import type { OnDataTableSortingChange } from "@webiny/admin-ui";
+import type { DataTableSorting } from "@webiny/admin-ui";
 
 export interface UseAuditLogs {
     isListLoading: boolean;

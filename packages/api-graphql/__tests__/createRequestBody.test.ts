@@ -1,5 +1,7 @@
 import { createRequestBody } from "~/createRequestBody.js";
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 
 describe("createRequestBody", () => {
     it("should parse a valid GraphQL request body", () => {

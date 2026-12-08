@@ -8,7 +8,8 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { AREAS, partTag } from "../areas.ts";
+import { AREAS } from "../areas.ts";
+import { partTag } from "../areas.ts";
 import type { Area } from "../areas.ts";
 
 const E2E_DIR = join(import.meta.dirname, "..");

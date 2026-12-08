@@ -1,16 +1,15 @@
 import type { Knex } from "knex";
 import type { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import type { TableManager } from "@webiny/api-core-sql/TableManager.js";
-import type { IAuditLog, IAuditLogCreatedBy } from "@webiny/api-audit-logs/storage/types.js";
-import type {
-    IStorage,
-    IStorageFetchParams,
-    IStorageFetchResult,
-    IStorageStoreParams,
-    IStorageStoreResult,
-    IStorageListParams,
-    IStorageListResult
-} from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IAuditLog } from "@webiny/api-audit-logs/storage/types.js";
+import type { IAuditLogCreatedBy } from "@webiny/api-audit-logs/storage/types.js";
+import type { IStorage } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageFetchParams } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageFetchResult } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageStoreParams } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageStoreResult } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageListParams } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
+import type { IStorageListResult } from "@webiny/api-audit-logs/storage/abstractions/Storage.js";
 
 interface AuditLogRow {
     id: string;

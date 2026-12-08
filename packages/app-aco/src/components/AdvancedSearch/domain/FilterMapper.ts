@@ -1,4 +1,6 @@
-import type { Filter, FilterDTO, FilterStorage } from "../domain/index.js";
+import type { Filter } from "../domain/index.js";
+import type { FilterDTO } from "../domain/index.js";
+import type { FilterStorage } from "../domain/index.js";
 
 export class FilterMapper {
     static toDTO(configuration: Filter | FilterDTO): FilterDTO {

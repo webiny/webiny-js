@@ -1,10 +1,8 @@
 import { FileFieldsProvider } from "../shared/abstractions.js";
-import {
-    UpdateFileUseCase as UseCaseAbstraction,
-    UpdateFileRepository,
-    type UpdateFileUseCaseParams,
-    type UpdateFileUseCaseResult
-} from "./abstractions.js";
+import { UpdateFileUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateFileRepository } from "./abstractions.js";
+import { type UpdateFileUseCaseParams } from "./abstractions.js";
+import { type UpdateFileUseCaseResult } from "./abstractions.js";
 
 class UpdateFileUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

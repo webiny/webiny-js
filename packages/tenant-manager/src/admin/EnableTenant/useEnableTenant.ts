@@ -1,4 +1,5 @@
-import { useState, useCallback } from "react";
+import { useState } from "react";
+import { useCallback } from "react";
 import { useFeature } from "@webiny/app-admin";
 import { EnableTenantFeature } from "./feature.js";
 

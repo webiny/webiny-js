@@ -1,4 +1,5 @@
-import type { Plugin, PluginCollection } from "./types.js";
+import type { Plugin } from "./types.js";
+import type { PluginCollection } from "./types.js";
 import uniqid from "uniqid";
 
 export type WithName<T extends Plugin> = T & { name: string };

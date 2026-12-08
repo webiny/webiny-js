@@ -1,8 +1,6 @@
 import { CorePulumi } from "@webiny/project-aws";
-import {
-    configureAdminCognitoFederation,
-    type CognitoIdentityProvidersConfig
-} from "@webiny/project-aws/pulumi/apps/core/cognitoIdentityProviders/configure.js";
+import { configureAdminCognitoFederation } from "@webiny/project-aws/pulumi/apps/core/cognitoIdentityProviders/configure.js";
+import { type CognitoIdentityProvidersConfig } from "@webiny/project-aws/pulumi/apps/core/cognitoIdentityProviders/configure.js";
 
 class CognitoFederationPulumiImpl implements CorePulumi.Interface {
     execute(app: CorePulumi.Params): void {

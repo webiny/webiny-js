@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler";
-import { createIdentity, getSecurityIdentity } from "~tests/helpers/identity";
+import { createIdentity } from "~tests/helpers/identity";
+import { getSecurityIdentity } from "~tests/helpers/identity";
 
 describe("unlock entry", () => {
     const { getLockRecordQuery, unlockEntryMutation, lockEntryMutation } = useGraphQLHandler();

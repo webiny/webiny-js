@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { DateFormatter } from "@webiny/app-admin";
 import { GetScheduledActionGateway } from "~/features/getScheduledAction/abstractions.js";

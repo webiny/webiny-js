@@ -8,14 +8,13 @@ import { ApiFileManager } from "./ApiFileManager.js";
 import { ApiGateway } from "./ApiGateway.js";
 import { ApiGraphqlStream } from "./ApiGraphqlStream.js";
 import { ApiGraphqlWeb } from "./ApiGraphqlWeb.js";
-import type { DistributionOrigin, OrderedCacheBehavior } from "./cloudfront/constants.js";
-import {
-    ALL_METHODS,
-    API_VIEWER_HEADERS,
-    FILES_ORIGIN_ID,
-    FORWARD_HEADERS,
-    ID_TOKEN_COOKIES
-} from "./cloudfront/constants.js";
+import type { DistributionOrigin } from "./cloudfront/constants.js";
+import type { OrderedCacheBehavior } from "./cloudfront/constants.js";
+import { ALL_METHODS } from "./cloudfront/constants.js";
+import { API_VIEWER_HEADERS } from "./cloudfront/constants.js";
+import { FILES_ORIGIN_ID } from "./cloudfront/constants.js";
+import { FORWARD_HEADERS } from "./cloudfront/constants.js";
+import { ID_TOKEN_COOKIES } from "./cloudfront/constants.js";
 import { createStreamRouting } from "./cloudfront/createStreamRouting.js";
 import { createWebRouting } from "./cloudfront/createWebRouting.js";
 import { createFilesRouting } from "./cloudfront/createFilesRouting.js";

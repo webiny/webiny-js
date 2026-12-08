@@ -1,8 +1,6 @@
 import type { WebhookEvent } from "~/admin/shared/types.js";
-import {
-    ListAvailableEventsGateway,
-    ListAvailableEventsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { ListAvailableEventsGateway } from "./abstractions.js";
+import { ListAvailableEventsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class ListAvailableEventsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: ListAvailableEventsGateway.Interface) {}

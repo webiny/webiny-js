@@ -1,8 +1,6 @@
 import { BuildParams } from "@webiny/app-admin/features/buildParams/index.js";
-import {
-    CognitoSignInConfig,
-    type ICognitoSignInConfig
-} from "./presentation/Cognito/CognitoSignInConfig.js";
+import { CognitoSignInConfig } from "./presentation/Cognito/CognitoSignInConfig.js";
+import { type ICognitoSignInConfig } from "./presentation/Cognito/CognitoSignInConfig.js";
 
 interface FederationBuildParam {
     callbackUrls: string[];

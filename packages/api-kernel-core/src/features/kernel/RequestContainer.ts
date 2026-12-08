@@ -1,4 +1,5 @@
-import { Abstraction, Container } from "@webiny/di";
+import { Abstraction } from "@webiny/di";
+import { Container } from "@webiny/di";
 
 /**
  * Per-request abstraction holding the child DI container.

@@ -3,7 +3,8 @@ import WebinyError from "@webiny/error";
 import { CreateGroupStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/group/CreateGroupStorageOperation.js";
 import { CmsDdbEsGroupEntity } from "~/abstractions/CmsDdbEsGroupEntity.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
-import { createKeys, createType } from "./keys.js";
+import { createKeys } from "./keys.js";
+import { createType } from "./keys.js";
 
 class DdbEsCreateGroupImpl implements CreateGroupStorageOperation.Interface {
     constructor(

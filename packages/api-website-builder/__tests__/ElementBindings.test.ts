@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ElementBindings } from "~/domain/shared/ElementBindings.js";
 
 // The same cases as `ElementBindings.test.ts` in `@webiny/website-builder-sdk`: the editor and the delivery API

@@ -1,8 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    DeleteUserGateway as GatewayAbstraction,
-    type IDeleteUserGatewayParams
-} from "./abstractions/index.js";
+import { DeleteUserGateway as GatewayAbstraction } from "./abstractions/index.js";
+import { type IDeleteUserGatewayParams } from "./abstractions/index.js";
 
 const DELETE_USER = /* GraphQL */ `
     mutation DeleteUser($id: ID!) {

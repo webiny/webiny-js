@@ -1,6 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsContentEntry, CmsErrorResponse, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import { CmsEntryError } from "~/features/contentEntry/CmsEntryError.js";
 import { EntryGraphQLFields } from "../../abstractions.js";
 import { GetLatestSingletonEntryGateway as GatewayAbstraction } from "./gatewayAbstractions.js";

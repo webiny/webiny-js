@@ -1,12 +1,8 @@
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    PageBeforeUpdateRevisionDescriptionEventHandler,
-    PageAfterUpdateRevisionDescriptionEventHandler
-} from "./abstractions.js";
-import type {
-    PageBeforeUpdateRevisionDescriptionPayload,
-    PageAfterUpdateRevisionDescriptionPayload
-} from "./abstractions.js";
+import { PageBeforeUpdateRevisionDescriptionEventHandler } from "./abstractions.js";
+import { PageAfterUpdateRevisionDescriptionEventHandler } from "./abstractions.js";
+import type { PageBeforeUpdateRevisionDescriptionPayload } from "./abstractions.js";
+import type { PageAfterUpdateRevisionDescriptionPayload } from "./abstractions.js";
 
 // PageBeforeUpdate Event
 export class PageBeforeUpdateRevisionDescriptionEvent extends DomainEvent<PageBeforeUpdateRevisionDescriptionPayload> {

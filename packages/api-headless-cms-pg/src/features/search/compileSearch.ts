@@ -1,15 +1,13 @@
 import type { ScopeRegistry } from "~/features/scopes/abstractions.js";
 import { SqlFragment } from "./SqlFragment.js";
 import type { TextMode } from "./lexemes.js";
-import {
-    MIN_SUFFIX_LENGTH,
-    pairLexeme,
-    phrasesOf,
-    splitWords,
-    suffixLexeme,
-    textModeOf,
-    wordLexeme
-} from "./lexemes.js";
+import { MIN_SUFFIX_LENGTH } from "./lexemes.js";
+import { pairLexeme } from "./lexemes.js";
+import { phrasesOf } from "./lexemes.js";
+import { splitWords } from "./lexemes.js";
+import { suffixLexeme } from "./lexemes.js";
+import { textModeOf } from "./lexemes.js";
+import { wordLexeme } from "./lexemes.js";
 
 interface ISearchField {
     key: string;

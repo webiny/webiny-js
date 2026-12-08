@@ -1,7 +1,5 @@
-import {
-    CmsModelOpenSearchIndexProvider,
-    type ICmsModelOpenSearchIndexProviderResult
-} from "./CmsModelOpenSearchIndexProvider.js";
+import { CmsModelOpenSearchIndexProvider } from "./CmsModelOpenSearchIndexProvider.js";
+import { type ICmsModelOpenSearchIndexProviderResult } from "./CmsModelOpenSearchIndexProvider.js";
 import { CmsModelOpenSearchIndex } from "./abstractions.js";
 
 class CmsModelOpenSearchIndexProviderImpl implements CmsModelOpenSearchIndexProvider.Interface {

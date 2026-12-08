@@ -1,7 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { GetRevisionsByEntryIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionsByEntryId/index.js";
 import { GetLayoutRevisionsRepository as RepositoryAbstraction } from "./abstractions.js";
-import { type CmsEntryWbLayout, LayoutModelProvider } from "~/domain/layout/abstractions.js";
+import { type CmsEntryWbLayout } from "~/domain/layout/abstractions.js";
+import { LayoutModelProvider } from "~/domain/layout/abstractions.js";
 import { EntryToLayoutMapper } from "~/domain/layout/EntryToLayoutMapper.js";
 import { LayoutPersistenceError } from "~/domain/layout/errors.js";
 

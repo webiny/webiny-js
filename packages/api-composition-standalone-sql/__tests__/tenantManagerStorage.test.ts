@@ -1,11 +1,22 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { createRegisterBuildParamPlugin, createRegisterExtensionPlugin } from "@webiny/handler";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { createRegisterBuildParamPlugin } from "@webiny/handler";
+import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { BuildParam } from "@webiny/api-core/features/buildParams/abstractions.js";
 import { Extension as TenantManagerExtension } from "@webiny/tenant-manager/api/Extension.js";
-import { createMultiStorageServer, type MultiStorageServer } from "./createMultiStorageServer.js";
-import { createStorageProbe, type ScopeRun } from "./storageProbe.js";
-import { admin, INSTALL, LOGIN } from "./installAndLogIn.js";
-import { listTables, rowsByTenant, tablesWithTenant } from "./storageRows.js";
+import { createMultiStorageServer } from "./createMultiStorageServer.js";
+import { type MultiStorageServer } from "./createMultiStorageServer.js";
+import { createStorageProbe } from "./storageProbe.js";
+import { type ScopeRun } from "./storageProbe.js";
+import { admin } from "./installAndLogIn.js";
+import { INSTALL } from "./installAndLogIn.js";
+import { LOGIN } from "./installAndLogIn.js";
+import { listTables } from "./storageRows.js";
+import { rowsByTenant } from "./storageRows.js";
+import { tablesWithTenant } from "./storageRows.js";
 
 /**
  * The Tenant Manager on a server with root on SQLite (the default storage) and two extra PGlite

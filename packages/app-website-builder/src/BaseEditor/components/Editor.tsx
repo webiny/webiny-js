@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useState } from "react";
 import classSet from "classnames";
 import { allNodes } from "@webiny/lexical-nodes";
 import type { WebsiteBuilderTheme } from "@webiny/website-builder-sdk";
 import { useLexicalContext } from "@webiny/app-admin/presentation/lexicalContext/useLexicalContext.js";
-import { EditorConfig, EditorWithConfig } from "../config/index.js";
+import { EditorConfig } from "../config/index.js";
+import { EditorWithConfig } from "../config/index.js";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import { Commands } from "~/BaseEditor/index.js";
 import { ThemeProvider } from "~/BaseEditor/components/ThemeProvider.js";

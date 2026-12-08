@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { ZodType } from "zod";
-import type { ReviewData, ReviewStep } from "~/domain/review/types.js";
+import type { ReviewData } from "~/domain/review/types.js";
+import type { ReviewStep } from "~/domain/review/types.js";
 
 /**
  * What an automation answers (R135). `approved` and `rejected` end the step; a `rejected` outcome

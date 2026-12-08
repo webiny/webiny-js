@@ -6,7 +6,8 @@ import { PgSchema } from "~/features/schema/abstractions.js";
 import { ScopeRegistry } from "~/features/scopes/abstractions.js";
 import { settingsOf } from "~/features/scopes/allocateSlots.js";
 import { SearchIndexer } from "~/features/search/abstractions.js";
-import { createNullToken, overflowTokenKey } from "~/features/search/tokens.js";
+import { createNullToken } from "~/features/search/tokens.js";
+import { overflowTokenKey } from "~/features/search/tokens.js";
 import { MODE_LOCK_SHARED_SQL } from "~/features/indexMode/indexMode.js";
 
 /* Search rows per batch for column work (one short transaction each). */

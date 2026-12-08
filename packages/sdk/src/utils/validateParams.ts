@@ -1,4 +1,5 @@
-import type { ZodType, ZodError } from "zod";
+import type { ZodType } from "zod";
+import type { ZodError } from "zod";
 import { Result } from "../Result.js";
 import { ValidationError } from "../errors.js";
 

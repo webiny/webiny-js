@@ -1,5 +1,7 @@
 import { createImplementation } from "@webiny/di";
-import { CliCommandFactory, GetProjectSdkService, UiService } from "~/abstractions/index.js";
+import { CliCommandFactory } from "~/abstractions/index.js";
+import { GetProjectSdkService } from "~/abstractions/index.js";
+import { UiService } from "~/abstractions/index.js";
 import { createBaseAppOptions } from "~/features/common/index.js";
 
 export interface IConfigCommandParams {

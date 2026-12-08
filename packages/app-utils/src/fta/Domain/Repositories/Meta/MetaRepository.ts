@@ -1,8 +1,11 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import { decodeCursor, encodeCursor } from "@webiny/utils";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { decodeCursor } from "@webiny/utils";
+import { encodeCursor } from "@webiny/utils";
 import type { IMetaRepository } from "./IMetaRepository.js";
 import type { MetaDTO } from "~/fta/Domain/Models/Meta/index.js";
-import { Meta, MetaMapper } from "~/fta/Domain/Models/Meta/index.js";
+import { Meta } from "~/fta/Domain/Models/Meta/index.js";
+import { MetaMapper } from "~/fta/Domain/Models/Meta/index.js";
 
 export class MetaRepository implements IMetaRepository {
     private meta: Meta;

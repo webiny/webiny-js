@@ -1,10 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/feature/api";
-import {
-    PASSWORD_RESET_CODE_LENGTH,
-    PasswordResetCodeGenerator,
-    PasswordResetCodeGeneratorFeature
-} from "~/api/domain/crypto/PasswordResetCodeGenerator.js";
+import { PASSWORD_RESET_CODE_LENGTH } from "~/api/domain/crypto/PasswordResetCodeGenerator.js";
+import { PasswordResetCodeGenerator } from "~/api/domain/crypto/PasswordResetCodeGenerator.js";
+import { PasswordResetCodeGeneratorFeature } from "~/api/domain/crypto/PasswordResetCodeGenerator.js";
 
 const generator = () => {
     const container = new Container();

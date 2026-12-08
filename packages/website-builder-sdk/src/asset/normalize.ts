@@ -1,4 +1,6 @@
-import type { Asset, AssetCategory, AssetImage } from "./types.js";
+import type { Asset } from "./types.js";
+import type { AssetCategory } from "./types.js";
+import type { AssetImage } from "./types.js";
 
 export function getAssetCategory(mimeType?: string | null): AssetCategory {
     if (typeof mimeType === "string") {

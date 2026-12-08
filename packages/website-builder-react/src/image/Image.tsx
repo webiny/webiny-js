@@ -1,5 +1,6 @@
 import React from "react";
-import type { AspectRatioInput, Asset } from "@webiny/website-builder-sdk";
+import type { AspectRatioInput } from "@webiny/website-builder-sdk";
+import type { Asset } from "@webiny/website-builder-sdk";
 import { getImageProps } from "./getImageProps.js";
 
 export interface ImageComponentProps extends Omit<

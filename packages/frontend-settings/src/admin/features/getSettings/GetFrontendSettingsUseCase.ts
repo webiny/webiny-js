@@ -1,7 +1,5 @@
-import {
-    GetFrontendSettingsUseCase as UseCaseAbstraction,
-    GetFrontendSettingsRepository
-} from "./abstractions.js";
+import { GetFrontendSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetFrontendSettingsRepository } from "./abstractions.js";
 import type { IFrontendSettings } from "~/shared/types.js";
 
 class GetFrontendSettingsUseCaseImpl implements UseCaseAbstraction.Interface {

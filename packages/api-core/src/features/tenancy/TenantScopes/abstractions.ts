@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { Abstraction, Container } from "@webiny/di";
+import type { Abstraction } from "@webiny/di";
+import type { Container } from "@webiny/di";
 import type { InputChainRunner } from "@webiny/api-kernel-core";
 import type { Tenant } from "~/types/tenancy.js";
 import type { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";

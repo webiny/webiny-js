@@ -1,7 +1,12 @@
-import type { ElementNode, LexicalNode } from "lexical";
-import { $getSelection, $isElementNode, $isRangeSelection } from "lexical";
-import type { LinkAttributes, LinkNode } from "~/LinkNode.js";
-import { $createLinkNode, $isLinkNode } from "~/LinkNode.js";
+import type { ElementNode } from "lexical";
+import type { LexicalNode } from "lexical";
+import { $getSelection } from "lexical";
+import { $isElementNode } from "lexical";
+import { $isRangeSelection } from "lexical";
+import type { LinkAttributes } from "~/LinkNode.js";
+import type { LinkNode } from "~/LinkNode.js";
+import { $createLinkNode } from "~/LinkNode.js";
+import { $isLinkNode } from "~/LinkNode.js";
 
 /**
  * Generates or updates a LinkNode. It can also delete a LinkNode if the URL is null,

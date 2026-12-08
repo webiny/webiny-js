@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { GetIsCiService, IsCi } from "~/abstractions/index.js";
+import { GetIsCiService } from "~/abstractions/index.js";
+import { IsCi } from "~/abstractions/index.js";
 
 export class DefaultIsCi implements IsCi.Interface {
     constructor(private getIsCiService: GetIsCiService.Interface) {}

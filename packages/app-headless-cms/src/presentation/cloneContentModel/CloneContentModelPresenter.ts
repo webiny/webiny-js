@@ -1,4 +1,6 @@
-import { makeAutoObservable, runInAction, computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { computed } from "mobx";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import type { IFormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
 import type { CmsModel } from "~/types.js";
@@ -6,11 +8,9 @@ import { ListModelGroupsUseCase } from "~/features/modelGroup/listModelGroups/ab
 import { CloneModelUseCase } from "~/features/model/cloneModel/abstractions.js";
 import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
 import { ModelsCache } from "~/features/model/abstractions.js";
-import {
-    CloneContentModelPresenter as Abstraction,
-    type ICloneContentModelPresenter,
-    type ICloneContentModelPresenterViewModel
-} from "./abstractions.js";
+import { CloneContentModelPresenter as Abstraction } from "./abstractions.js";
+import { type ICloneContentModelPresenter } from "./abstractions.js";
+import { type ICloneContentModelPresenterViewModel } from "./abstractions.js";
 
 class CloneContentModelPresenterImpl implements ICloneContentModelPresenter {
     private loading = true;

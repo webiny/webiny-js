@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
-import {
-    describeEditorFieldValue,
-    isEditorFieldValue
-} from "~/features/target/isEditorFieldValue.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { describeEditorFieldValue } from "~/features/target/isEditorFieldValue.js";
+import { isEditorFieldValue } from "~/features/target/isEditorFieldValue.js";
 
 describe("isEditorFieldValue", () => {
     it.each([

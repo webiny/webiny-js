@@ -1,5 +1,7 @@
 import React from "react";
-import type { Klass, LexicalNode, LexicalValue } from "@webiny/lexical-editor/types.js";
+import type { Klass } from "@webiny/lexical-editor/types.js";
+import type { LexicalNode } from "@webiny/lexical-editor/types.js";
+import type { LexicalValue } from "@webiny/lexical-editor/types.js";
 import type { EditorTheme } from "@webiny/lexical-theme";
 import { LexicalHtmlRenderer } from "@webiny/lexical-editor";
 

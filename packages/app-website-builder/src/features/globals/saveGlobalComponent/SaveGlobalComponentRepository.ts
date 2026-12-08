@@ -1,8 +1,6 @@
 import type { GlobalComponentRecord } from "@webiny/website-builder-sdk";
-import {
-    SaveGlobalComponentRepository as RepositoryAbstraction,
-    SaveGlobalComponentGateway
-} from "./abstractions.js";
+import { SaveGlobalComponentRepository as RepositoryAbstraction } from "./abstractions.js";
+import { SaveGlobalComponentGateway } from "./abstractions.js";
 
 /**
  * Pages are cached as stored, without their global components: the page editor adds the globals' current

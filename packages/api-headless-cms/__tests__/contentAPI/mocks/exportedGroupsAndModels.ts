@@ -1,4 +1,5 @@
-import { createCmsGroupPlugin, createModelPlugin } from "~/plugins";
+import { createCmsGroupPlugin } from "~/plugins";
+import { createModelPlugin } from "~/plugins";
 import type { CmsImportStructureParamsData } from "~/export/types.js";
 
 export const exportedGroupsAndModels: CmsImportStructureParamsData = {

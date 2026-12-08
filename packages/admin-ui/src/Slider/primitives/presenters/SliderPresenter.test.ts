@@ -1,5 +1,8 @@
 import { SliderPresenter } from "./SliderPresenter.js";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("SliderPresenter", () => {
     const onValueChange = vi.fn();

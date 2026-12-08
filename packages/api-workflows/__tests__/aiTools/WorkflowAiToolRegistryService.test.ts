@@ -1,21 +1,24 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { expectTypeOf } from "vitest";
+import { it } from "vitest";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import {
-    registerTestAiTool,
-    TEST_AI_TOOL_NAME,
-    testAiToolInputSchema
-} from "~tests/__helpers/TestWorkflowAiTool.js";
-import {
-    AUTOMATION_STEP_ID,
-    createRunningAutomationReview
-} from "~tests/__helpers/stepRunReviews.js";
-import { requester, toSaveData } from "~tests/__helpers/fixtures.js";
-import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { registerTestAiTool } from "~tests/__helpers/TestWorkflowAiTool.js";
+import { TEST_AI_TOOL_NAME } from "~tests/__helpers/TestWorkflowAiTool.js";
+import { testAiToolInputSchema } from "~tests/__helpers/TestWorkflowAiTool.js";
+import { AUTOMATION_STEP_ID } from "~tests/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/__helpers/stepRunReviews.js";
+import { requester } from "~tests/__helpers/fixtures.js";
+import { toSaveData } from "~tests/__helpers/fixtures.js";
+import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
+import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { withoutBuiltInAiTools } from "~tests/__helpers/withoutBuiltInAiTools.js";
 import { WorkflowAiTool } from "~/features/aiTools/WorkflowAiTool/index.js";
 import { WorkflowAiToolRegistryService } from "~/features/aiTools/WorkflowAiToolRegistryService/index.js";
 import { AI_STEP_MAX_INPUT_CHARACTERS } from "~/features/aiTools/constants.js";
-import type { Actor, ReviewData, ReviewStep } from "~/domain/review/types.js";
+import type { Actor } from "~/domain/review/types.js";
+import type { ReviewData } from "~/domain/review/types.js";
+import type { ReviewStep } from "~/domain/review/types.js";
 import type { StepRunTaskIdentity } from "~/domain/review/getStaleStepRunReason.js";
 
 const createToolContext = (): WorkflowAiTool.Context => {

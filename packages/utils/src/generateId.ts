@@ -1,5 +1,9 @@
-import { customAlphabet, nanoid } from "nanoid";
-import { alphanumeric, lowercase, numbers, uppercase } from "nanoid-dictionary";
+import { customAlphabet } from "nanoid";
+import { nanoid } from "nanoid";
+import { alphanumeric } from "nanoid-dictionary";
+import { lowercase } from "nanoid-dictionary";
+import { numbers } from "nanoid-dictionary";
+import { uppercase } from "nanoid-dictionary";
 
 const DEFAULT_SIZE = 21;
 

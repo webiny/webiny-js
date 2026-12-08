@@ -1,12 +1,12 @@
-import type { Entity as ToolboxEntity, TableDef } from "~/toolbox.js";
+import type { Entity as ToolboxEntity } from "~/toolbox.js";
+import type { TableDef } from "~/toolbox.js";
 import { batchWriteAll } from "~/utils/batch/batchWrite.js";
-import type {
-    BatchWriteItem,
-    BatchWriteResult,
-    IDeleteBatchItem,
-    IPutBatchItem
-} from "~/utils/batch/types.js";
-import type { IEntityWriteBatch, IEntityWriteBatchBuilder } from "./types.js";
+import type { BatchWriteItem } from "~/utils/batch/types.js";
+import type { BatchWriteResult } from "~/utils/batch/types.js";
+import type { IDeleteBatchItem } from "~/utils/batch/types.js";
+import type { IPutBatchItem } from "~/utils/batch/types.js";
+import type { IEntityWriteBatch } from "./types.js";
+import type { IEntityWriteBatchBuilder } from "./types.js";
 import type { ITableWriteBatch } from "~/utils/table/types.js";
 import { createTableWriteBatch } from "~/utils/table/TableWriteBatch.js";
 import { createEntityWriteBatchBuilder } from "./EntityWriteBatchBuilder.js";

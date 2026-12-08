@@ -1,19 +1,17 @@
 import { z } from "zod";
-import {
-    FieldDefinitionsBuilder,
-    type FieldDefinitionsFactory
-} from "./FieldDefinitionsBuilder.js";
+import { FieldDefinitionsBuilder } from "./FieldDefinitionsBuilder.js";
+import { type FieldDefinitionsFactory } from "./FieldDefinitionsBuilder.js";
 import type { BaseModel } from "../base/BaseModel.js";
 import type { IModelData } from "../base/abstractions.js";
-import type { PrivateCmsModel, CmsModelMetadata, FieldBuilderConfig } from "./types.js";
+import type { PrivateCmsModel } from "./types.js";
+import type { CmsModelMetadata } from "./types.js";
+import type { FieldBuilderConfig } from "./types.js";
 // Import your existing ModelBuilder
 import { FieldBuilder } from "./FieldBuilder.js";
 import { createImplementation } from "@webiny/di";
-import {
-    FieldBuilderRegistry,
-    type IFieldBuilderRegistry,
-    PrivateCmsModelBuilder as BuilderAbstraction
-} from "~/models/cms/abstractions.js";
+import { FieldBuilderRegistry } from "~/models/cms/abstractions.js";
+import { type IFieldBuilderRegistry } from "~/models/cms/abstractions.js";
+import { PrivateCmsModelBuilder as BuilderAbstraction } from "~/models/cms/abstractions.js";
 import { ModelBuilder } from "~/models/base/ModelBuilder.js";
 
 export interface IPrivateCmsModelBuilder {

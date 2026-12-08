@@ -1,15 +1,13 @@
-import {
-    AnyScalar,
-    DateScalar,
-    DateTimeScalar,
-    DateTimeZScalar,
-    JsonScalar,
-    LongScalar,
-    NumberScalar,
-    RefInputScalar,
-    TimeScalar,
-    IconScalar
-} from "@webiny/api-graphql/builtInTypes/index.js";
+import { AnyScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { DateScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { DateTimeScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { DateTimeZScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { JsonScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { LongScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { NumberScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { RefInputScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { TimeScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { IconScalar } from "@webiny/api-graphql/builtInTypes/index.js";
 import type { ICmsGraphQLSchemaPlugin } from "~/plugins/index.js";
 import { createCmsGraphQLSchemaPlugin } from "~/plugins/index.js";
 import { RevisionIdScalar } from "~/graphql/scalars/RevisionId.js";

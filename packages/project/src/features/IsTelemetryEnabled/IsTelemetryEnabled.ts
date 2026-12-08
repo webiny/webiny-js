@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { GetProjectConfigService, IsTelemetryEnabled } from "~/abstractions/index.js";
+import { GetProjectConfigService } from "~/abstractions/index.js";
+import { IsTelemetryEnabled } from "~/abstractions/index.js";
 import { Telemetry as TelemetryExtension } from "~/extensions/Telemetry.js";
 import { isEnabled as telemetryEnabledViaGlobalCfg } from "@webiny/telemetry/cli.js";
 

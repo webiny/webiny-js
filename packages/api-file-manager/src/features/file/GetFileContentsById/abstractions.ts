@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import { type FileNotFoundError, type FilePersistenceError } from "~/domain/file/errors.js";
+import { type FileNotFoundError } from "~/domain/file/errors.js";
+import { type FilePersistenceError } from "~/domain/file/errors.js";
 
 export interface FileContents {
     buffer: Buffer;

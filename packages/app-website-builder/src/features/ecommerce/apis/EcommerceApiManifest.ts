@@ -1,4 +1,5 @@
-import type { IEcommerceApiFactory, SettingsInput } from "~/ecommerce/index.js";
+import type { IEcommerceApiFactory } from "~/ecommerce/index.js";
+import type { SettingsInput } from "~/ecommerce/index.js";
 
 export class EcommerceApiManifest {
     private readonly name: string;

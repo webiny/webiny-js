@@ -2,10 +2,8 @@ import { createAbstraction } from "~/abstractions/createAbstraction.js";
 import { type GetApp } from "~/abstractions/index.js";
 import { type WebinyConfigWatcher } from "~/features/Watch/watchers/WebinyConfigWatcher.js";
 import { type PackagesWatcher } from "~/features/Watch/watchers/PackagesWatcher.js";
-import {
-    type ServersWatcher,
-    type RunnableServerProcess
-} from "~/features/Watch/watchers/ServersWatcher.js";
+import { type ServersWatcher } from "~/features/Watch/watchers/ServersWatcher.js";
+import { type RunnableServerProcess } from "~/features/Watch/watchers/ServersWatcher.js";
 
 export interface IWatchNoAppParams {
     package?: string | string[];

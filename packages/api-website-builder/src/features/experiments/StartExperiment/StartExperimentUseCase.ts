@@ -6,11 +6,9 @@ import { ExperimentAfterStartEvent } from "./events.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { GetExperimentByIdUseCase } from "~/features/experiments/GetExperimentById/index.js";
 import { GetActiveExperimentForRevisionUseCase } from "~/features/experiments/GetActiveExperimentForRevision/index.js";
-import {
-    ExperimentAlreadyActiveError,
-    ExperimentNotAuthorizedError,
-    ExperimentValidationError
-} from "~/domain/experiment/errors.js";
+import { ExperimentAlreadyActiveError } from "~/domain/experiment/errors.js";
+import { ExperimentNotAuthorizedError } from "~/domain/experiment/errors.js";
+import { ExperimentValidationError } from "~/domain/experiment/errors.js";
 
 class StartExperimentUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

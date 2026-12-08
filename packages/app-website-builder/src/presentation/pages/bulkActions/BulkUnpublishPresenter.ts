@@ -1,7 +1,5 @@
-import {
-    BulkActionRunner,
-    type Report
-} from "@webiny/app-admin/components/BulkActions/BulkActionRunner.js";
+import { BulkActionRunner } from "@webiny/app-admin/components/BulkActions/BulkActionRunner.js";
+import { type Report } from "@webiny/app-admin/components/BulkActions/BulkActionRunner.js";
 import type { Page } from "~/domain/Page/Page.js";
 import { UnpublishPageUseCase } from "~/features/pages/unpublishPage/abstractions.js";
 import { BulkUnpublishPresenter as Abstraction } from "./abstractions.js";

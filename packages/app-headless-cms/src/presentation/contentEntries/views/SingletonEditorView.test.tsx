@@ -2,7 +2,8 @@
  * @vitest-environment jsdom
  */
 import React from "react";
-import { observable, runInAction } from "mobx";
+import { observable } from "mobx";
+import { runInAction } from "mobx";
 import { act } from "@testing-library/react";
 import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";

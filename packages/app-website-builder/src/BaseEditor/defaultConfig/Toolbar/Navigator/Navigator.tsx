@@ -1,6 +1,9 @@
-import React, { useMemo, useCallback } from "react";
+import React, { useMemo } from "react";
+import { useCallback } from "react";
 import { observer } from "mobx-react-lite";
-import { type TreeProps, Tree, ScrollArea } from "@webiny/admin-ui";
+import { type TreeProps } from "@webiny/admin-ui";
+import { Tree } from "@webiny/admin-ui";
+import { ScrollArea } from "@webiny/admin-ui";
 import { useActiveElement } from "~/BaseEditor/hooks/useActiveElement.js";
 import { useSelectFromEditor } from "~/BaseEditor/hooks/useSelectFromEditor.js";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
@@ -8,7 +11,9 @@ import { Commands } from "~/BaseEditor/index.js";
 import { NavigatorEmptyState } from "./NavigatorEmptyState.js";
 import { Placeholder } from "./Placeholder.js";
 import { ElementActions } from "./ElementActions.js";
-import { flattenElements, getElementNodeData, getGlobalNodeIndexes } from "./navigatorUtils.js";
+import { flattenElements } from "./navigatorUtils.js";
+import { getElementNodeData } from "./navigatorUtils.js";
+import { getGlobalNodeIndexes } from "./navigatorUtils.js";
 
 export const Navigator = observer(() => {
     const editor = useDocumentEditor();

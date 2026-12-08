@@ -1,9 +1,7 @@
-import {
-    SortFeature as Abstraction,
-    type ISortFeature,
-    ListQueryParamsRepository,
-    type BaseListParams
-} from "./abstractions.js";
+import { SortFeature as Abstraction } from "./abstractions.js";
+import { type ISortFeature } from "./abstractions.js";
+import { ListQueryParamsRepository } from "./abstractions.js";
+import { type BaseListParams } from "./abstractions.js";
 
 class SortFeatureImpl<TParams extends BaseListParams> implements ISortFeature {
     constructor(private queryParams: ListQueryParamsRepository.Interface<TParams>) {}

@@ -1,4 +1,5 @@
-import { type Abstraction, Metadata } from "@webiny/di";
+import { type Abstraction } from "@webiny/di";
+import { Metadata } from "@webiny/di";
 import { z } from "zod";
 import fs from "fs";
 import path from "path";

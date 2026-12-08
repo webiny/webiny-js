@@ -1,6 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { ZodType } from "zod";
-import type { Actor, ReviewData, ReviewStep } from "~/domain/review/types.js";
+import type { Actor } from "~/domain/review/types.js";
+import type { ReviewData } from "~/domain/review/types.js";
+import type { ReviewStep } from "~/domain/review/types.js";
 import type { StepRunTaskIdentity } from "~/domain/review/getStaleStepRunReason.js";
 
 /**

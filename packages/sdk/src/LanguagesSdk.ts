@@ -1,5 +1,7 @@
 import type { WebinyConfig } from "./types.js";
-import type { HttpError, ApiError, NetworkError } from "./errors.js";
+import type { HttpError } from "./errors.js";
+import type { ApiError } from "./errors.js";
+import type { NetworkError } from "./errors.js";
 import type { Result } from "./Result.js";
 import type { Language } from "./methods/languages/listLanguages.js";
 import { listLanguages as listLanguagesFn } from "./methods/languages/listLanguages.js";

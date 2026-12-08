@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 import { observer } from "mobx-react-lite";
-import { cn, IconButton, ProgressBar, Text } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { ProgressBar } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as CloseIcon } from "@webiny/icons/close.svg";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { useFileManagerPresenter } from "../../FileManagerPresenterProvider.js";

@@ -1,5 +1,6 @@
 import React from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { IconButton } from "./IconButton.js";
 

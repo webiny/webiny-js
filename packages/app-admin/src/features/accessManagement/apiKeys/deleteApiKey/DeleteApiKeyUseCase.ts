@@ -1,7 +1,5 @@
-import {
-    DeleteApiKeyUseCase as UseCaseAbstraction,
-    DeleteApiKeyRepository
-} from "./abstractions.js";
+import { DeleteApiKeyUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteApiKeyRepository } from "./abstractions.js";
 
 class DeleteApiKeyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DeleteApiKeyRepository.Interface) {}

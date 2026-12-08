@@ -1,39 +1,40 @@
-import type {
-    AttributeDefinitions,
-    EntityConstructor as BaseEntityConstructor,
-    Readonly,
-    TableDef
-} from "~/toolbox.js";
+import type { AttributeDefinitions } from "~/toolbox.js";
+import type { EntityConstructor as BaseEntityConstructor } from "~/toolbox.js";
+import type { Readonly } from "~/toolbox.js";
+import type { TableDef } from "~/toolbox.js";
 import { Entity as BaseEntity } from "~/toolbox.js";
 import type { ITableWriteBatch } from "../table/types.js";
-import type {
-    IEntity,
-    IEntityCreateEntityReaderParams,
-    IEntityCreateEntityWriterParams,
-    IEntityDeleteResult,
-    IEntityGetCleanResult,
-    IEntityGetResult,
-    IEntityPutResult,
-    IEntityQueryAllCleanResult,
-    IEntityQueryAllParams,
-    IEntityQueryAllResult,
-    IEntityQueryOneCleanResult,
-    IEntityQueryOneParams,
-    IEntityQueryOneResult,
-    IEntityQueryPerPageParams,
-    IEntityReadBatch,
-    IEntityWriteBatch
-} from "./types.js";
+import type { IEntity } from "./types.js";
+import type { IEntityCreateEntityReaderParams } from "./types.js";
+import type { IEntityCreateEntityWriterParams } from "./types.js";
+import type { IEntityDeleteResult } from "./types.js";
+import type { IEntityGetCleanResult } from "./types.js";
+import type { IEntityGetResult } from "./types.js";
+import type { IEntityPutResult } from "./types.js";
+import type { IEntityQueryAllCleanResult } from "./types.js";
+import type { IEntityQueryAllParams } from "./types.js";
+import type { IEntityQueryAllResult } from "./types.js";
+import type { IEntityQueryOneCleanResult } from "./types.js";
+import type { IEntityQueryOneParams } from "./types.js";
+import type { IEntityQueryOneResult } from "./types.js";
+import type { IEntityQueryPerPageParams } from "./types.js";
+import type { IEntityReadBatch } from "./types.js";
+import type { IEntityWriteBatch } from "./types.js";
 import type { IPutParamsItem } from "../put.js";
 import { put } from "../put.js";
 import type { GetRecordParamsKeys } from "../get.js";
-import { get, getClean } from "../get.js";
+import { get } from "../get.js";
+import { getClean } from "../get.js";
 import type { IDeleteItemKeys } from "../delete.js";
 import { deleteItem } from "../delete.js";
 import { createEntityReadBatch } from "./EntityReadBatch.js";
 import { createEntityWriteBatch } from "./EntityWriteBatch.js";
 import { createTableWriteBatch } from "~/utils/table/TableWriteBatch.js";
-import { queryAll, queryAllClean, queryOne, queryOneClean, queryPerPage } from "../query.js";
+import { queryAll } from "../query.js";
+import { queryAllClean } from "../query.js";
+import { queryOne } from "../query.js";
+import { queryOneClean } from "../query.js";
+import { queryPerPage } from "../query.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 
 export type EntityConstructor<

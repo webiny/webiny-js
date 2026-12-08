@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import type {
-    EntryAfterRepublishEventPayload,
-    EntryBeforeRepublishEventPayload,
-    EntryRepublishErrorEventPayload
-} from "./abstractions.js";
+import type { EntryAfterRepublishEventPayload } from "./abstractions.js";
+import type { EntryBeforeRepublishEventPayload } from "./abstractions.js";
+import type { EntryRepublishErrorEventPayload } from "./abstractions.js";
 
 /**
  * Before republish entry event

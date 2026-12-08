@@ -1,25 +1,24 @@
 import React, { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { toJS } from "mobx";
-import {
-    type ContentClient,
-    type Document,
-    LayoutContentArea,
-    type PreviewPage,
-    withGlobalElementDefaults
-} from "@webiny/website-builder-sdk";
+import { type ContentClient } from "@webiny/website-builder-sdk";
+import { type Document } from "@webiny/website-builder-sdk";
+import { LayoutContentArea } from "@webiny/website-builder-sdk";
+import { type PreviewPage } from "@webiny/website-builder-sdk";
+import { withGlobalElementDefaults } from "@webiny/website-builder-sdk";
 import { ElementRenderer } from "~/components/ElementRenderer.js";
 import { ElementSlot } from "~/components/ElementSlot.js";
 import type { ComponentProps } from "~/types.js";
-import { DocumentStoreScope, useDocumentStore } from "~/components/DocumentStoreProvider.js";
+import { DocumentStoreScope } from "~/components/DocumentStoreProvider.js";
+import { useDocumentStore } from "~/components/DocumentStoreProvider.js";
 import { useSeededDocumentStore } from "~/components/useSeededDocumentStore.js";
-import { PageScope, ReadOnlyScope, usePageLayout } from "~/components/PageLayout.js";
+import { PageScope } from "~/components/PageLayout.js";
+import { ReadOnlyScope } from "~/components/PageLayout.js";
+import { usePageLayout } from "~/components/PageLayout.js";
 import { SlotLabel } from "~/components/SlotLabel.js";
-import {
-    getLayoutAreaContent,
-    LayoutAreasProvider,
-    useLayoutAreas
-} from "~/components/LayoutAreas.js";
+import { getLayoutAreaContent } from "~/components/LayoutAreas.js";
+import { LayoutAreasProvider } from "~/components/LayoutAreas.js";
+import { useLayoutAreas } from "~/components/LayoutAreas.js";
 import { getContentAreaLabel } from "./LayoutContentLabel.js";
 import { useContentClient } from "~/components/useContentClient.js";
 

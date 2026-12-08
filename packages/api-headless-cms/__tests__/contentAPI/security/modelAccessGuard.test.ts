@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { useTestModelHandler } from "~tests/testHelpers/useTestModelHandler";
-import { expectNotAuthorized, identityA, identityB } from "./utils";
+import { expectNotAuthorized } from "./utils";
+import { identityA } from "./utils";
+import { identityB } from "./utils";
 import { ModelAccessGuard } from "~/features/contentModel/ModelAccessGuard/index.js";
 
 /**

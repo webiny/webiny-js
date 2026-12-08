@@ -1,4 +1,5 @@
-import { createIdentifier, parseIdentifier } from "@webiny/utils";
+import { createIdentifier } from "@webiny/utils";
+import { parseIdentifier } from "@webiny/utils";
 import WebinyError from "@webiny/error";
 
 export const incrementEntryIdVersion = (id: string) => {

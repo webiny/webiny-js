@@ -1,7 +1,5 @@
-import type {
-    CmsImportStructureParamsData,
-    HeadlessCmsImportValidateResponse
-} from "~/export/types";
+import type { CmsImportStructureParamsData } from "~/export/types";
+import type { HeadlessCmsImportValidateResponse } from "~/export/types";
 import type { CmsError } from "~tests/contentAPI/aco/setup/graphql/contentEntry";
 
 export interface CmsExportStructureQueryVariables {

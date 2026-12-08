@@ -1,9 +1,10 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import {
-    GetContentEntriesGateway,
-    GetContentEntriesUseCase
-} from "~/features/contentEntry/getContentEntries/abstractions.js";
+import { GetContentEntriesGateway } from "~/features/contentEntry/getContentEntries/abstractions.js";
+import { GetContentEntriesUseCase } from "~/features/contentEntry/getContentEntries/abstractions.js";
 import { SearchContentEntriesUseCase } from "~/features/contentEntry/searchContentEntries/abstractions.js";
 import type { CmsReferenceEntry } from "~/features/contentEntry/refTypes.js";
 import { ReferenceTitles as Abstraction } from "./abstractions.js";

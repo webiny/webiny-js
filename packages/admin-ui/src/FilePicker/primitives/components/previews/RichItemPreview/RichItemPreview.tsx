@@ -1,6 +1,7 @@
 import React from "react";
 import bytes from "bytes";
-import { cn, makeDecoratable } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
 import { Text } from "~/Text/index.js";
 import { RichItemThumbnail } from "./RichItemThumbnail.js";
 import { ThumbnailActions } from "./ThumbnailActions.js";

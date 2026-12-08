@@ -1,12 +1,14 @@
-import React, { useEffect, useMemo } from "react";
-import type { DataTableSorting, OnDataTableSortingChange } from "@webiny/admin-ui";
-import { Column, ColumnsPresenter, columnsRepositoryFactory } from "./Columns/index.js";
-import {
-    ColumnsVisibilityDecorator,
-    ColumnsVisibilityPresenter,
-    ColumnsVisibilityUpdater,
-    columnsVisibilityRepositoryFactory
-} from "./ColumnVisibility/index.js";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
+import type { DataTableSorting } from "@webiny/admin-ui";
+import type { OnDataTableSortingChange } from "@webiny/admin-ui";
+import { Column } from "./Columns/index.js";
+import { ColumnsPresenter } from "./Columns/index.js";
+import { columnsRepositoryFactory } from "./Columns/index.js";
+import { ColumnsVisibilityDecorator } from "./ColumnVisibility/index.js";
+import { ColumnsVisibilityPresenter } from "./ColumnVisibility/index.js";
+import { ColumnsVisibilityUpdater } from "./ColumnVisibility/index.js";
+import { columnsVisibilityRepositoryFactory } from "./ColumnVisibility/index.js";
 import { ColumnsVisibilityLocalStorageGateway } from "./gateways/index.js";
 import { TablePresenter } from "./TablePresenter.js";
 import { TableInner } from "./TableInner.js";

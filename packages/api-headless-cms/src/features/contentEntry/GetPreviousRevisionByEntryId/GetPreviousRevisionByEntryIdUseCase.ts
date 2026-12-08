@@ -1,12 +1,10 @@
 import { Result } from "@webiny/feature/api";
 import { GetPreviousRevisionByEntryIdUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { GetPreviousRevisionByEntryIdBaseUseCase } from "./abstractions.js";
-import type {
-    CmsEntry,
-    CmsEntryValues,
-    CmsModel,
-    CmsEntryStorageOperationsGetPreviousRevisionParams
-} from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsEntryStorageOperationsGetPreviousRevisionParams } from "~/types/index.js";
 import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 
 /**

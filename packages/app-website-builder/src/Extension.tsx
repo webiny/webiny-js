@@ -1,9 +1,9 @@
 import React from "react";
-import { AdminConfig, RegisterFeature, useRouter } from "@webiny/app-admin";
-import {
-    ReactComponent as PagesIcon,
-    ReactComponent as PermissionsIcon
-} from "@webiny/icons/table_chart.svg";
+import { AdminConfig } from "@webiny/app-admin";
+import { RegisterFeature } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
+import { ReactComponent as PagesIcon } from "@webiny/icons/table_chart.svg";
+import { ReactComponent as PermissionsIcon } from "@webiny/icons/table_chart.svg";
 import { PageEditor } from "~/presentation/pages/PageEditor/PageEditor.js";
 import { PagesList } from "~/presentation/pages/PageList/components/PagesList.js";
 import { useIntegrationsDialog } from "./modules/integrations/useIntegrationsDialog.js";

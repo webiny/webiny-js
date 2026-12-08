@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import knexLib, { type Knex } from "knex";
 import { Container } from "@webiny/di";
 import { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
-import { createPgTenantStorages, TENANT_STORAGES_ENV } from "~/index.js";
+import { createPgTenantStorages } from "~/index.js";
+import { TENANT_STORAGES_ENV } from "~/index.js";
 
 const entry = (id: string, connection: Record<string, string> = {}, extra = {}) => ({
     id,

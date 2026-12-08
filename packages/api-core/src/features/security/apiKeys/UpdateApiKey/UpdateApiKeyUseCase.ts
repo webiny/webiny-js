@@ -5,9 +5,12 @@ import { IdentityContext } from "../../IdentityContext/abstractions.js";
 import { hasFullAccessOrNoAuthorization } from "../../utils/canGrantPermissions.js";
 import { EventPublisher } from "~/features/eventPublisher/index.js";
 import { updateApiKeyInputSchema } from "../shared/schemas.js";
-import { ApiKeyBeforeUpdateEvent, ApiKeyAfterUpdateEvent } from "./events.js";
-import type { ApiKey, UpdateApiKeyInput } from "../shared/types.js";
-import { ApiKeyNotAuthorizedError, ApiKeyValidationError } from "../shared/errors.js";
+import { ApiKeyBeforeUpdateEvent } from "./events.js";
+import { ApiKeyAfterUpdateEvent } from "./events.js";
+import type { ApiKey } from "../shared/types.js";
+import type { UpdateApiKeyInput } from "../shared/types.js";
+import { ApiKeyNotAuthorizedError } from "../shared/errors.js";
+import { ApiKeyValidationError } from "../shared/errors.js";
 import { descriptionOnUpdate } from "../../shared/description.js";
 
 class UpdateApiKeyUseCaseImpl implements UpdateApiKeyUseCaseAbstraction.Interface {

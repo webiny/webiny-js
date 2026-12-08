@@ -1,9 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type {
-    IListViewModel,
-    IListActions,
-    IDataSourceMeta
-} from "~/presentation/listPresenter/abstractions.js";
+import type { IListViewModel } from "~/presentation/listPresenter/abstractions.js";
+import type { IListActions } from "~/presentation/listPresenter/abstractions.js";
+import type { IDataSourceMeta } from "~/presentation/listPresenter/abstractions.js";
 
 // ---------------------------------------------------------------------------
 // TrashBinItem — universal row type

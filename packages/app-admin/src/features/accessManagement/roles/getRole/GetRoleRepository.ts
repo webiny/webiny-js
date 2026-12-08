@@ -1,5 +1,6 @@
 import type { Role } from "../../types.js";
-import { GetRoleRepository as RepositoryAbstraction, GetRoleGateway } from "./abstractions.js";
+import { GetRoleRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetRoleGateway } from "./abstractions.js";
 
 class GetRoleRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: GetRoleGateway.Interface) {}

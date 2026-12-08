@@ -1,10 +1,9 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type {
-    IFieldBuilder,
-    IFieldBuilderRegistry,
-    IFormModelConfig
-} from "@webiny/app-admin/features/formModel/abstractions.js";
-import type { CmsModel, CmsModelField } from "~/types.js";
+import type { IFieldBuilder } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IFieldBuilderRegistry } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { IFormModelConfig } from "@webiny/app-admin/features/formModel/abstractions.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
 
 export interface ICmsFieldTypeMapper {
     readonly type: string;

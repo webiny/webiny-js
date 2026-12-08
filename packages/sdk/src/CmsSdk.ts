@@ -1,17 +1,22 @@
 import type { WebinyConfig } from "./types.js";
-import type { CmsEntryValues, CmsEntryData } from "./methods/cms/cmsTypes.js";
+import type { CmsEntryValues } from "./methods/cms/cmsTypes.js";
+import type { CmsEntryData } from "./methods/cms/cmsTypes.js";
 import type { GetEntryParams } from "./methods/cms/getEntry.js";
-import type { ListEntriesParams, ListEntriesResult } from "./methods/cms/listEntries.js";
-import type { CreateEntryParams, CreateCmsEntryData } from "./methods/cms/createEntry.js";
-import type {
-    UpdateEntryRevisionParams,
-    UpdateCmsEntryData
-} from "./methods/cms/updateEntryRevision.js";
+import type { ListEntriesParams } from "./methods/cms/listEntries.js";
+import type { ListEntriesResult } from "./methods/cms/listEntries.js";
+import type { CreateEntryParams } from "./methods/cms/createEntry.js";
+import type { CreateCmsEntryData } from "./methods/cms/createEntry.js";
+import type { UpdateEntryRevisionParams } from "./methods/cms/updateEntryRevision.js";
+import type { UpdateCmsEntryData } from "./methods/cms/updateEntryRevision.js";
 import type { DeleteEntryRevisionParams } from "./methods/cms/deleteEntryRevision.js";
 import type { PublishEntryRevisionParams } from "./methods/cms/publishEntryRevision.js";
 import type { UnpublishEntryRevisionParams } from "./methods/cms/unpublishEntryRevision.js";
-import type { GetModelParams, CmsModelData } from "./methods/cms/getModel.js";
-import type { HttpError, ApiError, NetworkError, ValidationError } from "./errors.js";
+import type { GetModelParams } from "./methods/cms/getModel.js";
+import type { CmsModelData } from "./methods/cms/getModel.js";
+import type { HttpError } from "./errors.js";
+import type { ApiError } from "./errors.js";
+import type { NetworkError } from "./errors.js";
+import type { ValidationError } from "./errors.js";
 import type { Result } from "./Result.js";
 import { getEntry as getEntryFn } from "./methods/cms/getEntry.js";
 import { listEntries as listEntriesFn } from "./methods/cms/listEntries.js";

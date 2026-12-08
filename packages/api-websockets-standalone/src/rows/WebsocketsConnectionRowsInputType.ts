@@ -1,10 +1,8 @@
 import { InputType } from "@webiny/api-kernel-core";
 
-import {
-    WEBSOCKETS_CONNECTION_ROWS_EVENT_IDENTIFIER,
-    WebsocketsConnectionRowsInputHandler,
-    type IWebsocketsConnectionRowsEvent
-} from "./abstractions.js";
+import { WEBSOCKETS_CONNECTION_ROWS_EVENT_IDENTIFIER } from "./abstractions.js";
+import { WebsocketsConnectionRowsInputHandler } from "./abstractions.js";
+import { type IWebsocketsConnectionRowsEvent } from "./abstractions.js";
 
 /** Recognizes the connection-rows event and routes it to `WebsocketsConnectionRowsInputHandler`. */
 class WebsocketsConnectionRowsInputTypeImpl implements InputType.Interface<IWebsocketsConnectionRowsEvent> {

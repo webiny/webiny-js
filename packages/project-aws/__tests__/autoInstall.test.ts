@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 import type { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
 import type { UiService } from "@webiny/project/abstractions/services/UiService.js";
@@ -6,10 +8,8 @@ import type { LoggerService } from "@webiny/project/abstractions/services/Logger
 import type { ApiGqlClient } from "@webiny/project-extensions-aws/abstractions/ApiGqlClient.js";
 import { AutoInstall } from "@webiny/project-extensions-aws/extensions/index.js";
 import { EnvVar } from "@webiny/project/extensions/index.js";
-import {
-    AutoInstallAfterApiDeployImpl,
-    buildInstallationInput
-} from "~/extensions/ProjectAws/AutoInstall/AutoInstallAfterApiDeploy.js";
+import { AutoInstallAfterApiDeployImpl } from "~/extensions/ProjectAws/AutoInstall/AutoInstallAfterApiDeploy.js";
+import { buildInstallationInput } from "~/extensions/ProjectAws/AutoInstall/AutoInstallAfterApiDeploy.js";
 
 type ExtensionParams = Record<string, unknown>;
 

@@ -1,9 +1,7 @@
 import type { Result } from "@webiny/feature/api";
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    INotificationListParams,
-    INotificationListResult
-} from "~/api/domain/notification/abstractions.js";
+import type { INotificationListParams } from "~/api/domain/notification/abstractions.js";
+import type { INotificationListResult } from "~/api/domain/notification/abstractions.js";
 import type { NotificationPersistenceError } from "~/api/domain/notification/errors.js";
 
 export interface IListNotificationsParams {

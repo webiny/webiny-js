@@ -1,8 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler";
 import { createIdentity } from "~tests/helpers/identity";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import { AUTHOR_MODEL_ID, SECRET_MODEL_ID } from "~tests/helpers/models";
+import { AUTHOR_MODEL_ID } from "~tests/helpers/models";
+import { SECRET_MODEL_ID } from "~tests/helpers/models";
 
 /**
  * Read access to the entries of the author model only.

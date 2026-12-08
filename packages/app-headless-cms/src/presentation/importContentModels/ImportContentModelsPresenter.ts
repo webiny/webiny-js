@@ -1,15 +1,17 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import type { CmsGroup, CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
-import type { ImportGroupData, ImportModelData } from "./types.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import type { CmsGroup } from "@webiny/app-headless-cms-common/types/index.js";
+import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
+import type { ImportGroupData } from "./types.js";
+import type { ImportModelData } from "./types.js";
 import { ImportAction } from "./types.js";
-import type { ImportStructureVariablesGroup, ImportStructureVariablesModel } from "./graphql.js";
+import type { ImportStructureVariablesGroup } from "./graphql.js";
+import type { ImportStructureVariablesModel } from "./graphql.js";
 import { ValidateImportUseCase } from "~/features/model/importModels/abstractions.js";
 import { ImportModelsUseCase } from "~/features/model/importModels/abstractions.js";
-import {
-    ImportContentModelsPresenter as Abstraction,
-    type IImportContentModelsPresenter,
-    type IImportContentModelsPresenterViewModel
-} from "./abstractions.js";
+import { ImportContentModelsPresenter as Abstraction } from "./abstractions.js";
+import { type IImportContentModelsPresenter } from "./abstractions.js";
+import { type IImportContentModelsPresenterViewModel } from "./abstractions.js";
 
 interface Data {
     groups: CmsGroup[];

@@ -1,5 +1,6 @@
 import type { ApiSession } from "./apiSession.ts";
-import { callGraphql, requireData } from "./callGraphql.ts";
+import { callGraphql } from "./callGraphql.ts";
+import { requireData } from "./callGraphql.ts";
 
 /** An admin user the test created, to sign in as. */
 export interface TestUser {

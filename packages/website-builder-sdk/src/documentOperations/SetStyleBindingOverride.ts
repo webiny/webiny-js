@@ -1,4 +1,5 @@
-import type { Document, StyleValueBinding } from "~/types.js";
+import type { Document } from "~/types.js";
+import type { StyleValueBinding } from "~/types.js";
 import type { IDocumentOperation } from "./IDocumentOperation.js";
 
 export class SetStyleBindingOverride implements IDocumentOperation {

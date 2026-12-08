@@ -1,8 +1,6 @@
 import { RolesListCache } from "../listRoles/abstractions.js";
-import {
-    DeleteRoleRepository as RepositoryAbstraction,
-    DeleteRoleGateway
-} from "./abstractions.js";
+import { DeleteRoleRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DeleteRoleGateway } from "./abstractions.js";
 
 class DeleteRoleRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

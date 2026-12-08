@@ -1,9 +1,11 @@
 import { Result } from "@webiny/feature/api";
 import { GetEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntry";
 import { GetPageByPathRepository as RepositoryAbstraction } from "./abstractions.js";
-import { type CmsEntryWbPage, PageModelProvider } from "~/domain/page/abstractions.js";
+import { type CmsEntryWbPage } from "~/domain/page/abstractions.js";
+import { PageModelProvider } from "~/domain/page/abstractions.js";
 import { EntryToPageMapper } from "~/domain/page/EntryToPageMapper.js";
-import { PageNotFoundError, PagePersistenceError } from "~/domain/page/errors.js";
+import { PageNotFoundError } from "~/domain/page/errors.js";
+import { PagePersistenceError } from "~/domain/page/errors.js";
 
 class GetPageByPathRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

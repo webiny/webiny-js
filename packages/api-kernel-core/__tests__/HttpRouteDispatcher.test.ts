@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
-import { HttpRouteDispatcher, HttpRouter } from "~/features/http/abstractions.js";
+import { HttpRouteDispatcher } from "~/features/http/abstractions.js";
+import { HttpRouter } from "~/features/http/abstractions.js";
 import type { IHttpRequest } from "~/features/http/abstractions.js";
 import { HttpFeature } from "~/features/http/feature.js";
 import { registerHttpRouteInstance } from "~/features/testing/index.js";

@@ -1,9 +1,7 @@
-import {
-    ApiAfterBuild,
-    GetApp,
-    GetProjectConfigService,
-    UiService
-} from "@webiny/project/abstractions/index.js";
+import { ApiAfterBuild } from "@webiny/project/abstractions/index.js";
+import { GetApp } from "@webiny/project/abstractions/index.js";
+import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
+import { UiService } from "@webiny/project/abstractions/index.js";
 import { CopyPgModulesAfterApiBuildImpl } from "~/extensions/Postgres/CopyPgModulesAfterApiBuild.js";
 import { getPostgresConfigFromExtension } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
 import { hasTenantStorages } from "./ApplyTenantStoragesApiEntry.js";

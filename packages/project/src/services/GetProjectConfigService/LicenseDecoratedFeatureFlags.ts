@@ -1,5 +1,6 @@
 import { FeatureFlags } from "@webiny/feature-flags";
-import type { IFeatureFlagsDto, FeatureFlagName } from "@webiny/feature-flags";
+import type { IFeatureFlagsDto } from "@webiny/feature-flags";
+import type { FeatureFlagName } from "@webiny/feature-flags";
 import type { WcpProjectLicenseContextValue } from "./WcpProjectLicenseContext.js";
 
 const LICENSE_CHECKS: Record<string, (license: WcpProjectLicenseContextValue) => boolean> = {

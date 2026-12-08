@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { IFieldBuilder } from "@webiny/app-admin/features/formModel/abstractions.js";
 import type { CmsModelField } from "~/types.js";
-import { mapCmsValidators, mapCmsListValidators } from "../CmsValidationMapper.js";
+import { mapCmsValidators } from "../CmsValidationMapper.js";
+import { mapCmsListValidators } from "../CmsValidationMapper.js";
 
 export function applyFieldProps(
     builder: IFieldBuilder,

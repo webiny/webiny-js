@@ -1,8 +1,6 @@
 import type { Container } from "@webiny/di";
-import type {
-    SchedulerClient,
-    SchedulerClientConfig
-} from "@webiny/aws-sdk/client-scheduler/index.js";
+import type { SchedulerClient } from "@webiny/aws-sdk/client-scheduler/index.js";
+import type { SchedulerClientConfig } from "@webiny/aws-sdk/client-scheduler/index.js";
 import { SchedulerService } from "@webiny/api-scheduler/shared/abstractions.js";
 import { createLazySchedulerService } from "~/features/SchedulerService/LazySchedulerService.js";
 

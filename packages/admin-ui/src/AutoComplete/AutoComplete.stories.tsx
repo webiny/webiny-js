@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from "react";
-import type { Meta, StoryObj } from "@storybook/react";
+import React, { useState } from "react";
+import { useEffect } from "react";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
 import { AutoComplete } from "./AutoComplete.js";
 
 const meta: Meta<typeof AutoComplete> = {

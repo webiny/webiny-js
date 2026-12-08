@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback } from "react";
+import { useState } from "react";
 import { set } from "dot-prop-immutable";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
@@ -6,13 +7,14 @@ import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { ReactComponent as ArrowUpIcon } from "@webiny/icons/expand_less.svg";
 import { ReactComponent as ArrowDownIcon } from "@webiny/icons/expand_more.svg";
 import { Accordion } from "@webiny/admin-ui";
-import { useConfirmationDialog, useDialogs } from "@webiny/app-admin";
-import {
-    pullValueAtIndex,
-    pushValueAtIndex,
-    removeValueAtIndex
-} from "~/admin/plugins/arrayUtils.js";
-import type { CmsDynamicZoneTemplate, CmsEditorFieldsLayout, CmsModelField } from "~/types.js";
+import { useConfirmationDialog } from "@webiny/app-admin";
+import { useDialogs } from "@webiny/app-admin";
+import { pullValueAtIndex } from "~/admin/plugins/arrayUtils.js";
+import { pushValueAtIndex } from "~/admin/plugins/arrayUtils.js";
+import { removeValueAtIndex } from "~/admin/plugins/arrayUtils.js";
+import type { CmsDynamicZoneTemplate } from "~/types.js";
+import type { CmsEditorFieldsLayout } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
 import { FieldEditor } from "~/admin/components/FieldEditor/index.js";
 import { normalizeIcon } from "~/utils/normalizeIcon.js";
 import { EDIT_DZ_TEMPLATE_DIALOG } from "./EditTemplateDialog.js";

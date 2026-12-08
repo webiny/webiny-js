@@ -1,5 +1,6 @@
 import type { PgSchema } from "./abstractions.js";
-import { SCALAR_FAMILIES, slotColumns } from "./slots.js";
+import { SCALAR_FAMILIES } from "./slots.js";
+import { slotColumns } from "./slots.js";
 
 const COLUMN_TYPES = {
     t: `text COLLATE "C"`,

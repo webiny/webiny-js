@@ -1,5 +1,6 @@
 import { createImplementation } from "@webiny/di";
-import { GetProjectIdService, IsWcpEnabled } from "~/abstractions/index.js";
+import { GetProjectIdService } from "~/abstractions/index.js";
+import { IsWcpEnabled } from "~/abstractions/index.js";
 
 export class DefaultIsWcpEnabled implements IsWcpEnabled.Interface {
     constructor(private getProjectIdService: GetProjectIdService.Interface) {}

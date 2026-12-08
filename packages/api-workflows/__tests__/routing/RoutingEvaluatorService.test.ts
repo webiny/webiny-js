@@ -1,40 +1,31 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";
 import { Result } from "@webiny/feature/api";
-import {
-    ARTICLE_MODEL,
-    NOW,
-    requester,
-    REVIEW_TEAM_ID,
-    targetContext
-} from "~tests/__helpers/fixtures.js";
-import {
-    createRoutingContext,
-    LEGAL_TEAM_ID,
-    resetRoutingFakes
-} from "~tests/__helpers/routingContext.js";
-import {
-    readableUsers,
-    readChecks,
-    throwingReadChecks
-} from "~tests/__helpers/FakeReviewTargetReadAccess.js";
-import {
-    folderChainCalls,
-    folderChainFaults,
-    folderChains
-} from "~tests/__helpers/FakeReviewTargetFolderChain.js";
+import { ARTICLE_MODEL } from "~tests/__helpers/fixtures.js";
+import { NOW } from "~tests/__helpers/fixtures.js";
+import { requester } from "~tests/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/__helpers/fixtures.js";
+import { targetContext } from "~tests/__helpers/fixtures.js";
+import { createRoutingContext } from "~tests/__helpers/routingContext.js";
+import { LEGAL_TEAM_ID } from "~tests/__helpers/routingContext.js";
+import { resetRoutingFakes } from "~tests/__helpers/routingContext.js";
+import { readableUsers } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { readChecks } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { throwingReadChecks } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { folderChainCalls } from "~tests/__helpers/FakeReviewTargetFolderChain.js";
+import { folderChainFaults } from "~tests/__helpers/FakeReviewTargetFolderChain.js";
+import { folderChains } from "~tests/__helpers/FakeReviewTargetFolderChain.js";
 import type { AssignmentDecision } from "~/domain/assignment/types.js";
-import type {
-    ReviewStepAssignmentConfig,
-    ReviewStepConfig,
-    RoutingRule
-} from "~/domain/workflow/types.js";
+import type { ReviewStepAssignmentConfig } from "~/domain/workflow/types.js";
+import type { ReviewStepConfig } from "~/domain/workflow/types.js";
+import type { RoutingRule } from "~/domain/workflow/types.js";
 import type { RoutingEvaluateParams } from "~/domain/routing/types.js";
-import {
-    ROUTING_NO_CANDIDATE_REASON,
-    ROUTING_SKIP_REASONS,
-    ROUTING_TEAM_TARGET_SKIP_REASON
-} from "~/domain/routing/reasons.js";
+import { ROUTING_NO_CANDIDATE_REASON } from "~/domain/routing/reasons.js";
+import { ROUTING_SKIP_REASONS } from "~/domain/routing/reasons.js";
+import { ROUTING_TEAM_TARGET_SKIP_REASON } from "~/domain/routing/reasons.js";
 import { RoutingDependencyError } from "~/domain/routing/errors.js";
 import { RoutingEvaluatorService } from "~/features/routing/RoutingEvaluatorService/index.js";
 import { RoutingStrategyService } from "~/features/routing/RoutingStrategyService/index.js";

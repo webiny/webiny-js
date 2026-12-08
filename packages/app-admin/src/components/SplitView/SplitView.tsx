@@ -1,14 +1,15 @@
 import * as React from "react";
 import type { ColumnProps } from "@webiny/admin-ui";
-import { cn, Separator } from "@webiny/admin-ui";
-import type { PanelProps, PanelGroupProps } from "~/components/ResizablePanels/index.js";
-import {
-    Panel,
-    PanelGroup,
-    PanelResizeHandle,
-    type Layout
-} from "~/components/ResizablePanels/index.js";
-import { useLocalStorage, useLocalStorageValue } from "@webiny/app";
+import { cn } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import type { PanelProps } from "~/components/ResizablePanels/index.js";
+import type { PanelGroupProps } from "~/components/ResizablePanels/index.js";
+import { Panel } from "~/components/ResizablePanels/index.js";
+import { PanelGroup } from "~/components/ResizablePanels/index.js";
+import { PanelResizeHandle } from "~/components/ResizablePanels/index.js";
+import { type Layout } from "~/components/ResizablePanels/index.js";
+import { useLocalStorage } from "@webiny/app";
+import { useLocalStorageValue } from "@webiny/app";
 import { useCallback } from "react";
 
 interface SplitViewProps extends Omit<PanelGroupProps, "id"> {

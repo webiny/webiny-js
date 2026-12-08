@@ -1,20 +1,18 @@
 import { Result } from "@webiny/feature/api";
-import {
-    EventPublisher,
-    EventPublisher as EventPublisherAbstraction
-} from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    DeleteLayoutRevisionRepository,
-    DeleteLayoutRevisionUseCase as UseCaseAbstraction
-} from "./abstractions.js";
-import { LayoutRevisionAfterDeleteEvent, LayoutRevisionBeforeDeleteEvent } from "./events.js";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import { EventPublisher as EventPublisherAbstraction } from "@webiny/api-core/features/eventPublisher/index.js";
+import { DeleteLayoutRevisionRepository } from "./abstractions.js";
+import { DeleteLayoutRevisionUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { LayoutRevisionAfterDeleteEvent } from "./events.js";
+import { LayoutRevisionBeforeDeleteEvent } from "./events.js";
 import { GetLayoutRepository } from "~/features/layouts/GetLayout/index.js";
 import { GetLayoutRevisionsRepository } from "~/features/layouts/GetLayoutRevisions/index.js";
 import { GetLayoutUsageUseCase } from "~/features/layouts/GetLayoutUsage/index.js";
 import { LayoutUsage } from "~/domain/layout/LayoutUsage.js";
 import { DeleteLayoutUseCase } from "~/features/layouts/DeleteLayout/index.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
-import { LayoutInUseError, LayoutNotAuthorizedError } from "~/domain/layout/errors.js";
+import { LayoutInUseError } from "~/domain/layout/errors.js";
+import { LayoutNotAuthorizedError } from "~/domain/layout/errors.js";
 
 class DeleteLayoutRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

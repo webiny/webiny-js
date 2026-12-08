@@ -1,7 +1,9 @@
-import { compress, decompress } from "@webiny/utils/features/compression/legacy/gzip.js";
+import { compress } from "@webiny/utils/features/compression/legacy/gzip.js";
+import { decompress } from "@webiny/utils/features/compression/legacy/gzip.js";
 import { KeyValueStore } from "@webiny/api-core/features/keyValueStore/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { ProjectFileCache as Abstraction, ProjectFileContent } from "./abstractions.js";
+import { ProjectFileCache as Abstraction } from "./abstractions.js";
+import { ProjectFileContent } from "./abstractions.js";
 
 const CACHE_TTL_DAYS = 30;
 

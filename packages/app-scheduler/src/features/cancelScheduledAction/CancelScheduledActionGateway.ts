@@ -1,9 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { ERROR_FIELDS } from "~/features/graphqlFields.js";
-import {
-    CancelScheduledActionGateway as GatewayAbstraction,
-    type ICancelScheduledActionGatewayParams
-} from "./abstractions.js";
+import { CancelScheduledActionGateway as GatewayAbstraction } from "./abstractions.js";
+import { type ICancelScheduledActionGatewayParams } from "./abstractions.js";
 import type { SchedulerErrorResponse } from "~/types.js";
 
 const CANCEL_SCHEDULED_ACTION_MUTATION = /* GraphQL */ `

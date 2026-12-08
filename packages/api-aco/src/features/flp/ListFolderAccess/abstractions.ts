@@ -1,7 +1,9 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import type { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
-import type { FolderAccessLevel, FolderLevelPermission } from "~/flp/flp.types.js";
+import type { FolderAccessLevel } from "~/flp/flp.types.js";
+import type { FolderLevelPermission } from "~/flp/flp.types.js";
 
 export interface FolderAccessUser {
     id: string;

@@ -1,4 +1,5 @@
-import { createSyncHandler, type IHandlerParams } from "~/sync/handler/Handler.js";
+import { createSyncHandler } from "~/sync/handler/Handler.js";
+import { type IHandlerParams } from "~/sync/handler/Handler.js";
 import { createMockSystem } from "~tests/mocks/system.js";
 import { createMockHandlerConverter } from "~tests/mocks/handlerConverter.js";
 import { createFilterOutRecord } from "~/sync/FilterOutRecord";

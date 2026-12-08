@@ -1,11 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import zod from "zod";
 import { automationStepConfigSchema } from "~/domain/automation/automationStepConfigSchema.js";
-import {
-    registerTestAutomation,
-    TEST_AUTOMATION_ID
-} from "~tests/__helpers/TestAutomationDefinition.js";
-import { registerTestAiTool, TEST_AI_TOOL_NAME } from "~tests/__helpers/TestWorkflowAiTool.js";
+import { registerTestAutomation } from "~tests/__helpers/TestAutomationDefinition.js";
+import { TEST_AUTOMATION_ID } from "~tests/__helpers/TestAutomationDefinition.js";
+import { registerTestAiTool } from "~tests/__helpers/TestWorkflowAiTool.js";
+import { TEST_AI_TOOL_NAME } from "~tests/__helpers/TestWorkflowAiTool.js";
 import { BUILT_IN_AI_TOOL_NAMES } from "~tests/__helpers/withoutBuiltInAiTools.js";
 import { withoutBuiltInAiTools } from "~tests/__helpers/withoutBuiltInAiTools.js";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
@@ -17,8 +18,10 @@ import { NotificationTransport } from "~/features/notifications/NotificationTran
 import { createContextHandler } from "~tests/__helpers/handler.js";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListTeams/index.js";
-import { FakeListUsers, type FakeUser } from "~tests/__helpers/FakeListUsers.js";
-import { FakeListTeams, type FakeTeam } from "~tests/__helpers/FakeListTeams.js";
+import { FakeListUsers } from "~tests/__helpers/FakeListUsers.js";
+import { type FakeUser } from "~tests/__helpers/FakeListUsers.js";
+import { FakeListTeams } from "~tests/__helpers/FakeListTeams.js";
+import { type FakeTeam } from "~tests/__helpers/FakeListTeams.js";
 import { setTeamsFlag } from "~tests/__helpers/teamsFlag.js";
 
 const EDITOR: SecurityPermission[] = [{ name: "workflows", editor: true }];

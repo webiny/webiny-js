@@ -5,11 +5,9 @@ import { PopoverPrimitive } from "~/Popover/index.js";
 import type { InputPrimitiveProps } from "~/Input/index.js";
 import { makeDecoratable } from "~/utils.js";
 import { useMultiAutoComplete } from "./useMultiAutoComplete.js";
-import {
-    MultiAutoCompleteInput,
-    MultiAutoCompleteInputIcons,
-    MultiAutoCompleteList
-} from "./components/index.js";
+import { MultiAutoCompleteInput } from "./components/index.js";
+import { MultiAutoCompleteInputIcons } from "./components/index.js";
+import { MultiAutoCompleteList } from "./components/index.js";
 import type { MultiAutoCompleteOption } from "../domains/index.js";
 import type { IconElement } from "~/Icon/index.js";
 

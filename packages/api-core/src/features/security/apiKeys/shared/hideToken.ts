@@ -1,6 +1,7 @@
 import type { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";
 import { hasFullAccessOrNoAuthorization } from "~/features/security/utils/canGrantPermissions.js";
-import type { ApiKey, ReadableApiKey } from "./types.js";
+import type { ApiKey } from "./types.js";
+import type { ReadableApiKey } from "./types.js";
 
 /**
  * Security: an API key's token grants all of the key's permissions (possibly full access), so it

@@ -1,10 +1,10 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
-import { LOCK_RECORD_FIELDS, ERROR_FIELDS } from "~/features/graphqlFields.js";
-import {
-    CheckLockStatusGateway as GatewayAbstraction,
-    type ICheckLockStatusParams
-} from "./abstractions.js";
-import type { IRecordLockingError, IRecordLockingLockRecord } from "~/types.js";
+import { LOCK_RECORD_FIELDS } from "~/features/graphqlFields.js";
+import { ERROR_FIELDS } from "~/features/graphqlFields.js";
+import { CheckLockStatusGateway as GatewayAbstraction } from "./abstractions.js";
+import { type ICheckLockStatusParams } from "./abstractions.js";
+import type { IRecordLockingError } from "~/types.js";
+import type { IRecordLockingLockRecord } from "~/types.js";
 
 interface CheckLockStatusResponse {
     recordLocking: {

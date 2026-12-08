@@ -1,4 +1,5 @@
-import { type IWcpUserPatModel, type IWcpUserPatDto } from "~/abstractions/models/index.js";
+import { type IWcpUserPatModel } from "~/abstractions/models/index.js";
+import { type IWcpUserPatDto } from "~/abstractions/models/index.js";
 
 export class WcpUserPatModel implements IWcpUserPatModel {
     name: string;

@@ -1,5 +1,7 @@
 import { Transform } from "node:stream";
-import { type ICreatePrefixerOptions, LINE_BREAK, MAX_LINE_LENGTH } from "./terminalPrefix.js";
+import { type ICreatePrefixerOptions } from "./terminalPrefix.js";
+import { LINE_BREAK } from "./terminalPrefix.js";
+import { MAX_LINE_LENGTH } from "./terminalPrefix.js";
 
 // Node's built-in `--watch` prints control chatter we don't surface verbatim.
 const WATCH_NOISE =

@@ -1,7 +1,5 @@
-import {
-    DeleteEntryRevisionRepository as RepositoryAbstraction,
-    DeleteEntryRevisionGateway
-} from "./abstractions.js";
+import { DeleteEntryRevisionRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DeleteEntryRevisionGateway } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import type { IDeleteEntryRevisionParams } from "./abstractions.js";
 

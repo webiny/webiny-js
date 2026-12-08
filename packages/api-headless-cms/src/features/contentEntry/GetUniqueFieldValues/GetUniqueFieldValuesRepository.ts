@@ -1,11 +1,10 @@
 import { Result } from "@webiny/feature/api";
-import {
-    GetUniqueFieldValuesRepository as RepositoryAbstraction,
-    GetUniqueFieldValuesParams
-} from "./abstractions.js";
+import { GetUniqueFieldValuesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { GetUniqueFieldValuesParams } from "./abstractions.js";
 import { GetUniqueFieldValuesStorageOperation } from "~/features/shared/storageOperations/entry/GetUniqueFieldValuesStorageOperation.js";
 import { EntryPersistenceError } from "~/domain/contentEntry/errors.js";
-import type { CmsModel, CmsEntryUniqueValue } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsEntryUniqueValue } from "~/types/index.js";
 import { RuntimeTenant } from "~/features/runtimeTenant/abstractions.js";
 
 class GetUniqueFieldValuesRepositoryImpl implements RepositoryAbstraction.Interface {

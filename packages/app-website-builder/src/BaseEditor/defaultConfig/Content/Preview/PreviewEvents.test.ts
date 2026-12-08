@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import type { Messenger } from "@webiny/website-builder-sdk";
 import { Editor } from "~/editorSdk/Editor.js";
 import { PreviewEvents } from "./PreviewEvents.js";

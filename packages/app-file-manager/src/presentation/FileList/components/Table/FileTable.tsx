@@ -1,10 +1,14 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import type { DataTableSorting, OnDataTableSortingChange } from "@webiny/admin-ui";
+import type { DataTableSorting } from "@webiny/admin-ui";
+import type { OnDataTableSortingChange } from "@webiny/admin-ui";
 import { useShiftKey } from "@webiny/app-admin";
 import { useOverlay } from "~/presentation/FileManager/OverlayContext.js";
-import { createRecordsData, Table as AcoTable } from "@webiny/app-aco";
-import type { FolderTableRow, RecordTableRow } from "@webiny/app-aco";
+import { createRecordsData } from "@webiny/app-aco";
+import { Table as AcoTable } from "@webiny/app-aco";
+import type { FolderTableRow } from "@webiny/app-aco";
+import type { RecordTableRow } from "@webiny/app-aco";
 import { useFileManagerPresenter } from "../../FileManagerPresenterProvider.js";
 import { useFileManagerConfig } from "~/presentation/config/FileManagerViewConfig.js";
 import type { FmFile } from "~/features/shared/types.js";

@@ -1,5 +1,6 @@
 import { test } from "@e2e-dev/web";
-import { credentials, expect } from "e2e";
+import { credentials } from "e2e";
+import { expect } from "e2e";
 
 test.setup("sign in as admin", { sessions: ["admin"] }, async ({ app, screen, session }) => {
     const admin = credentials.user("admin");

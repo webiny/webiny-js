@@ -1,11 +1,9 @@
-import type {
-    Benchmark as BenchmarkInterface,
-    BenchmarkEnableOnCallable,
-    BenchmarkMeasurement,
-    BenchmarkMeasureOptions,
-    BenchmarkOutputCallable,
-    BenchmarkRuns
-} from "~/types.js";
+import type { Benchmark as BenchmarkInterface } from "~/types.js";
+import type { BenchmarkEnableOnCallable } from "~/types.js";
+import type { BenchmarkMeasurement } from "~/types.js";
+import type { BenchmarkMeasureOptions } from "~/types.js";
+import type { BenchmarkOutputCallable } from "~/types.js";
+import type { BenchmarkRuns } from "~/types.js";
 
 enum BenchmarkState {
     DISABLED = "disabled",

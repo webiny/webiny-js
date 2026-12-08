@@ -1,7 +1,8 @@
 import React from "react";
 import { createFieldRenderer } from "~/features/formModel/createFieldRenderer.js";
 import { FileManager } from "~/base/ui/FileManager.js";
-import { FilePicker, type FileItemDto } from "@webiny/admin-ui";
+import { FilePicker } from "@webiny/admin-ui";
+import { type FileItemDto } from "@webiny/admin-ui";
 import type { FileManagerFileItem } from "~/base/ui/FileManager.js";
 import type { FileValue } from "~/features/formModel/abstractions.js";
 import type { FileFieldSettings } from "~/features/formModel/fieldTypes/FileFieldType.js";

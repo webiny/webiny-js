@@ -1,4 +1,5 @@
-import { defineComponent, h } from "vue";
+import { defineComponent } from "vue";
+import { h } from "vue";
 import { environment } from "@webiny/website-builder-sdk";
 import { EditingElementRenderer } from "./EditingElementRenderer/index.js";
 import { LiveElementRenderer } from "./LiveElementRenderer.js";

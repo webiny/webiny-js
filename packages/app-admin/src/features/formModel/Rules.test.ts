@@ -1,16 +1,16 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { FormModelFeature } from "./feature.js";
 import { IdentityContextFeature } from "~/features/security/IdentityContext/feature.js";
 import { ConditionRuleEvaluator } from "./ConditionRuleEvaluator.js";
-import {
-    FormModelFactory,
-    type IRule,
-    type IRuleEvaluator,
-    type ITabsNodeVM,
-    type IFormModel,
-    type IFormModelConfig
-} from "./abstractions.js";
+import { FormModelFactory } from "./abstractions.js";
+import { type IRule } from "./abstractions.js";
+import { type IRuleEvaluator } from "./abstractions.js";
+import { type ITabsNodeVM } from "./abstractions.js";
+import { type IFormModel } from "./abstractions.js";
+import { type IFormModelConfig } from "./abstractions.js";
 
 function createForm(config: {
     extraEvaluators?: IRuleEvaluator[];

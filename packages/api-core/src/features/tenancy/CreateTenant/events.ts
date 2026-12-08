@@ -1,5 +1,7 @@
-import { type CreateTenantInput, Tenant } from "~/types/tenancy.js";
-import { TenantBeforeCreateEventHandler, TenantAfterCreateEventHandler } from "./abstractions.js";
+import { type CreateTenantInput } from "~/types/tenancy.js";
+import { Tenant } from "~/types/tenancy.js";
+import { TenantBeforeCreateEventHandler } from "./abstractions.js";
+import { TenantAfterCreateEventHandler } from "./abstractions.js";
 import { DomainEvent } from "~/features/eventPublisher/index.js";
 
 export interface TenantBeforeCreatePayload {

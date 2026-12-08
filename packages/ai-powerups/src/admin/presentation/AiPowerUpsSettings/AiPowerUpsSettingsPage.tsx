@@ -1,15 +1,15 @@
 import React, { useEffect } from "react";
 import { observer } from "mobx-react-lite";
-import {
-    FormView,
-    FormErrors,
-    PresenterErrors,
-    SimpleForm,
-    SimpleFormContent,
-    SimpleFormFooter,
-    SimpleFormHeader
-} from "@webiny/app-admin";
-import { Button, OverlayLoader, useToast } from "@webiny/admin-ui";
+import { FormView } from "@webiny/app-admin";
+import { FormErrors } from "@webiny/app-admin";
+import { PresenterErrors } from "@webiny/app-admin";
+import { SimpleForm } from "@webiny/app-admin";
+import { SimpleFormContent } from "@webiny/app-admin";
+import { SimpleFormFooter } from "@webiny/app-admin";
+import { SimpleFormHeader } from "@webiny/app-admin";
+import { Button } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import { AiPowerUpsSettingsFeature } from "./feature.js";
 

@@ -3,7 +3,8 @@
  * Run from the repository root: yarn tsx .claude/skills/design-pull/design.ts <command> ...
  * Exit codes: 0 success, 1 error, 64 unknown command; import-raw adds 2-5 (see lib.ts).
  */
-import { parseArgs, type ParseArgsConfig } from "node:util";
+import { parseArgs } from "node:util";
+import { type ParseArgsConfig } from "node:util";
 import * as lib from "./lib.ts";
 
 type Values = Record<string, string | boolean | undefined>;

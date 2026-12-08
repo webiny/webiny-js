@@ -1,8 +1,7 @@
-import { ErrorResponse, Response } from "@webiny/api-graphql/responses.js";
-import type {
-    CmsDeleteEntryOptions,
-    CmsEntryResolverFactory as ResolverFactory
-} from "~/types/index.js";
+import { ErrorResponse } from "@webiny/api-graphql/responses.js";
+import { Response } from "@webiny/api-graphql/responses.js";
+import type { CmsDeleteEntryOptions } from "~/types/index.js";
+import type { CmsEntryResolverFactory as ResolverFactory } from "~/types/index.js";
 import { parseIdentifier } from "@webiny/utils";
 import { DeleteEntryRevisionUseCase } from "~/features/contentEntry/DeleteEntryRevision/index.js";
 import { DeleteEntryUseCase } from "~/features/contentEntry/DeleteEntry/index.js";

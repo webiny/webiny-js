@@ -1,9 +1,7 @@
 import type { ApiKey } from "../../types.js";
-import {
-    CreateApiKeyUseCase as UseCaseAbstraction,
-    CreateApiKeyRepository,
-    type ICreateApiKeyData
-} from "./abstractions.js";
+import { CreateApiKeyUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreateApiKeyRepository } from "./abstractions.js";
+import { type ICreateApiKeyData } from "./abstractions.js";
 
 class CreateApiKeyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: CreateApiKeyRepository.Interface) {}

@@ -1,26 +1,25 @@
 import React from "react";
 import { useFeatureFlags } from "@webiny/app-admin";
-import { DeleteFolder, EditFolder, SetFolderPermissions } from "@webiny/app-aco";
+import { DeleteFolder } from "@webiny/app-aco";
+import { EditFolder } from "@webiny/app-aco";
+import { SetFolderPermissions } from "@webiny/app-aco";
 import { FileManagerViewConfig as FileManagerConfig } from "~/presentation/config/FileManagerViewConfig.js";
 import { FilterByType } from "~/presentation/FileList/components/Filters/FilterByType.js";
-import {
-    BulkActionDelete,
-    BulkActionMove
-} from "~/presentation/FileList/components/BulkActions/index.js";
-import { Tags, AccessControl } from "~/presentation/config/fields/index.js";
-import {
-    CellActions,
-    CellAuthor,
-    CellCreated,
-    CellModified,
-    CellName,
-    CellSize,
-    CellType,
-    CopyFile,
-    DeleteFile,
-    EditFile,
-    MoveFile
-} from "~/presentation/FileList/components/Table/index.js";
+import { BulkActionDelete } from "~/presentation/FileList/components/BulkActions/index.js";
+import { BulkActionMove } from "~/presentation/FileList/components/BulkActions/index.js";
+import { Tags } from "~/presentation/config/fields/index.js";
+import { AccessControl } from "~/presentation/config/fields/index.js";
+import { CellActions } from "~/presentation/FileList/components/Table/index.js";
+import { CellAuthor } from "~/presentation/FileList/components/Table/index.js";
+import { CellCreated } from "~/presentation/FileList/components/Table/index.js";
+import { CellModified } from "~/presentation/FileList/components/Table/index.js";
+import { CellName } from "~/presentation/FileList/components/Table/index.js";
+import { CellSize } from "~/presentation/FileList/components/Table/index.js";
+import { CellType } from "~/presentation/FileList/components/Table/index.js";
+import { CopyFile } from "~/presentation/FileList/components/Table/index.js";
+import { DeleteFile } from "~/presentation/FileList/components/Table/index.js";
+import { EditFile } from "~/presentation/FileList/components/Table/index.js";
+import { MoveFile } from "~/presentation/FileList/components/Table/index.js";
 import { GridItemDefaultRenderer } from "~/presentation/config/thumbnailRenderers/GridItemDefaultRenderer.js";
 import { GridItemImageRenderer } from "~/presentation/config/thumbnailRenderers/GridItemImageRenderer.js";
 import { FileActions } from "~/presentation/FileActions/index.js";

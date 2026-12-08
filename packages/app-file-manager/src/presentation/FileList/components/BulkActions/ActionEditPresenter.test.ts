@@ -1,6 +1,10 @@
 import { ActionEditPresenter } from "./ActionEditPresenter.js";
 import type { FieldRaw } from "~/presentation/FileList/components/BulkActions/domain/index.js";
-import { vi, describe, it, expect, beforeEach } from "vitest";
+import { vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 
 describe("ActionEditPresenter", () => {
     const extensionFields = [

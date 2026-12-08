@@ -1,6 +1,9 @@
 import * as React from "react";
 import type { Slider as SliderPrimitives } from "radix-ui";
-import { SliderRoot, SliderThumb, type SliderThumbProps, SliderTrack } from "~/Slider/index.js";
+import { SliderRoot } from "~/Slider/index.js";
+import { SliderThumb } from "~/Slider/index.js";
+import { type SliderThumbProps } from "~/Slider/index.js";
+import { SliderTrack } from "~/Slider/index.js";
 import { useRangeSlider } from "./useRangeSlider.js";
 
 interface RangeSliderPrimitiveRootProps extends Omit<

@@ -19,7 +19,8 @@ export * from "./middleware.js";
 export * from "./ConcurrencySlots.js";
 export type { GenericRecord } from "./GenericRecord.js";
 
-import type { AsyncProcessor, NextAsyncProcessor } from "~/compose.js";
+import type { AsyncProcessor } from "~/compose.js";
+import type { NextAsyncProcessor } from "~/compose.js";
 import { composeAsync } from "~/compose.js";
 
 export { composeAsync };

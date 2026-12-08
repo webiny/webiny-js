@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { DocumentBindings, ElementMap } from "@webiny/website-builder-sdk";
+import type { DocumentBindings } from "@webiny/website-builder-sdk";
+import type { ElementMap } from "@webiny/website-builder-sdk";
 import type { WbStatus } from "~/constants.js";
 import type { WbIdentity } from "~/types.js";
 

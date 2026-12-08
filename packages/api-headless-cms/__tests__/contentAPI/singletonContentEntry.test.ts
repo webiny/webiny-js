@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { useSingletonCategoryHandler } from "~tests/testHelpers/useSingletonCategoryHandler";
-import { createPluginFromCmsModel, getCmsModel } from "~tests/contentAPI/mocks/contentModels";
+import { createPluginFromCmsModel } from "~tests/contentAPI/mocks/contentModels";
+import { getCmsModel } from "~tests/contentAPI/mocks/contentModels";
 import { CMS_MODEL_SINGLETON_TAG } from "~/constants";
 
 const baseModel = getCmsModel("categorySingleton");

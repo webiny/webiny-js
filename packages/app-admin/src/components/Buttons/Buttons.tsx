@@ -1,14 +1,12 @@
 import React from "react";
 
 import { ButtonsProvider } from "./useButtons.js";
-import {
-    Button,
-    type ButtonProps as BaseButtonProps,
-    IconButton as BaseIconButton,
-    type IconButtonProps as BaseIconButtonProps,
-    Tooltip,
-    type TooltipProps
-} from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { type ButtonProps as BaseButtonProps } from "@webiny/admin-ui";
+import { IconButton as BaseIconButton } from "@webiny/admin-ui";
+import { type IconButtonProps as BaseIconButtonProps } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { type TooltipProps } from "@webiny/admin-ui";
 
 interface ButtonProps extends Omit<BaseButtonProps, "onClick"> {
     onAction: (ev?: any) => void;

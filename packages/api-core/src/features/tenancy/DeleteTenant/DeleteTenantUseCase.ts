@@ -2,7 +2,8 @@ import { createImplementation } from "@webiny/di";
 import { EventPublisher } from "~/features/eventPublisher/index.js";
 import { DeleteTenantUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { DeleteTenantRepository } from "./abstractions.js";
-import { TenantBeforeDeleteEvent, TenantAfterDeleteEvent } from "./events.js";
+import { TenantBeforeDeleteEvent } from "./events.js";
+import { TenantAfterDeleteEvent } from "./events.js";
 import { GetTenantByIdUseCase } from "~/features/tenancy/GetTenantById/index.js";
 
 export class DeleteTenantUseCaseImpl implements UseCaseAbstraction.Interface {

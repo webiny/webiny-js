@@ -1,8 +1,6 @@
-import type {
-    IStorageScanner,
-    IStorageScannerRecord,
-    IStorageScannerResult
-} from "~/abstractions/StorageScanner.js";
+import type { IStorageScanner } from "~/abstractions/StorageScanner.js";
+import type { IStorageScannerRecord } from "~/abstractions/StorageScanner.js";
+import type { IStorageScannerResult } from "~/abstractions/StorageScanner.js";
 
 export interface IMockScanBatch {
     items: IStorageScannerRecord[];

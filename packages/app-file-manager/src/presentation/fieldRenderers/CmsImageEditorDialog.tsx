@@ -1,5 +1,6 @@
 import React from "react";
-import { ImageEditor, type ImageEditorValue } from "@webiny/admin-ui";
+import { ImageEditor } from "@webiny/admin-ui";
+import { type ImageEditorValue } from "@webiny/admin-ui";
 import type { useCmsImageEditor } from "~/presentation/hooks/useCmsImageEditor.js";
 
 interface CmsImageEditorDialogProps {

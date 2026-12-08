@@ -1,15 +1,17 @@
 import React, { useEffect } from "react";
 import { Helmet } from "react-helmet";
-import { useFeature, useRouter } from "@webiny/app";
-import { createReactiveComponent, useDialogs } from "@webiny/app-admin";
-import { Alert, HeaderBar, OverlayLoader } from "@webiny/admin-ui";
+import { useFeature } from "@webiny/app";
+import { useRouter } from "@webiny/app";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useDialogs } from "@webiny/app-admin";
+import { Alert } from "@webiny/admin-ui";
+import { HeaderBar } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
 import { useContentEntryEditorConfig } from "~/admin/config/contentEntries/index.js";
-import {
-    Container,
-    ScrollArea,
-    ContentEntryFormContent,
-    ContentEntryForm
-} from "./layout/index.js";
+import { Container } from "./layout/index.js";
+import { ScrollArea } from "./layout/index.js";
+import { ContentEntryFormContent } from "./layout/index.js";
+import { ContentEntryForm } from "./layout/index.js";
 import { RevisionsListFeature } from "../revisionsList/feature.js";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { RevisionDrawer } from "./RevisionDrawer.js";

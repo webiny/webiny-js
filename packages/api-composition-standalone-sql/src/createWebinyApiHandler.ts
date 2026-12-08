@@ -19,10 +19,8 @@ import { TenantStorageId } from "@webiny/api-core/features/tenancy/TenantStorage
 import { runSqlSchemaSetups } from "@webiny/api-core-sql";
 import type { SqlStorage } from "@webiny/api-core-sql";
 import { ApiRequestRegistration } from "@webiny/api-composition-core";
-import {
-    createWebinyApiHandler as createBaseHandler,
-    type CreateWebinyApiHandlerConfig as BaseConfig
-} from "@webiny/api-composition-standalone";
+import { createWebinyApiHandler as createBaseHandler } from "@webiny/api-composition-standalone";
+import { type CreateWebinyApiHandlerConfig as BaseConfig } from "@webiny/api-composition-standalone";
 
 export type CreateSqlApiHandlerConfig = Pick<BaseConfig, "extensions"> & {
     /** The SQL storage of the API, built from its connection: the default storage, root's. */

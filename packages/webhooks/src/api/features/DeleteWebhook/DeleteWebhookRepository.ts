@@ -6,8 +6,10 @@ import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/f
 import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { DeleteEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { DeleteWebhookRepository as RepositoryAbstraction } from "./abstractions.js";
-import { WebhookModelNotFoundError, WebhookPersistenceError } from "~/api/domain/errors.js";
-import { WEBHOOK_MODEL_ID, WEBHOOK_DELIVERY_MODEL_ID } from "~/api/domain/constants.js";
+import { WebhookModelNotFoundError } from "~/api/domain/errors.js";
+import { WebhookPersistenceError } from "~/api/domain/errors.js";
+import { WEBHOOK_MODEL_ID } from "~/api/domain/constants.js";
+import { WEBHOOK_DELIVERY_MODEL_ID } from "~/api/domain/constants.js";
 
 class DeleteWebhookRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

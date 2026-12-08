@@ -1,5 +1,7 @@
-import { useCallback, useRef } from "react";
-import type { OnMount, BeforeMount } from "@monaco-editor/react";
+import { useCallback } from "react";
+import { useRef } from "react";
+import type { OnMount } from "@monaco-editor/react";
+import type { BeforeMount } from "@monaco-editor/react";
 import type { editor } from "monaco-editor";
 import { SDK_GLOBAL_DECLARATION } from "./sdkGlobalDeclaration.js";
 import { defaultSdkCode } from "./defaultCode.js";

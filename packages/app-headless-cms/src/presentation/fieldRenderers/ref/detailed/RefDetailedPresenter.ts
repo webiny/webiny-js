@@ -1,17 +1,15 @@
-import { computed, makeAutoObservable, runInAction } from "mobx";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import { GetContentEntriesUseCase } from "~/features/contentEntry/getContentEntries/abstractions.js";
 import { ListModelsUseCase } from "~/features/model/listModels/abstractions.js";
 import type { CmsModel } from "~/types.js";
-import type {
-    CmsReferenceEntry,
-    CmsReferenceEntryPatch,
-    CmsReferenceValue
-} from "~/features/contentEntry/refTypes.js";
-import {
-    RefDetailedPresenter as Abstraction,
-    type IRefDetailedPresenterInitConfig,
-    type IRefDetailedViewModel
-} from "./abstractions.js";
+import type { CmsReferenceEntry } from "~/features/contentEntry/refTypes.js";
+import type { CmsReferenceEntryPatch } from "~/features/contentEntry/refTypes.js";
+import type { CmsReferenceValue } from "~/features/contentEntry/refTypes.js";
+import { RefDetailedPresenter as Abstraction } from "./abstractions.js";
+import { type IRefDetailedPresenterInitConfig } from "./abstractions.js";
+import { type IRefDetailedViewModel } from "./abstractions.js";
 
 const PER_PAGE = 10;
 

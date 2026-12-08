@@ -1,8 +1,14 @@
-import type { CreateEditorArgs, LexicalEditor, SerializedEditorState, LexicalNode } from "lexical";
-import { $getRoot, $createNodeSelection, $isElementNode } from "lexical";
+import type { CreateEditorArgs } from "lexical";
+import type { LexicalEditor } from "lexical";
+import type { SerializedEditorState } from "lexical";
+import type { LexicalNode } from "lexical";
+import { $getRoot } from "lexical";
+import { $createNodeSelection } from "lexical";
+import { $isElementNode } from "lexical";
 import { $generateHtmlFromNodes } from "@lexical/html";
 import { createHeadlessEditor } from "@lexical/headless";
-import { allNodes, prepareLexicalState } from "@webiny/lexical-nodes";
+import { allNodes } from "@webiny/lexical-nodes";
+import { prepareLexicalState } from "@webiny/lexical-nodes";
 import { postProcessHtml } from "./postProcessHtml.js";
 
 interface LexicalStateTransformerConfig {

@@ -1,10 +1,9 @@
 import { Result } from "@webiny/feature/api";
 import { DeleteModelRepository as RepositoryAbstraction } from "./abstractions.js";
-import { ModelCache, ModelsFetcher } from "~/features/contentModel/shared/abstractions.js";
-import {
-    ModelCannotDeleteCodeModelError,
-    ModelPersistenceError
-} from "~/domain/contentModel/errors.js";
+import { ModelCache } from "~/features/contentModel/shared/abstractions.js";
+import { ModelsFetcher } from "~/features/contentModel/shared/abstractions.js";
+import { ModelCannotDeleteCodeModelError } from "~/domain/contentModel/errors.js";
+import { ModelPersistenceError } from "~/domain/contentModel/errors.js";
 import { DeleteModelStorageOperation } from "~/features/shared/storageOperations/model/DeleteModelStorageOperation.js";
 import type { CmsModel } from "~/types/index.js";
 import { RuntimeTenant } from "~/features/runtimeTenant/abstractions.js";

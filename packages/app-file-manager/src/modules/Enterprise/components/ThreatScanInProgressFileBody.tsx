@@ -1,5 +1,6 @@
 import React from "react";
-import { Icon, Text } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as ScanIcon } from "@webiny/icons/policy.svg";
 
 export const ThreatScanInProgressFileBody = () => {

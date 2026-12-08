@@ -7,7 +7,8 @@
  * design-system layer stays free of an SDK dependency. Keep the two in sync — the
  * whole point is that the editor preview matches what the site renders.
  */
-import type { ImageEditorCrop, ImageEditorHotspot } from "./types.js";
+import type { ImageEditorCrop } from "./types.js";
+import type { ImageEditorHotspot } from "./types.js";
 
 export interface PreviewStyles {
     container: React.CSSProperties;

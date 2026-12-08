@@ -1,9 +1,7 @@
 import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
 import { S3Client } from "~/assetDelivery/abstractions.js";
-import {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 
 export interface DeleteS3FolderInput {
     /**

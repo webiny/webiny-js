@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { CreateFilesInBatchRepository as RepositoryAbstraction } from "./abstractions.js";
-import type { File, FileInput } from "~/domain/file/types.js";
+import type { File } from "~/domain/file/types.js";
+import type { FileInput } from "~/domain/file/types.js";
 import { CreateFileRepository } from "~/features/file/CreateFile/abstractions.js";
 
 class CreateFilesInBatchRepositoryImpl implements RepositoryAbstraction.Interface {

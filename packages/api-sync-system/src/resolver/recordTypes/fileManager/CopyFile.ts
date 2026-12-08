@@ -1,11 +1,10 @@
-import type { HeadObjectCommandInput, S3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import type { HeadObjectCommandInput } from "@webiny/aws-sdk/client-s3/index.js";
+import type { S3Client } from "@webiny/aws-sdk/client-s3/index.js";
 import { HeadObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
-import type {
-    ICopyFile,
-    ICopyFileHandleParams,
-    ICreateS3ClientCb,
-    IGetLambdaTriggerCb
-} from "./types.js";
+import type { ICopyFile } from "./types.js";
+import type { ICopyFileHandleParams } from "./types.js";
+import type { ICreateS3ClientCb } from "./types.js";
+import type { IGetLambdaTriggerCb } from "./types.js";
 import type { InvokeCommandOutput } from "@webiny/aws-sdk/client-lambda/index.js";
 import type { ICopyFileLambdaPayload } from "~/types.js";
 

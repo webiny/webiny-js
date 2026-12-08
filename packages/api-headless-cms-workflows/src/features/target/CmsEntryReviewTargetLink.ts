@@ -1,5 +1,6 @@
 import { ReviewTargetLink } from "@webiny/api-workflows/features/notifications/ReviewTargetLink/index.js";
-import { getModelIdFromAppName, isCmsNamespace } from "~/utils/appName.js";
+import { getModelIdFromAppName } from "~/utils/appName.js";
+import { isCmsNamespace } from "~/utils/appName.js";
 
 /**
  * The `cms.<modelId>` admin link of a review's content (R195, D133). It mirrors the admin route

@@ -1,9 +1,7 @@
-import {
-    FilterFeature as Abstraction,
-    type IFilterFeature,
-    ListQueryParamsRepository,
-    type BaseListParams
-} from "./abstractions.js";
+import { FilterFeature as Abstraction } from "./abstractions.js";
+import { type IFilterFeature } from "./abstractions.js";
+import { ListQueryParamsRepository } from "./abstractions.js";
+import { type BaseListParams } from "./abstractions.js";
 
 class FilterFeatureImpl<TParams extends BaseListParams> implements IFilterFeature {
     constructor(private queryParams: ListQueryParamsRepository.Interface<TParams>) {}

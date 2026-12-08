@@ -1,7 +1,8 @@
 import React from "react";
 import { makeDecoratable } from "@webiny/react-composition";
 import { Alert } from "@webiny/admin-ui";
-import type { CmsErrorResponse, CmsModel } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 
 export interface FullyDeleteModelErrorProps {
     model: CmsModel;

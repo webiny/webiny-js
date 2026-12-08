@@ -1,5 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { CmsContentEntry, CmsMetaResponse, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsMetaResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 
 // Extension point for field selection
 

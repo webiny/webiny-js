@@ -1,8 +1,6 @@
-import {
-    CheckEmailGateway,
-    CheckEmailUseCase as UseCaseAbstraction,
-    type EmailStatus
-} from "./abstractions/index.js";
+import { CheckEmailGateway } from "./abstractions/index.js";
+import { CheckEmailUseCase as UseCaseAbstraction } from "./abstractions/index.js";
+import { type EmailStatus } from "./abstractions/index.js";
 
 class CheckEmailUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: CheckEmailGateway.Interface) {}

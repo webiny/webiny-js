@@ -1,11 +1,9 @@
 import { parseIdentifier } from "@webiny/utils/parseIdentifier.js";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import {
-    CollabThreadMapper as MapperAbstraction,
-    CollabThreadType,
-    type ICollabThread,
-    type ICollabThreadValues
-} from "./abstractions.js";
+import { CollabThreadMapper as MapperAbstraction } from "./abstractions.js";
+import { CollabThreadType } from "./abstractions.js";
+import { type ICollabThread } from "./abstractions.js";
+import { type ICollabThreadValues } from "./abstractions.js";
 
 class CollabThreadMapperImpl implements MapperAbstraction.Interface {
     fromCmsEntry(entry: CmsEntry<ICollabThreadValues>): ICollabThread {

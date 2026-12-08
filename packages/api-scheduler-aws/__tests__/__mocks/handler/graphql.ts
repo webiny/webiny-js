@@ -1,4 +1,5 @@
-import type { Identity, ScheduledActionType } from "@webiny/api-scheduler/shared/abstractions.js";
+import type { Identity } from "@webiny/api-scheduler/shared/abstractions.js";
+import type { ScheduledActionType } from "@webiny/api-scheduler/shared/abstractions.js";
 import { ListScheduledActionsUseCase } from "@webiny/api-scheduler/features/ListScheduledActions/index.js";
 
 export interface IScheduledAction {

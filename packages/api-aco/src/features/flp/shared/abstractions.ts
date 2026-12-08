@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { FM_FILE_TYPE } from "~/constants.js";
-import type { FolderAccessLevel, FolderPermission } from "~/flp/flp.types.js";
+import type { FolderAccessLevel } from "~/flp/flp.types.js";
+import type { FolderPermission } from "~/flp/flp.types.js";
 
 interface CodeTeamPermission {
     /** Slug of the team the permission is granted to. */

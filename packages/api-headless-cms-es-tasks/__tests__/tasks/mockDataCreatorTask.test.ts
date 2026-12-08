@@ -1,15 +1,18 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { useHandler } from "~tests/context/useHandler";
 import { createRunner } from "@webiny/background-tasks/testing/index.js";
-import type { IMockDataCreatorInput, IMockDataCreatorOutput } from "~/tasks/MockDataCreator/types";
+import type { IMockDataCreatorInput } from "~/tasks/MockDataCreator/types";
+import type { IMockDataCreatorOutput } from "~/tasks/MockDataCreator/types";
 import type { ICreateModelAndGroupResultSuccess } from "~/tasks/MockDataManager/createModelAndGroup";
 import { createModelAndGroup } from "~/tasks/MockDataManager/createModelAndGroup";
 import { CARS_MODEL_ID } from "~/tasks/MockDataManager/constants";
-import { disableIndexing, enableIndexing } from "~/utils";
-import {
-    TaskDefinition,
-    TaskResultStatus
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { disableIndexing } from "~/utils";
+import { enableIndexing } from "~/utils";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { MOCK_DATA_CREATOR_TASK_ID } from "~/tasks/MockDataCreatorTask.js";
 import type { Context } from "~/types.js";
 import { MOCK_DATA_MANAGER_TASK_ID } from "~/tasks/MockDataManagerTask.js";

@@ -1,11 +1,9 @@
 import { UserFolderCandidates } from "@webiny/api-aco/features/flp/ListFolderAccess/abstractions.js";
 import { FolderModelProvider } from "@webiny/api-aco/domain/folder/abstractions.js";
 import { CodeFlpsProvider } from "@webiny/api-aco/features/flp/shared/abstractions.js";
-import {
-    CodeFlpMerger,
-    CodeFlpPath,
-    CodeFlpTarget
-} from "@webiny/api-aco/features/flp/shared/index.js";
+import { CodeFlpMerger } from "@webiny/api-aco/features/flp/shared/index.js";
+import { CodeFlpPath } from "@webiny/api-aco/features/flp/shared/index.js";
+import { CodeFlpTarget } from "@webiny/api-aco/features/flp/shared/index.js";
 import type { FolderLevelPermission } from "@webiny/api-aco/flp/flp.types.js";
 import { FolderCatalog } from "~/catalog/FolderCatalog.js";
 

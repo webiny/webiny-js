@@ -1,11 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { ComponentManifestToAstConverter } from "./ComponentManifestToAstConverter.js";
 import { InputsBindingsProcessor } from "./InputBindingsProcessor.js";
 import { ElementFactory } from "./ElementFactory.js";
 import { createGlobalElementDocument } from "./createGlobalElementDocument.js";
-import { createObjectInput, createTextInput } from "./createInput.js";
-import { generateListItemId, LIST_ITEM_ID } from "./listItemId.js";
-import type { ComponentManifest, Document, DocumentElementBindings } from "./types.js";
+import { createObjectInput } from "./createInput.js";
+import { createTextInput } from "./createInput.js";
+import { generateListItemId } from "./listItemId.js";
+import { LIST_ITEM_ID } from "./listItemId.js";
+import type { ComponentManifest } from "./types.js";
+import type { Document } from "./types.js";
+import type { DocumentElementBindings } from "./types.js";
 
 const inputs = [
     createTextInput({ name: "title" }),

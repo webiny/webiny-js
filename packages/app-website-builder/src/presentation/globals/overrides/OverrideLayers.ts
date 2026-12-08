@@ -1,10 +1,8 @@
-import {
-    type DocumentBindings,
-    ElementBindings,
-    type ElementMap,
-    type GlobalDocument,
-    GlobalElementId
-} from "@webiny/website-builder-sdk";
+import { type DocumentBindings } from "@webiny/website-builder-sdk";
+import { ElementBindings } from "@webiny/website-builder-sdk";
+import { type ElementMap } from "@webiny/website-builder-sdk";
+import { type GlobalDocument } from "@webiny/website-builder-sdk";
+import { GlobalElementId } from "@webiny/website-builder-sdk";
 
 type Document = GlobalDocument;
 

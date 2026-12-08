@@ -2,7 +2,8 @@ import React from "react";
 import { Grid } from "@webiny/admin-ui";
 import type { InputAstNode } from "@webiny/website-builder-sdk";
 import { InputField } from "./InputField.js";
-import type { DocumentElement, DocumentElementBindings } from "@webiny/website-builder-sdk";
+import type { DocumentElement } from "@webiny/website-builder-sdk";
+import type { DocumentElementBindings } from "@webiny/website-builder-sdk";
 import { useEditedElement } from "~/BaseEditor/hooks/useEditedElement.js";
 
 export const InputRenderer = ({

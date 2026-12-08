@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { createGetModelResolver } from "~/graphql/schema/cms/getModelResolver";
 import type { CmsContext } from "~/types";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/abstractions.js";

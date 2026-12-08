@@ -1,7 +1,10 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { NotificationsGateway as GatewayAbstraction } from "./abstractions.js";
-import type { IListNotificationsParams, IListNotificationsResult } from "./abstractions.js";
-import type { Notification, NotificationCounts, NotificationsMeta } from "~/admin/types.js";
+import type { IListNotificationsParams } from "./abstractions.js";
+import type { IListNotificationsResult } from "./abstractions.js";
+import type { Notification } from "~/admin/types.js";
+import type { NotificationCounts } from "~/admin/types.js";
+import type { NotificationsMeta } from "~/admin/types.js";
 
 interface GqlError {
     code: string;

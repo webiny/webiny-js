@@ -4,7 +4,8 @@ import { CreateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms
 import { CreateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { WebhookTransformer } from "~/api/features/Transformers/abstractions/WebhookTransformer.js";
 import { CreateWebhookRepository as RepositoryAbstraction } from "./abstractions.js";
-import { WebhookModelNotFoundError, WebhookPersistenceError } from "~/api/domain/errors.js";
+import { WebhookModelNotFoundError } from "~/api/domain/errors.js";
+import { WebhookPersistenceError } from "~/api/domain/errors.js";
 import { WEBHOOK_MODEL_ID } from "~/api/domain/constants.js";
 import type { WebhookCmsEntryValues } from "~/api/domain/Webhook.js";
 

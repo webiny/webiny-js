@@ -1,4 +1,5 @@
-import { CmsGroupPlugin, CmsModelPlugin } from "~/index";
+import { CmsGroupPlugin } from "~/index";
+import { CmsModelPlugin } from "~/index";
 
 export const createCarsModel = () => {
     return [

@@ -1,8 +1,12 @@
 import React from "react";
-import { createReactiveComponent, useSecurity } from "@webiny/app-admin";
-import { Avatar, Button, Tag } from "@webiny/admin-ui";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { useSecurity } from "@webiny/app-admin";
+import { Avatar } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
 import type { CommentsPresenter } from "../abstractions.js";
-import { avatarColor, initials } from "../styles.js";
+import { avatarColor } from "../styles.js";
+import { initials } from "../styles.js";
 import { MentionTextarea } from "./MentionTextarea.js";
 
 interface Props {

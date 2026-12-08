@@ -1,16 +1,14 @@
-import type {
-    IGenericData,
-    IWebsocketsConnection,
-    IWebsocketsManager,
-    IWebsocketsManagerCloseEvent,
-    IWebsocketsManagerErrorEvent,
-    IWebsocketsManagerMessageEvent,
-    IWebsocketsManagerOpenEvent,
-    IWebsocketManagerSendData,
-    IWebsocketsSubscription,
-    IWebsocketsSubscriptionCallback,
-    WebsocketsCloseCode
-} from "./types.js";
+import type { IGenericData } from "./types.js";
+import type { IWebsocketsConnection } from "./types.js";
+import type { IWebsocketsManager } from "./types.js";
+import type { IWebsocketsManagerCloseEvent } from "./types.js";
+import type { IWebsocketsManagerErrorEvent } from "./types.js";
+import type { IWebsocketsManagerMessageEvent } from "./types.js";
+import type { IWebsocketsManagerOpenEvent } from "./types.js";
+import type { IWebsocketManagerSendData } from "./types.js";
+import type { IWebsocketsSubscription } from "./types.js";
+import type { IWebsocketsSubscriptionCallback } from "./types.js";
+import type { WebsocketsCloseCode } from "./types.js";
 
 export class WebsocketsManager implements IWebsocketsManager {
     public readonly connection: IWebsocketsConnection;

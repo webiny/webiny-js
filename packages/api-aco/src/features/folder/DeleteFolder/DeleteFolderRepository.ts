@@ -1,12 +1,11 @@
 import { Result } from "@webiny/feature/api";
-import {
-    DeleteFolderRepository as RepositoryAbstraction,
-    type IDeleteFolderRepository
-} from "./abstractions.js";
+import { DeleteFolderRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type IDeleteFolderRepository } from "./abstractions.js";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry";
 import { FolderModelProvider } from "~/domain/folder/abstractions.js";
 import type { Folder } from "~/folder/folder.types.js";
-import { FolderNotAuthorizedError, FolderPersistenceError } from "~/domain/folder/errors.js";
+import { FolderNotAuthorizedError } from "~/domain/folder/errors.js";
+import { FolderPersistenceError } from "~/domain/folder/errors.js";
 
 class DeleteFolderRepositoryImpl implements IDeleteFolderRepository {
     constructor(

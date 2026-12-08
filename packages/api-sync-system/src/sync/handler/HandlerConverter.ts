@@ -1,9 +1,7 @@
-import type {
-    ICommandConverter,
-    ICommandValue,
-    IDynamoDbCommand,
-    IHandlerConverter
-} from "../types.js";
+import type { ICommandConverter } from "../types.js";
+import type { ICommandValue } from "../types.js";
+import type { IDynamoDbCommand } from "../types.js";
+import type { IHandlerConverter } from "../types.js";
 
 export interface IHandlerConverterParams {
     defaultValue: ICommandValue;

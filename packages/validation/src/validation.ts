@@ -2,7 +2,9 @@ import isString from "lodash/isString.js";
 import isEmpty from "lodash/isEmpty.js";
 import trim from "lodash/trim.js";
 import ValidationError from "./validationError.js";
-import type { ParsedValidators, ValidateOptions, Validator } from "./types.js";
+import type { ParsedValidators } from "./types.js";
+import type { ValidateOptions } from "./types.js";
+import type { Validator } from "./types.js";
 
 const entries = (validators: ParsedValidators): Array<[string, Array<string>]> => {
     return Object.entries(validators);

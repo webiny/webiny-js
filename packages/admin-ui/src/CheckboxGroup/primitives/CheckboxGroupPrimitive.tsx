@@ -1,6 +1,8 @@
 import React from "react";
-import { cn, makeDecoratable } from "~/utils.js";
-import type { CheckboxItemDto, CheckboxItemFormatted } from "~/Checkbox/index.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import type { CheckboxItemDto } from "~/Checkbox/index.js";
+import type { CheckboxItemFormatted } from "~/Checkbox/index.js";
 import { CheckboxPrimitiveRenderer } from "~/Checkbox/index.js";
 import { useCheckboxGroup } from "./useCheckboxGroup.js";
 

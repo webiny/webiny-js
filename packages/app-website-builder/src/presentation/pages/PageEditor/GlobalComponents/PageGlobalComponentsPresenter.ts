@@ -1,23 +1,20 @@
-import { compareStructural, reaction, runInAction, toJS } from "mobx";
-import type {
-    DocumentBindings,
-    EditorDocument,
-    EditorPage,
-    GlobalComponentRecord,
-    GlobalDocument,
-    PageLayout
-} from "@webiny/website-builder-sdk";
+import { compareStructural } from "mobx";
+import { reaction } from "mobx";
+import { runInAction } from "mobx";
+import { toJS } from "mobx";
+import type { DocumentBindings } from "@webiny/website-builder-sdk";
+import type { EditorDocument } from "@webiny/website-builder-sdk";
+import type { EditorPage } from "@webiny/website-builder-sdk";
+import type { GlobalComponentRecord } from "@webiny/website-builder-sdk";
+import type { GlobalDocument } from "@webiny/website-builder-sdk";
+import type { PageLayout } from "@webiny/website-builder-sdk";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import type { Editor } from "~/editorSdk/Editor.js";
 import { SaveGlobalComponentUseCase } from "~/features/globals/saveGlobalComponent/abstractions.js";
-import {
-    GlobalComponentsPresenterBase,
-    toRecords
-} from "~/presentation/globals/overrides/GlobalComponentsPresenterBase.js";
-import {
-    OverrideLayers,
-    splitStoredOverrides
-} from "~/presentation/globals/overrides/OverrideLayers.js";
+import { GlobalComponentsPresenterBase } from "~/presentation/globals/overrides/GlobalComponentsPresenterBase.js";
+import { toRecords } from "~/presentation/globals/overrides/GlobalComponentsPresenterBase.js";
+import { OverrideLayers } from "~/presentation/globals/overrides/OverrideLayers.js";
+import { splitStoredOverrides } from "~/presentation/globals/overrides/OverrideLayers.js";
 import { PageGlobalComponentsPresenter as PresenterAbstraction } from "./abstractions.js";
 
 /**

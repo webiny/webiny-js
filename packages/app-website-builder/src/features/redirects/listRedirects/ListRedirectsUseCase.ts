@@ -1,9 +1,7 @@
-import {
-    ListRedirectsUseCase as UseCaseAbstraction,
-    ListRedirectsRepository,
-    type ListRedirectsGatewayParams,
-    type ListRedirectsGatewayResult
-} from "./abstractions.js";
+import { ListRedirectsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListRedirectsRepository } from "./abstractions.js";
+import { type ListRedirectsGatewayParams } from "./abstractions.js";
+import { type ListRedirectsGatewayResult } from "./abstractions.js";
 
 class ListRedirectsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListRedirectsRepository.Interface) {}

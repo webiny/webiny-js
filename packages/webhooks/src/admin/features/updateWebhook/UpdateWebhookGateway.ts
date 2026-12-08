@@ -1,9 +1,7 @@
 import { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";
 import type { Webhook } from "~/admin/shared/types.js";
-import {
-    UpdateWebhookGateway as GatewayAbstraction,
-    type UpdateWebhookInput
-} from "./abstractions.js";
+import { UpdateWebhookGateway as GatewayAbstraction } from "./abstractions.js";
+import { type UpdateWebhookInput } from "./abstractions.js";
 
 class UpdateWebhookGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly sdk: WebinySdk.Interface) {}

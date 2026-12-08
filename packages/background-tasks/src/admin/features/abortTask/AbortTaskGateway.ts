@@ -1,5 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import { AbortTaskGateway as GatewayAbstraction, type IAbortTaskInput } from "./abstractions.js";
+import { AbortTaskGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IAbortTaskInput } from "./abstractions.js";
 import type { Task } from "~/admin/shared/types.js";
 
 const ABORT_TASK = /* GraphQL */ `

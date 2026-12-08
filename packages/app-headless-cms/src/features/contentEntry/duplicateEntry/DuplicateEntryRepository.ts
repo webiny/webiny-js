@@ -1,7 +1,5 @@
-import {
-    DuplicateEntryRepository as RepositoryAbstraction,
-    DuplicateEntryGateway
-} from "./abstractions.js";
+import { DuplicateEntryRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DuplicateEntryGateway } from "./abstractions.js";
 import type { IDuplicateEntryParams } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";

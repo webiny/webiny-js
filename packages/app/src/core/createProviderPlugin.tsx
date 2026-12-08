@@ -1,5 +1,6 @@
 import React from "react";
-import type { GenericComponent, Decorator } from "@webiny/react-composition";
+import type { GenericComponent } from "@webiny/react-composition";
+import type { Decorator } from "@webiny/react-composition";
 import { Provider } from "./Provider.js";
 
 /**

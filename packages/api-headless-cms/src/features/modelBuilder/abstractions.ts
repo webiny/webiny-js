@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { PrivateModelBuilder } from "./models/PrivateModelBuilder.js";
 import type { PublicModelBuilder } from "./models/PublicModelBuilder.js";
-import type { IModelBuilderPrivateInput, IModelBuilderPublicInput } from "./models/ModelBuilder.js";
+import type { IModelBuilderPrivateInput } from "./models/ModelBuilder.js";
+import type { IModelBuilderPublicInput } from "./models/ModelBuilder.js";
 
 /**
  * Augmentable model settings interface.

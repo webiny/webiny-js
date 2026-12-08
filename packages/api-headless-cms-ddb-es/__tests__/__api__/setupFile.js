@@ -7,10 +7,8 @@ import { HeadlessCmsDdbEsFeature } from "../../src/index";
 import { CmsEntryOpenSearchBodyModifier } from "@webiny/api-headless-cms-utils-os/features/CmsEntryOpenSearchBodyModifier/index.js";
 import { createRegisterExtensionPlugin } from "@webiny/handler";
 import { setStorageOps } from "@webiny/api-core/testing/environment.js";
-import {
-    getTestOpenSearchClient,
-    registerOpenSearchCoreForTests
-} from "@webiny/api-opensearch/testing/index.js";
+import { getTestOpenSearchClient } from "@webiny/api-opensearch/testing/index.js";
+import { registerOpenSearchCoreForTests } from "@webiny/api-opensearch/testing/index.js";
 import { getBaseConfiguration } from "@webiny/api-opensearch";
 import { OpenSearchClient } from "@webiny/api-opensearch/exports/api/opensearch.js";
 import { getOpenSearchIndexPrefix } from "@webiny/api-opensearch";

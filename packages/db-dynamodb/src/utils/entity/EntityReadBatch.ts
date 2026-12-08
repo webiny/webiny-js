@@ -1,11 +1,10 @@
 import type { IReadBatchItem } from "~/utils/batch/types.js";
-import type {
-    IEntityReadBatch,
-    IEntityReadBatchBuilder,
-    IEntityReadBatchBuilderGetResponse,
-    IEntityReadBatchKey
-} from "./types.js";
-import type { Entity as ToolboxEntity, TableDef } from "~/toolbox.js";
+import type { IEntityReadBatch } from "./types.js";
+import type { IEntityReadBatchBuilder } from "./types.js";
+import type { IEntityReadBatchBuilderGetResponse } from "./types.js";
+import type { IEntityReadBatchKey } from "./types.js";
+import type { Entity as ToolboxEntity } from "~/toolbox.js";
+import type { TableDef } from "~/toolbox.js";
 import { batchReadAll } from "~/utils/batch/batchRead.js";
 import { createEntityReadBatchBuilder } from "./EntityReadBatchBuilder.js";
 import type { EntityOption } from "./getEntity.js";

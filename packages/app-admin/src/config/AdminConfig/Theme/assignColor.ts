@@ -1,5 +1,6 @@
 import parseColor, { type Instance as TcColorInstance } from "tinycolor2";
-import type { ColorPalette, ColorShade } from "./types.js";
+import type { ColorPalette } from "./types.js";
+import type { ColorShade } from "./types.js";
 
 const generateShades = (color: TcColorInstance): Array<[ColorShade, TcColorInstance]> => {
     return [

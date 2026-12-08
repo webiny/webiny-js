@@ -1,19 +1,22 @@
 import React from "react";
-import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeAll } from "vitest";
+import { afterAll } from "vitest";
+import { vi } from "vitest";
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
 import type { PulumiAppModuleDefinition } from "@webiny/pulumi";
-import {
-    ApiSchemaSetup,
-    createPostgresSecretPolicy,
-    createSchemaSetupEvent,
-    getPostgresLambdaEnv,
-    getPostgresLambdaEnvFromCore,
-    getPostgresWebFunctionEnv,
-    getSchemaSetupServiceManifests,
-    getTenantStoragesLambdaEnv,
-    getTenantStoragesLambdaEnvFromCore
-} from "~/pulumi/apps/api/ApiSchemaSetup.js";
+import { ApiSchemaSetup } from "~/pulumi/apps/api/ApiSchemaSetup.js";
+import { createPostgresSecretPolicy } from "~/pulumi/apps/api/ApiSchemaSetup.js";
+import { createSchemaSetupEvent } from "~/pulumi/apps/api/ApiSchemaSetup.js";
+import { getPostgresLambdaEnv } from "~/pulumi/apps/api/ApiSchemaSetup.js";
+import { getPostgresLambdaEnvFromCore } from "~/pulumi/apps/api/ApiSchemaSetup.js";
+import { getPostgresWebFunctionEnv } from "~/pulumi/apps/api/ApiSchemaSetup.js";
+import { getSchemaSetupServiceManifests } from "~/pulumi/apps/api/ApiSchemaSetup.js";
+import { getTenantStoragesLambdaEnv } from "~/pulumi/apps/api/ApiSchemaSetup.js";
+import { getTenantStoragesLambdaEnvFromCore } from "~/pulumi/apps/api/ApiSchemaSetup.js";
 import { ApiGraphql } from "~/pulumi/apps/api/ApiGraphql.js";
 import { ApiGraphqlWeb } from "~/pulumi/apps/api/ApiGraphqlWeb.js";
 import { getPostgresConfigFromExtension } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
@@ -22,15 +25,15 @@ import { ApiGraphqlStream } from "~/pulumi/apps/api/ApiGraphqlStream.js";
 import { ApiFileManager } from "~/pulumi/apps/api/ApiFileManager.js";
 import { ApiBackgroundTask } from "~/pulumi/apps/api/ApiBackgroundTask.js";
 import { createApiServiceManifests } from "~/pulumi/apps/api/apiServiceManifests.js";
-import {
-    CoreOutput,
-    type PostgresOutputs,
-    type TenantStorageOutput
-} from "~/pulumi/apps/common/CoreOutput.js";
+import { CoreOutput } from "~/pulumi/apps/common/CoreOutput.js";
+import { type PostgresOutputs } from "~/pulumi/apps/common/CoreOutput.js";
+import { type TenantStorageOutput } from "~/pulumi/apps/common/CoreOutput.js";
 import { VpcConfig } from "~/pulumi/apps/common/VpcConfig.js";
 import { sealEnvVariables } from "~/pulumi/utils/lambdaEnvVariables.js";
 import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
-import { renderAwsConfig, toProjectConfig, useHostingType } from "./renderAwsConfig.js";
+import { renderAwsConfig } from "./renderAwsConfig.js";
+import { toProjectConfig } from "./renderAwsConfig.js";
+import { useHostingType } from "./renderAwsConfig.js";
 
 /* Resolves a Pulumi output (or a plain value) outside of a deployment. */
 const resolve = <T>(value: pulumi.Input<T>): Promise<T> => {

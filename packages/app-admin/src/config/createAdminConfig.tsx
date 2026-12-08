@@ -1,9 +1,15 @@
-import React, { useContext, useEffect, useMemo, useState } from "react";
+import React, { useContext } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import type { Decorator } from "@webiny/react-composition";
-import { Compose, makeDecoratable } from "@webiny/react-composition";
+import { Compose } from "@webiny/react-composition";
+import { makeDecoratable } from "@webiny/react-composition";
 import type { GenericComponent } from "@webiny/react-composition/types.js";
 import type { Property } from "@webiny/react-properties";
-import { Properties, toObject, useDebugConfig } from "@webiny/react-properties";
+import { Properties } from "@webiny/react-properties";
+import { toObject } from "@webiny/react-properties";
+import { useDebugConfig } from "@webiny/react-properties";
 
 const createHOC = (
     newChildren: React.ReactNode

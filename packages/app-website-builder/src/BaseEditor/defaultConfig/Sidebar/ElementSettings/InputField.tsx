@@ -2,7 +2,8 @@ import React from "react";
 import type { InputAstNode } from "@webiny/website-builder-sdk";
 import { useInputRenderer } from "./useInputRenderer.js";
 import { useInputValue } from "./useInputValue.js";
-import type { DocumentElement, DocumentElementBindings } from "@webiny/website-builder-sdk";
+import type { DocumentElement } from "@webiny/website-builder-sdk";
+import type { DocumentElementBindings } from "@webiny/website-builder-sdk";
 import { InheritanceLabel } from "../InheritanceLabel.js";
 
 interface InputFieldProps {

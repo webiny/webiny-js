@@ -1,8 +1,12 @@
 import React from "react";
-import { makeDecoratable, withStaticProps } from "~/utils.js";
-import { SidebarMenuItemIcon, type SidebarMenuItemIconProps } from "./SidebarMenuItemIcon.js";
-import { SidebarMenuItemAction, type SidebarMenuItemActionProps } from "./SidebarMenuItemAction.js";
-import { SidebarMenuItemBadge, type SidebarMenuItemBadgeProps } from "./SidebarMenuItemBadge.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
+import { SidebarMenuItemIcon } from "./SidebarMenuItemIcon.js";
+import { type SidebarMenuItemIconProps } from "./SidebarMenuItemIcon.js";
+import { SidebarMenuItemAction } from "./SidebarMenuItemAction.js";
+import { type SidebarMenuItemActionProps } from "./SidebarMenuItemAction.js";
+import { SidebarMenuItemBadge } from "./SidebarMenuItemBadge.js";
+import { type SidebarMenuItemBadgeProps } from "./SidebarMenuItemBadge.js";
 import { SidebarMenuSubItem } from "./SidebarMenuSubItem.js";
 import { useSidebarMenu } from "./SidebarMenuProvider.js";
 import { SidebarMenuRootItem } from "~/Sidebar/components/items/SidebarMenuRootItem.js";

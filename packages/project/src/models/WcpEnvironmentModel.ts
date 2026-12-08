@@ -1,4 +1,5 @@
-import { IWcpEnvironmentDto, IWcpEnvironmentModel } from "~/abstractions/models/index.js";
+import { IWcpEnvironmentDto } from "~/abstractions/models/index.js";
+import { IWcpEnvironmentModel } from "~/abstractions/models/index.js";
 
 export class WcpEnvironmentModel implements IWcpEnvironmentModel {
     id: string;

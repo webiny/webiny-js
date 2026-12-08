@@ -1,7 +1,8 @@
 import { createImplementation } from "@webiny/feature/api";
 import { TenancyStorageOperations } from "~/features/tenancy/shared/storageOperations.js";
 import { TenantScopes } from "~/features/tenancy/TenantScopes/abstractions.js";
-import type { ListTenantsStorageParams, Tenant } from "~/types/tenancy.js";
+import type { ListTenantsStorageParams } from "~/types/tenancy.js";
+import type { Tenant } from "~/types/tenancy.js";
 
 /**
  * The tenant registry's storage of a scope that isn't on the default storage. Every tenant's record

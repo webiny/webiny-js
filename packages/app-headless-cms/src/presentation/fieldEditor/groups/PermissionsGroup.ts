@@ -1,6 +1,7 @@
 import { CmsFieldEditorGroup } from "../abstractions.js";
 import type { ICmsFieldEditorFormBuilder } from "../abstractions.js";
-import type { CmsModelField, FieldRule } from "~/types.js";
+import type { CmsModelField } from "~/types.js";
+import type { FieldRule } from "~/types.js";
 
 declare module "@webiny/app-admin/features/formModel/abstractions.js" {
     interface IFieldRendererRegistry {

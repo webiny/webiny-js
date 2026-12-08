@@ -1,10 +1,8 @@
-import type {
-    IResponseError,
-    ITask,
-    ITaskLogItemData,
-    ITaskUpdateData,
-    TaskDataStatus
-} from "~/api/types.js";
+import type { IResponseError } from "~/api/types.js";
+import type { ITask } from "~/api/types.js";
+import type { ITaskLogItemData } from "~/api/types.js";
+import type { ITaskUpdateData } from "~/api/types.js";
+import type { TaskDataStatus } from "~/api/types.js";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 
 export type ITaskManagerStoreUpdateTaskValues<

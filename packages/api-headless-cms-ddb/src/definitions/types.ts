@@ -1,14 +1,13 @@
-import type { IEntity, IStandardEntityAttributes } from "@webiny/db-dynamodb";
+import type { IEntity } from "@webiny/db-dynamodb";
+import type { IStandardEntityAttributes } from "@webiny/db-dynamodb";
 import type { GenericRecord } from "@webiny/api/types.js";
-import type {
-    CmsEntryStatus,
-    CmsGroup,
-    CmsIdentity,
-    ICmsEntryLive,
-    ICmsEntryLocation,
-    ICmsEntrySystem,
-    StorageCmsModel
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStatus } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsGroup } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsIdentity } from "@webiny/api-headless-cms/types/index.js";
+import type { ICmsEntryLive } from "@webiny/api-headless-cms/types/index.js";
+import type { ICmsEntryLocation } from "@webiny/api-headless-cms/types/index.js";
+import type { ICmsEntrySystem } from "@webiny/api-headless-cms/types/index.js";
+import type { StorageCmsModel } from "@webiny/api-headless-cms/types/index.js";
 
 export interface IEntryEntityAttributesData {
     id: string;

@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { Grid } from "@webiny/admin-ui";
-import { createReactiveComponent, makeDecoratable } from "@webiny/app-admin";
+import { createReactiveComponent } from "@webiny/app-admin";
+import { makeDecoratable } from "@webiny/app-admin";
 import type { DocumentElement } from "@webiny/website-builder-sdk";
 import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
 import { useComponent } from "~/BaseEditor/hooks/useComponent.js";

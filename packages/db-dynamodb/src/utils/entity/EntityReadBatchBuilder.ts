@@ -1,9 +1,7 @@
 import type { Entity as ToolboxEntity } from "~/toolbox.js";
-import type {
-    IEntityReadBatchBuilder,
-    IEntityReadBatchBuilderGetResponse,
-    IEntityReadBatchKey
-} from "./types.js";
+import type { IEntityReadBatchBuilder } from "./types.js";
+import type { IEntityReadBatchBuilderGetResponse } from "./types.js";
+import type { IEntityReadBatchKey } from "./types.js";
 import { WebinyError } from "@webiny/error";
 import type { Entity } from "./Entity.js";
 import type { EntityOption } from "./getEntity.js";

@@ -18,20 +18,18 @@ import { BackgroundTasks } from "./api/index.js";
 import { ModelFieldCompression } from "./api/index.js";
 
 // Hooks.
-import {
-    AdminAfterBuild,
-    AdminBeforeBuild,
-    AdminBeforeWatch,
-    AfterBuild,
-    BeforeWatch,
-    ApiAfterBuild,
-    ApiBeforeBuild,
-    ApiBeforeWatch,
-    BeforeBuild,
-    CoreAfterBuild,
-    CoreBeforeBuild,
-    CoreBeforeWatch
-} from "./hooks/index.js";
+import { AdminAfterBuild } from "./hooks/index.js";
+import { AdminBeforeBuild } from "./hooks/index.js";
+import { AdminBeforeWatch } from "./hooks/index.js";
+import { AfterBuild } from "./hooks/index.js";
+import { BeforeWatch } from "./hooks/index.js";
+import { ApiAfterBuild } from "./hooks/index.js";
+import { ApiBeforeBuild } from "./hooks/index.js";
+import { ApiBeforeWatch } from "./hooks/index.js";
+import { BeforeBuild } from "./hooks/index.js";
+import { CoreAfterBuild } from "./hooks/index.js";
+import { CoreBeforeBuild } from "./hooks/index.js";
+import { CoreBeforeWatch } from "./hooks/index.js";
 
 import { ProductionEnvironments } from "./ProductionEnvironments.js";
 

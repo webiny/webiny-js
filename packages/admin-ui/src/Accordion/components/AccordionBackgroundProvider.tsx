@@ -1,4 +1,6 @@
-import React, { createContext, useContext, ReactNode } from "react";
+import React, { createContext } from "react";
+import { useContext } from "react";
+import { ReactNode } from "react";
 import { AccordionProps } from "~/Accordion/index.js";
 
 type BackgroundValue = AccordionProps["background"];

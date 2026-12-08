@@ -1,6 +1,7 @@
 import { createTestHttpHandler } from "@webiny/api-kernel-core/features/testing";
 import type { Container } from "@webiny/di";
-import { ApiCoreFeature, registerApiCoreStorageOperations } from "@webiny/api-core";
+import { ApiCoreFeature } from "@webiny/api-core";
+import { registerApiCoreStorageOperations } from "@webiny/api-core";
 import { GraphQLSchemaCacheFeature } from "@webiny/api-graphql";
 import { GraphQLSchemaKeyVerificationFeature } from "@webiny/api-graphql";
 import { EncryptionKeyCacheFeature } from "@webiny/api-core/features/encryption/index.js";
@@ -15,10 +16,13 @@ import type { IdentityData } from "@webiny/api-core/features/security/IdentityCo
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
 import { HeadlessCmsFeature } from "@webiny/api-headless-cms/HeadlessCmsFeature.js";
-import { TestIdentity, TestAuthenticator } from "@webiny/api-core-testing";
-import { TestPermissions, TestAuthorizer } from "@webiny/api-core-testing";
+import { TestIdentity } from "@webiny/api-core-testing";
+import { TestAuthenticator } from "@webiny/api-core-testing";
+import { TestPermissions } from "@webiny/api-core-testing";
+import { TestAuthorizer } from "@webiny/api-core-testing";
 import { AuthTriggerHandler } from "@webiny/api-core-testing";
-import { TestTenantScopesFeature, createTenantScopedChild } from "@webiny/api-core-testing";
+import { TestTenantScopesFeature } from "@webiny/api-core-testing";
+import { createTenantScopedChild } from "@webiny/api-core-testing";
 import { processLegacyPlugins } from "./processLegacyPlugins.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { NullLogger } from "@webiny/api-core/features/logger/index.js";

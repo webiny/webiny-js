@@ -1,11 +1,9 @@
 import { toJS } from "mobx";
 import type { Editor } from "../Editor.js";
-import {
-    BindingsProcessor,
-    ComponentManifestToAstConverter,
-    ElementFactory,
-    InputsBindingsProcessor
-} from "@webiny/website-builder-sdk";
+import { BindingsProcessor } from "@webiny/website-builder-sdk";
+import { ComponentManifestToAstConverter } from "@webiny/website-builder-sdk";
+import { ElementFactory } from "@webiny/website-builder-sdk";
+import { InputsBindingsProcessor } from "@webiny/website-builder-sdk";
 import { Commands } from "~/BaseEditor/index.js";
 import { $getEditableElement } from "./$getEditableElement.js";
 

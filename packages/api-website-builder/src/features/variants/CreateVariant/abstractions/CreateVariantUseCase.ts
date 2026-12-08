@@ -1,20 +1,15 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { WbVariant } from "~/domain/variant/abstractions.js";
-import type {
-    VariantNotAuthorizedError,
-    VariantPersistenceError,
-    VariantValidationError
-} from "~/domain/variant/errors.js";
-import type {
-    ExperimentNotAuthorizedError,
-    ExperimentNotFoundError,
-    ExperimentPersistenceError
-} from "~/domain/experiment/errors.js";
-import type {
-    PageNotAuthorizedError,
-    PageNotFoundError,
-    PagePersistenceError
-} from "~/domain/page/errors.js";
+import type { VariantNotAuthorizedError } from "~/domain/variant/errors.js";
+import type { VariantPersistenceError } from "~/domain/variant/errors.js";
+import type { VariantValidationError } from "~/domain/variant/errors.js";
+import type { ExperimentNotAuthorizedError } from "~/domain/experiment/errors.js";
+import type { ExperimentNotFoundError } from "~/domain/experiment/errors.js";
+import type { ExperimentPersistenceError } from "~/domain/experiment/errors.js";
+import type { PageNotAuthorizedError } from "~/domain/page/errors.js";
+import type { PageNotFoundError } from "~/domain/page/errors.js";
+import type { PagePersistenceError } from "~/domain/page/errors.js";
 
 /** Use case input: a variant starts as a copy of the experiment's baseline revision content. */
 export interface ICreateVariantParams {

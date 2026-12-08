@@ -1,8 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import {
-    GetPageByPathUseCase as UseCaseAbstraction,
-    GetPageByPathRepository
-} from "./abstractions.js";
+import { GetPageByPathUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetPageByPathRepository } from "./abstractions.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { PageNotAuthorizedError } from "~/domain/page/errors.js";
 

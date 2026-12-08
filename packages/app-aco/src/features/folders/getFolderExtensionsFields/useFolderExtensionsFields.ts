@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useEffect } from "react";
 import { useFeature } from "@webiny/app";
 import type { CmsModelField } from "@webiny/app-headless-cms-common/types/index.js";
 import { GetFolderExtensionsFieldsFeature } from "./feature.js";

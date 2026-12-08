@@ -2,11 +2,9 @@ import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import type { Role } from "../shared/types.js";
 import { RolesRepository } from "../shared/abstractions.js";
-import {
-    NotAuthorizedError,
-    CannotDeletePluginRolesError,
-    CannotDeleteSystemRolesError
-} from "../shared/errors.js";
+import { NotAuthorizedError } from "../shared/errors.js";
+import { CannotDeletePluginRolesError } from "../shared/errors.js";
+import { CannotDeleteSystemRolesError } from "../shared/errors.js";
 
 export interface IDeleteRoleErrors {
     notAuthorized: NotAuthorizedError;

@@ -1,9 +1,8 @@
 import React from "react";
-import { createVoidComponent, makeDecoratable } from "@webiny/react-composition";
-import type {
-    DropdownMenuItemIconProps,
-    DropdownMenuItemLinkProps
-} from "@webiny/admin-ui/DropdownMenu/components/DropdownMenuLink.js";
+import { createVoidComponent } from "@webiny/react-composition";
+import { makeDecoratable } from "@webiny/react-composition";
+import type { DropdownMenuItemIconProps } from "@webiny/admin-ui/DropdownMenu/components/DropdownMenuLink.js";
+import type { DropdownMenuItemLinkProps } from "@webiny/admin-ui/DropdownMenu/components/DropdownMenuLink.js";
 
 // UserMenuLink
 type UserMenuLinkRendererProps = DropdownMenuItemLinkProps;

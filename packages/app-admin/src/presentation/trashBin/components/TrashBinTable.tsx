@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
-import { createRecordsData, Table as AcoTable } from "~/components/Table/index.js";
+import { createRecordsData } from "~/components/Table/index.js";
+import { Table as AcoTable } from "~/components/Table/index.js";
 import type { TableRow } from "~/components/Table/table.types.js";
 import { useTrashBinPresenter } from "../hooks/index.js";
 import { useTrashBinListConfig } from "../configs/index.js";

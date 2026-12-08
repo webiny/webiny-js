@@ -1,7 +1,5 @@
-import {
-    CancelDeleteModelUseCase as UseCaseAbstraction,
-    CancelDeleteModelRepository
-} from "./abstractions.js";
+import { CancelDeleteModelUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CancelDeleteModelRepository } from "./abstractions.js";
 
 class CancelDeleteModelUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: CancelDeleteModelRepository.Interface) {}

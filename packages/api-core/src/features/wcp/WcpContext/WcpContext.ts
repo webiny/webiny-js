@@ -1,12 +1,12 @@
 import type { WCP_FEATURE_LABEL } from "@webiny/wcp";
-import { getWcpApiUrl, getWcpAppUrl, getWcpProjectEnvironment } from "@webiny/wcp";
+import { getWcpApiUrl } from "@webiny/wcp";
+import { getWcpAppUrl } from "@webiny/wcp";
+import { getWcpProjectEnvironment } from "@webiny/wcp";
 import WError from "@webiny/error";
-import type {
-    DecryptedWcpProjectLicense,
-    ILicense,
-    WcpProjectEnvironment,
-    WcpProject
-} from "@webiny/wcp/types.js";
+import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
+import type { ILicense } from "@webiny/wcp/types.js";
+import type { WcpProjectEnvironment } from "@webiny/wcp/types.js";
+import type { WcpProject } from "@webiny/wcp/types.js";
 import { WcpContext } from "./abstractions.js";
 import { wcpFetch } from "./utils.js";
 import type { WcpLicenseProvider } from "../WcpLicenseProvider.js";

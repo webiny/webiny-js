@@ -1,8 +1,10 @@
 import { createHeadlessEditor } from "@lexical/headless";
 import { $generateNodesFromDOM } from "@lexical/html";
-import { $getRoot, $getSelection } from "lexical";
+import { $getRoot } from "lexical";
+import { $getSelection } from "lexical";
 import { allNodes } from "@webiny/lexical-nodes";
-import type { NodeMapper, ParserConfigurationOptions } from "~/types.js";
+import type { NodeMapper } from "~/types.js";
+import type { ParserConfigurationOptions } from "~/types.js";
 
 const passthroughMapper: NodeMapper = node => node;
 

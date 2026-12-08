@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
 import { PROJECT_PACKAGE_FEATURE_NAME } from "@webiny/wcp/types.js";
-import { asGraphQLUser, TYPE_FIELDS } from "~tests/__helpers/graphql.js";
+import { asGraphQLUser } from "~tests/__helpers/graphql.js";
+import { TYPE_FIELDS } from "~tests/__helpers/graphql.js";
 
 const QUERIES = [
     "listWebsiteBuilderPageWorkflows",

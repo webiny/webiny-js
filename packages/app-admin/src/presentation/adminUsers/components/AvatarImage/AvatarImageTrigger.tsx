@@ -1,6 +1,9 @@
 import React from "react";
 import { ReactComponent as ImageIcon } from "@webiny/icons/image.svg";
-import { cn, Icon, IconButton, Tooltip } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 
 interface AvatarImageTriggerProps {
     onSelectItem: () => void;

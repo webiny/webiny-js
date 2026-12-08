@@ -1,6 +1,8 @@
 import os from "os";
-import { execa, execaSync } from "execa";
-import { type Readable, type Writable } from "node:stream";
+import { execa } from "execa";
+import { execaSync } from "execa";
+import { type Readable } from "node:stream";
+import { type Writable } from "node:stream";
 import * as path from "path";
 import fs from "fs-extra";
 import merge from "lodash/merge.js";

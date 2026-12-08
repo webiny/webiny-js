@@ -1,4 +1,6 @@
-import type { CmsModel, CmsModelField, CmsEntryValues } from "@webiny/api-headless-cms/types";
+import type { CmsModel } from "@webiny/api-headless-cms/types";
+import type { CmsModelField } from "@webiny/api-headless-cms/types";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types";
 
 export interface ModelLocatorResult {
     exists: boolean;

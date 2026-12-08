@@ -1,8 +1,13 @@
-import { defineComponent, computed, h, type PropType } from "vue";
-import { type Component, type Document } from "@webiny/website-builder-sdk";
+import { defineComponent } from "vue";
+import { computed } from "vue";
+import { h } from "vue";
+import { type PropType } from "vue";
+import { type Component } from "@webiny/website-builder-sdk";
+import { type Document } from "@webiny/website-builder-sdk";
 import { DocumentStoreProvider } from "./DocumentStoreProvider.js";
 import { ConnectToEditor } from "./ConnectToEditor.js";
-import { FragmentsProvider, type DocumentFragmentConfig } from "./FragmentsProvider.js";
+import { FragmentsProvider } from "./FragmentsProvider.js";
+import { type DocumentFragmentConfig } from "./FragmentsProvider.js";
 import { ElementRenderer } from "./ElementRenderer.js";
 import { useContentClient } from "./ContentClientProvider.js";
 import { editorComponents } from "~/editorComponents/index.js";

@@ -1,7 +1,8 @@
 import * as React from "react";
 import { ReactComponent as DragHandleIcon } from "@webiny/icons/drag_indicator.svg";
 import { Icon } from "~/Icon/index.js";
-import { IconButton, type IconButtonProps } from "~/Button/index.js";
+import { IconButton } from "~/Button/index.js";
+import { type IconButtonProps } from "~/Button/index.js";
 import { cn } from "~/utils.js";
 
 interface AccordionItemDragHandleProps extends Omit<IconButtonProps, "icon"> {

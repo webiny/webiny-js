@@ -1,9 +1,8 @@
 import { ExperimentsGateway } from "~/features/experiments/index.js";
-import type { ExperimentDto, VariantDto } from "~/features/experiments/index.js";
-import {
-    ExperimentsEditorDataSource as Abstraction,
-    type IExperimentsEditorDataSource
-} from "./abstractions/ExperimentsEditorDataSource.js";
+import type { ExperimentDto } from "~/features/experiments/index.js";
+import type { VariantDto } from "~/features/experiments/index.js";
+import { ExperimentsEditorDataSource as Abstraction } from "./abstractions/ExperimentsEditorDataSource.js";
+import { type IExperimentsEditorDataSource } from "./abstractions/ExperimentsEditorDataSource.js";
 
 /**
  * Thin gateway-orchestration data source for the editor-embedded experiments UI: loads a page's

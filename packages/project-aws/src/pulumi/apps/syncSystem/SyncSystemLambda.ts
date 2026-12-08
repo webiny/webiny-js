@@ -3,9 +3,11 @@ import * as pulumi from "@pulumi/pulumi";
 import * as aws from "@pulumi/aws";
 import type { PulumiApp } from "@webiny/pulumi";
 import { createAppModule } from "@webiny/pulumi";
-import { createLambdaRole, getCommonLambdaEnvVariables } from "../lambdaUtils.js";
+import { createLambdaRole } from "../lambdaUtils.js";
+import { getCommonLambdaEnvVariables } from "../lambdaUtils.js";
 import { VpcConfig } from "~/pulumi/apps/index.js";
-import { getAwsAccountId, getAwsRegion } from "../awsUtils.js";
+import { getAwsAccountId } from "../awsUtils.js";
+import { getAwsRegion } from "../awsUtils.js";
 import { LAMBDA_RUNTIME } from "~/pulumi/constants.js";
 import { SyncSystemDynamo } from "./SyncSystemDynamo.js";
 

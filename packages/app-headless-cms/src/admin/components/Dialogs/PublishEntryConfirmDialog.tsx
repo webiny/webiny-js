@@ -1,6 +1,8 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback } from "react";
+import { useState } from "react";
 import { makeDecoratable } from "@webiny/react-composition";
-import { Text, Textarea } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Textarea } from "@webiny/admin-ui";
 import { ConfirmationDialog } from "@webiny/app-admin/components/ConfirmationDialog/index.js";
 import { useNamedConfirmationDialog } from "@webiny/app-admin";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";

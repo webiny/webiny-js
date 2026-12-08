@@ -1,5 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { resolveApiUrl, resolveGraphqlUrl, resolveWebsocketUrl } from "~/base/resolveApiUrl.js";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { resolveApiUrl } from "~/base/resolveApiUrl.js";
+import { resolveGraphqlUrl } from "~/base/resolveApiUrl.js";
+import { resolveWebsocketUrl } from "~/base/resolveApiUrl.js";
 
 const VARS = ["WEBINY_ADMIN_API_URL", "WEBINY_ADMIN_WS_API_URL", "REACT_APP_WEBSOCKET_URL"];
 

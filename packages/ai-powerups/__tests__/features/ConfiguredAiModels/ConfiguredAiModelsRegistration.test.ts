@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { Encryption } from "@webiny/api-core/features/encryption/index.js";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
@@ -7,11 +9,9 @@ import { ConfiguredAiModelsService } from "~/api/features/ConfiguredAiModels/ind
 import { ResolveAiCapabilityUseCase } from "~/api/features/Capabilities/index.js";
 import { registerFakeAi } from "~tests/__helpers/FakeAi.js";
 import { registerRecordingLogger } from "~tests/__helpers/RecordingLogger.js";
-import {
-    createAiPowerUpsSettings,
-    createConnectionPreset,
-    registerFakeAiPowerUpsSettings
-} from "~tests/__helpers/FakeAiPowerUpsSettings.js";
+import { createAiPowerUpsSettings } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
+import { createConnectionPreset } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
+import { registerFakeAiPowerUpsSettings } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
 
 const createContainer = (enabledFlags: string[]): Container => {
     const container = new Container();

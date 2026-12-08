@@ -1,11 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import { Container } from "@webiny/di";
-import {
-    GetFrontendSettingsGateway,
-    GetFrontendSettingsRepository
-} from "~/admin/features/getSettings/abstractions.js";
+import { GetFrontendSettingsGateway } from "~/admin/features/getSettings/abstractions.js";
+import { GetFrontendSettingsRepository } from "~/admin/features/getSettings/abstractions.js";
 import { GetFrontendSettingsRepository as RepositoryImpl } from "~/admin/features/getSettings/GetFrontendSettingsRepository.js";
-import { CACHE_KEY, settingsCache } from "~/admin/features/settingsCache.js";
+import { CACHE_KEY } from "~/admin/features/settingsCache.js";
+import { settingsCache } from "~/admin/features/settingsCache.js";
 
 /*
  * Every live preview consumer asks for the settings when it mounts. They must share one request,

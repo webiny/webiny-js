@@ -1,4 +1,5 @@
-import { createFeature, type Container } from "@webiny/feature/api";
+import { createFeature } from "@webiny/feature/api";
+import { type Container } from "@webiny/feature/api";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { AuditLogsConfig } from "./abstractions.js";
 import { AuditLogPermissionsFeature } from "./features/AuditLogPermissions/feature.js";

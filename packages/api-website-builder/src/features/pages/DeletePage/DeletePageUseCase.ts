@@ -1,10 +1,10 @@
 import { Result } from "@webiny/feature/api";
-import {
-    EventPublisher,
-    EventPublisher as EventPublisherAbstraction
-} from "@webiny/api-core/features/eventPublisher/index.js";
-import { DeletePageRepository, DeletePageUseCase as UseCaseAbstraction } from "./abstractions.js";
-import { PageAfterDeleteEvent, PageBeforeDeleteEvent } from "./events.js";
+import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import { EventPublisher as EventPublisherAbstraction } from "@webiny/api-core/features/eventPublisher/index.js";
+import { DeletePageRepository } from "./abstractions.js";
+import { DeletePageUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PageAfterDeleteEvent } from "./events.js";
+import { PageBeforeDeleteEvent } from "./events.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { PageNotAuthorizedError } from "~/domain/page/errors.js";
 import { GetPageByIdUseCase } from "~/features/pages/GetPageById/index.js";

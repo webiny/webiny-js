@@ -1,5 +1,6 @@
 import type { ApiSession } from "../../../support/apiSession.ts";
-import { callGraphql, requireData } from "../../../support/callGraphql.ts";
+import { callGraphql } from "../../../support/callGraphql.ts";
+import { requireData } from "../../../support/callGraphql.ts";
 
 /** A field of a model, as the API stores it. */
 export interface StoredField {

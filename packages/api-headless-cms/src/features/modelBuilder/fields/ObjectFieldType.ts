@@ -1,9 +1,11 @@
-import { FieldType, type IFieldTypeFactory } from "./abstractions.js";
+import { FieldType } from "./abstractions.js";
+import { type IFieldTypeFactory } from "./abstractions.js";
 import { BaseFieldBuilder } from "./BaseFieldBuilder.js";
 import { DataFieldBuilder } from "./FieldBuilder.js";
 import { FieldBuilderRegistry } from "../abstractions.js";
 import { LayoutBuilder } from "../LayoutBuilder.js";
-import type { CmsModelField, CmsModelLayoutCell } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
+import type { CmsModelLayoutCell } from "~/types/index.js";
 
 export interface IObjectFieldBuilder extends DataFieldBuilder<"object"> {
     required(message?: string): this;

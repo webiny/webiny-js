@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { CmsReferenceEntry, CmsReferenceValue } from "../refTypes.js";
+import type { CmsReferenceEntry } from "../refTypes.js";
+import type { CmsReferenceValue } from "../refTypes.js";
 
 export interface IReferenceTitles {
     /**

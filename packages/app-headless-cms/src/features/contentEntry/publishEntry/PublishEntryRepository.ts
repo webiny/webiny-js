@@ -1,7 +1,5 @@
-import {
-    PublishEntryRepository as RepositoryAbstraction,
-    PublishEntryGateway
-} from "./abstractions.js";
+import { PublishEntryRepository as RepositoryAbstraction } from "./abstractions.js";
+import { PublishEntryGateway } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import type { IPublishEntryParams } from "./abstractions.js";
 

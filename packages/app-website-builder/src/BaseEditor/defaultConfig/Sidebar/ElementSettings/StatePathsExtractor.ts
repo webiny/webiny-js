@@ -1,5 +1,6 @@
 import get from "lodash/get.js";
-import { StatePathsCollection, type PathOption } from "./StatePathsCollection.js";
+import { StatePathsCollection } from "./StatePathsCollection.js";
+import { type PathOption } from "./StatePathsCollection.js";
 import { PathType } from "./PathType.js";
 
 export class StatePathsExtractor {

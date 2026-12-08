@@ -2,7 +2,8 @@ import { createFeature } from "@webiny/feature/api";
 import { WcpContextFeature } from "./WcpContext/feature.js";
 import { WcpContextWithFeatureFlagsDecorator } from "./WcpContext/decorators/WcpContextWithFeatureFlagsDecorator.js";
 import { FeatureFlagsWithLicenseDecorator } from "../featureFlags/decorators/FeatureFlagsWithLicenseDecorator.js";
-import { WcpLicenseProvider, WcpLicenseProviderImpl } from "./WcpLicenseProvider.js";
+import { WcpLicenseProvider } from "./WcpLicenseProvider.js";
+import { WcpLicenseProviderImpl } from "./WcpLicenseProvider.js";
 import type { ILicense } from "@webiny/wcp/types.js";
 
 export const WcpFeature = createFeature<ILicense | undefined>({

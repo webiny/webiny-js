@@ -1,28 +1,29 @@
-import { describe, expect, it } from "vitest";
-import { observable, runInAction } from "mobx";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { observable } from "mobx";
+import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
 import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { ContentEntryFormModelModifier } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
-import {
-    TenantStorageListPresenter,
-    TenantStoragesGateway,
-    TenantStoragesRepository,
-    type TenantStoragesData
-} from "~/admin/TenantStorages/abstractions.js";
+import { TenantStorageListPresenter } from "~/admin/TenantStorages/abstractions.js";
+import { TenantStoragesGateway } from "~/admin/TenantStorages/abstractions.js";
+import { TenantStoragesRepository } from "~/admin/TenantStorages/abstractions.js";
+import { type TenantStoragesData } from "~/admin/TenantStorages/abstractions.js";
 import { TenantStoragesRepository as RepositoryImpl } from "~/admin/TenantStorages/TenantStoragesRepository.js";
 import { TenantStorageListPresenter as ListImpl } from "~/admin/TenantStorages/TenantStorageListPresenter.js";
 import { TenantStorageFormModifier } from "~/admin/TenantStorages/TenantStorageFormModifier.js";
-import { PER_TENANT_STORAGE_FLAG, TENANT_MODEL_ID } from "~/shared/constants.js";
+import { PER_TENANT_STORAGE_FLAG } from "~/shared/constants.js";
+import { TENANT_MODEL_ID } from "~/shared/constants.js";
 import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
-import type { CmsContentEntry, CmsModel } from "@webiny/app-headless-cms/types.js";
-import {
-    InstallTenantGateway,
-    InstallTenantRepository
-} from "~/admin/InstallTenant/abstractions.js";
+import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
+import type { CmsModel } from "@webiny/app-headless-cms/types.js";
+import { InstallTenantGateway } from "~/admin/InstallTenant/abstractions.js";
+import { InstallTenantRepository } from "~/admin/InstallTenant/abstractions.js";
 import { InstallTenantRepository as InstallRepositoryImpl } from "~/admin/InstallTenant/InstallTenantRepository.js";
 
 /** What `listStorages` answers: every storage of the deploy, the retired one flagged. */

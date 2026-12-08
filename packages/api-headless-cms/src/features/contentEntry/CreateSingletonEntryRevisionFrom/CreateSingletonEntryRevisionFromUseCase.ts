@@ -2,8 +2,11 @@ import { Result } from "@webiny/feature/api";
 import { CreateSingletonEntryRevisionFromUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { CreateEntryRevisionFromUseCase } from "~/features/contentEntry/CreateEntryRevisionFrom/index.js";
 import { checkSingletonRevision } from "~/features/contentEntry/shared/checkSingletonRevision.js";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "~/types/index.js";
-import type { CreateCmsEntryInput, CreateCmsEntryOptionsInput } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CreateCmsEntryInput } from "~/types/index.js";
+import type { CreateCmsEntryOptionsInput } from "~/types/index.js";
 
 class CreateSingletonEntryRevisionFromUseCaseImpl implements UseCaseAbstraction.Interface {
     public constructor(private createEntryRevisionFrom: CreateEntryRevisionFromUseCase.Interface) {}

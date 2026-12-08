@@ -1,6 +1,8 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
-import type { Column, RowData } from "@tanstack/react-table";
+import type { Column } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
 import { IconButton } from "~/Button/index.js";
 import { Checkbox } from "~/Checkbox/index.js";
 import { DropdownMenu } from "~/DropdownMenu/index.js";

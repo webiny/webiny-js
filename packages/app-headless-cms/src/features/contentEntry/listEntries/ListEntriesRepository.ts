@@ -1,7 +1,5 @@
-import {
-    ListEntriesRepository as RepositoryAbstraction,
-    ListEntriesGateway
-} from "./abstractions.js";
+import { ListEntriesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListEntriesGateway } from "./abstractions.js";
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import type { IListEntriesRepositoryParams } from "./abstractions.js";
 

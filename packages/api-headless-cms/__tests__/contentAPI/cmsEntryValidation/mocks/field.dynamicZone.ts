@@ -1,19 +1,17 @@
 import type { CreateFieldInput } from "./fields";
-import {
-    createBooleanField,
-    createDateField,
-    createDateTimeField,
-    createField,
-    createFileField,
-    createLayout,
-    createLongTextField,
-    createNumberField,
-    createObjectField,
-    createReferenceField,
-    createRichTextField,
-    createTextField,
-    createTimeField
-} from "./fields";
+import { createBooleanField } from "./fields";
+import { createDateField } from "./fields";
+import { createDateTimeField } from "./fields";
+import { createField } from "./fields";
+import { createFileField } from "./fields";
+import { createLayout } from "./fields";
+import { createLongTextField } from "./fields";
+import { createNumberField } from "./fields";
+import { createObjectField } from "./fields";
+import { createReferenceField } from "./fields";
+import { createRichTextField } from "./fields";
+import { createTextField } from "./fields";
+import { createTimeField } from "./fields";
 import type { CmsModelField } from "~/types";
 
 export const createDynamicZoneField = (params: Partial<CreateFieldInput> = {}) => {

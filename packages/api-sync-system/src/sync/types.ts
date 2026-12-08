@@ -1,20 +1,18 @@
 import type { NonEmptyArray } from "@webiny/api/types.js";
-import type {
-    BatchGetCommand,
-    BatchWriteCommand,
-    DeleteCommand,
-    GetCommand,
-    PutCommand,
-    QueryCommand,
-    ScanCommand,
-    UpdateCommand
-} from "@webiny/aws-sdk/client-dynamodb/index.js";
-import type {
-    EventBridgeClient,
-    EventBridgeClientConfig,
-    PutEventsCommandOutput
-} from "@webiny/aws-sdk/client-eventbridge/index.js";
-import type { AllCommandType, DynamoDBTableType, ExtendedCommandType } from "~/types.js";
+import type { BatchGetCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { BatchWriteCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { DeleteCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { GetCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { PutCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { QueryCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { ScanCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { UpdateCommand } from "@webiny/aws-sdk/client-dynamodb/index.js";
+import type { EventBridgeClient } from "@webiny/aws-sdk/client-eventbridge/index.js";
+import type { EventBridgeClientConfig } from "@webiny/aws-sdk/client-eventbridge/index.js";
+import type { PutEventsCommandOutput } from "@webiny/aws-sdk/client-eventbridge/index.js";
+import type { AllCommandType } from "~/types.js";
+import type { DynamoDBTableType } from "~/types.js";
+import type { ExtendedCommandType } from "~/types.js";
 
 export interface IManifestData {
     region: string;

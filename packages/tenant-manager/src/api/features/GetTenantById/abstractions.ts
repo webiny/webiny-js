@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import type { Tenant } from "../../../shared/Tenant.js";
-import {
-    TenantModelNotFoundError,
-    type TenantNotFoundError,
-    type TenantPersistenceError
-} from "../../domain/errors.js";
+import { TenantModelNotFoundError } from "../../domain/errors.js";
+import { type TenantNotFoundError } from "../../domain/errors.js";
+import { type TenantPersistenceError } from "../../domain/errors.js";
 
 /**
  * Reads a tenant's Tenant Manager entry from root's CMS, where every tenant's entry lives. It checks

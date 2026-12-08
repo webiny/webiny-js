@@ -1,4 +1,5 @@
-import { join, resolve } from "path";
+import { join } from "path";
+import { resolve } from "path";
 import fs from "node:fs";
 import merge from "lodash/merge.js";
 import { replaceTscAliases } from "./tsAliasReplacer.js";

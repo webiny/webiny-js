@@ -1,12 +1,17 @@
 import * as React from "react";
-import { cva, cn, makeDecoratable, withStaticProps } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
 import { AccordionTrigger } from "./AccordionTrigger.js";
 import { AccordionContent } from "./AccordionContent.js";
 import { AccordionItemIcon } from "./AccordionItemIcon.js";
 import { AccordionItemAction } from "./AccordionItemAction.js";
-import { AccordionRoot, type AccordionRootProps } from "~/Accordion/components/AccordionRoot.js";
+import { AccordionRoot } from "~/Accordion/components/AccordionRoot.js";
+import { type AccordionRootProps } from "~/Accordion/components/AccordionRoot.js";
 import { useAccordionBackground } from "~/Accordion/components/AccordionBackgroundProvider.js";
-import { AccordionItemPropsProvider, useAccordionItemProps } from "./AccordionItemPropsProvider.js";
+import { AccordionItemPropsProvider } from "./AccordionItemPropsProvider.js";
+import { useAccordionItemProps } from "./AccordionItemPropsProvider.js";
 import { useAccordionProps } from "../Accordion.js";
 
 interface AccordionItemProps extends Omit<AccordionRootProps, "title"> {

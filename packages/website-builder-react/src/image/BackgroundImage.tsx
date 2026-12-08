@@ -1,5 +1,6 @@
 import React from "react";
-import { normalizeToAsset, type Asset } from "@webiny/website-builder-sdk";
+import { normalizeToAsset } from "@webiny/website-builder-sdk";
+import { type Asset } from "@webiny/website-builder-sdk";
 
 export interface BackgroundImageProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "style"> {
     /** The image value (unified `Asset` or a legacy value — both accepted). */

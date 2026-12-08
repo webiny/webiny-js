@@ -1,5 +1,6 @@
 import path from "path";
-import { type IPathModel, type IPathModelDto } from "~/abstractions/models/index.js";
+import { type IPathModel } from "~/abstractions/models/index.js";
+import { type IPathModelDto } from "~/abstractions/models/index.js";
 import fs from "fs";
 
 export class PathModel implements IPathModel {

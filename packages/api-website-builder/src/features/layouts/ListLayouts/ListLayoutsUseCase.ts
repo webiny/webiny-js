@@ -1,5 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import { ListLayoutsRepository, ListLayoutsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListLayoutsRepository } from "./abstractions.js";
+import { ListLayoutsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { LayoutNotAuthorizedError } from "~/domain/layout/errors.js";

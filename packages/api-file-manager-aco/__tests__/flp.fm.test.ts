@@ -1,6 +1,9 @@
-import { describe, test, expect } from "vitest";
+import { describe } from "vitest";
+import { test } from "vitest";
+import { expect } from "vitest";
 import { useGraphQlHandler } from "./utils/useGraphQlHandler";
-import { expectNotAuthorized, expectFileNotAuthorized } from "./utils/expectNotAuthorized.js";
+import { expectNotAuthorized } from "./utils/expectNotAuthorized.js";
+import { expectFileNotAuthorized } from "./utils/expectNotAuthorized.js";
 import { mdbid } from "@webiny/utils";
 import { AuthenticatedIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
 

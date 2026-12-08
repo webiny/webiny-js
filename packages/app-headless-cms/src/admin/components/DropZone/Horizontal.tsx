@@ -2,7 +2,8 @@ import React from "react";
 import type { IsVisibleCallable } from "../Droppable.js";
 import { Droppable } from "../Droppable.js";
 import type { DragSource } from "~/types.js";
-import { cn, Icon } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 
 interface HorizontalProps {

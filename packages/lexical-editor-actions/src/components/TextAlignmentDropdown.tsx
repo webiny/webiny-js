@@ -1,6 +1,9 @@
 import React from "react";
 import { $isParentElementRTL } from "@lexical/selection";
-import { Divider, DropDown, DropDownItem, useTextAlignmentAction } from "@webiny/lexical-editor";
+import { Divider } from "@webiny/lexical-editor";
+import { DropDown } from "@webiny/lexical-editor";
+import { DropDownItem } from "@webiny/lexical-editor";
+import { useTextAlignmentAction } from "@webiny/lexical-editor";
 import { useDeriveValueFromSelection } from "@webiny/lexical-editor/hooks/useCurrentSelection.js";
 import { ReactComponent as AlignLeftIcon } from "@webiny/icons/format_align_left.svg";
 import { ReactComponent as AlignCenterIcon } from "@webiny/icons/format_align_center.svg";

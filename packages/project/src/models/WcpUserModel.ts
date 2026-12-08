@@ -1,4 +1,5 @@
-import { type IWcpUserModel, type IWcpUserDto } from "~/abstractions/models/index.js";
+import { type IWcpUserModel } from "~/abstractions/models/index.js";
+import { type IWcpUserDto } from "~/abstractions/models/index.js";
 
 export class WcpUserModel implements IWcpUserModel {
     id: string;

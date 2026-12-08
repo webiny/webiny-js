@@ -1,8 +1,6 @@
-import {
-    type ElementMap,
-    type JsonPatchOperation,
-    GlobalElementId
-} from "@webiny/website-builder-sdk";
+import { type ElementMap } from "@webiny/website-builder-sdk";
+import { type JsonPatchOperation } from "@webiny/website-builder-sdk";
+import { GlobalElementId } from "@webiny/website-builder-sdk";
 
 // A path segment is a JSON Pointer token: `$global:Demo/Header` arrives as `$global:Demo~1Header`.
 const decodePointerToken = (token: string) => {

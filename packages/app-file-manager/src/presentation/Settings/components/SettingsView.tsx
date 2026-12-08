@@ -1,15 +1,14 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { Button } from "@webiny/admin-ui";
 import { OverlayLoader } from "@webiny/admin-ui";
-import {
-    CenteredView,
-    SimpleForm,
-    SimpleFormContent,
-    SimpleFormFooter,
-    SimpleFormHeader,
-    useSnackbar
-} from "@webiny/app-admin";
+import { CenteredView } from "@webiny/app-admin";
+import { SimpleForm } from "@webiny/app-admin";
+import { SimpleFormContent } from "@webiny/app-admin";
+import { SimpleFormFooter } from "@webiny/app-admin";
+import { SimpleFormHeader } from "@webiny/app-admin";
+import { useSnackbar } from "@webiny/app-admin";
 import { FormView } from "@webiny/app-admin/features/formModel/FormView.js";
 import { useContainer } from "@webiny/app";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";

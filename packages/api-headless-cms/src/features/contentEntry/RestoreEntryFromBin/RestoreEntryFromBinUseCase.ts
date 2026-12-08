@@ -5,12 +5,12 @@ import { RestoreEntryFromBinUseCase as UseCaseAbstraction } from "./abstractions
 import { RestoreEntryFromBinRepository } from "./abstractions.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
 import { GetLatestDeletedRevisionByEntryIdUseCase } from "~/features/contentEntry/GetLatestRevisionByEntryId/index.js";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "~/types/index.js";
-import {
-    EntryBeforeRestoreFromBinEvent,
-    EntryAfterRestoreFromBinEvent,
-    EntryRestoreFromBinErrorEvent
-} from "./events.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import { EntryBeforeRestoreFromBinEvent } from "./events.js";
+import { EntryAfterRestoreFromBinEvent } from "./events.js";
+import { EntryRestoreFromBinErrorEvent } from "./events.js";
 import { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
 import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 import { getDate } from "~/utils/date.js";

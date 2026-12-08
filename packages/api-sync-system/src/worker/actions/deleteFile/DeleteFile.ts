@@ -1,5 +1,7 @@
-import type { S3Client, S3ClientConfig } from "@webiny/aws-sdk/client-s3/index.js";
-import { DeleteObjectCommand, HeadObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import type { S3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import type { S3ClientConfig } from "@webiny/aws-sdk/client-s3/index.js";
+import { DeleteObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { HeadObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
 
 export interface IDeleteFileParamsGetS3ClientCb {
     (config: Partial<S3ClientConfig>): Pick<S3Client, "send">;

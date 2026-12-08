@@ -1,10 +1,11 @@
-import { createAbstraction, Result } from "@webiny/feature/api";
-import type { IEventHandler, DomainEvent } from "~/features/eventPublisher/index.js";
-import { InstallSystemError, SystemAlreadyInstalledError } from "./errors.js";
-import {
-    type AppInstallationData,
-    InstallTenantUseCase
-} from "~/features/tenancy/InstallTenant/index.js";
+import { createAbstraction } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import type { IEventHandler } from "~/features/eventPublisher/index.js";
+import type { DomainEvent } from "~/features/eventPublisher/index.js";
+import { InstallSystemError } from "./errors.js";
+import { SystemAlreadyInstalledError } from "./errors.js";
+import { type AppInstallationData } from "~/features/tenancy/InstallTenant/index.js";
+import { InstallTenantUseCase } from "~/features/tenancy/InstallTenant/index.js";
 import { CreateTenantUseCase } from "~/features/tenancy/CreateTenant/index.js";
 
 /**

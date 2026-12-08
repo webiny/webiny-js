@@ -1,12 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { ComponentManifestToAstConverter } from "./ComponentManifestToAstConverter.js";
-import {
-    createLongTextInput,
-    createNumberInput,
-    createObjectInput,
-    createRadioInput,
-    createTextInput
-} from "./createInput.js";
+import { createLongTextInput } from "./createInput.js";
+import { createNumberInput } from "./createInput.js";
+import { createObjectInput } from "./createInput.js";
+import { createRadioInput } from "./createInput.js";
+import { createTextInput } from "./createInput.js";
 import type { ComponentInput } from "~/types.js";
 
 describe("input renderer", () => {

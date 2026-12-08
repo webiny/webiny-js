@@ -1,6 +1,8 @@
 import { createImplementation } from "@webiny/di";
-import { CliCommandFactory, UiService } from "~/abstractions/index.js";
-import { disable as disableTelemetry, sendEvent } from "@webiny/telemetry/cli.js";
+import { CliCommandFactory } from "~/abstractions/index.js";
+import { UiService } from "~/abstractions/index.js";
+import { disable as disableTelemetry } from "@webiny/telemetry/cli.js";
+import { sendEvent } from "@webiny/telemetry/cli.js";
 
 export class DisableTelemetryCommand implements CliCommandFactory.Interface<void> {
     constructor(private uiService: UiService.Interface) {}

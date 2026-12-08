@@ -1,28 +1,25 @@
 import { getIntrospectionQuery } from "graphql";
 import type { CreateHandlerCoreParams } from "./plugins";
 import { createHandlerCore } from "./plugins";
-import { createGroupPlugin, createModelPlugin } from "./model";
+import { createGroupPlugin } from "./model";
+import { createModelPlugin } from "./model";
 import type { CmsModel } from "~/types";
 import { GET_MODEL_QUERY } from "./graphql/contentModel";
-import type {
-    CreateEntryInputVariables,
-    GetEntryInputVariables,
-    GetEntryResult,
-    UpdateEntryInputVariables,
-    CreateEntryResult,
-    UpdateEntryResult,
-    UpdateEntryLocationVariables,
-    UpdateEntryLocationResult,
-    ListEntriesInputVariables,
-    ListEntriesResult
-} from "./graphql/contentEntry";
-import {
-    CREATE_ENTRY_MUTATION,
-    GET_ENTRY_QUERY,
-    UPDATE_ENTRY_MUTATION,
-    UPDATE_ENTRY_LOCATION_MUTATION,
-    LIST_ENTRIES_QUERY
-} from "./graphql/contentEntry";
+import type { CreateEntryInputVariables } from "./graphql/contentEntry";
+import type { GetEntryInputVariables } from "./graphql/contentEntry";
+import type { GetEntryResult } from "./graphql/contentEntry";
+import type { UpdateEntryInputVariables } from "./graphql/contentEntry";
+import type { CreateEntryResult } from "./graphql/contentEntry";
+import type { UpdateEntryResult } from "./graphql/contentEntry";
+import type { UpdateEntryLocationVariables } from "./graphql/contentEntry";
+import type { UpdateEntryLocationResult } from "./graphql/contentEntry";
+import type { ListEntriesInputVariables } from "./graphql/contentEntry";
+import type { ListEntriesResult } from "./graphql/contentEntry";
+import { CREATE_ENTRY_MUTATION } from "./graphql/contentEntry";
+import { GET_ENTRY_QUERY } from "./graphql/contentEntry";
+import { UPDATE_ENTRY_MUTATION } from "./graphql/contentEntry";
+import { UPDATE_ENTRY_LOCATION_MUTATION } from "./graphql/contentEntry";
+import { LIST_ENTRIES_QUERY } from "./graphql/contentEntry";
 import { createUpdateLocationGraphQl } from "./updateLocationGraphQlPlugin";
 
 export type GraphQLHandlerParams = Omit<CreateHandlerCoreParams, "extraPlugins">;

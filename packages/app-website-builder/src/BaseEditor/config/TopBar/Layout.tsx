@@ -1,5 +1,6 @@
 import React from "react";
-import { makeDecoratable, OptionsMenu } from "@webiny/app-admin";
+import { makeDecoratable } from "@webiny/app-admin";
+import { OptionsMenu } from "@webiny/app-admin";
 import { HeaderBar } from "@webiny/admin-ui";
 import { TopBar } from "./TopBar.js";
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { BaseModel, type IModelData as ExtractModelData } from "./BaseModel.js";
+import { BaseModel } from "./BaseModel.js";
+import { type IModelData as ExtractModelData } from "./BaseModel.js";
 import type { $ZodTypeDef } from "zod/v4/core";
 
 export type ModelClass<TModel extends BaseModel<any>> = {

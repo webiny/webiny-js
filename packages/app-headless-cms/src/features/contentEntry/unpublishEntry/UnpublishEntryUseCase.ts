@@ -1,7 +1,5 @@
-import {
-    UnpublishEntryUseCase as UseCaseAbstraction,
-    UnpublishEntryRepository
-} from "./abstractions.js";
+import { UnpublishEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UnpublishEntryRepository } from "./abstractions.js";
 import type { IUnpublishEntryParams } from "./abstractions.js";
 
 class UnpublishEntryUseCaseImpl implements UseCaseAbstraction.Interface {

@@ -1,17 +1,16 @@
 import React from "react";
 import { useFeature } from "@webiny/app";
 import { isSingletonModel } from "@webiny/app-headless-cms-common";
-import { useRoute, useRouter } from "@webiny/app-admin";
-import {
-    DropdownMenu,
-    Icon,
-    IconButton,
-    List,
-    Tag,
-    Text,
-    Tooltip,
-    useToast
-} from "@webiny/admin-ui";
+import { useRoute } from "@webiny/app-admin";
+import { useRouter } from "@webiny/app-admin";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { ReactComponent as LockIcon } from "@webiny/icons/lock.svg";
 import { ReactComponent as BeenHereIcon } from "@webiny/icons/beenhere.svg";

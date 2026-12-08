@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { CmsModel, CmsModelField } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 
 export interface IStorageTransformToStorageParams<T, R, F extends CmsModelField> {
     model: CmsModel;

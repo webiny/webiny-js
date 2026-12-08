@@ -1,7 +1,5 @@
-import {
-    GetModelGroupUseCase as UseCaseAbstraction,
-    GetModelGroupRepository
-} from "./abstractions.js";
+import { GetModelGroupUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetModelGroupRepository } from "./abstractions.js";
 
 class GetModelGroupUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetModelGroupRepository.Interface) {}

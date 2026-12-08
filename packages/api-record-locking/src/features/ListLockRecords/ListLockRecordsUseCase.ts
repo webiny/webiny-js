@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/api";
-import {
-    ListLockRecordsInput,
-    ListLockRecordsOutput,
-    ListLockRecordsRepository,
-    ListLockRecordsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { ListLockRecordsInput } from "./abstractions.js";
+import { ListLockRecordsOutput } from "./abstractions.js";
+import { ListLockRecordsRepository } from "./abstractions.js";
+import { ListLockRecordsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { RecordLockingConfig } from "~/domain/abstractions.js";
 

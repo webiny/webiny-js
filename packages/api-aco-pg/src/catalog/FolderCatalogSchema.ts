@@ -1,12 +1,10 @@
 import type { Knex } from "knex";
 import { createAbstraction } from "@webiny/feature/api";
-import {
-    getConnectionKey,
-    getSchemaMemory,
-    KnexClient,
-    SqlSchemaConfig,
-    type ISchemaMemory
-} from "@webiny/api-core-sql";
+import { getConnectionKey } from "@webiny/api-core-sql";
+import { getSchemaMemory } from "@webiny/api-core-sql";
+import { KnexClient } from "@webiny/api-core-sql";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
+import { type ISchemaMemory } from "@webiny/api-core-sql";
 import { TableNameResolverConfig } from "@webiny/api-headless-cms-sql/features/tableNameResolver/abstractions.js";
 
 export interface IFolderCatalogTables {

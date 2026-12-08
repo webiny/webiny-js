@@ -1,5 +1,7 @@
 import jwt from "jsonwebtoken";
-import { exportSPKI, importJWK, type JWK } from "jose";
+import { exportSPKI } from "jose";
+import { importJWK } from "jose";
+import { type JWK } from "jose";
 
 export type Jwk = JWK;
 

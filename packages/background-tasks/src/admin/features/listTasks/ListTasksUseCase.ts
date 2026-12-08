@@ -1,9 +1,7 @@
-import {
-    ListTasksGateway,
-    ListTasksUseCase as UseCaseAbstraction,
-    type IListTasksInput,
-    type IListTasksOutput
-} from "./abstractions.js";
+import { ListTasksGateway } from "./abstractions.js";
+import { ListTasksUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { type IListTasksInput } from "./abstractions.js";
+import { type IListTasksOutput } from "./abstractions.js";
 
 class ListTasksUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly gateway: ListTasksGateway.Interface) {}

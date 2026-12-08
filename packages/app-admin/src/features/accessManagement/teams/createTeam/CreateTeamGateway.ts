@@ -1,6 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import type { Team } from "../../types.js";
-import { CreateTeamGateway as GatewayAbstraction, type ICreateTeamData } from "./abstractions.js";
+import { CreateTeamGateway as GatewayAbstraction } from "./abstractions.js";
+import { type ICreateTeamData } from "./abstractions.js";
 
 const CREATE_TEAM = /* GraphQL */ `
     mutation createTeam($data: SecurityTeamCreateInput!) {

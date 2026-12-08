@@ -1,4 +1,5 @@
-import { AdminBeforeWatch, UiService } from "~/abstractions/index.js";
+import { AdminBeforeWatch } from "~/abstractions/index.js";
+import { UiService } from "~/abstractions/index.js";
 import { showConfigChangeNotice } from "./showConfigChangeNotice.js";
 
 class ShowConfigChangeInfoBeforeAdminWatchImpl implements AdminBeforeWatch.Interface {

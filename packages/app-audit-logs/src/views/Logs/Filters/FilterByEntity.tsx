@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
-import { useBind, useForm } from "@webiny/form";
+import { useBind } from "@webiny/form";
+import { useForm } from "@webiny/form";
 import { Select } from "@webiny/admin-ui";
 import { apps as auditLogsApps } from "@webiny/common-audit-logs";
 import type { IFilterFormData } from "./types.js";

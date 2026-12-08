@@ -1,9 +1,17 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import React, { useState } from "react";
-import { render, act } from "@testing-library/react";
-import { CompositionProvider, CompositionScope } from "@webiny/react-composition";
-import { Property, toObject, createConfigurableComponent } from "~/index";
-import { getLastCall, flush } from "~tests/utils";
+import { render } from "@testing-library/react";
+import { act } from "@testing-library/react";
+import { CompositionProvider } from "@webiny/react-composition";
+import { CompositionScope } from "@webiny/react-composition";
+import { Property } from "~/index";
+import { toObject } from "~/index";
+import { createConfigurableComponent } from "~/index";
+import { getLastCall } from "~tests/utils";
+import { flush } from "~tests/utils";
 
 interface ToolbarConfig {
     actions: Array<{ name: string }>;

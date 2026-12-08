@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback } from "react";
+import { useEffect } from "react";
+import { useState } from "react";
 import type { CssProperties } from "@webiny/website-builder-sdk";
 import { contentSdk } from "@webiny/website-builder-sdk";
 import type { ComponentProps } from "~/types.js";

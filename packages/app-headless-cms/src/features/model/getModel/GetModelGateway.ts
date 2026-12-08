@@ -1,7 +1,9 @@
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsModel, CmsErrorResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
 import { GET_CONTENT_MODEL } from "~/admin/graphql/contentModels.js";
-import { GetModelGateway as GatewayAbstraction, type IGetModelParams } from "./abstractions.js";
+import { GetModelGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IGetModelParams } from "./abstractions.js";
 
 interface GetModelResponse {
     getContentModel: {

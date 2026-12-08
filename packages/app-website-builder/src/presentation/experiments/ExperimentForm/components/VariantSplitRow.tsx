@@ -1,5 +1,6 @@
 import React from "react";
-import { IconButton, Input } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
 import { bucketColor } from "../../shared/variantColors.js";
 
 interface FieldProps {

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
@@ -6,10 +8,8 @@ import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import { GetTenantByIdUseCase } from "~/api/features/GetTenantById/abstractions.js";
 import { TenantAccess } from "~/api/features/TenantAccess/abstractions.js";
-import {
-    UpdateTenantRepository,
-    UpdateTenantUseCase
-} from "~/api/features/UpdateTenant/abstractions.js";
+import { UpdateTenantRepository } from "~/api/features/UpdateTenant/abstractions.js";
+import { UpdateTenantUseCase } from "~/api/features/UpdateTenant/abstractions.js";
 import UpdateTenantUseCaseImpl from "~/api/features/UpdateTenant/UpdateTenantUseCase.js";
 import { Tenant } from "~/shared/Tenant.js";
 

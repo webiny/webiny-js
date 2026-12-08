@@ -7,7 +7,10 @@ import type { CmsContext } from "~/types";
 import { pageModel } from "~tests/contentAPI/mocks/pageWithDynamicZonesModel";
 import type { CmsModelInput } from "~/plugins";
 import { createModelPlugin } from "~/plugins";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 
 describe("model field traverser", () => {
     const { handler } = useHandler({

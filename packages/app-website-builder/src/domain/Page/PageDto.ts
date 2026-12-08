@@ -1,4 +1,7 @@
-import type { WbIdentity, WbLive, WbLocation, WbPageSystem } from "~/types.js";
+import type { WbIdentity } from "~/types.js";
+import type { WbLive } from "~/types.js";
+import type { WbLocation } from "~/types.js";
+import type { WbPageSystem } from "~/types.js";
 import type { WbStatus } from "~/constants.js";
 import type { Page } from "~/domain/Page/index.js";
 

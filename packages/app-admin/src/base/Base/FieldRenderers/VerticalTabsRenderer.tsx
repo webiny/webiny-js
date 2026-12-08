@@ -1,7 +1,10 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { List, Heading, Text } from "@webiny/admin-ui";
-import { LayoutNodeRenderer, renderTabIcon } from "~/features/formModel/FormView.js";
+import { List } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { LayoutNodeRenderer } from "~/features/formModel/FormView.js";
+import { renderTabIcon } from "~/features/formModel/FormView.js";
 import type { TabsNodeRendererProps } from "~/features/formModel/FormView.js";
 
 export const VerticalTabsRenderer = observer(function VerticalTabsRenderer({

@@ -2,7 +2,8 @@ import Error from "@webiny/error";
 import type { File } from "~/domain/file/types.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { FmPermissions } from "~/features/shared/abstractions.js";
-import { AssetAuthorizer, type IAssetAuthorizer } from "../abstractions.js";
+import { AssetAuthorizer } from "../abstractions.js";
+import { type IAssetAuthorizer } from "../abstractions.js";
 
 export class PrivateAuthenticatedAuthorizer implements IAssetAuthorizer {
     private identityContext: IdentityContext.Interface;

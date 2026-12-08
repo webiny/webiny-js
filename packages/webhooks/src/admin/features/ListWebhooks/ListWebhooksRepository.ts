@@ -1,9 +1,7 @@
-import {
-    ListWebhooksGateway,
-    ListWebhooksRepository as RepositoryAbstraction,
-    type IListWebhooksInput,
-    type IListWebhooksOutput
-} from "./abstractions.js";
+import { ListWebhooksGateway } from "./abstractions.js";
+import { ListWebhooksRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type IListWebhooksInput } from "./abstractions.js";
+import { type IListWebhooksOutput } from "./abstractions.js";
 
 class ListWebhooksRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: ListWebhooksGateway.Interface) {}

@@ -1,6 +1,7 @@
 import { Container } from "@webiny/feature/api";
 import { ValueFilterFeature } from "~/feature/ValueFilter";
-import { FilterUtil, FilterUtilFeature } from "~/feature/FilterUtil";
+import { FilterUtil } from "~/feature/FilterUtil";
+import { FilterUtilFeature } from "~/feature/FilterUtil";
 
 export const createFilterUtil = (): FilterUtil.Interface => {
     const container = new Container();

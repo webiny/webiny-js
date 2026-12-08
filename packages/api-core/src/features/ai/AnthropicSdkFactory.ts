@@ -1,6 +1,7 @@
 import { createImplementation } from "@webiny/feature/api";
 import { AiSdkFactory as AiSdkFactoryAbstraction } from "./abstractions.js";
-import type { IAiSdk, IAiSdkModel } from "./abstractions.js";
+import type { IAiSdk } from "./abstractions.js";
+import type { IAiSdkModel } from "./abstractions.js";
 
 const ANTHROPIC_MODELS: IAiSdkModel[] = [
     { id: "claude-fable-5-1", name: "Claude Fable 5.1" },

@@ -1,10 +1,10 @@
-import { makeAutoObservable, runInAction, computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { computed } from "mobx";
 import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
-import {
-    FileDetailsPresenter as Abstraction,
-    type IFileDetailsPresenter,
-    type IFileDetailsViewModel
-} from "./abstractions.js";
+import { FileDetailsPresenter as Abstraction } from "./abstractions.js";
+import { type IFileDetailsPresenter } from "./abstractions.js";
+import { type IFileDetailsViewModel } from "./abstractions.js";
 import { GetFileUseCase } from "../../features/getFile/abstractions.js";
 import { UpdateFileUseCase } from "../../features/updateFile/abstractions.js";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";

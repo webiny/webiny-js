@@ -2,7 +2,9 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { createServer } from "./createServer.js";
-import { admin, INSTALL, LOGIN } from "./installAndLogIn.js";
+import { admin } from "./installAndLogIn.js";
+import { INSTALL } from "./installAndLogIn.js";
+import { LOGIN } from "./installAndLogIn.js";
 
 const CREATE_USER = /* GraphQL */ `
     mutation CreateUser($data: AdminUsersCreateInput!) {

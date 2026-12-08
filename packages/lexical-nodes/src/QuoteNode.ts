@@ -1,18 +1,18 @@
-import type {
-    DOMConversion,
-    DOMConversionMap,
-    DOMExportOutput,
-    EditorConfig,
-    LexicalEditor,
-    LexicalNode,
-    NodeKey,
-    Spread
-} from "lexical";
-import { $applyNodeReplacement, addClassNamesToElement } from "lexical";
+import type { DOMConversion } from "lexical";
+import type { DOMConversionMap } from "lexical";
+import type { DOMExportOutput } from "lexical";
+import type { EditorConfig } from "lexical";
+import type { LexicalEditor } from "lexical";
+import type { LexicalNode } from "lexical";
+import type { NodeKey } from "lexical";
+import type { Spread } from "lexical";
+import { $applyNodeReplacement } from "lexical";
+import { addClassNamesToElement } from "lexical";
 import { Theme } from "@webiny/lexical-theme";
 import type { SerializedQuoteNode as BaseSerializedQuoteNode } from "@lexical/rich-text";
 import { QuoteNode as BaseQuoteNode } from "@lexical/rich-text";
-import type { ThemeStyleValue, TypographyStylesNode } from "~/types.js";
+import type { ThemeStyleValue } from "~/types.js";
+import type { TypographyStylesNode } from "~/types.js";
 import { getStyleId } from "~/utils/getStyleId.js";
 
 export type SerializedQuoteNode = Spread<

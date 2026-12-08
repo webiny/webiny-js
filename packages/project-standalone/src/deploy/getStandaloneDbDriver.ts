@@ -1,8 +1,6 @@
 import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
-import {
-    assertTenantStorageIds,
-    type TenantStorageDeclaration
-} from "@webiny/project/tenantStorages/index.js";
+import { assertTenantStorageIds } from "@webiny/project/tenantStorages/index.js";
+import { type TenantStorageDeclaration } from "@webiny/project/tenantStorages/index.js";
 import { Sqlite } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Postgres } from "@webiny/project-extensions-standalone/extensions/index.js";
 import { Pglite } from "@webiny/project-extensions-standalone/extensions/index.js";

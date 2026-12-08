@@ -1,5 +1,6 @@
 import React from "react";
-import { IconButton as AdminUiIconButton, Tooltip } from "@webiny/admin-ui";
+import { IconButton as AdminUiIconButton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 
 export interface IconButtonProps {
     icon: React.JSX.Element;

@@ -1,13 +1,12 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import type { AdminUser } from "~/types/users.js";
-import type {
-    GetUserAcrossTenantsInput,
-    GetUserInput,
-    ListUserRecordsInput,
-    ListUsersInput
-} from "./types.js";
-import { UserNotFoundError, UserStorageError } from "./errors.js";
+import type { GetUserAcrossTenantsInput } from "./types.js";
+import type { GetUserInput } from "./types.js";
+import type { ListUserRecordsInput } from "./types.js";
+import type { ListUsersInput } from "./types.js";
+import { UserNotFoundError } from "./errors.js";
+import { UserStorageError } from "./errors.js";
 
 // Repository error interface
 export interface IAdminUsersRepositoryErrors {

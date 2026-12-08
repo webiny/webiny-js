@@ -3,7 +3,8 @@ import { createMethod } from "../../utils/createMethod.js";
 import { buildFieldsSelection } from "../fileManager/buildFieldsSelection.js";
 import { createPageSchema } from "./schemas.js";
 import { executeWbOperation } from "./executeWbOperation.js";
-import type { WbPage, WbPageCreateInput } from "./websiteBuilderTypes.js";
+import type { WbPage } from "./websiteBuilderTypes.js";
+import type { WbPageCreateInput } from "./websiteBuilderTypes.js";
 
 export interface CreatePageParams {
     data: WbPageCreateInput;

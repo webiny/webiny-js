@@ -1,9 +1,7 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types";
-import type {
-    CmsEntryWbVariantValues,
-    VariantStatus,
-    WbVariant
-} from "~/domain/variant/abstractions.js";
+import type { CmsEntryWbVariantValues } from "~/domain/variant/abstractions.js";
+import type { VariantStatus } from "~/domain/variant/abstractions.js";
+import type { WbVariant } from "~/domain/variant/abstractions.js";
 
 export class EntryToVariantMapper {
     static toVariant(entry: CmsEntry<CmsEntryWbVariantValues>): WbVariant {

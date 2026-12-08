@@ -1,28 +1,16 @@
 import { LifecycleEventTracker } from "@webiny/api/testing/lifecycleTracker.js";
-import {
-    ApiKeyBeforeCreateEventHandler,
-    ApiKeyAfterCreateEventHandler
-} from "~/features/security/apiKeys/CreateApiKey/events.js";
-import {
-    ApiKeyBeforeUpdateEventHandler,
-    ApiKeyAfterUpdateEventHandler
-} from "~/features/security/apiKeys/UpdateApiKey/events.js";
-import {
-    ApiKeyBeforeDeleteEventHandler,
-    ApiKeyAfterDeleteEventHandler
-} from "~/features/security/apiKeys/DeleteApiKey/events.js";
-import {
-    RoleBeforeCreateEventHandler,
-    RoleAfterCreateEventHandler
-} from "~/features/security/roles/CreateRole/events.js";
-import {
-    RoleBeforeUpdateEventHandler,
-    RoleAfterUpdateEventHandler
-} from "~/features/security/roles/UpdateRole/events.js";
-import {
-    RoleBeforeDeleteEventHandler,
-    RoleAfterDeleteEventHandler
-} from "~/features/security/roles/DeleteRole/events.js";
+import { ApiKeyBeforeCreateEventHandler } from "~/features/security/apiKeys/CreateApiKey/events.js";
+import { ApiKeyAfterCreateEventHandler } from "~/features/security/apiKeys/CreateApiKey/events.js";
+import { ApiKeyBeforeUpdateEventHandler } from "~/features/security/apiKeys/UpdateApiKey/events.js";
+import { ApiKeyAfterUpdateEventHandler } from "~/features/security/apiKeys/UpdateApiKey/events.js";
+import { ApiKeyBeforeDeleteEventHandler } from "~/features/security/apiKeys/DeleteApiKey/events.js";
+import { ApiKeyAfterDeleteEventHandler } from "~/features/security/apiKeys/DeleteApiKey/events.js";
+import { RoleBeforeCreateEventHandler } from "~/features/security/roles/CreateRole/events.js";
+import { RoleAfterCreateEventHandler } from "~/features/security/roles/CreateRole/events.js";
+import { RoleBeforeUpdateEventHandler } from "~/features/security/roles/UpdateRole/events.js";
+import { RoleAfterUpdateEventHandler } from "~/features/security/roles/UpdateRole/events.js";
+import { RoleBeforeDeleteEventHandler } from "~/features/security/roles/DeleteRole/events.js";
+import { RoleAfterDeleteEventHandler } from "~/features/security/roles/DeleteRole/events.js";
 
 export const tracker = new LifecycleEventTracker();
 

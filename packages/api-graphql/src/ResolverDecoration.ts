@@ -1,5 +1,6 @@
 import { composeResolvers } from "@graphql-tools/resolvers-composition";
-import type { ResolverDecorators, Resolvers } from "./types.js";
+import type { ResolverDecorators } from "./types.js";
+import type { Resolvers } from "./types.js";
 
 export class ResolverDecoration {
     private decorators: ResolverDecorators = {};

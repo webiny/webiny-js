@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
@@ -7,7 +9,8 @@ import { AiSdkToolDefinition } from "@webiny/api-core/features/ai/index.js";
 import { QueryEntriesTool } from "~/features/ai/QueryEntriesTool.js";
 import { CmsWhereMapperFeature } from "~/features/whereMapper/feature.js";
 import { CmsSortMapperFeature } from "~/features/sortMapper/feature.js";
-import type { CmsEntryListParams, CmsModel } from "~/types/index.js";
+import type { CmsEntryListParams } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 
 const productModel = {
     modelId: "product",

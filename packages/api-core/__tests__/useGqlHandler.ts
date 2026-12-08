@@ -11,38 +11,31 @@ import { TestAuthenticator } from "./mocks/TestAuthenticator.js";
 import { TestAuthorizer } from "./mocks/TestAuthorizer.js";
 import { AuthTriggerHandler } from "./handlers/AuthTriggerHandler.js";
 import { TestHttpTenantSource } from "./handlers/TestHttpTenantSource.js";
-import {
-    TenantNeutralRequestFeature,
-    TenantScopeRegistration,
-    TenantScopesRootFeature
-} from "~/features/tenancy/TenantScopes/index.js";
+import { TenantNeutralRequestFeature } from "~/features/tenancy/TenantScopes/index.js";
+import { TenantScopeRegistration } from "~/features/tenancy/TenantScopes/index.js";
+import { TenantScopesRootFeature } from "~/features/tenancy/TenantScopes/index.js";
 
 // Graphql
-import {
-    CREATE_SECURITY_ROLE,
-    DELETE_SECURITY_ROLE,
-    GET_SECURITY_ROLE,
-    LIST_SECURITY_ROLES,
-    UPDATE_SECURITY_ROLE
-} from "./graphql/roles";
+import { CREATE_SECURITY_ROLE } from "./graphql/roles";
+import { DELETE_SECURITY_ROLE } from "./graphql/roles";
+import { GET_SECURITY_ROLE } from "./graphql/roles";
+import { LIST_SECURITY_ROLES } from "./graphql/roles";
+import { UPDATE_SECURITY_ROLE } from "./graphql/roles";
 
-import {
-    CREATE_SECURITY_TEAM,
-    DELETE_SECURITY_TEAM,
-    GET_SECURITY_TEAM,
-    LIST_SECURITY_TEAMS,
-    UPDATE_SECURITY_TEAM
-} from "./graphql/teams";
+import { CREATE_SECURITY_TEAM } from "./graphql/teams";
+import { DELETE_SECURITY_TEAM } from "./graphql/teams";
+import { GET_SECURITY_TEAM } from "./graphql/teams";
+import { LIST_SECURITY_TEAMS } from "./graphql/teams";
+import { UPDATE_SECURITY_TEAM } from "./graphql/teams";
 
-import {
-    CREATE_API_KEY,
-    DELETE_API_KEY,
-    GET_API_KEY,
-    LIST_API_KEYS,
-    UPDATE_API_KEY
-} from "./graphql/apiKeys";
+import { CREATE_API_KEY } from "./graphql/apiKeys";
+import { DELETE_API_KEY } from "./graphql/apiKeys";
+import { GET_API_KEY } from "./graphql/apiKeys";
+import { LIST_API_KEYS } from "./graphql/apiKeys";
+import { UPDATE_API_KEY } from "./graphql/apiKeys";
 
-import { INSTALL, IS_INSTALLED } from "./graphql/install";
+import { INSTALL } from "./graphql/install";
+import { IS_INSTALLED } from "./graphql/install";
 import { LOGIN } from "./graphql/login";
 import { Logger } from "~/features/logger/index.js";
 import { NullLogger } from "~/features/logger/index.js";

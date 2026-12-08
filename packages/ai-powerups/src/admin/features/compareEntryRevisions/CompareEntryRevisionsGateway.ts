@@ -1,5 +1,6 @@
 import { CompareEntryRevisionsGateway as GatewayAbstraction } from "./abstractions.js";
-import type { ICompareEntryRevisionsParams, ICompareEntryRevisionsResult } from "./abstractions.js";
+import type { ICompareEntryRevisionsParams } from "./abstractions.js";
+import type { ICompareEntryRevisionsResult } from "./abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/exports/admin.js";
 
 interface CompareEntryRevisionsResponse {

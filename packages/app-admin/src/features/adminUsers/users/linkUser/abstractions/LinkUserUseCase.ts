@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { ILinkUserGatewayParams, ILinkUserGatewayResult } from "./LinkUserGateway.js";
+import type { ILinkUserGatewayParams } from "./LinkUserGateway.js";
+import type { ILinkUserGatewayResult } from "./LinkUserGateway.js";
 
 export type ILinkUserUseCaseParams = ILinkUserGatewayParams;
 export type ILinkUserUseCaseResult = ILinkUserGatewayResult;

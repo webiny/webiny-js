@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { WbExperiment } from "~/domain/experiment/abstractions.js";
 
 export interface ExperimentAfterCreatePayload {

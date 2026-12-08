@@ -1,21 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Review } from "~/domain/review/Review.js";
 import type { ReviewInvalidStateErrorData } from "~/domain/review/errors.js";
-import {
-    createRequestedReview,
-    expectOk,
-    NOW,
-    otherReviewer,
-    requester,
-    reviewer
-} from "~tests/__helpers/fixtures.js";
-import {
-    AUTOMATION_STEP_ID,
-    automationActor,
-    createFailedAutomationReview,
-    createPendingAutomationReview,
-    createRunningAutomationReview
-} from "~tests/__helpers/stepRunReviews.js";
+import { createRequestedReview } from "~tests/__helpers/fixtures.js";
+import { expectOk } from "~tests/__helpers/fixtures.js";
+import { NOW } from "~tests/__helpers/fixtures.js";
+import { otherReviewer } from "~tests/__helpers/fixtures.js";
+import { requester } from "~tests/__helpers/fixtures.js";
+import { reviewer } from "~tests/__helpers/fixtures.js";
+import { AUTOMATION_STEP_ID } from "~tests/__helpers/stepRunReviews.js";
+import { automationActor } from "~tests/__helpers/stepRunReviews.js";
+import { createFailedAutomationReview } from "~tests/__helpers/stepRunReviews.js";
+import { createPendingAutomationReview } from "~tests/__helpers/stepRunReviews.js";
+import { createRunningAutomationReview } from "~tests/__helpers/stepRunReviews.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
 const EVEN_LATER = "2026-10-09T12:00:00.000Z";

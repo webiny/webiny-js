@@ -3,7 +3,8 @@ import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { createIdentifier } from "@webiny/utils";
 import { UnlockEntryRepository as RepositoryAbstraction } from "./abstractions.js";
 import { RecordLockingModelProvider } from "~/domain/abstractions.js";
-import { LockRecordNotFoundError, UnlockEntryError } from "~/domain/errors.js";
+import { LockRecordNotFoundError } from "~/domain/errors.js";
+import { UnlockEntryError } from "~/domain/errors.js";
 import { createLockRecordDatabaseId } from "~/utils/lockRecordDatabaseId.js";
 
 class UnlockEntryRepositoryImpl implements RepositoryAbstraction.Interface {

@@ -1,9 +1,14 @@
-import { afterEach, describe, it, expect, vi } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { z } from "zod";
 import { Container } from "@webiny/di";
 import { FormModelFeature } from "./feature.js";
 import { IdentityContextFeature } from "~/features/security/IdentityContext/feature.js";
-import { FieldBuilderRegistry, type IFieldBuilderRegistry } from "./abstractions.js";
+import { FieldBuilderRegistry } from "./abstractions.js";
+import { type IFieldBuilderRegistry } from "./abstractions.js";
 import { TextFieldBuilder } from "./fieldTypes/TextFieldType.js";
 import { NumberFieldBuilder } from "./fieldTypes/NumberFieldType.js";
 import { BooleanFieldBuilder } from "./fieldTypes/BooleanFieldType.js";

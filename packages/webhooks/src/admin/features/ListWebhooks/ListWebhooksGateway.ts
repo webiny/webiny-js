@@ -1,9 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
-import {
-    ListWebhooksGateway as GatewayAbstraction,
-    type IListWebhooksInput,
-    type IListWebhooksOutput
-} from "./abstractions.js";
+import { ListWebhooksGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IListWebhooksInput } from "./abstractions.js";
+import { type IListWebhooksOutput } from "./abstractions.js";
 import type { Webhook } from "~/admin/shared/types.js";
 
 const LIST_WEBHOOKS = /* GraphQL */ `

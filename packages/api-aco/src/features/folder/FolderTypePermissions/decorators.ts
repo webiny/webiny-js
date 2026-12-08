@@ -1,11 +1,9 @@
 import { Result } from "@webiny/feature/api";
 import { FolderNotAuthorizedError } from "~/domain/folder/errors.js";
-import type {
-    CreateFolderParams,
-    UpdateFolderParams,
-    ListFoldersParams,
-    GetFolderHierarchyParams
-} from "~/folder/folder.types.js";
+import type { CreateFolderParams } from "~/folder/folder.types.js";
+import type { UpdateFolderParams } from "~/folder/folder.types.js";
+import type { ListFoldersParams } from "~/folder/folder.types.js";
+import type { GetFolderHierarchyParams } from "~/folder/folder.types.js";
 import { ListFoldersUseCase } from "../ListFolders/abstractions.js";
 import { GetFolderUseCase } from "../GetFolder/abstractions.js";
 import { CreateFolderUseCase } from "../CreateFolder/abstractions.js";

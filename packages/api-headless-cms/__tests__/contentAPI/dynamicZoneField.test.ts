@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { pageModel } from "./mocks/pageWithDynamicZonesModel";
 import { setupGroupAndModels } from "../testHelpers/setup";
 import { usePageManageHandler } from "../testHelpers/usePageManageHandler";
@@ -7,14 +10,10 @@ import { useAuthorManageHandler } from "~tests/testHelpers/useAuthorManageHandle
 import type { TestCmsModel } from "~tests/types";
 import type { Container } from "@webiny/di";
 import type { CmsEntry } from "~/types";
-import {
-    EntryAfterCreateEventHandler,
-    EntryBeforeCreateEventHandler
-} from "~/features/contentEntry/CreateEntry/events.js";
-import {
-    EntryAfterUpdateEventHandler,
-    EntryBeforeUpdateEventHandler
-} from "~/features/contentEntry/UpdateEntry/events.js";
+import { EntryAfterCreateEventHandler } from "~/features/contentEntry/CreateEntry/events.js";
+import { EntryBeforeCreateEventHandler } from "~/features/contentEntry/CreateEntry/events.js";
+import { EntryAfterUpdateEventHandler } from "~/features/contentEntry/UpdateEntry/events.js";
+import { EntryBeforeUpdateEventHandler } from "~/features/contentEntry/UpdateEntry/events.js";
 import { richTextMock } from "~tests/contentAPI/mocks/richTextValue.js";
 
 const singularPageApiName = pageModel.singularApiName;

@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
-import type { CmsEntry, CmsIdentity, CmsModel } from "@webiny/api-headless-cms/types";
-import type {
-    CmsEntryOpenSearchValuesModifier,
-    ModifyValuesParams
-} from "@webiny/api-headless-cms-utils-os/features/CmsEntryOpenSearchValuesModifier/abstractions.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { CmsEntry } from "@webiny/api-headless-cms/types";
+import type { CmsIdentity } from "@webiny/api-headless-cms/types";
+import type { CmsModel } from "@webiny/api-headless-cms/types";
+import type { CmsEntryOpenSearchValuesModifier } from "@webiny/api-headless-cms-utils-os/features/CmsEntryOpenSearchValuesModifier/abstractions.js";
+import type { ModifyValuesParams } from "@webiny/api-headless-cms-utils-os/features/CmsEntryOpenSearchValuesModifier/abstractions.js";
 
 const createModifier = <T>(
     params:

@@ -1,9 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import type { BackgroundTaskSettings } from "~/admin/shared/types.js";
-import {
-    UpdateBackgroundTaskSettingsGateway as GatewayAbstraction,
-    type UpdateBackgroundTaskSettingsInput
-} from "./abstractions.js";
+import { UpdateBackgroundTaskSettingsGateway as GatewayAbstraction } from "./abstractions.js";
+import { type UpdateBackgroundTaskSettingsInput } from "./abstractions.js";
 
 const UPDATE_BACKGROUND_TASK_SETTINGS = /* GraphQL */ `
     mutation UpdateBackgroundTaskSettings($input: UpdateBackgroundTaskSettingsInput!) {

@@ -1,4 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import { resolveContentEntries } from "./resolveContentEntries.js";
 import { contentEntryCache } from "@webiny/website-builder-sdk";
 import type { Document } from "@webiny/website-builder-sdk";

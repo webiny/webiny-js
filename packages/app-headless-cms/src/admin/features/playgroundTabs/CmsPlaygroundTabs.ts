@@ -1,8 +1,6 @@
 import { EnvConfig } from "@webiny/app/features/envConfig/abstractions.js";
-import {
-    AuthenticatedPlaygroundClientFactory,
-    PlaygroundTabRegistry
-} from "@webiny/app-graphql-playground/exports/admin/graphql-playground.js";
+import { AuthenticatedPlaygroundClientFactory } from "@webiny/app-graphql-playground/exports/admin/graphql-playground.js";
+import { PlaygroundTabRegistry } from "@webiny/app-graphql-playground/exports/admin/graphql-playground.js";
 import { manageQuery } from "./queries/placeholder.manage.graphql.js";
 import { readQuery } from "./queries/placeholder.read.graphql.js";
 import { previewQuery } from "./queries/placeholder.preview.graphql.js";

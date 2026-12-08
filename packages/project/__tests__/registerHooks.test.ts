@@ -1,8 +1,11 @@
 import path from "path";
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { AdminAfterBuild } from "~/abstractions/index.js";
-import type { IProjectConfigModel, IProjectModel } from "~/abstractions/models/index.js";
+import type { IProjectConfigModel } from "~/abstractions/models/index.js";
+import type { IProjectModel } from "~/abstractions/models/index.js";
 import { adminAfterBuild } from "~/features/hooks/index.js";
 import { AdminAfterBuild as AdminAfterBuildExt } from "~/extensions/hooks/index.js";
 import { registerHooks } from "~/services/InitProjectSdkService/registerHooks.js";

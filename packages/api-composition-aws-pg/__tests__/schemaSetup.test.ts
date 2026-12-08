@@ -1,11 +1,15 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import knexLib, { type Knex } from "knex";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { createRegisterBuildParamPlugin } from "@webiny/handler";
 import { BuildParam } from "@webiny/api-core/features/buildParams/index.js";
 import { ServiceDiscovery } from "@webiny/api-core/features/serviceDiscovery/index.js";
-import { createAwsPgApiHandler, SQL_SCHEMA_SETUP_EVENT_IDENTIFIER } from "~/index.js";
+import { createAwsPgApiHandler } from "~/index.js";
+import { SQL_SCHEMA_SETUP_EVENT_IDENTIFIER } from "~/index.js";
 import { postgresModules } from "./startPglite.js";
 import { readCatalog } from "./readCatalog.js";
 

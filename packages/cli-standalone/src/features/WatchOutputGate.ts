@@ -1,5 +1,6 @@
 import { Writable } from "node:stream";
-import { type StdioService, type UiService } from "@webiny/cli-core/abstractions/index.js";
+import { type StdioService } from "@webiny/cli-core/abstractions/index.js";
+import { type UiService } from "@webiny/cli-core/abstractions/index.js";
 import { stripAnsi } from "./terminalPrefix.js";
 
 /**

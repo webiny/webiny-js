@@ -1,9 +1,7 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import type { ApiKey } from "../../types.js";
-import {
-    ListApiKeysGateway as GatewayAbstraction,
-    type IListApiKeysGatewayResult
-} from "./abstractions.js";
+import { ListApiKeysGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IListApiKeysGatewayResult } from "./abstractions.js";
 
 const API_KEY_FIELDS = `
     id

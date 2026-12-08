@@ -1,10 +1,8 @@
 import type { Knex } from "knex";
-import type {
-    SecurityStorageOperations,
-    StorageApiKey,
-    StorageRole,
-    StorageTeam
-} from "@webiny/api-core/types/security.js";
+import type { SecurityStorageOperations } from "@webiny/api-core/types/security.js";
+import type { StorageApiKey } from "@webiny/api-core/types/security.js";
+import type { StorageRole } from "@webiny/api-core/types/security.js";
+import type { StorageTeam } from "@webiny/api-core/types/security.js";
 import WebinyError from "@webiny/error";
 import type { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
 import type { TableManager } from "~/TableManager.js";

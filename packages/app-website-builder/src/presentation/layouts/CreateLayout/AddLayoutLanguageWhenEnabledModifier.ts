@@ -1,9 +1,7 @@
 import type { FormModel } from "@webiny/app-admin";
 import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
-import {
-    ListLanguagesRepository,
-    ListLanguagesUseCase
-} from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import { ListLanguagesRepository } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { CreateLayoutData } from "~/features/layouts/index.js";
 import { CreateLayoutFormModifier } from "./abstractions.js";
 import { AddLayoutLanguageModifier } from "./AddLayoutLanguageModifier.js";

@@ -1,11 +1,9 @@
 import { createImplementation } from "@webiny/feature/api";
 import { GlobalKeyValueStore } from "~/features/keyValueStore/abstractions.js";
-import type {
-    IGlobalKeyValueDeleteOptions,
-    IGlobalKeyValueListParams,
-    IGlobalKeyValueSetOptions,
-    IGlobalKeyValueStoreOptions
-} from "~/features/keyValueStore/abstractions.js";
+import type { IGlobalKeyValueDeleteOptions } from "~/features/keyValueStore/abstractions.js";
+import type { IGlobalKeyValueListParams } from "~/features/keyValueStore/abstractions.js";
+import type { IGlobalKeyValueSetOptions } from "~/features/keyValueStore/abstractions.js";
+import type { IGlobalKeyValueStoreOptions } from "~/features/keyValueStore/abstractions.js";
 import { TenantScopes } from "~/features/tenancy/TenantScopes/abstractions.js";
 
 type Store = GlobalKeyValueStore.Interface;

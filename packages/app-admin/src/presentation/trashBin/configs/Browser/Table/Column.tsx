@@ -1,5 +1,6 @@
 import React from "react";
-import { Column as TableColumn, type ColumnConfig } from "~/config/table/Column.js";
+import { Column as TableColumn } from "~/config/table/Column.js";
+import { type ColumnConfig } from "~/config/table/Column.js";
 import type { TrashBinItem } from "../../../abstractions.js";
 import type { TableRow } from "~/components/Table/table.types.js";
 

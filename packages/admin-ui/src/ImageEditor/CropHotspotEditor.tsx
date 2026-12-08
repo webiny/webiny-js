@@ -1,9 +1,15 @@
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback } from "react";
+import { useLayoutEffect } from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
+import { useState } from "react";
 import { Select } from "~/Select/index.js";
 import { Text } from "~/Text/index.js";
 import { SectionLabel } from "./SectionLabel.js";
 import { DEFAULT_ASPECT_RATIOS } from "./types.js";
-import type { ImageEditorCrop, ImageEditorHotspot, ImageEditorImage } from "./types.js";
+import type { ImageEditorCrop } from "./types.js";
+import type { ImageEditorHotspot } from "./types.js";
+import type { ImageEditorImage } from "./types.js";
 
 interface CropHotspotEditorProps {
     image: ImageEditorImage;

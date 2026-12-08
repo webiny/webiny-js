@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import type { ComponentManifest, Document } from "@webiny/website-builder-sdk";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import type { ComponentManifest } from "@webiny/website-builder-sdk";
+import type { Document } from "@webiny/website-builder-sdk";
 import { $moveElement } from "./$moveElement.js";
 
 const HEADER = "$global:Demo/Header";

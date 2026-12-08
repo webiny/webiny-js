@@ -1,4 +1,5 @@
-import { KnexClient, SqlSchemaConfig } from "@webiny/api-core-sql";
+import { KnexClient } from "@webiny/api-core-sql";
+import { SqlSchemaConfig } from "@webiny/api-core-sql";
 import { AuditLogsStorage } from "@webiny/api-audit-logs/abstractions.js";
 import { SqliteStorage } from "~/SqliteStorage.js";
 import { createTableManager } from "~/createTableManager.js";

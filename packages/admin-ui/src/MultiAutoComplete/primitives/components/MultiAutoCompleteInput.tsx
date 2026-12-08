@@ -1,10 +1,13 @@
 import React, { type RefObject } from "react";
 import type { InputPrimitiveProps } from "~/Input/index.js";
-import { InputIcon, inputVariants } from "~/Input/index.js";
+import { InputIcon } from "~/Input/index.js";
+import { inputVariants } from "~/Input/index.js";
 import type { CommandOptionFormatted } from "~/Command/index.js";
 import { Command } from "~/Command/index.js";
 import { Tag } from "~/Tag/index.js";
-import { cn, cva, type VariantProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
 
 const multiAutoCompleteInputVariants = cva("relative placeholder:text-neutral-dimmed", {
     variants: {

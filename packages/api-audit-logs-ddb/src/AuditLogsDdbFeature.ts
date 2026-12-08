@@ -1,4 +1,5 @@
-import { type Container, createFeature } from "@webiny/feature/api";
+import { type Container } from "@webiny/feature/api";
+import { createFeature } from "@webiny/feature/api";
 import { CompressionFeature } from "@webiny/utils/features/compression/feature.js";
 import { AuditLogsDdbConfig } from "~/abstractions/AuditLogsDdbConfig.js";
 import { DdbAuditLogsStorage } from "./DdbAuditLogsStorage.js";

@@ -1,12 +1,14 @@
 import * as React from "react";
 import { Avatar as AvatarPrimitive } from "radix-ui";
-import { withStaticProps, cn, makeDecoratable, cva, type VariantProps } from "~/utils.js";
-import {
-    AvatarFallback,
-    AvatarImage,
-    type AvatarFallbackProps,
-    type AvatarImageProps
-} from "./components/index.js";
+import { withStaticProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
+import { cva } from "~/utils.js";
+import { type VariantProps } from "~/utils.js";
+import { AvatarFallback } from "./components/index.js";
+import { AvatarImage } from "./components/index.js";
+import { type AvatarFallbackProps } from "./components/index.js";
+import { type AvatarImageProps } from "./components/index.js";
 
 interface AvatarProps
     extends

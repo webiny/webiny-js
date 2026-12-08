@@ -1,9 +1,9 @@
-import type { ComponentManifest, ConstraintResult, Document } from "@webiny/website-builder-sdk";
-import {
-    LayoutContentArea,
-    evaluateConstraints,
-    GlobalElementId
-} from "@webiny/website-builder-sdk";
+import type { ComponentManifest } from "@webiny/website-builder-sdk";
+import type { ConstraintResult } from "@webiny/website-builder-sdk";
+import type { Document } from "@webiny/website-builder-sdk";
+import { LayoutContentArea } from "@webiny/website-builder-sdk";
+import { evaluateConstraints } from "@webiny/website-builder-sdk";
+import { GlobalElementId } from "@webiny/website-builder-sdk";
 import { $getElementById } from "./$getElementById.js";
 import { $removeElementReferenceFromParent } from "./$removeElementReferenceFromParent.js";
 import { $addElementReferenceToParent } from "./$addElementReferenceToParent.js";

@@ -1,6 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "~/presentation/createReactiveComponent.js";
-import { Alert, Grid } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
 import type { UserFormPresenter } from "~/presentation/adminUsers/userForm/abstractions.js";
 
 interface LinkAccountAlertProps {

@@ -1,10 +1,9 @@
 import { Result } from "@webiny/feature/api";
-import {
-    ListLatestEntriesUseCase,
-    ListPublishedEntriesUseCase
-} from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
+import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
+import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { ListLayoutsRepository as RepositoryAbstraction } from "./abstractions.js";
-import { type CmsEntryWbLayout, LayoutModelProvider } from "~/domain/layout/abstractions.js";
+import { type CmsEntryWbLayout } from "~/domain/layout/abstractions.js";
+import { LayoutModelProvider } from "~/domain/layout/abstractions.js";
 import { LayoutPersistenceError } from "~/domain/layout/errors.js";
 import { EntryToLayoutMapper } from "~/domain/layout/EntryToLayoutMapper.js";
 import { listAllEntries } from "~/utils/listAllEntries.js";

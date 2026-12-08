@@ -1,6 +1,8 @@
 import { renderField } from "~/utils/renderFields.js";
 import { renderInputField } from "~/utils/renderInputFields.js";
-import type { ApiEndpoint, CmsModel, CmsModelField } from "~/types/index.js";
+import type { ApiEndpoint } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
+import type { CmsModelField } from "~/types/index.js";
 import type { CmsModelFieldToGraphQLRegistry } from "~/features/graphql/index.js";
 
 interface TypeFromFieldParams {

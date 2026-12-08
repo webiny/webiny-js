@@ -2,7 +2,8 @@ import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import type { ILockRecord } from "~/domain/LockRecord.js";
 import type { LockRecordEntryType } from "~/domain/types.js";
-import { LockRecordNotFoundError, type LockRecordPersistenceError } from "~/domain/errors.js";
+import { LockRecordNotFoundError } from "~/domain/errors.js";
+import { type LockRecordPersistenceError } from "~/domain/errors.js";
 
 // Input types
 export interface GetLockRecordInput {

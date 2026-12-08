@@ -1,13 +1,12 @@
 import path from "path";
 import fs from "fs";
-import {
-    ApiAfterBuild,
-    GetProjectConfigService,
-    GetProjectService,
-    LoggerService
-} from "@webiny/project/abstractions/index.js";
+import { ApiAfterBuild } from "@webiny/project/abstractions/index.js";
+import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
+import { GetProjectService } from "@webiny/project/abstractions/index.js";
+import { LoggerService } from "@webiny/project/abstractions/index.js";
 import { getStandaloneBuildPaths } from "./getStandaloneBuildPaths.js";
-import { getStandaloneDatabase, type StandaloneDatabase } from "./getStandaloneDbDriver.js";
+import { getStandaloneDatabase } from "./getStandaloneDbDriver.js";
+import { type StandaloneDatabase } from "./getStandaloneDbDriver.js";
 
 /**
  * Keep the deploy artifact free of a driver it doesn't use. knex loads its SQL driver by client

@@ -1,5 +1,6 @@
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsModel, CmsErrorResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
 import type { CreateModelParams } from "./abstractions.js";
 import { CreateModelGateway as GatewayAbstraction } from "./abstractions.js";
 import { CmsModelError } from "~/features/model/CmsModelError.js";

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { toPostgresConnectionEnv } from "@webiny/project-extensions-standalone/extensions/index.js";
 
 const server = { host: "pg.internal", port: 5433, user: "u", password: "p", database: "app" };

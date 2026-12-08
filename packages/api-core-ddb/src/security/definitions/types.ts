@@ -1,5 +1,8 @@
-import type { IEntity, IStandardEntityAttributes } from "@webiny/db-dynamodb";
-import type { StorageApiKey, StorageRole, StorageTeam } from "@webiny/api-core/types/security.js";
+import type { IEntity } from "@webiny/db-dynamodb";
+import type { IStandardEntityAttributes } from "@webiny/db-dynamodb";
+import type { StorageApiKey } from "@webiny/api-core/types/security.js";
+import type { StorageRole } from "@webiny/api-core/types/security.js";
+import type { StorageTeam } from "@webiny/api-core/types/security.js";
 
 export interface IRoleEntityAttributes extends IStandardEntityAttributes<StorageRole> {
     TYPE: string;

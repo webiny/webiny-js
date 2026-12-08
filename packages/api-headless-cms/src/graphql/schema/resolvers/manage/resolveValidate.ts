@@ -1,8 +1,7 @@
-import { Response, ErrorResponse } from "@webiny/api-graphql/responses.js";
-import type {
-    CmsEntryResolverFactory as ResolverFactory,
-    UpdateCmsEntryInput
-} from "~/types/index.js";
+import { Response } from "@webiny/api-graphql/responses.js";
+import { ErrorResponse } from "@webiny/api-graphql/responses.js";
+import type { CmsEntryResolverFactory as ResolverFactory } from "~/types/index.js";
+import type { UpdateCmsEntryInput } from "~/types/index.js";
 import { ValidateEntryUseCase } from "~/features/contentEntry/ValidateEntry/index.js";
 
 interface ResolveUpdateArgs {

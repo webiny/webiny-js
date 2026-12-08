@@ -1,4 +1,5 @@
-import { type IPathModel, type IPathModelDto } from "./IPathModel.js";
+import { type IPathModel } from "./IPathModel.js";
+import { type IPathModelDto } from "./IPathModel.js";
 
 export interface IProjectModelDto {
     name: string;

@@ -1,9 +1,7 @@
 import { createReactPulumiApp } from "~/pulumi/apps/index.js";
 import { getAwsProjectSdk } from "~/pulumi/getAwsProjectSdk.js";
-import {
-    AdminPulumi,
-    SetAdminCustomDomains
-} from "@webiny/project-extensions-aws/abstractions/features/pulumi/index.js";
+import { AdminPulumi } from "@webiny/project-extensions-aws/abstractions/features/pulumi/index.js";
+import { SetAdminCustomDomains } from "@webiny/project-extensions-aws/abstractions/features/pulumi/index.js";
 import { adminPulumi } from "~/pulumi/features/AdminPulumi/index.js";
 import { DefaultSetAdminCustomDomains } from "~/pulumi/features/DefaultSetAdminCustomDomains.js";
 import { AdminCustomDomains as adminCustomDomainsExt } from "@webiny/project-extensions-aws/extensions/AdminCustomDomains.js";

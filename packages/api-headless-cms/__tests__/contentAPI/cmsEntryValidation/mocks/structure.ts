@@ -1,6 +1,8 @@
-import { type CmsApiModel, createModelPlugin } from "~/plugins";
+import { type CmsApiModel } from "~/plugins";
+import { createModelPlugin } from "~/plugins";
 import type { CmsModel } from "~/types";
-import { createFields, createLayout } from "./fields";
+import { createFields } from "./fields";
+import { createLayout } from "./fields";
 
 const createModel = (model: Partial<Omit<CmsModel, "group">> & Pick<CmsModel, "group">) => {
     const fields = model.fields || createFields();

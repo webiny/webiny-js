@@ -8,7 +8,8 @@ import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { CompositionProvider } from "@webiny/react-composition";
 import { FullyDeleteModelError } from "@webiny/app-headless-cms/presentation/contentModels/components/fullDelete/dialog/FullyDeleteModelError.js";
-import type { CmsErrorResponse, CmsModel } from "@webiny/app-headless-cms/types.js";
+import type { CmsErrorResponse } from "@webiny/app-headless-cms/types.js";
+import type { CmsModel } from "@webiny/app-headless-cms/types.js";
 import { ModelDeleteWorkflowError } from "./ModelDeleteWorkflowError.js";
 
 const hoisted = vi.hoisted(() => {

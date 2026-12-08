@@ -1,7 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { ModelBuilderFeature } from "~/features/modelBuilder/feature.js";
-import { ModelFactory, ModelsProvider } from "~/features/modelBuilder/index.js";
+import { ModelFactory } from "~/features/modelBuilder/index.js";
+import { ModelsProvider } from "~/features/modelBuilder/index.js";
 import type { CmsModelObjectField } from "~/types/index.js";
 
 const SETTINGS_MODEL_ID = "storeSettings";

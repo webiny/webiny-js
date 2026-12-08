@@ -2,7 +2,9 @@ import { Result } from "@webiny/feature/api";
 import { GetEntriesByIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { GetEntriesByIdsRepository } from "./abstractions.js";
 import { AccessControl } from "~/features/shared/abstractions.js";
-import type { CmsEntry, CmsEntryValues, CmsModel } from "~/types/index.js";
+import type { CmsEntry } from "~/types/index.js";
+import type { CmsEntryValues } from "~/types/index.js";
+import type { CmsModel } from "~/types/index.js";
 import { EntryNotAuthorizedError } from "~/domain/contentEntry/errors.js";
 import { filterAccessibleEntries } from "~/features/contentEntry/shared/entryOwnerAccess.js";
 

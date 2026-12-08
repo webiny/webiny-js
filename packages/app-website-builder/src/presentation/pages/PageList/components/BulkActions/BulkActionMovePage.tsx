@@ -4,10 +4,8 @@ import { ReactComponent as MoveIcon } from "@webiny/icons/exit_to_app.svg";
 import type { NodeDto } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import { useMoveToFolderDialog } from "@webiny/app-aco";
-import {
-    BulkActionButton,
-    useBulkActionDialog
-} from "@webiny/app-admin/components/BulkActions/index.js";
+import { BulkActionButton } from "@webiny/app-admin/components/BulkActions/index.js";
+import { useBulkActionDialog } from "@webiny/app-admin/components/BulkActions/index.js";
 import { ROOT_FOLDER } from "~/constants.js";
 import { usePageListPresenter } from "../../PageListPresenterProvider.js";
 import { BulkMoveFeature } from "~/presentation/pages/bulkActions/feature.js";

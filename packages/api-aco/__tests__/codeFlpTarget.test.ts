@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { CodeFlpTarget } from "~/features/flp/shared/CodeFlpTarget.js";
 import type { CodeFolderPermission } from "~/features/flp/shared/abstractions.js";
 

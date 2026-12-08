@@ -1,8 +1,6 @@
 import { Folder } from "~/domain/folder/Folder.js";
-import {
-    CreateFolderUseCase as UseCaseAbstraction,
-    CreateFolderRepository
-} from "./abstractions.js";
+import { CreateFolderUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreateFolderRepository } from "./abstractions.js";
 
 class CreateFolderUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: CreateFolderRepository.Interface) {}

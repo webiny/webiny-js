@@ -1,27 +1,23 @@
 import type { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 
-import type {
-    CreateFilterPayload,
-    CreateFilterResponse,
-    DeleteFilterResponse,
-    GetFilterResponse,
-    GetFilterQueryVariables,
-    CreateFilterVariables,
-    UpdateFilterVariables,
-    DeleteFilterVariables,
-    ListFiltersResponse,
-    ListFiltersQueryVariables,
-    UpdateFilterPayload,
-    UpdateFilterResponse
-} from "./filters.types.js";
+import type { CreateFilterPayload } from "./filters.types.js";
+import type { CreateFilterResponse } from "./filters.types.js";
+import type { DeleteFilterResponse } from "./filters.types.js";
+import type { GetFilterResponse } from "./filters.types.js";
+import type { GetFilterQueryVariables } from "./filters.types.js";
+import type { CreateFilterVariables } from "./filters.types.js";
+import type { UpdateFilterVariables } from "./filters.types.js";
+import type { DeleteFilterVariables } from "./filters.types.js";
+import type { ListFiltersResponse } from "./filters.types.js";
+import type { ListFiltersQueryVariables } from "./filters.types.js";
+import type { UpdateFilterPayload } from "./filters.types.js";
+import type { UpdateFilterResponse } from "./filters.types.js";
 import type { FiltersGatewayInterface } from "./FiltersGatewayInterface.js";
-import {
-    CREATE_FILTER,
-    DELETE_FILTER,
-    GET_FILTER,
-    LIST_FILTERS,
-    UPDATE_FILTER
-} from "./filters.gql.js";
+import { CREATE_FILTER } from "./filters.gql.js";
+import { DELETE_FILTER } from "./filters.gql.js";
+import { GET_FILTER } from "./filters.gql.js";
+import { LIST_FILTERS } from "./filters.gql.js";
+import { UPDATE_FILTER } from "./filters.gql.js";
 
 export class FiltersGraphQLGateway implements FiltersGatewayInterface {
     private client: MainGraphQLClient.Interface;

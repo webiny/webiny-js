@@ -1,10 +1,8 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { Redirect } from "~/domain/Redirect/Redirect.js";
 import { REDIRECT_FIELDS } from "~/features/redirects/shared/graphqlFields.js";
-import {
-    UpdateRedirectGateway as GatewayAbstraction,
-    type UpdateRedirectParams
-} from "./abstractions.js";
+import { UpdateRedirectGateway as GatewayAbstraction } from "./abstractions.js";
+import { type UpdateRedirectParams } from "./abstractions.js";
 
 const UPDATE_REDIRECT = /* GraphQL */ `
     mutation UpdateRedirect($id: ID!, $data: WbRedirectUpdateInput!) {

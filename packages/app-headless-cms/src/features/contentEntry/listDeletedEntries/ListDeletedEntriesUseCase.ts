@@ -1,7 +1,5 @@
-import {
-    ListDeletedEntriesUseCase as UseCaseAbstraction,
-    ListDeletedEntriesRepository
-} from "./abstractions.js";
+import { ListDeletedEntriesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListDeletedEntriesRepository } from "./abstractions.js";
 import type { IListDeletedEntriesParams } from "./abstractions.js";
 
 class ListDeletedEntriesUseCaseImpl implements UseCaseAbstraction.Interface {

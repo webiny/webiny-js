@@ -1,4 +1,5 @@
-import type { FolderLevelPermission, FolderPermission } from "~/flp/flp.types.js";
+import type { FolderLevelPermission } from "~/flp/flp.types.js";
+import type { FolderPermission } from "~/flp/flp.types.js";
 
 export class CodeFlpMerger {
     /**

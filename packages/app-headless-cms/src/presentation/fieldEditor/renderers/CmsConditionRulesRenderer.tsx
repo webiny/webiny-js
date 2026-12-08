@@ -1,16 +1,20 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { createObjectFieldRenderer } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import type { IObjectFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
-import { Grid, Select, Input, Button, Separator } from "@webiny/admin-ui";
-import type { FieldRule, FieldRuleAction } from "~/types.js";
+import { Grid } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import type { FieldRule } from "~/types.js";
+import type { FieldRuleAction } from "~/types.js";
 import type { FieldOption } from "~/admin/components/ContentModelEditor/fieldOptions.js";
-import {
-    getOperatorOptions,
-    VALUE_HIDDEN_OPERATORS
-} from "~/admin/components/ContentModelEditor/operatorOptions.js";
+import { getOperatorOptions } from "~/admin/components/ContentModelEditor/operatorOptions.js";
+import { VALUE_HIDDEN_OPERATORS } from "~/admin/components/ContentModelEditor/operatorOptions.js";
 import type { Operator } from "~/admin/components/ContentModelEditor/evaluateExpression.js";
 import { useModelEditor } from "~/admin/components/ContentModelEditor/useModelEditor.js";
 

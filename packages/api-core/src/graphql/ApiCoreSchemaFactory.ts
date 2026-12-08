@@ -1,18 +1,16 @@
 import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import type { IGraphQLSchemaBuilder } from "@webiny/api-graphql/features/GraphQLSchemaBuilder/abstractions.js";
-import {
-    JsonScalar,
-    LongScalar,
-    IconScalar,
-    RefInputScalar,
-    NumberScalar,
-    AnyScalar,
-    DateTimeScalar,
-    DateTimeZScalar,
-    DateScalar,
-    TimeScalar
-} from "@webiny/api-graphql/builtInTypes/index.js";
+import { JsonScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { LongScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { IconScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { RefInputScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { NumberScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { AnyScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { DateTimeScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { DateTimeZScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { DateScalar } from "@webiny/api-graphql/builtInTypes/index.js";
+import { TimeScalar } from "@webiny/api-graphql/builtInTypes/index.js";
 
 const BASE_TYPES = `
     type Query

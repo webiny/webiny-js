@@ -1,13 +1,11 @@
 import type { Result } from "@webiny/feature/api";
 import { createAbstraction } from "@webiny/feature/api";
 import type { ICollabMessage } from "~/api/domain/thread/abstractions.js";
-import type {
-    CollabMessageNotFoundError,
-    CollabThreadNotAuthorizedError,
-    CollabThreadNotFoundError,
-    CollabThreadPersistenceError,
-    CollabThreadValidationError
-} from "~/api/domain/thread/errors.js";
+import type { CollabMessageNotFoundError } from "~/api/domain/thread/errors.js";
+import type { CollabThreadNotAuthorizedError } from "~/api/domain/thread/errors.js";
+import type { CollabThreadNotFoundError } from "~/api/domain/thread/errors.js";
+import type { CollabThreadPersistenceError } from "~/api/domain/thread/errors.js";
+import type { CollabThreadValidationError } from "~/api/domain/thread/errors.js";
 
 export interface IUpdateMessageUseCaseErrors {
     threadNotFound: CollabThreadNotFoundError;

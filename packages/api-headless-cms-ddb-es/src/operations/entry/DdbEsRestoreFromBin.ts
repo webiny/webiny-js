@@ -1,27 +1,23 @@
 import WebinyError from "@webiny/error";
-import type {
-    CmsEntry,
-    CmsModel,
-    CmsEntryValues,
-    CmsEntryStorageOperationsRestoreFromBinParams
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsRestoreFromBinParams } from "@webiny/api-headless-cms/types/index.js";
 import { RestoreFromBinStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/RestoreFromBinStorageOperation.js";
 import { CmsDdbEsEntryEntity } from "~/abstractions/CmsDdbEsEntryEntity.js";
 import { CmsDdbEsEntriesEsEntity } from "~/abstractions/CmsDdbEsEntriesEsEntity.js";
 import { CmsDdbEsDataLoaders } from "~/abstractions/CmsDdbEsDataLoaders.js";
 import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import {
-    CmsEntryOpenSearchFieldIndexRegistry,
-    CmsEntryOpenSearchValuesModifier
-} from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
+import { CmsEntryOpenSearchFieldIndexRegistry } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
+import { CmsEntryOpenSearchValuesModifier } from "@webiny/api-headless-cms-utils-os/exports/api/cms/opensearch.js";
 import { CompressionHandler } from "@webiny/utils/exports/api.js";
 import { createTransformer } from "./transformations/index.js";
 import { ScopeTenant } from "@webiny/api-core/features/tenancy/ScopeTenant/index.js";
-import { createLatestSortKey, createPartitionKey, createPublishedSortKey } from "./keys.js";
-import {
-    isRestoredEntryMetaField,
-    pickEntryMetaFields
-} from "@webiny/api-headless-cms/constants.js";
+import { createLatestSortKey } from "./keys.js";
+import { createPartitionKey } from "./keys.js";
+import { createPublishedSortKey } from "./keys.js";
+import { isRestoredEntryMetaField } from "@webiny/api-headless-cms/constants.js";
+import { pickEntryMetaFields } from "@webiny/api-headless-cms/constants.js";
 import type { IOpenSearchEntityAttributes as IElasticsearchEntityAttributes } from "@webiny/api-opensearch-aws";
 import type { IEntityQueryAllParams } from "@webiny/db-dynamodb";
 

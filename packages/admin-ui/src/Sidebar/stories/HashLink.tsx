@@ -1,4 +1,6 @@
-import React, { AnchorHTMLAttributes, MouseEvent, ReactNode } from "react";
+import React, { AnchorHTMLAttributes } from "react";
+import { MouseEvent } from "react";
+import { ReactNode } from "react";
 
 interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
     to: string;

@@ -1,4 +1,5 @@
-import type { IBundle, IBundleItem } from "~/resolver/app/bundler/types.js";
+import type { IBundle } from "~/resolver/app/bundler/types.js";
+import type { IBundleItem } from "~/resolver/app/bundler/types.js";
 import type { IDeployment } from "~/resolver/deployment/types.js";
 import type { ITable } from "~/sync/types.js";
 import type { CommandType } from "~/types.js";

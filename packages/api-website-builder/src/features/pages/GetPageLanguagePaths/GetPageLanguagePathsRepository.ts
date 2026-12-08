@@ -2,7 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries";
 import { GetEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntry";
 import { GetPageLanguagePathsRepository as RepositoryAbstraction } from "./abstractions.js";
-import { type CmsEntryWbPage, PageModelProvider } from "~/domain/page/abstractions.js";
+import { type CmsEntryWbPage } from "~/domain/page/abstractions.js";
+import { PageModelProvider } from "~/domain/page/abstractions.js";
 import { EntryToPageMapper } from "~/domain/page/EntryToPageMapper.js";
 import { PagePersistenceError } from "~/domain/page/errors.js";
 

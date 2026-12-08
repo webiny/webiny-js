@@ -1,8 +1,6 @@
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import {
-    ListNotificationsRepository,
-    ListNotificationsUseCase as UseCase
-} from "./abstractions.js";
+import { ListNotificationsRepository } from "./abstractions.js";
+import { ListNotificationsUseCase as UseCase } from "./abstractions.js";
 
 class ListNotificationsUseCaseImpl implements UseCase.Interface {
     constructor(

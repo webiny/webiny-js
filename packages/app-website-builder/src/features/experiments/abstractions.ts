@@ -1,12 +1,10 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type {
-    CreateExperimentInput,
-    ExperimentDto,
-    UpdateExperimentInput,
-    UpdateVariantInput,
-    VariantContentDto,
-    VariantDto
-} from "./types.js";
+import type { CreateExperimentInput } from "./types.js";
+import type { ExperimentDto } from "./types.js";
+import type { UpdateExperimentInput } from "./types.js";
+import type { UpdateVariantInput } from "./types.js";
+import type { VariantContentDto } from "./types.js";
+import type { VariantDto } from "./types.js";
 
 export interface IExperimentsGateway {
     listExperiments(pageEntryId: string): Promise<ExperimentDto[]>;

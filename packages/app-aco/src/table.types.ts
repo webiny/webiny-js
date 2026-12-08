@@ -1,6 +1,7 @@
 import type { FolderDto } from "~/domain/folder/FolderDto.js";
 import type { FolderIdentityDto } from "~/domain/folder/FolderIdentity.js";
-import type { GenericSearchData, Location } from "~/types.js";
+import type { GenericSearchData } from "~/types.js";
+import type { Location } from "~/types.js";
 
 export type { TableRow, RecordTableRow } from "@webiny/app-admin/components/Table/table.types.js";
 import type { TableRow } from "@webiny/app-admin/components/Table/table.types.js";

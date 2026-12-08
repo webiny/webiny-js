@@ -1,5 +1,7 @@
-import React, { useCallback, useMemo } from "react";
-import { IconButton, Tag } from "@webiny/admin-ui";
+import React, { useCallback } from "react";
+import { useMemo } from "react";
+import { IconButton } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
 import { ReactComponent as NewTab } from "@webiny/icons/open_in_new.svg";
 import { PageListConfig } from "~/presentation/pages/PageList/configs/index.js";
 import { toTitleCaseLabel } from "~/shared/toTitleCaseLabel.js";

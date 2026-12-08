@@ -1,7 +1,5 @@
-import {
-    DeletePageRevisionGateway,
-    DeletePageRevisionRepository as RepositoryAbstraction
-} from "./abstractions.js";
+import { DeletePageRevisionGateway } from "./abstractions.js";
+import { DeletePageRevisionRepository as RepositoryAbstraction } from "./abstractions.js";
 import type { Page } from "~/domain/Page/Page.js";
 import { PageRevisionsCache } from "~/features/pages/shared/abstractions.js";
 

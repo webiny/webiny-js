@@ -1,27 +1,25 @@
 import React from "react";
 import { InternalPageListConfig } from "../configs/index.js";
-import { DeleteFolder, EditFolder, SetFolderPermissions } from "@webiny/app-aco";
-import {
-    CellActions,
-    CellAuthor,
-    CellCreated,
-    CellLive,
-    CellModified,
-    CellName,
-    CellStatus,
-    ChangeStatus,
-    Delete,
-    Duplicate,
-    Edit,
-    Move
-} from "~/presentation/pages/PageList/components/Table/index.js";
-import {
-    BulkActionDelete,
-    BulkActionDuplicate,
-    BulkActionMovePage,
-    BulkActionPublish,
-    BulkActionUnpublish
-} from "~/presentation/pages/PageList/components/BulkActions/index.js";
+import { DeleteFolder } from "@webiny/app-aco";
+import { EditFolder } from "@webiny/app-aco";
+import { SetFolderPermissions } from "@webiny/app-aco";
+import { CellActions } from "~/presentation/pages/PageList/components/Table/index.js";
+import { CellAuthor } from "~/presentation/pages/PageList/components/Table/index.js";
+import { CellCreated } from "~/presentation/pages/PageList/components/Table/index.js";
+import { CellLive } from "~/presentation/pages/PageList/components/Table/index.js";
+import { CellModified } from "~/presentation/pages/PageList/components/Table/index.js";
+import { CellName } from "~/presentation/pages/PageList/components/Table/index.js";
+import { CellStatus } from "~/presentation/pages/PageList/components/Table/index.js";
+import { ChangeStatus } from "~/presentation/pages/PageList/components/Table/index.js";
+import { Delete } from "~/presentation/pages/PageList/components/Table/index.js";
+import { Duplicate } from "~/presentation/pages/PageList/components/Table/index.js";
+import { Edit } from "~/presentation/pages/PageList/components/Table/index.js";
+import { Move } from "~/presentation/pages/PageList/components/Table/index.js";
+import { BulkActionDelete } from "~/presentation/pages/PageList/components/BulkActions/index.js";
+import { BulkActionDuplicate } from "~/presentation/pages/PageList/components/BulkActions/index.js";
+import { BulkActionMovePage } from "~/presentation/pages/PageList/components/BulkActions/index.js";
+import { BulkActionPublish } from "~/presentation/pages/PageList/components/BulkActions/index.js";
+import { BulkActionUnpublish } from "~/presentation/pages/PageList/components/BulkActions/index.js";
 import { FilterByStatus } from "~/presentation/pages/PageList/components/Filters/index.js";
 import { HasPermission } from "~/presentation/security/HasPermission.js";
 import { WbTrashBin } from "~/presentation/pages/TrashBin/WbTrashBin.js";

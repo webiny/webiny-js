@@ -1,5 +1,6 @@
 import React from "react";
-import { IconButton, Tooltip } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { ReactComponent as GridIcon } from "@webiny/icons/view_module.svg";
 import { ReactComponent as TableIcon } from "@webiny/icons/view_list.svg";
 import { i18n } from "@webiny/app/i18n/index.js";

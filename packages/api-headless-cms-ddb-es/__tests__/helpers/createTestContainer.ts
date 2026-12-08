@@ -1,8 +1,6 @@
 import { Container } from "@webiny/feature/api";
-import {
-    GraphQLFeature,
-    CmsModelFieldToGraphQLRegistry
-} from "@webiny/api-headless-cms/features/graphql/index.js";
+import { GraphQLFeature } from "@webiny/api-headless-cms/features/graphql/index.js";
+import { CmsModelFieldToGraphQLRegistry } from "@webiny/api-headless-cms/features/graphql/index.js";
 import { CmsEntryOpenSearchFieldIndexRegistry } from "@webiny/api-headless-cms-utils-os/features/CmsEntryOpenSearchFieldIndex/index.js";
 import { CmsEntryOpenSearchUtilsFeature } from "@webiny/api-headless-cms-utils-os";
 import { OpenSearchQueryBuilderOperatorFeature } from "@webiny/api-opensearch/features/OpenSearchQueryBuilderOperator/feature.js";

@@ -1,4 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { CreateTenantUseCase } from "@webiny/api-core/features/tenancy/CreateTenant/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
@@ -10,12 +13,12 @@ import { ReviewTargetReadAccess } from "@webiny/api-workflows/features/review/Re
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { createContextHandler } from "~tests/__handler/context.js";
-import { AUTHOR_NAMESPACE, createAuthorEntry, expectOk } from "~tests/__helpers/entries.js";
+import { AUTHOR_NAMESPACE } from "~tests/__helpers/entries.js";
+import { createAuthorEntry } from "~tests/__helpers/entries.js";
+import { expectOk } from "~tests/__helpers/entries.js";
 import { CMS_READER } from "~tests/__helpers/permissions.js";
-import {
-    FakeFolderLevelPermissions,
-    folderLevels
-} from "~tests/__helpers/FakeFolderLevelPermissions.js";
+import { FakeFolderLevelPermissions } from "~tests/__helpers/FakeFolderLevelPermissions.js";
+import { folderLevels } from "~tests/__helpers/FakeFolderLevelPermissions.js";
 import { FakeGetFlp } from "~tests/__helpers/FakeGetFlp.js";
 
 const IN_ROOT = "user-stored-in-root";

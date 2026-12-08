@@ -1,13 +1,13 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
-import type { CmsEntryWbPage, WbPage } from "~/domain/page/abstractions.js";
-import {
-    PageNotFoundError,
-    PagePersistenceError,
-    PageValidationError,
-    PageNotAuthorizedError
-} from "~/domain/page/errors.js";
+import type { CmsEntryWbPage } from "~/domain/page/abstractions.js";
+import type { WbPage } from "~/domain/page/abstractions.js";
+import { PageNotFoundError } from "~/domain/page/errors.js";
+import { PagePersistenceError } from "~/domain/page/errors.js";
+import { PageValidationError } from "~/domain/page/errors.js";
+import { PageNotAuthorizedError } from "~/domain/page/errors.js";
 
 // ============================================================================
 // Type Definitions

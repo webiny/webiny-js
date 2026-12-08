@@ -1,17 +1,18 @@
 import { CopyFile } from "~/resolver/recordTypes/fileManager/CopyFile.js";
-import { createS3Client, HeadObjectCommand, S3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import { createS3Client } from "@webiny/aws-sdk/client-s3/index.js";
+import { HeadObjectCommand } from "@webiny/aws-sdk/client-s3/index.js";
+import { S3Client } from "@webiny/aws-sdk/client-s3/index.js";
 import { mockClient } from "aws-sdk-client-mock";
-import {
-    createMockSourceDeployment,
-    createMockTargetDeployment
-} from "~tests/mocks/deployments.js";
-import {
-    createLambdaClient,
-    InvokeCommand,
-    LambdaClient
-} from "@webiny/aws-sdk/client-lambda/index.js";
+import { createMockSourceDeployment } from "~tests/mocks/deployments.js";
+import { createMockTargetDeployment } from "~tests/mocks/deployments.js";
+import { createLambdaClient } from "@webiny/aws-sdk/client-lambda/index.js";
+import { InvokeCommand } from "@webiny/aws-sdk/client-lambda/index.js";
+import { LambdaClient } from "@webiny/aws-sdk/client-lambda/index.js";
 import { LambdaTrigger } from "~/resolver/lambda/LambdaTrigger.js";
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 
 describe("CopyFile", () => {
     it("should return null if file already exists", async () => {

@@ -1,7 +1,8 @@
 import type { Container } from "@webiny/di";
 import { getIntrospectionQuery } from "graphql";
 import { createTestHttpHandler } from "@webiny/api-kernel-core/features/testing";
-import { ApiCoreFeature, registerApiCoreStorageOperations } from "@webiny/api-core";
+import { ApiCoreFeature } from "@webiny/api-core";
+import { registerApiCoreStorageOperations } from "@webiny/api-core";
 import { GraphQLEngineFeature } from "@webiny/api-graphql";
 import { HeadlessCmsFeature } from "~/HeadlessCmsFeature.js";
 import { getStorageOps } from "@webiny/api-core/testing/environment.js";
@@ -11,56 +12,48 @@ import type { ApiCoreStorageOperationsBuilder } from "@webiny/api-core/types/cor
 import type { PermissionsArg } from "~tests/testHelpers/helpers";
 import { createPermissions } from "~tests/testHelpers/helpers";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { TestIdentity, TestAuthenticator } from "@webiny/api-core-testing";
-import { TestPermissions, TestAuthorizer } from "@webiny/api-core-testing";
-import { TestTenantScopesFeature, createTenantScopedChild } from "@webiny/api-core-testing";
+import { TestIdentity } from "@webiny/api-core-testing";
+import { TestAuthenticator } from "@webiny/api-core-testing";
+import { TestPermissions } from "@webiny/api-core-testing";
+import { TestAuthorizer } from "@webiny/api-core-testing";
+import { TestTenantScopesFeature } from "@webiny/api-core-testing";
+import { createTenantScopedChild } from "@webiny/api-core-testing";
 import { AuthTriggerHandler } from "@webiny/api-core-testing";
 import { CmsEndpointAccessDecorator } from "~tests/testHelpers/handlers/CmsEndpointAccessDecorator";
 import { defaultIdentity } from "~tests/testHelpers/helpers";
 import { processLegacyPlugins } from "~tests/testHelpers/bridgeLegacyPlugins";
-import type {
-    CmsExportStructureQueryVariables,
-    CmsImportStructureMutationVariables,
-    CmsValidateStructureMutationResponse,
-    CmsValidateStructureMutationVariables
-} from "~tests/testHelpers/graphql/structure";
-import {
-    CMS_EXPORT_STRUCTURE_QUERY,
-    CMS_IMPORT_STRUCTURE_MUTATION,
-    CMS_VALIDATE_STRUCTURE_MUTATION
-} from "~tests/testHelpers/graphql/structure";
+import type { CmsExportStructureQueryVariables } from "~tests/testHelpers/graphql/structure";
+import type { CmsImportStructureMutationVariables } from "~tests/testHelpers/graphql/structure";
+import type { CmsValidateStructureMutationResponse } from "~tests/testHelpers/graphql/structure";
+import type { CmsValidateStructureMutationVariables } from "~tests/testHelpers/graphql/structure";
+import { CMS_EXPORT_STRUCTURE_QUERY } from "~tests/testHelpers/graphql/structure";
+import { CMS_IMPORT_STRUCTURE_MUTATION } from "~tests/testHelpers/graphql/structure";
+import { CMS_VALIDATE_STRUCTURE_MUTATION } from "~tests/testHelpers/graphql/structure";
 import type { ContentModelGroupsMutationVariables } from "./graphql/contentModelGroup";
-import {
-    CREATE_CONTENT_MODEL_GROUP_MUTATION,
-    DELETE_CONTENT_MODEL_GROUP_MUTATION,
-    GET_CONTENT_MODEL_GROUP_QUERY,
-    LIST_CONTENT_MODEL_GROUP_QUERY,
-    UPDATE_CONTENT_MODEL_GROUP_MUTATION
-} from "./graphql/contentModelGroup";
-import type {
-    CreateContentModelFromMutationVariables,
-    CreateContentModelMutationResponse,
-    CreateContentModelMutationVariables
-} from "./graphql/contentModel";
-import {
-    CREATE_CONTENT_MODEL_FROM_MUTATION,
-    CREATE_CONTENT_MODEL_MUTATION,
-    DELETE_CONTENT_MODEL_MUTATION,
-    GET_CONTENT_MODEL_QUERY,
-    LIST_CONTENT_MODELS_QUERY,
-    UPDATE_CONTENT_MODEL_MUTATION
-} from "./graphql/contentModel";
-import { INSTALL_MUTATION, IS_INSTALLED_QUERY } from "./graphql/settings";
+import { CREATE_CONTENT_MODEL_GROUP_MUTATION } from "./graphql/contentModelGroup";
+import { DELETE_CONTENT_MODEL_GROUP_MUTATION } from "./graphql/contentModelGroup";
+import { GET_CONTENT_MODEL_GROUP_QUERY } from "./graphql/contentModelGroup";
+import { LIST_CONTENT_MODEL_GROUP_QUERY } from "./graphql/contentModelGroup";
+import { UPDATE_CONTENT_MODEL_GROUP_MUTATION } from "./graphql/contentModelGroup";
+import type { CreateContentModelFromMutationVariables } from "./graphql/contentModel";
+import type { CreateContentModelMutationResponse } from "./graphql/contentModel";
+import type { CreateContentModelMutationVariables } from "./graphql/contentModel";
+import { CREATE_CONTENT_MODEL_FROM_MUTATION } from "./graphql/contentModel";
+import { CREATE_CONTENT_MODEL_MUTATION } from "./graphql/contentModel";
+import { DELETE_CONTENT_MODEL_MUTATION } from "./graphql/contentModel";
+import { GET_CONTENT_MODEL_QUERY } from "./graphql/contentModel";
+import { LIST_CONTENT_MODELS_QUERY } from "./graphql/contentModel";
+import { UPDATE_CONTENT_MODEL_MUTATION } from "./graphql/contentModel";
+import { INSTALL_MUTATION } from "./graphql/settings";
+import { IS_INSTALLED_QUERY } from "./graphql/settings";
 import type { SearchContentEntriesVariables } from "./graphql/contentEntry";
-import {
-    GET_CONTENT_ENTRIES_QUERY,
-    GET_CONTENT_ENTRY_QUERY,
-    GET_LATEST_CONTENT_ENTRIES_QUERY,
-    GET_LATEST_CONTENT_ENTRY_QUERY,
-    GET_PUBLISHED_CONTENT_ENTRIES_QUERY,
-    GET_PUBLISHED_CONTENT_ENTRY_QUERY,
-    SEARCH_CONTENT_ENTRIES_QUERY
-} from "./graphql/contentEntry";
+import { GET_CONTENT_ENTRIES_QUERY } from "./graphql/contentEntry";
+import { GET_CONTENT_ENTRY_QUERY } from "./graphql/contentEntry";
+import { GET_LATEST_CONTENT_ENTRIES_QUERY } from "./graphql/contentEntry";
+import { GET_LATEST_CONTENT_ENTRY_QUERY } from "./graphql/contentEntry";
+import { GET_PUBLISHED_CONTENT_ENTRIES_QUERY } from "./graphql/contentEntry";
+import { GET_PUBLISHED_CONTENT_ENTRY_QUERY } from "./graphql/contentEntry";
+import { SEARCH_CONTENT_ENTRIES_QUERY } from "./graphql/contentEntry";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { NullLogger } from "@webiny/api-core/features/logger/index.js";
 

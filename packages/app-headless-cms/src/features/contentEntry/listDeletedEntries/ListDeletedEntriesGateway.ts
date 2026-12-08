@@ -1,11 +1,12 @@
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
-import type { CmsContentEntry, CmsErrorResponse, CmsMetaResponse, CmsModel } from "~/types.js";
+import type { CmsContentEntry } from "~/types.js";
+import type { CmsErrorResponse } from "~/types.js";
+import type { CmsMetaResponse } from "~/types.js";
+import type { CmsModel } from "~/types.js";
 import { EntryGraphQLFields } from "../abstractions.js";
-import {
-    ListDeletedEntriesGateway as GatewayAbstraction,
-    type IListDeletedEntriesParams,
-    type IListDeletedEntriesResult
-} from "./abstractions.js";
+import { ListDeletedEntriesGateway as GatewayAbstraction } from "./abstractions.js";
+import { type IListDeletedEntriesParams } from "./abstractions.js";
+import { type IListDeletedEntriesResult } from "./abstractions.js";
 
 interface ListDeletedEntriesResponse {
     content: {

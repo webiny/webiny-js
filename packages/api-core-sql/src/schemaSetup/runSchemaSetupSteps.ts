@@ -3,7 +3,8 @@ import type { Container } from "@webiny/feature/api";
 import { SqlConnectionFeature } from "~/connection/SqlConnectionFeature.js";
 import type { SqlDialect } from "~/feature/SqlDialect/index.js";
 import type { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/abstractions.js";
-import { SqlSchemaSetup, type ISqlSchemaSetupRequest } from "./abstractions.js";
+import { SqlSchemaSetup } from "./abstractions.js";
+import { type ISqlSchemaSetupRequest } from "./abstractions.js";
 
 export interface RequiredSqlSchemaSetup {
     /** The step's name (`SqlSchemaSetup.name`). */

@@ -1,9 +1,7 @@
 import { makeAutoObservable } from "mobx";
-import {
-    Command,
-    CommandPalettePresenter as Abstraction,
-    type CommandPaletteViewModel
-} from "./abstractions.js";
+import { Command } from "./abstractions.js";
+import { CommandPalettePresenter as Abstraction } from "./abstractions.js";
+import { type CommandPaletteViewModel } from "./abstractions.js";
 
 export class CommandPalettePresenter implements Abstraction.Interface {
     private isOpen = false;

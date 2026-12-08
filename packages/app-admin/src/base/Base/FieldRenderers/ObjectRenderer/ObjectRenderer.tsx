@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useState } from "react";
 import { Accordion } from "@webiny/admin-ui";
 import { createObjectFieldRenderer } from "~/features/formModel/createFieldRenderer.js";
-import { NestedLayout, useFieldValueFormatters } from "./ObjectFieldComponents.js";
-import { resolveItemDescription, resolveItemTitle } from "./resolveItemTitle.js";
+import { NestedLayout } from "./ObjectFieldComponents.js";
+import { useFieldValueFormatters } from "./ObjectFieldComponents.js";
+import { resolveItemDescription } from "./resolveItemTitle.js";
+import { resolveItemTitle } from "./resolveItemTitle.js";
 import { hasSubtreeFocusRequest } from "~/features/formModel/index.js";
 
 declare module "../../../../features/formModel/abstractions.js" {

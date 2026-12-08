@@ -3,7 +3,8 @@ import { Select } from "@webiny/admin-ui";
 
 import { useSelectFromDocument } from "~/BaseEditor/hooks/useSelectFromDocument.js";
 import { StatePathsExtractor } from "~/BaseEditor/defaultConfig/Sidebar/ElementSettings/StatePathsExtractor.js";
-import type { ComponentInput, DocumentElement } from "@webiny/website-builder-sdk";
+import type { ComponentInput } from "@webiny/website-builder-sdk";
+import type { DocumentElement } from "@webiny/website-builder-sdk";
 
 interface ExpressionRendererProps {
     element: DocumentElement;

@@ -1,4 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta } from "@storybook/react";
+import type { StoryObj } from "@storybook/react";
 import { Separator } from "./Separator.js";
 import React from "react";
 import { Heading } from "~/Heading/index.js";

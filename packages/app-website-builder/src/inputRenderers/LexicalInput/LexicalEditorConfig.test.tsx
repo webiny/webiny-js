@@ -1,11 +1,15 @@
 import React from "react";
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import { CompositionProvider, CompositionScope } from "@webiny/react-composition";
-import {
-    LexicalEditorWithConfig,
-    useLexicalEditorConfig
-} from "@webiny/lexical-editor/components/LexicalEditorConfig/LexicalEditorConfig.js";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { CompositionProvider } from "@webiny/react-composition";
+import { CompositionScope } from "@webiny/react-composition";
+import { LexicalEditorWithConfig } from "@webiny/lexical-editor/components/LexicalEditorConfig/LexicalEditorConfig.js";
+import { useLexicalEditorConfig } from "@webiny/lexical-editor/components/LexicalEditorConfig/LexicalEditorConfig.js";
 import { DefaultLexicalConfig } from "./DefaultLexicalConfig.js";
 import { LexicalEditorConfig } from "./LexicalEditorConfig.js";
 

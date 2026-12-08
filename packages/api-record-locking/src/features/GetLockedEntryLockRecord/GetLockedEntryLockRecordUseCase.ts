@@ -1,8 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import {
-    GetLockedEntryLockRecordUseCase as UseCaseAbstraction,
-    GetLockedEntryLockRecordInput
-} from "./abstractions.js";
+import { GetLockedEntryLockRecordUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetLockedEntryLockRecordInput } from "./abstractions.js";
 import { GetLockRecordUseCase } from "../GetLockRecord/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { ILockRecord } from "~/domain/LockRecord.js";

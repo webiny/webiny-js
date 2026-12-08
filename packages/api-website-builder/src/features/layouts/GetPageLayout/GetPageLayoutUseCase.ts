@@ -1,8 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import {
-    GetPageLayoutUseCase as UseCaseAbstraction,
-    GetPublishedLayoutRepository
-} from "./abstractions.js";
+import { GetPageLayoutUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetPublishedLayoutRepository } from "./abstractions.js";
 import { WbPermissions } from "~/features/permissions/abstractions.js";
 import { LayoutNotAuthorizedError } from "~/domain/layout/errors.js";
 import { LayoutEntryId } from "~/domain/layout/LayoutEntryId.js";

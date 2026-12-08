@@ -1,14 +1,13 @@
 import React, { useMemo } from "react";
-import { generateId, makeDecoratable } from "~/utils.js";
+import { generateId } from "~/utils.js";
+import { makeDecoratable } from "~/utils.js";
 import type { SwitchPrimitiveProps } from "./primitives/index.js";
 import { SwitchPrimitive } from "./primitives/index.js";
-import {
-    FormComponentDescription,
-    FormComponentErrorMessage,
-    FormComponentLabel,
-    FormComponentNote,
-    type FormComponentProps
-} from "~/FormComponent/index.js";
+import { FormComponentDescription } from "~/FormComponent/index.js";
+import { FormComponentErrorMessage } from "~/FormComponent/index.js";
+import { FormComponentLabel } from "~/FormComponent/index.js";
+import { FormComponentNote } from "~/FormComponent/index.js";
+import { type FormComponentProps } from "~/FormComponent/index.js";
 
 type SwitchProps = Omit<SwitchPrimitiveProps, "label"> & FormComponentProps;
 

@@ -2,7 +2,9 @@
 
 import React, { useEffect } from "react";
 import { observer } from "mobx-react-lite";
-import { refCache, type CmsEntry, type CmsEntryValues } from "@webiny/cms-sdk";
+import { refCache } from "@webiny/cms-sdk";
+import { type CmsEntry } from "@webiny/cms-sdk";
+import { type CmsEntryValues } from "@webiny/cms-sdk";
 
 interface RefValue {
     id: string;

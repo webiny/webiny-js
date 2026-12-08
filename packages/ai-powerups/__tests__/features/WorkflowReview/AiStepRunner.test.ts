@@ -1,29 +1,31 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { z } from "zod";
 import { Result } from "@webiny/feature/api";
 import type { WorkflowAiTool } from "@webiny/api-workflows/features/aiTools/WorkflowAiTool/index.js";
 import { StepRunFailure } from "@webiny/api-workflows/features/stepRun/StepRunFailure.js";
 import { ReviewTargetEditorError } from "@webiny/api-workflows/domain/review/errors.js";
 import { REJECT_COMMENT_MIN_LENGTH } from "@webiny/api-workflows/domain/review/Review.js";
-import {
-    AI_STEP_CONTENT_TOO_LARGE_MESSAGE,
-    AI_STEP_MAX_INPUT_CHARACTERS
-} from "@webiny/api-workflows/features/aiTools/constants.js";
+import { AI_STEP_CONTENT_TOO_LARGE_MESSAGE } from "@webiny/api-workflows/features/aiTools/constants.js";
+import { AI_STEP_MAX_INPUT_CHARACTERS } from "@webiny/api-workflows/features/aiTools/constants.js";
 import { AI_STEP_TYPE } from "@webiny/api-workflows/domain/workflow/stepTypes.js";
-import {
-    AiCapabilityDisabledError,
-    AiModelNotAvailableError
-} from "~/api/features/Capabilities/index.js";
-import {
-    AI_STEP_MAX_COMMENT_LENGTH,
-    AI_STEP_MAX_ISSUES,
-    AI_STEP_MAX_TOOL_STEPS,
-    WORKFLOWS_REVIEW_CAPABILITY_ID
-} from "~/api/features/WorkflowReview/constants.js";
+import { AiCapabilityDisabledError } from "~/api/features/Capabilities/index.js";
+import { AiModelNotAvailableError } from "~/api/features/Capabilities/index.js";
+import { AI_STEP_MAX_COMMENT_LENGTH } from "~/api/features/WorkflowReview/constants.js";
+import { AI_STEP_MAX_ISSUES } from "~/api/features/WorkflowReview/constants.js";
+import { AI_STEP_MAX_TOOL_STEPS } from "~/api/features/WorkflowReview/constants.js";
+import { WORKFLOWS_REVIEW_CAPABILITY_ID } from "~/api/features/WorkflowReview/constants.js";
 import { buildAiStepPrompt } from "~/api/features/WorkflowReview/buildAiStepPrompt.js";
-import { NoObjectGeneratedError, NoOutputGeneratedError } from "ai";
-import { AI_MODEL, AI_STEP_ID, ARTICLE_MODEL, requester } from "~tests/__helpers/aiStepFixtures.js";
-import { AI_REVIEW_ID, AI_TASK, createRunningAiReview } from "~tests/__helpers/aiRunReviews.js";
+import { NoObjectGeneratedError } from "ai";
+import { NoOutputGeneratedError } from "ai";
+import { AI_MODEL } from "~tests/__helpers/aiStepFixtures.js";
+import { AI_STEP_ID } from "~tests/__helpers/aiStepFixtures.js";
+import { ARTICLE_MODEL } from "~tests/__helpers/aiStepFixtures.js";
+import { requester } from "~tests/__helpers/aiStepFixtures.js";
+import { AI_REVIEW_ID } from "~tests/__helpers/aiRunReviews.js";
+import { AI_TASK } from "~tests/__helpers/aiRunReviews.js";
+import { createRunningAiReview } from "~tests/__helpers/aiRunReviews.js";
 import { createResolvedCapability } from "~tests/__helpers/FakeResolveAiCapability.js";
 import { RecordingAiTool } from "~tests/__helpers/RecordingAiTool.js";
 import { APPROVE_DECISION } from "~tests/__helpers/ScriptedAi.js";
@@ -35,7 +37,8 @@ interface StopConditionOptions {
 
 /** A stop condition as the runner passes it to the SDK. */
 type StopCondition = (options: StopConditionOptions) => boolean | PromiseLike<boolean>;
-import { createAiStepRunnerHarness, GUIDANCE } from "~tests/__helpers/AiStepRunnerHarness.js";
+import { createAiStepRunnerHarness } from "~tests/__helpers/AiStepRunnerHarness.js";
+import { GUIDANCE } from "~tests/__helpers/AiStepRunnerHarness.js";
 import { createTargetContent } from "~tests/__helpers/ScriptedEditorService.js";
 
 /** The reason of the `StepRunFailure` a promise rejects with; anything else rethrows. */

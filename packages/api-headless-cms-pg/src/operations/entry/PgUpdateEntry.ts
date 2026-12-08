@@ -4,14 +4,14 @@ import { CmsStorageModelProvider } from "@webiny/api-headless-cms/features/share
 import { UpdateEntryStorageOperation } from "@webiny/api-headless-cms/features/shared/storageOperations/entry/UpdateEntryStorageOperation.js";
 import { PgSchema } from "~/features/schema/abstractions.js";
 import { SearchIndexer } from "~/features/search/abstractions.js";
-import type {
-    CmsEntryStorageOperationsUpdateParams,
-    CmsEntryValues,
-    CmsModel,
-    CmsStorageEntry
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryStorageOperationsUpdateParams } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsStorageEntry } from "@webiny/api-headless-cms/types/index.js";
 import { entryToRow } from "~/features/entries/entryRow.js";
-import { modelRef, modelRows, syncEntryToLatest } from "~/features/entries/entryQueries.js";
+import { modelRef } from "~/features/entries/entryQueries.js";
+import { modelRows } from "~/features/entries/entryQueries.js";
+import { syncEntryToLatest } from "~/features/entries/entryQueries.js";
 
 class PgUpdateEntryImpl implements UpdateEntryStorageOperation.Interface {
     public constructor(

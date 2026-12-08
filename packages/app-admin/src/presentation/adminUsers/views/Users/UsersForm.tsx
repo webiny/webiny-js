@@ -2,12 +2,10 @@ import React, { useMemo } from "react";
 import { i18n } from "@webiny/app/i18n/index.js";
 import { Form } from "@webiny/form";
 import { validation } from "@webiny/validation";
-import {
-    SimpleForm,
-    SimpleFormHeader,
-    SimpleFormFooter,
-    SimpleFormContent
-} from "~/components/SimpleForm/index.js";
+import { SimpleForm } from "~/components/SimpleForm/index.js";
+import { SimpleFormHeader } from "~/components/SimpleForm/index.js";
+import { SimpleFormFooter } from "~/components/SimpleForm/index.js";
+import { SimpleFormContent } from "~/components/SimpleForm/index.js";
 import { EmptyView } from "~/components/EmptyView.js";
 import { RolesMultiAutocomplete } from "~/components/RolesMultiAutocomplete/index.js";
 import { TeamsMultiAutocomplete } from "~/components/TeamsMultiAutocomplete/index.js";
@@ -18,7 +16,13 @@ import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as SecurityIcon } from "@webiny/icons/gpp_maybe.svg";
 import { ReactComponent as SecurityTeamsIcon } from "@webiny/icons/admin_panel_settings.svg";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
-import { Accordion, Alert, OverlayLoader, Button, Input, Grid, Link } from "@webiny/admin-ui";
+import { Accordion } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Link } from "@webiny/admin-ui";
 import { createReactiveComponent } from "~/presentation/createReactiveComponent.js";
 import { AvatarImage } from "../../components/AvatarImage/index.js";
 import { LinkAccountAlert } from "./components/LinkAccountAlert.js";

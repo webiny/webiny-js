@@ -19,27 +19,21 @@ import { GraphQLSchemaCacheFeature } from "@webiny/api-graphql";
 import { EncryptionKeyCacheFeature } from "@webiny/api-core/features/encryption/index.js";
 import { JwksStoreFeature } from "@webiny/api-core/idp/index.js";
 import type { Container } from "@webiny/di";
-import {
-    createServerHandler,
-    NodeHttpFeature,
-    NodeHttpInputHandler
-} from "@webiny/api-kernel-core/nodeHttp/index.js";
+import { createServerHandler } from "@webiny/api-kernel-core/nodeHttp/index.js";
+import { NodeHttpFeature } from "@webiny/api-kernel-core/nodeHttp/index.js";
+import { NodeHttpInputHandler } from "@webiny/api-kernel-core/nodeHttp/index.js";
 import { registerHttpTransport } from "@webiny/api-composition-core";
 import { RandomProcessOwner } from "@webiny/api-kernel-core";
 import { registerExtensions } from "@webiny/handler";
-import {
-    ApiRequestRegistration,
-    registerApiRequestStack,
-    registerApiRequestStackInOneContainer,
-    type RegisterApiRequestStackConfig
-} from "@webiny/api-composition-core";
+import { ApiRequestRegistration } from "@webiny/api-composition-core";
+import { registerApiRequestStack } from "@webiny/api-composition-core";
+import { registerApiRequestStackInOneContainer } from "@webiny/api-composition-core";
+import { type RegisterApiRequestStackConfig } from "@webiny/api-composition-core";
 import { TenantScopesRootFeature } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
-import {
-    WebsocketsServerRootFeature,
-    WebsocketsStandaloneFeature,
-    WebsocketsConnectionManager,
-    attachWebsocketsServer
-} from "@webiny/api-websockets-standalone";
+import { WebsocketsServerRootFeature } from "@webiny/api-websockets-standalone";
+import { WebsocketsStandaloneFeature } from "@webiny/api-websockets-standalone";
+import { WebsocketsConnectionManager } from "@webiny/api-websockets-standalone";
+import { attachWebsocketsServer } from "@webiny/api-websockets-standalone";
 import { WebsocketsServerAdapter } from "@webiny/api-websockets-standalone";
 import { WebsocketsMessageBus } from "@webiny/api-websockets-standalone";
 import { InProcessMessageBus } from "@webiny/api-websockets-standalone";
@@ -50,7 +44,8 @@ import { BackgroundTasksStandaloneFeature } from "@webiny/background-tasks-stand
 import { startTaskRecovery } from "@webiny/background-tasks-standalone";
 import { stopBackgroundTasks } from "@webiny/background-tasks-standalone";
 import { FileManagerStandaloneFeature } from "@webiny/api-file-manager-standalone";
-import { registerSchedulerServer, startSchedulerServer } from "~/scheduler/schedulerServer.js";
+import { registerSchedulerServer } from "~/scheduler/schedulerServer.js";
+import { startSchedulerServer } from "~/scheduler/schedulerServer.js";
 import { startBulkActionsServer } from "~/bulkActions/bulkActionsServer.js";
 import { createWebsocketsAuthenticator } from "~/websockets/createWebsocketsAuthenticator.js";
 import { EmptyTrashBinsFeature } from "@webiny/api-headless-cms-bulk-actions-standalone";
@@ -60,11 +55,9 @@ import { EnvStandaloneConfig } from "~/config/EnvStandaloneConfig.js";
 import { assertNoBakedSecrets } from "~/config/bakedSecrets.js";
 import { assertFileStorage } from "~/config/assertFileStorage.js";
 import { StandaloneCryptoConfigFeature } from "~/crypto/feature.js";
-import {
-    createLogger,
-    registerRootAllowedRequestHeaders,
-    registerRootBuildParams
-} from "@webiny/api-composition-core";
+import { createLogger } from "@webiny/api-composition-core";
+import { registerRootAllowedRequestHeaders } from "@webiny/api-composition-core";
+import { registerRootBuildParams } from "@webiny/api-composition-core";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { guardDeclaredTenantStorages } from "~/tenantStorages/guardDeclaredTenantStorages.js";
 

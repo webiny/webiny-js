@@ -1,5 +1,6 @@
 import { License } from "@webiny/wcp";
-import type { ILicense, DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
+import type { ILicense } from "@webiny/wcp/types.js";
+import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
 import { FeatureFlags } from "@webiny/feature-flags";
 import type { FeatureFlagName } from "@webiny/feature-flags";
 import { GetFeatureFlags } from "~/abstractions/index.js";

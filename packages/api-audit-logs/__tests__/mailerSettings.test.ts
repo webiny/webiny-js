@@ -1,5 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
-import { Container, Result } from "@webiny/feature/api";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { Container } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import { MailerSettingsAfterSaveEventHandler } from "@webiny/api-mailer";
 import { RecordAuditLogUseCase } from "~/features/RecordAuditLog/abstractions.js";
 import { createMailerHooks } from "~/subscriptions/mailer/index.js";

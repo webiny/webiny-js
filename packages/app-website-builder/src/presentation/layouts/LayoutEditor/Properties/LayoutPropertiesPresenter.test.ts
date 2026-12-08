@@ -1,8 +1,13 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
-import { GetLayoutUsageUseCase, UpdateLayoutUseCase } from "~/features/layouts/index.js";
+import { GetLayoutUsageUseCase } from "~/features/layouts/index.js";
+import { UpdateLayoutUseCase } from "~/features/layouts/index.js";
 import { LayoutPropertiesPresenter } from "./abstractions.js";
 import { LayoutPropertiesPresenterRegistration } from "./LayoutPropertiesPresenter.js";
 

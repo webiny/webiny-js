@@ -1,12 +1,13 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect } from "react";
+import { useMemo } from "react";
+import { useState } from "react";
 import { Tabs } from "radix-ui";
-import { cn, withStaticProps } from "~/utils.js";
+import { cn } from "~/utils.js";
+import { withStaticProps } from "~/utils.js";
 import { SegmentedControlPrimitive } from "./primitives/index.js";
 import type { SegmentedControlPrimitiveProps } from "./primitives/index.js";
-import {
-    SegmentedControlTabsContext,
-    type SegmentedTabItem
-} from "./SegmentedControlTabsContext.js";
+import { SegmentedControlTabsContext } from "./SegmentedControlTabsContext.js";
+import { type SegmentedTabItem } from "./SegmentedControlTabsContext.js";
 import { SegmentedControlTab } from "./SegmentedControlTab.js";
 
 export interface SegmentedControlTabsProps {

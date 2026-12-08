@@ -1,7 +1,5 @@
-import {
-    GetPageRevisionsUseCase as UseCaseAbstraction,
-    GetPageRevisionsRepository
-} from "./abstractions.js";
+import { GetPageRevisionsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { GetPageRevisionsRepository } from "./abstractions.js";
 
 class GetPageRevisionsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetPageRevisionsRepository.Interface) {}

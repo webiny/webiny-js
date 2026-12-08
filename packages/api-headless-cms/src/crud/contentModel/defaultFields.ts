@@ -1,4 +1,5 @@
-import type { CmsModelCreateInput, CmsModelFieldInput } from "~/types/index.js";
+import type { CmsModelCreateInput } from "~/types/index.js";
+import type { CmsModelFieldInput } from "~/types/index.js";
 import { generateAlphaNumericLowerCaseId } from "@webiny/utils";
 
 const createDefaultFields = (): CmsModelFieldInput[] => {

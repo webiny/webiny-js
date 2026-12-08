@@ -1,22 +1,20 @@
 import React, { useState } from "react";
-import type {
-    DocumentElement,
-    DocumentElementBindings,
-    InputAstNode
-} from "@webiny/website-builder-sdk";
-import { generateListItemId, isListItemId, LIST_ITEM_ID } from "@webiny/website-builder-sdk";
+import type { DocumentElement } from "@webiny/website-builder-sdk";
+import type { DocumentElementBindings } from "@webiny/website-builder-sdk";
+import type { InputAstNode } from "@webiny/website-builder-sdk";
+import { generateListItemId } from "@webiny/website-builder-sdk";
+import { isListItemId } from "@webiny/website-builder-sdk";
+import { LIST_ITEM_ID } from "@webiny/website-builder-sdk";
 import { InputField } from "./InputField.js";
 import { useInputValue } from "./useInputValue.js";
 import { buildDefaultObject } from "./buildDefaultObject.js";
-import {
-    ObjectAddButton,
-    ObjectEmptyState,
-    ObjectFieldHeader,
-    ObjectFieldPanel,
-    ObjectRow,
-    ObjectRowActions,
-    useDrawerDepth
-} from "~/inputRenderers/ObjectInput/index.js";
+import { ObjectAddButton } from "~/inputRenderers/ObjectInput/index.js";
+import { ObjectEmptyState } from "~/inputRenderers/ObjectInput/index.js";
+import { ObjectFieldHeader } from "~/inputRenderers/ObjectInput/index.js";
+import { ObjectFieldPanel } from "~/inputRenderers/ObjectInput/index.js";
+import { ObjectRow } from "~/inputRenderers/ObjectInput/index.js";
+import { ObjectRowActions } from "~/inputRenderers/ObjectInput/index.js";
+import { useDrawerDepth } from "~/inputRenderers/ObjectInput/index.js";
 
 interface ObjectListFieldProps {
     node: InputAstNode;

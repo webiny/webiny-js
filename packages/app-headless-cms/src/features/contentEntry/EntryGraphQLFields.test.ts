@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import type { CmsModel } from "~/types.js";
 import { EntryGraphQLFields as Abstraction } from "./abstractions.js";

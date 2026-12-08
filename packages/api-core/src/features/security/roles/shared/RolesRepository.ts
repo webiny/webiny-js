@@ -1,12 +1,13 @@
 import { Result } from "@webiny/feature/api";
 import { TenantContext } from "~/features/tenancy/TenantContext/index.js";
 import { RolesRepository as RepositoryAbstraction } from "./abstractions.js";
-import type { Role, GetRoleInput, ListRolesInput } from "./types.js";
-import {
-    SecurityStorageOperations,
-    RolesProvider
-} from "~/features/security/shared/abstractions.js";
-import { RoleNotFoundError, RoleStorageError } from "./errors.js";
+import type { Role } from "./types.js";
+import type { GetRoleInput } from "./types.js";
+import type { ListRolesInput } from "./types.js";
+import { SecurityStorageOperations } from "~/features/security/shared/abstractions.js";
+import { RolesProvider } from "~/features/security/shared/abstractions.js";
+import { RoleNotFoundError } from "./errors.js";
+import { RoleStorageError } from "./errors.js";
 
 class RolesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

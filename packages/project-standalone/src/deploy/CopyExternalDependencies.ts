@@ -1,6 +1,8 @@
 import path from "path";
 import fs from "fs";
-import { ApiAfterBuild, GetProjectService, UiService } from "@webiny/project/abstractions/index.js";
+import { ApiAfterBuild } from "@webiny/project/abstractions/index.js";
+import { GetProjectService } from "@webiny/project/abstractions/index.js";
+import { UiService } from "@webiny/project/abstractions/index.js";
 import { getStandaloneBuildPaths } from "./getStandaloneBuildPaths.js";
 
 /**

@@ -1,10 +1,12 @@
 import { ScheduledActionInputHandler } from "@webiny/api-kernel-core";
 import type { IScheduledActionEvent } from "@webiny/api-kernel-core";
 import type { IScheduledActionResult } from "@webiny/api-kernel-core";
-import type { InputContext, NextFunction } from "@webiny/api-kernel-core";
+import type { InputContext } from "@webiny/api-kernel-core";
+import type { NextFunction } from "@webiny/api-kernel-core";
 import { ExecuteScheduledActionUseCase } from "~/features/ExecuteScheduledAction/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
-import { GetTenantByIdUseCase, TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
+import { GetTenantByIdUseCase } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { SCHEDULED_ACTION_EVENT_IDENTIFIER } from "~/constants.js";
 
 class ScheduledActionLambdaHandlerImpl implements ScheduledActionInputHandler.Interface {

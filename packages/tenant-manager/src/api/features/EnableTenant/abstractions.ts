@@ -1,12 +1,10 @@
 import { createAbstraction } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
-import {
-    TenantModelNotFoundError,
-    TenantNotChildError,
-    TenantNotFoundError,
-    TenantPersistenceError
-} from "../../domain/errors.js";
+import { TenantModelNotFoundError } from "../../domain/errors.js";
+import { TenantNotChildError } from "../../domain/errors.js";
+import { TenantNotFoundError } from "../../domain/errors.js";
+import { TenantPersistenceError } from "../../domain/errors.js";
 
 export interface IEnableTenantUseCase {
     execute(tenantId: string): Promise<Result<void, EnableTenantUseCase.Error>>;

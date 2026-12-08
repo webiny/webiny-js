@@ -1,5 +1,7 @@
-import { observable, toJS } from "mobx";
-import React, { useCallback, useState } from "react";
+import { observable } from "mobx";
+import { toJS } from "mobx";
+import React, { useCallback } from "react";
+import { useState } from "react";
 import { IconButton } from "@webiny/admin-ui";
 import { useHotkeys } from "@webiny/app-admin";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";

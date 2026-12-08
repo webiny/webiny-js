@@ -1,11 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type {
-    LayoutNotAuthorizedError,
-    LayoutNotFoundError,
-    LayoutPersistenceError,
-    LayoutValidationError
-} from "~/domain/layout/errors.js";
+import type { LayoutNotAuthorizedError } from "~/domain/layout/errors.js";
+import type { LayoutNotFoundError } from "~/domain/layout/errors.js";
+import type { LayoutPersistenceError } from "~/domain/layout/errors.js";
+import type { LayoutValidationError } from "~/domain/layout/errors.js";
 import type { LayoutSettings } from "~/domain/layout/layoutSettings.js";
 
 // ============================================================================

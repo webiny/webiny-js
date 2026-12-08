@@ -1,7 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { useGqlHandler } from "../useGqlHandler";
 
-import { apiKeyLifecycleEventHandlers, tracker } from "../mocks/lifecycleEvents";
+import { apiKeyLifecycleEventHandlers } from "../mocks/lifecycleEvents";
+import { tracker } from "../mocks/lifecycleEvents";
 
 describe("API Key Lifecycle Events", () => {
     const { install, securityApiKeys } = useGqlHandler({

@@ -1,6 +1,7 @@
 import type { Constructor } from "@webiny/di";
 import { HttpRouteDefinition } from "~/features/http/abstractions.js";
-import type { IHttpRoute, IHttpRouteDefinition } from "~/features/http/abstractions.js";
+import type { IHttpRoute } from "~/features/http/abstractions.js";
+import type { IHttpRouteDefinition } from "~/features/http/abstractions.js";
 
 export interface ICreateHttpRouteDefinitionParams {
     readonly name: string;

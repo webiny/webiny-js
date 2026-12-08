@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import { useHandler } from "~tests/testHelpers/useHandler";
 import { CreateEntryUseCase } from "~/features/contentEntry/CreateEntry/index.js";
@@ -8,7 +11,9 @@ import { ListLatestEntriesUseCase } from "~/features/contentEntry/ListEntries/in
 import { PublishEntryUseCase } from "~/features/contentEntry/PublishEntry/index.js";
 import { GetModelUseCase } from "~/features/contentModel/GetModel/index.js";
 import { ModelFactory } from "~/features/modelBuilder/index.js";
-import { ScopeTenant, TenantScope, TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
+import { ScopeTenant } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantScope } from "@webiny/api-core/exports/api/tenancy.js";
+import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { RuntimeTenant } from "~/features/runtimeTenant/index.js";
 import { GetRevisionByIdStorageOperation } from "~/features/shared/storageOperations/entry/GetRevisionByIdStorageOperation.js";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";

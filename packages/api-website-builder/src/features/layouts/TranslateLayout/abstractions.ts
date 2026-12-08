@@ -1,13 +1,12 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
-import type {
-    LayoutNotAuthorizedError,
-    LayoutNotFoundError,
-    LayoutPersistenceError,
-    LayoutTranslationError,
-    LayoutValidationError
-} from "~/domain/layout/errors.js";
+import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { LayoutNotAuthorizedError } from "~/domain/layout/errors.js";
+import type { LayoutNotFoundError } from "~/domain/layout/errors.js";
+import type { LayoutPersistenceError } from "~/domain/layout/errors.js";
+import type { LayoutTranslationError } from "~/domain/layout/errors.js";
+import type { LayoutValidationError } from "~/domain/layout/errors.js";
 import type { Layout as WbLayout } from "~/domain/layout/abstractions.js";
 
 // ============================================================================

@@ -1,11 +1,9 @@
 import type { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { EntryValidationError } from "@webiny/api-headless-cms/domain/contentEntry/errors.js";
-import type {
-    CmsEntryValues,
-    CmsModel,
-    UpdateCmsEntryOptionsInput
-} from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
+import type { UpdateCmsEntryOptionsInput } from "@webiny/api-headless-cms/types/index.js";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 
 /** One field error an `EntryValidationError` carries. */

@@ -1,7 +1,5 @@
-import {
-    CreateModelRepository as RepositoryAbstraction,
-    CreateModelGateway
-} from "./abstractions.js";
+import { CreateModelRepository as RepositoryAbstraction } from "./abstractions.js";
+import { CreateModelGateway } from "./abstractions.js";
 import type { CreateModelParams } from "./abstractions.js";
 import { ModelsCache } from "~/features/model/abstractions.js";
 
