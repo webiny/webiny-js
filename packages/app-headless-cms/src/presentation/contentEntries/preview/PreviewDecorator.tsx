@@ -154,16 +154,13 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                                 className={"px-sm"}
                             />
                         </div>
-                        <div className={"min-h-0 flex-1 overflow-y-auto"}>
+                        <div className={"min-h-0 flex-1 overflow-y-auto bg-neutral-light"}>
                             {/*
-                             * The card is white on the white pane, so its padding is the margin:
-                             * 16px, in line with the header's label, to leave the nested blocks room.
+                             * The header stays white; the body is gray with the form as a white card
+                             * in it. 16px around the card and 16px inside it at the sides, to leave
+                             * the nested blocks room.
                              */}
-                            <Original
-                                {...props}
-                                width={"100%"}
-                                className={"p-0 [&>div]:px-md [&>div]:pt-sm"}
-                            />
+                            <Original {...props} width={"100%"} className={"p-md [&>div]:px-md"} />
                         </div>
                     </div>
                 </CollapsibleSidePanel>
