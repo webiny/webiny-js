@@ -2,11 +2,15 @@ import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
 import { PendingConsentLinkNotFoundError } from "~/admin/domain/errors.js";
 import { PendingConsentLink } from "~/admin/domain/PendingConsentLink.js";
+import { SignInLinkPathRegistry } from "~/admin/features/signInLinks/abstractions.js";
 import { PendingConsentLinkRepository as RepositoryAbstraction } from "./abstractions.js";
 import { PendingConsentLinkGateway } from "./abstractions.js";
 
 class PendingConsentLinkRepositoryImpl implements RepositoryAbstraction.Interface {
-    constructor(private gateway: PendingConsentLinkGateway.Interface) {}
+    constructor(
+        private gateway: PendingConsentLinkGateway.Interface,
+        private registry: SignInLinkPathRegistry.Interface
+    ) {}
 
     save(link: PendingConsentLink): Result<void, DomainError> {
         try {
@@ -25,7 +29,8 @@ class PendingConsentLinkRepositoryImpl implements RepositoryAbstraction.Interfac
             return Result.fail(DomainError.from(error));
         }
 
-        const pending = PendingConsentLink.fromStored(stored);
+        const paths = this.registry.list();
+        const pending = PendingConsentLink.fromStored(stored, paths);
         if (!pending || !pending.isFresh(now)) {
             return Result.fail(new PendingConsentLinkNotFoundError());
         }
@@ -44,5 +49,5 @@ class PendingConsentLinkRepositoryImpl implements RepositoryAbstraction.Interfac
 
 export const PendingConsentLinkRepository = RepositoryAbstraction.createImplementation({
     implementation: PendingConsentLinkRepositoryImpl,
-    dependencies: [PendingConsentLinkGateway]
+    dependencies: [PendingConsentLinkGateway, SignInLinkPathRegistry]
 });

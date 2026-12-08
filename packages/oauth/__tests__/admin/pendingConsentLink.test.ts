@@ -6,6 +6,7 @@ import type { BrowserLocationDto } from "~/admin/domain/types.js";
 import { BrowserLocationGateway } from "~/admin/features/browser/abstractions.js";
 import { PendingConsentLinkGateway } from "~/admin/features/pendingConsentLink/abstractions.js";
 import { PendingConsentLinkFeature } from "~/admin/features/pendingConsentLink/feature.js";
+import { SignInLinkPathsFeature } from "~/admin/features/signInLinks/feature.js";
 
 const AUTHORIZE_LINK = "/oauth/authorize?request=req-1";
 
@@ -60,7 +61,12 @@ const setup = () => {
     } as unknown as RouterGateway.Interface);
 
     const { keep, restore } = PendingConsentLinkFeature.resolve(container);
-    return { browser, open, keep, restore };
+    // What `<SignInLinkPath />` adds for a page of another package.
+    const addPage = (path: string) => {
+        const { registry } = SignInLinkPathsFeature.resolve(container);
+        registry.add({ path, notice: { title: "A page", description: "Sign in." } });
+    };
+    return { browser, open, keep, restore, addPage };
 };
 
 describe("Pending consent link", () => {
@@ -174,5 +180,31 @@ describe("Pending consent link", () => {
             throw new Error("Expected keeping the link to fail.");
         }
         expect(kept.error.message).toBe("The operation is insecure.");
+    });
+
+    it("keeps a page another package added, even when it was added after the keeper was built", async () => {
+        const { browser, open, keep, restore, addPage } = setup();
+        addPage("/mcp/upload/");
+
+        open("/mcp/upload/abc123");
+        await keep.execute();
+        open("/");
+        await restore.execute();
+
+        expect(browser.replacedWith).toEqual(["/mcp/upload/abc123"]);
+    });
+
+    it("keeps only the paths under an added prefix, not the prefix itself", async () => {
+        const { browser, open, keep, restore, addPage } = setup();
+        addPage("/mcp/upload/");
+
+        open("/mcp/upload");
+        await keep.execute();
+        open("/mcp/uploads/abc");
+        await keep.execute();
+        await restore.execute();
+
+        expect(browser.storage).toBeNull();
+        expect(browser.replacedWith).toEqual([]);
     });
 });

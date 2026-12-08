@@ -81,3 +81,15 @@ export interface ConnectionRevocationDto {
     id: string;
     result: "revoked" | "removed";
 }
+
+/** What the sign-in screen says while someone signs in to reach a kept page. */
+export interface SignInLinkNoticeDto {
+    title: string;
+    description: string;
+}
+
+/** A page Admin keeps through the sign-in: exactly `path`, or, ending with `/`, every path under it. */
+export interface SignInLinkPathDto {
+    path: string;
+    notice: SignInLinkNoticeDto;
+}

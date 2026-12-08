@@ -9,6 +9,7 @@ import { BrowserLocationGateway } from "~/admin/features/browser/abstractions.js
 import { PendingConsentLinkGateway } from "~/admin/features/pendingConsentLink/abstractions.js";
 import { PendingConsentLinkFeature } from "~/admin/features/pendingConsentLink/feature.js";
 import { SignInNoticePresenterFeature } from "~/admin/presentation/signInNotice/feature.js";
+import { SignInLinkPathsFeature } from "~/admin/features/signInLinks/feature.js";
 
 const DESCRIPTION =
     "Sign in to review the request. You'll choose whether to allow or deny access next.";
@@ -115,7 +116,8 @@ const setup = () => {
 
     const { keep } = PendingConsentLinkFeature.resolve(container);
     const { presenter } = SignInNoticePresenterFeature.resolve(container);
-    return { browser, api, open, keep, presenter };
+    const { registry } = SignInLinkPathsFeature.resolve(container);
+    return { browser, api, open, keep, presenter, registry };
 };
 
 describe("Sign-in notice", () => {
@@ -256,5 +258,28 @@ describe("Sign-in notice", () => {
         await presenter.init();
 
         expect(presenter.vm.notice).toBeNull();
+    });
+
+    it("shows the notice of a page another package keeps, and asks the API nothing", async () => {
+        const { api, open, keep, presenter, registry } = setup();
+        registry.add({
+            path: "/mcp/upload/",
+            notice: {
+                title: "An app is waiting for a file from you",
+                description: "Sign in to upload it."
+            }
+        });
+
+        open("/mcp/upload/abc123");
+        await keep.execute();
+        open("/");
+        await presenter.init();
+
+        expect(presenter.vm.notice).toEqual({
+            title: "An app is waiting for a file from you",
+            description: "Sign in to upload it.",
+            note: null
+        });
+        expect(api.asked).toEqual([]);
     });
 });

@@ -1,56 +1,68 @@
 import type { BrowserLocationDto } from "./types.js";
+import { SignInLinkPaths } from "./SignInLinkPaths.js";
+import type { SignInLinkNoticeDto } from "./types.js";
+import type { SignInLinkPathDto } from "./types.js";
 
 /**
- * A link into one of Admin's consent screens: the one the API's `/oauth/authorize` redirects to,
- * or the Device page a device login points to. Kept as the path and query, so it works on any Admin URL.
+ * A link into one of the pages Admin keeps through the sign-in: the consent screen the API's
+ * `/oauth/authorize` redirects to, the Device page a device login points to, or a page another
+ * package registered (`<SignInLinkPath />`). Kept as the path and query, so it works on any Admin URL.
  */
 export class ConsentLink {
-    static readonly AUTHORIZE_PATH = "/oauth/authorize";
-    static readonly DEVICE_PATH = "/device";
+    static readonly AUTHORIZE_PATH = SignInLinkPaths.AUTHORIZE_PATH;
+    static readonly DEVICE_PATH = SignInLinkPaths.DEVICE_PATH;
 
-    private constructor(private readonly url: string) {}
+    private constructor(
+        private readonly url: string,
+        private readonly page: SignInLinkPathDto
+    ) {}
 
-    // `null` when the browser is anywhere else.
-    static fromLocation(location: BrowserLocationDto): ConsentLink | null {
+    // `null` when the browser is on a page Admin doesn't keep.
+    static fromLocation(location: BrowserLocationDto, paths: SignInLinkPaths): ConsentLink | null {
         const pathname = ConsentLink.normalizePathname(location.pathname);
-        if (pathname !== ConsentLink.AUTHORIZE_PATH && pathname !== ConsentLink.DEVICE_PATH) {
+        const page = paths.match(pathname);
+        if (!page) {
             return null;
         }
-        return new ConsentLink(`${pathname}${location.search}`);
+        return new ConsentLink(`${pathname}${location.search}`, page);
     }
 
-    // A link read back from storage; `null` when it isn't a consent link.
-    static fromString(url: string): ConsentLink | null {
-        const queryStart = url.indexOf("?");
-        if (queryStart === -1) {
-            return ConsentLink.fromLocation({ pathname: url, search: "" });
-        }
-        return ConsentLink.fromLocation({
-            pathname: url.slice(0, queryStart),
-            search: url.slice(queryStart)
-        });
+    // A link read back from storage; `null` when it isn't one Admin keeps.
+    static fromString(url: string, paths: SignInLinkPaths): ConsentLink | null {
+        const location = ConsentLink.toLocation(url);
+        return ConsentLink.fromLocation(location, paths);
     }
 
-    // The pending request an authorize link is for; `null` for the Device page.
+    // What the sign-in screen says while the person signs in to reach it.
+    get notice(): SignInLinkNoticeDto {
+        return this.page.notice;
+    }
+
+    // The pending request an authorize link is for; `null` for any other page.
     authorizationRequestId(): string | null {
-        const queryStart = this.url.indexOf("?");
-        const pathname = queryStart === -1 ? this.url : this.url.slice(0, queryStart);
-        if (pathname !== ConsentLink.AUTHORIZE_PATH || queryStart === -1) {
+        const location = ConsentLink.toLocation(this.url);
+        if (location.pathname !== ConsentLink.AUTHORIZE_PATH || !location.search) {
             return null;
         }
-        return new URLSearchParams(this.url.slice(queryStart)).get("request") || null;
+        const query = new URLSearchParams(location.search);
+        return query.get("request") || null;
     }
 
     isAt(location: BrowserLocationDto): boolean {
-        const here = ConsentLink.fromLocation(location);
-        if (!here) {
-            return false;
-        }
-        return here.url === this.url;
+        const pathname = ConsentLink.normalizePathname(location.pathname);
+        return `${pathname}${location.search}` === this.url;
     }
 
     toString(): string {
         return this.url;
+    }
+
+    private static toLocation(url: string): BrowserLocationDto {
+        const queryStart = url.indexOf("?");
+        if (queryStart === -1) {
+            return { pathname: url, search: "" };
+        }
+        return { pathname: url.slice(0, queryStart), search: url.slice(queryStart) };
     }
 
     private static normalizePathname(pathname: string): string {

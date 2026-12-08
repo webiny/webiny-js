@@ -23,5 +23,9 @@ export const MCP_SERVER_INSTRUCTIONS = [
     "Tools for this Webiny project, acting as the user who connected you, with exactly that user's permissions in each tenant the connection covers.",
     "If the tools take a `tenant` argument, the connection covers several tenants: call getCurrentSession first to see them, and pass `tenant` on every call. Calls are independent, so you can read in one tenant and write in another.",
     "Content models are defined per project and tenant: start with listContentModels, then describeContentModel for a model's fields, before you query or write entries.",
-    "Call getCurrentSession to see which user and tenants you act as, and when the connection expires."
+    "Call getCurrentSession to see which user and tenants you act as, and when the connection expires.",
+    "To add a file: importFileFromUrl for a file that is online, uploadFileInline for a small file you write yourself, createFileUpload when you can send it over HTTPS yourself, or requestFileUpload to ask the user to upload it in Webiny."
 ].join(" ");
+
+// The private model upload requests are kept in, in the root tenant.
+export const FILE_UPLOAD_REQUEST_MODEL_ID = "wbyMcpFileUploadRequest";

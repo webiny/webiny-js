@@ -1,5 +1,6 @@
 import React from "react";
 import { ApiExtension } from "@webiny/project/extensions/index.js";
+import { AdminExtension } from "@webiny/project/extensions/index.js";
 import { ExtensionDefinitions } from "@webiny/project/extensions/index.js";
 import { FeatureFlag } from "@webiny/project";
 import { McpHiddenTools } from "./McpHiddenTools.js";
@@ -23,6 +24,7 @@ const McpServerExtension = () => {
             <ExtensionDefinitions src={import.meta.dirname + "/definitions.js"} />
             <FeatureFlag.CanUseOAuth>
                 <ApiExtension src={import.meta.dirname + "/api/Extension.js"} />
+                <AdminExtension src={import.meta.dirname + "/admin/Extension.js"} />
             </FeatureFlag.CanUseOAuth>
         </>
     );

@@ -13,6 +13,11 @@ import { McpRouteDefinition } from "~/api/routes/McpRoute.js";
 import { McpGetRouteDefinition } from "~/api/routes/McpMethodNotAllowedRoute.js";
 import { McpDeleteRouteDefinition } from "~/api/routes/McpMethodNotAllowedRoute.js";
 import { ProtectedResourceMetadataRouteDefinition } from "~/api/routes/ProtectedResourceMetadataRoute.js";
+import { FileUploadRequestsFeature } from "~/api/features/fileUploadRequests/feature.js";
+import { FileUploadHandoffFeature } from "~/api/features/fileUpload/feature.js";
+import { RequestFileUploadTool } from "~/api/features/fileUpload/tools/RequestFileUploadTool.js";
+import { GetFileUploadRequestTool } from "~/api/features/fileUpload/tools/GetFileUploadRequestTool.js";
+import { McpSchema } from "~/api/graphql/McpSchema.js";
 
 /**
  * The project's MCP endpoint, `<api>/mcp`, registered in every tenant scope next to the OAuth
@@ -43,6 +48,13 @@ export const McpServerFeature = createFeature({
          */
         container.register(RegistryMcpToolCatalog);
         container.register(GetCurrentSessionTool);
+
+        // Handing the person an Admin link to upload a file, and the page's GraphQL.
+        FileUploadRequestsFeature.register(container);
+        FileUploadHandoffFeature.register(container);
+        container.register(RequestFileUploadTool);
+        container.register(GetFileUploadRequestTool);
+        container.register(McpSchema);
 
         // Each call in the tenant it names, as the connection's user there.
         container.register(TenantMcpCallScope);

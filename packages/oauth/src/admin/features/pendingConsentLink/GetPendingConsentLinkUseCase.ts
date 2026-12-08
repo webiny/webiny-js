@@ -1,18 +1,22 @@
 import { Result } from "@webiny/feature/admin";
 import { ConsentLink } from "~/admin/domain/ConsentLink.js";
 import { BrowserLocationGateway } from "~/admin/features/browser/abstractions.js";
+import { SignInLinkPathRegistry } from "~/admin/features/signInLinks/abstractions.js";
 import { GetPendingConsentLinkUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { PendingConsentLinkRepository } from "./abstractions.js";
 
 class GetPendingConsentLinkUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private location: BrowserLocationGateway.Interface,
-        private repository: PendingConsentLinkRepository.Interface
+        private repository: PendingConsentLinkRepository.Interface,
+        private registry: SignInLinkPathRegistry.Interface
     ) {}
 
     async execute(): UseCaseAbstraction.Return {
         // Checked first, so it doesn't matter whether the link was kept yet.
-        const here = ConsentLink.fromLocation(this.location.current());
+        const paths = this.registry.list();
+        const location = this.location.current();
+        const here = ConsentLink.fromLocation(location, paths);
         if (here) {
             return Result.ok(here);
         }
@@ -27,5 +31,5 @@ class GetPendingConsentLinkUseCaseImpl implements UseCaseAbstraction.Interface {
 
 export const GetPendingConsentLinkUseCase = UseCaseAbstraction.createImplementation({
     implementation: GetPendingConsentLinkUseCaseImpl,
-    dependencies: [BrowserLocationGateway, PendingConsentLinkRepository]
+    dependencies: [BrowserLocationGateway, PendingConsentLinkRepository, SignInLinkPathRegistry]
 });

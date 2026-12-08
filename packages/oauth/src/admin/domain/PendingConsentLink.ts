@@ -1,4 +1,5 @@
 import { ConsentLink } from "./ConsentLink.js";
+import type { SignInLinkPaths } from "./SignInLinkPaths.js";
 
 interface StoredPendingConsentLink {
     url: string;
@@ -6,7 +7,7 @@ interface StoredPendingConsentLink {
 }
 
 /**
- * A consent link opened before the person signed in, kept so Admin can open it again after the
+ * A link Admin keeps through the sign-in (see `SignInLinkPath`), opened before the person signed in, kept so Admin can open it again after the
  * sign-in. Okta, Auth0, Cognito federation and tenant switches all come back to Admin's home page,
  * which would otherwise lose the request.
  */
@@ -23,8 +24,8 @@ export class PendingConsentLink {
         return new PendingConsentLink(link, now);
     }
 
-    // `null` when the value is missing, malformed or not a consent link.
-    static fromStored(value: string | null): PendingConsentLink | null {
+    // `null` when the value is missing, malformed or not a link Admin keeps.
+    static fromStored(value: string | null, paths: SignInLinkPaths): PendingConsentLink | null {
         if (!value) {
             return null;
         }
@@ -39,7 +40,7 @@ export class PendingConsentLink {
             return null;
         }
 
-        const link = ConsentLink.fromString(stored.url);
+        const link = ConsentLink.fromString(stored.url, paths);
         if (!link) {
             return null;
         }

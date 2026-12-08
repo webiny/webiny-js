@@ -302,8 +302,15 @@ export const createMcpTestHandler = (params: McpTestHandlerParams = {}) => {
         state.identityTenants.push({ id, name });
     };
 
+    // Who is signed in to Admin, for GraphQL calls a person makes there; `null` signs out.
+    const signIn = (identity: IdentityData | null) => {
+        state.identity = identity;
+    };
+
     return {
         ...cms,
+        graphql,
+        signIn,
         request,
         postForm,
         connect,

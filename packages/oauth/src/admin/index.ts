@@ -11,3 +11,7 @@ export { ApproveDeviceAuthorizationUseCase } from "./features/deviceAuthorizatio
 export { DenyDeviceAuthorizationUseCase } from "./features/deviceAuthorizations/abstractions.js";
 export type { IGetDeviceAuthorizationErrors } from "./features/deviceAuthorizations/abstractions.js";
 export type { IAnswerDeviceAuthorizationErrors } from "./features/deviceAuthorizations/abstractions.js";
+// Keeps another package's Admin page through the sign-in, like OAuth's consent screen.
+export { SignInLinkPath } from "./presentation/signInLinks/SignInLinkPath.js";
+// The consent screens' bare, centred layout, for other pages a signed-in person reaches from a link.
+export { ConsentLayout } from "./presentation/consent/ConsentLayout.js";
