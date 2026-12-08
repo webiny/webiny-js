@@ -5,14 +5,14 @@ import { getErrorLogFields } from "~/features/notifications/shared/getErrorLogFi
 import type { WorkflowNotificationWebsocketData } from "~/domain/notifications/types.js";
 import { getNotificationDetails } from "~/domain/notifications/getNotificationDetails.js";
 import { NotificationTransport } from "~/features/notifications/NotificationTransport/abstractions.js";
-import { NotificationRecipientService } from "~/features/notifications/NotificationRecipientService/abstractions.js";
+import { ReviewRecipientReadFilter } from "~/features/notifications/ReviewRecipientReadFilter/abstractions.js";
 import { ReviewTargetLinkService } from "~/features/notifications/ReviewTargetLinkService/abstractions.js";
 import { ReviewWebsocketSender } from "~/features/notifications/ReviewWebsocketSender/abstractions.js";
 import { ReviewNotificationSink } from "~/features/notifications/ReviewNotificationSink/abstractions.js";
 import { ReviewNotifierService as Abstraction } from "./abstractions.js";
 
 const WEBSOCKET_TEXT = "Could not send a workflow websocket notification.";
-const LOOKUP_TEXT = "Could not look up the users to e-mail.";
+const READ_FILTER_TEXT = "Could not check which users to notify can read the content.";
 const TRANSPORT_TEXT = "Could not send a workflow notification through a transport.";
 const UNKNOWN_TRANSPORT_TEXT = "A step names a notification transport that is not registered.";
 const SINK_TEXT = "Could not keep a workflow notification in a notification sink.";
@@ -21,7 +21,7 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
     public constructor(
         private websocketSender: ReviewWebsocketSender.Interface,
         private transports: NotificationTransport.Interface[],
-        private recipientService: NotificationRecipientService.Interface,
+        private readFilter: ReviewRecipientReadFilter.Interface,
         private linkService: ReviewTargetLinkService.Interface,
         private sinks: ReviewNotificationSink.Interface[],
         private logger: Logger.Interface
@@ -45,11 +45,39 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
             return;
         }
 
+        // ---- Read access ---------------------------------------------------------------------
+        // One lookup and one read check for the people of every delivery: only those who can
+        // read the content now are told, by any channel. The filter never rejects and fails
+        // closed; this catch only guards a decorator that does (R87).
+        const allIds = deliveries.flatMap(delivery => delivery.recipients.map(item => item.id));
+        const recipientIds = [...new Set(allIds)];
+        let readers: ReviewRecipientReadFilter.User[];
+        try {
+            readers = await this.readFilter.filter({ review, recipientIds });
+        } catch (error) {
+            this.logger.error(
+                { ...getErrorLogFields(error), reviewId: review.id, event },
+                READ_FILTER_TEXT
+            );
+            return;
+        }
+        const usersById = new Map(readers.map(user => [user.id, user]));
+        const readableDeliveries: Abstraction.Delivery[] = [];
+        for (const delivery of deliveries) {
+            const recipients = delivery.recipients.filter(item => usersById.has(item.id));
+            if (recipients.length > 0) {
+                readableDeliveries.push({ recipients, message: delivery.message });
+            }
+        }
+        if (readableDeliveries.length === 0) {
+            return;
+        }
+
         // ---- Websocket (R187, R188, R197, R255) ------------------------------------------------
         // The sender removes duplicate and empty ids (`identityId: ""` would list every
         // connection), keeps to the connections of the current tenant, sends in batches and
         // never rejects. One send per delivery: each has its own text.
-        for (const delivery of deliveries) {
+        for (const delivery of readableDeliveries) {
             const data: WorkflowNotificationWebsocketData = {
                 event,
                 reviewId: review.id,
@@ -82,12 +110,12 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
         }
 
         // ---- Sinks (D6) --------------------------------------------------------------------------
-        // Every sink gets the deduplicated deliveries; one that throws is logged and the rest, and
-        // the transports below, still run.
+        // Every sink gets the deduplicated, readable deliveries; one that throws is logged and
+        // the rest, and the transports below, still run.
         for (const sink of this.sinks) {
             try {
                 // oxlint-disable-next-line no-await-in-loop -- one call per registered sink, a handful at most.
-                await sink.receive({ review, stepId, event, deliveries });
+                await sink.receive({ review, stepId, event, deliveries: readableDeliveries });
             } catch (error) {
                 this.logger.error(
                     { ...getErrorLogFields(error), reviewId: review.id, event },
@@ -123,34 +151,6 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
                 return;
             }
 
-            // One lookup for the people of every delivery. The recipient service wraps every
-            // lookup error: the message may embed addresses, so only the code and the name are
-            // logged (R196).
-            const recipientIds = [
-                ...new Set(deliveries.flatMap(delivery => delivery.recipients.map(item => item.id)))
-            ];
-            let found: Awaited<NotificationRecipientService.UsersReturn>;
-            try {
-                found = await this.recipientService.listUsers(recipientIds);
-            } catch (error) {
-                this.logger.error(
-                    { ...getErrorLogFields(error), reviewId: review.id, event },
-                    LOOKUP_TEXT
-                );
-                return;
-            }
-            if (found.isFail()) {
-                this.logger.error(
-                    { ...getErrorLogFields(found.error), reviewId: review.id, event },
-                    LOOKUP_TEXT
-                );
-                return;
-            }
-            const usersById = new Map(found.value.map(user => [user.id, user]));
-            if (usersById.size === 0) {
-                return;
-            }
-
             // At most one URL per link kind. `null` means the mail goes without a link. The link
             // service logs its own problems.
             const target = {
@@ -158,18 +158,29 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
                 targetId: review.targetId,
                 targetRevisionId: review.targetRevisionId
             };
-            const contentUrl = deliveries.some(item => item.message.link === "content")
+            const contentUrl = readableDeliveries.some(item => item.message.link === "content")
                 ? await this.linkService.getUrl(target)
                 : null;
-            const reviewDetailsUrl = deliveries.some(item => item.message.link === "reviewDetails")
+            const reviewDetailsUrl = readableDeliveries.some(
+                item => item.message.link === "reviewDetails"
+            )
                 ? await this.linkService.getUrl({ ...target, reviewId: review.id })
                 : null;
             const details = getNotificationDetails(review, step.id);
 
-            for (const delivery of deliveries) {
+            for (const delivery of readableDeliveries) {
+                // Transports get the e-mail data only, never the teams.
                 const [firstUser, ...otherUsers] = delivery.recipients.flatMap(item => {
                     const user = usersById.get(item.id);
-                    return user ? [user] : [];
+                    if (!user) {
+                        return [];
+                    }
+                    const transportUser: NotificationTransport.User = {
+                        id: user.id,
+                        email: user.email,
+                        displayName: user.displayName
+                    };
+                    return [transportUser];
                 });
                 if (!firstUser) {
                     continue;
@@ -219,7 +230,7 @@ export const ReviewNotifierService = Abstraction.createImplementation({
     dependencies: [
         ReviewWebsocketSender,
         [NotificationTransport, { multiple: true }],
-        NotificationRecipientService,
+        ReviewRecipientReadFilter,
         ReviewTargetLinkService,
         [ReviewNotificationSink, { multiple: true }],
         Logger

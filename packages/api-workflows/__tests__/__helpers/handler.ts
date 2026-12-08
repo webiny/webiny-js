@@ -16,6 +16,7 @@ import {
 import { RecordingMailer } from "./RecordingMailer.js";
 import { FakeWebsocketConnections } from "./FakeWebsocketConnections.js";
 import { RecordingWebsocketsSend } from "./RecordingWebsocketsSend.js";
+import { FakeReviewTargetReadAccess } from "./FakeReviewTargetReadAccess.js";
 import { TestWorkflowModelParser } from "./TestWorkflowModelParser.js";
 
 /** The part of the request context the tests read. `getContext()` is otherwise `Record<string, any>`. */
@@ -35,6 +36,9 @@ export const createContextHandler = async (params: CmsTestHandlerParams = {}) =>
             WorkflowsFeature.register(container);
             // The app adapters register the model parsers; the engine tests stand in for them.
             container.register(TestWorkflowModelParser);
+            // And the read access adapters: notifications check that their recipients can read
+            // the content. Nobody can until a test adds them to `readableUsers`.
+            container.register(FakeReviewTargetReadAccess);
             // `ReviewSaver` aborts tasks through `TaskService`; the test containers have no
             // background-tasks feature. A test that needs another one registers it in `setup`.
             container.register(FakeTaskService);

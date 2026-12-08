@@ -18,6 +18,13 @@ import { RecordingNotificationTransport } from "~tests/__helpers/RecordingNotifi
 import { FakeWorkflowsAdminUrl } from "~tests/__helpers/FakeWorkflowsAdminUrl.js";
 import { FakeReviewTargetLink } from "~tests/__helpers/FakeReviewTargetLink.js";
 import {
+    readableTeams,
+    readableUsers,
+    readAccessCalls,
+    readChecks,
+    throwingReadChecks
+} from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import {
     createReviewStep,
     createStartedReview,
     createWorkflow
@@ -37,13 +44,17 @@ import { ReviewTargetLinkService } from "~/features/notifications/ReviewTargetLi
 import { ReviewTargetLinkServiceFeature } from "~/features/notifications/ReviewTargetLinkService/feature.js";
 import { ReviewNotifierService } from "~/features/notifications/ReviewNotifierService/index.js";
 import { ReviewNotifierServiceFeature } from "~/features/notifications/ReviewNotifierService/feature.js";
+import { ReviewRecipientReadFilter } from "~/features/notifications/ReviewRecipientReadFilter/index.js";
+import { ReviewRecipientReadFilterFeature } from "~/features/notifications/ReviewRecipientReadFilter/feature.js";
 import { ReviewWebsocketSender } from "~/features/notifications/ReviewWebsocketSender/index.js";
 import { ReviewWebsocketSenderFeature } from "~/features/notifications/ReviewWebsocketSender/feature.js";
 import { ReviewNotificationSink } from "~/features/notifications/ReviewNotificationSink/index.js";
 
 const SECRET = "SECRET-TOKEN-4711";
 const WEBSOCKET_TEXT = "Could not send a workflow websocket notification.";
-const LOOKUP_TEXT = "Could not look up the users to e-mail.";
+const LOOKUP_TEXT = "Could not look up the users to notify.";
+const NO_ADAPTER_TEXT = "No read access adapter answers for the namespace of a notification.";
+const READ_CHECK_TEXT = "Could not check which users to notify can read the content.";
 const TRANSPORT_TEXT = "Could not send a workflow notification through a transport.";
 const UNKNOWN_TRANSPORT_TEXT = "A step names a notification transport that is not registered.";
 const SINK_TEXT = "Could not keep a workflow notification in a notification sink.";
@@ -135,6 +146,12 @@ class ThrowingListUsers implements ListUsersUseCase.Interface {
     }
 }
 
+class ThrowingReadFilter implements ReviewRecipientReadFilter.Interface {
+    public async filter(): Promise<ReviewRecipientReadFilter.User[]> {
+        throw new Error(`The read filter crashed ${SECRET}.`);
+    }
+}
+
 class ThrowingLinkService implements ReviewTargetLinkService.Interface {
     public async getUrl(): Promise<string | null> {
         throw new Error("The link service crashed.");
@@ -166,10 +183,13 @@ interface NotifyOverrides {
 
 interface SetupParams {
     users?: ListUsersUseCase.Interface;
+    /** The admin users the default user lookup knows; `USERS` when omitted. */
+    directory?: FakeUser[];
     link?: ReviewTargetLinkService.Interface;
     recipients?: NotificationRecipientService.Interface;
     sender?: ReviewWebsocketSender.Interface;
     sinks?: ReviewNotificationSink.Interface[];
+    readFilter?: ReviewRecipientReadFilter.Interface;
 }
 
 const setup = async (params: SetupParams = {}) => {
@@ -181,7 +201,7 @@ const setup = async (params: SetupParams = {}) => {
     const chatB = new RecordingNotificationTransport("chat-b", order);
     const adminUrl = new FakeWorkflowsAdminUrl();
     const link = new FakeReviewTargetLink();
-    const users = new FakeListUsers(USERS);
+    const users = new FakeListUsers(params.directory ?? USERS);
     const { context } = await createContextHandler({
         setup: container => {
             captureLoggedErrors(container);
@@ -197,7 +217,11 @@ const setup = async (params: SetupParams = {}) => {
             NotificationRecipientServiceFeature.register(container);
             ReviewTargetLinkServiceFeature.register(container);
             ReviewWebsocketSenderFeature.register(container);
+            ReviewRecipientReadFilterFeature.register(container);
             ReviewNotifierServiceFeature.register(container);
+            if (params.readFilter) {
+                container.registerInstance(ReviewRecipientReadFilter, params.readFilter);
+            }
             if (params.recipients) {
                 container.registerInstance(NotificationRecipientService, params.recipients);
             }
@@ -247,6 +271,14 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
     beforeEach(() => {
         loggedErrors.length = 0;
         tenantFault.mode = "none";
+        readChecks.length = 0;
+        readAccessCalls.length = 0;
+        throwingReadChecks.clear();
+        readableTeams.clear();
+        readableUsers.clear();
+        for (const user of USERS) {
+            readableUsers.add(user.id);
+        }
     });
 
     afterEach(() => {
@@ -529,24 +561,24 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
     });
 
     describe("transports (R186, R192, R194, R195)", () => {
-        it("makes no lookup and no link call when the step has no transport", async () => {
+        it("makes one lookup (for the read check) and no link call when the step has no transport", async () => {
             const { notify, users, adminUrl, link, tenantId, connections } = await setup();
             connections.connect("user-anna", tenantId, "conn-anna");
 
             await notify({ stepId: "plain" });
 
-            expect(users.calls).toEqual([]);
+            expect(users.calls).toHaveLength(1);
             expect(adminUrl.calls).toBe(0);
             expect(link.paths).toEqual([]);
         });
 
-        it("makes no lookup when the step id is null or names no step", async () => {
+        it("makes one lookup per notification and no link call when the step id is null or names no step", async () => {
             const { notify, users, adminUrl } = await setup();
 
             await notify({ stepId: null });
             await notify({ stepId: "no-such-step" });
 
-            expect(users.calls).toEqual([]);
+            expect(users.calls).toHaveLength(2);
             expect(adminUrl.calls).toBe(0);
         });
 
@@ -723,7 +755,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
             expect(chatB.sent).toHaveLength(2);
         });
 
-        it("skips a delivery with no recipients and one whose people have no user", async () => {
+        it("skips a delivery with no recipients and one whose people have no user, on every channel", async () => {
             const sender = new RecordingReviewWebsocketSender();
             const { notify, chatB } = await setup({ sender });
 
@@ -739,10 +771,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
                 ]
             });
 
-            expect(sender.calls.map(call => call.recipientIds)).toEqual([
-                ["user-unknown"],
-                ["user-bob"]
-            ]);
+            expect(sender.calls.map(call => call.recipientIds)).toEqual([["user-bob"]]);
             expect(chatB.sent.map(item => item.users.map(user => user.id))).toEqual([["user-bob"]]);
         });
 
@@ -962,24 +991,23 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
             expect(loggedErrors.map(item => item.message)).toEqual([WEBSOCKET_TEXT]);
         });
 
-        it("a failed user lookup is logged once with code and name only, the websocket still went out and no transport runs", async () => {
+        it("a failed user lookup is logged once with code and name only, and nothing goes out", async () => {
             const { notify, connections, tenantId, sends, users, chat, chatB } = await setup();
             connections.connect("user-anna", tenantId, "conn-anna");
             users.failuresLeft = 1;
 
             await expect(notify({ stepId: "legal", recipients: [ANNA] })).resolves.toBeUndefined();
 
-            expect(sends.sent).toHaveLength(1);
+            expect(sends.sent).toEqual([]);
             expect(chat.sent).toEqual([]);
             expect(chatB.sent).toEqual([]);
-            expect(loggedErrors.filter(item => item.message === LOOKUP_TEXT)).toEqual([
+            expect(loggedErrors).toEqual([
                 {
                     message: LOOKUP_TEXT,
                     fields: {
                         errorCode: "Workflows/Workflow/Persistence",
                         errorName: "Error",
-                        reviewId: "review-1",
-                        event: "approved"
+                        reviewId: "review-1"
                     }
                 }
             ]);
@@ -995,7 +1023,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
                 notify({ stepId: "editorial", recipients: [ANNA] })
             ).resolves.toBeUndefined();
 
-            expect(sends.sent).toHaveLength(1);
+            expect(sends.sent).toEqual([]);
             expect(chatB.sent).toEqual([]);
             expect(loggedErrors).toHaveLength(1);
             expect(loggedErrors[0].message).toBe(LOOKUP_TEXT);
@@ -1013,7 +1041,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
                 notify({ stepId: "editorial", recipients: [ANNA] })
             ).resolves.toBeUndefined();
 
-            expect(sends.sent).toHaveLength(1);
+            expect(sends.sent).toEqual([]);
             expect(chatB.sent).toEqual([]);
             expect(loggedErrors).toHaveLength(1);
             expect(loggedErrors[0].message).toBe(LOOKUP_TEXT);
@@ -1132,7 +1160,7 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
 
             await notify({ stepId: "legal" });
             await notify({ review: createMailReview(), stepId: "legal" });
-            // The third notification fails at the user lookup, before any transport runs.
+            // The third notification fails at the user lookup, before anything goes out.
             users.throwsLeft = 1;
             users.throwMessage = `The user lookup crashed ${SECRET}.`;
             await notify({ review: createMailReview(), stepId: "legal" });
@@ -1148,7 +1176,6 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
                 TRANSPORT_TEXT,
                 WEBSOCKET_TEXT,
                 MAIL_TEXT,
-                WEBSOCKET_TEXT,
                 LOOKUP_TEXT
             ]);
         });
@@ -1170,9 +1197,172 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
         });
     });
 
+    describe("only recipients who can read the content are told", () => {
+        it("leaves a recipient who cannot read out of the websocket, the transports and the sinks", async () => {
+            const sink = new RecordingSink();
+            const { notify, connections, sends, chatB, tenantId } = await setup({ sinks: [sink] });
+            readableUsers.delete("user-bob");
+            connections
+                .connect("user-anna", tenantId, "conn-anna")
+                .connect("user-bob", tenantId, "conn-bob");
+
+            await notify({ stepId: "editorial", recipients: [ANNA, BOB] });
+
+            expect(sends.sent.map(frame => frame.connections[0].connectionId)).toEqual([
+                "conn-anna"
+            ]);
+            expect(chatB.sent.map(item => item.users.map(user => user.id))).toEqual([
+                ["user-anna"]
+            ]);
+            expect(sink.received.map(item => item.deliveries)).toEqual([
+                [{ recipients: [ANNA], message: MESSAGE }]
+            ]);
+            expect(loggedErrors).toEqual([]);
+        });
+
+        it("drops a delivery whose recipients all cannot read", async () => {
+            const sink = new RecordingSink();
+            const sender = new RecordingReviewWebsocketSender();
+            const { notify, chat } = await setup({ sinks: [sink], sender });
+            readableUsers.delete("user-bob");
+
+            await notify({
+                stepId: "legal",
+                deliveries: [
+                    { recipients: [ANNA], message: { ...MESSAGE, subject: "S1" } },
+                    { recipients: [BOB], message: { ...MESSAGE, subject: "S2" } }
+                ]
+            });
+
+            expect(sender.calls.map(call => call.recipientIds)).toEqual([["user-anna"]]);
+            expect(chat.sent.map(item => item.message.title)).toEqual(["S1"]);
+            expect(sink.received[0].deliveries.map(item => item.recipients)).toEqual([[ANNA]]);
+        });
+
+        it("tells nobody when no recipient can read", async () => {
+            const sink = new RecordingSink();
+            const { notify, connections, sends, chat, tenantId } = await setup({ sinks: [sink] });
+            readableUsers.clear();
+            connections.connect("user-anna", tenantId, "conn-anna");
+
+            await notify({ stepId: "legal", recipients: [ANNA, BOB] });
+
+            expect(connections.calls).toEqual([]);
+            expect(sends.sent).toEqual([]);
+            expect(chat.sent).toEqual([]);
+            expect(sink.received).toEqual([]);
+            expect(loggedErrors).toEqual([]);
+        });
+
+        it("tells a user who can read only through a team grant", async () => {
+            const tara: NotificationRecipientService.Recipient = {
+                id: "user-tara",
+                displayName: "Tara"
+            };
+            const directory: FakeUser[] = [{ ...tara, teams: ["team-folder"] }];
+            const { notify, connections, sends, chatB, tenantId } = await setup({ directory });
+            readableTeams.add("team-folder");
+            connections.connect("user-tara", tenantId, "conn-tara");
+
+            await notify({ stepId: "editorial", recipients: [tara] });
+
+            expect(readableUsers.has("user-tara")).toBe(false);
+            expect(sends.sent).toHaveLength(1);
+            expect(chatB.sent.map(item => item.users)).toEqual([
+                [{ id: "user-tara", email: "user-tara@webiny.test", displayName: "Tara" }]
+            ]);
+        });
+
+        it("looks the users of every delivery up once and checks them in one call, against the review's target revision", async () => {
+            const { notify, users } = await setup();
+
+            await notify({
+                stepId: "legal",
+                deliveries: [
+                    { recipients: [ANNA], message: MESSAGE },
+                    { recipients: [BOB, ANNA], message: MESSAGE }
+                ]
+            });
+
+            expect(users.calls).toHaveLength(1);
+            expect(users.calls[0].input).toEqual({ where: { id_in: ["user-anna", "user-bob"] } });
+            expect(readAccessCalls).toEqual([
+                {
+                    model: "cms.article",
+                    read: {
+                        type: "target",
+                        targetId: "article-1",
+                        targetRevisionId: "article-1#0001"
+                    },
+                    userIds: ["user-anna", "user-bob"]
+                }
+            ]);
+        });
+
+        it("tells nobody and logs once when no read access adapter answers for the namespace", async () => {
+            const { notify, connections, sends, chat, users, tenantId } = await setup();
+            connections.connect("user-anna", tenantId, "conn-anna");
+            const review = createReview();
+            review.model = "cms.unknown";
+
+            await expect(
+                notify({ review, stepId: "legal", recipients: [ANNA] })
+            ).resolves.toBeUndefined();
+
+            expect(users.calls).toEqual([]);
+            expect(sends.sent).toEqual([]);
+            expect(chat.sent).toEqual([]);
+            expect(loggedErrors).toEqual([
+                { message: NO_ADAPTER_TEXT, fields: { reviewId: "review-1", model: "cms.unknown" } }
+            ]);
+        });
+
+        it("tells nobody and logs code and name only when the read check throws", async () => {
+            const { notify, connections, sends, chat, tenantId } = await setup();
+            connections.connect("user-anna", tenantId, "conn-anna");
+            throwingReadChecks.add("user-bob");
+
+            await expect(
+                notify({ stepId: "legal", recipients: [ANNA, BOB] })
+            ).resolves.toBeUndefined();
+
+            expect(sends.sent).toEqual([]);
+            expect(chat.sent).toEqual([]);
+            expect(loggedErrors).toEqual([
+                {
+                    message: READ_CHECK_TEXT,
+                    fields: { errorCode: undefined, errorName: "Error", reviewId: "review-1" }
+                }
+            ]);
+        });
+
+        it("tells nobody and logs code and name only when a read filter rejects", async () => {
+            const { notify, connections, sends, chat, tenantId } = await setup({
+                readFilter: new ThrowingReadFilter()
+            });
+            connections.connect("user-anna", tenantId, "conn-anna");
+
+            await expect(notify({ stepId: "legal", recipients: [ANNA] })).resolves.toBeUndefined();
+
+            expect(sends.sent).toEqual([]);
+            expect(chat.sent).toEqual([]);
+            expect(loggedErrors).toEqual([
+                {
+                    message: READ_CHECK_TEXT,
+                    fields: {
+                        errorCode: undefined,
+                        errorName: "Error",
+                        reviewId: "review-1",
+                        event: "approved"
+                    }
+                }
+            ]);
+            expect(JSON.stringify(loggedErrors)).not.toContain(SECRET);
+        });
+    });
+
     describe("fan-out (R197, A65, Review Focus 9)", () => {
         it("sends 25 frames with at most 10 connection lists and 10 sends in flight", async () => {
-            const { notify, connections, sends, tenantId } = await setup();
             const recipients: NotificationRecipientService.Recipient[] = Array.from(
                 { length: 25 },
                 (_, index) => ({
@@ -1180,6 +1370,13 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
                     displayName: `User ${index}`
                 })
             );
+            const directory: FakeUser[] = recipients.map(recipient => {
+                return { ...recipient, teams: [] };
+            });
+            for (const recipient of recipients) {
+                readableUsers.add(recipient.id);
+            }
+            const { notify, connections, sends, tenantId } = await setup({ directory });
             for (const recipient of recipients) {
                 connections.connect(recipient.id, tenantId, `conn-${recipient.id}`);
             }
