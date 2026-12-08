@@ -88,13 +88,13 @@ export const EditorHeader = ({ header, onNameChange, onSave, onDelete }: EditorH
                     >
                         {nameTitle}
                     </div>
-                    <div className="shrink-0">{unsavedTag}</div>
+                    <div className="flex shrink-0 items-center">{unsavedTag}</div>
                 </div>
                 {nameError}
                 <Text
                     as="div"
                     size="sm"
-                    className="min-w-0 truncate text-neutral-strong"
+                    className="min-w-0 truncate px-sm-extra text-neutral-strong"
                     title={header.appliesTo}
                 >
                     {header.appliesTo}
