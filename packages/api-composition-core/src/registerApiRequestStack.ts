@@ -10,6 +10,7 @@ import { DEFAULT_TENANT_STORAGE } from "@webiny/api-core/features/tenancy/Tenant
 import { createDefaultTenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import type { TenantStorageBackend } from "@webiny/api-core/features/tenancy/TenantStorages/index.js";
 import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader.js";
+import { ContainerAiSdkToolHandlerResolver } from "~/ai/ContainerAiSdkToolHandlerResolver.js";
 import { HeadlessCmsFeature } from "@webiny/api-headless-cms";
 import { AcoHcmsFeature } from "@webiny/api-headless-cms-aco";
 import { HcmsTasksFeature } from "@webiny/api-headless-cms-tasks";
@@ -167,6 +168,8 @@ export async function registerApiTenantScope(
     // ── Core API: tenant/identity contexts, security, users, ... (the tenant registry and the raw
     // request values come from the request container) ─────────
     ApiCoreFeature.register(container, { wcpLicense: undefined, tenantScope: true });
+    // The adapter behind api-core's AiSdkToolHandlerResolver port: it needs the scope's container.
+    container.register(ContainerAiSdkToolHandlerResolver);
     await config.transports?.hostingConfig?.(container);
 
     // ── CMS ────────────────────────────────────────────────────
