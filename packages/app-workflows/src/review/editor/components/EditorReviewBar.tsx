@@ -10,7 +10,6 @@ import { ReviewDetailsDrawer } from "~/review/presentation/reviewDetails/compone
 import type { IEditorReviewSession } from "../abstractions.js";
 import { useReviewDetailsLinkParam } from "../useReviewDetailsLinkParam.js";
 import type { ReviewBarLayout } from "~/review/presentation/targetReview/components/ReviewBarLayout.js";
-import type { ReviewBarPrimaryAction } from "~/review/presentation/targetReview/components/ReviewBarPrimaryAction.js";
 import type { ReviewFieldLabels } from "~/review/presentation/reviewDetails/abstractions.js";
 
 export interface EditorReviewBarProps {
@@ -21,8 +20,6 @@ export interface EditorReviewBarProps {
     // The content type's label ("Article"), passed to Review details for the header.
     contentTypeLabel?: string;
     layout?: ReviewBarLayout;
-    // Shown in the bar while the review is rejected, e.g. the app's "New revision".
-    primaryAction?: ReviewBarPrimaryAction;
 }
 
 /*
@@ -35,7 +32,7 @@ export interface EditorReviewBarProps {
 export const EditorReviewBar = createReactiveComponent(function EditorReviewBar(
     props: EditorReviewBarProps
 ) {
-    const { session, reviewsRoute, fieldLabels, contentTypeLabel, layout, primaryAction } = props;
+    const { session, reviewsRoute, fieldLabels, contentTypeLabel, layout } = props;
     const { getLink } = useRouter();
     const [detailsReviewId, setDetailsReviewId] = useState<string | null>(null);
     const linkParam = useReviewDetailsLinkParam();
@@ -68,7 +65,6 @@ export const EditorReviewBar = createReactiveComponent(function EditorReviewBar(
                 reviewsUrl={reviewsUrl}
                 requestReviewsUrl={requestReviewsUrl}
                 layout={layout}
-                primaryAction={primaryAction}
                 onOpenDetails={() => setDetailsReviewId(vm.reviewId)}
             />
             {detailsReviewId !== null && (

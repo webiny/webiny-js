@@ -15,7 +15,6 @@ import { ReviewBarFrame } from "./ReviewBarFrame.js";
 import { ReviewBarFailed } from "./ReviewBarFailed.js";
 import { ReviewBarSkeleton } from "./ReviewBarSkeleton.js";
 import type { ReviewBarLayout } from "./ReviewBarLayout.js";
-import type { ReviewBarPrimaryAction } from "./ReviewBarPrimaryAction.js";
 import { ReviewProgress } from "./ReviewProgress.js";
 import { ReviewStepTag } from "./ReviewStepTag.js";
 import { ReviewActionDialogs } from "../../actionDialog/components/ReviewActionDialogs.js";
@@ -33,8 +32,6 @@ export interface ReviewBarProps {
     onOpenDetails?: () => void;
     // "card" in the CMS, "strip" under the page editor's top bar (UI-7).
     layout?: ReviewBarLayout;
-    // An app action shown first in the bar's actions, only once the review is finished and locks the revision.
-    primaryAction?: ReviewBarPrimaryAction;
 }
 
 /*
@@ -48,8 +45,7 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
         reviewsUrl,
         requestReviewsUrl = reviewsUrl,
         onOpenDetails,
-        layout = "card",
-        primaryAction
+        layout = "card"
     } = props;
     const { vm } = presenter;
 
@@ -66,12 +62,6 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
     const TileIcon = REVIEW_TILE_ICONS[vm.tile];
     const request = toActionRequest(vm.openAction);
     const target = { namespace: vm.namespace, targetRevisionId: vm.targetRevisionId };
-
-    // A finished review (approved, force published or rejected) locks the revision and the bar tells the user to create a new one.
-    const isFinished =
-        vm.reviewKind === "approved" ||
-        vm.reviewKind === "overridden" ||
-        vm.reviewKind === "rejected";
 
     const inlineLock = layout === "strip";
     const hasMeta =
@@ -165,15 +155,6 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
                             data-role={"review-bar-actions"}
                             className={"flex flex-wrap items-center justify-end gap-sm"}
                         >
-                            {primaryAction && isFinished && (
-                                <Button
-                                    data-role={"review-bar-primary-action"}
-                                    variant={"primary"}
-                                    text={primaryAction.label}
-                                    disabled={primaryAction.disabled}
-                                    onClick={primaryAction.onClick}
-                                />
-                            )}
                             <ReviewActionList
                                 actions={vm.actions}
                                 busy={vm.busy}

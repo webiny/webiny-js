@@ -203,6 +203,7 @@ describe("CmsWorkflows editor wiring", () => {
         const names = (await screen.findByTestId("action-names")).textContent ?? "";
         expect(names).toContain("workflowBlockedActions");
         expect(names).toContain("createNewRevision");
+        expect(names).toContain("workflowNewRevision");
         expect(names).not.toContain("workflowStateTooltip");
 
         await waitFor(() => expect(document.querySelector("fieldset[disabled]")).not.toBeNull());
@@ -223,6 +224,7 @@ describe("CmsWorkflows editor wiring", () => {
         const names = (await screen.findByTestId("action-names")).textContent ?? "";
         expect(names).not.toContain("workflowBlockedActions");
         expect(names).not.toContain("createNewRevision");
+        expect(names).not.toContain("workflowNewRevision");
 
         expect(await screen.findByTestId("schedule-item")).toBeTruthy();
         expect(document.querySelector("fieldset")).toBeNull();
