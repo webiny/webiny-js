@@ -2,7 +2,6 @@ import { WebinyError } from "@webiny/error";
 import type { Knex } from "knex";
 import { KnexClient } from "@webiny/api-core-sql";
 import { SqlSchemaConfig } from "@webiny/api-core-sql";
-import { SqlSchemaSetup } from "@webiny/api-core-sql";
 import { TableManager } from "@webiny/api-core-sql";
 import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRegistry/abstractions.js";
 import { TableName } from "~/TableName/abstractions.js";
@@ -47,7 +46,7 @@ const applyOnce = async (
     }
 };
 
-class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
+export class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
     private readonly knex;
     private readonly tableName;
     private readonly tables: TableManager;
@@ -334,24 +333,4 @@ class WebsocketsConnectionRegistryImpl implements ConnectionRegistry.Interface {
 export const WebsocketsConnectionRegistry = ConnectionRegistry.createImplementation({
     implementation: WebsocketsConnectionRegistryImpl,
     dependencies: [KnexClient, TableName, [SqlSchemaConfig, { optional: true }]]
-});
-
-/** The `websockets` schema setup step: the connections table, created and migrated. */
-class WebsocketsSchemaSetupImpl implements SqlSchemaSetup.Interface {
-    public readonly name = "websockets";
-
-    public constructor(
-        private readonly knex: KnexClient.Interface,
-        private readonly tableName: TableName.Interface
-    ) {}
-
-    public setup(): Promise<void> {
-        const registry = new WebsocketsConnectionRegistryImpl(this.knex, this.tableName);
-        return registry.setupSchema();
-    }
-}
-
-export const WebsocketsSchemaSetup = SqlSchemaSetup.createImplementation({
-    implementation: WebsocketsSchemaSetupImpl,
-    dependencies: [KnexClient, TableName]
 });

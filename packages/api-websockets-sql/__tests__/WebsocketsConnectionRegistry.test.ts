@@ -8,7 +8,7 @@ import { ConnectionRegistry } from "@webiny/api-websockets/features/ConnectionRe
 import { TableName } from "../src/TableName/abstractions.js";
 import { TableName as TableNameImpl } from "../src/TableName/TableName.js";
 import { WebsocketsConnectionRegistry } from "../src/WebsocketsConnectionRegistry.js";
-import { WebsocketsSchemaSetup } from "../src/WebsocketsConnectionRegistry.js";
+import { WebsocketsSchemaSetup } from "../src/WebsocketsSchemaSetup.js";
 
 const makeRegisterParams = (connectionId: string): ConnectionRegistry.RegisterParams => ({
     connectionId,
