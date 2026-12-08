@@ -1,3 +1,4 @@
+import type React from "react";
 import { makeAutoObservable, observableRef } from "mobx";
 import type {
     SelectOptionsVm,
@@ -52,12 +53,21 @@ class SelectPresenter implements ISelectPresenter {
             selectTrigger: {
                 placeholder: this.params?.placeholder || "Select an option",
                 hasValue: !!this.params?.value,
-                displayResetAction: this.displayResetAction
+                displayResetAction: this.displayResetAction,
+                selectedIcon: this.selectedIcon
             },
             selectOptions: {
                 options: this.options?.map(option => SelectOptionMapper.toFormatted(option)) ?? []
             }
         };
+    }
+
+    private get selectedIcon(): React.ReactElement | undefined {
+        const value = this.params?.value;
+        if (!value) {
+            return undefined;
+        }
+        return this.findIcon(this.options ?? [], value);
     }
 
     public changeValue = (value?: string) => {
@@ -68,6 +78,19 @@ class SelectPresenter implements ISelectPresenter {
         this.params?.onValueChange?.("");
         this.params?.onValueReset?.();
     };
+
+    private findIcon(options: SelectOption[], value: string): React.ReactElement | undefined {
+        for (const option of options) {
+            if (option.value === value) {
+                return option.icon;
+            }
+            const nested = this.findIcon(option.options, value);
+            if (nested) {
+                return nested;
+            }
+        }
+        return undefined;
+    }
 
     private transformOptions(options: SelectPresenterParams["options"]): SelectOption[] {
         if (!options) {

@@ -8,6 +8,7 @@ export class SelectOptionMapper {
             value: option.value,
             disabled: option.disabled,
             separator: option.separator,
+            ...(option.icon ? { icon: option.icon } : {}),
             options: option.options.map(option => SelectOptionMapper.toFormatted(option))
         };
     }

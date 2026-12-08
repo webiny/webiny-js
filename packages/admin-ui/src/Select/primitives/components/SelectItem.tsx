@@ -3,9 +3,12 @@ import { ReactComponent as Check } from "@webiny/icons/check.svg";
 import { Select as SelectPrimitives } from "radix-ui";
 import { cn } from "~/utils.js";
 
-type SelectItemProps = SelectPrimitives.SelectItemProps;
+type SelectItemProps = SelectPrimitives.SelectItemProps & {
+    /** Rendered before the label, outside `ItemText` so Radix does not mirror it into the trigger. */
+    icon?: React.ReactElement;
+};
 
-const SelectItem = ({ className, children, ...props }: SelectPrimitives.SelectItemProps) => (
+const SelectItem = ({ className, children, icon, ...props }: SelectItemProps) => (
     <SelectPrimitives.Item
         className={cn(
             [
@@ -19,7 +22,14 @@ const SelectItem = ({ className, children, ...props }: SelectPrimitives.SelectIt
         )}
         {...props}
     >
-        <SelectPrimitives.ItemText>{children}</SelectPrimitives.ItemText>
+        {icon ? (
+            <span className={"flex items-center gap-sm-extra"}>
+                {icon}
+                <SelectPrimitives.ItemText>{children}</SelectPrimitives.ItemText>
+            </span>
+        ) : (
+            <SelectPrimitives.ItemText>{children}</SelectPrimitives.ItemText>
+        )}
         <SelectPrimitives.ItemIndicator>
             <Check className="h-md w-h-md" />
         </SelectPrimitives.ItemIndicator>

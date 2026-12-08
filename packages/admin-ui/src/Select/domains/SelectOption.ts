@@ -1,3 +1,4 @@
+import type React from "react";
 import type { SelectOptionDto } from "./SelectOptionDto.js";
 
 export class SelectOption {
@@ -6,6 +7,7 @@ export class SelectOption {
     private readonly _options: SelectOption[];
     private readonly _disabled: boolean;
     private readonly _separator: boolean;
+    private readonly _icon?: React.ReactElement;
 
     protected constructor(data: {
         label: string;
@@ -13,12 +15,14 @@ export class SelectOption {
         options: SelectOptionDto[];
         disabled: boolean;
         separator: boolean;
+        icon?: React.ReactElement;
     }) {
         this._label = data.label;
         this._value = data.value;
         this._options = data.options.map(option => SelectOption.create(option));
         this._disabled = data.disabled;
         this._separator = data.separator;
+        this._icon = data.icon;
     }
 
     static create(data: SelectOptionDto) {
@@ -27,7 +31,8 @@ export class SelectOption {
             value: data.value ?? null,
             options: data.options ?? [],
             disabled: data.disabled ?? false,
-            separator: data.separator ?? false
+            separator: data.separator ?? false,
+            icon: data.icon
         });
     }
 
@@ -59,5 +64,9 @@ export class SelectOption {
 
     get separator() {
         return this._separator;
+    }
+
+    get icon() {
+        return this._icon;
     }
 }
