@@ -17,7 +17,7 @@ class SqlFlpStorageOperationsImpl
             knex: knex.client,
             scopeTenant,
             tableNamePrefix: schemaConfig?.tableNamePrefix,
-            schemaManaged: schemaConfig?.isManaged() === true
+            schemaManaged: () => schemaConfig?.isManaged() === true
         });
     }
 }
