@@ -6,7 +6,7 @@ import { observer } from "mobx-react-lite";
 import { useFeature } from "@webiny/app";
 import { BulkAction, getFilesLabel } from "./useBulkActionWorker.js";
 import { useFileManagerPresenter } from "../../FileManagerPresenterProvider.js";
-import { UpdateFileFeature } from "~/features/updateFile/feature.js";
+import { BulkMoveFilesFeature } from "~/presentation/FileList/bulkActions/feature.js";
 import { ROOT_FOLDER } from "~/domain/constants.js";
 
 export const BulkActionMove = observer(function BulkActionMove() {
@@ -17,7 +17,7 @@ export const BulkActionMove = observer(function BulkActionMove() {
     const { showDialog: showMoveDialog } = useMoveToFolderDialog();
 
     const { vm } = useFileManagerPresenter();
-    const { useCase: updateFileUseCase } = useFeature(UpdateFileFeature);
+    const { presenter: bulkMove } = useFeature(BulkMoveFilesFeature);
 
     const currentFolderId = vm.folders.currentFolderId;
 
@@ -32,40 +32,18 @@ export const BulkActionMove = observer(function BulkActionMove() {
                 message: `You are about to move ${filesLabel} to ${folder.label}. Are you sure you want to continue?`,
                 loadingLabel: `Processing ${filesLabel}`,
                 execute: async () => {
-                    await worker.processInSeries(async ({ item, report }) => {
-                        const result = await updateFileUseCase.execute({
-                            id: item.id,
-                            data: { location: { folderId: folder.id } }
-                        });
-
-                        if (result.isFail()) {
-                            report.error({
-                                id: item.id,
-                                title: `${item.name}`,
-                                message: result.error.message,
-                                error: result.error
-                            });
-                            return;
-                        }
-
-                        report.success({
-                            id: item.id,
-                            title: `${item.name}`,
-                            message: "File successfully moved."
-                        });
-                    });
-
+                    await bulkMove.execute(worker.items, folder.id);
                     worker.resetItems();
 
                     showResultsDialog({
-                        results: worker.results,
+                        results: bulkMove.vm.results,
                         title: "Move files",
                         message: "Finished moving files! See full report below:"
                     });
                 }
             });
         },
-        [filesLabel]
+        [filesLabel, worker.items]
     );
 
     const openMoveDialog = () =>

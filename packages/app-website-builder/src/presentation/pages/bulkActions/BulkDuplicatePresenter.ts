@@ -1,47 +1,33 @@
-import {
-    BulkActionRunner,
-    type Report
-} from "@webiny/app-admin/components/BulkActions/BulkActionRunner.js";
+import { BulkActionState } from "@webiny/app-admin/components/BulkActions/BulkActionState.js";
 import type { Page } from "~/domain/Page/Page.js";
-import { DuplicatePageUseCase } from "~/features/pages/duplicatePage/abstractions.js";
+import { BulkDuplicatePagesByIdsUseCase } from "~/features/pages/bulkDuplicatePagesByIds/abstractions.js";
 import { BulkDuplicatePresenter as Abstraction } from "./abstractions.js";
+import { BulkActionResult } from "@webiny/app-admin/components/BulkActions/BulkActionResult.js";
 
 class BulkDuplicatePresenterImpl implements Abstraction.Interface {
-    private runner = new BulkActionRunner<Page>();
+    private state = new BulkActionState();
 
-    constructor(private duplicatePageUseCase: DuplicatePageUseCase.Interface) {}
+    constructor(private bulkDuplicatePages: BulkDuplicatePagesByIdsUseCase.Interface) {}
 
     get vm() {
-        return this.runner.vm;
+        return this.state.vm;
     }
 
     async execute(items: Page[]): Promise<void> {
-        await this.runner.run(items, false, {
-            onItem: (item, report) => this.duplicateItem(item, report)
-        });
-    }
-
-    private async duplicateItem(item: Page, report: Report): Promise<void> {
-        const result = await this.duplicatePageUseCase.execute({ id: item.id });
-        if (result.isFail()) {
-            report.error({
-                id: item.id,
-                title: item.properties.title,
-                message: result.error.message,
-                error: result.error
-            });
-            return;
-        }
-
-        report.success({
-            id: item.id,
-            title: item.properties.title,
-            message: "Page successfully duplicated."
+        await this.state.run(async () => {
+            const outcome = await this.bulkDuplicatePages.execute({ ids: items.map(i => i.id) });
+            return BulkActionResult.fromOutcome(
+                items.map(page => ({ id: page.id, title: page.properties.title })),
+                outcome,
+                {
+                    success: "Page successfully duplicated."
+                }
+            );
         });
     }
 }
 
 export const BulkDuplicatePresenter = Abstraction.createImplementation({
     implementation: BulkDuplicatePresenterImpl,
-    dependencies: [DuplicatePageUseCase]
+    dependencies: [BulkDuplicatePagesByIdsUseCase]
 });

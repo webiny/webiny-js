@@ -18,7 +18,27 @@ export { UpdatePageUseCase, UpdatePageGateway } from "~/features/pages/updatePag
 export type { IUpdatePageErrors } from "~/features/pages/updatePage/abstractions.js";
 export { PublishPageUseCase } from "~/features/pages/publishPage/abstractions.js";
 export type { IPublishPageErrors } from "~/features/pages/publishPage/abstractions.js";
+// Published when publishing a single page fails (editor, page list, revision history); never in bulk.
+export { PagePublishErrorEventHandler } from "~/features/pages/publishPage/abstractions.js";
+export type { PagePublishErrorEventPayload } from "~/features/pages/publishPage/abstractions.js";
 export { PublishPageFeature } from "~/features/pages/publishPage/feature.js";
+// Bulk page actions by ids: one `Result` per page, at most 10 in flight. They don't go through the
+// single-page use cases, so those use cases' decorators and PagePublishErrorEvent never run.
+export { BulkPublishPagesByIdsUseCase } from "~/features/pages/bulkPublishPagesByIds/abstractions.js";
+export type { IBulkPublishPagesByIdsErrors } from "~/features/pages/bulkPublishPagesByIds/abstractions.js";
+export { BulkPublishPagesByIdsFeature } from "~/features/pages/bulkPublishPagesByIds/feature.js";
+export { BulkUnpublishPagesByIdsUseCase } from "~/features/pages/bulkUnpublishPagesByIds/abstractions.js";
+export type { IBulkUnpublishPagesByIdsErrors } from "~/features/pages/bulkUnpublishPagesByIds/abstractions.js";
+export { BulkUnpublishPagesByIdsFeature } from "~/features/pages/bulkUnpublishPagesByIds/feature.js";
+export { BulkDeletePagesByIdsUseCase } from "~/features/pages/bulkDeletePagesByIds/abstractions.js";
+export type { IBulkDeletePagesByIdsErrors } from "~/features/pages/bulkDeletePagesByIds/abstractions.js";
+export { BulkDeletePagesByIdsFeature } from "~/features/pages/bulkDeletePagesByIds/feature.js";
+export { BulkDuplicatePagesByIdsUseCase } from "~/features/pages/bulkDuplicatePagesByIds/abstractions.js";
+export type { IBulkDuplicatePagesByIdsErrors } from "~/features/pages/bulkDuplicatePagesByIds/abstractions.js";
+export { BulkDuplicatePagesByIdsFeature } from "~/features/pages/bulkDuplicatePagesByIds/feature.js";
+export { BulkMovePagesByIdsUseCase } from "~/features/pages/bulkMovePagesByIds/abstractions.js";
+export type { IBulkMovePagesByIdsErrors } from "~/features/pages/bulkMovePagesByIds/abstractions.js";
+export { BulkMovePagesByIdsFeature } from "~/features/pages/bulkMovePagesByIds/feature.js";
 export { SharedPageInfrastructureFeature } from "~/features/pages/shared/feature.js";
 export { Page } from "~/domain/Page/Page.js";
 export {

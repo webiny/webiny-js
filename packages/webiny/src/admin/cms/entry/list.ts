@@ -8,6 +8,30 @@ export type { IGetEntryGraphQLFieldSelection } from "@webiny/app-headless-cms/fe
 export { BulkActionFeature } from "@webiny/app-headless-cms/features/contentEntry/bulkAction/feature.js";
 export { BulkActionUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkAction/abstractions.js";
 export type { IBulkActionErrors } from "@webiny/app-headless-cms/features/contentEntry/bulkAction/abstractions.js";
+export { BulkPublishEntriesByIdsUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkPublishEntriesByIds/abstractions.js";
+export type { IBulkPublishEntriesByIdsErrors } from "@webiny/app-headless-cms/features/contentEntry/bulkPublishEntriesByIds/abstractions.js";
+export { BulkPublishEntriesByIdsFeature } from "@webiny/app-headless-cms/features/contentEntry/bulkPublishEntriesByIds/feature.js";
+export { BulkUnpublishEntriesByIdsUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkUnpublishEntriesByIds/abstractions.js";
+export type { IBulkUnpublishEntriesByIdsErrors } from "@webiny/app-headless-cms/features/contentEntry/bulkUnpublishEntriesByIds/abstractions.js";
+export { BulkUnpublishEntriesByIdsFeature } from "@webiny/app-headless-cms/features/contentEntry/bulkUnpublishEntriesByIds/feature.js";
+export { BulkDeleteEntriesByIdsUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkDeleteEntriesByIds/abstractions.js";
+export type { IBulkDeleteEntriesByIdsErrors } from "@webiny/app-headless-cms/features/contentEntry/bulkDeleteEntriesByIds/abstractions.js";
+export { BulkDeleteEntriesByIdsFeature } from "@webiny/app-headless-cms/features/contentEntry/bulkDeleteEntriesByIds/feature.js";
+export { BulkMoveEntriesByIdsUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkMoveEntriesByIds/abstractions.js";
+export type { IBulkMoveEntriesByIdsErrors } from "@webiny/app-headless-cms/features/contentEntry/bulkMoveEntriesByIds/abstractions.js";
+export { BulkMoveEntriesByIdsFeature } from "@webiny/app-headless-cms/features/contentEntry/bulkMoveEntriesByIds/feature.js";
+export { BulkPublishEntriesByQueryUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkPublishEntriesByQuery/abstractions.js";
+export type { IBulkPublishEntriesByQueryErrors } from "@webiny/app-headless-cms/features/contentEntry/bulkPublishEntriesByQuery/abstractions.js";
+export { BulkPublishEntriesByQueryFeature } from "@webiny/app-headless-cms/features/contentEntry/bulkPublishEntriesByQuery/feature.js";
+export { BulkUnpublishEntriesByQueryUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkUnpublishEntriesByQuery/abstractions.js";
+export type { IBulkUnpublishEntriesByQueryErrors } from "@webiny/app-headless-cms/features/contentEntry/bulkUnpublishEntriesByQuery/abstractions.js";
+export { BulkUnpublishEntriesByQueryFeature } from "@webiny/app-headless-cms/features/contentEntry/bulkUnpublishEntriesByQuery/feature.js";
+export { BulkDeleteEntriesByQueryUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkDeleteEntriesByQuery/abstractions.js";
+export type { IBulkDeleteEntriesByQueryErrors } from "@webiny/app-headless-cms/features/contentEntry/bulkDeleteEntriesByQuery/abstractions.js";
+export { BulkDeleteEntriesByQueryFeature } from "@webiny/app-headless-cms/features/contentEntry/bulkDeleteEntriesByQuery/feature.js";
+export { BulkMoveEntriesByQueryUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkMoveEntriesByQuery/abstractions.js";
+export type { IBulkMoveEntriesByQueryErrors } from "@webiny/app-headless-cms/features/contentEntry/bulkMoveEntriesByQuery/abstractions.js";
+export { BulkMoveEntriesByQueryFeature } from "@webiny/app-headless-cms/features/contentEntry/bulkMoveEntriesByQuery/feature.js";
 export {
     EntryNotFoundError,
     EntryValidationError,

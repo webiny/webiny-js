@@ -29,7 +29,24 @@ export {
 export type { IUpdatePageErrors } from "@webiny/app-website-builder/features/pages/updatePage/abstractions.js";
 export { PublishPageUseCase } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
 export type { IPublishPageErrors } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
+export { PagePublishErrorEventHandler } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
+export type { PagePublishErrorEventPayload } from "@webiny/app-website-builder/features/pages/publishPage/abstractions.js";
 export { PublishPageFeature } from "@webiny/app-website-builder/features/pages/publishPage/feature.js";
+export { BulkPublishPagesByIdsUseCase } from "@webiny/app-website-builder/features/pages/bulkPublishPagesByIds/abstractions.js";
+export type { IBulkPublishPagesByIdsErrors } from "@webiny/app-website-builder/features/pages/bulkPublishPagesByIds/abstractions.js";
+export { BulkPublishPagesByIdsFeature } from "@webiny/app-website-builder/features/pages/bulkPublishPagesByIds/feature.js";
+export { BulkUnpublishPagesByIdsUseCase } from "@webiny/app-website-builder/features/pages/bulkUnpublishPagesByIds/abstractions.js";
+export type { IBulkUnpublishPagesByIdsErrors } from "@webiny/app-website-builder/features/pages/bulkUnpublishPagesByIds/abstractions.js";
+export { BulkUnpublishPagesByIdsFeature } from "@webiny/app-website-builder/features/pages/bulkUnpublishPagesByIds/feature.js";
+export { BulkDeletePagesByIdsUseCase } from "@webiny/app-website-builder/features/pages/bulkDeletePagesByIds/abstractions.js";
+export type { IBulkDeletePagesByIdsErrors } from "@webiny/app-website-builder/features/pages/bulkDeletePagesByIds/abstractions.js";
+export { BulkDeletePagesByIdsFeature } from "@webiny/app-website-builder/features/pages/bulkDeletePagesByIds/feature.js";
+export { BulkDuplicatePagesByIdsUseCase } from "@webiny/app-website-builder/features/pages/bulkDuplicatePagesByIds/abstractions.js";
+export type { IBulkDuplicatePagesByIdsErrors } from "@webiny/app-website-builder/features/pages/bulkDuplicatePagesByIds/abstractions.js";
+export { BulkDuplicatePagesByIdsFeature } from "@webiny/app-website-builder/features/pages/bulkDuplicatePagesByIds/feature.js";
+export { BulkMovePagesByIdsUseCase } from "@webiny/app-website-builder/features/pages/bulkMovePagesByIds/abstractions.js";
+export type { IBulkMovePagesByIdsErrors } from "@webiny/app-website-builder/features/pages/bulkMovePagesByIds/abstractions.js";
+export { BulkMovePagesByIdsFeature } from "@webiny/app-website-builder/features/pages/bulkMovePagesByIds/feature.js";
 export { SharedPageInfrastructureFeature } from "@webiny/app-website-builder/features/pages/shared/feature.js";
 export { Page } from "@webiny/app-website-builder/domain/Page/Page.js";
 export {
