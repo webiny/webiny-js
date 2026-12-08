@@ -30,10 +30,6 @@ vi.mock("~/editor/presentation/editor/components/WorkflowEditorView.js", () => {
     };
 });
 
-vi.mock("./WorkflowEditorModelRouteSync.js", () => {
-    return { WorkflowEditorModelRouteSync: () => null };
-});
-
 const route = new Route({ name: "Test/Workflows", path: "/test/workflows" });
 const app = createFakeAppAdapter("cms");
 

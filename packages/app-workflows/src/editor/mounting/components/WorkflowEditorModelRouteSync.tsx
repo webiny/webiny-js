@@ -1,12 +1,13 @@
 import { useEffect } from "react";
-import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useRoute } from "@webiny/app-admin";
 import type { Route } from "@webiny/app/features/router/Route.js";
-import { WorkflowEditorPresenterFeature } from "~/editor/presentation/editor/feature.js";
+import type { WorkflowEditorPresenter } from "~/editor/presentation/editor/abstractions.js";
 
 export interface WorkflowEditorModelRouteSyncProps {
     route: Route<any>;
+    // The editor view's own presenter; the feature is transient, so this must never be resolved again.
+    presenter: Pick<WorkflowEditorPresenter.Interface, "vm">;
 }
 
 /*
@@ -17,16 +18,16 @@ export interface WorkflowEditorModelRouteSyncProps {
  */
 export const WorkflowEditorModelRouteSync = createReactiveComponent(
     (props: WorkflowEditorModelRouteSyncProps) => {
-        const { presenter } = useFeature(WorkflowEditorPresenterFeature);
         const { route: matched, replaceRouteParams } = useRoute(props.route);
 
-        const activeRow = presenter.vm.panel.rows.find(row => row.active);
+        const activeRow = props.presenter.vm.panel.rows.find(row => row.active);
         let activeModelId: string | undefined;
         if (activeRow) {
             activeModelId = activeRow.modelId;
         }
         const urlModelId = matched?.params?.modelId;
 
+        // Fires only when the open model changes, not when the URL param does.
         useEffect(() => {
             if (activeModelId === undefined || activeModelId === urlModelId) {
                 return;
@@ -34,6 +35,7 @@ export const WorkflowEditorModelRouteSync = createReactiveComponent(
             replaceRouteParams((params: Record<string, unknown>) => {
                 return { ...params, modelId: activeModelId };
             });
+            // oxlint-disable-next-line react-hooks/exhaustive-deps
         }, [activeModelId]);
 
         return null;
