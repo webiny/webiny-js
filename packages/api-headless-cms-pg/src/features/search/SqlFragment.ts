@@ -7,16 +7,14 @@ import type { Knex } from "knex";
  *   model's own index entries are counted (up to a limit);
  * - and / or: combined from the parts' estimates;
  * - share: a fixed share of the model's rows (a scan predicate the planner can't estimate);
- * - rows: at most this many rows, known without asking the planner (an `eq` on a field unique
- *   per view).
+ * - rows: at most this many rows, known without asking the planner (an `eq` or an `in` on a
+ *   field unique per view).
  */
 export type IMatchEstimate =
     | { kind: "planner"; fragment: SqlFragment }
     | { kind: "range" }
     | { kind: "and" | "or"; parts: SqlFragment[] }
     | { kind: "share"; share: number }
-    /* The planner's estimate, but never more than `rows` (an `in` on a field unique per view). */
-    | { kind: "atMost"; rows: number }
     | { kind: "rows"; rows: number };
 
 /**

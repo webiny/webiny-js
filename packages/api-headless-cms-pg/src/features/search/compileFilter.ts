@@ -7,6 +7,7 @@ import { createToken, overflowTokenKey, tokenValue } from "./tokens.js";
 import type { IIndexPath } from "~/features/indexPlan/createIndexPlan.js";
 import { jsonToken } from "./jsonLeaves.js";
 import { SqlFragment } from "./SqlFragment.js";
+import type { IMatchEstimate } from "./SqlFragment.js";
 import { compileTextPrefilter, textModeOf } from "./lexemes.js";
 import { readsIx } from "~/features/indexMode/indexMode.js";
 
@@ -46,6 +47,13 @@ const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : [v
 
 /* System fields with one row per entry (or revision) in each view (single text values). */
 const UNIQUE_PER_VIEW = ["entryId", "id"];
+
+/*
+ * The estimate of a filter on UNIQUE_PER_VIEW ids: one row per id, without asking the planner. Its
+ * estimate would be keyed by the ids, so a get by id (or by a list of ids) would plan an EXPLAIN for
+ * almost every read. An id that doesn't exist only makes the estimate a little high.
+ */
+const uniquePerViewEstimate = (ids: number): IMatchEstimate => ({ kind: "rows", rows: ids });
 
 /* From this many values on, an "in" on a lean scope tests the row's tokens with a hashed lookup. */
 const LONG_LIST = 64;
@@ -365,11 +373,7 @@ export const compileFilter = (scope: ScopeRegistry.Scope, filter: Filter): SqlFr
             }
             result = tokens(asList(compareValue)).wrap("tok @> ", "").markScoped();
             if (UNIQUE_PER_VIEW.includes(filter.path)) {
-                /*
-                 * An id has one row per view, so the planner is not asked: its estimate is keyed by
-                 * the id, and a get by id would plan an EXPLAIN for almost every id it reads.
-                 */
-                result = result.estimateAs({ kind: "rows", rows: 1 });
+                result = result.estimateAs(uniquePerViewEstimate(1));
             }
             break;
         }
@@ -386,14 +390,16 @@ export const compileFilter = (scope: ScopeRegistry.Scope, filter: Filter): SqlFr
             } else if (UNIQUE_PER_VIEW.includes(filter.path) && values.length >= LONG_LIST) {
                 /*
                  * Ids: the slot holds each whole, and its btree index serves `= ANY` (hashed when
-                 * tested row by row). The column's statistics mix every model's values, but an id
-                 * has one row per view, so the list's length bounds the matches. Other fields keep
-                 * their tokens, whose statistics are the model's own: misestimated, a slot `= ANY`
-                 * read 150,000 rows to find 4,000 instead of combining two GIN lookups.
+                 * tested row by row). Other fields keep their tokens, whose statistics are the
+                 * model's own: misestimated, a slot `= ANY` read 150,000 rows to find 4,000
+                 * instead of combining two GIN lookups.
                  */
                 result = SqlFragment.textArray(values.map(value => String(coerce(scalar, value))))
                     .wrap(`${slot} = ANY(`, ")")
-                    .estimateAs({ kind: "atMost", rows: values.length });
+                    .estimateAs(uniquePerViewEstimate(values.length));
+            } else if (UNIQUE_PER_VIEW.includes(filter.path)) {
+                const overlap = anyToken(scope, tokens(values), values.length);
+                result = overlap.estimateAs(uniquePerViewEstimate(values.length));
             } else {
                 result = anyToken(scope, tokens(values), values.length);
             }

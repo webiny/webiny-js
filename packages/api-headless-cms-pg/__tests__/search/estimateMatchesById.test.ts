@@ -49,42 +49,74 @@ const scope = {
     indexMode: "indexed"
 } as unknown as ScopeRegistry.Scope;
 
-const eq = (path: string, value: string): Filter =>
-    ({
+// Statements that estimate a condition (the model's own row count is planned once, on scope and view).
+const CONDITION_SQL = /tok|= ANY/;
+
+const createFilter = (operation: string, path: string, compareValue: unknown): Filter => {
+    const filter = {
         path,
-        compareValue: value,
+        compareValue,
         negate: false,
-        filter: { operation: "eq", canUse: () => true }
-    }) as unknown as Filter;
+        filter: { operation, canUse: () => true }
+    };
+    return filter as unknown as Filter;
+};
+
+const createIds = (count: number): string[] => {
+    return Array.from({ length: count }, (_, index) => `id-${index}#0001`);
+};
 
 const estimate = async (filter: Filter) => {
     const { db, statements } = createFakeDb();
+    const base = [
+        new SqlFragment("scope_id = ?", [scope.scopeId]),
+        new SqlFragment("view = ?", ["latest"]),
+        new SqlFragment("ix")
+    ];
+    const condition = compileFilter(scope, filter);
     const result = await estimateMatches({
         db,
         search: "search",
-        base: [
-            new SqlFragment("scope_id = ?", [scope.scopeId]),
-            new SqlFragment("view = ?", ["latest"]),
-            new SqlFragment("ix")
-        ],
-        conditions: [compileFilter(scope, filter)],
+        base,
+        conditions: [condition],
         limit: 10_000,
         // Not cached: every statement estimateMatches needs is sent.
         ttlMs: 0
     });
-    return { result, explains: statements.filter(sql => sql.includes("tok @>")) };
+    return { result, explains: statements.filter(sql => CONDITION_SQL.test(sql)) };
 };
 
-describe("estimateMatches: eq on a field unique per view", () => {
-    it.each(["entryId", "id"])("does not plan an EXPLAIN for `%s`", async path => {
-        const { result, explains } = await estimate(eq(path, "abc#0001"));
+describe("estimateMatches: a filter on a field unique per view", () => {
+    it.each(["entryId", "id"])("does not plan an EXPLAIN for an eq on `%s`", async path => {
+        const filter = createFilter("eq", path, "abc#0001");
+        const { result, explains } = await estimate(filter);
 
         expect(explains).toEqual([]);
         expect(result).toEqual({ rows: 1, selectiveScoped: true });
     });
 
+    it("does not plan an EXPLAIN for an in on a few ids", async () => {
+        const ids = createIds(3);
+        const filter = createFilter("in", "entryId", ids);
+        const { result, explains } = await estimate(filter);
+
+        expect(explains).toEqual([]);
+        expect(result).toEqual({ rows: 3, selectiveScoped: true });
+    });
+
+    // From 64 ids on, the list is tested against the id slot's btree, not the GIN.
+    it("does not plan an EXPLAIN for an in on a long list of ids", async () => {
+        const ids = createIds(100);
+        const filter = createFilter("in", "entryId", ids);
+        const { result, explains } = await estimate(filter);
+
+        expect(explains).toEqual([]);
+        expect(result).toEqual({ rows: 100, selectiveScoped: false });
+    });
+
     it("still asks the planner for an eq on another field", async () => {
-        const { explains } = await estimate(eq("values.category", "news"));
+        const filter = createFilter("eq", "values.category", "news");
+        const { explains } = await estimate(filter);
 
         expect(explains).toHaveLength(1);
     });

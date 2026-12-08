@@ -135,11 +135,6 @@ export const estimateMatches = async (
             return 0.5;
         }
         const target = estimate?.kind === "planner" ? estimate.fragment : fragment;
-        if (estimate?.kind === "atMost") {
-            const filter = SqlFragment.join([...base, target], " AND ");
-            const rows = Math.min(estimate.rows, await plannerRows(db, search, filter, ttlMs));
-            return Math.min(1, rows / modelRows);
-        }
         if (target.scoped) {
             /*
              * A scoped predicate's keys belong to the model alone, so it is estimated without the
