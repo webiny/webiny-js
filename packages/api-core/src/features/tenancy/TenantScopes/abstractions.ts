@@ -144,6 +144,36 @@ export namespace TenantScopeIdentity {
 }
 
 /**
+ * A new tenant scope's container, nested in the request container, and the execution frame its
+ * services run in. Services of the container can only be used inside that frame.
+ */
+export interface ITenantScopeContainer {
+    readonly container: Container;
+    /** Runs `cb`, and everything it starts, in the scope's execution frame. */
+    runInFrame<T>(cb: () => T): T;
+}
+
+/**
+ * Creates the container of a new tenant scope. `TenantScopes` builds the scope in it: the storage,
+ * the API's features, the tenant. How the container is nested in the request, and how its frame is
+ * kept apart from other scopes, is the host's part.
+ *
+ * Request-level, next to `TenantScopes`.
+ */
+export interface ITenantScopeContainerFactory {
+    create(tenantId: string): ITenantScopeContainer;
+}
+
+export const TenantScopeContainerFactory = createAbstraction<ITenantScopeContainerFactory>(
+    "Tenancy/TenantScopeContainerFactory"
+);
+
+export namespace TenantScopeContainerFactory {
+    export type Interface = ITenantScopeContainerFactory;
+    export type ScopeContainer = ITenantScopeContainer;
+}
+
+/**
  * Registers what a tenant scope has (the API's features, the storages, the project's extensions)
  * into a new scope's container. The transport registers it in the request container, next to the
  * tenant-neutral part of the request it registers there (`registerApiRequestStack`).
