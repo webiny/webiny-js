@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Container } from "@webiny/di";
+import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { CmsContext, CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { DeleteEntryRevisionUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntryRevision/index.js";
@@ -14,8 +16,8 @@ import {
 } from "~tests/__helpers/entries.js";
 import { approveEntryReview, requestEntryReview } from "~tests/__helpers/engine.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
-import { toActor, WRITER } from "~tests/__helpers/identities.js";
-import { CMS_DELETER, CMS_WRITER } from "~tests/__helpers/permissions.js";
+import { REQUESTER, toActor, WRITER } from "~tests/__helpers/identities.js";
+import { CMS_DELETER, CMS_WRITER, WORKFLOWS_REASSIGN } from "~tests/__helpers/permissions.js";
 import { folderLevels } from "~tests/__helpers/FakeFolderLevelPermissions.js";
 import { countEngineCalls, engineCalls } from "~tests/__helpers/CountingEngineCalls.js";
 import {
@@ -44,12 +46,15 @@ const createScenario = async () => {
     return { admin, entry, review };
 };
 
-/** WRITER with delete rights and no workflows permission, recording events (R80). */
-const createDeleterContext = () => {
+/** WRITER with delete rights and `reassign` (so it may cancel others' reviews), recording events (R80). */
+const createDeleterContext = (
+    permissions: SecurityPermission[] = [...CMS_DELETER, WORKFLOWS_REASSIGN],
+    identity: IdentityData = WRITER
+) => {
     recordedEvents.length = 0;
     return createUserContext({
-        identity: WRITER,
-        permissions: CMS_DELETER,
+        identity,
+        permissions,
         legacyPlugins: [
             countEngineCalls,
             scriptTargetReads,
@@ -372,5 +377,62 @@ describe("CMS cancel-for-delete wrapper (D134)", () => {
         expect(mismatched.error.code).toBe("Workflows/Review/TargetNotFound");
         expect(mismatched.error.data).toEqual(data);
         expect(engineCalls).toEqual(["ListTargetReviews", "ListTargetReviews"]);
+    });
+
+    it("refuses a delete-only user cancelling another user's review, and cancels nothing", async () => {
+        const { admin, entry, review } = await createScenario();
+        const deleter = await createDeleterContext(CMS_DELETER);
+
+        const result = await cancelForDelete(deleter, {
+            model: AUTHOR_NAMESPACE,
+            targetId: entry.entryId,
+            action: "trash"
+        });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
+        expect(cancelledFacts()).toEqual([]);
+        const stored = expectOk(
+            await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
+        );
+        expect(stored.state).toBe("inProgress");
+    });
+
+    it("lets the requester cancel their own review without reassign", async () => {
+        const { admin, entry, review } = await createScenario();
+        const requester = await createDeleterContext(CMS_DELETER, REQUESTER);
+
+        const cancelled = expectOk(
+            await cancelForDelete(requester, {
+                model: AUTHOR_NAMESPACE,
+                targetId: entry.entryId,
+                action: "trash"
+            })
+        );
+
+        expect(cancelled.map(item => item.id)).toEqual([review.id]);
+        const stored = expectOk(
+            await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
+        );
+        expect(stored.state).toBe("cancelled");
+    });
+
+    it("lets a user with reassign cancel another user's review", async () => {
+        const { admin, entry, review } = await createScenario();
+        const reassigner = await createDeleterContext([...CMS_DELETER, WORKFLOWS_REASSIGN]);
+
+        const cancelled = expectOk(
+            await cancelForDelete(reassigner, {
+                model: AUTHOR_NAMESPACE,
+                targetId: entry.entryId,
+                action: "trash"
+            })
+        );
+
+        expect(cancelled.map(item => item.id)).toEqual([review.id]);
+        const stored = expectOk(
+            await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
+        );
+        expect(stored.state).toBe("cancelled");
     });
 });
