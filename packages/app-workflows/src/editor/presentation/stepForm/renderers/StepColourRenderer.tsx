@@ -1,10 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import { ColorPicker } from "@webiny/admin-ui";
 import { FormComponentErrorMessage } from "@webiny/admin-ui";
 import { FormComponentLabel } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
-import { Tag } from "@webiny/admin-ui";
-import { RadioGroup } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
 import { createFieldRenderer } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import { STEP_COLOURS } from "~/editor/domain/stepColours.js";
 import "../stepFormRendererNames.js";
@@ -18,22 +17,46 @@ const normalizeHexInput = (text: string): string => {
     return `#${trimmed}`;
 };
 
+// Sentinel option value; it is never stored.
+const CUSTOM_OPTION = "custom";
+
 /*
- * Colour (R273, UI-2): ten preset swatches as a radio group, an admin-ui colour picker and a hex
- * box. The field value is the raw text, so an unfinished hex stays in the field and shows its error.
+ * Colour (R273, UI-2): a dropdown of ten preset swatches and a last "Custom" option. Custom shows an
+ * admin-ui colour picker and a hex box. The field value is the raw text, so an unfinished hex stays in the field and shows its error.
  */
 export const StepColourRenderer = createFieldRenderer<"workflowStepColour">(({ field }) => {
+    const [customChosen, setCustomChosen] = useState(false);
     const value = typeof field.value === "string" ? field.value : "";
-    const isCustom = value.startsWith("#");
+    const isCustom = customChosen || value.startsWith("#");
     const invalid = field.validation.isValid === false;
     // The picker shows the stored colour as it is; an empty field shows no colour.
     const pickerValue = value === "" ? undefined : value;
+    const isPreset = STEP_COLOURS.some(colour => colour.value === value);
+    // A stored value that is neither a preset nor a hex shows no selection.
+    const selectValue = isCustom ? CUSTOM_OPTION : isPreset ? value : undefined;
 
-    const presets = STEP_COLOURS.map(colour => ({
-        id: `step-colour-${colour.label}`,
-        value: colour.value,
-        label: <Tag content={colour.label} swatchColor={colour.value} />
-    }));
+    const options = [
+        ...STEP_COLOURS.map(colour => ({
+            label: colour.label,
+            value: colour.value,
+            separator: colour.label === "Ink",
+            icon: <div className={"size-sm rounded-xs"} style={{ backgroundColor: colour.value }} />
+        })),
+        { label: "Custom", value: CUSTOM_OPTION }
+    ];
+
+    const onSelect = (selected: string) => {
+        if (selected === CUSTOM_OPTION) {
+            setCustomChosen(true);
+            // Switching from a preset starts the custom colour empty.
+            if (!value.startsWith("#")) {
+                field.onChange("");
+            }
+            return;
+        }
+        setCustomChosen(false);
+        field.onChange(selected);
+    };
 
     return (
         <div className={"w-full"}>
@@ -44,29 +67,33 @@ export const StepColourRenderer = createFieldRenderer<"workflowStepColour">(({ f
                 invalid={invalid}
             />
             <div role={"group"} aria-label={"Colour"} className={"flex flex-col gap-sm"}>
-                <RadioGroup
-                    aria-label={"Preset colour"}
-                    items={presets}
-                    value={isCustom ? "" : value}
+                <Select
+                    aria-label={"Colour"}
+                    options={options}
+                    value={selectValue}
+                    displayResetAction={false}
                     disabled={field.disabled}
-                    onChange={preset => field.onChange(preset)}
+                    validation={{ isValid: !invalid }}
+                    onChange={onSelect}
                 />
-                <div className={"flex items-end gap-sm"}>
-                    <ColorPicker
-                        label={"Custom colour"}
-                        value={pickerValue}
-                        disabled={field.disabled}
-                        onChangeComplete={picked => field.onChange(picked.toUpperCase())}
-                    />
-                    <Input
-                        label={"Hex colour"}
-                        maxLength={7}
-                        value={isCustom ? value : ""}
-                        disabled={field.disabled}
-                        invalid={invalid}
-                        onChange={typed => field.onChange(normalizeHexInput(typed))}
-                    />
-                </div>
+                {isCustom && (
+                    <div className={"flex items-end gap-sm"}>
+                        <ColorPicker
+                            label={"Custom colour"}
+                            value={pickerValue}
+                            disabled={field.disabled}
+                            onChangeComplete={picked => field.onChange(picked.toUpperCase())}
+                        />
+                        <Input
+                            label={"Hex colour"}
+                            maxLength={7}
+                            value={value.startsWith("#") ? value : ""}
+                            disabled={field.disabled}
+                            invalid={invalid}
+                            onChange={typed => field.onChange(normalizeHexInput(typed))}
+                        />
+                    </div>
+                )}
             </div>
             <FormComponentErrorMessage
                 text={field.validation.message}
