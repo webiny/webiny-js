@@ -171,7 +171,7 @@ describe("ReviewWidgetPresenter", () => {
         const [bound, unbound] = presenter.vm.rows;
         expect(bound.stepTitle).toBe("Legal check");
         expect(bound.contentType).toBe("Type article");
-        expect(bound.app).toBe("Headless CMS");
+        expect(bound.app).toBe("CMS");
         expect(bound.stepColor).toBe("#FA5723");
         expect(bound.stateLabel).toBe("In review");
         expect(bound.stateVariant).toBe("accent-light");

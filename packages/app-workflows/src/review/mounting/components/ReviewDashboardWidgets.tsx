@@ -28,7 +28,7 @@ export interface ReviewDashboardWidgetsProps {
 
 // The heading the widgets are listed under in the dashboard "Add widget" drawer.
 const GROUPS = {
-    cms: "Headless CMS",
+    cms: "CMS",
     wb: "Website Builder"
 };
 
@@ -40,7 +40,7 @@ const FOR_ME_PREVIEW_ROWS: ReviewWidgetRowVm[] = [
         stepTitle: "Legal review",
         stepColor: "#FA5723",
         contentType: "Article",
-        app: "Headless CMS",
+        app: "CMS",
         stateLabel: "In review",
         stateVariant: "accent-light",
         lastChange: "2 hours ago",
@@ -52,7 +52,7 @@ const FOR_ME_PREVIEW_ROWS: ReviewWidgetRowVm[] = [
         stepTitle: "Editorial review",
         stepColor: "#2f80ed",
         contentType: "Article",
-        app: "Headless CMS",
+        app: "CMS",
         stateLabel: "In review",
         stateVariant: "accent-light",
         lastChange: "Yesterday",
@@ -67,7 +67,7 @@ const MY_REQUESTS_PREVIEW_ROWS: ReviewWidgetRowVm[] = [
         stepTitle: "Editorial review",
         stepColor: "#2f80ed",
         contentType: "Article",
-        app: "Headless CMS",
+        app: "CMS",
         stateLabel: "In review",
         stateVariant: "accent-light",
         lastChange: "3 hours ago",
@@ -79,7 +79,7 @@ const MY_REQUESTS_PREVIEW_ROWS: ReviewWidgetRowVm[] = [
         stepTitle: "Final approval",
         stepColor: "#27ae60",
         contentType: "Newsletter",
-        app: "Headless CMS",
+        app: "CMS",
         stateLabel: "Approved",
         stateVariant: "success-light",
         lastChange: "2 days ago",

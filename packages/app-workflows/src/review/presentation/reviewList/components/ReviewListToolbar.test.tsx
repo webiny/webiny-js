@@ -281,7 +281,7 @@ describe("ReviewListToolbar", () => {
 
         expect(screen.queryByText("Article")).toBeNull();
         expect(screen.getByText("Press release")).toBeTruthy();
-        expect(screen.getByText("Headless CMS")).toBeTruthy();
+        expect(screen.getByText("CMS")).toBeTruthy();
         expect(document.querySelector('[data-picker-icon="devices_other"]')).not.toBeNull();
 
         fireEvent.click(screen.getByText("Press release"));

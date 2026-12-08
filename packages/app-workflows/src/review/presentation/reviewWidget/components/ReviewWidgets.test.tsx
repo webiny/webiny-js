@@ -112,7 +112,7 @@ describe("review dashboard widgets", () => {
         expect(await screen.findByText("For me to review")).toBeTruthy();
         const link = await screen.findByRole("link", { name: "Spring launch" });
         expect(link.getAttribute("href")).toBe("/content/e1");
-        expect(screen.getByText("Legal check · Type article (Headless CMS)")).toBeTruthy();
+        expect(screen.getByText("Legal check · Type article (CMS)")).toBeTruthy();
         expect(screen.getByRole("link", { name: "View all" }).getAttribute("href")).toBe(
             "/content-reviews?scope=assignedToMe&state=inReview"
         );
@@ -142,7 +142,7 @@ describe("review dashboard widgets", () => {
         );
 
         const row = await screen.findByTestId("review-widget-row-r1");
-        expect(within(row).getByText("Legal sign-off · Type Article (Headless CMS)")).toBeTruthy();
+        expect(within(row).getByText("Legal sign-off · Type Article (CMS)")).toBeTruthy();
         expect(row.querySelector("[style*='background-color']")).not.toBeNull();
         expect(within(row).getByText("Failed")).toBeTruthy();
         // The Failed tag is text only: the row has no icon.
@@ -234,7 +234,7 @@ describe("review dashboard widgets", () => {
         expect(await screen.findByText("You’re not in a reviewing team")).toBeTruthy();
         expect(
             screen.getByText(
-                "Ask a workflow manager to add you to a team that reviews Headless CMS content."
+                "Ask a workflow manager to add you to a team that reviews CMS content."
             )
         ).toBeTruthy();
     });
@@ -272,7 +272,7 @@ describe("review dashboard widgets", () => {
         );
         const cms = await screen.findByTestId("review-widget-forMe");
         expect(within(cms).getByText("For me to review")).toBeTruthy();
-        expect(within(cms).getByText("Headless CMS")).toBeTruthy();
+        expect(within(cms).getByText("CMS")).toBeTruthy();
     });
 
     it("labels the Website Builder widget with its app", async () => {
