@@ -8,11 +8,6 @@ export type { IGetEntryGraphQLFieldSelection } from "@webiny/app-headless-cms/fe
 export { BulkActionFeature } from "@webiny/app-headless-cms/features/contentEntry/bulkAction/feature.js";
 export { BulkActionUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkAction/abstractions.js";
 export type { IBulkActionErrors } from "@webiny/app-headless-cms/features/contentEntry/bulkAction/abstractions.js";
-
-// Built-in bulk actions on entries. `…ByIds` runs every entry from the browser, at most 10 at once,
-// and returns one `Result` per entry; it doesn't go through the single-entry use cases, so their
-// decorators don't run. `…ByQuery` starts a background task on the API for every entry that matches
-// `where`/`search` and returns the task id.
 export { BulkPublishEntriesByIdsUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkPublishEntriesByIds/abstractions.js";
 export type { IBulkPublishEntriesByIdsErrors } from "@webiny/app-headless-cms/features/contentEntry/bulkPublishEntriesByIds/abstractions.js";
 export { BulkPublishEntriesByIdsFeature } from "@webiny/app-headless-cms/features/contentEntry/bulkPublishEntriesByIds/feature.js";
