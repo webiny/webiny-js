@@ -3,10 +3,10 @@ import { ReactComponent as Check } from "@webiny/icons/check.svg";
 import { Select as SelectPrimitives } from "radix-ui";
 import { cn } from "~/utils.js";
 
-type SelectItemProps = SelectPrimitives.SelectItemProps & {
+interface SelectItemProps extends SelectPrimitives.SelectItemProps {
     /** Rendered before the label, outside `ItemText` so Radix does not mirror it into the trigger. */
     icon?: React.ReactElement;
-};
+}
 
 const SelectItem = ({ className, children, icon, ...props }: SelectItemProps) => (
     <SelectPrimitives.Item

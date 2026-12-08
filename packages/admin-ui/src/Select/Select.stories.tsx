@@ -47,7 +47,11 @@ export const Default: Story = {
     }
 };
 
-const Swatch = ({ color }: { color: string }) => (
+interface SwatchProps {
+    color: string;
+}
+
+const Swatch = ({ color }: SwatchProps) => (
     <span
         aria-hidden
         className={"inline-block h-md w-md rounded-full"}
