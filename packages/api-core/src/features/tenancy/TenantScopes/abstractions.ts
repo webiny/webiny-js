@@ -155,10 +155,11 @@ export interface ITenantScopeContainer {
 
 /**
  * Creates the container of a new tenant scope. `TenantScopes` builds the scope in it: the storage,
- * the API's features, the tenant. How the container is nested in the request, and how its frame is
- * kept apart from other scopes, is the host's part.
+ * the API's features, the tenant. It keeps the kernel out of `TenantScopes`: the one implementation,
+ * `KernelTenantScopeContainerFactory`, nests the container in the request container and gives it a
+ * nested `KernelExecution`.
  *
- * Request-level, next to `TenantScopes`.
+ * Request-level, next to `TenantScopes`: `TenantNeutralRequestFeature` registers both.
  */
 export interface ITenantScopeContainerFactory {
     create(tenantId: string): ITenantScopeContainer;
