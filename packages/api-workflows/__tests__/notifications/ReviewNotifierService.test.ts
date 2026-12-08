@@ -39,12 +39,14 @@ import { ReviewNotifierService } from "~/features/notifications/ReviewNotifierSe
 import { ReviewNotifierServiceFeature } from "~/features/notifications/ReviewNotifierService/feature.js";
 import { ReviewWebsocketSender } from "~/features/notifications/ReviewWebsocketSender/index.js";
 import { ReviewWebsocketSenderFeature } from "~/features/notifications/ReviewWebsocketSender/feature.js";
+import { ReviewNotificationSink } from "~/features/notifications/ReviewNotificationSink/index.js";
 
 const SECRET = "SECRET-TOKEN-4711";
 const WEBSOCKET_TEXT = "Could not send a workflow websocket notification.";
 const LOOKUP_TEXT = "Could not look up the users to e-mail.";
 const TRANSPORT_TEXT = "Could not send a workflow notification through a transport.";
 const UNKNOWN_TRANSPORT_TEXT = "A step names a notification transport that is not registered.";
+const SINK_TEXT = "Could not keep a workflow notification in a notification sink.";
 const LINK_TEXT = "Could not build the workflow notification link.";
 const MAIL_TEXT = "Could not send a workflow notification e-mail.";
 
@@ -114,6 +116,19 @@ const createMailReview = (): ReviewData => {
     return review;
 };
 
+/** A sink that records what it gets; with `mode: "throw"` it throws (a broken sink). */
+class RecordingSink implements ReviewNotificationSink.Interface {
+    public readonly received: ReviewNotificationSink.Params[] = [];
+    public mode: "ok" | "throw" = "ok";
+
+    public async receive(params: ReviewNotificationSink.Params): Promise<void> {
+        this.received.push(structuredClone(params));
+        if (this.mode === "throw") {
+            throw new Error(`The sink crashed ${SECRET}.`);
+        }
+    }
+}
+
 class ThrowingListUsers implements ListUsersUseCase.Interface {
     public async execute(): Promise<never> {
         throw new Error(`The user lookup crashed for anna@webiny.test ${SECRET}.`);
@@ -154,6 +169,7 @@ interface SetupParams {
     link?: ReviewTargetLinkService.Interface;
     recipients?: NotificationRecipientService.Interface;
     sender?: ReviewWebsocketSender.Interface;
+    sinks?: ReviewNotificationSink.Interface[];
 }
 
 const setup = async (params: SetupParams = {}) => {
@@ -190,6 +206,9 @@ const setup = async (params: SetupParams = {}) => {
             }
             if (params.sender) {
                 container.registerInstance(ReviewWebsocketSender, params.sender);
+            }
+            for (const sink of params.sinks ?? []) {
+                container.registerInstance(ReviewNotificationSink, sink);
             }
         }
     });
@@ -768,6 +787,78 @@ describe("ReviewNotifierService (R186-R188, R192-R197)", () => {
                 TRANSPORT_TEXT,
                 TRANSPORT_TEXT
             ]);
+        });
+    });
+
+    describe("sinks (D6)", () => {
+        it("gives every sink the deduplicated deliveries, without empty ones", async () => {
+            const first = new RecordingSink();
+            const second = new RecordingSink();
+            const { notify } = await setup({ sinks: [first, second] });
+            const review = createReview();
+
+            await notify({
+                review,
+                stepId: "editorial",
+                event: "poolReached",
+                deliveries: [
+                    { recipients: [ANNA, ANNA], message: MESSAGE },
+                    { recipients: [], message: DETAILS_MESSAGE },
+                    { recipients: [BOB], message: DETAILS_MESSAGE }
+                ]
+            });
+
+            const expected: ReviewNotificationSink.Params[] = [
+                {
+                    review,
+                    stepId: "editorial",
+                    event: "poolReached",
+                    deliveries: [
+                        { recipients: [ANNA], message: MESSAGE },
+                        { recipients: [BOB], message: DETAILS_MESSAGE }
+                    ]
+                }
+            ];
+            expect(first.received).toEqual(expected);
+            expect(second.received).toEqual(expected);
+        });
+
+        it("calls no sink when no delivery has recipients", async () => {
+            const sink = new RecordingSink();
+            const { notify } = await setup({ sinks: [sink] });
+
+            await notify({ deliveries: [{ recipients: [], message: MESSAGE }] });
+
+            expect(sink.received).toEqual([]);
+        });
+
+        it("calls the sinks for a step without transports and for a review-level event", async () => {
+            const sink = new RecordingSink();
+            const { notify } = await setup({ sinks: [sink] });
+
+            await notify({ stepId: "plain", event: "assigned", recipients: [ANNA] });
+            await notify({ stepId: null, event: "cancelled", recipients: [BOB] });
+
+            expect(sink.received.map(item => [item.stepId, item.event])).toEqual([
+                ["plain", "assigned"],
+                [null, "cancelled"]
+            ]);
+        });
+
+        it("logs a sink that throws without its message; the other sinks and the transports still run", async () => {
+            const broken = new RecordingSink();
+            broken.mode = "throw";
+            const sink = new RecordingSink();
+            const { notify, chatB } = await setup({ sinks: [broken, sink] });
+
+            await expect(
+                notify({ stepId: "editorial", recipients: [ANNA] })
+            ).resolves.toBeUndefined();
+
+            expect(sink.received).toHaveLength(1);
+            expect(chatB.sent).toHaveLength(1);
+            expect(loggedErrors.map(item => item.message)).toEqual([SINK_TEXT]);
+            expect(JSON.stringify(loggedErrors)).not.toContain(SECRET);
         });
     });
 

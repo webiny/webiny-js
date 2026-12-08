@@ -6,11 +6,13 @@ export type ConcurrentItemTask<T> = (item: T) => Promise<void>;
  * workers each takes the next item.
  *
  * An accepted exception to "no storage I/O in loops", only for independent writes that have no
- * batch API and stay few. Its two uses:
+ * batch API and stay few. Its uses:
  * - `ReviewSaver`: the assignment records of a save (the CMS has no create-multiple). Usually one
  *   to three; at most about the step's team size when nearly every candidate is skipped.
  * - `DeleteTargetReviewsUseCase`: `CleanupTaskSubtreeUseCase` per run task of a deleted review
  *   (it takes one task id). One to four per review; run tasks have no subtasks.
+ * - `@webiny/notifications-integrations`: one inbox notification per recipient of a reached step
+ *   (the inbox has no create-multiple). One owner, or the members of the step's teams.
  * Anything with a batch API, or that can grow with stored data, must batch instead.
  */
 export const forEachWithConcurrency = async <T>(

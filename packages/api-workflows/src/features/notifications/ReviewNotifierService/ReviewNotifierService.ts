@@ -8,12 +8,14 @@ import { NotificationTransport } from "~/features/notifications/NotificationTran
 import { NotificationRecipientService } from "~/features/notifications/NotificationRecipientService/abstractions.js";
 import { ReviewTargetLinkService } from "~/features/notifications/ReviewTargetLinkService/abstractions.js";
 import { ReviewWebsocketSender } from "~/features/notifications/ReviewWebsocketSender/abstractions.js";
+import { ReviewNotificationSink } from "~/features/notifications/ReviewNotificationSink/abstractions.js";
 import { ReviewNotifierService as Abstraction } from "./abstractions.js";
 
 const WEBSOCKET_TEXT = "Could not send a workflow websocket notification.";
 const LOOKUP_TEXT = "Could not look up the users to e-mail.";
 const TRANSPORT_TEXT = "Could not send a workflow notification through a transport.";
 const UNKNOWN_TRANSPORT_TEXT = "A step names a notification transport that is not registered.";
+const SINK_TEXT = "Could not keep a workflow notification in a notification sink.";
 
 class ReviewNotifierServiceImpl implements Abstraction.Interface {
     public constructor(
@@ -21,6 +23,7 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
         private transports: NotificationTransport.Interface[],
         private recipientService: NotificationRecipientService.Interface,
         private linkService: ReviewTargetLinkService.Interface,
+        private sinks: ReviewNotificationSink.Interface[],
         private logger: Logger.Interface
     ) {}
 
@@ -74,6 +77,21 @@ class ReviewNotifierServiceImpl implements Abstraction.Interface {
                 this.logger.error(
                     { ...getErrorLogFields(error), reviewId: review.id, event },
                     WEBSOCKET_TEXT
+                );
+            }
+        }
+
+        // ---- Sinks (D6) --------------------------------------------------------------------------
+        // Every sink gets the deduplicated deliveries; one that throws is logged and the rest, and
+        // the transports below, still run.
+        for (const sink of this.sinks) {
+            try {
+                // oxlint-disable-next-line no-await-in-loop -- one call per registered sink, a handful at most.
+                await sink.receive({ review, stepId, event, deliveries });
+            } catch (error) {
+                this.logger.error(
+                    { ...getErrorLogFields(error), reviewId: review.id, event },
+                    SINK_TEXT
                 );
             }
         }
@@ -203,6 +221,7 @@ export const ReviewNotifierService = Abstraction.createImplementation({
         [NotificationTransport, { multiple: true }],
         NotificationRecipientService,
         ReviewTargetLinkService,
+        [ReviewNotificationSink, { multiple: true }],
         Logger
     ]
 });
