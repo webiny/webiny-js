@@ -233,7 +233,6 @@ describe("WbReviewGateway", () => {
         const request = client.execute.mock.calls[0][0];
         expect(request.variables).toEqual({
             revisionId: "page-1#0001",
-            title: "Launch page",
             picks: [{ stepId: "step-1", userId: "user-2" }]
         });
         expect(request.query).toContain("requestWebsiteBuilderPageReview(");

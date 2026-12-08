@@ -33,9 +33,6 @@ import {
 const REQUESTER_OWNER_REASON =
     "The resolved owner is the requester, who cannot review their own content.";
 
-/** A requested title, trimmed, has at least this many characters (D100, D135). */
-export const REVIEW_TITLE_MIN_LENGTH = 5;
-
 /** A rejection comment, trimmed, has at least this many characters (D100). */
 export const REJECT_COMMENT_MIN_LENGTH = 10;
 
@@ -45,10 +42,8 @@ export interface ReviewRequestParams {
     model: string;
     targetId: string;
     targetRevisionId: string;
-    /** The target's title; the review title when `requestedTitle` is missing or blank. */
+    /** The target's title; the review title. A blank one falls back to the target id. */
     title: string;
-    /** The title the requester typed (D135); trimmed, at least 5 characters when given. */
-    requestedTitle?: string | null;
     targetContext: TargetContext;
     picks: ReviewPick[];
     requester: Actor;
@@ -217,14 +212,6 @@ export class Review {
                 new ReviewValidationError(`The workflow "${params.workflow.name}" has no steps.`)
             );
         }
-        const requestedTitle = params.requestedTitle?.trim() ?? "";
-        if (requestedTitle && requestedTitle.length < REVIEW_TITLE_MIN_LENGTH) {
-            return Result.fail(
-                new ReviewValidationError(
-                    `The review title must have at least ${REVIEW_TITLE_MIN_LENGTH} characters.`
-                )
-            );
-        }
 
         const picks = new Map<string, string>();
         for (const pick of params.picks) {
@@ -275,7 +262,7 @@ export class Review {
             targetId: params.targetId,
             targetRevisionId: params.targetRevisionId,
             // Fixed from here on: no operation changes the title (D135).
-            title: requestedTitle || params.title,
+            title: params.title.trim() || params.targetId,
             isActive: true,
             state: "inProgress",
             currentStepId: null,

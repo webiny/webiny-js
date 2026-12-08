@@ -227,7 +227,6 @@ describe("CmsReviewGateway", () => {
         expect(request.variables).toEqual({
             modelId: "article",
             revisionId: "entry-1#0001",
-            title: "Launch article",
             picks: [{ stepId: "step-1", userId: "user-2" }]
         });
         expect(request.query).toContain("requestCmsEntryReview(");
