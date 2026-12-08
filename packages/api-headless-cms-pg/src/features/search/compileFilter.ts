@@ -364,6 +364,13 @@ export const compileFilter = (scope: ScopeRegistry.Scope, filter: Filter): SqlFr
                 break;
             }
             result = tokens(asList(compareValue)).wrap("tok @> ", "").markScoped();
+            if (UNIQUE_PER_VIEW.includes(filter.path)) {
+                /*
+                 * An id has one row per view, so the planner is not asked: its estimate is keyed by
+                 * the id, and a get by id would plan an EXPLAIN for almost every id it reads.
+                 */
+                result = result.estimateAs({ kind: "rows", rows: 1 });
+            }
             break;
         }
         case "in":

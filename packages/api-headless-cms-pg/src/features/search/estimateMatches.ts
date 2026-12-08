@@ -113,6 +113,9 @@ export const estimateMatches = async (
         if (estimate?.kind === "share") {
             return estimate.share;
         }
+        if (estimate?.kind === "rows") {
+            return Math.min(1, estimate.rows / modelRows);
+        }
         if (estimate?.kind === "range") {
             /*
              * The column's statistics mix every model's values, so they can't tell this model's
