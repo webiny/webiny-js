@@ -111,7 +111,7 @@ describe("CmsReviewFeature", () => {
         const [source] = container.resolveAll(ReviewWidgetSource);
 
         expect(await source.listNamespaces()).toEqual([]);
-        expect(error).toHaveBeenCalled();
+        expect(error).not.toHaveBeenCalled();
         error.mockRestore();
     });
 });

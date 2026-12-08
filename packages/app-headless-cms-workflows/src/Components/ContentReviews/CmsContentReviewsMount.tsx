@@ -1,5 +1,4 @@
 import React, { useEffect } from "react";
-import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
 import { ReviewContentReviewsMenu } from "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsMenu.js";
 import { ReviewContentReviewsRoute } from "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsRoute.js";
@@ -12,7 +11,7 @@ import { Routes } from "~/routes.js";
  * list is CMS knowledge (D113, A80); the page reads it live from the presenter. The dashboard
  * widgets are shared by every app (D1): `CmsReviewWidgetSource` binds their CMS rows.
  */
-export const CmsContentReviewsMount = createReactiveComponent(() => {
+export const CmsContentReviewsMount = () => {
     const { presenter } = useFeature(CmsContentReviewsPresenterFeature);
     const { rowProvider } = useFeature(CmsReviewFeature);
 
@@ -40,4 +39,4 @@ export const CmsContentReviewsMount = createReactiveComponent(() => {
             />
         </>
     );
-});
+};

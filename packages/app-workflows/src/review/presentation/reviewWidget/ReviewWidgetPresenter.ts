@@ -26,7 +26,7 @@ import type { ReviewWidgetTab } from "./abstractions.js";
 /*
  * One dashboard widget over the reviews of every app (D1): one list call across apps, rows bound
  * by the app that claims their namespace, live updates for the namespaces every app's
- * `ReviewWidgetSource` lists. An app whose namespaces load late (CMS models) is followed once they
+ * `ReviewWidgetSource` lists. An app whose namespaces load late is followed once they
  * arrive; the rows do not wait for them.
  */
 class ReviewWidgetPresenterImpl implements Abstraction.Interface {
@@ -247,7 +247,12 @@ class ReviewWidgetPresenterImpl implements Abstraction.Interface {
 
     // Adds the source's namespaces to the followed ones once they are listed, and resubscribes.
     private async follow(source: ReviewWidgetSource.Interface, followToken: number): Promise<void> {
-        const namespaces = await source.listNamespaces();
+        let namespaces: string[] = [];
+        try {
+            namespaces = await source.listNamespaces();
+        } catch {
+            // A source that fails to list its namespaces counts as having none.
+        }
         if (followToken !== this.followToken) {
             return;
         }

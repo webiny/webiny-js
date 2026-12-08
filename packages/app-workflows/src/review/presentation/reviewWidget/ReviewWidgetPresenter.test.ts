@@ -25,14 +25,17 @@ import { ReviewWidgetPresenterFeature } from "./feature.js";
 interface Deferred<T> {
     promise: Promise<T>;
     resolve(value: T): void;
+    reject(error: Error): void;
 }
 
 const createDeferred = <T>(): Deferred<T> => {
     let resolve: (value: T) => void = () => undefined;
-    const promise = new Promise<T>(res => {
+    let reject: (error: Error) => void = () => undefined;
+    const promise = new Promise<T>((res, rej) => {
         resolve = res;
+        reject = rej;
     });
-    return { promise, resolve };
+    return { promise, resolve, reject };
 };
 
 // Lets every pending promise callback run (the sources resolve their namespaces in one).
@@ -259,6 +262,29 @@ describe("ReviewWidgetPresenter", () => {
         await flushMicrotasks();
         activity.notify(signal("wb.page"));
         await vi.waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(4));
+    });
+
+    it("keeps the widget working when a source rejects its namespaces", async () => {
+        const cmsNamespaces = createDeferred<string[]>();
+        const unhandled = vi.fn();
+        process.on("unhandledRejection", unhandled);
+        const { presenter, activity, listReviews, params } = setup(
+            "forMe",
+            1,
+            cmsNamespaces.promise
+        );
+        listReviews.execute.mockResolvedValue(page([createReviewListItem({ id: "r1" })]));
+
+        await presenter.init(params);
+        cmsNamespaces.reject(new Error("no access"));
+        await flushMicrotasks();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        process.off("unhandledRejection", unhandled);
+
+        expect(unhandled).not.toHaveBeenCalled();
+        expect(presenter.vm.status).toBe("ready");
+        activity.notify(signal("wb.page"));
+        await vi.waitFor(() => expect(listReviews.execute).toHaveBeenCalledTimes(2));
     });
 
     it("ignores CMS namespaces that arrive after dispose", async () => {

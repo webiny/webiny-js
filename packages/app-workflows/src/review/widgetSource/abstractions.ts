@@ -4,7 +4,7 @@ import type { IReviewRowProvider } from "~/review/presentation/reviewList/abstra
 /*
  * What one app gives the shared dashboard widgets (D1): the row binding of its namespaces and the
  * namespaces the widgets follow for live updates. Registered once per app (multiple); the widgets
- * read every registration. An app whose namespaces load (CMS models) resolves `listNamespaces`
+ * read every registration. An app whose namespaces load late resolves `listNamespaces`
  * once they are loaded, so the widgets start following them late; a failed load resolves with
  * none and never rejects.
  */

@@ -388,7 +388,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         folder: WorkflowsReviewTargetFolder
         modelId: String!
         title: String!
-        "The content type's name when the review was requested (Article; Page for Website Builder pages). Null for older reviews."
+        "The content type's name when the review was requested. Null for older reviews."
         contentTypeName: String
         author: WorkflowsReviewTargetAuthor!
     }

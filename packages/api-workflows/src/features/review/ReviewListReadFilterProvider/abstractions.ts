@@ -12,7 +12,7 @@ export interface IReviewListReadFilterProvider {
 
 /**
  * One app's part of the read filter of a review list across apps. One implementation per app,
- * registered by the app adapters (CMS, Website Builder); `ListReviewsAcrossAppsUseCase` merges
+ * registered by the app adapters; `ListReviewsAcrossAppsUseCase` merges
  * them all. Permissions and folder rules only: no content is read.
  */
 export const ReviewListReadFilterProvider = createAbstraction<IReviewListReadFilterProvider>(
