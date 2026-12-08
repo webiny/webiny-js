@@ -153,8 +153,8 @@ export const deleteRecords = async (
 };
 
 export interface ListRecordsParams {
-    // Matched against the record's values, e.g. `{ tenant: "acme" }`.
-    where: Record<string, string>;
+    // Matched against the record's values, e.g. `{ identityId: "abc", tenants_in: ["acme"] }`.
+    where: Record<string, string | string[]>;
     limit: number;
 }
 

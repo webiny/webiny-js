@@ -12,7 +12,6 @@ class RefreshTokenModelImpl implements ModelFactory.Interface {
                 })
                 .fields(fields => ({
                     grantId: fields.text().label("Grant ID").required("Grant ID is required."),
-                    tenant: fields.text().label("Tenant").required("Tenant is required."),
                     clientId: fields.text().label("Client ID").required("Client ID is required."),
                     status: fields.text().label("Status").required("Status is required."),
                     createdAt: fields.number().label("Created at"),

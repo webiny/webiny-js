@@ -192,6 +192,12 @@ export interface IAiSdkToolHandler<TInput = any> {
 export interface IAiSdkToolDefinition<TInput = any> {
     readonly name: string;
     readonly description: string;
+    /**
+     * The tool's arguments, as an object schema. Don't name an argument `tenant`: MCP reserves it.
+     * On a connection that covers several tenants, MCP adds a required `tenant` argument to every
+     * tool and runs the call in that tenant, taking it out before the tool sees its arguments. A
+     * tool that defines `tenant` itself is left out of MCP, with an error in the log.
+     */
     readonly inputSchema: FlexibleSchema<TInput>;
     /** Human-friendly display name. Falls back to `name` when omitted. */
     readonly title?: string;
@@ -210,7 +216,9 @@ export interface IAiSdkToolDefinition<TInput = any> {
  * A tool AI agents can call: register one and the Admin assistant offers it, and so does the
  * project's MCP endpoint (`<api>/mcp`), where outside agents such as Claude or ChatGPT call it as
  * the signed-in user. `availableIn` limits it to one of the two; a project hides any tool from MCP
- * alone with `<Api.BuildParam paramName="Mcp" value={{ hiddenTools: ["toolName"] }} />`.
+ * alone with `<Api.BuildParam paramName="Mcp" value={{ hiddenTools: ["toolName"] }} />`. Don't name a
+ * tool argument `tenant`: MCP reserves it for the tenant a call runs in, on a connection that covers
+ * several tenants, and leaves out a tool that defines it.
  */
 export const AiSdkToolDefinition = createAbstraction<IAiSdkToolDefinition>("AiSdkToolDefinition");
 

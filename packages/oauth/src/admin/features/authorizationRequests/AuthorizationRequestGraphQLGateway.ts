@@ -61,9 +61,9 @@ const GET_AUTHORIZATION_REQUEST_CLIENT = /* GraphQL */ `
 `;
 
 const APPROVE_AUTHORIZATION_REQUEST = /* GraphQL */ `
-    mutation OAuthApproveAuthorizationRequest($id: ID!) {
+    mutation OAuthApproveAuthorizationRequest($id: ID!, $tenants: [ID!]!) {
         oauth {
-            approveAuthorizationRequest(id: $id) {
+            approveAuthorizationRequest(id: $id, tenants: $tenants) {
                 data {
                     redirectUrl
                 }
@@ -135,11 +135,11 @@ class AuthorizationRequestGraphQLGatewayImpl implements GatewayAbstraction.Inter
         return data;
     }
 
-    async approve(id: string): Promise<AuthorizationDecisionDto> {
+    async approve(id: string, tenants: string[]): Promise<AuthorizationDecisionDto> {
         const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ApproveResponse>({
                 query: APPROVE_AUTHORIZATION_REQUEST,
-                variables: { id }
+                variables: { id, tenants }
             });
             return response.oauth.approveAuthorizationRequest;
         });

@@ -41,9 +41,9 @@ const GET_DEVICE_AUTHORIZATION = /* GraphQL */ `
 `;
 
 const APPROVE_DEVICE_AUTHORIZATION = /* GraphQL */ `
-    mutation OAuthApproveDeviceAuthorization($userCode: String!) {
+    mutation OAuthApproveDeviceAuthorization($userCode: String!, $tenants: [ID!]!) {
         oauth {
-            approveDeviceAuthorization(userCode: $userCode) {
+            approveDeviceAuthorization(userCode: $userCode, tenants: $tenants) {
                 data {
                     userCode
                     status
@@ -100,11 +100,11 @@ class DeviceAuthorizationGraphQLGatewayImpl implements GatewayAbstraction.Interf
         return data;
     }
 
-    async approve(userCode: string): Promise<DeviceAuthorizationDecisionDto> {
+    async approve(userCode: string, tenants: string[]): Promise<DeviceAuthorizationDecisionDto> {
         const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<ApproveResponse>({
                 query: APPROVE_DEVICE_AUTHORIZATION,
-                variables: { userCode }
+                variables: { userCode, tenants }
             });
             return response.oauth.approveDeviceAuthorization;
         });

@@ -13,7 +13,14 @@ import type { IFeatureFlagsDto } from "@webiny/feature-flags";
 import { OAuthFeature } from "@webiny/oauth/api/index.js";
 import { SigningKeysCache } from "@webiny/oauth/api/features/signingKeys/abstractions.js";
 import { MemorySigningKeysCache } from "@webiny/oauth/api/features/signingKeys/MemorySigningKeysCache.js";
+import { CreateTenantUseCase } from "@webiny/api-core/features/tenancy/CreateTenant/index.js";
+import { UpdateTenantUseCase } from "@webiny/api-core/features/tenancy/UpdateTenant/index.js";
+import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/features/security/ResolveIdentityTenants/index.js";
+import { Result } from "@webiny/feature/api";
 import { McpServerFeature } from "~/api/McpServerFeature.js";
+import { TenantPermissionsAuthorizer } from "./TenantPermissionsAuthorizer.js";
+import { TestTenantPermissions } from "./TenantPermissionsAuthorizer.js";
+import type { TenantPermissionsHolder } from "./TenantPermissionsAuthorizer.js";
 
 export const TEST_API_URL = "https://api.example.com";
 export const TEST_ADMIN_URL = "https://admin.example.com";
@@ -51,7 +58,11 @@ export const createMcpTestHandler = (params: McpTestHandlerParams = {}) => {
         // Who is signed in to Admin: only while approving. The token's user is someone else then.
         identity: USER as IdentityData | null,
         permissions: [{ name: "*" }] as SecurityPermission[],
-        permissionsByIdentity: {} as Record<string, SecurityPermission[]>
+        permissionsByIdentity: {} as Record<string, SecurityPermission[]>,
+        // A user's permissions per tenant, for those `setTenantPermissions` was called for.
+        tenantPermissions: { byIdentity: {}, loads: [] } as TenantPermissionsHolder,
+        // The tenants the user has a user record in, besides root: what consent offers.
+        identityTenants: [{ id: "root", name: "Root" }] as { id: string; name: string }[]
     };
     const flags = params.featureFlags ?? { aiPowerups: { mcp: true } };
     /*
@@ -73,6 +84,11 @@ export const createMcpTestHandler = (params: McpTestHandlerParams = {}) => {
             container.registerInstance(PublicUrls, {
                 getApiUrl: async () => PublicUrl.from(TEST_API_URL),
                 getAdminUrl: async () => PublicUrl.from(TEST_ADMIN_URL)
+            });
+            container.registerInstance(TestTenantPermissions, state.tenantPermissions);
+            container.registerDecorator(TenantPermissionsAuthorizer);
+            container.registerInstance(ResolveIdentityTenantsUseCase, {
+                execute: async () => Result.ok([...state.identityTenants])
             });
             container.registerInstance(FeatureFlags, {
                 get: () => FeatureFlagsClass.fromDto(flags)
@@ -124,10 +140,14 @@ export const createMcpTestHandler = (params: McpTestHandlerParams = {}) => {
 
     /**
      * The whole connector setup, as claude.ai does it: register (RFC 7591), authorize for `resource`
-     * with PKCE, the user's Allow in `tenant`, and the code exchanged for tokens.
+     * with PKCE, the user's Allow in Admin open in `tenant` with `tenants` ticked (just `tenant`
+     * unless given), and the code exchanged for tokens.
      */
-    const connect = async (options: { tenant?: string; resource?: string } = {}) => {
+    const connect = async (
+        options: { tenant?: string; tenants?: string[]; resource?: string } = {}
+    ) => {
         const tenant = options.tenant ?? "root";
+        const tenants = options.tenants ?? [tenant];
         const resource = options.resource ?? MCP_URL;
         state.identity = USER;
 
@@ -164,9 +184,9 @@ export const createMcpTestHandler = (params: McpTestHandlerParams = {}) => {
 
         const decision = await graphql(
             /* GraphQL */ `
-                mutation Approve($id: ID!) {
+                mutation Approve($id: ID!, $tenants: [ID!]!) {
                     oauth {
-                        approveAuthorizationRequest(id: $id) {
+                        approveAuthorizationRequest(id: $id, tenants: $tenants) {
                             data {
                                 redirectUrl
                             }
@@ -177,7 +197,7 @@ export const createMcpTestHandler = (params: McpTestHandlerParams = {}) => {
                     }
                 }
             `,
-            { id: requestId },
+            { id: requestId, tenants },
             tenant
         );
         const approved = decision.data.oauth.approveAuthorizationRequest;
@@ -242,9 +262,44 @@ export const createMcpTestHandler = (params: McpTestHandlerParams = {}) => {
         state.permissionsByIdentity[identityId] = permissions;
     };
 
+    // The token's user's permissions in one tenant: their roles there, as the next request sees them.
+    const setTenantPermissions = (
+        identityId: string,
+        tenantId: string,
+        permissions: SecurityPermission[]
+    ) => {
+        const byTenant = state.tenantPermissions.byIdentity[identityId] ?? {};
+        byTenant[tenantId] = permissions;
+        state.tenantPermissions.byIdentity[identityId] = byTenant;
+    };
+
+    // How many times `identityId`'s permissions in `tenantId` were loaded, for those set above.
+    const countPermissionLoads = (identityId: string, tenantId: string): number => {
+        return state.tenantPermissions.loads.filter(load => {
+            return load.identity === identityId && load.tenant === tenantId;
+        }).length;
+    };
+
     const getRootContainer = async (): Promise<Container> => {
         const { container } = await cms.getContext<{ container: Container }>();
         return container;
+    };
+
+    // A sub-tenant, enabled, in which the user has a user record: consent offers it.
+    const createTenant = async (id: string, name: string) => {
+        const root = await getRootContainer();
+        const created = await root.resolve(CreateTenantUseCase).execute({
+            id,
+            name,
+            description: "",
+            tags: [],
+            parent: "root"
+        });
+        expect(created.isOk()).toBe(true);
+        // A new tenant starts disabled.
+        const enabled = await root.resolve(UpdateTenantUseCase).execute(id, { status: "enabled" });
+        expect(enabled.isOk()).toBe(true);
+        state.identityTenants.push({ id, name });
     };
 
     return {
@@ -256,6 +311,9 @@ export const createMcpTestHandler = (params: McpTestHandlerParams = {}) => {
         callTool,
         listTools,
         setPermissions,
-        getRootContainer
+        setTenantPermissions,
+        countPermissionLoads,
+        getRootContainer,
+        createTenant
     };
 };

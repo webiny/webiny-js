@@ -56,6 +56,9 @@ import { DenyDeviceAuthorizationUseCase } from "~/api/features/consent/DenyDevic
 import { GetCurrentSessionUseCase } from "~/api/features/session/GetCurrentSessionUseCase.js";
 import { WebinyOAuthIdentityProvider } from "~/api/features/identity/WebinyOAuthIdentityProvider.js";
 import { AuthenticateAccessTokenUseCase } from "~/api/features/authenticateAccessToken/AuthenticateAccessTokenUseCase.js";
+import { ResolveAccessTokenGrantUseCase } from "~/api/features/resolveAccessTokenGrant/ResolveAccessTokenGrantUseCase.js";
+import { AuthenticateGrantUseCase } from "~/api/features/authenticateGrant/AuthenticateGrantUseCase.js";
+import { CoveredTenantsRepository } from "~/api/features/coveredTenants/CoveredTenantsRepository.js";
 import { RequestVerifiedGrant } from "~/api/features/identity/RequestVerifiedGrant.js";
 import { MemoryPublicKeyCache } from "~/api/features/accessTokens/MemoryPublicKeyCache.js";
 import { PublicKeyCache } from "~/api/features/accessTokens/abstractions.js";
@@ -168,9 +171,16 @@ export const OAuthFeature = createFeature({
         container.register(GetCurrentSessionUseCase);
         container.register(OAuthSchema);
 
-        // Requests that carry a Webiny access token: checked here for the API, and by any other
-        // resource's endpoint (such as `/mcp`) for that resource.
+        /*
+         * Requests that carry a Webiny access token: checked here for the API, in the tenant of
+         * its `x-tenant`, and by any other resource's endpoint (such as `/mcp`) for that resource,
+         * in the tenants it names itself.
+         */
+        container.register(ResolveAccessTokenGrantUseCase);
         container.register(AuthenticateAccessTokenUseCase);
+        container.register(AuthenticateGrantUseCase);
+        // The tenant records of a grant's tenants, for `/mcp` and the current session.
+        container.register(CoveredTenantsRepository);
         container.register(WebinyOAuthIdentityProvider);
         // The grant its token was checked against, for the rest of the request.
         container.register(RequestVerifiedGrant).inContainerScope();

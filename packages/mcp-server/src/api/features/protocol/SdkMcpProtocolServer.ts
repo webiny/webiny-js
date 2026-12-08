@@ -9,6 +9,7 @@ import { MCP_SERVER_INSTRUCTIONS } from "~/api/domain/constants.js";
 import { MCP_SERVER_NAME } from "~/api/domain/constants.js";
 import { MCP_SERVER_TITLE } from "~/api/domain/constants.js";
 import { MCP_SERVER_VERSION } from "~/api/domain/constants.js";
+import type { McpConnection } from "~/api/domain/McpConnection.js";
 import { McpToolCatalog } from "~/api/features/catalog/abstractions.js";
 import { McpProtocolServer } from "./abstractions.js";
 
@@ -19,18 +20,19 @@ import { McpProtocolServer } from "./abstractions.js";
 class SdkMcpProtocolServerImpl implements McpProtocolServer.Interface {
     constructor(private catalog: McpToolCatalog.Interface) {}
 
-    async handle(request: Request): Promise<Response> {
+    async handle(request: Request, connection: McpConnection): Promise<Response> {
         const server = new Server(
             { name: MCP_SERVER_NAME, title: MCP_SERVER_TITLE, version: MCP_SERVER_VERSION },
             { capabilities: { tools: {} }, instructions: MCP_SERVER_INSTRUCTIONS }
         );
 
         server.setRequestHandler(ListToolsRequestSchema, async () => {
-            return { tools: await this.catalog.list() };
+            return { tools: await this.catalog.list(connection) };
         });
 
         server.setRequestHandler(CallToolRequestSchema, async call => {
-            const result = await this.catalog.call(call.params.name, call.params.arguments);
+            const { name } = call.params;
+            const result = await this.catalog.call(name, call.params.arguments, connection);
             if (result.isFail()) {
                 throw new McpError(ErrorCode.InvalidParams, result.error.message);
             }

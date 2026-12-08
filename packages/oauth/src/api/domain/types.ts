@@ -2,8 +2,8 @@
  * The OAuth records. Every timestamp is milliseconds since the epoch. Each record that expires has
  * `expiresAt`; a record read after it is treated as if it didn't exist.
  *
- * Every record lives in the root tenant's CMS. `tenant` is the tenant the record is about (the
- * one a grant was given for), not the tenant it is stored in.
+ * Every record lives in the root tenant's CMS. A grant's `tenants` are the tenants it was given
+ * for, not the tenant it is stored in.
  */
 
 /** The identity a grant was given to, as it was when the user approved. Never its permissions. */
@@ -82,7 +82,6 @@ export type StoredAuthorizationRequestDto = Omit<AuthorizationRequestDto, "resou
 export interface AuthorizationCode {
     codeHash: string;
     grantId: string;
-    tenant: string;
     clientId: string;
     redirectUri: string;
     codeChallenge: string;
@@ -95,10 +94,14 @@ export interface AuthorizationCode {
 
 export type GrantStatus = "active" | "revoked";
 
-/** A grant as stored: what a user approved, one client acting as them in one tenant, until `expiresAt`. */
+/**
+ * A grant as stored: what a user approved, one client acting as them in the tenants they ticked,
+ * until `expiresAt`.
+ */
 export interface GrantDto {
     id: string;
-    tenant: string;
+    // At least one, in the order the user ticked them. A token is accepted in each, and no other.
+    tenants: string[];
     clientId: string;
     clientName: string;
     identity: OAuthIdentitySnapshot;
@@ -115,11 +118,11 @@ export interface GrantDto {
 }
 
 /**
- * A grant as storage may hold it: one stored before resources has no `resource`, and a field with
- * no value may be missing.
+ * A grant as storage may hold it: one stored before resources has no `resource`, one stored before
+ * tenant lists has no `tenants` (and covers no tenant), and a field with no value may be missing.
  */
-export type StoredGrantDto = Omit<GrantDto, "resource" | "lastUsedAt" | "revokedAt"> &
-    Partial<Pick<GrantDto, "resource" | "lastUsedAt" | "revokedAt">>;
+export type StoredGrantDto = Omit<GrantDto, "tenants" | "resource" | "lastUsedAt" | "revokedAt"> &
+    Partial<Pick<GrantDto, "tenants" | "resource" | "lastUsedAt" | "revokedAt">>;
 
 export type RefreshTokenStatus = "active" | "rotated";
 
@@ -127,7 +130,6 @@ export type RefreshTokenStatus = "active" | "rotated";
 export interface RefreshToken {
     tokenHash: string;
     grantId: string;
-    tenant: string;
     clientId: string;
     // `rotated` once it has been exchanged. A rotated token presented again revokes its grant.
     status: RefreshTokenStatus;
@@ -148,16 +150,15 @@ export interface DeviceAuthorizationDto {
     // As on an authorization request.
     resource: string | null;
     status: DeviceAuthorizationStatus;
-    // Set once approved.
+    // Set once approved. The grant says which tenants it covers.
     grantId: string | null;
-    tenant: string | null;
     interval: number;
     lastPolledAt: number | null;
     createdAt: number;
     expiresAt: number;
 }
 
-type OptionalStoredDeviceAuthorizationField = "resource" | "grantId" | "tenant" | "lastPolledAt";
+type OptionalStoredDeviceAuthorizationField = "resource" | "grantId" | "lastPolledAt";
 
 /**
  * A device login as storage may hold it: one stored before resources has no `resource`, and a

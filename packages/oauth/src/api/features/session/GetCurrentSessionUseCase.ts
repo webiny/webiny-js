@@ -7,6 +7,7 @@ import type { OAuthPersistenceError } from "~/api/domain/errors.js";
 import type { Grant } from "~/api/domain/Grant.js";
 import { IdentityEmail } from "~/api/domain/IdentityEmail.js";
 import { OAuthActor } from "~/api/domain/OAuthActor.js";
+import { CoveredTenantsRepository } from "~/api/features/coveredTenants/abstractions.js";
 import { GrantRepository } from "~/api/features/grants/abstractions.js";
 import { inRootTenant } from "~/api/features/shared/inRootTenant.js";
 import { VerifiedGrant } from "~/api/features/identity/abstractions.js";
@@ -17,7 +18,8 @@ class GetCurrentSessionUseCaseImpl implements UseCaseAbstraction.Interface {
         private identityContext: IdentityContext.Interface,
         private tenantContext: TenantContext.Interface,
         private tenantScopes: TenantScopes.Interface,
-        private verifiedGrant: VerifiedGrant.Interface
+        private verifiedGrant: VerifiedGrant.Interface,
+        private coveredTenants: CoveredTenantsRepository.Interface
     ) {}
 
     async execute() {
@@ -26,14 +28,16 @@ class GetCurrentSessionUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new OAuthNotAuthenticatedError());
         }
 
-        const tenant = this.tenantContext.getTenant();
+        const current = this.tenantContext.getTenant();
+        const tenant = { id: current.id, name: current.name };
         const session: UseCaseAbstraction.Session = {
             identity: {
                 id: identity.id,
                 displayName: identity.displayName,
                 email: IdentityEmail.fromProfile(identity.profile.email)
             },
-            tenant: { id: tenant.id, name: tenant.name },
+            tenant,
+            tenants: [tenant],
             client: null,
             grant: null
         };
@@ -49,13 +53,20 @@ class GetCurrentSessionUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(grant.error);
         }
         // The identity provider loaded this grant moments ago; gone now means it just ended.
-        if (grant.value) {
-            session.grant = {
-                id: grant.value.id,
-                createdAt: new Date(grant.value.createdAt).toISOString(),
-                expiresAt: new Date(grant.value.expiresAt).toISOString()
-            };
+        if (!grant.value) {
+            return Result.ok(session);
         }
+
+        session.grant = {
+            id: grant.value.id,
+            createdAt: new Date(grant.value.createdAt).toISOString(),
+            expiresAt: new Date(grant.value.expiresAt).toISOString()
+        };
+        const covered = await this.coveredTenants.list(grant.value);
+        if (covered.isFail()) {
+            return Result.fail(covered.error);
+        }
+        session.tenants = covered.value.map(item => ({ id: item.id, name: item.name }));
         return Result.ok(session);
     }
 
@@ -73,5 +84,11 @@ class GetCurrentSessionUseCaseImpl implements UseCaseAbstraction.Interface {
 
 export const GetCurrentSessionUseCase = UseCaseAbstraction.createImplementation({
     implementation: GetCurrentSessionUseCaseImpl,
-    dependencies: [IdentityContext, TenantContext, TenantScopes, VerifiedGrant]
+    dependencies: [
+        IdentityContext,
+        TenantContext,
+        TenantScopes,
+        VerifiedGrant,
+        CoveredTenantsRepository
+    ]
 });

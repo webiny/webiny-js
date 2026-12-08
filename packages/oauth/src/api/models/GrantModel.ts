@@ -11,7 +11,12 @@ class GrantModelImpl implements ModelFactory.Interface {
                     lifecycleEvents: false
                 })
                 .fields(fields => ({
-                    tenant: fields.text().label("Tenant").required("Tenant is required."),
+                    // The tenants the grant covers. Grants are listed by tenant with `tenants_in`.
+                    tenants: fields
+                        .text()
+                        .label("Tenants")
+                        .list()
+                        .listMinLength(1, "A grant covers at least one tenant."),
                     clientId: fields.text().label("Client ID").required("Client ID is required."),
                     clientName: fields.text().label("Client name"),
                     // Its own field, so grants can be listed by identity.

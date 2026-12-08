@@ -53,8 +53,8 @@ const setup = () => {
             }
             return DEVICE_LOGIN;
         },
-        approve: async userCode => {
-            calls.push(`approve ${userCode}`);
+        approve: async (userCode, tenants) => {
+            calls.push(`approve ${userCode} in ${tenants.join(",")}`);
             if (!isWaitingFor(userCode)) {
                 throw notFound(userCode);
             }
@@ -128,7 +128,7 @@ describe("DevicePresenter", () => {
         await presenter.init("BDFG-HJKL");
         await presenter.allow();
 
-        expect(calls).toEqual(["get BDFG-HJKL", "approve BDFG-HJKL"]);
+        expect(calls).toEqual(["get BDFG-HJKL", "approve BDFG-HJKL in root"]);
         expect(presenter.vm.status).toBe("approved");
         expect(presenter.vm.doneMessage).toBe(
             "Codex is connected to Root. Go back to your device: it finishes logging in on its own."
@@ -159,15 +159,32 @@ describe("DevicePresenter", () => {
         expect(presenter.vm.error).toContain("No login is waiting for this code.");
     });
 
-    it("switching the tenant reopens the Device page in that tenant with the code filled in", async () => {
-        const { presenter, fakes } = setup();
+    it("approves the device in every tenant ticked, and names them when it's done", async () => {
+        const { presenter, calls, fakes } = setup();
         await presenter.init("bdfg-hjkl");
 
-        presenter.switchTenant("acme");
+        presenter.selectTenants(["root", "acme"]);
+        expect(presenter.vm.consent?.statement).toBe(
+            "Codex will be able to do everything you can do in Root and Acme."
+        );
+        await presenter.allow();
 
-        expect(fakes.tenantSwitches).toEqual([
-            { tenantId: "acme", redirectTo: "/device?user_code=BDFG-HJKL" }
-        ]);
+        expect(calls).toEqual(["get bdfg-hjkl", "approve BDFG-HJKL in root,acme"]);
+        expect(presenter.vm.doneMessage).toBe(
+            "Codex is connected to Root and Acme. Go back to your device: it finishes logging in on its own."
+        );
+        expect(fakes.tenantSwitches).toEqual([]);
+    });
+
+    it("disables Allow while no tenant is ticked", async () => {
+        const { presenter, calls } = setup();
+        await presenter.init("BDFG-HJKL");
+
+        presenter.selectTenants([]);
+        expect(presenter.vm.consent?.canAllow).toBe(false);
+        await presenter.allow();
+
+        expect(calls).toEqual(["get BDFG-HJKL"]);
     });
 
     it("starts over for another device", async () => {

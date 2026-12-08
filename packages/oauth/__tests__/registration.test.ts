@@ -90,7 +90,7 @@ describe("Dynamic client registration (RFC 7591)", () => {
         const clientId = registered.body.client_id;
         const tokens = await loginAs(handler, clientId, { form: { client_id: clientId } });
         expect(tokens.statusCode).toBe(200);
-        expect(tokens.body).toMatchObject({ token_type: "Bearer", tenant: "root" });
+        expect(tokens.body).toMatchObject({ token_type: "Bearer", tenants: ["root"] });
     });
 
     it("lets a registration no user approved lapse, and keeps one a user approved", async () => {

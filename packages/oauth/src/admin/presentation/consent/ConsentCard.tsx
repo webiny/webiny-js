@@ -49,7 +49,7 @@ export const ConsentCard = ({ consent, error, presenter }: ConsentCardProps) => 
                 <Button
                     text={consent.answering ? "Answering..." : "Allow"}
                     variant={"primary"}
-                    disabled={consent.answering}
+                    disabled={!consent.canAllow}
                     onClick={() => presenter.allow()}
                 />
             </div>

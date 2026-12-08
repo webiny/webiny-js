@@ -13,6 +13,7 @@ type RepositoryError = IGrantRepositoryErrors[keyof IGrantRepositoryErrors];
 export type GrantChanges = Partial<Pick<GrantDto, "status" | "revokedAt" | "lastUsedAt">>;
 
 export interface IGrantListFilter {
+    // Grants covering this tenant, among others or alone.
     tenant?: string;
     identityId?: string;
     // Expired grants are left out unless asked for, e.g. to delete them.

@@ -32,7 +32,7 @@ class GetCurrentSessionToolImpl implements AiSdkToolDefinition.Interface<Input> 
     readonly name = "getCurrentSession";
     readonly title = "Get current session";
     readonly description =
-        "Returns the Webiny user and tenant this connection acts as, the app it was granted to, and when it expires (the user then has to connect again). Everything you do here is done as that user, with exactly their permissions, in that tenant.";
+        "Returns the Webiny user this connection acts as, every tenant it covers (`tenants`, with ids and names) and the tenant of this call (`tenant`), the app it was granted to, and when it expires (the user then has to connect again). Everything you do here is done as that user, with exactly their permissions in the tenant each call runs in.";
     readonly inputSchema = inputSchema;
     readonly annotations = { readOnlyHint: true, idempotentHint: true };
     readonly availableIn = ["mcp" as const];

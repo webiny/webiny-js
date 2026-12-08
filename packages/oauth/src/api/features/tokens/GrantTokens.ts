@@ -29,7 +29,6 @@ class GrantTokensImpl implements Abstraction.Interface {
         const record: RefreshToken = {
             tokenHash: refreshToken.hash(),
             grantId: grant.id,
-            tenant: grant.tenant,
             clientId: grant.clientId,
             status: "active",
             createdAt: now,
@@ -60,7 +59,7 @@ class GrantTokensImpl implements Abstraction.Interface {
             expires_in: Math.max(0, accessToken.value.expiresAt - Math.floor(now / 1000)),
             refresh_token: refreshToken.toString(),
             scope: grant.scope,
-            tenant: grant.tenant
+            tenants: grant.tenants.toArray()
         };
         return Result.ok(response);
     }

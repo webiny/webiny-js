@@ -18,7 +18,6 @@ class DeviceAuthorizationModelImpl implements ModelFactory.Interface {
                     resource: fields.text().label("Resource"),
                     status: fields.text().label("Status").required("Status is required."),
                     grantId: fields.text().label("Grant ID"),
-                    tenant: fields.text().label("Tenant"),
                     interval: fields.number().label("Interval"),
                     lastPolledAt: fields.number().label("Last polled at"),
                     createdAt: fields.number().label("Created at"),

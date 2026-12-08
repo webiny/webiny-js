@@ -17,7 +17,7 @@ export interface IAuthorizationRequestGateway {
     get(id: string): Promise<AuthorizationRequestDto | null>;
     // Who is asking, with no sign-in needed. `null` like `get`.
     getClient(id: string): Promise<ConsentClientDto | null>;
-    approve(id: string): Promise<AuthorizationDecisionDto>;
+    approve(id: string, tenants: string[]): Promise<AuthorizationDecisionDto>;
     deny(id: string): Promise<AuthorizationDecisionDto>;
 }
 
@@ -94,11 +94,11 @@ export interface IAnswerAuthorizationRequestErrors {
 type AnswerError = IAnswerAuthorizationRequestErrors[keyof IAnswerAuthorizationRequestErrors];
 
 /**
- * Approves the request for the tenant Admin is open in, then sends the browser back to the
- * client with a code. On success the page unloads.
+ * Approves the request for the tenants the person ticked, then sends the browser back to the client
+ * with a code. On success the page unloads.
  */
 export interface IApproveAuthorizationRequestUseCase {
-    execute(id: string): Promise<Result<AuthorizationDecisionDto, AnswerError>>;
+    execute(id: string, tenants: string[]): Promise<Result<AuthorizationDecisionDto, AnswerError>>;
 }
 
 export const ApproveAuthorizationRequestUseCase =

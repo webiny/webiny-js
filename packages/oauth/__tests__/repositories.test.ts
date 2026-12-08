@@ -25,7 +25,7 @@ const createGrant = (overrides: Partial<GrantDto> = {}): Grant => {
     const now = Date.now();
     return Grant.fromStored({
         id: RecordId.generate().toString(),
-        tenant: "root",
+        tenants: ["root"],
         clientId: "test-cli",
         clientName: "Test CLI",
         identity: { id: "user-1", type: "admin", displayName: "John Doe", email: "john@x.com" },
@@ -45,7 +45,6 @@ const createRefreshToken = (grantId: string, token: string): RefreshToken => {
     return {
         tokenHash: OpaqueToken.from(token).hash(),
         grantId,
-        tenant: "root",
         clientId: "test-cli",
         status: "active",
         createdAt: now,
@@ -116,7 +115,6 @@ describe("OAuth repositories", () => {
         const record: AuthorizationCode = {
             codeHash: OpaqueToken.from(code).hash(),
             grantId: RecordId.generate().toString(),
-            tenant: "root",
             clientId: "test-cli",
             redirectUri: "http://127.0.0.1:53123/callback",
             codeChallenge: "challenge",
@@ -175,15 +173,15 @@ describe("OAuth repositories", () => {
         expect((await repository.get(otherGrant.tokenHash)).value).toEqual(otherGrant);
     });
 
-    it("lists grants by tenant and by identity, leaving expired ones out unless asked", async () => {
+    it("lists grants by a tenant they cover and by identity, leaving expired ones out unless asked", async () => {
         const handler = createOAuthTestHandler();
         const container = await handler.getRootContainer();
         const repository = container.resolve(GrantRepository);
 
         const root = createGrant();
-        const acme = createGrant({ tenant: "acme" });
+        const acme = createGrant({ tenants: ["acme"] });
         const otherUser = createGrant({
-            tenant: "acme",
+            tenants: ["beta", "acme"],
             identity: { id: "user-2", type: "admin", displayName: "Jane" }
         });
         const expired = createGrant({ expiresAt: Date.now() - 1 });
@@ -247,13 +245,11 @@ describe("OAuth repositories", () => {
 
         await repository.update(authorization.deviceCodeHash, {
             status: "approved",
-            grantId: "grant-1",
-            tenant: "acme"
+            grantId: "grant-1"
         });
         expect((await repository.get(authorization.deviceCodeHash)).value?.toDto()).toMatchObject({
             status: "approved",
-            grantId: "grant-1",
-            tenant: "acme"
+            grantId: "grant-1"
         });
     });
 
@@ -273,7 +269,6 @@ describe("OAuth repositories", () => {
         expect(authorization.toDto()).toMatchObject({
             resource: null,
             grantId: null,
-            tenant: null,
             lastPolledAt: null
         });
     });
@@ -312,7 +307,7 @@ describe("OAuth repositories", () => {
 
     it("saves records in the root tenant when resolved from root's scope on a sub-tenant's request", async () => {
         const handler = createOAuthTestHandler();
-        const grant = createGrant({ tenant: "acme" });
+        const grant = createGrant({ tenants: ["acme"] });
         const token = createRefreshToken(grant.id, OpaqueToken.generate().toString());
 
         const fromAcme = await handler.withTenant("acme", async scope => {
@@ -342,7 +337,7 @@ describe("OAuth repositories", () => {
 
         expect(await getEntry(GRANT_MODEL_ID, grant.id)).toMatchObject({
             tenant: "root",
-            values: { tenant: "acme", identityId: "user-1" }
+            values: { tenants: ["acme"], identityId: "user-1" }
         });
         expect(await getEntry(REFRESH_TOKEN_MODEL_ID, token.tokenHash)).toMatchObject({
             tenant: "root",

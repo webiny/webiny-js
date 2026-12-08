@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { Grant } from "~/api/domain/Grant.js";
+import { GrantTenants } from "~/api/domain/GrantTenants.js";
 import { UserCode } from "~/api/domain/UserCode.js";
 import { OAuthConfig } from "~/api/features/config/abstractions.js";
 import { DeviceAuthorizationRepository } from "~/api/features/deviceAuthorizations/abstractions.js";
@@ -16,13 +17,18 @@ class ApproveDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interf
         private config: OAuthConfig.Interface
     ) {}
 
-    async execute(userCode: string) {
+    async execute(userCode: string, tenantIds: string[]) {
         const user = await this.consentingUser.get();
         if (user.isFail()) {
             return Result.fail(user.error);
         }
 
-        const access = await this.consentingUser.assertHasAccess(user.value.tenant);
+        const tenants = GrantTenants.create(tenantIds);
+        if (tenants.isFail()) {
+            return Result.fail(tenants.error);
+        }
+
+        const access = await this.consentingUser.assertCanGrant(user.value, tenants.value);
         if (access.isFail()) {
             return Result.fail(access.error);
         }
@@ -38,7 +44,7 @@ class ApproveDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interf
             const { authorization, client } = pending.value;
             const grant = Grant.create({
                 client,
-                tenant: user.value.tenant.id,
+                tenants: tenants.value,
                 identity: user.value.identity,
                 scope: authorization.scope,
                 resource: authorization.resource,
@@ -54,8 +60,7 @@ class ApproveDeviceAuthorizationUseCaseImpl implements UseCaseAbstraction.Interf
                 .resolve(DeviceAuthorizationRepository)
                 .update(authorization.deviceCodeHash, {
                     status: "approved",
-                    grantId: grant.id,
-                    tenant: grant.tenant
+                    grantId: grant.id
                 });
             if (updated.isFail()) {
                 return Result.fail(updated.error);

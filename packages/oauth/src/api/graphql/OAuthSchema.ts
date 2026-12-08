@@ -18,9 +18,20 @@ interface UserCodeArgs {
     userCode: string;
 }
 
+interface ApproveArgs {
+    id: string;
+    tenants: string[];
+}
+
+interface ApproveDeviceArgs {
+    userCode: string;
+    tenants: string[];
+}
+
 /**
  * What Admin's consent screens and a client's "who am I" use, on `/graphql`. Approving and denying
- * need a person signed in to Admin with the project's IdP, in the tenant the grant is for. Only
+ * need a person signed in to Admin with the project's IdP; approving names the tenants the grant
+ * covers, each one the user can use. Only
  * `getAuthorizationRequestClient` answers without a sign-in, and only with who is asking.
  */
 class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
@@ -128,6 +139,7 @@ class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
             type OAuthSession {
                 identity: OAuthSessionIdentity!
                 tenant: OAuthTenant!
+                tenants: [OAuthTenant!]!
                 client: OAuthSessionClient
                 grant: OAuthSessionGrant
             }
@@ -146,10 +158,14 @@ class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
             }
 
             type OAuthMutation {
-                approveAuthorizationRequest(id: ID!): OAuthAuthorizationDecisionResponse!
+                approveAuthorizationRequest(
+                    id: ID!
+                    tenants: [ID!]!
+                ): OAuthAuthorizationDecisionResponse!
                 denyAuthorizationRequest(id: ID!): OAuthAuthorizationDecisionResponse!
                 approveDeviceAuthorization(
                     userCode: String!
+                    tenants: [ID!]!
                 ): OAuthDeviceAuthorizationDecisionResponse!
                 denyDeviceAuthorization(
                     userCode: String!
@@ -233,12 +249,12 @@ class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
             }
         });
 
-        builder.addResolver<IdArgs>({
+        builder.addResolver<ApproveArgs>({
             path: "OAuthMutation.approveAuthorizationRequest",
             dependencies: [ApproveAuthorizationRequestUseCase],
             resolver: (useCase: ApproveAuthorizationRequestUseCase.Interface) => {
                 return async ({ args }) => {
-                    const result = await useCase.execute(args.id);
+                    const result = await useCase.execute(args.id, args.tenants);
                     if (result.isFail()) {
                         return new ErrorResponse(result.error);
                     }
@@ -261,12 +277,12 @@ class OAuthSchemaImpl implements GraphQLSchemaFactory.Interface {
             }
         });
 
-        builder.addResolver<UserCodeArgs>({
+        builder.addResolver<ApproveDeviceArgs>({
             path: "OAuthMutation.approveDeviceAuthorization",
             dependencies: [ApproveDeviceAuthorizationUseCase],
             resolver: (useCase: ApproveDeviceAuthorizationUseCase.Interface) => {
                 return async ({ args }) => {
-                    const result = await useCase.execute(args.userCode);
+                    const result = await useCase.execute(args.userCode, args.tenants);
                     if (result.isFail()) {
                         return new ErrorResponse(result.error);
                     }

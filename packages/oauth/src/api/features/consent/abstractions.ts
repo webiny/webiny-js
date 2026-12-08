@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { Grant } from "~/api/domain/Grant.js";
+import type { GrantTenants } from "~/api/domain/GrantTenants.js";
 import type { OAuthClient } from "~/api/domain/OAuthClient.js";
 import type { AuthorizationRequest } from "~/api/domain/AuthorizationRequest.js";
 import type { DeviceAuthorization } from "~/api/domain/DeviceAuthorization.js";
@@ -9,6 +10,7 @@ import type { OAuthIdentitySnapshot } from "~/api/domain/types.js";
 import type { AuthorizationRequestNotFoundError } from "~/api/domain/errors.js";
 import type { DeviceAuthorizationNotFoundError } from "~/api/domain/errors.js";
 import type { NoTenantAccessError } from "~/api/domain/errors.js";
+import type { NoTenantsSelectedError } from "~/api/domain/errors.js";
 import type { OAuthClientNotAllowedError } from "~/api/domain/errors.js";
 import type { OAuthNotAuthenticatedError } from "~/api/domain/errors.js";
 import type { OAuthPersistenceError } from "~/api/domain/errors.js";
@@ -20,7 +22,7 @@ export interface ConsentTenant {
 
 export interface ConsentingUserValue {
     identity: OAuthIdentitySnapshot;
-    // The tenant Admin is in: the one a grant approved now is for.
+    // The tenant Admin is in: the consent screen starts with it ticked.
     tenant: ConsentTenant;
 }
 
@@ -38,10 +40,16 @@ type ConsentingUserError = IConsentingUserErrors[keyof IConsentingUserErrors];
  */
 export interface IConsentingUser {
     get(): Promise<Result<ConsentingUserValue, ConsentingUserError>>;
-    // The tenants the user could approve in instead, for the consent screen's tenant switcher.
-    listTenants(identityId: string): Promise<ConsentTenant[]>;
-    // Whether the user can do anything at all in the current tenant: a grant there is useless if not.
-    assertHasAccess(tenant: ConsentTenant): Promise<Result<void, NoTenantAccessError>>;
+    /**
+     * The tenants the user can allow a client in, as the consent screen offers them: those they
+     * have a user record in, and the tenant Admin is in when they can do anything there.
+     */
+    listTenants(user: ConsentingUserValue): Promise<ConsentTenant[]>;
+    // Whether every one of `tenants` is among those `listTenants` offers.
+    assertCanGrant(
+        user: ConsentingUserValue,
+        tenants: GrantTenants
+    ): Promise<Result<void, NoTenantAccessError>>;
 }
 
 export const ConsentingUser = createAbstraction<IConsentingUser>("OAuth/ConsentingUser");
@@ -68,7 +76,9 @@ export interface AuthorizationRequestDetails extends ConsentClientDetails {
     id: string;
     // Where the code goes, e.g. `127.0.0.1:53123`.
     redirectHost: string;
+    // The tenant Admin is in, ticked at first.
     tenant: ConsentTenant;
+    // Every tenant the user can tick.
     tenants: ConsentTenant[];
     // ISO 8601.
     expiresAt: string;
@@ -84,7 +94,10 @@ type AuthorizationRequestError =
     | AuthorizationRequestNotFoundError
     | OAuthPersistenceError;
 
-type ApproveAuthorizationRequestError = AuthorizationRequestError | NoTenantAccessError;
+type ApproveAuthorizationRequestError =
+    | AuthorizationRequestError
+    | NoTenantsSelectedError
+    | NoTenantAccessError;
 
 export interface IGetAuthorizationRequestUseCase {
     execute(id: string): Promise<Result<AuthorizationRequestDetails, AuthorizationRequestError>>;
@@ -124,11 +137,15 @@ export namespace GetAuthorizationRequestClientUseCase {
 }
 
 /**
- * The user allows the client in the current tenant: a grant is created with a snapshot of the
- * identity (never its permissions), and the client gets a single-use code at its redirect URI.
+ * The user allows the client in the tenants they ticked, each one they can use: a grant is created
+ * with a snapshot of the identity (never its permissions), and the client gets a single-use code at
+ * its redirect URI.
  */
 export interface IApproveAuthorizationRequestUseCase {
-    execute(id: string): Promise<Result<AuthorizationDecision, ApproveAuthorizationRequestError>>;
+    execute(
+        id: string,
+        tenants: string[]
+    ): Promise<Result<AuthorizationDecision, ApproveAuthorizationRequestError>>;
 }
 
 export const ApproveAuthorizationRequestUseCase =
@@ -161,6 +178,7 @@ export namespace DenyAuthorizationRequestUseCase {
 export interface DeviceAuthorizationDetails extends ConsentClientDetails {
     // As shown: `BDFG-HJKL`.
     userCode: string;
+    // As on an authorization request.
     tenant: ConsentTenant;
     tenants: ConsentTenant[];
     // ISO 8601.
@@ -177,7 +195,10 @@ type DeviceAuthorizationError =
     | DeviceAuthorizationNotFoundError
     | OAuthPersistenceError;
 
-type ApproveDeviceAuthorizationError = DeviceAuthorizationError | NoTenantAccessError;
+type ApproveDeviceAuthorizationError =
+    | DeviceAuthorizationError
+    | NoTenantsSelectedError
+    | NoTenantAccessError;
 
 export interface IGetDeviceAuthorizationUseCase {
     execute(
@@ -195,10 +216,11 @@ export namespace GetDeviceAuthorizationUseCase {
     export type Details = DeviceAuthorizationDetails;
 }
 
-/** The user allows the device in the current tenant; its next poll gets the tokens. */
+/** The user allows the device in the tenants they ticked, as above; its next poll gets the tokens. */
 export interface IApproveDeviceAuthorizationUseCase {
     execute(
-        userCode: string
+        userCode: string,
+        tenants: string[]
     ): Promise<Result<DeviceAuthorizationDecision, ApproveDeviceAuthorizationError>>;
 }
 

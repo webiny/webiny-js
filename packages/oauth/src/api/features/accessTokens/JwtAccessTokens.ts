@@ -35,7 +35,6 @@ class JwtAccessTokensImpl implements AccessTokens.Interface {
             iss: issuer,
             aud: grant.audience(issuer),
             sub: grant.identity.id,
-            tenant: grant.tenant,
             grant_id: grant.id,
             client_id: grant.clientId,
             scope: grant.scope,

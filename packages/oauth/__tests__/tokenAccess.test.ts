@@ -4,6 +4,9 @@ import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.j
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { CreateTenantUseCase } from "@webiny/api-core/features/tenancy/CreateTenant/index.js";
+import { UpdateTenantUseCase } from "@webiny/api-core/features/tenancy/UpdateTenant/index.js";
+import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/features/security/ResolveIdentityTenants/index.js";
+import { Result } from "@webiny/feature/api";
 import { createOAuthTestHandler } from "./helpers/createOAuthTestHandler.js";
 import { authHeaders, createOAuthClient } from "./helpers/oauthClient.js";
 
@@ -66,18 +69,27 @@ const ME = /* GraphQL */ `
     }
 `;
 
+// The tenants the user has a user record in: the ones the consent screen offers besides the current.
+const USER_TENANTS = [
+    { id: "acme", name: "Acme" },
+    { id: "root", name: "Root" }
+];
+
 const setup = () => {
     const handler = createOAuthTestHandler({
         identity: USER,
         setup: (container: Container) => {
             container.register(MyPermissionsSchema);
+            container.registerInstance(ResolveIdentityTenantsUseCase, {
+                execute: async () => Result.ok(USER_TENANTS)
+            });
         }
     });
     const client = createOAuthClient(handler);
 
-    const login = async (tenant = "root") => {
+    const login = async (tenant = "root", tenants: string[] = [tenant]) => {
         handler.signIn(USER);
-        const tokens = await client.login(tenant);
+        const tokens = await client.login(tenant, tenants);
         handler.signIn(null);
         return tokens;
     };
@@ -107,28 +119,60 @@ describe("What an OAuth token can do", () => {
         expect(none.body.data.me.permissions).toEqual([]);
     });
 
-    it("is pinned to the tenant it was granted in", async () => {
+    it("works in every tenant it was granted for, and in no other", async () => {
         const { handler, client, login } = setup();
         const root = await handler.getRootContainer();
-        const created = await root.resolve(CreateTenantUseCase).execute({
-            id: "acme",
-            name: "Acme",
-            description: "",
-            tags: [],
-            parent: "root"
-        });
-        expect(created.isOk()).toBe(true);
+        for (const [id, name] of [
+            ["acme", "Acme"],
+            ["beta", "Beta"]
+        ]) {
+            const created = await root.resolve(CreateTenantUseCase).execute({
+                id,
+                name,
+                description: "",
+                tags: [],
+                parent: "root"
+            });
+            expect(created.isOk()).toBe(true);
+            // A new tenant starts disabled.
+            const enabled = await root
+                .resolve(UpdateTenantUseCase)
+                .execute(id, { status: "enabled" });
+            expect(enabled.isOk()).toBe(true);
+        }
 
-        const tokens = await login("acme");
-        expect(tokens.tenant).toBe("acme");
+        const tokens = await login("root", ["root", "acme"]);
+        expect(tokens.tenants).toEqual(["root", "acme"]);
         handler.setPermissions(USER.id, [{ name: "*" }]);
 
-        const inAcme = await client.whoami(tokens.access_token, "acme");
-        expect(inAcme.body.data.oauth.getCurrentSession.data.tenant).toEqual({ id: "acme" });
+        for (const tenant of ["root", "acme"]) {
+            const session = await client.whoami(tokens.access_token, tenant);
+            const data = session.body.data.oauth.getCurrentSession.data;
+            expect(data.tenant).toEqual({ id: tenant });
+            expect(data.tenants).toEqual([
+                { id: "root", name: "Root" },
+                { id: "acme", name: "Acme" }
+            ]);
+        }
 
-        const inRoot = await client.whoami(tokens.access_token, "root");
-        expect(inRoot.statusCode).toBe(401);
-        expect(inRoot.rejection).toContain('granted for tenant "acme"');
+        const inBeta = await client.whoami(tokens.access_token, "beta");
+        expect(inBeta.statusCode).toBe(401);
+        expect(inBeta.rejection).toContain(`doesn't cover tenant "beta"`);
+        expect(inBeta.rejection).toContain("root, acme");
+    });
+
+    it("refuses an approval for no tenant, or for a tenant the user can't use", async () => {
+        const { handler, client } = setup();
+        handler.signIn(USER);
+
+        const none = await client.startLogin();
+        const forNone = await client.approve(none.requestId, "root", []);
+        expect(forNone.error.code).toBe("OAuth/Tenant/NoneSelected");
+
+        const elsewhere = await client.startLogin();
+        const forOther = await client.approve(elsewhere.requestId, "root", ["root", "beta"]);
+        expect(forOther.error).toMatchObject({ code: "OAuth/Tenant/NoAccess" });
+        expect(forOther.error.message).toContain('"beta"');
     });
 
     it("rejects a token that isn't signed by Webiny", async () => {

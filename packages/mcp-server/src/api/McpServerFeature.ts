@@ -5,6 +5,7 @@ import { McpOAuthResource } from "~/api/features/resource/McpOAuthResource.js";
 import { IssuerMcpResourceLocator } from "~/api/features/resource/IssuerMcpResourceLocator.js";
 import { RegistryMcpToolCatalog } from "~/api/features/catalog/RegistryMcpToolCatalog.js";
 import { SdkMcpProtocolServer } from "~/api/features/protocol/SdkMcpProtocolServer.js";
+import { TenantMcpCallScope } from "~/api/features/callScope/TenantMcpCallScope.js";
 import { ServeMcpRequestUseCase } from "~/api/features/endpoint/ServeMcpRequestUseCase.js";
 import { GetProtectedResourceMetadataUseCase } from "~/api/features/protectedResource/GetProtectedResourceMetadataUseCase.js";
 import { GetCurrentSessionTool } from "~/api/features/session/GetCurrentSessionTool.js";
@@ -42,6 +43,8 @@ export const McpServerFeature = createFeature({
         container.register(RegistryMcpToolCatalog);
         container.register(GetCurrentSessionTool);
 
+        // Each call in the tenant it names, as the connection's user there.
+        container.register(TenantMcpCallScope);
         container.register(SdkMcpProtocolServer);
         container.register(ServeMcpRequestUseCase);
         container.register(GetProtectedResourceMetadataUseCase);

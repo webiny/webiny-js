@@ -34,7 +34,7 @@ export interface TokenSet {
     token_type: string;
     expires_in: number;
     scope: string;
-    tenant: string;
+    tenants: string[];
 }
 
 /**
@@ -93,12 +93,16 @@ export const createOAuthClient = (handler: Handler) => {
         }
     };
 
-    const approve = async (requestId: string, tenant = "root") => {
+    /*
+     * The user's decision, made in Admin open in `tenant`, for the tenants they ticked: the one
+     * Admin is in unless they ticked others.
+     */
+    const approve = async (requestId: string, tenant = "root", tenants: string[] = [tenant]) => {
         const { body } = await graphql(
             /* GraphQL */ `
-                mutation Approve($id: ID!) {
+                mutation Approve($id: ID!, $tenants: [ID!]!) {
                     oauth {
-                        approveAuthorizationRequest(id: $id) {
+                        approveAuthorizationRequest(id: $id, tenants: $tenants) {
                             data {
                                 redirectUrl
                             }
@@ -110,7 +114,7 @@ export const createOAuthClient = (handler: Handler) => {
                     }
                 }
             `,
-            { id: requestId },
+            { id: requestId, tenants },
             { "x-tenant": tenant }
         );
         return body.data.oauth.approveAuthorizationRequest;
@@ -138,10 +142,13 @@ export const createOAuthClient = (handler: Handler) => {
         return handler.postForm("/oauth/revoke", { client_id: CLIENT_ID, token });
     };
 
-    /** The whole browser login, as `identity` (signed in to Admin) approving in `tenant`. */
-    const login = async (tenant = "root"): Promise<TokenSet> => {
+    /**
+     * The whole browser login, as `identity` (signed in to Admin in `tenant`) approving the grant
+     * for `tenants`.
+     */
+    const login = async (tenant = "root", tenants: string[] = [tenant]): Promise<TokenSet> => {
         const { requestId, pkce } = await startLogin();
-        const decision = await approve(requestId, tenant);
+        const decision = await approve(requestId, tenant, tenants);
         expect(decision.error).toBe(null);
 
         const code = new URL(decision.data.redirectUrl).searchParams.get("code")!;
@@ -164,6 +171,10 @@ export const createOAuthClient = (handler: Handler) => {
                                 }
                                 tenant {
                                     id
+                                }
+                                tenants {
+                                    id
+                                    name
                                 }
                                 client {
                                     id

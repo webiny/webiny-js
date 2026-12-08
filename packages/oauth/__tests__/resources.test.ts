@@ -177,9 +177,9 @@ describe("Resource indicators (RFC 8707)", () => {
 
         const { body } = await client.graphql(
             /* GraphQL */ `
-                mutation Approve($userCode: String!) {
+                mutation Approve($userCode: String!, $tenants: [ID!]!) {
                     oauth {
-                        approveDeviceAuthorization(userCode: $userCode) {
+                        approveDeviceAuthorization(userCode: $userCode, tenants: $tenants) {
                             error {
                                 message
                             }
@@ -187,7 +187,7 @@ describe("Resource indicators (RFC 8707)", () => {
                     }
                 }
             `,
-            { userCode: started.body.user_code }
+            { userCode: started.body.user_code, tenants: ["root"] }
         );
         expect(body.data.oauth.approveDeviceAuthorization.error).toBe(null);
 

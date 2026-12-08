@@ -20,7 +20,8 @@ export const MCP_MAX_REQUEST_BYTES = 1024 * 1024;
 
 // What an agent reads first, in `initialize`: where to start.
 export const MCP_SERVER_INSTRUCTIONS = [
-    "Tools for this Webiny project, acting as the user who connected you, in one tenant, with exactly that user's permissions.",
-    "Content models are defined per project: start with listContentModels, then describeContentModel for a model's fields, before you query or write entries.",
-    "Call getCurrentSession to see which user and tenant you act as, and when the connection expires."
+    "Tools for this Webiny project, acting as the user who connected you, with exactly that user's permissions in each tenant the connection covers.",
+    "If the tools take a `tenant` argument, the connection covers several tenants: call getCurrentSession first to see them, and pass `tenant` on every call. Calls are independent, so you can read in one tenant and write in another.",
+    "Content models are defined per project and tenant: start with listContentModels, then describeContentModel for a model's fields, before you query or write entries.",
+    "Call getCurrentSession to see which user and tenants you act as, and when the connection expires."
 ].join(" ");

@@ -1,8 +1,7 @@
 import { makeAutoObservable } from "mobx";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/index.js";
-import { TenantContext } from "@webiny/app-admin/features/tenancy/abstractions.js";
 import type { AuthorizationRequest } from "~/admin/domain/AuthorizationRequest.js";
-import { ConsentLink } from "~/admin/domain/ConsentLink.js";
+import type { TenantSelection } from "~/admin/domain/TenantSelection.js";
 import { ApproveAuthorizationRequestUseCase } from "~/admin/features/authorizationRequests/abstractions.js";
 import { DenyAuthorizationRequestUseCase } from "~/admin/features/authorizationRequests/abstractions.js";
 import { GetAuthorizationRequestUseCase } from "~/admin/features/authorizationRequests/abstractions.js";
@@ -11,11 +10,10 @@ import { AUTHORIZATION_REQUEST_NOT_FOUND } from "~/shared/errors.js";
 import { AuthorizePresenter as Abstraction } from "./abstractions.js";
 import type { AuthorizeStatus } from "./abstractions.js";
 
-type AnswerUseCase = ApproveAuthorizationRequestUseCase.Interface;
-
 class AuthorizePresenterImpl implements Abstraction.Interface {
     private status: AuthorizeStatus = "loading";
     private request: AuthorizationRequest | null = null;
+    private selection: TenantSelection | null = null;
     private error: string | null = null;
     private answering = false;
     private leavingMessage: string | null = null;
@@ -26,8 +24,7 @@ class AuthorizePresenterImpl implements Abstraction.Interface {
         private getRequest: GetAuthorizationRequestUseCase.Interface,
         private approveRequest: ApproveAuthorizationRequestUseCase.Interface,
         private denyRequest: DenyAuthorizationRequestUseCase.Interface,
-        private identityContext: IdentityContext.Interface,
-        private tenantContext: TenantContext.Interface
+        private identityContext: IdentityContext.Interface
     ) {
         makeAutoObservable<AuthorizePresenterImpl, "loadNumber">(this, { loadNumber: false });
     }
@@ -65,25 +62,23 @@ class AuthorizePresenterImpl implements Abstraction.Interface {
     }
 
     async allow(): Promise<void> {
-        await this.answer(this.approveRequest, "allowed");
+        const selection = this.selection;
+        if (!selection || selection.isEmpty()) {
+            return;
+        }
+        const tenants = selection.ids();
+        await this.answer("allowed", id => this.approveRequest.execute(id, tenants));
     }
 
     async deny(): Promise<void> {
-        await this.answer(this.denyRequest, "denied");
+        await this.answer("denied", id => this.denyRequest.execute(id));
     }
 
-    switchTenant(tenantId: string): void {
-        const request = this.request;
-        if (!request || this.answering) {
+    selectTenants(tenantIds: string[]): void {
+        if (!this.selection || this.answering) {
             return;
         }
-        if (tenantId === request.access.tenant.id || !request.access.offersTenant(tenantId)) {
-            return;
-        }
-
-        // Admin reloads in the new tenant, on this same request.
-        const link = ConsentLink.forAuthorizationRequest(request.id);
-        this.tenantContext.setTenant(tenantId, { redirectTo: link.toString() });
+        this.selection = this.selection.with(tenantIds);
     }
 
     dispose(): void {
@@ -91,14 +86,17 @@ class AuthorizePresenterImpl implements Abstraction.Interface {
         this.reset();
     }
 
-    private async answer(useCase: AnswerUseCase, answer: "allowed" | "denied"): Promise<void> {
+    private async answer(
+        answer: "allowed" | "denied",
+        send: (id: string) => ApproveAuthorizationRequestUseCase.Return
+    ): Promise<void> {
         const request = this.request;
         if (!request || this.answering || this.status !== "consent") {
             return;
         }
 
         this.startAnswering();
-        const result = await useCase.execute(request.id);
+        const result = await send(request.id);
 
         if (result.isFail()) {
             if (result.error.is(AUTHORIZATION_REQUEST_NOT_FOUND)) {
@@ -115,7 +113,8 @@ class AuthorizePresenterImpl implements Abstraction.Interface {
 
     private getConsent(): IConsentViewModel | null {
         const request = this.request;
-        if (!request || this.status !== "consent") {
+        const selection = this.selection;
+        if (!request || !selection || this.status !== "consent") {
             return null;
         }
 
@@ -128,18 +127,20 @@ class AuthorizePresenterImpl implements Abstraction.Interface {
             clientName: access.clientName,
             clientLogoUri: request.client.logoUri,
             clientNote: request.client.describe(),
-            statement: access.describe(),
+            statement: access.describe(selection),
             details: request.describeReturn(),
             signedInAs: this.identityContext.getIdentity().displayName,
-            tenantId: access.tenant.id,
+            tenantIds: selection.ids(),
             tenantOptions,
-            answering: this.answering
+            answering: this.answering,
+            canAllow: !this.answering && !selection.isEmpty()
         };
     }
 
     private reset(): void {
         this.status = "loading";
         this.request = null;
+        this.selection = null;
         this.error = null;
         this.answering = false;
         this.leavingMessage = null;
@@ -147,12 +148,14 @@ class AuthorizePresenterImpl implements Abstraction.Interface {
 
     private showConsent(request: AuthorizationRequest): void {
         this.request = request;
+        this.selection = request.access.initialSelection();
         this.status = "consent";
     }
 
     private showError(message: string): void {
         this.status = "error";
         this.request = null;
+        this.selection = null;
         this.answering = false;
         this.error = message;
     }
@@ -180,7 +183,6 @@ export const AuthorizePresenter = Abstraction.createImplementation({
         GetAuthorizationRequestUseCase,
         ApproveAuthorizationRequestUseCase,
         DenyAuthorizationRequestUseCase,
-        IdentityContext,
-        TenantContext
+        IdentityContext
     ]
 });

@@ -293,9 +293,9 @@ describe("OAuth consent in Admin", () => {
         handler.setPermissions(USER.id, [{ name: "*" }]);
         const { body } = await client.graphql(
             /* GraphQL */ `
-                mutation Approve($id: ID!) {
+                mutation Approve($id: ID!, $tenants: [ID!]!) {
                     oauth {
-                        approveAuthorizationRequest(id: $id) {
+                        approveAuthorizationRequest(id: $id, tenants: $tenants) {
                             error {
                                 code
                             }
@@ -303,7 +303,7 @@ describe("OAuth consent in Admin", () => {
                     }
                 }
             `,
-            { id: requestId },
+            { id: requestId, tenants: ["root"] },
             authHeaders(tokens.access_token)
         );
 

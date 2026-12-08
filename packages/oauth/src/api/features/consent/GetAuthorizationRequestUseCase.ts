@@ -25,7 +25,7 @@ class GetAuthorizationRequestUseCaseImpl implements UseCaseAbstraction.Interface
         }
 
         const { request, client } = pending.value;
-        const tenants = await this.consentingUser.listTenants(user.value.identity.id);
+        const tenants = await this.consentingUser.listTenants(user.value);
 
         const details: UseCaseAbstraction.Details = {
             id: request.id,

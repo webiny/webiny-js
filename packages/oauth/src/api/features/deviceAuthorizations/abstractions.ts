@@ -12,7 +12,7 @@ type RepositoryError =
     IDeviceAuthorizationRepositoryErrors[keyof IDeviceAuthorizationRepositoryErrors];
 
 export type DeviceAuthorizationChanges = Partial<
-    Pick<DeviceAuthorizationDto, "status" | "grantId" | "tenant" | "interval" | "lastPolledAt">
+    Pick<DeviceAuthorizationDto, "status" | "grantId" | "interval" | "lastPolledAt">
 >;
 
 /**

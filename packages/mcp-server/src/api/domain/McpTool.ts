@@ -3,6 +3,23 @@ import { asSchema } from "ai";
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import type { AiSdkToolDefinition } from "@webiny/api-core/features/ai/index.js";
 import { McpInvalidToolInputError } from "./errors.js";
+import type { McpConnection } from "./McpConnection.js";
+
+type JsonInputSchema = Tool["inputSchema"];
+
+/*
+ * Each input schema as JSON Schema, worked out once per process: tools declare their schema once,
+ * at module level, so the same object comes back in every request's tool definitions.
+ */
+const jsonInputSchemas = new WeakMap<object, Promise<JsonInputSchema>>();
+
+const toJsonInputSchema = async (
+    inputSchema: AiSdkToolDefinition.Interface["inputSchema"]
+): Promise<JsonInputSchema> => {
+    const jsonSchema = await asSchema(inputSchema).jsonSchema;
+    // MCP requires an object schema; every tool's input is an object of named arguments.
+    return { ...jsonSchema, type: "object" } as JsonInputSchema;
+};
 
 /**
  * A registered `AiSdkToolDefinition` as an MCP tool. The definition is the one the Admin assistant
@@ -25,20 +42,38 @@ export class McpTool {
         return this.definition.handler;
     }
 
-    /** The tool as `tools/list` lists it. */
-    async describe(): Promise<Tool> {
-        const jsonSchema = await asSchema(this.definition.inputSchema).jsonSchema;
+    /** The tool as `tools/list` lists it to `connection`: with a `tenant` argument when it takes one. */
+    async describe(connection: McpConnection): Promise<Tool> {
+        const inputSchema = await this.inputSchema();
         const tool: Tool = {
             name: this.definition.name,
             title: this.definition.title ?? this.definition.name,
             description: this.definition.description,
-            // MCP requires an object schema; every tool's input is an object of named arguments.
-            inputSchema: { ...jsonSchema, type: "object" } as Tool["inputSchema"]
+            inputSchema: connection.describeInput(inputSchema)
         };
         if (this.definition.annotations) {
             tool.annotations = { ...this.definition.annotations };
         }
         return tool;
+    }
+
+    /** Whether the tool's own input has an argument named `name`. */
+    async definesInput(name: string): Promise<boolean> {
+        const inputSchema = await this.inputSchema();
+        return !!inputSchema.properties && name in inputSchema.properties;
+    }
+
+    // The tool's own input schema as JSON Schema.
+    private inputSchema(): Promise<JsonInputSchema> {
+        const inputSchema = this.definition.inputSchema;
+        let jsonSchema = jsonInputSchemas.get(inputSchema);
+        if (!jsonSchema) {
+            jsonSchema = toJsonInputSchema(inputSchema);
+            jsonInputSchemas.set(inputSchema, jsonSchema);
+            // A failed conversion isn't kept, so the next request tries again.
+            jsonSchema.catch(() => jsonInputSchemas.delete(inputSchema));
+        }
+        return jsonSchema;
     }
 
     /**

@@ -100,7 +100,31 @@ export class NoTenantAccessError extends BaseError<NoTenantAccessData> {
 
     constructor(tenant: string) {
         super({
-            message: `You have no access in tenant "${tenant}", so there is nothing to grant there. Switch to a tenant you can use.`,
+            message: `You have no access in tenant "${tenant}", so the app can't be allowed there. Pick only tenants you can use.`,
+            data: { tenant }
+        });
+    }
+}
+
+/** Approving a login without ticking any tenant: a grant has to cover at least one. */
+export class NoTenantsSelectedError extends BaseError {
+    override readonly code = "OAuth/Tenant/NoneSelected" as const;
+
+    constructor() {
+        super({ message: "Pick at least one tenant to allow the app in." });
+    }
+}
+
+/**
+ * A grant's user can no longer do anything in one of the tenants it covers: their user record or
+ * every role there was removed. The grant still works in its other tenants.
+ */
+export class GrantTenantAccessLostError extends BaseError<{ tenant: string }> {
+    override readonly code = "OAuth/Grant/TenantAccessLost" as const;
+
+    constructor(tenant: string) {
+        super({
+            message: `The user this connection acts for has no access in tenant "${tenant}" any more. Use another of its tenants, or ask the user to restore their access there.`,
             data: { tenant }
         });
     }

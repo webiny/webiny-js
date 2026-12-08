@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { TenantScopes } from "@webiny/api-core/exports/api/tenancy.js";
 import { Grant } from "~/api/domain/Grant.js";
+import { GrantTenants } from "~/api/domain/GrantTenants.js";
 import { OpaqueToken } from "~/api/domain/OpaqueToken.js";
 import { RedirectUri } from "~/api/domain/RedirectUri.js";
 import type { AuthorizationCode } from "~/api/domain/types.js";
@@ -19,13 +20,18 @@ class ApproveAuthorizationRequestUseCaseImpl implements UseCaseAbstraction.Inter
         private config: OAuthConfig.Interface
     ) {}
 
-    async execute(id: string) {
+    async execute(id: string, tenantIds: string[]) {
         const user = await this.consentingUser.get();
         if (user.isFail()) {
             return Result.fail(user.error);
         }
 
-        const access = await this.consentingUser.assertHasAccess(user.value.tenant);
+        const tenants = GrantTenants.create(tenantIds);
+        if (tenants.isFail()) {
+            return Result.fail(tenants.error);
+        }
+
+        const access = await this.consentingUser.assertCanGrant(user.value, tenants.value);
         if (access.isFail()) {
             return Result.fail(access.error);
         }
@@ -41,7 +47,7 @@ class ApproveAuthorizationRequestUseCaseImpl implements UseCaseAbstraction.Inter
 
             const grant = Grant.create({
                 client,
-                tenant: user.value.tenant.id,
+                tenants: tenants.value,
                 identity: user.value.identity,
                 scope: request.scope,
                 resource: request.resource,
@@ -57,7 +63,6 @@ class ApproveAuthorizationRequestUseCaseImpl implements UseCaseAbstraction.Inter
             const record: AuthorizationCode = {
                 codeHash: code.hash(),
                 grantId: grant.id,
-                tenant: grant.tenant,
                 clientId: client.id,
                 redirectUri: request.redirectUri,
                 codeChallenge: request.codeChallenge,

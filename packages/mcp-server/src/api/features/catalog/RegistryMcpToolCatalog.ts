@@ -2,21 +2,26 @@ import { Result } from "@webiny/feature/api";
 import { AiSdkToolAvailability } from "@webiny/api-core/features/ai/index.js";
 import { AiSdkToolDefinition } from "@webiny/api-core/features/ai/index.js";
 import { AiSdkToolHandlerResolver } from "@webiny/api-core/features/ai/index.js";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { McpUnknownToolError } from "~/api/domain/errors.js";
+import type { McpConnection } from "~/api/domain/McpConnection.js";
+import { TENANT_ARGUMENT } from "~/api/domain/McpTenantArgument.js";
 import { McpTool } from "~/api/domain/McpTool.js";
 import { McpToolResult } from "~/api/domain/McpToolResult.js";
+import { McpCallScope } from "~/api/features/callScope/abstractions.js";
 import { McpConfig } from "~/api/features/config/abstractions.js";
 import { McpToolCatalog } from "./abstractions.js";
 
 class RegistryMcpToolCatalogImpl implements McpToolCatalog.Interface {
-    private readonly tools: McpTool[];
+    private readonly candidates: McpTool[];
 
     constructor(
         definitions: AiSdkToolDefinition.Interface[],
-        private resolver: AiSdkToolHandlerResolver.Interface,
-        config: McpConfig.Interface
+        private callScope: McpCallScope.Interface,
+        config: McpConfig.Interface,
+        private logger: Logger.Interface
     ) {
-        this.tools = definitions
+        this.candidates = definitions
             .filter(definition => {
                 return (
                     AiSdkToolAvailability.of(definition).isAvailableIn("mcp") &&
@@ -26,31 +31,59 @@ class RegistryMcpToolCatalogImpl implements McpToolCatalog.Interface {
             .map(definition => McpTool.from(definition));
     }
 
-    list() {
-        return Promise.all(this.tools.map(tool => tool.describe()));
+    async list(connection: McpConnection) {
+        const offered = await Promise.all(this.candidates.map(tool => this.offers(tool)));
+        const tools = this.candidates.filter((_tool, index) => offered[index]);
+        return Promise.all(tools.map(tool => tool.describe(connection)));
     }
 
-    async call(name: string, args: unknown) {
-        const tool = this.tools.find(candidate => candidate.name === name);
-        if (!tool) {
+    async call(name: string, args: unknown, connection: McpConnection) {
+        const tool = this.candidates.find(candidate => candidate.name === name);
+        if (!tool || !(await this.offers(tool))) {
             return Result.fail(new McpUnknownToolError(name));
         }
 
-        const input = await tool.parseInput(args ?? {});
+        const target = connection.target(args ?? {});
+        if (target.isFail()) {
+            return Result.ok(McpToolResult.fromError(target.error).toCallToolResult());
+        }
+
+        const input = await tool.parseInput(target.value.args);
         if (input.isFail()) {
             return Result.ok(McpToolResult.fromError(input.error).toCallToolResult());
         }
 
         try {
-            const output = await this.resolver.resolve(tool.handler).execute(input.value);
-            return Result.ok(McpToolResult.fromOutput(output).toCallToolResult());
+            const output = await this.callScope.run(connection, target.value.tenant, scope => {
+                const handler = scope.resolve(AiSdkToolHandlerResolver).resolve(tool.handler);
+                return handler.execute(input.value);
+            });
+            if (output.isFail()) {
+                return Result.ok(McpToolResult.fromError(output.error).toCallToolResult());
+            }
+            return Result.ok(McpToolResult.fromOutput(output.value).toCallToolResult());
         } catch (error) {
             return Result.ok(McpToolResult.fromError(error).toCallToolResult());
         }
+    }
+
+    /*
+     * `tenant` is MCP's own argument on a connection that covers several tenants, so a tool that
+     * defines it itself can't be offered: it is left out and reported.
+     */
+    private async offers(tool: McpTool): Promise<boolean> {
+        if (!(await tool.definesInput(TENANT_ARGUMENT))) {
+            return true;
+        }
+        this.logger.error(
+            { tool: tool.name },
+            `The tool "${tool.name}" defines its own "${TENANT_ARGUMENT}" input, which MCP reserves for the tenant a call runs in. It is left out of MCP; rename the input to offer it.`
+        );
+        return false;
     }
 }
 
 export const RegistryMcpToolCatalog = McpToolCatalog.createImplementation({
     implementation: RegistryMcpToolCatalogImpl,
-    dependencies: [[AiSdkToolDefinition, { multiple: true }], AiSdkToolHandlerResolver, McpConfig]
+    dependencies: [[AiSdkToolDefinition, { multiple: true }], McpCallScope, McpConfig, Logger]
 });

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CreateTenantUseCase } from "@webiny/api-core/features/tenancy/CreateTenant/index.js";
 import {
     MCP_URL,
     TEST_API_URL,
@@ -150,15 +149,7 @@ describe("The MCP endpoint", () => {
 
     it("runs tools as the token's user, in the tenant the token was granted in", async () => {
         const handler = createMcpTestHandler();
-        const root = await handler.getRootContainer();
-        const created = await root.resolve(CreateTenantUseCase).execute({
-            id: "acme",
-            name: "Acme",
-            description: "",
-            tags: [],
-            parent: "root"
-        });
-        expect(created.isOk()).toBe(true);
+        await handler.createTenant("acme", "Acme");
 
         const { accessToken, clientId } = await handler.connect({ tenant: "acme" });
         handler.setPermissions(USER.id, [{ name: "*" }]);
@@ -169,6 +160,7 @@ describe("The MCP endpoint", () => {
         expect(session.result.structuredContent).toMatchObject({
             identity: { id: USER.id, displayName: "Jane Doe", email: "jane@example.com" },
             tenant: { id: "acme", name: "Acme" },
+            tenants: [{ id: "acme", name: "Acme" }],
             client: { id: clientId, name: "Test MCP Client" }
         });
     });
@@ -177,7 +169,8 @@ describe("The MCP endpoint", () => {
         const handler = createMcpTestHandler();
         const { accessToken } = await handler.connect();
 
-        handler.setPermissions(USER.id, []);
+        // Access to File Manager only: the connection works, the CMS tools don't.
+        handler.setPermissions(USER.id, [{ name: "fm.*" }]);
         const refused = await handler.callTool(accessToken, "listContentModels");
         expect(refused.result.isError).toBe(true);
         expect(refused.result.content[0].text).toMatch(/^Could not list content models: Not al/);

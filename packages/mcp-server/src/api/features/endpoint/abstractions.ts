@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { AuthenticateAccessTokenUseCase } from "@webiny/oauth/api/index.js";
+import type { OAuthPersistenceError } from "@webiny/oauth/api/index.js";
+import type { ResolveAccessTokenGrantUseCase } from "@webiny/oauth/api/index.js";
 import type { IssuerUnknownError } from "@webiny/oauth/api/index.js";
 import type { InvalidAccessTokenError } from "@webiny/oauth/api/index.js";
 import type { McpUnauthorizedError } from "~/api/domain/errors.js";
@@ -16,14 +17,16 @@ export interface IServeMcpRequestParams {
 type ServeMcpRequestError =
     | McpUnauthorizedError
     | IssuerUnknownError
-    | Exclude<AuthenticateAccessTokenUseCase.Error, InvalidAccessTokenError>;
+    | OAuthPersistenceError
+    | Exclude<ResolveAccessTokenGrantUseCase.Error, InvalidAccessTokenError>;
 
 /**
- * Serves one request to the MCP endpoint, as the user whose token it carries, in the tenant the
- * token was granted in. MCP clients can't send `x-tenant`, so the tenant comes from the token: the
- * request enters that tenant's scope, where the token is checked (`AuthenticateAccessTokenUseCase`,
- * for the `/mcp` resource) and its user's permissions load like an Admin request's. A request
- * without a usable token fails with the challenge that tells the client how to sign in.
+ * Serves one request to the MCP endpoint, as the user whose token it carries. MCP clients can't
+ * send `x-tenant`, so the tenants come from the token's grant (`ResolveAccessTokenGrantUseCase`, for
+ * the `/mcp` resource): the protocol runs in the first of them the user can still use, and each tool
+ * call in the tenant it names (`McpCallScope`), where the user's permissions load like an Admin
+ * request's. A request without a usable token, or whose user can use none of the grant's tenants,
+ * fails with the challenge that tells the client how to sign in.
  */
 export interface IServeMcpRequestUseCase {
     execute(params: IServeMcpRequestParams): Promise<Result<Response, ServeMcpRequestError>>;

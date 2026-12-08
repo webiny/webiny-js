@@ -11,10 +11,10 @@ class ApproveAuthorizationRequestUseCaseImpl implements UseCaseAbstraction.Inter
         private location: BrowserLocationGateway.Interface
     ) {}
 
-    async execute(id: string): UseCaseAbstraction.Return {
+    async execute(id: string, tenants: string[]): UseCaseAbstraction.Return {
         let decision: AuthorizationDecisionDto;
         try {
-            decision = await this.gateway.approve(id);
+            decision = await this.gateway.approve(id, tenants);
         } catch (error) {
             return Result.fail(DomainError.from(error));
         }

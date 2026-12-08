@@ -12,10 +12,15 @@ const USER = {
 
 const DEVICE_CODE_GRANT = "urn:ietf:params:oauth:grant-type:device_code";
 
-const decisionMutation = (name: string) => /* GraphQL */ `
-    mutation Decide($userCode: String!) {
+// Approving names the tenants the grant covers; denying names none.
+const decisionMutation = (name: string) => {
+    const approving = name === "approveDeviceAuthorization";
+    const params = approving ? "$userCode: String!, $tenants: [ID!]!" : "$userCode: String!";
+    const args = approving ? "userCode: $userCode, tenants: $tenants" : "userCode: $userCode";
+    return /* GraphQL */ `
+    mutation Decide(${params}) {
         oauth {
-            ${name}(userCode: $userCode) {
+            ${name}(${args}) {
                 data {
                     userCode
                     status
@@ -28,6 +33,7 @@ const decisionMutation = (name: string) => /* GraphQL */ `
         }
     }
 `;
+};
 
 const GET_DEVICE = /* GraphQL */ `
     query GetDevice($userCode: String!) {
@@ -68,9 +74,9 @@ const setup = (params: { adminUrl?: string | null } = {}) => {
     };
 
     // The user, signed in to Admin, deciding on the Device page.
-    const decide = async (mutation: string, userCode: string) => {
+    const decide = async (mutation: string, userCode: string, tenants: string[] = ["root"]) => {
         handler.signIn(USER);
-        const { body } = await client.graphql(decisionMutation(mutation), { userCode });
+        const { body } = await client.graphql(decisionMutation(mutation), { userCode, tenants });
         handler.signIn(null);
         return body.data.oauth[mutation];
     };
@@ -144,7 +150,7 @@ describe("OAuth device login", () => {
 
         const tokens = await poll(body.device_code);
         expect(tokens.statusCode).toBe(200);
-        expect(tokens.body).toMatchObject({ token_type: "Bearer", tenant: "root" });
+        expect(tokens.body).toMatchObject({ token_type: "Bearer", tenants: ["root"] });
 
         handler.setPermissions(USER.id, [{ name: "*" }]);
         const whoami = await client.whoami(tokens.body.access_token);
@@ -166,6 +172,23 @@ describe("OAuth device login", () => {
 
         const response = await poll(body.device_code);
         expect(response.body.error).toBe("access_denied");
+    });
+
+    it("refuses to approve a device for no tenant, or for a tenant the user can't use", async () => {
+        const { start, poll, decide } = setup();
+        const { body } = await start();
+
+        const forNone = await decide("approveDeviceAuthorization", body.user_code, []);
+        expect(forNone.error.code).toBe("OAuth/Tenant/NoneSelected");
+
+        const forOther = await decide("approveDeviceAuthorization", body.user_code, [
+            "root",
+            "someone-elses"
+        ]);
+        expect(forOther.error.code).toBe("OAuth/Tenant/NoAccess");
+
+        // Still waiting: nothing was approved.
+        expect((await poll(body.device_code)).body.error).toBe("authorization_pending");
     });
 
     it("finds no login for a code nobody started", async () => {

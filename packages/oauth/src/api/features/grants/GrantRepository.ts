@@ -95,9 +95,10 @@ class GrantRepositoryImpl implements RepositoryAbstraction.Interface {
             return Result.fail(model.error);
         }
 
-        const where: Record<string, string> = {};
+        const where: Record<string, string | string[]> = {};
         if (filter.tenant) {
-            where.tenant = filter.tenant;
+            // Any grant whose tenants include it.
+            where.tenants_in = [filter.tenant];
         }
         if (filter.identityId) {
             where.identityId = filter.identityId;

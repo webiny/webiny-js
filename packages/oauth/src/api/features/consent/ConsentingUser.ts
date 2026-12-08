@@ -3,15 +3,14 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/features/security/ResolveIdentityTenants/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { NoTenantAccessError } from "~/api/domain/errors.js";
+import type { GrantTenants } from "~/api/domain/GrantTenants.js";
+import { TenantPermissions } from "~/api/domain/TenantPermissions.js";
 import { OAuthClientNotAllowedError, OAuthNotAuthenticatedError } from "~/api/domain/errors.js";
 import { IdentityEmail } from "~/api/domain/IdentityEmail.js";
 import { OAuthActor } from "~/api/domain/OAuthActor.js";
 import type { OAuthIdentitySnapshot } from "~/api/domain/types.js";
 import { ConsentingUser as Abstraction } from "./abstractions.js";
-import type { ConsentTenant } from "./abstractions.js";
-
-// Added to every permission list when advanced access control is on; it grants nothing by itself.
-const AACL_MARKER = "aacl";
+import type { ConsentTenant, ConsentingUserValue } from "./abstractions.js";
 
 class ConsentingUserImpl implements Abstraction.Interface {
     constructor(
@@ -40,21 +39,33 @@ class ConsentingUserImpl implements Abstraction.Interface {
         return Result.ok({ identity: snapshot, tenant: { id: tenant.id, name: tenant.name } });
     }
 
-    async listTenants(identityId: string): Promise<ConsentTenant[]> {
-        const result = await this.resolveIdentityTenants.execute(identityId);
-        if (result.isFail()) {
-            return [];
+    async listTenants(user: ConsentingUserValue): Promise<ConsentTenant[]> {
+        const resolved = await this.resolveIdentityTenants.execute(user.identity.id);
+        const others = resolved.isOk() ? resolved.value : [];
+        const tenants = others.map(tenant => ({ id: tenant.id, name: tenant.name }));
+
+        /*
+         * The tenant Admin is in counts when the user can do something there, user record or not:
+         * an identity from an IdP's claims may have no record anywhere.
+         */
+        const current = user.tenant;
+        const listed = tenants.some(tenant => tenant.id === current.id);
+        if (listed) {
+            return tenants;
         }
-        return result.value.map(tenant => ({ id: tenant.id, name: tenant.name }));
+        const permissions = await this.identityContext.listPermissions();
+        if (!TenantPermissions.of(permissions).allowAnything()) {
+            return tenants;
+        }
+        return [current, ...tenants];
     }
 
-    async assertHasAccess(tenant: ConsentTenant) {
-        const permissions = await this.identityContext.listPermissions();
-        const grantsSomething = permissions.some(permission => {
-            return permission.name !== AACL_MARKER;
-        });
-        if (!grantsSomething) {
-            return Result.fail(new NoTenantAccessError(tenant.id));
+    async assertCanGrant(user: ConsentingUserValue, tenants: GrantTenants) {
+        const offered = await this.listTenants(user);
+        const offeredIds = offered.map(tenant => tenant.id);
+        const [outside] = tenants.outside(offeredIds);
+        if (outside) {
+            return Result.fail(new NoTenantAccessError(outside));
         }
         return Result.ok();
     }

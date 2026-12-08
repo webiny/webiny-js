@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { AccessTokenClaims } from "./AccessToken.js";
+import { GrantTenants } from "./GrantTenants.js";
 import { OAuthActor } from "./OAuthActor.js";
 import type { OAuthClient } from "./OAuthClient.js";
 import { OAuthProtocolError } from "./OAuthProtocolError.js";
@@ -10,7 +11,7 @@ import { ResourceIndicator } from "./ResourceIndicator.js";
 
 export interface CreateGrantParams {
     client: OAuthClient;
-    tenant: string;
+    tenants: GrantTenants;
     identity: OAuthIdentitySnapshot;
     scope: string;
     // The resource every token of the grant is for (RFC 8707), or `null` for the API itself.
@@ -20,15 +21,18 @@ export interface CreateGrantParams {
     lifetime: number;
 }
 
-/** What a user approved: one client acting as them in one tenant, until its absolute expiry. */
+/**
+ * What a user approved: one client acting as them in the tenants they ticked, until its absolute
+ * expiry.
+ */
 export class Grant {
     private constructor(private readonly dto: GrantDto) {}
 
-    /** A new, active grant: `client` acts as `identity` in `tenant` until its absolute expiry. */
+    /** A new, active grant: `client` acts as `identity` in `tenants` until its absolute expiry. */
     static create(params: CreateGrantParams): Grant {
         return new Grant({
             id: RecordId.generate().toString(),
-            tenant: params.tenant,
+            tenants: params.tenants.toArray(),
             clientId: params.client.id,
             clientName: params.client.name,
             identity: params.identity,
@@ -44,11 +48,12 @@ export class Grant {
 
     /**
      * A grant as storage holds it. One stored before resources is for the API itself (`resource`
-     * `null`), and a missing timestamp is `null`.
+     * `null`), one stored before tenant lists covers no tenant, and a missing timestamp is `null`.
      */
     static fromStored(stored: StoredGrantDto): Grant {
         return new Grant({
             ...stored,
+            tenants: stored.tenants ?? [],
             resource: stored.resource ?? null,
             lastUsedAt: stored.lastUsedAt ?? null,
             revokedAt: stored.revokedAt ?? null
@@ -59,8 +64,14 @@ export class Grant {
         return this.dto.id;
     }
 
-    get tenant(): string {
-        return this.dto.tenant;
+    /** The tenants the grant covers, in the order the user ticked them. */
+    get tenants(): GrantTenants {
+        return GrantTenants.fromStored(this.dto.tenants);
+    }
+
+    /** Whether a token of the grant is accepted in `tenantId`. */
+    covers(tenantId: string): boolean {
+        return this.tenants.includes(tenantId);
     }
 
     get clientId(): string {
@@ -144,24 +155,24 @@ export class Grant {
 
     /**
      * Whether the grant still backs a token with these (verified) claims: it is usable, and the
-     * token names its tenant, client and user. Revoking the grant, or its absolute expiry, ends every
-     * token issued for it.
+     * token names its client and user. Revoking the grant, or its absolute expiry, ends every token
+     * issued for it. Which tenants the token works in is the grant's to say (`covers`).
      */
     backs(claims: AccessTokenClaims, now: number): boolean {
         return (
             this.isUsable(now) &&
-            this.dto.tenant === claims.tenant &&
             this.dto.clientId === claims.client_id &&
             this.dto.identity.id === claims.sub
         );
     }
 
     /**
-     * Who a token for this grant acts as: the user's snapshot as an `admin` identity, so their
-     * permissions load by identity id from their current roles, like an Admin request's.
-     * `context.oauth` names the client acting for them.
+     * Who a token for this grant acts as in `tenantId`, one of the tenants it covers: the user's
+     * snapshot as an `admin` identity, so their permissions load by identity id from their current
+     * roles in that tenant, like an Admin request's. `context.oauth` names the client acting for
+     * them.
      */
-    toIdentityData(): IdentityData {
+    toIdentityData(tenantId: string): IdentityData {
         return {
             id: this.dto.identity.id,
             displayName: this.dto.identity.displayName,
@@ -173,7 +184,7 @@ export class Grant {
             },
             context: {
                 canAccessTenant: true,
-                defaultTenantId: this.dto.tenant,
+                defaultTenantId: tenantId,
                 oauth: OAuthActor.forGrant(this).toData()
             }
         };

@@ -10,20 +10,6 @@ export class ConsentLink {
 
     private constructor(private readonly url: string) {}
 
-    static forAuthorizationRequest(requestId: string): ConsentLink {
-        const query = new URLSearchParams({ request: requestId });
-        return new ConsentLink(`${ConsentLink.AUTHORIZE_PATH}?${query}`);
-    }
-
-    // The Device page with the code filled in, or the empty page when there is no code yet.
-    static forDevice(userCode: string): ConsentLink {
-        if (!userCode) {
-            return new ConsentLink(ConsentLink.DEVICE_PATH);
-        }
-        const query = new URLSearchParams({ user_code: userCode });
-        return new ConsentLink(`${ConsentLink.DEVICE_PATH}?${query}`);
-    }
-
     // `null` when the browser is anywhere else.
     static fromLocation(location: BrowserLocationDto): ConsentLink | null {
         const pathname = ConsentLink.normalizePathname(location.pathname);

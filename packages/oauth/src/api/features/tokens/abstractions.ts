@@ -13,8 +13,8 @@ export interface TokenResponse {
     expires_in: number;
     refresh_token: string;
     scope: string;
-    // The tenant the grant is for: the client sends it as `x-tenant` with every request.
-    tenant: string;
+    // The tenants the grant covers: a GraphQL client sends one of them as `x-tenant`.
+    tenants: string[];
 }
 
 /**

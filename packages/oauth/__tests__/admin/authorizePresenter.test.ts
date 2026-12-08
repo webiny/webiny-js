@@ -63,8 +63,8 @@ const setup = (api: Partial<ApiState> = {}) => {
         getClient: async () => {
             throw new Error("The consent screen asks for the whole request.");
         },
-        approve: async id => {
-            state.calls.push(`approve ${id}`);
+        approve: async (id, tenants) => {
+            state.calls.push(`approve ${id} in ${tenants.join(",")}`);
             if (state.approve) {
                 throw state.approve;
             }
@@ -83,7 +83,7 @@ const setup = (api: Partial<ApiState> = {}) => {
 };
 
 describe("AuthorizePresenter", () => {
-    it("shows the client, the tenant and what the client will be able to do", async () => {
+    it("shows the client, the tenants with the current one ticked, and what the client will be able to do", async () => {
         const { presenter } = setup();
 
         const loading = presenter.init("req-1");
@@ -98,12 +98,13 @@ describe("AuthorizePresenter", () => {
             statement: "Claude Code will be able to do everything you can do in Root.",
             details: "After you answer, your browser returns to Claude Code at 127.0.0.1:53682.",
             signedInAs: "Ada Lovelace",
-            tenantId: "root",
+            tenantIds: ["root"],
             tenantOptions: [
                 { label: "Root", value: "root" },
                 { label: "Acme", value: "acme" }
             ],
-            answering: false
+            answering: false,
+            canAllow: true
         });
     });
 
@@ -139,7 +140,7 @@ describe("AuthorizePresenter", () => {
         });
         await presenter.init("req-1");
 
-        expect(presenter.vm.consent?.tenantId).toBe("root");
+        expect(presenter.vm.consent?.tenantIds).toEqual(["root"]);
         expect(presenter.vm.consent?.tenantOptions).toEqual([{ label: "Root", value: "root" }]);
     });
 
@@ -171,7 +172,7 @@ describe("AuthorizePresenter", () => {
         expect(presenter.vm.consent?.answering).toBe(true);
         await allowing;
 
-        expect(state.calls).toEqual(["get req-1", "approve req-1"]);
+        expect(state.calls).toEqual(["get req-1", "approve req-1 in root"]);
         expect(fakes.leftTo).toEqual(["http://127.0.0.1:53682/callback?code=c0de&state=s&iss=api"]);
         expect(presenter.vm.status).toBe("leaving");
         expect(presenter.vm.leavingMessage).toBe("You allowed Claude Code. Returning you to it...");
@@ -215,25 +216,51 @@ describe("AuthorizePresenter", () => {
         expect(presenter.vm.consent).toBeNull();
     });
 
-    it("switching the tenant reopens Admin in that tenant on the same request", async () => {
-        const { presenter, fakes } = setup();
+    it("ticking several tenants names them all and approves the grant for each", async () => {
+        const { presenter, state, fakes } = setup({
+            request: {
+                ...REQUEST,
+                tenants: [...REQUEST.tenants, { id: "beta", name: "Beta" }]
+            }
+        });
         await presenter.init("req-1");
 
-        presenter.switchTenant("acme");
+        presenter.selectTenants(["acme", "root"]);
+        expect(presenter.vm.consent?.tenantIds).toEqual(["root", "acme"]);
+        expect(presenter.vm.consent?.statement).toBe(
+            "Claude Code will be able to do everything you can do in Root and Acme."
+        );
 
-        expect(fakes.tenantSwitches).toEqual([
-            { tenantId: "acme", redirectTo: "/oauth/authorize?request=req-1" }
-        ]);
+        presenter.selectTenants(["root", "acme", "beta"]);
+        expect(presenter.vm.consent?.statement).toBe(
+            "Claude Code will be able to do everything you can do in Root, Acme and Beta."
+        );
+
+        await presenter.allow();
+        expect(state.calls).toEqual(["get req-1", "approve req-1 in root,acme,beta"]);
+        // Picking tenants never reloads Admin in another tenant.
+        expect(fakes.tenantSwitches).toEqual([]);
     });
 
-    it("ignores a switch to the current tenant or to one the user can't pick", async () => {
-        const { presenter, fakes } = setup();
+    it("disables Allow while no tenant is ticked, and doesn't approve", async () => {
+        const { presenter, state } = setup();
         await presenter.init("req-1");
 
-        presenter.switchTenant("root");
-        presenter.switchTenant("someone-elses");
+        presenter.selectTenants([]);
+        expect(presenter.vm.consent?.canAllow).toBe(false);
+        expect(presenter.vm.consent?.statement).toBe("Pick the tenants Claude Code may work in.");
 
-        expect(fakes.tenantSwitches).toEqual([]);
+        await presenter.allow();
+        expect(state.calls).toEqual(["get req-1"]);
+    });
+
+    it("ignores tenants the user can't pick", async () => {
+        const { presenter } = setup();
+        await presenter.init("req-1");
+
+        presenter.selectTenants(["acme", "someone-elses"]);
+
+        expect(presenter.vm.consent?.tenantIds).toEqual(["acme"]);
     });
 
     it("ignores a load that finishes after a newer one started", async () => {

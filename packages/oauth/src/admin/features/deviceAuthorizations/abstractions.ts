@@ -13,7 +13,7 @@ import type { DeviceAuthorizationDto } from "~/admin/domain/types.js";
 export interface IDeviceAuthorizationGateway {
     // `null` when the API answers with no login and no error.
     get(userCode: string): Promise<DeviceAuthorizationDto | null>;
-    approve(userCode: string): Promise<DeviceAuthorizationDecisionDto>;
+    approve(userCode: string, tenants: string[]): Promise<DeviceAuthorizationDecisionDto>;
     deny(userCode: string): Promise<DeviceAuthorizationDecisionDto>;
 }
 
@@ -61,9 +61,12 @@ export interface IAnswerDeviceAuthorizationErrors {
 
 type AnswerError = IAnswerDeviceAuthorizationErrors[keyof IAnswerDeviceAuthorizationErrors];
 
-// Approves the login for the tenant Admin is open in. The device picks up its tokens on its own.
+// Approves the login for the tenants the person ticked. The device picks up its tokens on its own.
 export interface IApproveDeviceAuthorizationUseCase {
-    execute(userCode: string): Promise<Result<DeviceAuthorizationDecisionDto, AnswerError>>;
+    execute(
+        userCode: string,
+        tenants: string[]
+    ): Promise<Result<DeviceAuthorizationDecisionDto, AnswerError>>;
 }
 
 export const ApproveDeviceAuthorizationUseCase =

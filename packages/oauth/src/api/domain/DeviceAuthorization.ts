@@ -34,7 +34,6 @@ export class DeviceAuthorization {
             resource: params.resource,
             status: "pending",
             grantId: null,
-            tenant: null,
             interval: params.interval,
             lastPolledAt: null,
             createdAt: params.now,
@@ -51,7 +50,6 @@ export class DeviceAuthorization {
             ...stored,
             resource: stored.resource ?? null,
             grantId: stored.grantId ?? null,
-            tenant: stored.tenant ?? null,
             lastPolledAt: stored.lastPolledAt ?? null
         });
     }
@@ -85,11 +83,6 @@ export class DeviceAuthorization {
     /** The grant the user gave; set once approved. */
     get grantId(): string | null {
         return this.dto.grantId;
-    }
-
-    /** The tenant the user approved in; set once approved. */
-    get tenant(): string | null {
-        return this.dto.tenant;
     }
 
     /** Seconds the device waits between polls. */

@@ -3,16 +3,24 @@ import type { Result } from "@webiny/feature/api";
 import type { OAuthNotAuthenticatedError } from "~/api/domain/errors.js";
 import type { OAuthPersistenceError } from "~/api/domain/errors.js";
 
+export interface CurrentSessionTenant {
+    id: string;
+    name: string;
+}
+
 export interface CurrentSession {
     identity: {
         id: string;
         displayName: string;
         email: string | null;
     };
-    tenant: {
-        id: string;
-        name: string;
-    };
+    // The tenant the request runs in.
+    tenant: CurrentSessionTenant;
+    /*
+     * Every tenant the session can be used in: with a Webiny access token, the tenants its grant
+     * covers that are still usable; otherwise just the request's tenant.
+     */
+    tenants: CurrentSessionTenant[];
     // The client acting for the user, when the request carries a Webiny access token.
     client: {
         id: string;
@@ -31,7 +39,7 @@ type GetCurrentSessionError = OAuthNotAuthenticatedError | OAuthPersistenceError
 
 /**
  * Who the request is from and in which tenant: what a client shows as "who am I". With a Webiny
- * access token it also names the client and when its grant ends.
+ * access token it also names the client, every tenant its grant covers and when the grant ends.
  */
 export interface IGetCurrentSessionUseCase {
     execute(): Promise<Result<CurrentSession, GetCurrentSessionError>>;

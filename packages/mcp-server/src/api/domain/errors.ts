@@ -22,6 +22,18 @@ export class McpUnknownToolError extends BaseError<{ name: string }> {
     }
 }
 
+/**
+ * A call on a connection that covers several tenants that names no tenant, or one the connection
+ * doesn't cover. The tool never runs.
+ */
+export class McpToolTenantError extends BaseError {
+    override readonly code = "Mcp/Tool/InvalidTenant" as const;
+
+    constructor(message: string) {
+        super({ message });
+    }
+}
+
 /** Arguments that don't match a tool's input schema. The handler is never built for them. */
 export class McpInvalidToolInputError extends BaseError<{ name: string }> {
     override readonly code = "Mcp/Tool/InvalidInput" as const;

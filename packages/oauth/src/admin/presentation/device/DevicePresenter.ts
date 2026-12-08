@@ -1,8 +1,7 @@
 import { makeAutoObservable } from "mobx";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/index.js";
-import { TenantContext } from "@webiny/app-admin/features/tenancy/abstractions.js";
-import { ConsentLink } from "~/admin/domain/ConsentLink.js";
 import type { DeviceAuthorization } from "~/admin/domain/DeviceAuthorization.js";
+import type { TenantSelection } from "~/admin/domain/TenantSelection.js";
 import { ApproveDeviceAuthorizationUseCase } from "~/admin/features/deviceAuthorizations/abstractions.js";
 import { DenyDeviceAuthorizationUseCase } from "~/admin/features/deviceAuthorizations/abstractions.js";
 import { GetDeviceAuthorizationUseCase } from "~/admin/features/deviceAuthorizations/abstractions.js";
@@ -11,12 +10,11 @@ import { DEVICE_AUTHORIZATION_NOT_FOUND } from "~/shared/errors.js";
 import { DevicePresenter as Abstraction } from "./abstractions.js";
 import type { DeviceStatus } from "./abstractions.js";
 
-type AnswerUseCase = ApproveDeviceAuthorizationUseCase.Interface;
-
 class DevicePresenterImpl implements Abstraction.Interface {
     private status: DeviceStatus = "enterCode";
     private userCode = "";
     private authorization: DeviceAuthorization | null = null;
+    private selection: TenantSelection | null = null;
     private error: string | null = null;
     private answering = false;
     private doneMessage: string | null = null;
@@ -27,8 +25,7 @@ class DevicePresenterImpl implements Abstraction.Interface {
         private getAuthorization: GetDeviceAuthorizationUseCase.Interface,
         private approveAuthorization: ApproveDeviceAuthorizationUseCase.Interface,
         private denyAuthorization: DenyDeviceAuthorizationUseCase.Interface,
-        private identityContext: IdentityContext.Interface,
-        private tenantContext: TenantContext.Interface
+        private identityContext: IdentityContext.Interface
     ) {
         makeAutoObservable<DevicePresenterImpl, "lookupNumber">(this, { lookupNumber: false });
     }
@@ -80,20 +77,27 @@ class DevicePresenterImpl implements Abstraction.Interface {
 
     async allow(): Promise<void> {
         const authorization = this.authorization;
-        const answered = await this.answer(this.approveAuthorization);
-        if (!answered || !authorization) {
+        const selection = this.selection;
+        if (!authorization || !selection || selection.isEmpty()) {
             return;
         }
-        const { clientName, tenant } = authorization.access;
+        const tenants = selection.ids();
+        const answered = await this.answer(userCode => {
+            return this.approveAuthorization.execute(userCode, tenants);
+        });
+        if (!answered) {
+            return;
+        }
+        const { clientName } = authorization.access;
         this.finish(
             "approved",
-            `${clientName} is connected to ${tenant.name}. Go back to your device: it finishes logging in on its own.`
+            `${clientName} is connected to ${selection.describeNames()}. Go back to your device: it finishes logging in on its own.`
         );
     }
 
     async deny(): Promise<void> {
         const authorization = this.authorization;
-        const answered = await this.answer(this.denyAuthorization);
+        const answered = await this.answer(userCode => this.denyAuthorization.execute(userCode));
         if (!answered || !authorization) {
             return;
         }
@@ -103,19 +107,11 @@ class DevicePresenterImpl implements Abstraction.Interface {
         );
     }
 
-    switchTenant(tenantId: string): void {
-        const authorization = this.authorization;
-        if (!authorization || this.answering) {
+    selectTenants(tenantIds: string[]): void {
+        if (!this.selection || this.answering) {
             return;
         }
-        const { access } = authorization;
-        if (tenantId === access.tenant.id || !access.offersTenant(tenantId)) {
-            return;
-        }
-
-        // Admin reloads in the new tenant, on the Device page with this code filled in.
-        const link = ConsentLink.forDevice(authorization.userCode);
-        this.tenantContext.setTenant(tenantId, { redirectTo: link.toString() });
+        this.selection = this.selection.with(tenantIds);
     }
 
     startOver(): void {
@@ -129,14 +125,16 @@ class DevicePresenterImpl implements Abstraction.Interface {
     }
 
     // Whether the API took the answer. When it didn't, the error is on screen.
-    private async answer(useCase: AnswerUseCase): Promise<boolean> {
+    private async answer(
+        send: (userCode: string) => ApproveDeviceAuthorizationUseCase.Return
+    ): Promise<boolean> {
         const authorization = this.authorization;
         if (!authorization || this.answering || this.status !== "consent") {
             return false;
         }
 
         this.startAnswering();
-        const result = await useCase.execute(authorization.userCode);
+        const result = await send(authorization.userCode);
         if (result.isFail()) {
             if (result.error.is(DEVICE_AUTHORIZATION_NOT_FOUND)) {
                 this.lookupFailed(result.error.message);
@@ -150,7 +148,8 @@ class DevicePresenterImpl implements Abstraction.Interface {
 
     private getConsent(): IConsentViewModel | null {
         const authorization = this.authorization;
-        if (!authorization || this.status !== "consent") {
+        const selection = this.selection;
+        if (!authorization || !selection || this.status !== "consent") {
             return null;
         }
 
@@ -163,12 +162,13 @@ class DevicePresenterImpl implements Abstraction.Interface {
             clientName: access.clientName,
             clientLogoUri: authorization.client.logoUri,
             clientNote: authorization.client.describe(),
-            statement: access.describe(),
+            statement: access.describe(selection),
             details: authorization.describeCode(),
             signedInAs: this.identityContext.getIdentity().displayName,
-            tenantId: access.tenant.id,
+            tenantIds: selection.ids(),
             tenantOptions,
-            answering: this.answering
+            answering: this.answering,
+            canAllow: !this.answering && !selection.isEmpty()
         };
     }
 
@@ -176,6 +176,7 @@ class DevicePresenterImpl implements Abstraction.Interface {
         this.status = "enterCode";
         this.userCode = "";
         this.authorization = null;
+        this.selection = null;
         this.error = null;
         this.answering = false;
         this.doneMessage = null;
@@ -190,12 +191,14 @@ class DevicePresenterImpl implements Abstraction.Interface {
     private lookupFailed(message: string): void {
         this.status = "enterCode";
         this.authorization = null;
+        this.selection = null;
         this.answering = false;
         this.error = message;
     }
 
     private showConsent(authorization: DeviceAuthorization): void {
         this.authorization = authorization;
+        this.selection = authorization.access.initialSelection();
         this.userCode = authorization.userCode;
         this.status = "consent";
     }
@@ -223,7 +226,6 @@ export const DevicePresenter = Abstraction.createImplementation({
         GetDeviceAuthorizationUseCase,
         ApproveDeviceAuthorizationUseCase,
         DenyDeviceAuthorizationUseCase,
-        IdentityContext,
-        TenantContext
+        IdentityContext
     ]
 });

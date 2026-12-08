@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import { ResourceIndicator } from "./ResourceIndicator.js";
 
 /*
@@ -18,8 +17,7 @@ export interface AccessTokenClaims {
     aud: string;
     // The identity id.
     sub: string;
-    // The one tenant the grant is for. A request for any other tenant is refused.
-    tenant: string;
+    // The grant names the tenants the token works in, so removing a tenant from it counts at once.
     grant_id: string;
     client_id: string;
     scope: string;
@@ -59,26 +57,13 @@ export class AccessToken {
         return ResourceIndicator.under(iss, path).is(audience.value);
     }
 
-    /**
-     * The tenant a token says it was granted in, read without verifying it: only to pick the tenant
-     * to verify it in. `null` when it isn't one of Webiny's tokens.
-     */
-    static unverifiedTenant(token: string): string | null {
-        const payload = jwt.decode(token);
-        if (!payload || typeof payload === "string" || !AccessToken.isWebinyPayload(payload)) {
-            return null;
-        }
-        return payload.tenant;
-    }
-
     /** Whether a decoded (not yet verified) JWT payload looks like one of Webiny's access tokens. */
     static isWebinyPayload(
         payload: Record<string, unknown>
-    ): payload is Record<string, unknown> & Pick<AccessTokenClaims, "tenant" | "sub"> {
+    ): payload is Record<string, unknown> & Pick<AccessTokenClaims, "grant_id" | "sub"> {
         return (
             typeof payload.grant_id === "string" &&
             typeof payload.client_id === "string" &&
-            typeof payload.tenant === "string" &&
             typeof payload.sub === "string"
         );
     }

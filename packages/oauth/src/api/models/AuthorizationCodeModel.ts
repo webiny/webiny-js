@@ -12,7 +12,6 @@ class AuthorizationCodeModelImpl implements ModelFactory.Interface {
                 })
                 .fields(fields => ({
                     grantId: fields.text().label("Grant ID").required("Grant ID is required."),
-                    tenant: fields.text().label("Tenant").required("Tenant is required."),
                     clientId: fields.text().label("Client ID").required("Client ID is required."),
                     redirectUri: fields
                         .text()

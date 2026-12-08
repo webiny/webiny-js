@@ -48,7 +48,7 @@ describe("OAuth token flow", () => {
         const { client, login } = setup();
 
         const tokens = await login();
-        expect(tokens).toMatchObject({ token_type: "Bearer", scope: "webiny", tenant: "root" });
+        expect(tokens).toMatchObject({ token_type: "Bearer", scope: "webiny", tenants: ["root"] });
         expect(tokens.expires_in).toBe(30 * 60);
 
         const { body } = await client.whoami(tokens.access_token);
@@ -74,12 +74,13 @@ describe("OAuth token flow", () => {
             iss: TEST_API_URL,
             aud: TEST_API_URL,
             sub: "user-1",
-            tenant: "root",
             client_id: "test-cli",
             scope: "webiny"
         });
         expect(decoded.payload).toHaveProperty("grant_id");
         expect(decoded.payload).not.toHaveProperty("permissions");
+        // The grant says which tenants the token works in.
+        expect(decoded.payload).not.toHaveProperty("tenant");
     });
 
     it("refuses a code with the wrong PKCE verifier or redirect URI", async () => {
