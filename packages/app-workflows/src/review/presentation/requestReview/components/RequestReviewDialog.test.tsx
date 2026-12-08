@@ -80,12 +80,15 @@ const createUseCaseFakes = () => {
 
 type UseCaseFakes = ReturnType<typeof createUseCaseFakes>;
 
-const createContainer = (fakes: UseCaseFakes) => {
+const createContainer = (
+    fakes: UseCaseFakes,
+    toasts: ReviewToasts.Interface = { show: vi.fn() }
+) => {
     const container = new Container();
     container.registerInstance(GetBoundWorkflowUseCase, fakes.getBoundWorkflow);
     container.registerInstance(ListStepCandidatesUseCase, fakes.listStepCandidates);
     container.registerInstance(RequestReviewUseCase, fakes.requestReview);
-    container.registerInstance(ReviewToasts, { show: vi.fn() });
+    container.registerInstance(ReviewToasts, toasts);
     ReviewerPickerPresenterFeature.register(container);
     RequestReviewPresenterFeature.register(container);
     return container;
@@ -284,5 +287,39 @@ describe("RequestReviewDialog", () => {
         expect(await screen.findByText("Editorial check")).toBeTruthy();
         fireEvent.click(screen.getByText("Cancel"));
         expect(presenter.closeAction).toHaveBeenCalledTimes(1);
+    });
+
+    it("links the Review requested toast to the review bar's request url", async () => {
+        const presenter = createFakePresenter(
+            createTargetReviewViewModel({
+                status: "none",
+                reviewKind: "none",
+                progress: null,
+                reviewId: null,
+                openAction: { kind: "request", stepId: null, reviewId: null }
+            })
+        );
+        const toasts = { show: vi.fn<ReviewToasts.Interface["show"]>() };
+        renderWithContainer(
+            <ReviewBar
+                presenter={presenter}
+                namespace={TARGET.namespace}
+                reviewsUrl={"/cms/content-reviews"}
+                requestReviewsUrl={"/cms/content-reviews?scope=myRequests"}
+            />,
+            createContainer(createUseCaseFakes(), toasts)
+        );
+
+        await screen.findByText("Editorial check");
+        fireEvent.click(screen.getByText("Request review", { selector: "button *, button" }));
+
+        await vi.waitFor(() =>
+            expect(toasts.show).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    kind: "requested",
+                    reviewsUrl: "/cms/content-reviews?scope=myRequests"
+                })
+            )
+        );
     });
 });
