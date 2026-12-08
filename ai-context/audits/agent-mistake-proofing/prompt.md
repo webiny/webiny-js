@@ -1,6 +1,6 @@
 # Agent mistake-proofing audit: prompt
 
-Give this prompt to an agent from the repo root. Save the result next to this file as `<yyyy-mm-dd>-results.md`. Then compare it with the previous results file. The last section of each results file lists the numbers to compare.
+Give this prompt to an agent from the repo root. Save the result next to this file as `<yyyy-mm-dd>-results.md`. Run `bash ai-context/audits/agent-mistake-proofing/metrics.sh` and keep its JSON output with the results. Compare that output with the previous run's. The last section of each results file explains the numbers.
 
 Run this periodically as the codebase evolves. Every recurring agent mistake is an opportunity to build something into the codebase that prevents it from happening again.
 
