@@ -230,13 +230,6 @@ describe("RequestReviewPresenter", () => {
         );
     });
 
-    it("prefills the title with the content title", async () => {
-        await setup.presenter.init(setup.params());
-
-        expect(setup.presenter.vm.title).toBe("Spring campaign");
-        expect(setup.presenter.vm.titleError).toBeNull();
-    });
-
     it("describes each step with number, colour, type and label tags (R218)", async () => {
         await setup.presenter.init(setup.params());
 
@@ -304,18 +297,6 @@ describe("RequestReviewPresenter", () => {
         expect(setup.presenter.vm.status).toBe("ready");
     });
 
-    it("keeps an edited title across a steps retry", async () => {
-        setup.getBoundWorkflow.execute.mockResolvedValueOnce(
-            Result.fail(new DomainError({ message: "Network." }))
-        );
-        await setup.presenter.init(setup.params());
-        setup.presenter.setTitle("My own title");
-
-        await setup.presenter.retrySteps();
-
-        expect(setup.presenter.vm.title).toBe("My own title");
-    });
-
     it("treats a workflow without steps as a steps failure", async () => {
         setup.getBoundWorkflow.execute.mockResolvedValue(Result.ok(createWorkflow({ steps: [] })));
 
@@ -363,20 +344,6 @@ describe("RequestReviewPresenter", () => {
         expect(setup.presenter.vm.status).toBe("stepsFailed");
     });
 
-    it("requires at least 5 characters after trim (R215, D100)", async () => {
-        await setup.presenter.init(setup.params());
-
-        setup.presenter.setTitle("  ab  ");
-        expect(setup.presenter.vm.titleError).toBe("Use at least 5 characters.");
-        expect(setup.presenter.vm.canSubmit).toBe(false);
-        await setup.presenter.submit();
-        expect(setup.requestReview.execute).not.toHaveBeenCalled();
-
-        setup.presenter.setTitle("  abcde  ");
-        expect(setup.presenter.vm.titleError).toBeNull();
-        expect(setup.presenter.vm.canSubmit).toBe(true);
-    });
-
     it("needs a person for every pick step that is set to Choose a person (QBZ-49)", async () => {
         await setup.presenter.init(setup.params());
 
@@ -396,13 +363,11 @@ describe("RequestReviewPresenter", () => {
         setup.presenter.setMode("editorial", "pick");
         setup.presenter.getPickerPresenter("editorial")?.select("u1");
         setup.presenter.getPickerPresenter("legal")?.select("u2");
-        setup.presenter.setTitle("  Spring campaign v2  ");
 
         await setup.presenter.submit();
 
         expect(setup.requestReview.execute).toHaveBeenCalledWith({
             target: TARGET,
-            title: "Spring campaign v2",
             picks: [{ stepId: "editorial", userId: "u1" }]
         });
     });
@@ -414,7 +379,6 @@ describe("RequestReviewPresenter", () => {
 
         expect(setup.requestReview.execute).toHaveBeenCalledWith({
             target: TARGET,
-            title: "Spring campaign",
             picks: []
         });
     });
@@ -566,11 +530,11 @@ describe("RequestReviewPresenter", () => {
         expect(onConflict).toHaveBeenCalledTimes(1);
     });
 
-    it("shows a Validation error under the title and clears it on edit", async () => {
+    it("shows a Validation error as the dialog error", async () => {
         setup.requestReview.execute.mockResolvedValue(
             Result.fail(
                 new DomainError({
-                    message: "Use 120 characters or fewer.",
+                    message: "The revision id is not valid.",
                     code: "Workflows/Review/Validation"
                 })
             )
@@ -578,11 +542,9 @@ describe("RequestReviewPresenter", () => {
         await setup.presenter.init(setup.params());
 
         await setup.presenter.submit();
-        expect(setup.presenter.vm.titleError).toBe("Use 120 characters or fewer.");
-        expect(setup.presenter.vm.status).toBe("ready");
 
-        setup.presenter.setTitle("Spring campaign 2");
-        expect(setup.presenter.vm.titleError).toBeNull();
+        expect(setup.presenter.vm.dialogError).toBe("The revision id is not valid.");
+        expect(setup.presenter.vm.status).toBe("ready");
     });
 
     it("shows the server message of a rejection that is not classified", async () => {

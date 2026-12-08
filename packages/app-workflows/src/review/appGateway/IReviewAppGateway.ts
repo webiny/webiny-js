@@ -36,7 +36,6 @@ export interface RequestReviewPick {
 
 export interface RequestReviewParams {
     target: ReviewTarget;
-    title: string;
     picks: RequestReviewPick[];
 }
 

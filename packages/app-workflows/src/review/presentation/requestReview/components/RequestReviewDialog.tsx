@@ -8,7 +8,6 @@ import { Dialog } from "@webiny/admin-ui";
 import { Heading } from "@webiny/admin-ui";
 import { FormComponentDescription } from "@webiny/admin-ui";
 import { FormComponentNote } from "@webiny/admin-ui";
-import { Input } from "@webiny/admin-ui";
 import { RadioGroup } from "@webiny/admin-ui";
 import { Separator } from "@webiny/admin-ui";
 import { Skeleton } from "@webiny/admin-ui";
@@ -62,11 +61,6 @@ const RequestReviewDialogView = createReactiveComponent(function RequestReviewDi
     const { vm } = presenter;
     const collapsed = vm.conflict !== null;
 
-    const titleValidation = {
-        isValid: vm.titleError === null,
-        message: vm.titleError ?? undefined
-    };
-
     let actions = (
         <>
             <Button variant={"tertiary"} text={"Cancel"} onClick={() => presenter.dismiss()} />
@@ -110,13 +104,6 @@ const RequestReviewDialogView = createReactiveComponent(function RequestReviewDi
                         {vm.dialogError}
                     </Alert>
                 )}
-                <Input
-                    label={"Title"}
-                    required
-                    value={vm.title}
-                    onChange={value => presenter.setTitle(value)}
-                    validation={titleValidation}
-                />
                 {vm.status === "loadingSteps" && (
                     <div className={"flex flex-col gap-sm"}>
                         <Skeleton type={"text"} size={"lg"} />

@@ -97,9 +97,9 @@ describe("WbReviewGateway", () => {
         await expect(gateway.getTargetReview(cmsTarget)).rejects.toThrow(
             'Invalid app name: "cms.article".'
         );
-        await expect(
-            gateway.requestReview({ target: cmsTarget, title: "Review", picks: [] })
-        ).rejects.toThrow('Invalid app name: "cms.article".');
+        await expect(gateway.requestReview({ target: cmsTarget, picks: [] })).rejects.toThrow(
+            'Invalid app name: "cms.article".'
+        );
         await expect(
             gateway.listStepCandidates({
                 workflowId: "workflow-1",
@@ -217,7 +217,7 @@ describe("WbReviewGateway", () => {
         expect(request.query).toContain(STEP_CANDIDATE_FIELDS);
     });
 
-    it("requests a review with the title and the picks", async () => {
+    it("requests a review with the picks", async () => {
         const envelope = { data: { id: "review-1" }, error: null };
         client.execute.mockResolvedValue({
             websiteBuilder: { requestWebsiteBuilderPageReview: envelope }
@@ -225,7 +225,6 @@ describe("WbReviewGateway", () => {
 
         const result = await gateway.requestReview({
             target: { namespace: "wb.page", targetRevisionId: "page-1#0001" },
-            title: "Launch page",
             picks: [{ stepId: "step-1", userId: "user-2" }]
         });
 

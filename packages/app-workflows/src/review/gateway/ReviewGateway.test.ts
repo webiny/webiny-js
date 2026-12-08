@@ -133,13 +133,11 @@ const namespaceCases: NamespaceCase[] = [
         run: (gateway, namespace) => {
             return gateway.requestReview({
                 target: { namespace, targetRevisionId: REVISION_ID },
-                title: "Launch article",
                 picks: [{ stepId: "step-1", userId: "user-9" }]
             });
         },
         sent: namespace => ({
             target: { namespace, targetRevisionId: REVISION_ID },
-            title: "Launch article",
             picks: [{ stepId: "step-1", userId: "user-9" }]
         })
     },

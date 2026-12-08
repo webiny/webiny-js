@@ -162,23 +162,12 @@ describe("RequestReviewDialog", () => {
         expect(readyButton.closest("button")?.getAttribute("aria-disabled")).not.toBe("true");
     });
 
-    it("shows 'Use at least 5 characters.' for a short title", async () => {
+    it("has no Title field and shows a Cancel button", async () => {
         renderDialog();
         await screen.findByText("Editorial check");
 
-        fireEvent.change(screen.getByDisplayValue("Spring campaign"), { target: { value: "abc" } });
-
-        expect(await screen.findByText("Use at least 5 characters.")).toBeTruthy();
-    });
-
-    it("marks the Title as required with the admin-ui marker and a Cancel button", async () => {
-        renderDialog();
-        await screen.findByText("Editorial check");
-
-        expect(screen.queryByText("Title *")).toBeNull();
-        const label = screen.getByText("Title").closest("label");
-        expect(label?.textContent).toBe("Title*");
-        expect(within(label as HTMLElement).getByText("*")).toBeTruthy();
+        expect(screen.queryByText("Title")).toBeNull();
+        expect(screen.queryByDisplayValue("Spring campaign")).toBeNull();
         expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
     });
 

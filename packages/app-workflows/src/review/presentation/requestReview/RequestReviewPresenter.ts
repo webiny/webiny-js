@@ -1,7 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
-import { REVIEW_TITLE_MIN_LENGTH } from "~/review/domain/constants.js";
 import { GetBoundWorkflowUseCase } from "~/review/useCases/getBoundWorkflow/abstractions.js";
 import { ListStepCandidatesUseCase } from "~/review/useCases/listStepCandidates/abstractions.js";
 import { RequestReviewUseCase } from "~/review/useCases/requestReview/abstractions.js";
@@ -18,8 +17,6 @@ import { getStepTypeIcon } from "./getStepTypeIcon.js";
 import { getStepTypeLabel } from "./getStepTypeLabel.js";
 import type { ReviewerPickerPresenter } from "../reviewerPicker/abstractions.js";
 import { getNobodyEligibleNote } from "./getNobodyEligibleNote.js";
-
-const SHORT_TITLE = "Use at least 5 characters.";
 
 type Status = "loadingSteps" | "stepsFailed" | "ready" | "submitting";
 
@@ -38,8 +35,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
     private workflow: ReviewWorkflow | null = null;
     private pickers = new Map<string, ReviewerPickerPresenter.Interface>();
     private modes: Record<string, RequestReviewMode> = {};
-    private title = "";
-    private serverTitleError: string | null = null;
     private status: Status = "loadingSteps";
     private dialogError: string | null = null;
     private conflict: RequestReviewConflictVm | null = null;
@@ -112,12 +107,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
             });
         }
 
-        const trimmed = this.title.trim();
-        let titleError = this.serverTitleError;
-        if (titleError === null && trimmed.length < REVIEW_TITLE_MIN_LENGTH) {
-            titleError = SHORT_TITLE;
-        }
-
         const pickMissing = steps.some(step => {
             if (step.mode !== "pick") {
                 return false;
@@ -128,16 +117,10 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
 
         return {
             status: this.status,
-            title: this.title,
-            titleError,
             steps,
             dialogError: this.dialogError,
             conflict: this.conflict,
-            canSubmit:
-                this.status === "ready" &&
-                this.conflict === null &&
-                trimmed.length >= REVIEW_TITLE_MIN_LENGTH &&
-                !pickMissing
+            canSubmit: this.status === "ready" && this.conflict === null && !pickMissing
         };
     }
 
@@ -190,11 +173,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
         this.applyReady(workflow, created);
     }
 
-    setTitle(title: string): void {
-        this.title = title;
-        this.serverTitleError = null;
-    }
-
     setMode(stepId: string, mode: RequestReviewMode): void {
         if (this.status !== "ready") {
             return;
@@ -217,7 +195,7 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
         if (!this.params) {
             return;
         }
-        await this.init({ ...this.params, targetTitle: this.title });
+        await this.init(this.params);
     }
 
     async submit(): Promise<void> {
@@ -244,7 +222,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
 
         const result = await this.requestReviewUseCase.execute({
             target: params.target,
-            title: this.title.trim(),
             picks
         });
         if (result.isFail()) {
@@ -262,9 +239,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
                 if (params.onConflict) {
                     params.onConflict();
                 }
-                return;
-            } else if (errorKind === "validation") {
-                this.applyTitleError(error.message);
                 return;
             } else {
                 this.applyDialogError(getActionErrorMessage(errorKind, error));
@@ -301,8 +275,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
         this.workflow = null;
         this.pickers = new Map();
         this.modes = {};
-        this.title = "";
-        this.serverTitleError = null;
         this.status = "loadingSteps";
         this.dialogError = null;
         this.conflict = null;
@@ -315,8 +287,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
         this.workflow = null;
         this.pickers = new Map();
         this.modes = {};
-        this.title = params.targetTitle;
-        this.serverTitleError = null;
         this.status = "loadingSteps";
         this.dialogError = null;
         this.conflict = null;
@@ -339,7 +309,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
     private startSubmit(): void {
         this.status = "submitting";
         this.dialogError = null;
-        this.serverTitleError = null;
     }
 
     private finishSubmit(): void {
@@ -352,11 +321,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
             title: "Someone else acted first",
             message: "Someone else already requested a review for this revision."
         };
-    }
-
-    private applyTitleError(message: string): void {
-        this.status = "ready";
-        this.serverTitleError = message;
     }
 
     private applyDialogError(message: string): void {

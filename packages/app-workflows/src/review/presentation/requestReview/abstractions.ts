@@ -40,8 +40,6 @@ export interface RequestReviewConflictVm {
 // Render-ready (R234): the pickers are reached through `getPickerPresenter`, not the view model.
 export interface IRequestReviewViewModel {
     status: "loadingSteps" | "stepsFailed" | "ready" | "submitting";
-    title: string;
-    titleError: string | null;
     steps: RequestReviewStepVm[];
     dialogError: string | null;
     conflict: RequestReviewConflictVm | null;
@@ -51,7 +49,6 @@ export interface IRequestReviewViewModel {
 export interface IRequestReviewPresenter {
     readonly vm: IRequestReviewViewModel;
     init(params: RequestReviewInitParams): Promise<void>;
-    setTitle(title: string): void;
     setMode(stepId: string, mode: RequestReviewMode): void;
     getPickerPresenter(stepId: string): ReviewerPickerPresenter.Interface | null;
     retrySteps(): Promise<void>;
