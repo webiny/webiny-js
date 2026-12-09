@@ -110,15 +110,30 @@ const createChain = (): EditorNode => {
 };
 
 const NODE_TYPES: NodeTypeInfo[] = [
-    { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false },
+    {
+        type: "group",
+        label: "Group",
+        group: "Basic",
+        languageAware: false,
+        expands: false,
+        overridableSettings: []
+    },
     {
         type: "external",
         label: "External link",
         group: "Basic",
         languageAware: false,
-        expands: false
+        expands: false,
+        overridableSettings: []
     },
-    { type: "testList", label: "Test list", group: null, languageAware: true, expands: true }
+    {
+        type: "testList",
+        label: "Test list",
+        group: null,
+        languageAware: true,
+        expands: true,
+        overridableSettings: []
+    }
 ];
 
 const CONFIGS: NodeTypeConfig[] = [
@@ -143,6 +158,7 @@ const createDetails = (tree: EditorNode[], copy: boolean): MenuDetails => {
             title: "Main menu",
             language: copy ? "de-DE" : "en-US",
             tree,
+            settings: {},
             savedOn: "2026-12-04T10:00:00.000Z",
             savedBy: null
         },

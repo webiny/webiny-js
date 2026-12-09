@@ -37,6 +37,7 @@ describe("UpdateMenuUseCase", () => {
                     data: {
                         menu: { id: "menu-1#0002", menuId: "menu-1" },
                         token: { savedOn: "2026-01-02T00:00:00.000Z" },
+                        warnings: [],
                         syncModeChanged: null
                     },
                     error: null
@@ -50,6 +51,7 @@ describe("UpdateMenuUseCase", () => {
         expect(result.value).toEqual({
             menu: { id: "menu-1#0002", menuId: "menu-1" },
             token: { savedOn: "2026-01-02T00:00:00.000Z" },
+            warnings: [],
             syncModeChanged: null
         });
     });

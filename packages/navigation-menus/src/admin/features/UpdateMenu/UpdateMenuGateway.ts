@@ -1,8 +1,10 @@
+import { MENU_REVISION_SELECTION } from "~/admin/features/GetMenu/menuRevisionSelection.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { SettingsLevelName } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { UpdateMenuInput } from "./abstractions.js";
 import { UpdateMenuGateway as GatewayAbstraction } from "./abstractions.js";
 
@@ -12,26 +14,20 @@ const UPDATE_MENU = /* GraphQL */ `
             updateMenu(input: $input) {
                 data {
                     menu {
-                        id
-                        menuId
-                        version
-                        status
-                        locked
-                        title
-                        language
-                        tree
-                        savedOn
-                        savedBy {
-                            id
-                            displayName
-                            type
-                        }
+                        ${MENU_REVISION_SELECTION}
                     }
                     token {
                         systemStamp
                         savedOn
                         latestRevisionId
                         publishedRevisionId
+                    }
+                    warnings {
+                        level
+                        nodeId
+                        key
+                        code
+                        message
                     }
                     syncModeChanged
                 }
@@ -45,8 +41,20 @@ const UPDATE_MENU = /* GraphQL */ `
     }
 `;
 
+interface UpdateMenuWarning {
+    level: SettingsLevelName;
+    nodeId: string | null;
+    key: string;
+    code: string;
+    message: string;
+}
+
+interface UpdateMenuData extends Omit<MenuWriteResult, "warnings"> {
+    warnings: UpdateMenuWarning[] | null;
+}
+
 interface UpdateMenuEnvelope {
-    data: MenuWriteResult | null;
+    data: UpdateMenuData | null;
     error: GraphQLResponseEnvelopeError | null;
 }
 
@@ -74,7 +82,10 @@ class UpdateMenuGatewayImpl implements GatewayAbstraction.Interface {
             throw new GatewayError({ message: "Could not save the menu." });
         }
 
-        return data;
+        // The API answers with no language on a menu warning: the menu is one language already.
+        const warnings = (data.warnings ?? []).map(warning => ({ ...warning, language: null }));
+
+        return { ...data, warnings };
     }
 }
 
