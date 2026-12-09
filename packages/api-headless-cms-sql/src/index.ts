@@ -10,6 +10,7 @@ import { SqlGroupStorageOpsFeature } from "~/operations/group/feature.js";
 import { SqlModelStorageOpsFeature } from "~/operations/model/feature.js";
 import { SqlEntryStorageOpsFeature } from "~/operations/entry/feature.js";
 import { CmsSqlSchemaSetup } from "~/features/CmsSqlSchemaSetup.js";
+import { StorageCompressionConfig } from "@webiny/api-headless-cms/exports/api/cms/storage.js";
 
 interface ISqlStorageOperationsConfig {
     tableNamePrefix?: string;
@@ -31,6 +32,9 @@ export const HeadlessCmsSqlFeature = createFeature<ISqlStorageOperationsConfig>(
             tableNamePrefix: config.tableNamePrefix,
             tableNameSuffix: config.tableNameSuffix
         });
+
+        // SQL storage has no item size limit to stay under, so field values are stored as they are.
+        container.registerInstance(StorageCompressionConfig, { compress: false });
 
         TableNameResolverFeature.register(container);
         ValueFilterFeature.register(container);

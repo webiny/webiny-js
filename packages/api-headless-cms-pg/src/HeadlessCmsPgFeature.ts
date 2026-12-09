@@ -11,6 +11,7 @@ import { SqlModelStorageOpsFeature } from "@webiny/api-headless-cms-sql/operatio
 import { PgCoreFeature } from "~/features/PgCoreFeature.js";
 import { CmsPgSchemaSetup } from "~/features/schema/CmsPgSchemaSetup.js";
 import { PgEntryStorageOpsFeature } from "~/operations/entry/feature.js";
+import { StorageCompressionConfig } from "@webiny/api-headless-cms/exports/api/cms/storage.js";
 
 /**
  * Postgres-native CMS storage: entries live in a jsonb table, and every list / search / filter /
@@ -29,6 +30,8 @@ export const HeadlessCmsPgFeature = createFeature({
     register: container => {
         container.register(BuildParamsPgStorageConfig);
         container.register(PgTableNameResolverConfig);
+        // Postgres compresses large jsonb values itself (TOAST), so field values are stored as they are.
+        container.registerInstance(StorageCompressionConfig, { compress: false });
 
         TableNameResolverFeature.register(container);
         ValueFilterFeature.register(container);
