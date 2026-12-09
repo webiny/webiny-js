@@ -1,0 +1,72 @@
+import type React from "react";
+import { createAbstraction } from "@webiny/feature/admin";
+import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
+import type { SettingsFieldConfig } from "~/admin/config/types.js";
+import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
+import type { SettingsSectionVm } from "../Settings/SettingsSectionVm.js";
+import type { CodeChangedVm } from "./CodeChangedVm.js";
+
+/** One entry of the scope list: site-wide or a language. */
+export interface SettingsScopeItemVm {
+    /** "global" or "language:<code>". */
+    id: string;
+    label: string;
+    setCount: number;
+    hasErrors: boolean;
+}
+
+export interface NavigationSettingsVm {
+    loading: boolean;
+    loadError: string | null;
+    scopes: SettingsScopeItemVm[];
+    selectedScopeId: string;
+    title: string;
+    sections: SettingsSectionVm[];
+    baseUrlMissing: boolean;
+    generalErrors: string[];
+    dirty: boolean;
+    saving: boolean;
+    canEdit: boolean;
+    codeChanges: CodeChangedVm | null;
+    rebuildAllDisabledReason: string | null;
+    dialog: "stale" | null;
+}
+
+/** What the screen tells the user; the view supplies it once through `setNotifier`. */
+export interface SettingsNotifier {
+    success(message: string): void;
+    error(message: string): void;
+}
+
+export interface INavigationSettingsPresenter {
+    readonly vm: NavigationSettingsVm;
+    setNotifier(notifier: SettingsNotifier): void;
+    load(): Promise<void>;
+    setRegistrations(configs: SettingsFieldConfig[]): void;
+    inputFor(key: string): React.ComponentType<SettingInputProps>;
+    contextFor(key: string): Record<string, unknown> | null;
+    /** The text of a level in the "Why this value?" list and the source tags. */
+    levelLabel(level: SettingsLevelValues): string;
+    selectScope(id: string): void;
+    setValue(key: string, value: unknown): void;
+    setOwn(key: string): void;
+    reset(key: string): void;
+    /** Lists the segments of that provider again. */
+    retrySegments(prefix: string): Promise<void>;
+    cancel(): void;
+    save(): Promise<void>;
+    /** Drops the edits, loads the screen again and closes the stale dialog. */
+    reloadAfterStale(): Promise<void>;
+    closeDialog(): void;
+    rebuildAll(): Promise<void>;
+    dispose(): void;
+}
+
+export const NavigationSettingsPresenter = createAbstraction<INavigationSettingsPresenter>(
+    "NavigationMenus/NavigationSettingsPresenter"
+);
+
+export namespace NavigationSettingsPresenter {
+    export type Interface = INavigationSettingsPresenter;
+    export type ViewModel = NavigationSettingsVm;
+}
