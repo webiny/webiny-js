@@ -1,4 +1,4 @@
-import { InvalidWhereConditionError } from "~/features/contentEntry/GetUniqueFieldValues/errors.js";
+import { InvalidWhereConditionError } from "~/domain/contentEntry/errors/InvalidWhereConditionError.js";
 
 export type SearchableJsonOperator =
     | "eq"
@@ -51,6 +51,9 @@ const MAX_SEGMENT_LENGTH = 100;
 const MAX_KEYS = 50;
 const MAX_IN_VALUES = 100;
 const BETWEEN_VALUES = 2;
+const MAX_STRING_LENGTH = 256;
+const MAX_DESCRIBED_LENGTH = 100;
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/g;
 
 /**
  * Longest suffix first, so `price_not_in` is the `in` operator negated and not
@@ -74,24 +77,38 @@ export class SearchableJsonCondition {
         return this.leaves.length === 0;
     }
 
+    /**
+     * The operator goes on the key, never on the field: the keys are unknown to the GraphQL schema,
+     * so only the inner form can carry one. Every storage throws this same error.
+     */
+    public static assertNoFieldOperator(fieldId: string, operator: string, negate: boolean): void {
+        if (operator === "eq" && !negate) {
+            return;
+        }
+        throw SearchableJsonCondition.invalid(
+            fieldId,
+            "",
+            `Put the operator on the key, for example \`${fieldId}: { title_contains: ... }\`.`
+        );
+    }
+
     public static from(fieldId: string, value: unknown): SearchableJsonCondition {
         if (!SearchableJsonCondition.isPlainObject(value)) {
             throw SearchableJsonCondition.invalid(
                 fieldId,
-                value,
+                "",
                 `The searchable JSON field "${fieldId}" takes an object. Put the operator on the key, for example "${fieldId}: { title_contains: ... }".`
             );
         }
 
         const leaves: SearchableJsonLeaf[] = [];
         const keyCount: KeyCount = { value: 0 };
-        SearchableJsonCondition.collect(fieldId, value, value, [], leaves, keyCount);
+        SearchableJsonCondition.collect(fieldId, value, [], leaves, keyCount);
         return new SearchableJsonCondition(leaves);
     }
 
     private static collect(
         fieldId: string,
-        where: unknown,
         node: Record<string, unknown>,
         parent: string[],
         leaves: SearchableJsonLeaf[],
@@ -102,7 +119,7 @@ export class SearchableJsonCondition {
             if (keyCount.value > MAX_KEYS) {
                 throw SearchableJsonCondition.invalid(
                     fieldId,
-                    where,
+                    key,
                     `The searchable JSON field "${fieldId}" takes at most ${MAX_KEYS} keys.`
                 );
             }
@@ -111,19 +128,19 @@ export class SearchableJsonCondition {
             const path = [...parent, ...segments];
             const child = node[key];
 
-            for (const segment of segments) {
-                SearchableJsonCondition.assertSegment(fieldId, where, segment, path);
-            }
             if (path.length > MAX_PATH_SEGMENTS) {
                 throw SearchableJsonCondition.invalid(
                     fieldId,
-                    where,
+                    path.join("."),
                     `The searchable JSON field "${fieldId}" has a key path with more than ${MAX_PATH_SEGMENTS} segments.`
                 );
             }
+            for (let index = 0; index < path.length; index++) {
+                SearchableJsonCondition.assertSegment(fieldId, path, index);
+            }
 
             if (SearchableJsonCondition.isPlainObject(child)) {
-                SearchableJsonCondition.collect(fieldId, where, child, path, leaves, keyCount);
+                SearchableJsonCondition.collect(fieldId, child, path, leaves, keyCount);
                 continue;
             }
 
@@ -131,16 +148,11 @@ export class SearchableJsonCondition {
                 continue;
             }
 
-            leaves.push(SearchableJsonCondition.createLeaf(fieldId, where, path, child));
+            leaves.push(SearchableJsonCondition.createLeaf(fieldId, path, child));
         }
     }
 
-    private static createLeaf(
-        fieldId: string,
-        where: unknown,
-        path: string[],
-        value: unknown
-    ): SearchableJsonLeaf {
+    private static createLeaf(fieldId: string, path: string[], value: unknown): SearchableJsonLeaf {
         const last = path[path.length - 1];
         const match = SUFFIXES.find(item => {
             return last.length > item.suffix.length && last.endsWith(item.suffix);
@@ -155,82 +167,89 @@ export class SearchableJsonCondition {
             negate = match.negate;
         }
 
-        for (const segment of keyPath) {
-            SearchableJsonCondition.assertSegment(fieldId, where, segment, keyPath);
+        for (let index = 0; index < keyPath.length; index++) {
+            SearchableJsonCondition.assertSegment(fieldId, keyPath, index);
         }
 
-        const checked = SearchableJsonCondition.checkValue(
-            fieldId,
-            where,
-            keyPath,
-            operator,
-            value
-        );
+        const checked = SearchableJsonCondition.checkValue(fieldId, keyPath, operator, value);
 
         return { path: keyPath, operator, negate, value: checked };
     }
 
     private static checkValue(
         fieldId: string,
-        where: unknown,
         path: string[],
         operator: SearchableJsonOperator,
         value: unknown
     ): SearchableJsonValue {
         const key = path.join(".");
+        const label = `${fieldId}.${SearchableJsonCondition.describe(key)}`;
 
         if (operator === "in" || operator === "between") {
             if (!Array.isArray(value)) {
                 throw SearchableJsonCondition.invalid(
                     fieldId,
-                    where,
-                    `The "${operator}" operator on "${fieldId}.${key}" takes an array.`
+                    key,
+                    `The "${operator}" operator on "${label}" takes an array.`
                 );
             }
             if (operator === "in" && value.length > MAX_IN_VALUES) {
                 throw SearchableJsonCondition.invalid(
                     fieldId,
-                    where,
-                    `The "in" operator on "${fieldId}.${key}" takes at most ${MAX_IN_VALUES} values.`
+                    key,
+                    `The "in" operator on "${label}" takes at most ${MAX_IN_VALUES} values.`
                 );
             }
             if (operator === "between" && value.length !== BETWEEN_VALUES) {
                 throw SearchableJsonCondition.invalid(
                     fieldId,
-                    where,
-                    `The "between" operator on "${fieldId}.${key}" takes exactly ${BETWEEN_VALUES} values.`
+                    key,
+                    `The "between" operator on "${label}" takes exactly ${BETWEEN_VALUES} values.`
                 );
             }
             const items: SearchableJsonScalar[] = [];
             for (const item of value) {
-                const scalar = SearchableJsonCondition.assertScalar(fieldId, where, key, item);
+                const scalar = SearchableJsonCondition.assertScalar(fieldId, key, item);
+                if (operator === "in" && scalar === null) {
+                    throw SearchableJsonCondition.invalid(
+                        fieldId,
+                        key,
+                        `The "in" operator on "${label}" does not take null values.`
+                    );
+                }
                 if (operator === "between") {
-                    SearchableJsonCondition.assertOrdered(fieldId, where, key, operator, scalar);
+                    SearchableJsonCondition.assertOrdered(fieldId, key, operator, scalar);
                 }
                 items.push(scalar);
             }
             return items;
         }
 
-        const scalar = SearchableJsonCondition.assertScalar(fieldId, where, key, value);
+        const scalar = SearchableJsonCondition.assertScalar(fieldId, key, value);
         if (operator === "contains" || operator === "startsWith") {
             if (typeof scalar !== "string") {
                 throw SearchableJsonCondition.invalid(
                     fieldId,
-                    where,
-                    `The "${operator}" operator on "${fieldId}.${key}" takes a string.`
+                    key,
+                    `The "${operator}" operator on "${label}" takes a string.`
+                );
+            }
+            if (scalar.trim() === "") {
+                throw SearchableJsonCondition.invalid(
+                    fieldId,
+                    key,
+                    `The "${operator}" operator on "${label}" takes a non-empty string.`
                 );
             }
         }
         if (operator === "gt" || operator === "gte" || operator === "lt" || operator === "lte") {
-            SearchableJsonCondition.assertOrdered(fieldId, where, key, operator, scalar);
+            SearchableJsonCondition.assertOrdered(fieldId, key, operator, scalar);
         }
         return scalar;
     }
 
     private static assertOrdered(
         fieldId: string,
-        where: unknown,
         key: string,
         operator: SearchableJsonOperator,
         value: SearchableJsonScalar
@@ -240,17 +259,24 @@ export class SearchableJsonCondition {
         }
         throw SearchableJsonCondition.invalid(
             fieldId,
-            where,
-            `The "${operator}" operator on "${fieldId}.${key}" takes numbers or strings.`
+            key,
+            `The "${operator}" operator on "${fieldId}.${SearchableJsonCondition.describe(key)}" takes numbers or strings.`
         );
     }
 
     private static assertScalar(
         fieldId: string,
-        where: unknown,
         key: string,
         value: unknown
     ): SearchableJsonScalar {
+        const label = `${fieldId}.${SearchableJsonCondition.describe(key)}`;
+        if (typeof value === "string" && value.length > MAX_STRING_LENGTH) {
+            throw SearchableJsonCondition.invalid(
+                fieldId,
+                key,
+                `A string value of "${label}" takes at most ${MAX_STRING_LENGTH} characters.`
+            );
+        }
         if (value === null || typeof value === "string" || typeof value === "boolean") {
             return value;
         }
@@ -259,39 +285,45 @@ export class SearchableJsonCondition {
         }
         throw SearchableJsonCondition.invalid(
             fieldId,
-            where,
-            `The value of "${fieldId}.${key}" must be a string, a finite number, a boolean or null.`
+            key,
+            `The value of "${label}" must be a string, a finite number, a boolean or null.`
         );
     }
 
-    private static assertSegment(
-        fieldId: string,
-        where: unknown,
-        segment: string,
-        path: string[]
-    ): void {
+    private static assertSegment(fieldId: string, path: string[], position: number): void {
+        const segment = path[position];
         const key = path.join(".");
+        const index = position + 1;
+        const described = SearchableJsonCondition.describe(segment);
         if (segment.length < 1 || segment.length > MAX_SEGMENT_LENGTH) {
             throw SearchableJsonCondition.invalid(
                 fieldId,
-                where,
-                `A key segment of "${fieldId}.${key}" must be 1 to ${MAX_SEGMENT_LENGTH} characters long.`
+                key,
+                `Key segment ${index} ("${described}") of "${fieldId}" must be 1 to ${MAX_SEGMENT_LENGTH} characters long.`
             );
         }
         if (!SEGMENT_PATTERN.test(segment)) {
             throw SearchableJsonCondition.invalid(
                 fieldId,
-                where,
-                `A key segment of "${fieldId}.${key}" may only contain letters, digits, "_" and "-".`
+                key,
+                `Key segment ${index} ("${described}") of "${fieldId}" may only contain letters, digits, "_" and "-".`
             );
         }
         if (FORBIDDEN_SEGMENTS.includes(segment)) {
             throw SearchableJsonCondition.invalid(
                 fieldId,
-                where,
-                `The key segment "${segment}" of "${fieldId}.${key}" is not allowed.`
+                key,
+                `The key segment ${index} ("${described}") of "${fieldId}" is not allowed.`
             );
         }
+    }
+
+    /**
+     * Caller text is shortened and stripped of control characters before it goes into a message
+     * or the error data, so a huge key cannot flood or forge log lines.
+     */
+    private static describe(text: string): string {
+        return text.replace(CONTROL_CHARACTERS, "").slice(0, MAX_DESCRIBED_LENGTH);
     }
 
     private static isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -304,9 +336,12 @@ export class SearchableJsonCondition {
 
     private static invalid(
         fieldId: string,
-        value: unknown,
+        key: string,
         message: string
     ): InvalidWhereConditionError {
-        return new InvalidWhereConditionError(message, { [fieldId]: value });
+        return new InvalidWhereConditionError(message, {
+            fieldId,
+            key: SearchableJsonCondition.describe(key)
+        });
     }
 }

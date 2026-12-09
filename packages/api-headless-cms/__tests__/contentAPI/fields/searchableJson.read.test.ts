@@ -38,6 +38,10 @@ const IsFilter = ValueFilter.createImplementation({
     dependencies: []
 });
 
+/*
+ * The ValueFilter registry applies to the in-memory storages (DynamoDB, SQL). OpenSearch builds
+ * queries without it, so a key ending in a custom operator name is covered by the ddb-es unit test.
+ */
 const registerIsFilter = (container: Container) => {
     container.register(IsFilter);
 };
@@ -604,6 +608,14 @@ describe("searchable-json field - read - author", () => {
         expect(await listByInfo({ age_not: null })).toHaveLength(1);
     });
 
+    it("should match every word of contains in any order", async () => {
+        expect(await listByInfo({ address: { street_contains: "Main 123" } })).toHaveLength(1);
+        expect(await listByInfo({ address: { street_contains: "St  main" } })).toHaveLength(1);
+        expect(await listByInfo({ address: { street_contains: "Main Elm" } })).toHaveLength(0);
+        expect(await listByInfo({ address: { street_not_contains: "St 123" } })).toHaveLength(0);
+        expect(await listByInfo({ address: { street_not_contains: "Main Elm" } })).toHaveLength(1);
+    });
+
     it("should match special characters literally in contains", async () => {
         expect(await listByInfo({ discount_contains: "%_o" })).toHaveLength(1);
         expect(await listByInfo({ discount_contains: "off*?" })).toHaveLength(1);
@@ -625,7 +637,9 @@ describe("searchable-json field - read - author", () => {
     it("should reject an operator on the searchable JSON field itself", async () => {
         const message = await listLatestError({ values: { info_contains: "x" } });
         expect(message).toContain("Cms/Entry/InvalidWhereCondition");
-        expect(message).toContain("Put the operator on the key");
+        expect(message).toContain(
+            "Put the operator on the key, for example `info: { title_contains: ... }`."
+        );
     });
 
     it("should reject a prototype key", async () => {
