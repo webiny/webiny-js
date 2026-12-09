@@ -440,6 +440,25 @@ Next step when picked up: collect per node type across the whole group build and
 
 Facts found: on DynamoDB without OpenSearch a list query reads the model's whole published partition and filters in memory; a page list re-reads all published pages per list node.
 
+### Searchable JSON filter on all storages (2026-12-09, plan `2026-12-09-searchable-json-filter-all-storages.md`)
+
+Existing packages changed, and why:
+
+- `api-headless-cms`: new value object `SearchableJsonCondition` (`domain/contentEntry/`), the one parser for searchable-JSON `where` values. It has a fixed operator list, the longest suffix wins, `_eq` is the escape, `_not` / `_not_<op>` work for every operator, and a field-level operator throws. Limits: 10 path segments, segments of 1–100 characters from `[A-Za-z0-9_-]`, 50 keys per field, `in` up to 100 values with no null, `between` exactly 2, strings up to 256 characters, and `contains` / `startsWith` take non-empty strings. The segments `__proto__`, `constructor` and `prototype` are rejected. Error messages truncate the key and strip control characters. `InvalidWhereConditionError` moved to `domain/contentEntry/errors/` (one class per file, no shim). The read test `searchableJson.read.test.ts` now pins the same results on every storage. `@webiny/db-utils` was added as a dev dependency for the custom-operator case.
+- `api-headless-cms-storage` (DynamoDB, SQL, PG): the handler uses the value object and builds the path from the field's parents, which fixes nested searchable-JSON fields. `getValue` reads only own members. The unused `filtering/plugins/searchableJsonFilterCreate.ts` was removed.
+- `api-headless-cms-pg`: `key: null` now also matches a stored JSON null.
+- `api-headless-cms-utils-os`: the filter uses the value object and no longer reads operators from the registry. Negation is `must_not` on every operator. `contains` / `startsWith` are case-insensitive escaped `wildcard` queries on `.keyword`, and `contains` is split into words. `null` checks `exists` on the field or on `.keyword`.
+- `db-utils`: `ContainsFilter` and `StartsWithFilter` ignore non-string array elements instead of throwing.
+
+Known limits and parked items:
+
+- Local PG runs were blocked: the running postgres 18.6_1 binary could not load the upgraded 18.7 `plpgsql.dylib`. The PG compileFilter null change has never run. Run the read test on `pg,sql` after `brew services restart postgresql@18`.
+- On OpenSearch, a `contains` / `startsWith` on a string longer than 256 characters never matches, because the `.keyword` field has `ignore_above: 256` and mappings stay as they are.
+- Parked, existing before this plan:
+  - On PG, operators other than equality read an array value as JSON text, so `hobbies_startsWith` differs from DDB and OpenSearch.
+  - The in-memory `EqFilter` uses loose `==` (`{flag: 1}` matches `true`).
+- Keys with spaces, `:` or `.` (EXIF/XMP names) cannot be filtered: the segment rule allows only `[A-Za-z0-9_-]`.
+
 ## Notes from plan 7c into 7d–7e
 
 Plan: `2026-12-07-navigation-menus-7c-list-node-forms.md`; follow-ups: the three plans named in "Notes from the 7c browser check and the preview change". Later decisions override plan 7c text: menus are free for all (no `navigationMenus` flag, no WCP), the website read keeps the menu read permission, tree previews load on expand and the form preview on request, one editor presenter per route.
