@@ -403,9 +403,9 @@ const selectNode = (presenter: Abstraction.Interface, id: string): void => {
 /** Queries inside the node form only (the tree panel has its own inputs). */
 const form = () => within(screen.getByTestId("form"));
 
-/** Clicks the list preview widget's "Load preview" button. */
+/** Clicks the list preview widget's "Load preview" button (the last one; the form's alert may have its own). */
 const loadPreview = (): void => {
-    fireEvent.click(form().getByRole("button", { name: "Load preview" }));
+    fireEvent.click(form().getAllByRole("button", { name: "Load preview" }).at(-1)!);
 };
 
 const formHeading = (): HTMLElement => form().getByRole("heading", { level: 4 });
@@ -1033,6 +1033,26 @@ describe("NodeFormPanel", () => {
             selectNode(published.presenter, "news");
             expect(form().getByText("Query invalid")).toBeTruthy();
             expect(form().getByText(CHILDREN_TEXT)).toBeTruthy();
+        });
+
+        it("a draft shows the softer notice; its button is the only thing that loads the preview", async () => {
+            const { presenter, previewListNodes } = await renderPanels(LIMIT_STATE);
+            await settle();
+            selectNode(presenter, "news");
+            await settle();
+
+            expect(form().getByText("Check query")).toBeTruthy();
+            expect(form().getByText("This rule may no longer be valid")).toBeTruthy();
+            expect(form().queryByText("Query invalid")).toBeNull();
+            expect(previewListNodes).not.toHaveBeenCalled();
+
+            const buttons = form().getAllByRole("button", { name: "Load preview" });
+            expect(buttons).toHaveLength(2);
+            fireEvent.click(buttons[0]);
+
+            expect(await form().findByText("Query invalid")).toBeTruthy();
+            expect(form().queryByText("Check query")).toBeNull();
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
         });
 
         it("marks no field from a preview that is not ready", async () => {
