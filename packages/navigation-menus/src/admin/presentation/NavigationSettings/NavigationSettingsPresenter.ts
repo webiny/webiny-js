@@ -206,8 +206,14 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         if (!draft || this.selectedScopeId === SettingsScopeId.GLOBAL) {
             return;
         }
+        // The row reads the chain from the scope's own level down, so the copy does too.
+        const own: SettingsLevelValues = {
+            level: "language",
+            language: SettingsScopeId.languageCode(this.selectedScopeId),
+            values: draft.values(this.selectedScopeId)
+        };
         const global = this.globalLevel(draft);
-        const resolved = SettingsLevelChain.from([global]).resolve(this.cascadeKeys(key));
+        const resolved = SettingsLevelChain.from([own, global]).resolve(this.cascadeKeys(key));
         const value = resolved ? resolved.value : this.registry.emptyValue(key);
         draft.set(this.selectedScopeId, key, value);
         this.clearWarning(this.selectedScopeId, key);
