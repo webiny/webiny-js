@@ -103,13 +103,20 @@ describe("searchable-json filter", () => {
         expect(query).toEqual(createQuery());
     });
 
+    const hasValue = (path: string) => ({
+        bool: {
+            should: [{ exists: { field: path } }, { exists: { field: `${path}.keyword` } }],
+            minimum_should_match: 1
+        }
+    });
+
     it("should read null as a missing value and not null as an existing value", () => {
         const missing = build({ values: { info: { nickname: null } } });
         const existing = build({ values: { info: { nickname_not: null } } });
 
-        expect(missing.must_not).toEqual([{ exists: { field: "values.info.nickname" } }]);
+        expect(missing.must_not).toEqual([hasValue("values.info.nickname")]);
         expect(missing.filter).toHaveLength(0);
-        expect(existing.filter).toEqual([{ exists: { field: "values.info.nickname" } }]);
+        expect(existing.filter).toEqual([hasValue("values.info.nickname")]);
         expect(existing.must_not).toHaveLength(0);
     });
 
@@ -128,6 +135,37 @@ describe("searchable-json filter", () => {
 
         expect(query.filter).toEqual([wildcard("values.info.nickname.keyword", "*50%_off\\**")]);
         expect(query.must).toHaveLength(0);
+    });
+
+    it("should split contains on whitespace into one wildcard per word in the same leaf", () => {
+        const query = build({ values: { info: { street_contains: "Main  123" } } });
+
+        expect(query.filter).toEqual([
+            wildcard("values.info.street.keyword", "*Main*"),
+            wildcard("values.info.street.keyword", "*123*")
+        ]);
+    });
+
+    it("should wrap every word of a negated contains in one must_not", () => {
+        const query = build({ values: { info: { street_not_contains: "Main 123" } } });
+
+        expect(query.filter).toHaveLength(0);
+        expect(query.must_not).toEqual([
+            {
+                bool: {
+                    filter: [
+                        wildcard("values.info.street.keyword", "*Main*"),
+                        wildcard("values.info.street.keyword", "*123*")
+                    ]
+                }
+            }
+        ]);
+    });
+
+    it("should keep startsWith as one wildcard with the whitespace", () => {
+        const query = build({ values: { info: { street_startsWith: "Main 123" } } });
+
+        expect(query.filter).toEqual([wildcard("values.info.street.keyword", "Main 123*")]);
     });
 
     it("should escape backslash and question mark in contains", () => {
