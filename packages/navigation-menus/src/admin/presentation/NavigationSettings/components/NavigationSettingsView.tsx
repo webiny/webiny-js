@@ -1,0 +1,154 @@
+import React, { useEffect, useMemo } from "react";
+import { observer } from "mobx-react-lite";
+import { Alert, Button, EmptyState, OverlayLoader } from "@webiny/admin-ui";
+import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
+import { LeftPanel, RightPanel, SplitView } from "@webiny/app-admin/components/SplitView/index.js";
+import {
+    SimpleForm,
+    SimpleFormContent,
+    SimpleFormFooter,
+    SimpleFormHeader
+} from "@webiny/app-admin/components/SimpleForm/index.js";
+import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.js";
+import { useNavigationMenusConfig } from "~/admin/config/useNavigationMenusConfig.js";
+import { useEditorLeaveGuard } from "../../MenuEditor/components/useEditorLeaveGuard.js";
+import { useEditorNotifier } from "../../MenuEditor/components/useEditorNotifier.js";
+import { SettingsSectionsView } from "../../Settings/components/SettingsSectionsView.js";
+import type { INavigationSettingsPresenter } from "../abstractions.js";
+import { NavigationSettingsPresenterFeature } from "../feature.js";
+import { SettingsScopeList } from "./SettingsScopeList.js";
+import { SettingsStaleDialog } from "./SettingsStaleDialog.js";
+
+// Placeholders (plan 7d Decision 10).
+const LOAD_ERROR_TITLE = "The navigation settings couldn't be loaded.";
+const BASE_URL_TEXT = "Base URL is not set, so menu URLs are relative.";
+const LEAVE_CONTENT = "Your changes to the navigation settings will be lost.";
+const SAVING_TEXT = "Saving...";
+const SAVE_TEXT = "Save";
+const CANCEL_TEXT = "Cancel";
+const SPLIT_VIEW_NAMESPACE = "navigationMenus.settings";
+
+interface ScreenProps {
+    presenter: INavigationSettingsPresenter;
+}
+
+/** The base URL warning and the issues that belong to no row. */
+const ScreenAlerts = observer(({ presenter }: ScreenProps) => {
+    const { vm } = presenter;
+    return (
+        <>
+            {vm.baseUrlMissing ? <Alert type={"warning"}>{BASE_URL_TEXT}</Alert> : null}
+            {vm.generalErrors.length > 0 ? (
+                <Alert type={"danger"}>
+                    {vm.generalErrors.map(message => (
+                        <div key={message}>{message}</div>
+                    ))}
+                </Alert>
+            ) : null}
+        </>
+    );
+});
+
+const ScopeForm = observer(({ presenter }: ScreenProps) => {
+    const { vm } = presenter;
+    return (
+        <SimpleForm size={"full"}>
+            <SimpleFormHeader title={vm.title} />
+            <SimpleFormContent>
+                <ScreenAlerts presenter={presenter} />
+                <SettingsSectionsView
+                    sections={vm.sections}
+                    inputFor={key => presenter.inputFor(key)}
+                    contextFor={key => presenter.contextFor(key)}
+                    levelLabel={level => presenter.levelLabel(level)}
+                    onChange={(key, value) => presenter.setValue(key, value)}
+                    onSet={key => presenter.setOwn(key)}
+                    onReset={key => presenter.reset(key)}
+                    onRetrySegments={prefix => void presenter.retrySegments(prefix)}
+                />
+            </SimpleFormContent>
+            <SimpleFormFooter>
+                <Button
+                    variant={"secondary"}
+                    text={CANCEL_TEXT}
+                    disabled={!vm.dirty || !vm.canEdit || vm.saving}
+                    onClick={() => presenter.cancel()}
+                />
+                <Button
+                    variant={"primary"}
+                    text={SAVE_TEXT}
+                    disabled={!vm.dirty || !vm.canEdit || vm.saving}
+                    onClick={() => void presenter.save()}
+                />
+            </SimpleFormFooter>
+        </SimpleForm>
+    );
+});
+
+const NavigationSettingsContent = observer(() => {
+    const { presenter } = useFeature(NavigationSettingsPresenterFeature);
+    const notifier = useEditorNotifier();
+    const { settingsFields } = useNavigationMenusConfig();
+
+    useEffect(() => {
+        presenter.setNotifier(notifier);
+    }, [presenter, notifier]);
+
+    useEffect(() => {
+        presenter.setRegistrations(settingsFields);
+    }, [presenter, settingsFields]);
+
+    // One presenter per visit: the scope's container is made once.
+    useEffect(() => {
+        void presenter.load();
+    }, [presenter]);
+
+    useEffect(() => {
+        return () => presenter.dispose();
+    }, [presenter]);
+
+    const { vm } = presenter;
+    useEditorLeaveGuard(vm.dirty, LEAVE_CONTENT);
+
+    if (vm.loading) {
+        return <OverlayLoader />;
+    }
+    if (vm.loadError) {
+        return <EmptyState title={LOAD_ERROR_TITLE} description={vm.loadError} />;
+    }
+
+    return (
+        <>
+            <SplitView namespace={SPLIT_VIEW_NAMESPACE}>
+                <LeftPanel span={4}>
+                    <SettingsScopeList presenter={presenter} />
+                </LeftPanel>
+                <RightPanel span={8}>
+                    <ScopeForm presenter={presenter} />
+                </RightPanel>
+            </SplitView>
+            <SettingsStaleDialog presenter={presenter} />
+            {/* A save blocks the screen until it returns. */}
+            {vm.saving ? <OverlayLoader text={SAVING_TEXT} /> : null}
+        </>
+    );
+});
+
+/** The navigation settings screen: a transient presenter in a child container per visit. */
+export const NavigationSettingsView = () => {
+    const container = useContainer();
+
+    const scopedContainer = useMemo(() => {
+        const child = container.createChildContainer();
+        NavigationSettingsPresenterFeature.register(child);
+        return child;
+    }, [container]);
+
+    return (
+        <NavigationMenusWithConfig>
+            <DiContainerProvider container={scopedContainer}>
+                <NavigationSettingsContent />
+            </DiContainerProvider>
+        </NavigationMenusWithConfig>
+    );
+};

@@ -1,0 +1,514 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Mock } from "vitest";
+import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { SettingsFieldConfig } from "~/admin/config/types.js";
+import {
+    NavigationMenuNotAuthorizedError,
+    NavigationMenuValidationError,
+    NavigationSettingsStaleError
+} from "~/admin/domain/errors.js";
+import type { NavigationMenuValidationIssue } from "~/admin/domain/errors.js";
+import type { CodeChanges } from "~/admin/domain/settings/CodeChanges.js";
+import type { NavigationSettingsState } from "~/admin/domain/settings/NavigationSettingsState.js";
+import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
+import { GetCodeChangesUseCase } from "~/admin/features/GetCodeChanges/abstractions.js";
+import { LoadNavigationSettingsUseCase } from "~/admin/features/LoadNavigationSettings/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { RebuildAllMenusUseCase } from "~/admin/features/RebuildAllMenus/abstractions.js";
+import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
+import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigationSettings/abstractions.js";
+import type { SettingRowVm } from "../Settings/SettingRowVm.js";
+import { NavigationSettingsPresenter as Abstraction } from "./abstractions.js";
+import type { INavigationSettingsPresenter, SettingsNotifier } from "./abstractions.js";
+import { NavigationSettingsPresenter } from "./NavigationSettingsPresenter.js";
+
+interface ISetupOptions {
+    state?: NavigationSettingsState;
+    languages?: LanguageDto[] | null;
+    canEdit?: boolean;
+    loadFails?: boolean;
+    codeChangesFail?: boolean;
+    segmentsFail?: boolean;
+}
+
+interface IScopeShape {
+    id: string;
+    label: string;
+    setCount: number;
+}
+
+const LANGUAGES: LanguageDto[] = [
+    { id: "1", code: "en", name: "English" },
+    { id: "2", code: "de", name: "German" }
+];
+
+const CODE_CHANGES: CodeChanges = {
+    builtMenus: 3,
+    outdatedMenus: 1,
+    changes: [],
+    truncated: false
+};
+
+const createState = (): NavigationSettingsState => ({
+    settings: {
+        global: { baseUrl: "https://example.com", "unknown.key": 1 },
+        languages: {
+            de: { trailingSlash: "add", "other.key": "x" },
+            it: { baseUrl: "https://it.example.com" }
+        }
+    },
+    hash: "hash-1",
+    fields: [
+        { key: "baseUrl", label: "Base URL", group: "General", description: null },
+        { key: "trailingSlash", label: "Trailing slash", group: "General", description: null },
+        {
+            key: "cms.models.*.entryUrlTemplate",
+            label: "Entry URL template",
+            group: "CMS",
+            description: null
+        }
+    ]
+});
+
+const issue = (path: string, message = `Bad ${path}`): NavigationMenuValidationIssue => ({
+    path,
+    code: "invalid",
+    message
+});
+
+const shapeScopes = (presenter: INavigationSettingsPresenter): IScopeShape[] =>
+    presenter.vm.scopes.map(scope => ({
+        id: scope.id,
+        label: scope.label,
+        setCount: scope.setCount
+    }));
+
+const findRow = (presenter: INavigationSettingsPresenter, key: string): SettingRowVm => {
+    for (const section of presenter.vm.sections) {
+        const plain = section.rows.find(row => row.key === key);
+        if (plain) {
+            return plain;
+        }
+        for (const group of section.segmentGroups) {
+            for (const item of group.items) {
+                const found = item.rows.find(row => row.key === key);
+                if (found) {
+                    return found;
+                }
+            }
+        }
+    }
+    throw new Error(`No row ${key}`);
+};
+
+describe("NavigationSettingsPresenter", () => {
+    let presenter: INavigationSettingsPresenter;
+    let loadSettings: Mock;
+    let updateSettings: Mock;
+    let getCodeChanges: Mock;
+    let rebuildAll: Mock;
+    let listLanguages: Mock;
+    let listUsed: Mock;
+    let listUnused: Mock;
+    let notifier: { success: Mock; error: Mock };
+
+    const setup = async (options: ISetupOptions = {}): Promise<void> => {
+        const container = new Container();
+        const state = options.state ?? createState();
+
+        loadSettings = vi.fn(async () =>
+            options.loadFails
+                ? Result.fail(new DomainError({ message: "Load failed." }))
+                : Result.ok(state)
+        );
+        container.registerInstance(LoadNavigationSettingsUseCase, {
+            execute: loadSettings
+        } as unknown as LoadNavigationSettingsUseCase.Interface);
+
+        updateSettings = vi.fn(async () =>
+            Result.ok({ settings: state.settings, hash: "hash-2", warnings: [] })
+        );
+        container.registerInstance(UpdateNavigationSettingsUseCase, {
+            execute: updateSettings
+        } as unknown as UpdateNavigationSettingsUseCase.Interface);
+
+        getCodeChanges = vi.fn(async () =>
+            options.codeChangesFail
+                ? Result.fail(new DomainError({ message: "No code changes." }))
+                : Result.ok(CODE_CHANGES)
+        );
+        container.registerInstance(GetCodeChangesUseCase, {
+            execute: getCodeChanges
+        } as unknown as GetCodeChangesUseCase.Interface);
+
+        rebuildAll = vi.fn(async () => Result.ok(undefined));
+        container.registerInstance(RebuildAllMenusUseCase, {
+            execute: rebuildAll
+        } as unknown as RebuildAllMenusUseCase.Interface);
+
+        container.registerInstance(NavigationMenuPermissions, {
+            canEdit: vi.fn(() => options.canEdit ?? true),
+            canRead: vi.fn(() => true)
+        } as unknown as NavigationMenuPermissions.Interface);
+
+        listUsed = vi.fn(async () =>
+            options.segmentsFail
+                ? Result.fail(new DomainError({ message: "Models failed." }))
+                : Result.ok([{ value: "article", label: "Article" }])
+        );
+        listUnused = vi.fn(async () => Result.ok([]));
+        container.registerInstance(SettingKeySegments, {
+            prefix: "cms.models",
+            label: "Per model",
+            list: listUsed
+        } as unknown as SettingKeySegments.Interface);
+        container.registerInstance(SettingKeySegments, {
+            prefix: "unused.things",
+            label: "Unused",
+            list: listUnused
+        } as unknown as SettingKeySegments.Interface);
+
+        const languages = options.languages === undefined ? LANGUAGES : options.languages;
+        listLanguages = vi.fn(async () => Result.ok(languages));
+        if (languages !== null) {
+            container.registerInstance(ListLanguagesUseCase, {
+                execute: listLanguages
+            } as unknown as ListLanguagesUseCase.Interface);
+        }
+
+        container.register(NavigationSettingsPresenter);
+        presenter = container.resolve(Abstraction);
+        notifier = { success: vi.fn(), error: vi.fn() };
+        presenter.setNotifier(notifier as unknown as SettingsNotifier);
+        await presenter.load();
+    };
+
+    beforeEach(async () => {
+        await setup();
+    });
+
+    describe("load", () => {
+        it("runs every read once and lists only the used segment provider", () => {
+            expect(loadSettings).toHaveBeenCalledTimes(1);
+            expect(getCodeChanges).toHaveBeenCalledTimes(1);
+            expect(listLanguages).toHaveBeenCalledTimes(1);
+            expect(listUsed).toHaveBeenCalledTimes(1);
+            expect(listUnused).not.toHaveBeenCalled();
+            expect(presenter.vm.loading).toBe(false);
+            expect(presenter.vm.codeChanges).toBeNull();
+        });
+
+        it("fails the screen when the settings can't load, a failed code changes read does not", async () => {
+            await setup({ loadFails: true });
+            expect(presenter.vm.loadError).toBe("Load failed.");
+            await setup({ codeChangesFail: true });
+            expect(presenter.vm.loadError).toBeNull();
+            expect(presenter.vm.sections.length).toBeGreaterThan(0);
+        });
+
+        it("lists a provider again on retry and shows its error meanwhile", async () => {
+            await setup({ segmentsFail: true });
+            const group = presenter.vm.sections.find(s => s.title === "CMS")?.segmentGroups[0];
+            expect(group?.error).toBe("Models failed.");
+            await presenter.retrySegments("cms.models");
+            expect(listUsed).toHaveBeenCalledTimes(2);
+            expect(listUnused).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("scopes", () => {
+        it("lists site-wide, the languages and the stored-only codes with their set counts", () => {
+            expect(shapeScopes(presenter)).toEqual([
+                { id: "global", label: "Site-wide", setCount: 2 },
+                { id: "language:en", label: "English", setCount: 0 },
+                { id: "language:de", label: "German", setCount: 2 },
+                { id: "language:it", label: "it", setCount: 1 }
+            ]);
+        });
+
+        it("titles the screen with the selected scope", () => {
+            expect(presenter.vm.title).toBe("Navigation settings · Site-wide");
+            presenter.selectScope("language:de");
+            expect(presenter.vm.selectedScopeId).toBe("language:de");
+            expect(presenter.vm.title).toBe("Navigation settings · German");
+        });
+
+        it("shows only the stored codes without the languages feature", async () => {
+            await setup({ languages: null });
+            expect(shapeScopes(presenter).map(scope => scope.id)).toEqual([
+                "global",
+                "language:de",
+                "language:it"
+            ]);
+        });
+    });
+
+    describe("rows", () => {
+        it("lets a language inherit from site-wide", () => {
+            presenter.selectScope("language:en");
+            const row = findRow(presenter, "baseUrl");
+            expect(row.set).toBe(false);
+            expect(row.inheritedText).toBe("https://example.com");
+            expect(row.source).toEqual({ text: "From site-wide", variant: "neutral-base-outline" });
+        });
+
+        it("copies the inherited value on setOwn", () => {
+            presenter.selectScope("language:en");
+            presenter.setOwn("baseUrl");
+            expect(findRow(presenter, "baseUrl").value).toBe("https://example.com");
+            expect(findRow(presenter, "baseUrl").set).toBe(true);
+        });
+
+        it("writes the registration's empty value when nothing is inherited", () => {
+            presenter.setRegistrations([{ key: "trailingSlash", emptyValue: "leave" }]);
+            presenter.selectScope("language:en");
+            presenter.setOwn("trailingSlash");
+            expect(findRow(presenter, "trailingSlash").value).toBe("leave");
+        });
+
+        it("writes an empty string without a registration or an inherited value", () => {
+            presenter.selectScope("language:en");
+            presenter.setOwn("trailingSlash");
+            expect(findRow(presenter, "trailingSlash").value).toBe("");
+        });
+
+        it("removes the key on reset", () => {
+            presenter.selectScope("language:de");
+            presenter.reset("trailingSlash");
+            expect(findRow(presenter, "trailingSlash").set).toBe(false);
+        });
+
+        it("removes an emptied site-wide value and keeps an empty language value", () => {
+            presenter.setValue("baseUrl", "");
+            expect(findRow(presenter, "baseUrl").set).toBe(true);
+            expect(findRow(presenter, "baseUrl").value).toBeUndefined();
+            presenter.selectScope("language:it");
+            presenter.setValue("baseUrl", "");
+            expect(findRow(presenter, "baseUrl").set).toBe(true);
+            expect(findRow(presenter, "baseUrl").value).toBe("");
+        });
+
+        it("resolves the input and the context from the registrations", () => {
+            const input = () => null;
+            const configs: SettingsFieldConfig[] = [
+                {
+                    key: "cms.models.*.entryUrlTemplate",
+                    input,
+                    previewContext: ({ settingKey }) => ({ modelId: settingKey })
+                }
+            ];
+            presenter.setRegistrations(configs);
+            expect(presenter.inputFor("cms.models.article.entryUrlTemplate")).toBe(input);
+            expect(presenter.contextFor("cms.models.article.entryUrlTemplate")).toEqual({
+                modelId: "cms.models.article.entryUrlTemplate"
+            });
+            expect(presenter.contextFor("baseUrl")).toBeNull();
+        });
+
+        it("ranks the cascade keys of a registration", () => {
+            presenter.setRegistrations([
+                {
+                    key: "cms.models.*.entryUrlTemplate",
+                    cascadeKeys: ({ settingKey }) => [settingKey, "cms.entryUrlTemplate"]
+                }
+            ]);
+            presenter.setValue("cms.entryUrlTemplate", "/default");
+            presenter.selectScope("language:en");
+            const row = findRow(presenter, "cms.models.article.entryUrlTemplate");
+            expect(row.set).toBe(false);
+            expect(row.inheritedText).toBe("/default");
+        });
+    });
+
+    describe("base URL warning", () => {
+        it("follows the working site-wide base URL", async () => {
+            expect(presenter.vm.baseUrlMissing).toBe(false);
+            presenter.setValue("baseUrl", "");
+            expect(presenter.vm.baseUrlMissing).toBe(true);
+            presenter.setValue("baseUrl", "https://new.example.com");
+            expect(presenter.vm.baseUrlMissing).toBe(false);
+        });
+
+        it("is on while the stored map has no base URL", async () => {
+            const state = createState();
+            state.settings.global = {};
+            await setup({ state });
+            expect(presenter.vm.baseUrlMissing).toBe(true);
+        });
+    });
+
+    describe("save", () => {
+        it("is clean until something changes and cancel restores it", () => {
+            expect(presenter.vm.dirty).toBe(false);
+            presenter.setValue("baseUrl", "https://changed.example.com");
+            expect(presenter.vm.dirty).toBe(true);
+            presenter.cancel();
+            expect(presenter.vm.dirty).toBe(false);
+            expect(findRow(presenter, "baseUrl").value).toBe("https://example.com");
+        });
+
+        it("sends only the changed maps and keeps the unknown keys as loaded", async () => {
+            presenter.setValue("baseUrl", "https://changed.example.com");
+            presenter.selectScope("language:en");
+            presenter.setOwn("baseUrl");
+            await presenter.save();
+            expect(updateSettings).toHaveBeenCalledWith({
+                hash: "hash-1",
+                global: { baseUrl: "https://changed.example.com", "unknown.key": 1 },
+                languages: { en: { baseUrl: "https://changed.example.com" } }
+            });
+        });
+
+        it("leaves an untouched site-wide map out", async () => {
+            presenter.selectScope("language:de");
+            presenter.setValue("trailingSlash", "remove");
+            await presenter.save();
+            expect(updateSettings).toHaveBeenCalledWith({
+                hash: "hash-1",
+                languages: { de: { trailingSlash: "remove", "other.key": "x" } }
+            });
+        });
+
+        it("sends null for an emptied language", async () => {
+            presenter.selectScope("language:it");
+            presenter.reset("baseUrl");
+            await presenter.save();
+            expect(updateSettings).toHaveBeenCalledWith({
+                hash: "hash-1",
+                languages: { it: null }
+            });
+        });
+
+        it("adopts the result: clean, new hash, a toast", async () => {
+            presenter.setValue("baseUrl", "https://changed.example.com");
+            await presenter.save();
+            expect(presenter.vm.dirty).toBe(false);
+            expect(presenter.vm.saving).toBe(false);
+            expect(notifier.success).toHaveBeenCalledWith(
+                "Settings saved. Menus rebuild in the background."
+            );
+            presenter.setValue("baseUrl", "https://again.example.com");
+            await presenter.save();
+            expect(updateSettings).toHaveBeenLastCalledWith(
+                expect.objectContaining({ hash: "hash-2" })
+            );
+        });
+
+        it("does not send anything when clean", async () => {
+            await presenter.save();
+            expect(updateSettings).not.toHaveBeenCalled();
+        });
+
+        it("puts keyed issues on the scope and the row and the rest above the form", async () => {
+            updateSettings.mockResolvedValueOnce(
+                Result.fail(
+                    new NavigationMenuValidationError("Invalid.", [
+                        issue("global.baseUrl", "Not a URL."),
+                        issue("languages.de.trailingSlash", "Not an option."),
+                        issue("global"),
+                        issue("languages"),
+                        issue("languages.de"),
+                        issue("somewhere.else")
+                    ])
+                )
+            );
+            presenter.setValue("baseUrl", "nope");
+            await presenter.save();
+            expect(presenter.vm.dirty).toBe(true);
+            expect(findRow(presenter, "baseUrl").error).toBe("Not a URL.");
+            expect(presenter.vm.scopes.map(scope => scope.hasErrors)).toEqual([
+                true,
+                false,
+                true,
+                false
+            ]);
+            expect(presenter.vm.generalErrors).toEqual([
+                "Bad global",
+                "Bad languages",
+                "Bad languages.de",
+                "Bad somewhere.else"
+            ]);
+            presenter.selectScope("language:de");
+            expect(findRow(presenter, "trailingSlash").error).toBe("Not an option.");
+        });
+
+        it("shows warnings under their row until the key changes", async () => {
+            const warning: SettingsWarning = {
+                level: "global",
+                language: null,
+                nodeId: null,
+                key: "baseUrl",
+                code: "relative",
+                message: "Looks relative."
+            };
+            updateSettings.mockResolvedValueOnce(
+                Result.ok({
+                    settings: { global: { baseUrl: "x" }, languages: {} },
+                    hash: "hash-2",
+                    warnings: [warning]
+                })
+            );
+            presenter.setValue("baseUrl", "x");
+            await presenter.save();
+            expect(findRow(presenter, "baseUrl").warnings).toEqual(["Looks relative."]);
+            presenter.setValue("baseUrl", "https://fixed.example.com");
+            expect(findRow(presenter, "baseUrl").warnings).toEqual([]);
+        });
+
+        it("opens the stale dialog and changes nothing until reload", async () => {
+            updateSettings.mockResolvedValueOnce(Result.fail(new NavigationSettingsStaleError()));
+            presenter.setValue("baseUrl", "https://mine.example.com");
+            await presenter.save();
+            expect(presenter.vm.dialog).toBe("stale");
+            expect(presenter.vm.dirty).toBe(true);
+            expect(findRow(presenter, "baseUrl").value).toBe("https://mine.example.com");
+
+            await presenter.reloadAfterStale();
+            expect(loadSettings).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.dialog).toBeNull();
+            expect(presenter.vm.dirty).toBe(false);
+            expect(findRow(presenter, "baseUrl").value).toBe("https://example.com");
+        });
+
+        it("closes the stale dialog with the edits kept", async () => {
+            updateSettings.mockResolvedValueOnce(Result.fail(new NavigationSettingsStaleError()));
+            presenter.setValue("baseUrl", "https://mine.example.com");
+            await presenter.save();
+            presenter.closeDialog();
+            expect(presenter.vm.dialog).toBeNull();
+            expect(presenter.vm.dirty).toBe(true);
+        });
+
+        it("tells the user about any other failure", async () => {
+            updateSettings.mockResolvedValueOnce(
+                Result.fail(new NavigationMenuNotAuthorizedError())
+            );
+            presenter.setValue("baseUrl", "https://mine.example.com");
+            await presenter.save();
+            expect(notifier.error).toHaveBeenCalled();
+            expect(presenter.vm.dirty).toBe(true);
+        });
+    });
+
+    describe("without edit permission", () => {
+        beforeEach(async () => {
+            await setup({ canEdit: false });
+        });
+
+        it("refuses every command and marks the rows read-only", async () => {
+            expect(presenter.vm.canEdit).toBe(false);
+            expect(findRow(presenter, "baseUrl").readOnly).toBe(true);
+            presenter.setValue("baseUrl", "https://changed.example.com");
+            presenter.selectScope("language:en");
+            presenter.setOwn("baseUrl");
+            presenter.reset("baseUrl");
+            expect(presenter.vm.dirty).toBe(false);
+            await presenter.save();
+            expect(updateSettings).not.toHaveBeenCalled();
+        });
+    });
+});

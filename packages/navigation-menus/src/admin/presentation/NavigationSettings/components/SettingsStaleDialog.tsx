@@ -1,0 +1,45 @@
+import React from "react";
+import { observer } from "mobx-react-lite";
+import { Button, Dialog } from "@webiny/admin-ui";
+import type { INavigationSettingsPresenter } from "../abstractions.js";
+
+// Placeholders (plan 7d Decision 10).
+const TITLE = "These settings changed";
+const DESCRIPTION =
+    "Someone saved the navigation settings after you opened them. Reload to see them. Your edits here will be lost.";
+const RELOAD_TEXT = "Reload";
+const CANCEL_TEXT = "Cancel";
+
+export interface SettingsStaleDialogProps {
+    presenter: INavigationSettingsPresenter;
+}
+
+/** A save refused as stale: Reload loads the settings again, Cancel keeps the edits. */
+export const SettingsStaleDialog = observer(({ presenter }: SettingsStaleDialogProps) => (
+    <Dialog
+        open={presenter.vm.dialog === "stale"}
+        onOpenChange={open => {
+            if (!open) {
+                presenter.closeDialog();
+            }
+        }}
+        title={TITLE}
+        description={DESCRIPTION}
+        actions={
+            <>
+                <Button
+                    variant={"secondary"}
+                    text={CANCEL_TEXT}
+                    onClick={() => presenter.closeDialog()}
+                />
+                <Button
+                    variant={"primary"}
+                    text={RELOAD_TEXT}
+                    onClick={() => void presenter.reloadAfterStale()}
+                />
+            </>
+        }
+    >
+        {null}
+    </Dialog>
+));
