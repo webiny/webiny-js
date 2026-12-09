@@ -36,8 +36,9 @@ const isSort = (value: unknown): value is WbPageListSort => {
     return SORTS.some(sort => sort === value);
 };
 
+/** No `sort`, or an empty one, is the server default. */
 const storedSort = (data: Record<string, unknown>): WbPageListSort | null => {
-    if (data.sort === undefined) {
+    if (data.sort === undefined || (Array.isArray(data.sort) && data.sort.length === 0)) {
         return DEFAULT_SORT;
     }
     const first = Array.isArray(data.sort) ? data.sort[0] : undefined;
@@ -56,6 +57,7 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
     /** Whether the described order field is sortable; `null` until described. */
     private orderAvailable: boolean | null = null;
     private folders: FolderOption[] = [];
+    private foldersLoading = false;
     private foldersError: string | null = null;
     private limitText = "";
     /** The `limit` passed to `init`, for the "maximum changed" sentence. */
@@ -80,6 +82,7 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
             | "maxLimit"
             | "orderAvailable"
             | "folders"
+            | "foldersLoading"
             | "foldersError"
             | "limitText"
             | "initLimit"
@@ -99,6 +102,7 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
             maxLimit: true,
             orderAvailable: true,
             folders: observableRef,
+            foldersLoading: true,
             foldersError: true,
             limitText: true,
             initLimit: false,
@@ -118,6 +122,7 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
             fields: this.fields,
             maxLimit: this.maxLimit,
             folders: this.folders,
+            foldersLoading: this.foldersLoading,
             foldersError: this.foldersError,
             folderId,
             query: this.query,
@@ -168,6 +173,7 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
         this.describeSequence += 1;
         this.folderSequence += 1;
         this.loading = false;
+        this.foldersLoading = false;
     }
 
     private follow(input: ListFormInput): void {
@@ -243,11 +249,13 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
     private async loadFolders(): Promise<void> {
         this.folderSequence += 1;
         const sequence = this.folderSequence;
+        this.foldersLoading = true;
         const result = await this.listFolderOptions.execute(FOLDER_TYPE);
         if (sequence !== this.folderSequence) {
             return;
         }
         runInAction(() => {
+            this.foldersLoading = false;
             if (result.isFail()) {
                 this.folders = [];
                 this.foldersError = result.error.message;
