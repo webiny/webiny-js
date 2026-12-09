@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/feature/api";
 import { StorageCompressionConfig } from "@webiny/api-headless-cms/exports/api/cms/storage.js";
 import { HeadlessCmsPgFeature } from "~/HeadlessCmsPgFeature.js";
@@ -9,6 +11,8 @@ describe("Postgres CMS storage and field value compression", () => {
 
         HeadlessCmsPgFeature.register(container);
 
-        expect(container.resolve(StorageCompressionConfig)).toEqual({ compress: false });
+        const config = container.resolve(StorageCompressionConfig);
+
+        expect(config).toEqual({ compress: false });
     });
 });

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { CompressionFeature } from "@webiny/utils/features/compression/feature.js";
 import { StorageTransform } from "~/features/storage/abstractions/StorageTransform.js";
@@ -32,8 +34,10 @@ const params = (value: unknown) => {
 };
 
 const roundTrip = async (transform: StorageTransform.Interface, value: unknown) => {
-    const stored = await transform.toStorage(params(value));
-    const read = await transform.fromStorage(params(stored));
+    const toStorageParams = params(value);
+    const stored = await transform.toStorage(toStorageParams);
+    const fromStorageParams = params(stored);
+    const read = await transform.fromStorage(fromStorageParams);
     return { stored, read };
 };
 
@@ -98,21 +102,25 @@ describe("storage compression of field values", () => {
         it("stores json values that are not objects as they are", async () => {
             const transform = createTransform(JsonStorageTransform, config);
 
-            expect(await roundTrip(transform, "plain string")).toEqual({
-                stored: "plain string",
-                read: "plain string"
-            });
-            expect(await roundTrip(transform, 42)).toEqual({ stored: 42, read: 42 });
-            expect(await roundTrip(transform, [1, 2])).toEqual({ stored: [1, 2], read: [1, 2] });
+            const text = await roundTrip(transform, "plain string");
+            const number = await roundTrip(transform, 42);
+            const list = await roundTrip(transform, [1, 2]);
+
+            expect(text).toEqual({ stored: "plain string", read: "plain string" });
+            expect(number).toEqual({ stored: 42, read: 42 });
+            expect(list).toEqual({ stored: [1, 2], read: [1, 2] });
         });
 
         it("still reads a compressed value", async () => {
             const compressing = createTransform(LongTextStorageTransform);
             const plain = createTransform(LongTextStorageTransform, config);
 
-            const stored = await compressing.toStorage(params("Some long text"));
+            const toStorageParams = params("Some long text");
+            const stored = await compressing.toStorage(toStorageParams);
+            const fromStorageParams = params(stored);
+            const read = await plain.fromStorage(fromStorageParams);
 
-            expect(await plain.fromStorage(params(stored))).toBe("Some long text");
+            expect(read).toBe("Some long text");
         });
     });
 });
