@@ -17,8 +17,6 @@ export interface EditorTreeRowData {
     generatedKey?: string;
     /** A preview row's URL; null when it has none. */
     url?: string | null;
-    /** A list node whose preview read runs: admin-ui `Tree` shows a spinner on its arrow. */
-    loading?: boolean;
 }
 
 export interface GeneratedRow {
@@ -117,11 +115,7 @@ export const toTreeNodes = (input: ToTreeNodesInput): NodeDto<EditorTreeRowData>
                 parentId,
                 droppable: canHaveChildren(node, kinds) || node.children.length > 0 || isList,
                 active: node.id === selectedId,
-                data: {
-                    kind: "node",
-                    nodeId: node.id,
-                    ...(expanded && state?.status === "loading" ? { loading: true } : {})
-                }
+                data: { kind: "node", nodeId: node.id }
             });
             walk(node.children, node.id);
             if (expanded && state) {

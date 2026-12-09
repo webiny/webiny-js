@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError, Result } from "@webiny/feature/admin";
@@ -61,11 +61,28 @@ interface IGeneralIssuesState {
     generalIssues: string[];
 }
 
+type PreviewResult = Result<ListNodePreview[], DomainError>;
+
 interface ISetupOptions {
     tree?: EditorNode[];
     canEdit?: boolean;
     previewFails?: boolean;
+    /** Replaces the preview call; else it answers `PREVIEW` (or fails with `previewFails`). */
+    previewExecute?: () => Promise<PreviewResult>;
 }
+
+interface IDeferred<T> {
+    promise: Promise<T>;
+    resolve(value: T): void;
+}
+
+const deferred = <T,>(): IDeferred<T> => {
+    let resolve: (value: T) => void = () => undefined;
+    const promise = new Promise<T>(done => {
+        resolve = done;
+    });
+    return { promise, resolve };
+};
 
 const node = (
     id: string,
@@ -209,12 +226,12 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<Abstraction
     container.registerInstance(StopMenuBuildUseCase, {
         execute: vi.fn(async () => Result.ok(true))
     } as unknown as StopMenuBuildUseCase.Interface);
+    const defaultExecute = async (): Promise<PreviewResult> =>
+        options.previewFails
+            ? Result.fail(new DomainError({ message: "Network down." }))
+            : Result.ok(PREVIEW);
     container.registerInstance(PreviewListNodesUseCase, {
-        execute: vi.fn(async () =>
-            options.previewFails
-                ? Result.fail(new DomainError({ message: "Network down." }))
-                : Result.ok(PREVIEW)
-        )
+        execute: vi.fn(options.previewExecute ?? defaultExecute)
     } as unknown as PreviewListNodesUseCase.Interface);
     container.registerInstance(NavigationMenuPermissions, {
         canEdit: vi.fn(() => canEdit),
@@ -407,6 +424,32 @@ describe("NodeTreePanel", () => {
         expect(load).toHaveBeenCalledTimes(1);
         expect(load.mock.calls[0][0].nodes.map(item => item.id)).toEqual(["news"]);
         expect(await screen.findByText("Article 1")).toBeTruthy();
+    });
+
+    it("shows a spinner on the list node's arrow and no preview rows while Refresh reads", async () => {
+        const pending = deferred<PreviewResult>();
+        let calls = 0;
+        const presenter = await renderPanel({
+            previewExecute: async () => {
+                calls += 1;
+                return calls === 1 ? Result.ok(PREVIEW) : pending.promise;
+            }
+        });
+        act(() => presenter.setExpandedIds(["news"]));
+        await screen.findByText("Article 1");
+        expect(rowOf("News").querySelector("svg circle")).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+
+        await waitFor(() => expect(screen.queryByText("Article 1")).toBeNull());
+        const news = rowOf("News");
+        expect(within(news).queryByText(TRIGGER)).toBeNull();
+        expect(news.querySelector("svg circle")).toBeTruthy();
+
+        await act(async () => pending.resolve(Result.ok(PREVIEW)));
+        expect(await screen.findByText("Article 1")).toBeTruthy();
+        expect(within(rowOf("News")).getByText(TRIGGER)).toBeTruthy();
+        expect(rowOf("News").querySelector("svg circle")).toBeNull();
     });
 
     it("selects nothing from a click on a preview row or the info row", async () => {
