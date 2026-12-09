@@ -7,6 +7,7 @@ import { HasPermission } from "./presentation/security/HasPermission.js";
 import { NavigationSettingsView } from "./presentation/NavigationSettings/components/NavigationSettingsView.js";
 import { MenuListView } from "./presentation/MenuList/components/MenuListView.js";
 import { MenuEditorView } from "./presentation/MenuEditor/components/MenuEditorView.js";
+import { NavigationBreadcrumbsRoot } from "./NavigationBreadcrumbsRoot.js";
 import { Routes } from "./routes.js";
 
 const { Menu, Route } = AdminConfig;
@@ -22,11 +23,6 @@ const MenuEditorRoute = () => {
         />
     );
 };
-
-// Shared leading breadcrumb for all navigation menu routes.
-const NavigationBreadcrumbsRoot = () => (
-    <AdminConfig.Breadcrumb name="navigation" label="Navigation" to={{ route: Routes.List }} />
-);
 
 export const NavigationMenusRoutes = () => {
     const { getLink } = useRouter();
