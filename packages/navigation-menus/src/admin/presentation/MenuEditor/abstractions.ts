@@ -12,6 +12,7 @@ import type { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { ModeSwitchAction } from "./modeSwitchText.js";
+import type { MenuIssues } from "./mapValidationIssues.js";
 import type { NodeValidationIssues } from "./mapValidationIssues.js";
 import type { StaleSaveText } from "./staleSaveText.js";
 
@@ -123,6 +124,7 @@ export interface MenuEditorVm {
     loading: boolean;
     loadError: string | null;
     menuId: string;
+    /** The draft title, or the loaded title while the draft title is blank (Decision 9). */
     title: string;
     language: string | null;
     languageLabel: string;
@@ -158,14 +160,18 @@ export interface MenuEditorVm {
     publishDisabledReason: string | null;
     /** Validation issues by node id; editing a node clears its entry (Decision 9). */
     nodeIssues: Record<string, NodeValidationIssues>;
-    /** Validation issues without a node, shown above the tree. */
+    /** Validation issues without a node or a menu field, shown above the tree. */
     generalIssues: string[];
+    /** The menu title's and settings' issues; their setters clear their own entry (Decision 9). */
+    menuIssues: MenuIssues;
     listNodeCount: number;
     listLimitReached: boolean;
     canEdit: boolean;
     canPublish: boolean;
     canUnpublish: boolean;
     canDelete: boolean;
+    /** `permissions.canRead("settings")`: the overrides alert offers "Open settings". */
+    canReadSettings: boolean;
 }
 
 export interface IMenuEditorPresenter extends EditorHost {

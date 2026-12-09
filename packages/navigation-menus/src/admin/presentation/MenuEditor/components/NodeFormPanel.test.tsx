@@ -377,6 +377,7 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
         execute: previewListNodes
     } as unknown as PreviewListNodesUseCase.Interface);
     container.registerInstance(NavigationMenuPermissions, {
+        canRead: vi.fn(() => true),
         canEdit: vi.fn(() => canEdit),
         canPublish: vi.fn(() => true),
         canUnpublish: vi.fn(() => true),

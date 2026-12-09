@@ -297,6 +297,7 @@ describe("MenuEditorPresenter save and publish", () => {
         const canEdit = options.canEdit ?? true;
         const canPublish = options.canPublish ?? true;
         container.registerInstance(NavigationMenuPermissions, {
+            canRead: vi.fn(() => true),
             canEdit: vi.fn(() => canEdit),
             canPublish: vi.fn(() => canPublish),
             canUnpublish: vi.fn(() => true),
@@ -670,16 +671,22 @@ describe("MenuEditorPresenter save and publish", () => {
                     title: "Title is required.",
                     data: { url: "URL is invalid." },
                     extensions: {},
+                    overrides: {},
                     other: []
                 },
                 d: {
                     title: null,
                     data: {},
                     extensions: { description: "Description is too long." },
+                    overrides: {},
                     other: ["The menu is too deep."]
                 }
             });
-            expect(presenter.vm.generalIssues).toEqual(["The menu needs a title."]);
+            expect(presenter.vm.generalIssues).toEqual([]);
+            expect(presenter.vm.menuIssues).toEqual({
+                title: "The menu needs a title.",
+                settings: {}
+            });
             expect(presenter.vm.selectedId).toBe("c");
             expect(presenter.vm.expandedIds).toEqual(["a", "b"]);
             expect(notifier.error).toHaveBeenCalledWith("Fix the errors before saving.");

@@ -245,6 +245,7 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetup> => {
         execute: vi.fn(async () => Result.ok([]))
     } as unknown as PreviewListNodesUseCase.Interface);
     container.registerInstance(NavigationMenuPermissions, {
+        canRead: vi.fn(() => true),
         canEdit: vi.fn(() => true),
         canPublish: vi.fn(() => true),
         canUnpublish: vi.fn(() => true),

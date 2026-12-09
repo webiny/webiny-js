@@ -404,6 +404,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         execute: vi.fn(async () => Result.ok([]))
     } as unknown as PreviewListNodesUseCase.Interface);
     container.registerInstance(NavigationMenuPermissions, {
+        canRead: vi.fn(() => true),
         canEdit: vi.fn(() => canEdit),
         canPublish: vi.fn(() => canPublish),
         canUnpublish: vi.fn(() => true),

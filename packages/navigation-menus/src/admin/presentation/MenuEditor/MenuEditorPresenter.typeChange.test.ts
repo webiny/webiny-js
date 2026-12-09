@@ -195,6 +195,7 @@ describe("MenuEditorPresenter type change", () => {
             execute: vi.fn()
         } as unknown as DeleteMenuRevisionUseCase.Interface);
         container.registerInstance(NavigationMenuPermissions, {
+            canRead: vi.fn(() => true),
             canEdit: vi.fn(() => true),
             canPublish: vi.fn(() => true),
             canUnpublish: vi.fn(() => true),

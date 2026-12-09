@@ -24,7 +24,13 @@ import { previewFieldErrors } from "./previewFieldErrors.js";
 import { queryInvalidState } from "./queryInvalidState.js";
 
 const PATH_SEPARATOR = " › ";
-const NO_ISSUES: NodeValidationIssues = { title: null, data: {}, extensions: {}, other: [] };
+const NO_ISSUES: NodeValidationIssues = {
+    title: null,
+    data: {},
+    extensions: {},
+    overrides: {},
+    other: []
+};
 // Placeholders (Decisions 4, 19).
 const PLACEMENT_LABEL = "Show items";
 // Placeholder (Decision 10): a list type without `itemNoun`.

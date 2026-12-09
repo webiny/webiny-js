@@ -299,6 +299,7 @@ describe("MenuEditorPresenter revisions", () => {
         } as unknown as ListMenuRevisionsUseCase.Interface);
 
         container.registerInstance(NavigationMenuPermissions, {
+            canRead: vi.fn(() => true),
             canEdit: vi.fn(() => true),
             canPublish: vi.fn(() => true),
             canUnpublish: vi.fn(() => true),
@@ -346,7 +347,7 @@ describe("MenuEditorPresenter revisions", () => {
 
     const loadedTree = (): EditorNode[] => (presenter as unknown as ILoadedTreeState).loadedTree;
 
-    const unsavedEdits = (): string[] =>
+    const unsavedEdits = (): Array<string | null> =>
         describeUnsavedEdits({
             loaded: loadedTree(),
             working: presenter.vm.tree,

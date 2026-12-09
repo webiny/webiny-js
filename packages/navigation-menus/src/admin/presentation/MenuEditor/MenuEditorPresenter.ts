@@ -59,6 +59,7 @@ import {
 } from "~/admin/domain/menuTree/treeQueries.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
+import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
 import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
@@ -68,6 +69,7 @@ import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/a
 import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
 import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
+import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.js";
 import { generateNodeId, MAX_LIST_NODES, MAX_NODE_DEPTH } from "~/shared/menuTree.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
@@ -94,8 +96,10 @@ import type {
 import type { EditorNotifier } from "./EditorNotifier.js";
 import { createNodeKinds } from "./editorNodeKinds.js";
 import { editorStatus, revisionStatus } from "./editorStatus.js";
+import type { MenuIssues } from "./mapValidationIssues.js";
 import type { NodeValidationIssues } from "./mapValidationIssues.js";
 import { mapValidationIssues } from "./mapValidationIssues.js";
+import { MenuDraft } from "./MenuDraft.js";
 import type { MenuWriteError } from "./MenuWriteError.js";
 import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
 import { QuietReload } from "./QuietReload.js";
@@ -116,6 +120,8 @@ const TOP_LEVEL_TEXT = "Top level";
 const PATH_SEPARATOR = " › ";
 const DONT_ASK_AGAIN = "1";
 const EMPTY_NODE_FIELDS: NodeFieldsData = { fields: [], layout: [] };
+const NO_MENU_ISSUES: MenuIssues = { title: null, settings: {} };
+const MENU_WARNING_LEVEL = "menu";
 const STALE_CAUSES: StaleCause[] = ["sync", "editor", "publish"];
 // Decision 6; the texts other than the permission one are placeholders.
 const PUBLISH_PERMISSION_REASON = "You are not allowed to publish menus.";
@@ -181,6 +187,12 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
     /** Validation issues by node id; editing a node clears its entry (Decision 9). */
     private nodeIssues: Record<string, NodeValidationIssues> = {};
     private generalIssues: string[] = [];
+    /** The menu title's and settings' issues; each setter clears its own entry (Decision 9). */
+    menuIssues: MenuIssues = NO_MENU_ISSUES;
+    /** The last adopted save's warnings; a menu one goes when its key changes (Decision 17). */
+    saveWarnings: SettingsWarning[] = [];
+    /** The menu's working title and settings (Decision 9). */
+    readonly draft: MenuDraft;
     /** Watches the build end for the quiet reload (Decision 5); one per load. */
     private buildEndReaction: IReactionDisposer | null = null;
     private readonly quietReload: QuietReload;
@@ -204,6 +216,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         public readonly listPreview: ListPreviewPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
+        this.draft = new MenuDraft();
         this.quietReload = new QuietReload(this, getMenu);
         this.revisionWrites = new RevisionWrites(
             this,
@@ -260,6 +273,9 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             dialog: observableRef,
             nodeIssues: observableRef,
             generalIssues: observableRef,
+            menuIssues: observableRef,
+            saveWarnings: observableRef,
+            draft: false,
             buildEndReaction: false,
             quietReload: false,
             revisionWrites: false,
@@ -297,7 +313,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             loading: this.loading,
             loadError: this.loadError,
             menuId: this.lastLoadInput?.menuId ?? "",
-            title: menu?.title ?? "",
+            title: this.title(),
             language: menu?.language ?? null,
             languageLabel: menu ? this.languageLabel(menu.language) : "",
             status: this.status(),
@@ -327,12 +343,14 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             publishDisabledReason: this.publishDisabledReason(),
             nodeIssues: this.nodeIssues,
             generalIssues: this.generalIssues,
+            menuIssues: this.menuIssues,
             listNodeCount,
             listLimitReached: listNodeCount >= MAX_LIST_NODES,
             canEdit: this.permissions.canEdit("menu"),
             canPublish: this.permissions.canPublish("menu"),
             canUnpublish: this.permissions.canUnpublish("menu"),
-            canDelete: this.permissions.canDelete("menu")
+            canDelete: this.permissions.canDelete("menu"),
+            canReadSettings: this.permissions.canRead("settings")
         };
     }
 
@@ -383,6 +401,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
                 input.revision !== null && input.revision !== details.token.latestRevisionId;
 
             this.menu = details.menu;
+            this.draft.adopt(details.menu);
             this.group = details.group;
             this.record = details.record;
             this.token = details.token;
@@ -683,6 +702,32 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         }
     }
 
+    setTitle(title: string): void {
+        if (this.editingBlocked()) {
+            return;
+        }
+        this.draft.setTitle(title);
+        if (this.menuIssues.title !== null) {
+            this.menuIssues = { ...this.menuIssues, title: null };
+        }
+    }
+
+    setMenuSetting(key: string, value: unknown): void {
+        if (this.editingBlocked()) {
+            return;
+        }
+        this.draft.setSetting(key, value);
+        this.settingChanged(key);
+    }
+
+    removeMenuSetting(key: string): void {
+        if (this.editingBlocked()) {
+            return;
+        }
+        this.draft.removeSetting(key);
+        this.settingChanged(key);
+    }
+
     isNodeDataUnchanged(nodeId: string): boolean {
         const node = findNode(this.tree, nodeId);
         const loaded = findNode(this.loadedTree, nodeId);
@@ -749,7 +794,9 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             return true;
         }
         this.setSaving(true);
-        const result = await this.updateMenu.execute({ menuId, token, tree: this.tree });
+        const fields = this.draft.saveFields();
+        const input: UpdateMenuInput = { ...fields, menuId, token, tree: this.tree };
+        const result = await this.updateMenu.execute(input);
         if (result.isFail()) {
             const error = result.error;
             runInAction(() => {
@@ -764,6 +811,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             this.adoptSave(saved);
             this.nodeIssues = {};
             this.generalIssues = [];
+            this.menuIssues = NO_MENU_ISSUES;
         });
         void this.build.refresh();
         this.reloadExpandedPreviews();
@@ -888,6 +936,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         this.group = details.group;
         this.record = details.record;
         this.token = details.token;
+        this.draft.adopt(details.menu);
         this.build.setHasPublished(details.token.publishedRevisionId !== null);
         this.replaceTree(details.menu.tree);
     }
@@ -945,6 +994,9 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         this.dialog = null;
         this.nodeIssues = {};
         this.generalIssues = [];
+        this.menuIssues = NO_MENU_ISSUES;
+        this.saveWarnings = [];
+        this.draft.reset();
     }
 
     /** Read-only or saving: the tree commands are off (Decision 17). */
@@ -952,8 +1004,33 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         return this.readOnlyReason() !== null || this.saving;
     }
 
+    /** The tree or the menu draft (Review Focus 4: the quiet reload and the leave guard). */
     private isDirty(): boolean {
-        return JSON.stringify(this.tree) !== JSON.stringify(this.loadedTree);
+        return JSON.stringify(this.tree) !== JSON.stringify(this.loadedTree) || this.draft.dirty;
+    }
+
+    /** The draft title, or the loaded title while the draft title is blank (Decision 9). */
+    private title(): string {
+        const loadedTitle = this.menu?.title ?? "";
+        if (!this.menu || this.draft.title.trim() === "") {
+            return loadedTitle;
+        }
+        return this.draft.title;
+    }
+
+    /** A setting's own issue and its menu save warnings go (Decisions 9, 17). */
+    private settingChanged(key: string): void {
+        if (Object.hasOwn(this.menuIssues.settings, key)) {
+            const settings = { ...this.menuIssues.settings };
+            delete settings[key];
+            this.menuIssues = { ...this.menuIssues, settings };
+        }
+        const warnings = this.saveWarnings.filter(
+            warning => warning.level !== MENU_WARNING_LEVEL || warning.key !== key
+        );
+        if (warnings.length !== this.saveWarnings.length) {
+            this.saveWarnings = warnings;
+        }
     }
 
     /** Decision 6. */
@@ -980,13 +1057,18 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         return null;
     }
 
-    /** A save replaces the working tree; selection and open state are kept by id (Decision 5). */
+    /**
+     * A save replaces the working tree and the draft; selection and open state are kept by id
+     * (Decision 5). Its warnings replace the last save's (Decision 17).
+     */
     private adoptSave(result: MenuWriteResult): void {
         this.token = result.token;
         this.build.setHasPublished(result.token.publishedRevisionId !== null);
         if (adoptsWriteMenu(result)) {
             this.menu = result.menu;
+            this.draft.adopt(result.menu);
         }
+        this.saveWarnings = result.warnings;
         this.replaceTree(result.menu.tree);
     }
 
@@ -1006,8 +1088,9 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
     }
 
     /**
-     * Publish, rollback and unpublish keep the working tree; the loaded tree follows only a write
-     * to the latest revision, and never in a revision view (its tree is the viewed revision's).
+     * Publish, rollback and unpublish keep the working tree and the draft's working values; the
+     * loaded tree and the draft's loaded values follow only a write to the latest revision, and
+     * never in a revision view (its tree is the viewed revision's; Decision 9).
      */
     adoptPublish(result: MenuWriteResult): void {
         this.token = result.token;
@@ -1024,6 +1107,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         }
         const { tree, tombstones } = splitTombstones(result.menu.tree);
         this.menu = result.menu;
+        this.draft.adoptLoaded(result.menu);
         this.loadedTree = tree;
         this.tombstones = tombstones;
     }
@@ -1035,6 +1119,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             const mapped = mapValidationIssues(Array.isArray(issues) ? issues : []);
             this.nodeIssues = mapped.byNode;
             this.generalIssues = mapped.general;
+            this.menuIssues = mapped.menu;
             const firstNode = this.firstNodeWithIssues();
             if (firstNode !== null) {
                 this.select(firstNode);
@@ -1083,14 +1168,17 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         return walk(this.tree);
     }
 
+    /** The draft's edits first (Decision 9); settings are named by key until Task 10 (F6). */
     private unsavedEdits(): UnsavedEdit[] {
         const fields = this.nodeFields.fields;
-        return describeUnsavedEdits({
+        const draftEdits = this.draft.edits(key => key);
+        const treeEdits = describeUnsavedEdits({
             loaded: this.loadedTree,
             working: this.tree,
             typeLabel: type => this.typeLabel(type),
             fieldLabel: fieldId => fields.find(field => field.fieldId === fieldId)?.label ?? fieldId
         });
+        return [...draftEdits, ...treeEdits];
     }
 
     private searchActive(): boolean {
