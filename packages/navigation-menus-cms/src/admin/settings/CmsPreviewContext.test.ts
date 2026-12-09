@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { SettingContextInput } from "@webiny/navigation-menus/admin/config/SettingContextInput.js";
+import type { SettingContextInput } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import { CmsPreviewContext } from "./CmsPreviewContext.js";
 
 const input = (patch: Partial<SettingContextInput>): SettingContextInput => ({
