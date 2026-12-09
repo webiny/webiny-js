@@ -415,6 +415,8 @@ describe("MenuSettingsPresenter", () => {
 
         expect(presenter.vm.contextError).toBe("The settings could not load.");
         expect(presenter.vm.contextReady).toBe(false);
+        expect(presenter.contextError).toBe("The settings could not load.");
+        expect(presenter.contextReady).toBe(false);
 
         loadMenuSettings.mockResolvedValueOnce(
             Result.ok({ levels: [GLOBAL], fields: FIELDS } as MenuSettingsContext)
@@ -424,6 +426,8 @@ describe("MenuSettingsPresenter", () => {
 
         expect(loadMenuSettings).toHaveBeenCalledTimes(2);
         expect(presenter.vm.contextError).toBeNull();
+        expect(presenter.contextError).toBeNull();
+        expect(presenter.contextReady).toBe(true);
     });
 
     it("shows the menu scope: a set row resets, an inherited row overrides", async () => {

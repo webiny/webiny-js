@@ -159,6 +159,12 @@ const HIDDEN_PREVIEW: ListPreviewVm = {
     signal: null
 };
 
+/** One `overrideChanged` call on the fake host. */
+interface IOverrideChange {
+    nodeId: string;
+    overrideKey: string;
+}
+
 /** An editor host holding only what the node form reads. */
 class FakeEditorHost implements EditorHost {
     notifier: EditorNotifier | null = null;
@@ -183,6 +189,7 @@ class FakeEditorHost implements EditorHost {
     draft = new MenuDraft();
     menuIssues: MenuIssues = { title: null, settings: {} };
     saveWarnings: SettingsWarning[] = [];
+    overrideChanges: IOverrideChange[] = [];
     // Only the URL overrides tests attach a real one.
     menuSettings = {} as unknown as MenuSettingsAbstraction.Interface;
     language: string | null = null;
@@ -198,6 +205,7 @@ class FakeEditorHost implements EditorHost {
             nodeIssues: observableRef,
             changeNodeType: false,
             updates: false,
+            overrideChanges: false,
             generated: false,
             previewVm: observableRef,
             buildIssues: observableRef
@@ -274,6 +282,14 @@ class FakeEditorHost implements EditorHost {
 
     removeMenuSetting(key: string): void {
         this.draft.removeSetting(key);
+    }
+
+    overrideChanged(nodeId: string, overrideKey: string): void {
+        this.overrideChanges.push({ nodeId, overrideKey });
+        this.saveWarnings = this.saveWarnings.filter(
+            warning =>
+                warning.level !== "node" || warning.nodeId !== nodeId || warning.key !== overrideKey
+        );
     }
 
     languageLabel(language: string | null): string {
@@ -1194,6 +1210,9 @@ describe("NodeFormPresenter", () => {
 
             expect(row().error).toBeNull();
             expect(row().warnings).toEqual([]);
+            // The host drops it too, so the form and the host agree (final review M1).
+            expect(host.overrideChanges).toEqual([{ nodeId: "entry", overrideKey: OVERRIDE_KEY }]);
+            expect(host.saveWarnings).toHaveLength(3);
 
             // The next save's warnings show again.
             runInAction(() => {
