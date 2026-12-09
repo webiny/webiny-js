@@ -100,7 +100,7 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
         <>
             <ReviewBarFrame data-role={"review-bar"}>
                 <div className={"flex flex-col gap-sm-plus"}>
-                    <div className={"flex items-center gap-sm-plus"}>
+                    <div className={"flex items-center gap-sm-plus px-md py-sm-extra"}>
                         <Icon
                             data-role={"review-bar-tile"}
                             icon={<TileIcon />}
@@ -167,7 +167,7 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
                             <Separator />
                             <div
                                 data-role={"review-bar-progress"}
-                                className={"flex items-center justify-between gap-sm"}
+                                className={"flex items-center justify-between gap-sm px-md pb-sm"}
                             >
                                 <ReviewProgress progress={vm.progress} />
                                 {onOpenDetails && (

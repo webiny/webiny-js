@@ -12,7 +12,7 @@ export const ReviewBarFrame = (props: ReviewBarFrameProps) => {
 
     return (
         <>
-            <div {...rest} className={"w-full bg-neutral-base px-md py-sm-extra"}>
+            <div {...rest} className={"w-full bg-neutral-base"}>
                 {children}
             </div>
             <Separator />
