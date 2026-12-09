@@ -770,11 +770,12 @@ describe("ReviewBar, content notice (R262)", () => {
     });
 
     describe("layout", () => {
-        it("renders the card by default", () => {
+        it("renders a full-width bar with a separator and no card by default", () => {
             const { container } = renderBar(createTargetReviewViewModel());
 
             const bar = container.querySelector("[data-role='review-bar']") as HTMLElement;
-            expect(bar.closest("[data-card='content']")).not.toBeNull();
+            expect(bar.closest("[data-card='content']")).toBeNull();
+            expect(bar.nextElementSibling?.getAttribute("role")).toBe("none");
         });
 
         it("renders a full-width strip with a separator and no card", () => {
