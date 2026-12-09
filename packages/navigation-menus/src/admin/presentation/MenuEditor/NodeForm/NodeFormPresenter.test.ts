@@ -3,8 +3,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Mock } from "vitest";
 import { makeAutoObservable, observableRef, reaction, runInAction } from "mobx";
 import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
-import type { NodeTypeConfig } from "~/admin/config/types.js";
+import type { SettingContextInput } from "~/admin/config/SettingContextInput.js";
+import type { NodeTypeConfig, SettingsFieldConfig } from "~/admin/config/types.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
 import { updateNode } from "~/admin/domain/menuTree/treeEdits.js";
@@ -13,7 +15,8 @@ import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
-import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
+import { MenuSettingsPresenter as MenuSettingsAbstraction } from "../MenuSettings/abstractions.js";
+import { MenuSettingsPresenter } from "../MenuSettings/MenuSettingsPresenter.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
 import type { GeneratedRowsPresenter } from "../GeneratedRows/abstractions.js";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
@@ -22,6 +25,11 @@ import type { MenuIssues } from "../mapValidationIssues.js";
 import type { NodeValidationIssues } from "../mapValidationIssues.js";
 import { MenuDraft } from "../MenuDraft.js";
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
+import type {
+    MenuSettingsContext,
+    MenuSettingsLevel
+} from "~/admin/domain/settings/MenuSettingsContext.js";
+import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions.js";
 import { NodeFormPresenter as Abstraction } from "./abstractions.js";
 import { NodeFormPresenter } from "./NodeFormPresenter.js";
 
@@ -175,8 +183,10 @@ class FakeEditorHost implements EditorHost {
     draft = new MenuDraft();
     menuIssues: MenuIssues = { title: null, settings: {} };
     saveWarnings: SettingsWarning[] = [];
-    // Not read in these tests.
-    menuSettings = {} as unknown as MenuSettingsPresenter.Interface;
+    // Only the URL overrides tests attach a real one.
+    menuSettings = {} as unknown as MenuSettingsAbstraction.Interface;
+    language: string | null = null;
+    canReadSettings = true;
 
     constructor() {
         makeAutoObservable(this, {
@@ -214,7 +224,7 @@ class FakeEditorHost implements EditorHost {
             menuId: "main",
             title: "Main menu",
             identifier: "main",
-            language: null,
+            language: this.language,
             languageLabel: "Any language",
             status: "draft",
             latestRevisionId: "main#0001",
@@ -250,7 +260,7 @@ class FakeEditorHost implements EditorHost {
             canPublish: true,
             canUnpublish: true,
             canDelete: true,
-            canReadSettings: true
+            canReadSettings: this.canReadSettings
         };
     }
 
@@ -917,6 +927,344 @@ describe("NodeFormPresenter", () => {
             host.select("ext");
 
             expect(presenter.vm.queryInvalid).toBeNull();
+        });
+    });
+
+    describe("URL overrides", () => {
+        const DEFAULT_KEY = "cms.entryUrlTemplate";
+        const ARTICLE_KEY = "cms.models.article.entryUrlTemplate";
+        const OVERRIDE_KEY = "entryUrlTemplate";
+
+        const CMS_ENTRY_TYPE: EditorNodeType = {
+            ...nodeType("cmsEntry", "CMS entry", "Headless CMS", { type: "cmsEntry" }),
+            overridableSettings: [{ overrideKey: OVERRIDE_KEY, settingKey: DEFAULT_KEY }]
+        };
+
+        const CONTEXT_FIELDS: MenuSettingsContext["fields"] = [
+            {
+                key: DEFAULT_KEY,
+                label: "Entry URL template",
+                group: "CMS",
+                description: "How entry URLs look."
+            },
+            {
+                key: "cms.models.*.entryUrlTemplate",
+                label: "Entry URL template",
+                group: "CMS",
+                description: null
+            }
+        ];
+
+        const TemplateInput = (): null => null;
+
+        /** A CMS-like ranking: at node level the node's model key comes first. */
+        const CMS_FIELD: SettingsFieldConfig = {
+            key: DEFAULT_KEY,
+            input: TemplateInput,
+            emptyValue: "/{slug}",
+            cascadeKeys: (input: SettingContextInput) => {
+                const modelId = input.node?.data.modelId;
+                if (input.level === "node" && typeof modelId === "string") {
+                    return [`cms.models.${modelId}.entryUrlTemplate`, DEFAULT_KEY];
+                }
+                return [input.settingKey];
+            },
+            previewContext: (input: SettingContextInput) => ({
+                level: input.level,
+                modelId: input.node?.data.modelId ?? null,
+                language: input.language
+            })
+        };
+
+        let loadMenuSettings: Mock;
+
+        const entry = (id: string, overrides?: Record<string, unknown>): EditorNode =>
+            node(id, "cmsEntry", [], { data: { modelId: "article" }, overrides });
+
+        /** Attaches a real menu settings presenter loading these levels. */
+        const attachSettings = (levels: MenuSettingsLevel[], loadError?: string): void => {
+            const context: MenuSettingsContext = { levels, fields: CONTEXT_FIELDS };
+            loadMenuSettings = vi.fn(async () => {
+                if (loadError) {
+                    return Result.fail(new DomainError({ message: loadError }));
+                }
+                return Result.ok(context);
+            });
+            const container = new Container();
+            container.registerInstance(LoadMenuSettingsUseCase, {
+                execute: loadMenuSettings
+            } as unknown as LoadMenuSettingsUseCase.Interface);
+            container.register(MenuSettingsPresenter);
+            const menuSettings = container.resolve(MenuSettingsAbstraction);
+            menuSettings.attach(host);
+            menuSettings.setRegistrations([CMS_FIELD]);
+            host.menuSettings = menuSettings;
+        };
+
+        const setup = async (
+            levels: MenuSettingsLevel[],
+            overrides?: Record<string, unknown>
+        ): Promise<void> => {
+            runInAction(() => {
+                host.language = "de";
+                host.nodeTypes = [...NODE_TYPES, CMS_ENTRY_TYPE];
+                host.tree = [...host.tree, entry("entry", overrides), entry("entry2")];
+            });
+            attachSettings(levels);
+            host.select("entry");
+            await vi.waitFor(() => expect(presenter.vm.overrides?.loading).toBe(false));
+        };
+
+        const row = () => {
+            const rows = presenter.vm.overrides?.rows ?? [];
+            expect(rows).toHaveLength(1);
+            return rows[0];
+        };
+
+        const usedLevels = (): string[] =>
+            row()
+                .chain.filter(item => item.used)
+                .map(item => item.level.level);
+
+        const ALL_LEVELS: MenuSettingsLevel[] = [
+            { level: "language", values: { [DEFAULT_KEY]: "/de/{slug}" } },
+            { level: "global", values: { [DEFAULT_KEY]: "/g/{slug}" } }
+        ];
+
+        it("has no section for types without overridable settings", async () => {
+            await setup(ALL_LEVELS);
+
+            host.select("about");
+            expect(presenter.vm.overrides).toBeNull();
+            host.select("ext");
+            expect(presenter.vm.overrides).toBeNull();
+            host.select("mystery");
+            expect(presenter.vm.overrides).toBeNull();
+        });
+
+        it("shows a node override over the menu and language values, then the menu value after Use inherited", async () => {
+            await setup(ALL_LEVELS, { [OVERRIDE_KEY]: "/node/{slug}" });
+            host.setMenuSetting(DEFAULT_KEY, "/menu/{slug}");
+
+            expect(row()).toMatchObject({
+                key: OVERRIDE_KEY,
+                label: "Entry URL template",
+                description: "How entry URLs look.",
+                set: true,
+                value: "/node/{slug}",
+                source: { text: "Overridden on this node", variant: "accent-light" },
+                actionText: "Use inherited",
+                readOnly: false
+            });
+            expect(row().chain.map(item => item.level.level)).toEqual([
+                "node",
+                "menu",
+                "language",
+                "global"
+            ]);
+            expect(row().chain[0]).toMatchObject({ key: OVERRIDE_KEY, value: "/node/{slug}" });
+            expect(usedLevels()).toEqual(["node"]);
+
+            presenter.setOverride(OVERRIDE_KEY, undefined);
+
+            expect(selected()?.overrides).toBeUndefined();
+            expect(row()).toMatchObject({
+                set: false,
+                inheritedText: "/menu/{slug}",
+                source: { text: "From this menu", variant: "neutral-base-outline" },
+                actionText: "Override on this node"
+            });
+            expect(row().chain[0]).toMatchObject({ key: null, used: false });
+            expect(usedLevels()).toEqual(["menu"]);
+        });
+
+        it("ranks a site-wide per-model value over a site-wide default through cascadeKeys", async () => {
+            await setup([
+                {
+                    level: "global",
+                    values: { [DEFAULT_KEY]: "/g/{slug}", [ARTICLE_KEY]: "/article/{slug}" }
+                }
+            ]);
+
+            expect(row()).toMatchObject({
+                set: false,
+                inheritedText: "/article/{slug}",
+                source: { text: "From site-wide", variant: "neutral-base-outline" }
+            });
+            expect(row().chain.find(item => item.used)).toMatchObject({ key: ARTICLE_KEY });
+        });
+
+        it("a language default beats a site-wide per-model value", async () => {
+            await setup([
+                { level: "language", values: { [DEFAULT_KEY]: "/de/{slug}" } },
+                { level: "global", values: { [ARTICLE_KEY]: "/article/{slug}" } }
+            ]);
+
+            expect(row()).toMatchObject({
+                inheritedText: "/de/{slug}",
+                source: { text: "From de" }
+            });
+        });
+
+        it("Override on this node copies the inherited value", async () => {
+            await setup(ALL_LEVELS);
+            presenter.setOwnOverride(OVERRIDE_KEY);
+
+            expect(selected()?.overrides).toEqual({ [OVERRIDE_KEY]: "/de/{slug}" });
+            expect(row()).toMatchObject({
+                set: true,
+                source: { text: "Overridden on this node" }
+            });
+        });
+
+        it("Override on this node writes the empty value when nothing is inherited", async () => {
+            await setup([]);
+            presenter.setOwnOverride(OVERRIDE_KEY);
+
+            expect(selected()?.overrides).toEqual({ [OVERRIDE_KEY]: "/{slug}" });
+        });
+
+        it("keeps an emptied value and removes only the given key", async () => {
+            await setup(ALL_LEVELS, { [OVERRIDE_KEY]: "/node/{slug}", other: 1 });
+
+            presenter.setOverride(OVERRIDE_KEY, "");
+            expect(selected()?.overrides).toEqual({ [OVERRIDE_KEY]: "", other: 1 });
+
+            presenter.setOverride(OVERRIDE_KEY, undefined);
+            expect(selected()?.overrides).toEqual({ other: 1 });
+            expect(Object.hasOwn(selected()?.overrides ?? {}, OVERRIDE_KEY)).toBe(false);
+        });
+
+        it("lists a setting with nothing set as missing; Open settings needs canReadSettings", async () => {
+            await setup([]);
+
+            expect(presenter.vm.overrides).toMatchObject({
+                missing: ["Entry URL template"],
+                canOpenSettings: true
+            });
+            expect(row().source).toEqual({ text: "Not set", variant: "neutral-muted" });
+
+            runInAction(() => {
+                host.canReadSettings = false;
+            });
+            expect(presenter.vm.overrides?.canOpenSettings).toBe(false);
+
+            presenter.setOverride(OVERRIDE_KEY, "/x");
+            expect(presenter.vm.overrides?.missing).toEqual([]);
+        });
+
+        it("is not missing while something is inherited", async () => {
+            await setup(ALL_LEVELS);
+
+            expect(presenter.vm.overrides?.missing).toEqual([]);
+        });
+
+        it("shows the save issue and the node save warning of its key on the row", async () => {
+            await setup(ALL_LEVELS, { [OVERRIDE_KEY]: "/node/{slug}" });
+            const own: SettingsWarning = {
+                level: "node",
+                language: "de",
+                nodeId: "entry",
+                key: OVERRIDE_KEY,
+                code: "unsafe",
+                message: "The template looks wrong."
+            };
+            runInAction(() => {
+                host.nodeIssues = {
+                    entry: {
+                        title: null,
+                        data: {},
+                        extensions: {},
+                        overrides: { [OVERRIDE_KEY]: "The template is invalid." },
+                        other: []
+                    }
+                };
+                host.saveWarnings = [
+                    own,
+                    { ...own, nodeId: "entry2", message: "Other node." },
+                    { ...own, key: "other", message: "Other key." },
+                    { ...own, level: "menu", nodeId: null, message: "Menu level." }
+                ];
+            });
+
+            expect(row().error).toBe("The template is invalid.");
+            expect(row().warnings).toEqual(["The template looks wrong."]);
+
+            presenter.setOverride(OVERRIDE_KEY, "/changed/{slug}");
+
+            expect(row().error).toBeNull();
+            expect(row().warnings).toEqual([]);
+
+            // The next save's warnings show again.
+            runInAction(() => {
+                host.saveWarnings = [{ ...own }];
+            });
+            expect(row().warnings).toEqual(["The template looks wrong."]);
+        });
+
+        it("asks for the menu settings context once per editor visit", async () => {
+            await setup(ALL_LEVELS);
+            host.select("about");
+            host.select("entry2");
+            host.select("entry");
+
+            expect(loadMenuSettings).toHaveBeenCalledTimes(1);
+        });
+
+        it("does not load the context for a node without overridable settings", () => {
+            attachSettings(ALL_LEVELS);
+            host.select("about");
+
+            expect(loadMenuSettings).not.toHaveBeenCalled();
+        });
+
+        it("is loading, then shows the load error", async () => {
+            runInAction(() => {
+                host.nodeTypes = [...NODE_TYPES, CMS_ENTRY_TYPE];
+                host.tree = [...host.tree, entry("entry")];
+            });
+            attachSettings([], "Could not load the settings.");
+            host.select("entry");
+
+            expect(presenter.vm.overrides).toMatchObject({ loading: true, rows: [] });
+            await vi.waitFor(() => expect(presenter.vm.overrides?.loading).toBe(false));
+            expect(presenter.vm.overrides).toMatchObject({
+                error: "Could not load the settings.",
+                rows: [],
+                missing: []
+            });
+        });
+
+        it("resolves the input and the node-level context of an override key", async () => {
+            await setup(ALL_LEVELS);
+
+            expect(presenter.inputFor(OVERRIDE_KEY)).toBe(TemplateInput);
+            expect(presenter.contextFor(OVERRIDE_KEY)).toEqual({
+                level: "node",
+                modelId: "article",
+                language: "de"
+            });
+            expect(presenter.contextFor("unknown")).toBeNull();
+        });
+
+        it("is read-only in a read-only or saving editor and refuses writes", async () => {
+            await setup(ALL_LEVELS, { [OVERRIDE_KEY]: "/node/{slug}" });
+
+            runInAction(() => {
+                host.readOnly = true;
+            });
+            expect(row().readOnly).toBe(true);
+            presenter.setOverride(OVERRIDE_KEY, undefined);
+            presenter.setOwnOverride(OVERRIDE_KEY);
+            expect(selected()?.overrides).toEqual({ [OVERRIDE_KEY]: "/node/{slug}" });
+
+            runInAction(() => {
+                host.readOnly = false;
+                host.saving = true;
+            });
+            expect(row().readOnly).toBe(true);
+            presenter.setOverride(OVERRIDE_KEY, "/x");
+            expect(selected()?.overrides).toEqual({ [OVERRIDE_KEY]: "/node/{slug}" });
         });
     });
 });
