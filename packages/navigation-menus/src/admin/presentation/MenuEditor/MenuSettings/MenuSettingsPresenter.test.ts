@@ -394,7 +394,7 @@ describe("MenuSettingsPresenter", () => {
 
         const row = rowOf("trailingSlash");
         expect(row.source).toEqual({ text: "From English (US)", variant: "neutral-base-outline" });
-        expect(row.inheritedText).toBe("remove");
+        expect(row.inheritedValue).toBe("remove");
         const language = row.chain.find(entry => entry.level.level === "language");
         expect(language?.level.language).toBe("en-US");
     });

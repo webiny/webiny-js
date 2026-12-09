@@ -1,5 +1,5 @@
 import React from "react";
-import { Alert, Button, Input, Tag, Text } from "@webiny/admin-ui";
+import { Alert, Button, Tag, Text } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
@@ -34,32 +34,19 @@ export const InheritedSettingField = ({
             {row.source && <Tag content={row.source.text} variant={row.source.variant} />}
         </span>
     );
-    const description = row.description ?? undefined;
-    const validation = row.error ? { isValid: false, message: row.error } : undefined;
-    let field: React.ReactNode = (
-        <Input
-            variant={"secondary"}
+    // An inherited row shows the field's own input, read only, so a select shows its option label.
+    const field = (
+        <SettingInput
+            settingKey={row.key}
             label={label}
-            description={description}
-            value={row.inheritedText}
-            validation={validation}
-            readOnly
+            description={row.description}
+            value={row.set ? row.value : row.inheritedValue}
+            error={row.error}
+            readOnly={row.set ? row.readOnly : true}
+            context={context}
+            onChange={value => onChange(row.key, value)}
         />
     );
-    if (row.set) {
-        field = (
-            <SettingInput
-                settingKey={row.key}
-                label={label}
-                description={row.description}
-                value={row.value}
-                error={row.error}
-                readOnly={row.readOnly}
-                context={context}
-                onChange={value => onChange(row.key, value)}
-            />
-        );
-    }
     const onAction = () => (row.set ? onReset(row.key) : onSet(row.key));
     return (
         <div className={"flex flex-col gap-sm"}>

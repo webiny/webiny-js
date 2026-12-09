@@ -25,7 +25,7 @@ const row = (key: string, overrides: Partial<SettingRowVm> = {}): SettingRowVm =
     description: null,
     set: true,
     value: "v",
-    inheritedText: "",
+    inheritedValue: undefined,
     source: null,
     actionText: null,
     chain: [],
