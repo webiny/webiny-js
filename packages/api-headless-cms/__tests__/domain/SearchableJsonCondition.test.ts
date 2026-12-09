@@ -194,4 +194,68 @@ describe("SearchableJsonCondition", () => {
         expect(() => parse({ a: Number.POSITIVE_INFINITY })).toThrow(/must be a string/);
         expect(() => parse({ a: () => 1 })).toThrow(/must be a string/);
     });
+
+    it("caps string values at 256 characters for every operator", () => {
+        const ok = "a".repeat(256);
+        const long = "a".repeat(257);
+        expect(parse({ a: ok })).toHaveLength(1);
+        expect(() => parse({ a: long })).toThrow(/at most 256 characters/);
+        expect(() => parse({ a_in: [long] })).toThrow(/at most 256 characters/);
+        expect(() => parse({ a_contains: long })).toThrow(/at most 256 characters/);
+        expect(() => parse({ a_startsWith: long })).toThrow(/at most 256 characters/);
+        expect(() => parse({ a_gt: long })).toThrow(/at most 256 characters/);
+        expect(() => parse({ a_between: [ok, long] })).toThrow(/at most 256 characters/);
+    });
+
+    it("names the segment index and a truncated segment in segment errors", () => {
+        const bad = `a\nb${"x".repeat(500)}`;
+        try {
+            parse({ [`ok.${bad}`]: 1 });
+            expect.unreachable();
+        } catch (error: any) {
+            expect(error.message).toContain("segment 2");
+            expect(error.message).not.toContain("\n");
+            expect(error.message.length).toBeLessThan(400);
+        }
+    });
+
+    it("does not echo the caller value or a whole long key path in the error data", () => {
+        const key = `${"a".repeat(100)}.${"b".repeat(100)}.has space`;
+        try {
+            parse({ [key]: "secret-value", other: "another" });
+            expect.unreachable();
+        } catch (error: any) {
+            const serialized = JSON.stringify(error.data);
+            expect(serialized).not.toContain("secret-value");
+            expect(serialized).not.toContain("another");
+            expect(error.data.where.fieldId).toBe("info");
+            expect(error.data.where.key.length).toBeLessThanOrEqual(100);
+        }
+    });
+
+    it("rejects empty and whitespace-only contains and startsWith", () => {
+        expect(() => parse({ a_contains: "" })).toThrow(/non-empty/);
+        expect(() => parse({ a_contains: "   " })).toThrow(/non-empty/);
+        expect(() => parse({ a_startsWith: "" })).toThrow(/non-empty/);
+        expect(() => parse({ a_not_startsWith: " \t" })).toThrow(/non-empty/);
+        expect(parse({ a_contains: " x " })).toHaveLength(1);
+    });
+
+    it("rejects null inside in and not_in", () => {
+        expect(() => parse({ a_in: ["x", null] })).toThrow(/null/);
+        expect(() => parse({ a_not_in: [null] })).toThrow(/null/);
+    });
+
+    it("throws one message for an operator on the field", () => {
+        const message = "Put the operator on the key, for example `info: { title_contains: ... }`.";
+        expect(() =>
+            SearchableJsonCondition.assertNoFieldOperator("info", "contains", false)
+        ).toThrow(message);
+        expect(() => SearchableJsonCondition.assertNoFieldOperator("info", "eq", true)).toThrow(
+            message
+        );
+        expect(() =>
+            SearchableJsonCondition.assertNoFieldOperator("info", "eq", false)
+        ).not.toThrow();
+    });
 });
