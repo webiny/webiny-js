@@ -54,7 +54,7 @@ class TenantScopesImpl implements Abstraction_.Interface {
     private readonly storages: TenantStorages.Interface;
 
     constructor(
-        private readonly containers: TenantScopeContainerFactory.Interface,
+        private readonly tenantScopeContainerFactory: TenantScopeContainerFactory.Interface,
         storages: TenantStorages.Interface | undefined,
         private readonly registration: TenantScopeRegistration.Interface | undefined,
         private readonly usage: TenantScopeUsage.Interface | undefined,
@@ -250,7 +250,7 @@ class TenantScopesImpl implements Abstraction_.Interface {
         }
         const startedAt = performance.now();
 
-        const scopeContainer = this.containers.create(tenantId);
+        const scopeContainer = this.tenantScopeContainerFactory.create(tenantId);
         const container = scopeContainer.container;
 
         const scope = new TenantScopeImpl(tenantId, storage.toString(), scopeContainer);
