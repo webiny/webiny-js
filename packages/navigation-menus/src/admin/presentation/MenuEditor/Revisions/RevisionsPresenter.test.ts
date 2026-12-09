@@ -8,6 +8,7 @@ import type { MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { GeneratedRowsPresenter } from "../GeneratedRows/abstractions.js";
 import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
+import { MenuDraft } from "../MenuDraft.js";
 import { RevisionsPresenter as Abstraction } from "./abstractions.js";
 import type { RevisionRow } from "./abstractions.js";
 import { RevisionsPresenter } from "./RevisionsPresenter.js";
@@ -71,7 +72,14 @@ describe("RevisionsPresenter", () => {
             nodeBuildIssues: vi.fn(() => []),
             // The revisions presenter reads neither.
             generated: {} as unknown as GeneratedRowsPresenter.Interface,
-            listPreview: {} as unknown as ListPreviewPresenter.Interface
+            listPreview: {} as unknown as ListPreviewPresenter.Interface,
+            // The revisions presenter does not read the menu draft.
+            draft: new MenuDraft(),
+            menuIssues: { title: null, settings: {} },
+            saveWarnings: [],
+            setTitle: vi.fn(),
+            setMenuSetting: vi.fn(),
+            removeMenuSetting: vi.fn()
         };
         presenter.attach(host);
         await presenter.show();

@@ -16,6 +16,9 @@ import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstr
 import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
+import type { MenuIssues } from "../mapValidationIssues.js";
+import { MenuDraft } from "../MenuDraft.js";
+import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import { GeneratedRowsPresenter as GeneratedRowsAbstraction } from "../GeneratedRows/abstractions.js";
 import { GeneratedRowsPresenter } from "../GeneratedRows/GeneratedRowsPresenter.js";
 import { ListPreviewPresenter as Abstraction } from "./abstractions.js";
@@ -135,12 +138,14 @@ const BASE_VM: MenuEditorVm = {
     publishDisabledReason: null,
     nodeIssues: {},
     generalIssues: [],
+    menuIssues: { title: null, settings: {} },
     listNodeCount: 0,
     listLimitReached: false,
     canEdit: true,
     canPublish: true,
     canUnpublish: true,
-    canDelete: true
+    canDelete: true,
+    canReadSettings: true
 };
 
 /** An editor host holding only what the list preview reads. */
@@ -158,10 +163,15 @@ class FakeEditorHost implements EditorHost {
     /** A real generated rows presenter for the tests that need one. */
     realGenerated: GeneratedRowsAbstraction.Interface | null = null;
     listPreview: Abstraction.Interface;
+    // The list preview does not read the menu draft.
+    draft = new MenuDraft();
+    menuIssues: MenuIssues = { title: null, settings: {} };
+    saveWarnings: SettingsWarning[] = [];
 
     constructor(listPreview: Abstraction.Interface) {
         this.listPreview = listPreview;
         makeAutoObservable(this, {
+            draft: false,
             tree: observableRef,
             fakeGenerated: false,
             realGenerated: false,
@@ -204,6 +214,18 @@ class FakeEditorHost implements EditorHost {
 
     select(id: string | null): void {
         this.selectedId = id;
+    }
+
+    setTitle(title: string): void {
+        this.draft.setTitle(title);
+    }
+
+    setMenuSetting(key: string, value: unknown): void {
+        this.draft.setSetting(key, value);
+    }
+
+    removeMenuSetting(key: string): void {
+        this.draft.removeSetting(key);
     }
 }
 

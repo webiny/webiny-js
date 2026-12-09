@@ -192,6 +192,7 @@ describe("MenuEditorPresenter quiet reload", () => {
             execute: publishMenu
         } as unknown as PublishMenuUseCase.Interface);
         container.registerInstance(NavigationMenuPermissions, {
+            canRead: vi.fn(() => true),
             canEdit: vi.fn(() => true),
             canPublish: vi.fn(() => true),
             canUnpublish: vi.fn(() => true),

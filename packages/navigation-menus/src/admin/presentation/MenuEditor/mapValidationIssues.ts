@@ -5,6 +5,8 @@ export interface NodeValidationIssues {
     data: Record<string, string>;
     /** By custom field id. */
     extensions: Record<string, string>;
+    /** By override key (`nodes.<id>.overrides.<overrideKey>`). */
+    overrides: Record<string, string>;
     /** Shown in an `Alert` at the top of the node form. */
     other: string[];
 }
@@ -17,15 +19,26 @@ export interface GatewayValidationIssue {
     message: string;
 }
 
+/** The issues of the menu itself: its title and its settings by key (Decision 9). */
+export interface MenuIssues {
+    title: string | null;
+    /** By setting key (`settings.<key>`). */
+    settings: Record<string, string>;
+}
+
 export interface MappedValidationIssues {
+    menu: MenuIssues;
     byNode: Record<string, NodeValidationIssues>;
-    /** Issues without a node, shown above the tree. */
+    /** Issues without a node or a menu field, shown above the tree. */
     general: string[];
 }
 
 const NODES_PREFIX = "nodes.";
 const DATA_PREFIX = "data.";
 const EXTENSIONS_PREFIX = "extensions.";
+const OVERRIDES_PREFIX = "overrides.";
+const MENU_TITLE_PATH = "title";
+const SETTINGS_PREFIX = "settings.";
 
 interface IssueTarget {
     nodeId: string;
@@ -65,17 +78,36 @@ const setOnce = (target: Record<string, string>, key: string, message: string): 
 };
 
 export const mapValidationIssues = (issues: GatewayValidationIssue[]): MappedValidationIssues => {
+    const menu: MenuIssues = { title: null, settings: {} };
     const byNode: Record<string, NodeValidationIssues> = {};
     const general: string[] = [];
 
     for (const issue of issues) {
+        if (!issue.nodeId && issue.path === MENU_TITLE_PATH) {
+            menu.title = menu.title ?? issue.message;
+            continue;
+        }
+        if (
+            !issue.nodeId &&
+            issue.path.startsWith(SETTINGS_PREFIX) &&
+            issue.path.length > SETTINGS_PREFIX.length
+        ) {
+            setOnce(menu.settings, issue.path.slice(SETTINGS_PREFIX.length), issue.message);
+            continue;
+        }
         const target = issueTarget(issue);
         if (!target) {
             general.push(issue.message);
             continue;
         }
         if (!Object.hasOwn(byNode, target.nodeId)) {
-            byNode[target.nodeId] = { title: null, data: {}, extensions: {}, other: [] };
+            byNode[target.nodeId] = {
+                title: null,
+                data: {},
+                extensions: {},
+                overrides: {},
+                other: []
+            };
         }
         const nodeIssues = byNode[target.nodeId];
         const { tail } = target;
@@ -86,10 +118,12 @@ export const mapValidationIssues = (issues: GatewayValidationIssue[]): MappedVal
             setOnce(nodeIssues.data, tail.slice(DATA_PREFIX.length), issue.message);
         } else if (tail.startsWith(EXTENSIONS_PREFIX) && tail.length > EXTENSIONS_PREFIX.length) {
             setOnce(nodeIssues.extensions, tail.slice(EXTENSIONS_PREFIX.length), issue.message);
+        } else if (tail.startsWith(OVERRIDES_PREFIX) && tail.length > OVERRIDES_PREFIX.length) {
+            setOnce(nodeIssues.overrides, tail.slice(OVERRIDES_PREFIX.length), issue.message);
         } else {
             nodeIssues.other.push(issue.message);
         }
     }
 
-    return { byNode, general };
+    return { menu, byNode, general };
 };
