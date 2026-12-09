@@ -1,0 +1,147 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render as baseRender, screen } from "@testing-library/react";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
+import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
+import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
+import type { SettingRowVm } from "../SettingRowVm.js";
+import { InheritedSettingField } from "./InheritedSettingField.js";
+import type { InheritedSettingFieldProps } from "./InheritedSettingField.js";
+
+vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
+
+const FakeInput = ({ value, readOnly, label, onChange, settingKey }: SettingInputProps) => (
+    <div>
+        <span>{label}</span>
+        <input
+            aria-label={`input ${settingKey}`}
+            value={String(value)}
+            disabled={readOnly}
+            onChange={event => onChange(event.target.value)}
+        />
+    </div>
+);
+
+const level = (name: SettingsLevelValues["level"]): SettingsLevelValues => ({
+    level: name,
+    language: null,
+    values: {}
+});
+
+const labelFor = (values: SettingsLevelValues): string => {
+    if (values.level === "menu") {
+        return "this menu";
+    }
+    return values.level === "global" ? "site-wide" : "German";
+};
+
+const chain: SettingChainEntry[] = [
+    { level: level("menu"), key: null, value: undefined, used: false },
+    { level: level("global"), key: "baseUrl", value: "https://a.b", used: true }
+];
+
+const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
+    key: "baseUrl",
+    label: "Base URL",
+    description: null,
+    set: false,
+    value: undefined,
+    inheritedText: "https://a.b",
+    source: { text: "From site-wide", variant: "neutral-base-outline" },
+    actionText: "Override for this menu",
+    chain,
+    error: null,
+    warnings: [],
+    readOnly: false,
+    ...overrides
+});
+
+const setup = (row: SettingRowVm) => {
+    const props: InheritedSettingFieldProps = {
+        row,
+        input: FakeInput,
+        context: null,
+        levelLabel: labelFor,
+        onChange: vi.fn(),
+        onSet: vi.fn(),
+        onReset: vi.fn()
+    };
+    baseRender(
+        <AdminUiProvider>
+            <InheritedSettingField {...props} />
+        </AdminUiProvider>
+    );
+    return props;
+};
+
+describe("InheritedSettingField", () => {
+    afterEach(cleanup);
+
+    it("shows an inherited row as a read-only input with the text and the action", () => {
+        const props = setup(createRow());
+        expect(screen.getByText("From site-wide")).toBeTruthy();
+        const input = screen.getByDisplayValue("https://a.b") as HTMLInputElement;
+        expect(input.readOnly || input.disabled).toBe(true);
+        fireEvent.click(screen.getByRole("button", { name: "Override for this menu" }));
+        expect(props.onSet).toHaveBeenCalledWith("baseUrl");
+    });
+
+    it("renders the given input for a set row and calls onReset from the action", () => {
+        const props = setup(
+            createRow({
+                set: true,
+                value: "https://x.y",
+                source: { text: "Set for this menu", variant: "accent-light" },
+                actionText: "Reset"
+            })
+        );
+        expect(screen.getByText("Set for this menu")).toBeTruthy();
+        fireEvent.change(screen.getByLabelText("input baseUrl"), { target: { value: "z" } });
+        expect(props.onChange).toHaveBeenCalledWith("baseUrl", "z");
+        fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+        expect(props.onReset).toHaveBeenCalledWith("baseUrl");
+    });
+
+    it("renders a site-wide row without tag or action", () => {
+        setup(createRow({ set: true, value: "v", source: null, actionText: null }));
+        expect(screen.queryByRole("button", { name: "Override for this menu" })).toBeNull();
+        expect(screen.getByLabelText("input baseUrl")).toBeTruthy();
+    });
+
+    it("lists the chain levels with Used on the winner", () => {
+        setup(createRow());
+        fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
+        expect(screen.getByText("This menu")).toBeTruthy();
+        expect(screen.getByText("Site-wide")).toBeTruthy();
+        expect(screen.getByText("Not set")).toBeTruthy();
+        expect(screen.getByText("https://a.b")).toBeTruthy();
+        expect(screen.getAllByText("Used")).toHaveLength(1);
+    });
+
+    it("disables the input and the action when read only", () => {
+        setup(createRow({ readOnly: true }));
+        expect(
+            (screen.getByRole("button", { name: "Override for this menu" }) as HTMLButtonElement)
+                .disabled
+        ).toBe(true);
+    });
+
+    it("disables a set row's input and action when read only", () => {
+        setup(createRow({ set: true, value: "v", actionText: "Reset", readOnly: true }));
+        expect((screen.getByLabelText("input baseUrl") as HTMLInputElement).disabled).toBe(true);
+        expect((screen.getByRole("button", { name: "Reset" }) as HTMLButtonElement).disabled).toBe(
+            true
+        );
+    });
+
+    it("shows the error and warnings", () => {
+        setup(createRow({ error: "Broken.", warnings: ["Careful."] }));
+        expect(screen.getByText("Broken.")).toBeTruthy();
+        expect(screen.getByText("Careful.")).toBeTruthy();
+    });
+});

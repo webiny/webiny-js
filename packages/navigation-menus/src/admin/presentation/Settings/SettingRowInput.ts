@@ -1,0 +1,20 @@
+import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
+import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
+import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
+import type { SettingsScope } from "./SettingsScope.js";
+
+export interface SettingRowInput {
+    /** The settings key; the `overrideKey` on a node row. */
+    key: string;
+    field: SettingsFieldInfo;
+    scope: SettingsScope;
+    ownValue: unknown;
+    /** The scope's own map holds `key` itself. */
+    owned: boolean;
+    /** Most specific first; a node entry is keyed by its `overrideKey`. */
+    chain: SettingChainEntry[];
+    levelLabel(level: SettingsLevelValues): string;
+    error: string | null;
+    warnings: string[];
+    readOnly: boolean;
+}

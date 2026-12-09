@@ -1,0 +1,164 @@
+import { describe, expect, it } from "vitest";
+import { SettingsLevelChain } from "~/admin/domain/settings/SettingsLevelChain.js";
+import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
+import { SettingRow } from "./SettingRow.js";
+import type { SettingRowInput } from "./SettingRowInput.js";
+import type { SettingsScope } from "./SettingsScope.js";
+
+const KEY = "cms.models.a.entryUrlTemplate";
+const DEFAULT_KEY = "cms.entryUrlTemplate";
+
+const levels = {
+    node: (values: Record<string, unknown>): SettingsLevelValues => ({
+        level: "node",
+        language: "de",
+        values
+    }),
+    menu: (values: Record<string, unknown>): SettingsLevelValues => ({
+        level: "menu",
+        language: "de",
+        values
+    }),
+    language: (values: Record<string, unknown>): SettingsLevelValues => ({
+        level: "language",
+        language: "de",
+        values
+    }),
+    global: (values: Record<string, unknown>): SettingsLevelValues => ({
+        level: "global",
+        language: null,
+        values
+    })
+};
+
+const labels = (level: SettingsLevelValues): string => {
+    if (level.level === "node") {
+        return "this node";
+    }
+    if (level.level === "menu") {
+        return "this menu";
+    }
+    return level.level === "language" ? "German" : "site-wide";
+};
+
+const menuScope: SettingsScope = { level: "menu", language: "de", label: "this menu" };
+const germanScope: SettingsScope = { level: "language", language: "de", label: "German" };
+const globalScope: SettingsScope = { level: "global", language: null, label: "site-wide" };
+
+const input = (
+    scope: SettingsScope,
+    chainLevels: SettingsLevelValues[],
+    overrides: Partial<SettingRowInput> = {}
+): SettingRowInput => {
+    const own = chainLevels[0].values;
+    return {
+        key: KEY,
+        field: { key: KEY, label: "Entry URL template", group: "CMS", description: "Hint" },
+        scope,
+        ownValue: own[KEY],
+        owned: Object.hasOwn(own, KEY),
+        chain: SettingsLevelChain.from(chainLevels).entries([KEY, DEFAULT_KEY]),
+        levelLabel: labels,
+        error: null,
+        warnings: [],
+        readOnly: false,
+        ...overrides
+    };
+};
+
+describe("SettingRow", () => {
+    it("is set when the scope owns the key", () => {
+        const vm = SettingRow.from(
+            input(menuScope, [levels.menu({ [KEY]: "/a" }), levels.global({ [KEY]: "/g" })])
+        ).toVm();
+        expect(vm.set).toBe(true);
+        expect(vm.value).toBe("/a");
+        expect(vm.source).toEqual({ text: "Set for this menu", variant: "accent-light" });
+        expect(vm.actionText).toBe("Reset");
+        expect(vm.label).toBe("Entry URL template");
+        expect(vm.description).toBe("Hint");
+    });
+
+    it("is inherited from the winning level", () => {
+        const vm = SettingRow.from(
+            input(menuScope, [levels.menu({}), levels.global({ [KEY]: "/g" })])
+        ).toVm();
+        expect(vm.set).toBe(false);
+        expect(vm.inheritedText).toBe("/g");
+        expect(vm.source).toEqual({ text: "From site-wide", variant: "neutral-base-outline" });
+        expect(vm.actionText).toBe("Override for this menu");
+    });
+
+    it("reads From German when a German default beats a global per-model value", () => {
+        const vm = SettingRow.from(
+            input(germanScope, [
+                levels.language({ [DEFAULT_KEY]: "/de/{slug}" }),
+                levels.global({ [KEY]: "/g" })
+            ])
+        ).toVm();
+        expect(vm.set).toBe(false);
+        expect(vm.inheritedText).toBe("/de/{slug}");
+        expect(vm.source?.text).toBe("From German");
+        expect(vm.actionText).toBe("Set for German");
+    });
+
+    it("is not set when nothing resolves", () => {
+        const vm = SettingRow.from(input(menuScope, [levels.menu({}), levels.global({})])).toVm();
+        expect(vm.set).toBe(false);
+        expect(vm.inheritedText).toBe("");
+        expect(vm.source).toEqual({ text: "Not set", variant: "neutral-muted" });
+        expect(vm.actionText).toBe("Override for this menu");
+    });
+
+    it("stringifies a non-string inherited value", () => {
+        const vm = SettingRow.from(
+            input(menuScope, [levels.menu({}), levels.global({ [KEY]: { a: 1 } })])
+        ).toVm();
+        expect(vm.inheritedText).toBe('{"a":1}');
+    });
+
+    it("has no source or action site-wide", () => {
+        const vm = SettingRow.from(input(globalScope, [levels.global({})])).toVm();
+        expect(vm.source).toBeNull();
+        expect(vm.actionText).toBeNull();
+        expect(vm.set).toBe(true);
+    });
+
+    it("holds a node entry keyed by the override key", () => {
+        const overrideKey = "entryUrlTemplate";
+        const chain = [
+            {
+                level: levels.node({ [overrideKey]: "/n" }),
+                key: overrideKey,
+                value: "/n",
+                used: true
+            },
+            ...SettingsLevelChain.from([levels.menu({ [KEY]: "/m" })])
+                .entries([KEY])
+                .map(entry => ({
+                    ...entry,
+                    used: false
+                }))
+        ];
+        const nodeScope: SettingsScope = { level: "node", language: "de", label: "this node" };
+        const vm = SettingRow.from({
+            ...input(nodeScope, [levels.node({})]),
+            key: overrideKey,
+            ownValue: "/n",
+            owned: true,
+            chain
+        }).toVm();
+        expect(vm.key).toBe(overrideKey);
+        expect(vm.source?.text).toBe("Overridden on this node");
+        expect(vm.chain).toBe(chain);
+    });
+
+    it("carries error, warnings and read-only", () => {
+        const vm = SettingRow.from(
+            input(menuScope, [levels.menu({})], { error: "Bad", warnings: ["W"], readOnly: true })
+        ).toVm();
+        expect(vm.error).toBe("Bad");
+        expect(vm.warnings).toEqual(["W"]);
+        expect(vm.readOnly).toBe(true);
+    });
+});
