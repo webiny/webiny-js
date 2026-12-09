@@ -1,0 +1,236 @@
+import { describe, expect, it } from "vitest";
+import { createHash } from "crypto";
+import type { Container } from "@webiny/di";
+import useGqlHandler, { defaultIdentity } from "~tests/utils/useGqlHandler";
+import type { HandlerParams } from "~tests/utils/useGqlHandler";
+import { UserUploadPurpose } from "~/exports/api/file-manager/userUpload.js";
+import { GetUploadPayloadUseCase } from "~/features/upload/GetUploadPayload/index.js";
+import type { FileData } from "~/features/upload/types.js";
+import type { FileManagerSettings } from "~/domain/settings/types.js";
+
+const GET_USER_UPLOAD_PAYLOAD = /* GraphQL */ `
+    query GetUserUploadPayload($data: FmUserUploadInput!) {
+        fileManager {
+            getUserUploadPayload(data: $data) {
+                data {
+                    data
+                    file {
+                        id
+                        key
+                        name
+                        type
+                        size
+                    }
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+class AvatarPurpose implements UserUploadPurpose.Interface {
+    readonly name = "avatar";
+    readonly temporary = false;
+    readonly maxFileSize = 1000;
+
+    accepts(type: string): boolean {
+        return type.startsWith("image/");
+    }
+}
+
+class NotesPurpose implements UserUploadPurpose.Interface {
+    readonly name = "notes";
+    readonly temporary = true;
+    readonly maxFileSize = 2000;
+
+    accepts(type: string): boolean {
+        return type === "text/plain";
+    }
+}
+
+interface PayloadCall {
+    file: FileData;
+    settings: FileManagerSettings;
+}
+
+/*
+ * The storage side: the S3 and standalone packages each implement it. This one records what it was
+ * asked for, so the tests read the key and the limits the use case chose.
+ */
+const setup = (params: HandlerParams = {}) => {
+    const calls: PayloadCall[] = [];
+
+    const register = (container: Container) => {
+        container.register(
+            UserUploadPurpose.createImplementation({
+                implementation: AvatarPurpose,
+                dependencies: []
+            })
+        );
+        container.register(
+            UserUploadPurpose.createImplementation({
+                implementation: NotesPurpose,
+                dependencies: []
+            })
+        );
+        container.registerInstance(GetUploadPayloadUseCase, {
+            async execute(file: FileData, settings: FileManagerSettings) {
+                calls.push({ file, settings });
+                return { data: { url: "https://storage.test/upload" }, file };
+            }
+        });
+    };
+
+    const handler = useGqlHandler({ ...params, plugins: [register] });
+
+    const getUserUploadPayload = async (data: Record<string, unknown>) => {
+        const [body] = await handler.invoke({
+            body: { query: GET_USER_UPLOAD_PAYLOAD, variables: { data } }
+        });
+        return body.data.fileManager.getUserUploadPayload;
+    };
+
+    return { calls, getUserUploadPayload, invoke: handler.invoke };
+};
+
+const ownerOf = (identityId: string) => {
+    const hash = createHash("sha256").update(identityId).digest("hex");
+    return hash.slice(0, 16);
+};
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+describe("getUserUploadPayload", () => {
+    it("puts a permanent upload in the caller's folder for the purpose", async () => {
+        const { calls, getUserUploadPayload } = setup();
+
+        const response = await getUserUploadPayload({
+            purpose: "avatar",
+            name: "me.png",
+            type: "image/png",
+            size: 500
+        });
+
+        const owner = ownerOf(defaultIdentity.id);
+        const key = response.data.file.key;
+        expect(response.error).toBeNull();
+        expect(key).toMatch(new RegExp(`^uploads/${owner}/avatar/[a-z0-9]+/me\\.png$`));
+        expect(response.data.data).toEqual({ url: "https://storage.test/upload" });
+        expect(calls[0].file.key).toBe(key);
+    });
+
+    it("puts a temporary upload in the caller's folder for the day", async () => {
+        const { getUserUploadPayload } = setup();
+
+        const response = await getUserUploadPayload({
+            purpose: "notes",
+            name: "notes.txt",
+            type: "text/plain",
+            size: 500
+        });
+
+        const owner = ownerOf(defaultIdentity.id);
+        const key = response.data.file.key;
+        expect(response.error).toBeNull();
+        expect(key).toMatch(new RegExp(`^tmp/${today()}/${owner}/[a-z0-9]+/notes\\.txt$`));
+    });
+
+    it("narrows File Manager's size limit to the purpose's", async () => {
+        const { calls, getUserUploadPayload } = setup();
+
+        await getUserUploadPayload({
+            purpose: "avatar",
+            name: "me.png",
+            type: "image/png",
+            size: 1
+        });
+
+        expect(calls[0].settings.uploadMaxFileSize).toBe(1000);
+    });
+
+    it("needs no File Manager permission", async () => {
+        const { getUserUploadPayload } = setup({ permissions: [] });
+
+        const response = await getUserUploadPayload({
+            purpose: "avatar",
+            name: "me.png",
+            type: "image/png",
+            size: 500
+        });
+
+        expect(response.error).toBeNull();
+        expect(response.data.file.key).toMatch(/^uploads\//);
+    });
+
+    it("refuses an anonymous caller", async () => {
+        const { calls, getUserUploadPayload } = setup({ identity: null });
+
+        const response = await getUserUploadPayload({
+            purpose: "avatar",
+            name: "me.png",
+            type: "image/png",
+            size: 500
+        });
+
+        expect(response.data).toBeNull();
+        expect(response.error.code).toBe("Security/Identity/NotAuthenticated");
+        expect(calls).toEqual([]);
+    });
+
+    it.each([
+        ["an unknown purpose", { purpose: "resume", name: "cv.pdf", type: "application/pdf" }],
+        [
+            "a type the purpose does not accept",
+            { purpose: "avatar", name: "a.txt", type: "text/plain" }
+        ],
+        ["a type guessed from the name", { purpose: "avatar", name: "a.txt" }]
+    ])("refuses %s", async (_, input) => {
+        const { calls, getUserUploadPayload } = setup();
+
+        const response = await getUserUploadPayload({ size: 500, ...input });
+
+        expect(response.data).toBeNull();
+        expect(response.error.code).toBe("FileManager/UserUpload/ValidationError");
+        expect(calls).toEqual([]);
+    });
+
+    it.each([0, 1001])("refuses a size of %s bytes", async size => {
+        const { calls, getUserUploadPayload } = setup();
+
+        const response = await getUserUploadPayload({
+            purpose: "avatar",
+            name: "me.png",
+            type: "image/png",
+            size
+        });
+
+        expect(response.error.code).toBe("FileManager/UserUpload/ValidationError");
+        expect(calls).toEqual([]);
+    });
+
+    // The client can't choose where the file goes: the input has no key, prefix or id.
+    it("does not take a key from the client", async () => {
+        const { calls, invoke } = setup();
+
+        const [body] = await invoke({
+            body: {
+                query: GET_USER_UPLOAD_PAYLOAD,
+                variables: {
+                    data: {
+                        purpose: "avatar",
+                        name: "me.png",
+                        type: "image/png",
+                        size: 500,
+                        keyPrefix: "uploads/someone-else/avatar"
+                    }
+                }
+            }
+        });
+
+        expect(body.errors[0].message).toContain("keyPrefix");
+        expect(calls).toEqual([]);
+    });
+});
