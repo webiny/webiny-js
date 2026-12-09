@@ -4,7 +4,7 @@ import { AdminLayout } from "@webiny/app-admin/exports/admin/ui.js";
 import { useRoute, useRouter } from "@webiny/app/exports/admin/router.js";
 import { ReactComponent as NavigationIcon } from "@webiny/icons/account_tree.svg";
 import { HasPermission } from "./presentation/security/HasPermission.js";
-import { PlaceholderView } from "./presentation/Placeholder/components/PlaceholderView.js";
+import { NavigationSettingsView } from "./presentation/NavigationSettings/components/NavigationSettingsView.js";
 import { MenuListView } from "./presentation/MenuList/components/MenuListView.js";
 import { MenuEditorView } from "./presentation/MenuEditor/components/MenuEditorView.js";
 import { Routes } from "./routes.js";
@@ -27,6 +27,19 @@ export const NavigationMenusRoutes = () => {
 
     return (
         <AdminConfig>
+            <HasPermission any={["menu", "settings"]}>
+                <Menu
+                    name="navigation"
+                    element={
+                        <Menu.Item
+                            text="Navigation"
+                            icon={
+                                <Menu.Link.Icon label="Navigation" element={<NavigationIcon />} />
+                            }
+                        />
+                    }
+                />
+            </HasPermission>
             <HasPermission entity="menu">
                 <Route
                     route={Routes.List}
@@ -47,17 +60,6 @@ export const NavigationMenusRoutes = () => {
                     }
                 />
                 <Menu
-                    name="navigation"
-                    element={
-                        <Menu.Item
-                            text="Navigation"
-                            icon={
-                                <Menu.Link.Icon label="Navigation" element={<NavigationIcon />} />
-                            }
-                        />
-                    }
-                />
-                <Menu
                     name="navigation.menus"
                     parent="navigation"
                     element={<Menu.Link text="Menus" to={getLink(Routes.List)} pinnable={true} />}
@@ -70,8 +72,15 @@ export const NavigationMenusRoutes = () => {
                         <AdminLayout title="Navigation settings">
                             <NavigationBreadcrumbsRoot />
                             <AdminConfig.Breadcrumb name="navigation.settings" label="Settings" />
-                            <PlaceholderView title="Navigation settings" />
+                            <NavigationSettingsView />
                         </AdminLayout>
+                    }
+                />
+                <Menu
+                    name="navigation.settings"
+                    parent="navigation"
+                    element={
+                        <Menu.Link text="Settings" to={getLink(Routes.Settings)} pinnable={true} />
                     }
                 />
             </HasPermission>

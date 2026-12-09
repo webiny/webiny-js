@@ -32,6 +32,7 @@ interface ISetupOptions {
     canEdit?: boolean;
     loadFails?: boolean;
     codeChangesFail?: boolean;
+    codeChanges?: CodeChanges;
     segmentsFail?: boolean;
 }
 
@@ -49,7 +50,7 @@ const LANGUAGES: LanguageDto[] = [
 const CODE_CHANGES: CodeChanges = {
     builtMenus: 3,
     outdatedMenus: 1,
-    changes: [],
+    changes: [{ part: "settings", names: ["baseUrl"] }],
     truncated: false
 };
 
@@ -139,7 +140,7 @@ describe("NavigationSettingsPresenter", () => {
         getCodeChanges = vi.fn(async () =>
             options.codeChangesFail
                 ? Result.fail(new DomainError({ message: "No code changes." }))
-                : Result.ok(CODE_CHANGES)
+                : Result.ok(options.codeChanges ?? CODE_CHANGES)
         );
         container.registerInstance(GetCodeChangesUseCase, {
             execute: getCodeChanges
@@ -199,7 +200,6 @@ describe("NavigationSettingsPresenter", () => {
             expect(listUsed).toHaveBeenCalledTimes(1);
             expect(listUnused).not.toHaveBeenCalled();
             expect(presenter.vm.loading).toBe(false);
-            expect(presenter.vm.codeChanges).toBeNull();
         });
 
         it("fails the screen when the settings can't load, a failed code changes read does not", async () => {
@@ -491,6 +491,46 @@ describe("NavigationSettingsPresenter", () => {
             await presenter.save();
             expect(notifier.error).toHaveBeenCalled();
             expect(presenter.vm.dirty).toBe(true);
+        });
+    });
+
+    describe("code changes and rebuild all", () => {
+        it("builds the banner while menus are outdated", () => {
+            expect(presenter.vm.codeChanges).toEqual({
+                title: "Code changed since the last build",
+                lines: ["Settings", "1 of 3 menus were built with older code."],
+                actionText: "Rebuild all 1 menus"
+            });
+            expect(presenter.vm.rebuildAllDisabledReason).toBeNull();
+        });
+
+        it("has no banner when no menu is outdated or the read failed", async () => {
+            await setup({ codeChanges: { ...CODE_CHANGES, outdatedMenus: 0 } });
+            expect(presenter.vm.codeChanges).toBeNull();
+            await setup({ codeChangesFail: true });
+            expect(presenter.vm.codeChanges).toBeNull();
+        });
+
+        it("starts the rebuild once, toasts and disables both buttons", async () => {
+            await presenter.rebuildAll();
+            expect(rebuildAll).toHaveBeenCalledTimes(1);
+            expect(notifier.success).toHaveBeenCalledWith("Rebuild started.");
+            expect(presenter.vm.rebuildAllDisabledReason).toBe("A rebuild was started.");
+            await presenter.rebuildAll();
+            expect(rebuildAll).toHaveBeenCalledTimes(1);
+        });
+
+        it("shows the failure and stays enabled", async () => {
+            rebuildAll.mockResolvedValueOnce(Result.fail(new DomainError({ message: "Nope." })));
+            await presenter.rebuildAll();
+            expect(notifier.error).toHaveBeenCalledWith("Nope.");
+            expect(presenter.vm.rebuildAllDisabledReason).toBeNull();
+        });
+
+        it("does nothing without edit permission", async () => {
+            await setup({ canEdit: false });
+            await presenter.rebuildAll();
+            expect(rebuildAll).not.toHaveBeenCalled();
         });
     });
 
