@@ -1,0 +1,216 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import { CompositionProvider, DiContainerProvider } from "@webiny/app";
+import { Properties } from "@webiny/react-properties";
+import { LocalStorageFeature } from "@webiny/app/features/localStorage/feature.js";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import { NavigationMenusConfig } from "~/admin/config/NavigationMenusConfig.js";
+import { NavigationSettingsStaleError } from "~/admin/domain/errors.js";
+import type { NavigationSettingsState } from "~/admin/domain/settings/NavigationSettingsState.js";
+import { GetCodeChangesUseCase } from "~/admin/features/GetCodeChanges/abstractions.js";
+import { LoadNavigationSettingsUseCase } from "~/admin/features/LoadNavigationSettings/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { RebuildAllMenusUseCase } from "~/admin/features/RebuildAllMenus/abstractions.js";
+import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigationSettings/abstractions.js";
+import type { INavigationSettingsPresenter } from "../abstractions.js";
+import { NavigationSettingsPresenterFeature } from "../feature.js";
+import { NavigationSettingsView } from "./NavigationSettingsView.js";
+
+const leaveGuard = vi.hoisted(() => vi.fn());
+
+vi.mock("~/admin/presentation/MenuEditor/components/useEditorLeaveGuard.js", () => ({
+    useEditorLeaveGuard: leaveGuard
+}));
+vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/error_outline.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/warning.svg", () => ({ ReactComponent: () => null }));
+
+interface ISetupOptions {
+    baseUrl?: string;
+    canEdit?: boolean;
+}
+
+interface ISetupResult {
+    presenter: () => INavigationSettingsPresenter;
+    loadSettings: ReturnType<typeof vi.fn>;
+    updateSettings: ReturnType<typeof vi.fn>;
+}
+
+const createState = (baseUrl: string | undefined): NavigationSettingsState => ({
+    settings: {
+        global: baseUrl === undefined ? {} : { baseUrl },
+        languages: { de: { baseUrl: "https://de.example.com" } }
+    },
+    hash: "hash-1",
+    fields: [{ key: "baseUrl", label: "Base URL", group: "General", description: null }]
+});
+
+const setup = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
+    const container = new Container();
+    const state = createState("baseUrl" in options ? options.baseUrl : "https://example.com");
+    const loadSettings = vi.fn(async () => Result.ok(state));
+    container.registerInstance(LoadNavigationSettingsUseCase, {
+        execute: loadSettings
+    } as unknown as LoadNavigationSettingsUseCase.Interface);
+    const updateSettings = vi.fn(async () =>
+        Result.ok({ settings: state.settings, hash: "hash-2", warnings: [] })
+    );
+    container.registerInstance(UpdateNavigationSettingsUseCase, {
+        execute: updateSettings
+    } as unknown as UpdateNavigationSettingsUseCase.Interface);
+    container.registerInstance(GetCodeChangesUseCase, {
+        execute: vi.fn(async () => Result.ok({ builtMenus: 0, outdatedMenus: 0, changes: [] }))
+    } as unknown as GetCodeChangesUseCase.Interface);
+    container.registerInstance(RebuildAllMenusUseCase, {
+        execute: vi.fn(async () => Result.ok(undefined))
+    } as unknown as RebuildAllMenusUseCase.Interface);
+    container.registerInstance(NavigationMenuPermissions, {
+        canEdit: vi.fn(() => options.canEdit ?? true),
+        canRead: vi.fn(() => true)
+    } as unknown as NavigationMenuPermissions.Interface);
+    container.registerInstance(ListLanguagesUseCase, {
+        execute: vi.fn(async () =>
+            Result.ok([
+                { id: "1", code: "en", name: "English" },
+                { id: "2", code: "de", name: "German" }
+            ])
+        )
+    } as unknown as ListLanguagesUseCase.Interface);
+
+    LocalStorageFeature.register(container, { prefix: "test" });
+
+    const resolve = vi.spyOn(NavigationSettingsPresenterFeature, "resolve");
+
+    render(
+        <CompositionProvider>
+            <Properties name={"AdminConfig"}>
+                <AdminUiProvider>
+                    <DiContainerProvider container={container}>
+                        <NavigationMenusConfig>
+                            <NavigationMenusConfig.SettingsField settingKey={"baseUrl"} />
+                        </NavigationMenusConfig>
+                        <NavigationSettingsView />
+                    </DiContainerProvider>
+                </AdminUiProvider>
+            </Properties>
+        </CompositionProvider>
+    );
+    await screen.findByRole("heading", { name: "Navigation settings · Site-wide" });
+
+    return {
+        presenter: () =>
+            resolve.mock.results.at(-1)?.value.presenter as INavigationSettingsPresenter,
+        loadSettings,
+        updateSettings
+    };
+};
+
+const button = (name: string): HTMLButtonElement =>
+    screen.getByRole("button", { name }) as HTMLButtonElement;
+
+beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+    Element.prototype.scrollIntoView ??= () => undefined;
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.releasePointerCapture ??= () => undefined;
+});
+
+describe("NavigationSettingsView", () => {
+    afterEach(() => {
+        cleanup();
+        leaveGuard.mockClear();
+    });
+
+    it("shows the scopes, the info alert and the scope's title", async () => {
+        await setup();
+        expect(screen.getByText("Site-wide")).not.toBeNull();
+        expect(screen.getByText("English")).not.toBeNull();
+        expect(screen.getByText("German")).not.toBeNull();
+        expect(screen.getAllByText("1 set")).toHaveLength(2);
+        expect(screen.getByText("0 set")).not.toBeNull();
+        expect(
+            screen.getByText(
+                "The most specific wins: node, then menu, then language, then site-wide."
+            )
+        ).not.toBeNull();
+
+        fireEvent.click(screen.getByText("German"));
+        expect(
+            screen.getByRole("heading", { name: "Navigation settings · German" })
+        ).not.toBeNull();
+    });
+
+    it("warns about a missing base URL until it is set", async () => {
+        const { presenter } = await setup({ baseUrl: undefined });
+        const text = "Base URL is not set, so menu URLs are relative.";
+        expect(screen.queryByText(text)).not.toBeNull();
+        act(() => {
+            presenter().setValue("baseUrl", "https://example.com");
+        });
+        expect(screen.queryByText(text)).toBeNull();
+    });
+
+    it("enables Save and Cancel while dirty and guards leaving", async () => {
+        const { presenter, updateSettings } = await setup();
+        expect(button("Save").disabled).toBe(true);
+        expect(button("Cancel").disabled).toBe(true);
+        expect(leaveGuard).toHaveBeenLastCalledWith(
+            false,
+            "Your changes to the navigation settings will be lost."
+        );
+
+        act(() => {
+            presenter().setValue("baseUrl", "https://changed.example.com");
+        });
+        expect(button("Save").disabled).toBe(false);
+        expect(button("Cancel").disabled).toBe(false);
+        expect(leaveGuard).toHaveBeenLastCalledWith(
+            true,
+            "Your changes to the navigation settings will be lost."
+        );
+
+        fireEvent.click(button("Save"));
+        await waitFor(() => expect(updateSettings).toHaveBeenCalledTimes(1));
+    });
+
+    it("disables Save without edit permission", async () => {
+        const { presenter } = await setup({ canEdit: false });
+        act(() => {
+            presenter().setValue("baseUrl", "https://changed.example.com");
+        });
+        expect(button("Save").disabled).toBe(true);
+    });
+
+    it("opens the stale dialog on a stale save and reloads from it", async () => {
+        const { presenter, updateSettings, loadSettings } = await setup();
+        updateSettings.mockResolvedValueOnce(Result.fail(new NavigationSettingsStaleError()));
+        act(() => {
+            presenter().setValue("baseUrl", "https://changed.example.com");
+        });
+        fireEvent.click(button("Save"));
+
+        await screen.findByText("These settings changed");
+        expect(
+            screen.getByText(
+                "Someone saved the navigation settings after you opened them. Reload to see them. Your edits here will be lost."
+            )
+        ).not.toBeNull();
+
+        fireEvent.click(button("Reload"));
+        await waitFor(() => expect(loadSettings).toHaveBeenCalledTimes(2));
+        await waitFor(() => expect(screen.queryByText("These settings changed")).toBeNull());
+    });
+});
