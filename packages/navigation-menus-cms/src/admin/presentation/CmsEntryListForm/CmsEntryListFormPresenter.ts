@@ -46,8 +46,9 @@ const storedModelId = (data: Record<string, unknown>): string => {
     return typeof data.modelId === "string" ? data.modelId : "";
 };
 
+/** No `sort`, or an empty one, reads as the default order (the server rejects `[]` on save). */
 const storedSort = (data: Record<string, unknown>): StoredSort => {
-    if (data.sort === undefined) {
+    if (data.sort === undefined || (Array.isArray(data.sort) && data.sort.length === 0)) {
         return { field: DEFAULT_SORT_FIELD, direction: DEFAULT_SORT_DIRECTION };
     }
     const first = Array.isArray(data.sort) ? data.sort[0] : undefined;
@@ -84,6 +85,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
     private describeError: string | null = null;
     private description: ListQueryDescription | null = null;
     private folders: FolderOption[] = [];
+    private foldersLoading = false;
     private foldersError: string | null = null;
     private limitText = "";
     /** The `limit` passed to `init`, for the "maximum changed" sentence. */
@@ -107,6 +109,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
             | "describeError"
             | "description"
             | "folders"
+            | "foldersLoading"
             | "foldersError"
             | "limitText"
             | "initLimit"
@@ -125,6 +128,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
             describeError: true,
             description: observableRef,
             folders: observableRef,
+            foldersLoading: true,
             foldersError: true,
             limitText: true,
             initLimit: false,
@@ -145,6 +149,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
             fields,
             sortFields: fields.filter(field => field.sortable),
             maxLimit: this.description ? this.description.maxLimit : 0,
+            foldersLoading: this.foldersLoading,
             foldersError: this.foldersError,
             query: this.query,
             sortField: sort.field,
@@ -218,6 +223,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
         this.describeSequence += 1;
         this.folderSequence += 1;
         this.loading = false;
+        this.foldersLoading = false;
     }
 
     private follow(input: ListFormInput): void {
@@ -247,6 +253,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
         this.folderSequence += 1;
         this.query.clearFields();
         this.loading = modelId !== "";
+        this.foldersLoading = modelId !== "";
         if (!modelId) {
             return;
         }
@@ -310,6 +317,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
             return;
         }
         runInAction(() => {
+            this.foldersLoading = false;
             if (result.isFail()) {
                 this.foldersError = result.error.message;
                 return;

@@ -77,8 +77,9 @@ export const CmsEntryListForm = observer((props: NodeDataFormProps) => {
         presenter.writeQuery();
     };
 
-    // Described models always list the folder and the system dates.
-    const described = vm.fields.length > 0;
+    // Described models always list the folder and the system dates. The folders come first: a
+    // stored folder condition would read "not available" until they answer.
+    const described = vm.fields.length > 0 && !vm.foldersLoading;
 
     return (
         <div className={"flex flex-col gap-lg"}>
