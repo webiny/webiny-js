@@ -19,7 +19,7 @@ The spec is split into seven plans; plan 7 is split further into 7a–7e. Each p
 | 7d | Settings | Settings page, menu settings drawer, "Navigation → Settings" nav entry, code-changed banner | 5.8, 5.12 | 7b |
 | 7e | Language copies and lifecycle UI | Language copies drawer, duplicate, detach, retry and delete of a stopped duplicate, remaining row menu items | 5.9, 5.12 | 7b |
 
-Order of work: 1 → 2 → 3 → (4 and 5 in either order) → 6 → 7. The branch is merged only when all seven plans are done, so the `navigationMenus` feature flag is on by default (opt-out, like `webhooks`) from plan 1 on. Plan 7 (7a–7e) waits for the designer's second pass; its API needs feed back into plans 1–6 as small additions.
+Order of work: 1 → 2 → 3 → (4 and 5 in either order) → 6 → 7. The branch is merged only when all seven plans are done. (The `navigationMenus` feature flag was removed on 2026-12-09, commit `4a6a8a2a1f`: menus are free for all, no WCP, no opt-in or opt-out.) Plan 7 (7a–7e) waits for the designer's second pass; its API needs feed back into plans 1–6 as small additions.
 
 Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 
@@ -33,6 +33,7 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Plan 6 (Language copies and lifecycle): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, 50 commits `5150f42aef`..`8bf3323fe3` (plus this docs commit). All 39 touched test files pass on DynamoDB; the OpenSearch runs are listed under "Notes from plan 6". See "Notes from plan 6 into plan 7" below.
 - Plan 7a (Admin foundation and menu list): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, commits `ba39949cb7`..`HEAD` (31 commits up to `3c3c8c20df`, plus the docs commit). API tests green on DynamoDB; OpenSearch outcomes under "Notes from plan 7a". Task 21 Step 3 done on 2026-12-05 (dev deploy, seed, browser check), see "Dev check (2026-12-05)" below. **Open:** the comparison with the rendered `MenuList` artboard (needs the canvas share key); the empty state and "no nav entry without access" were not checked on dev (no empty tenant, no restricted user), only in tests. See "Notes from plan 7a into 7b–7e".
 - Plan 7b (Menu editor): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, commits `035df40e8f`..HEAD (plus the docs commit). Final Fable review "ready with fixes", one fix wave, clean re-review. Dev deploy and browser check done on 2026-12-05, see "Dev check (7b)". **Open:** drag and drop is not verified on dev (it cannot be automated: the admin-ui `Tree` uses react-dnd HTML5 events); try it by hand. See "Notes from plan 7b into 7c–7e".
+- Plan 7c (List node editors and bridge admins): implemented and checked on dev on 2026-12-07, with two follow-up plans on 2026-12-07/09 (`2026-12-07-navigation-menus-7c-browser-check-fixes.md`, `2026-12-07-navigation-menus-preview-rows-on-expand.md`, `2026-12-07-navigation-menus-preview-on-request.md`). Public admin export, condition builder and raw editor, list preview, page and CMS node forms in the two bridge packages. See "Notes from plan 7c into 7d–7e" and the one "Designer questions (from plan 7c and its follow-ups)" list at the end of this file.
 - Admin Result pattern (2026-12-07, after the rebase on `next` `7be2eefe73`): plan `2026-12-07-navigation-menus-admin-result-pattern.md`. Error codes follow `App/Entity/Error` on API and admin (`NavigationMenus/Menu/Stale`, …; `41f8a136b2`); the 17 admin features are gateway → repository → use case returning `Result` (`35e24e8900`); presenters check every result (`df2aa2ac44`); the editor opens with one `LoadMenuEditor` request (menu, copies, build status) and caches node types and fields for the session (`4f452d88f2`). Checked on dev: a reopen sends one request.
 - Contracts move (2026-12-06): the menu contracts (`NodeType`, `WatchTrigger`, `SettingsField`, `urlTemplate`, `isSafeMenuUrl`) moved from `api-core` into `@webiny/navigation-menus` (`api/contracts`); the bridges depend on it. Plan: `2026-12-06-navigation-menus-contracts-out-of-api-core.md`.
 
@@ -400,14 +401,9 @@ Plans: `2026-12-07-navigation-menus-7c-browser-check-fixes.md` (done), `2026-12-
 
 - One editor presenter per route (`menuId` + `revision`, a React `key` on the scope); no load counter. A write shows `OverlayLoader` ("Saving..." / "Publishing...") over the editor. A `disposed` flag drops a load, quiet reload or revision delete that ends after unmount.
 
-### Designer questions (placeholders, add to the 7c Task 15 list)
+### Designer questions
 
-- "Preview" tag; "Preview from <HH:mm> · may differ from the live menu"; "Couldn't load the preview."; "Refresh"; tree note "Preview rows show what a list returns now. They can't be dragged or edited."; dialog title "<node title> · preview".
-- In-line list previews shown one level in, not at sibling level.
-- "Saving..." / "Publishing..." overlay texts; unpublish, rollback and revision delete say "Saving...".
-- List node header Tag "Updates by itself" and no "Add child" (from the `NodeList` artboard).
-- `The condition "<label> <operator>" is no longer allowed.` (replaces the doubled "region is is no longer allowed.").
-- List form and preview in one `SimpleForm size="xl"` row (side by side above about 1250 px of panel width, stacked below).
+Collected in "Designer questions (from plan 7c and its follow-ups)" at the end of this file.
 
 ### Parked minor items
 
@@ -443,3 +439,74 @@ Decision (user, 2026-12-09): no batch create/update/read in `api-headless-cms` a
 Next step when picked up: collect per node type across the whole group build and run each distinct query once (the same CMS list query runs again for every language copy and for identical lists in other menus). Later, if ever: batch reads (OpenSearch `msearch`, cross-model by-ids) in the CMS layer.
 
 Facts found: on DynamoDB without OpenSearch a list query reads the model's whole published partition and filters in memory; a page list re-reads all published pages per list node.
+
+## Notes from plan 7c into 7d–7e
+
+Plan: `2026-12-07-navigation-menus-7c-list-node-forms.md`; follow-ups: the three plans named in "Notes from the 7c browser check and the preview change". Later decisions override plan 7c text: menus are free for all (no `navigationMenus` flag, no WCP), the website read keeps the menu read permission, tree previews load on expand and the form preview on request, one editor presenter per route.
+
+### Contracts
+
+- Widened form contract (custom node types): `NodeDataFormProps` gained `onTargetTitle(title: string | null)` (the picked target's title for the inherited-title placeholder; call it on mount and on every pick, `null` when nothing is picked or the read fails). `NodeTypeConfig` gained `placementLabel?`, `titleDescription?(node)`, `titleFallbackTag?` and `itemNoun?`. There is no `menu` prop: it arrives with its first consumer (review I8). Public admin export `@webiny/webiny/admin/navigation-menus`: `NavigationMenusConfig`, `NodeTypeConfig`, `NodeDataFormProps`, `NavigationMenuNode` (public name of `EditorNode`).
+- `describeNodeType` and the condition builder are internal (core `DescribeNodeType`, `ListFolderOptions`, `domain/listQuery`, `ListQueryState`, `ConditionBuilder`, `RawWhereEditor`). A custom list type that needs them gets a public hook then; today no use case or hook is exported (review M13, minimal barrels). Admin code imports no API code (the operator list is copied into `domain/listQuery/whereOperators.ts`; the drift test lives in `packages/navigation-menus-cms/__tests__`, since core must not depend on a bridge).
+- The core hosts the ACO folder query (`aco.listFolders(where: { type })`, no app-aco dependency), internal (review M14). Parked: OpenSearch caps the limit (10000 asked) at 9999 folders and the gateway does not page.
+- Bridge form presenters are transient and registered by each bridge's `<RegisterFeature>`; the data forms live in `nodeTypes/`.
+
+### Spec deviations and rulings
+
+- Type change `cmsModel` ⇄ `cmsEntryList` does not keep `modelId` (the API's `convertFrom` has no caller). Spec 5.9 now says so (review M14).
+- Date values are not normalised: a date-only value goes to the API as typed; the normalisation of plan 5 stays parked (review M8). Date "is exactly" / "is not exactly" send a full ISO datetime.
+- "Not filled" is a row flag set by the editor. The presenters' `isMissing` treats `""` and `null` as absent (Task 5), so an empty value counts as a missing key in the not-ready state. Core `parseLimitText` treats a limit below 1 as not filled (also fixes the page list).
+- `CmsEntryData.entryId` is optional: a model change leaves only `modelId`. The Entry field is disabled until a model is picked. An entry under a deleted or unreadable model reads as "failed", not "missing".
+- Bridge wording replaces a same-key save message only when the editor found the cause; a block-level error shows `CONDITIONS_UNAVAILABLE_TEXT` in Conditions (the original stays in Raw).
+- Placement `children` is stored as absent (`updateNode` deletes undefined patch values). The copy note shows only for a type with `config.form` or one that expands.
+- A picked page is not read back again after a search; the stored page is read back once. The page picker's inherited title is the latest revision's, not the published one.
+- The list row sits in `SimpleForm size="xl"` (1200 px), so form and preview can stand side by side.
+
+### For 7d (overrides and settings)
+
+- The form contract has no overrides slot: node `overrides` need a core section in the node form (the CMS template override key resolves as in "Notes from plan 5": node key wins, else the levels).
+- `previewListNodes` may take an optional `settings` override (7a notes): the list previews then show URLs under unsaved settings. The widget and tree send only `{ menuId, language, nodes }` today.
+- The preview widget needs the effective settings only for URLs; it reuses a tree preview only for a node in `expandedIds`.
+
+### Deferred minors (ledger of plan 7c, local `.superpowers/sdd/2026-12-07-navigation-menus-7c-list-node-forms/progress.md`)
+
+- Number input accepts `1e999` (fixed to not filled in Task 4 fix 1); values cut to 50 silently; text list entries have no 200-character cap; a kept `""` on a choice field is not shown as "(not available)".
+- `onValueChange` `useCallback` deps are useless in the page and entry forms; a stored page hidden after a search that omits it leaves the input text empty on blur; verified on dev that `AutoComplete` does not clear the stored page on blur.
+- The test build emits `*.test.*` into `dist/admin` (the Website Builder package too); the all / any `Select` has no accessible name; the dialog close icon has no accessible name (admin-ui).
+- "Raw filter text applies on blur, not while typing."
+- The overlay blocks the pointer only; `applyMove` and `replaceTree` change `expandedIds` without `applyExpanded`; a tree load of a node edited since the menu loaded is not picked up by the widget.
+- "Query invalid" tag and alert on a draft show only after a preview load (user decision: previews on request).
+
+## Designer questions (from plan 7c and its follow-ups)
+
+One list, to send through design-ask. Every text is a placeholder until answered.
+
+### Core node form and preview
+
+1. Placement: wording per type (the `NodeList` and `PageList` artboards differ; one core wording is used: "As children" / "Under this node, which is a link or label itself." and "In line" / "In place of this node, next to its siblings."), the control label "Show items" (types override: "Show pages" / "Show entries"), and "In line" lists shown one level in, not at sibling level.
+2. List node header Tag "Updates by itself" and no "Add child" (from the `NodeList` artboard); "Rule" (pages) vs "Query" (CMS) for the Tag "Query invalid" and the alert "This rule is no longer valid".
+3. Preview widget states (no artboard): "Load the preview to see what this list returns now." with "Load preview"; "Nothing matches yet."; not ready (new node): "Complete the form to see a preview.", "Add a title to see a preview.", "Add a title and complete the form to see a preview."; failed: "Couldn't load the preview."; "URL could not be built" Tag with "No URL" / "Unsafe URL"; the description "<shown> of <totalCount> matching · read only" and "<n> matching · read only"; "Show all (n)" and the dialog title "<node title> · preview"; the form preview and the form in one row (side by side above about 1250 px, stacked below). Should the Alert title be Heading 6 inside the Alert (it has no title prop)?
+4. Tree preview: Tag "Preview"; "Preview from <HH:mm> · may differ from the live menu"; "Refresh"; the note "Preview rows show what a list returns now. They can't be dragged or edited."; the usage line "List nodes · <n> of <MAX> in this menu" as a `ProgressBar` with a `Text` above it; the Alert "Generated nodes can't be dragged or edited. Edit their list node to change them."; the noun fallback "items" when a type sets no `itemNoun`.
+5. Inherited title: the Tag texts "Uses page title", "Uses entry title", "Uses model name"; the Title descriptions "Empty, so it shows the page's title. Type to use a different one in this menu." (entry's title, model's name) and the placement-dependent "Shown only when pages appear as children." / "entries".
+6. The reference card for a picked page, entry or model (Page / Entry / Model fields; the artboards pair "Node type" with "Model", the form keeps Model below placement); icons for the five types (`description`, `dynamic_feed`, `article`, `table_chart` against the artboard names `file`, `dynamic`, `cms`, `object`).
+7. A node that came from the original in a copy: the note "From <language>. The next sync replaces these fields with the original's." above the placement control; and wording for a node whose type has no form.
+8. Overlay texts "Saving..." (unpublish, rollback and revision delete too) and "Publishing..."; whether Tab may reach the language switch and Revisions during a write.
+
+### Condition builder and raw mode
+
+9. Operator labels: "is", "is not", "is any of", "is none of", "contains", "does not contain", "starts with", "does not start with", "is empty", "is not empty"; number "less than", "at most", "more than", "at least", "between", "not between"; date "before", "on or before", "after", "on or after", "is exactly", "is not exactly". Date "is exactly" / "is not exactly" with a time, and the range wording ("on or before" with a date only).
+10. Multi-value input (`MultiAutoComplete` with free entry, at most 50 values) and the error "Use numbers only."; "<value> (not available)" for a stored value the input cannot show; "Add condition" disabled at 50; "Only fields the API can filter by are listed.".
+11. A row whose field or operator is no longer available: 'The condition "<label> <operator>" is no longer allowed.' (replaces "region is is no longer allowed."); the sort text "This order is no longer available. Pick another order."; the limit texts "Use <maxLimit> or less. The maximum changed after this rule was saved." and "Use <maxLimit> or less."; when the whole block cannot be shown, the conditions-unavailable text with the original in Raw; a filter the builder cannot represent (the non-representable note).
+12. "Is empty" / "is not empty" only on CMS fields, never on Folder or the page list; confirm.
+13. Sort order wording for non-date fields ("Newest first" / "Oldest first" are date words); the "Limit" note "Default 10, up to <maxLimit>".
+14. Raw mode: the page list Raw mode goes beyond the `PageList` artboard; "Filter mode" Conditions / Raw; "Raw filter (JSON)", "This is not valid JSON.", "Use a JSON object."; apply on blur or while typing.
+
+### Pickers and folders
+
+15. Page picker: drafts (status Tag "Published" / "Draft"), the option description "<path> · <language>"; the loading label and the bare-id label for a stored page; "No pages found."; "This page no longer exists or you can't open it."; "The page could not be loaded."; pages in another language than the menu; the inherited title is the latest revision's, not the published one.
+16. Folder: "All folders", the root folder ("Home") as a choice and a folder that no longer exists ("<value> (not available)"); the note "Only pages directly in this folder. Pages in its subfolders are not included."; "Folder" for the CMS folder field.
+17. CMS Entry field: status as a `Tag` like the page picker, the field disabled until a model is picked; entry under a missing model.
+
+### Earlier lists
+
+18. The open questions of plans 7a and 7b ("Open designer questions" in their sections above) are still open and go in the same message.
