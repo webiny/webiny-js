@@ -107,7 +107,11 @@ const compileJsonFilter = (
     switch (operation) {
         case "eq":
             if (compareValue === null || compareValue === undefined) {
-                return json.wrap("", " IS NULL");
+                // A missing key is SQL NULL, a stored null is the JSON value null.
+                return new SqlFragment(
+                    `(${json.sql} IS NULL OR jsonb_typeof(${json.sql}) = 'null')`,
+                    [...json.bindings, ...json.bindings]
+                );
             }
             return tokens(asList(compareValue)).wrap("tok @> ", "").markScoped();
         case "in":
