@@ -32,6 +32,7 @@ const LICENSE_CAPABILITIES = [
     "canUseAiPageTranslation",
     "canUseAiLexicalGeneration",
     "canUseAiAdminAssistant",
+    "canUseAiMcp",
     "canUseAiEntryGeneration",
     "canUseAiEntryComparison",
     "canUseAiEntryTranslation",
@@ -294,34 +295,44 @@ describe("FeatureFlagsWithLicenseDecorator", () => {
     });
 
     /*
-     * The MCP endpoint. No license can sell it yet (the revenue control panel can't), so it isn't
-     * license-governed: the config alone decides, and it is off until the project turns it on.
+     * The MCP endpoint. The license sells it: the config can switch it off, never on.
      */
     describe("aiPowerups.mcp", () => {
-        it("is off when config leaves it unset, with or without a license", () => {
+        it("is off when the license doesn't sell it, even with config on", () => {
             for (const present of [true, false]) {
-                const flags = flagsFor({}, { present });
+                const flags = flagsFor({ aiPowerups: { mcp: true } }, { present });
 
                 expect(flags.isEnabled("aiPowerups.mcp")).toBe(false);
             }
         });
 
-        it("follows the config, with or without a license", () => {
-            for (const present of [true, false]) {
-                const on = flagsFor({ aiPowerups: { mcp: true } }, { present });
-                const off = flagsFor({ aiPowerups: { mcp: false } }, { present });
+        it("is on when the license sells it and config leaves it unset", () => {
+            const flags = flagsFor({}, { present: true, allows: ["canUseAiMcp"] });
 
-                expect(on.isEnabled("aiPowerups.mcp")).toBe(true);
-                expect(off.isEnabled("aiPowerups.mcp")).toBe(false);
-            }
+            expect(flags.isEnabled("aiPowerups.mcp")).toBe(true);
         });
 
-        it("stays off when config turns on all of aiPowerups, with or without a license", () => {
-            for (const present of [true, false]) {
-                const flags = flagsFor({ aiPowerups: true }, { present });
+        it("is on when the license sells it and config turns on all of aiPowerups", () => {
+            const flags = flagsFor(
+                { aiPowerups: true },
+                { present: true, allows: ["canUseAiMcp"] }
+            );
 
-                expect(flags.isEnabled("aiPowerups.mcp")).toBe(false);
-            }
+            expect(flags.isEnabled("aiPowerups.mcp")).toBe(true);
+        });
+
+        it("is off when the license sells it and config disables it", () => {
+            const off = flagsFor(
+                { aiPowerups: { mcp: false } },
+                { present: true, allows: ["canUseAiMcp"] }
+            );
+            const allOff = flagsFor(
+                { aiPowerups: false },
+                { present: true, allows: ["canUseAiMcp"] }
+            );
+
+            expect(off.isEnabled("aiPowerups.mcp")).toBe(false);
+            expect(allOff.isEnabled("aiPowerups.mcp")).toBe(false);
         });
     });
 

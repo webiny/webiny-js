@@ -23,10 +23,9 @@ import { McpSchema } from "~/api/graphql/McpSchema.js";
  * The project's MCP endpoint, `<api>/mcp`, registered in every tenant scope next to the OAuth
  * server it signs its users in with.
  *
- * Gated here, at register time, on `aiPowerups.mcp`, the way AI Power-Ups gates itself. The licence
- * doesn't cover it yet, so it is the project's own flag: on only with `aiPowerups: { mcp: true }`
- * (`aiPowerups: true` alone doesn't turn it on, see `OPT_IN_FLAGS` in `@webiny/feature-flags`).
- * When it is off nothing is registered: `/mcp` and its metadata answer 404, and the OAuth server
+ * Gated here, at register time, on `aiPowerups.mcp`, the way AI Power-Ups gates itself. The WCP
+ * license sells it: the flag is on when the license allows it, unless the project sets
+ * `aiPowerups: { mcp: false }`. When it is off nothing is registered: `/mcp` and its metadata answer 404, and the OAuth server
  * refuses tokens for `<api>/mcp`.
  */
 export const McpServerFeature = createFeature({

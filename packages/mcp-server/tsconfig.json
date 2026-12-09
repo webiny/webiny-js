@@ -16,7 +16,8 @@
     { "path": "../sdk" },
     { "path": "../api-core-testing" },
     { "path": "../api-headless-cms-testing" },
-    { "path": "../feature-flags" }
+    { "path": "../feature-flags" },
+    { "path": "../wcp" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -54,7 +55,9 @@
       "@webiny/api-headless-cms-testing/*": ["../api-headless-cms-testing/src/*"],
       "@webiny/api-headless-cms-testing": ["../api-headless-cms-testing/src"],
       "@webiny/feature-flags/*": ["../feature-flags/src/*"],
-      "@webiny/feature-flags": ["../feature-flags/src"]
+      "@webiny/feature-flags": ["../feature-flags/src"],
+      "@webiny/wcp/*": ["../wcp/src/*"],
+      "@webiny/wcp": ["../wcp/src"]
     }
   }
 }

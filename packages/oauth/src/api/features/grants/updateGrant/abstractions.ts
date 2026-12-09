@@ -3,9 +3,7 @@ import type { Result } from "@webiny/feature/api";
 import type { OAuthPersistenceError } from "~/api/domain/errors.js";
 import type { GrantDto } from "~/api/domain/types.js";
 
-export type GrantChanges = Partial<
-    Pick<GrantDto, "tenants" | "status" | "revokedAt" | "lastUsedAt">
->;
+export type GrantChanges = Partial<Pick<GrantDto, "tenants" | "status" | "revokedAt">>;
 
 export interface IUpdateGrantRepositoryErrors {
     persistence: OAuthPersistenceError;

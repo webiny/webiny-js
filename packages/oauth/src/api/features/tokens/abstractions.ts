@@ -18,8 +18,9 @@ export interface TokenResponse {
 }
 
 /**
- * Hands out a fresh access token and refresh token for a usable grant, and records the grant as
- * used. The refresh token lives as long as the grant.
+ * Hands out a fresh access token and refresh token for a usable grant. The refresh token lives as
+ * long as the grant, and when it was issued is when the grant was last used. The grant itself is
+ * never written.
  */
 export interface IGrantTokens {
     issue(grant: Grant, issuer: string): Promise<Result<TokenResponse, OAuthProtocolError>>;

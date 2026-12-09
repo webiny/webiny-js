@@ -44,7 +44,6 @@ export class Grant {
             status: "active",
             createdAt: params.now,
             expiresAt: params.now + params.lifetime * 1000,
-            lastUsedAt: null,
             revokedAt: null
         });
     }
@@ -60,7 +59,6 @@ export class Grant {
             tenants: stored.tenants ?? [],
             resource: stored.resource ?? null,
             redirectHost: stored.redirectHost ?? null,
-            lastUsedAt: stored.lastUsedAt ?? null,
             revokedAt: stored.revokedAt ?? null
         });
     }
@@ -160,10 +158,6 @@ export class Grant {
 
     get expiresAt(): number {
         return this.dto.expiresAt;
-    }
-
-    get lastUsedAt(): number | null {
-        return this.dto.lastUsedAt;
     }
 
     get revokedAt(): number | null {

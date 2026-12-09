@@ -13806,6 +13806,7 @@ __metadata:
     "@webiny/oauth": "npm:0.0.0"
     "@webiny/project": "npm:0.0.0"
     "@webiny/sdk": "npm:0.0.0"
+    "@webiny/wcp": "npm:0.0.0"
     ai: "npm:^7.0.184"
     mobx: "npm:^7.1.8"
     react: "npm:19.3.1"

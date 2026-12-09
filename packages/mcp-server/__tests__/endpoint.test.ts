@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
 import {
     MCP_URL,
     TEST_API_URL,
@@ -21,8 +22,11 @@ const initialize = {
 };
 
 describe("The MCP endpoint", () => {
-    it("is off until the config turns it on: the licence doesn't cover it yet", async () => {
-        const handler = createMcpTestHandler({ featureFlags: {} });
+    it("is off when the license doesn't sell it, even with the config on", async () => {
+        const handler = createMcpTestHandler({
+            license: createTestWcpLicense(),
+            featureFlags: { aiPowerups: { mcp: true } }
+        });
 
         const endpoint = await handler.mcp(initialize, null);
         expect(endpoint.statusCode).toBe(404);

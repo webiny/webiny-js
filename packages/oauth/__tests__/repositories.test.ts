@@ -27,6 +27,7 @@ import { GetRefreshTokenUseCase } from "~/api/features/refreshTokens/getRefreshT
 import { ClaimRefreshTokenRotationUseCase } from "~/api/features/refreshTokens/claimRefreshTokenRotation/index.js";
 import { ReleaseRefreshTokenRotationUseCase } from "~/api/features/refreshTokens/releaseRefreshTokenRotation/index.js";
 import { DeleteGrantRefreshTokensUseCase } from "~/api/features/refreshTokens/deleteGrantRefreshTokens/index.js";
+import { ListGrantsLastUseUseCase } from "~/api/features/refreshTokens/listGrantsLastUse/index.js";
 import { CreateDeviceAuthorizationUseCase } from "~/api/features/deviceAuthorizations/createDeviceAuthorization/index.js";
 import { GetDeviceAuthorizationByDeviceCodeUseCase } from "~/api/features/deviceAuthorizations/getDeviceAuthorizationByDeviceCode/index.js";
 import { GetDeviceAuthorizationByUserCodeUseCase } from "~/api/features/deviceAuthorizations/getDeviceAuthorizationByUserCode/index.js";
@@ -48,14 +49,12 @@ const createGrant = (overrides: Partial<GrantDto> = {}): Grant => {
         status: "active",
         createdAt: now,
         expiresAt: now + 60 * MINUTE,
-        lastUsedAt: null,
         revokedAt: null,
         ...overrides
     });
 };
 
-const createRefreshToken = (grantId: string, token: string): RefreshToken => {
-    const now = Date.now();
+const createRefreshToken = (grantId: string, token: string, now = Date.now()): RefreshToken => {
     return RefreshToken.create({
         tokenHash: OpaqueToken.from(token).hash(),
         grantId,
@@ -336,7 +335,7 @@ describe("OAuth record use cases", () => {
         expect((await container.resolve(CreateGrantUseCase).execute(grant)).isOk()).toBe(true);
         expect((await get.execute(grant.id)).value).toEqual(grant);
         const update = container.resolve(UpdateGrantUseCase);
-        expect((await update.execute(grant.id, { lastUsedAt: 1 })).isOk()).toBe(true);
+        expect((await update.execute(grant.id, { revokedAt: 1 })).isOk()).toBe(true);
         expect((await container.resolve(DeleteGrantUseCase).execute(grant.id)).isOk()).toBe(true);
         expect((await get.execute(grant.id)).value).toBe(null);
     });
@@ -360,6 +359,53 @@ describe("OAuth record use cases", () => {
         for (const token of [tokens[0], tokens[49], tokens[50], tokens[54]]) {
             expect((await get.execute(token.tokenHash)).value).toBe(null);
         }
+    });
+
+    it("reads when each grant was last used from its active refresh token, not its rotated ones", async () => {
+        const handler = createOAuthTestHandler();
+        const container = await handler.getRootContainer();
+        const create = container.resolve(CreateRefreshTokenUseCase);
+        const claimRotation = container.resolve(ClaimRefreshTokenRotationUseCase);
+        const lastUses = container.resolve(ListGrantsLastUseUseCase);
+        const now = Date.now();
+
+        const refreshed = RecordId.generate().toString();
+        const retired = createRefreshToken(
+            refreshed,
+            OpaqueToken.generate().toString(),
+            now - 4000
+        );
+        const current = createRefreshToken(
+            refreshed,
+            OpaqueToken.generate().toString(),
+            now - 3000
+        );
+        const other = RecordId.generate().toString();
+        const otherToken = createRefreshToken(other, OpaqueToken.generate().toString(), now - 2000);
+        const unused = RecordId.generate().toString();
+        for (const token of [retired, current, otherToken]) {
+            await create.execute(token);
+        }
+        // A rotated token was issued later than the active one: only the active one counts.
+        const late = createRefreshToken(refreshed, OpaqueToken.generate().toString(), now);
+        await create.execute(late);
+        await claimRotation.execute(late.tokenHash, { id: "rotation-1", at: now });
+        await claimRotation.execute(retired.tokenHash, { id: "rotation-2", at: now - 3000 });
+
+        const result = await lastUses.execute([refreshed, other, unused]);
+
+        expect(result.isOk()).toBe(true);
+        expect(result.value.of(refreshed)).toBe(now - 3000);
+        expect(result.value.of(other)).toBe(now - 2000);
+        expect(result.value.of(unused)).toBe(null);
+        expect((await lastUses.execute([])).value.of(refreshed)).toBe(null);
+
+        // Many grants are read in batches: one in a later batch is still found.
+        const many = Array.from({ length: 250 }, () => RecordId.generate().toString());
+        const batched = await lastUses.execute([refreshed, ...many, other]);
+        expect(batched.isOk()).toBe(true);
+        expect(batched.value.of(refreshed)).toBe(now - 3000);
+        expect(batched.value.of(other)).toBe(now - 2000);
     });
 
     it("saves records in the root tenant when used on a sub-tenant's request", async () => {

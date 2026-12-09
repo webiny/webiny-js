@@ -2,6 +2,7 @@ import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { ConnectionDto, ConnectionEndpointDto } from "~/api/domain/types.js";
 import type { Grant } from "~/api/domain/Grant.js";
+import type { GrantLastUses } from "~/api/domain/GrantLastUses.js";
 import type { ConnectionNotFoundError } from "~/api/domain/errors.js";
 import type { ConnectionsNotAuthorizedError } from "~/api/domain/errors.js";
 import type { IssuerUnknownError } from "~/api/domain/errors.js";
@@ -143,9 +144,15 @@ export namespace ListConnectionEndpointsUseCase {
     export type Error = ListConnectionEndpointsError;
 }
 
-/** Grants as connections: active ones only, named with their tenants, newest first. */
+/**
+ * Grants as connections: active ones only, named with their tenants, newest first. `lastUses` is
+ * read by the use case (`ListGrantsLastUseUseCase`).
+ */
 export interface IConnectionsRepository {
-    describe(grants: Grant[]): Promise<Result<ConnectionDto[], OAuthPersistenceError>>;
+    describe(
+        grants: Grant[],
+        lastUses: GrantLastUses
+    ): Promise<Result<ConnectionDto[], OAuthPersistenceError>>;
 }
 
 export const ConnectionsRepository = createAbstraction<IConnectionsRepository>(

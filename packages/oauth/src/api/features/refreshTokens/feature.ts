@@ -6,6 +6,7 @@ import { ClaimRefreshTokenRotationFeature } from "./claimRefreshTokenRotation/fe
 import { ReleaseRefreshTokenRotationFeature } from "./releaseRefreshTokenRotation/feature.js";
 import { DeleteRefreshTokenFeature } from "./deleteRefreshToken/feature.js";
 import { DeleteGrantRefreshTokensFeature } from "./deleteGrantRefreshTokens/feature.js";
+import { ListGrantsLastUseFeature } from "./listGrantsLastUse/feature.js";
 
 /**
  * Refresh tokens, stored under the hash of the token. Every operation reads and writes them in the
@@ -21,5 +22,6 @@ export const RefreshTokensFeature = createFeature({
         ReleaseRefreshTokenRotationFeature.register(container);
         DeleteRefreshTokenFeature.register(container);
         DeleteGrantRefreshTokensFeature.register(container);
+        ListGrantsLastUseFeature.register(container);
     }
 });

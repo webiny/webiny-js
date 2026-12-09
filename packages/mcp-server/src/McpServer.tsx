@@ -12,8 +12,8 @@ import { McpHiddenTools } from "./McpHiddenTools.js";
  *
  * It needs the OAuth server, so a project that turns OAuth off (`oauth: false`) leaves it out of the
  * build. The rest of the gate is at runtime, on the `aiPowerups.mcp` flag, which the API checks when
- * it registers its features. The licence can't sell it yet, so the project's config decides: it is
- * off until the project sets `aiPowerups: { mcp: true }`.
+ * it registers its features. The WCP license sells it; the project's config can only turn it off
+ * (`aiPowerups: { mcp: false }`).
  *
  * Every project mounts it through `DefaultExtensions`, so it takes no props. A project configures
  * it with `<McpServer.HiddenTools tools={[...]} />` in its `webiny.config.tsx`.

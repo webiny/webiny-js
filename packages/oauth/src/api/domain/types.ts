@@ -130,7 +130,6 @@ export interface GrantDto {
     createdAt: number;
     // Absolute. Refreshing never moves it.
     expiresAt: number;
-    lastUsedAt: number | null;
     revokedAt: number | null;
 }
 
@@ -138,11 +137,8 @@ export interface GrantDto {
  * A grant as storage may hold it: one stored before resources has no `resource`, one stored before
  * tenant lists has no `tenants` (and covers no tenant), and a field with no value may be missing.
  */
-export type StoredGrantDto = Omit<
-    GrantDto,
-    "tenants" | "resource" | "redirectHost" | "lastUsedAt" | "revokedAt"
-> &
-    Partial<Pick<GrantDto, "tenants" | "resource" | "redirectHost" | "lastUsedAt" | "revokedAt">>;
+export type StoredGrantDto = Omit<GrantDto, "tenants" | "resource" | "redirectHost" | "revokedAt"> &
+    Partial<Pick<GrantDto, "tenants" | "resource" | "redirectHost" | "revokedAt">>;
 
 /**
  * Why a tenant was taken off a grant, leaving it in its other tenants: an admin of that tenant

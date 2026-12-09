@@ -137,6 +137,10 @@ export class License implements ILicense {
         return this.license.package.features.aiPowerups?.options?.adminAssistant === true;
     }
 
+    canUseAiMcp(): boolean {
+        return this.license.package.features.aiPowerups?.options?.mcp === true;
+    }
+
     canUseAiEntryGeneration(): boolean {
         return this.license.package.features.aiPowerups?.options?.cms?.entryGeneration === true;
     }
@@ -161,6 +165,7 @@ export class License implements ILicense {
             this.canUseAiPageTranslation() ||
             this.canUseAiLexicalGeneration() ||
             this.canUseAiAdminAssistant() ||
+            this.canUseAiMcp() ||
             this.canUseAiEntryGeneration() ||
             this.canUseAiEntryComparison() ||
             this.canUseAiEntryTranslation()

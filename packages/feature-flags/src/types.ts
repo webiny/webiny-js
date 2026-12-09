@@ -31,8 +31,8 @@ export interface IAiPowerupsFeatureFlags {
     adminAssistant?: boolean;
     /**
      * The project's MCP endpoint (`<api>/mcp`), where outside agents call the same tools the Admin
-     * assistant has. Opt-in: off unless the project sets `aiPowerups: { mcp: true }`; while it's
-     * off, `/mcp` and its OAuth metadata answer 404.
+     * assistant has. Sold on the WCP license (`aiPowerups.mcp`): on when the license allows it, and
+     * `mcp: false` turns it off. While it's off, `/mcp` and its OAuth metadata answer 404.
      */
     mcp?: boolean;
     cms?: IAiPowerupsCmsFeatureFlags;

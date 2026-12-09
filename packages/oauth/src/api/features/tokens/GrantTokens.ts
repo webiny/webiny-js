@@ -1,20 +1,16 @@
 import { Result } from "@webiny/feature/api";
-import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { OAuthProtocolError } from "~/api/domain/OAuthProtocolError.js";
 import { OpaqueToken } from "~/api/domain/OpaqueToken.js";
 import type { Grant } from "~/api/domain/Grant.js";
 import { RefreshToken } from "~/api/domain/RefreshToken.js";
 import { AccessTokens } from "~/api/features/accessTokens/abstractions.js";
-import { UpdateGrantUseCase } from "~/api/features/grants/updateGrant/index.js";
 import { CreateRefreshTokenUseCase } from "~/api/features/refreshTokens/createRefreshToken/index.js";
 import { GrantTokens as Abstraction } from "./abstractions.js";
 
 class GrantTokensImpl implements Abstraction.Interface {
     constructor(
         private accessTokens: AccessTokens.Interface,
-        private createRefreshToken: CreateRefreshTokenUseCase.Interface,
-        private updateGrant: UpdateGrantUseCase.Interface,
-        private logger: Logger.Interface
+        private createRefreshToken: CreateRefreshTokenUseCase.Interface
     ) {}
 
     async issue(grant: Grant, issuer: string) {
@@ -40,16 +36,11 @@ class GrantTokensImpl implements Abstraction.Interface {
         }
 
         /*
-         * When the grant was last used, for the user's list of connected apps. Only bookkeeping: the
-         * tokens already exist, and failing now would leave the client without them.
+         * Nothing is written to the grant here. Its record is rewritten whole on every update, so a
+         * write from a token request could put back a grant that a revocation running at the same
+         * moment had just ended. When the grant was last used is when its newest refresh token was
+         * issued (`ListGrantsLastUseUseCase`).
          */
-        const touched = await this.updateGrant.execute(grant.id, { lastUsedAt: now });
-        if (touched.isFail()) {
-            this.logger.warn(
-                { error: touched.error, grantId: grant.id },
-                "Could not record when the OAuth grant was last used."
-            );
-        }
 
         const response: Abstraction.Response = {
             access_token: accessToken.value.token,
@@ -65,5 +56,5 @@ class GrantTokensImpl implements Abstraction.Interface {
 
 export const GrantTokens = Abstraction.createImplementation({
     implementation: GrantTokensImpl,
-    dependencies: [AccessTokens, CreateRefreshTokenUseCase, UpdateGrantUseCase, Logger]
+    dependencies: [AccessTokens, CreateRefreshTokenUseCase]
 });

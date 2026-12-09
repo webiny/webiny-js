@@ -28,8 +28,6 @@ export const FeatureFlags = () => (
                 threatDetection: false
             },
             recordLocking: true,
-            // The remote MCP server at `<api>/mcp`: the project's own flag until the licence covers it.
-            aiPowerups: { mcp: true },
             // The Tenant Manager's storage picker, with the local PGlite tenant storage
             // (webiny.config.standalone.tsx).
             perTenantStorage: process.env.WEBINY_PGLITE_STORAGE === "1"

@@ -33,7 +33,6 @@ class GrantModelImpl implements ModelFactory.Interface {
                     status: fields.text().label("Status").required("Status is required."),
                     createdAt: fields.number().label("Created at"),
                     expiresAt: fields.number().label("Expires at"),
-                    lastUsedAt: fields.number().label("Last used at"),
                     revokedAt: fields.number().label("Revoked at")
                 }))
         ];

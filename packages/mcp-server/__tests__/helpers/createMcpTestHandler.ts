@@ -17,6 +17,9 @@ import { CreateTenantUseCase } from "@webiny/api-core/features/tenancy/CreateTen
 import { UpdateTenantUseCase } from "@webiny/api-core/features/tenancy/UpdateTenant/index.js";
 import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/features/security/ResolveIdentityTenants/index.js";
 import { Result } from "@webiny/feature/api";
+import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
+import { PROJECT_PACKAGE_FEATURE_NAME } from "@webiny/wcp/types.js";
+import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
 import { McpServerFeature } from "~/api/McpServerFeature.js";
 import { TenantPermissionsAuthorizer } from "./TenantPermissionsAuthorizer.js";
 import { TestTenantPermissions } from "./TenantPermissionsAuthorizer.js";
@@ -35,8 +38,10 @@ export const USER: IdentityData = {
 };
 
 export interface McpTestHandlerParams {
-    // The project's feature flags. By default MCP is on, as it is for every project for now.
+    // The project's feature flags. None by default: the license decides.
     featureFlags?: IFeatureFlagsDto;
+    // The WCP license. By default the test license plus MCP, so MCP is on.
+    license?: DecryptedWcpProjectLicense;
     // Registrations after the features', which win: test tools, a config.
     setup?: (container: Container) => void;
 }
@@ -53,6 +58,24 @@ export interface McpMessage {
  * `<McpServer />` add them, and what an MCP client does against it: register itself, have the user
  * approve it in Admin, exchange the code for a token bound to `<api>/mcp`, and post JSON-RPC.
  */
+/** The test license plus MCP: `aiPowerups.mcp` is on unless the config turns it off. */
+export const createMcpTestLicense = (): DecryptedWcpProjectLicense => {
+    const base = createTestWcpLicense();
+    return {
+        ...base,
+        package: {
+            ...base.package,
+            features: {
+                ...base.package.features,
+                [PROJECT_PACKAGE_FEATURE_NAME.AI_POWERUPS]: {
+                    enabled: true,
+                    options: { mcp: true }
+                }
+            }
+        }
+    };
+};
+
 export const createMcpTestHandler = (params: McpTestHandlerParams = {}) => {
     const state = {
         // Who is signed in to Admin: only while approving. The token's user is someone else then.
@@ -64,7 +87,7 @@ export const createMcpTestHandler = (params: McpTestHandlerParams = {}) => {
         // The tenants the user has a user record in, besides root: what consent offers.
         identityTenants: [{ id: "root", name: "Root" }] as { id: string; name: string }[]
     };
-    const flags = params.featureFlags ?? { aiPowerups: { mcp: true } };
+    const flags = params.featureFlags ?? {};
     /*
      * The feature's key cache lives for the process, i.e. the whole test file. Each handler has its
      * own storage, so it gets its own cache too, shared by its requests the way a process's is.
@@ -72,6 +95,7 @@ export const createMcpTestHandler = (params: McpTestHandlerParams = {}) => {
     const signingKeysCache = new MemorySigningKeysCache();
 
     const cms = createCmsTestHandler({
+        testProjectLicense: params.license ?? createMcpTestLicense(),
         identity: state.identity,
         permissions: state.permissions,
         permissionsByIdentity: state.permissionsByIdentity,
