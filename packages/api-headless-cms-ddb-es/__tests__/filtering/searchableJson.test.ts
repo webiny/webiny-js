@@ -107,9 +107,9 @@ describe("searchable-json filter", () => {
         const missing = build({ values: { info: { nickname: null } } });
         const existing = build({ values: { info: { nickname_not: null } } });
 
-        expect(missing.must_not).toEqual([{ exists: { field: "values.info.nickname.keyword" } }]);
+        expect(missing.must_not).toEqual([{ exists: { field: "values.info.nickname" } }]);
         expect(missing.filter).toHaveLength(0);
-        expect(existing.filter).toEqual([{ exists: { field: "values.info.nickname.keyword" } }]);
+        expect(existing.filter).toEqual([{ exists: { field: "values.info.nickname" } }]);
         expect(existing.must_not).toHaveLength(0);
     });
 
