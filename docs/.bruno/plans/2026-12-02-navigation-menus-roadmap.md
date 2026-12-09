@@ -34,6 +34,7 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Plan 7a (Admin foundation and menu list): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, commits `ba39949cb7`..`HEAD` (31 commits up to `3c3c8c20df`, plus the docs commit). API tests green on DynamoDB; OpenSearch outcomes under "Notes from plan 7a". Task 21 Step 3 done on 2026-12-05 (dev deploy, seed, browser check), see "Dev check (2026-12-05)" below. **Open:** the comparison with the rendered `MenuList` artboard (needs the canvas share key); the empty state and "no nav entry without access" were not checked on dev (no empty tenant, no restricted user), only in tests. See "Notes from plan 7a into 7b–7e".
 - Plan 7b (Menu editor): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, commits `035df40e8f`..HEAD (plus the docs commit). Final Fable review "ready with fixes", one fix wave, clean re-review. Dev deploy and browser check done on 2026-12-05, see "Dev check (7b)". **Open:** drag and drop is not verified on dev (it cannot be automated: the admin-ui `Tree` uses react-dnd HTML5 events); try it by hand. See "Notes from plan 7b into 7c–7e".
 - Plan 7c (List node editors and bridge admins): implemented and checked on dev on 2026-12-07, with two follow-up plans on 2026-12-07/09 (`2026-12-07-navigation-menus-7c-browser-check-fixes.md`, `2026-12-07-navigation-menus-preview-rows-on-expand.md`, `2026-12-07-navigation-menus-preview-on-request.md`). Public admin export, condition builder and raw editor, list preview, page and CMS node forms in the two bridge packages. See "Notes from plan 7c into 7d–7e" and the one "Designer questions (from plan 7c and its follow-ups)" list at the end of this file.
+- Plan 7d (Settings admin): implemented and checked on dev on 2026-12-09, commits `1d9dc36fc1`..`6608e2d9bf` on `bruno/feat/headless-cms/tree-structure-field` (plus the docs commit). Plan: `2026-12-09-navigation-menus-7d-settings.md`. Settings screen, main menu group, menu settings drawer, URL overrides in the node form, CMS URL template inputs, code-changed banner with "Rebuild all". **Open:** the deployed seed was not run on dev (see "Notes from plan 7d into 7e"); the 7d designer questions are at the end of this file. See "Notes from plan 7d into 7e".
 - Admin Result pattern (2026-12-07, after the rebase on `next` `7be2eefe73`): plan `2026-12-07-navigation-menus-admin-result-pattern.md`. Error codes follow `App/Entity/Error` on API and admin (`NavigationMenus/Menu/Stale`, …; `41f8a136b2`); the 17 admin features are gateway → repository → use case returning `Result` (`35e24e8900`); presenters check every result (`df2aa2ac44`); the editor opens with one `LoadMenuEditor` request (menu, copies, build status) and caches node types and fields for the session (`4f452d88f2`). Checked on dev: a reopen sends one request.
 - Contracts move (2026-12-06): the menu contracts (`NodeType`, `WatchTrigger`, `SettingsField`, `urlTemplate`, `isSafeMenuUrl`) moved from `api-core` into `@webiny/navigation-menus` (`api/contracts`); the bridges depend on it. Plan: `2026-12-06-navigation-menus-contracts-out-of-api-core.md`.
 
@@ -517,6 +518,77 @@ The local ledger was deleted after the review. These notes and git history are t
 - The overlay blocks the pointer only; `applyMove` and `replaceTree` change `expandedIds` without `applyExpanded`; a tree load of a node edited since the menu loaded is not picked up by the widget.
 - "Query invalid" tag and alert on a draft show only after a preview load (user decision: previews on request).
 
+## Notes from plan 7d into 7e
+
+Plan: `2026-12-09-navigation-menus-7d-settings.md`. The API did not change, except that `settingsKeys.ts` moved from `src/api/contracts/SettingsField/` to `src/shared/settingsKeys.ts` so the admin can use `matchesSettingsFieldKey`. The contracts index still re-exports it, so the bridges did not change.
+
+### Contracts
+
+- Settings field registration (`SettingsField` in `NavigationMenusConfig`) gained four optional props:
+  - `input`: a component with the props `SettingInputProps`. Without it the field gets the core text input.
+  - `emptyValue`: the value "Set ..." writes when nothing is inherited. The default is `""`. `trailingSlash` registers `"leave"`.
+  - `previewContext(input)`: the context for the URL preview of this field, or `null` for no preview. The default is `null`.
+  - `cascadeKeys(input)`: the keys a row checks at each level, most specific first. The default is the field's own key. This is the one ranking for the settings screen, the menu drawer, the node form, the downstream count and the missing-template Alert.
+- A registration lookup takes an exact key first, then the first wildcard key that matches.
+- `SettingKeySegments` is a core abstraction (multiple implementations, injected as `{ multiple: true }`) for fields with a `*` key. It has a `prefix`, a `label` and `list()` returning a `Result` of `{ value, label }`. The CMS bridge implements it as `CmsModelSegments` (prefix `cms.models`). A stored key whose segment is no longer listed shows as "<value> (not available)". A failed `list()` shows the stored keys only, with "Try again".
+- The public admin export gained the types `SettingInputProps` and `SettingContextInput`. A project with its own API settings field needs both. `SettingsLevelName` is not exported; export it as a type when a bridge needs it. The `packages/webiny` entry was regenerated and validated.
+- `UrlTemplateSettingInput` is a core component with its own presenter. The CMS bridge imports it by deep path. It is valid only inside the settings screen or the editor scope, because the placeholders repository lives in their child containers.
+- Menu title and menu settings are part of the editor's working state (`MenuDraft`). They save with the tree through `updateMenu`. Publish, rollback and unpublish keep unsaved title and settings edits, as they keep the unsaved tree. The quiet reload and the language switch treat a draft-only change as unsaved. The stale dialog lists the draft edits first.
+- Core registers `baseUrl` and `trailingSlash` itself (`CoreSettingsFields`). The CMS bridge registers its four template keys, its model segments and its key ranking from its own admin extension. The Website Builder bridge contributes no settings.
+- `UpdateMenu` also returns `warnings`. `NodeTypeInfo` gained `overridableSettings`. One `MENU_REVISION_SELECTION` replaces the four menu selections.
+- The "Navigation" main menu item is a group with "Menus" and "Settings". The route `Routes.Editor` has a new optional param `drawer: "settings"`.
+
+### Spec deviations and rulings
+
+- Decision 13: `previewListNodes` has no `settings` override. The form preview and the tree previews show URLs under the saved menu settings only. Unsaved menu settings show in previews after Save.
+- Decision 16: the menu identifier is read-only in 7d. 7e makes it editable, with "Duplicate as new menu" as the way out once the menu was built. That needs a `slugLocked` read on the API (the lock today is `EverBuiltMenuGroupSlugLock`; no read exposes it).
+- Decision 11: the code-changed banner shows on the settings screen only, because the API needs `canRead("settings")`. "Rebuild all menus" is in the screen header with `canEdit("settings")`. The banner on the menu list and in the editor's build details is a designer question.
+- Decision 17: `updateMenu` warnings are shown. Menu level warnings show under the drawer row, node level warnings under the override row, until that key changes or the next save returns. This follows spec 5.8 ("decided by the backend and only displayed by the admin"). The controller ruling came from there.
+- The preflight rulings F1 to F7 filled gaps in the plan text without changing a Decision:
+  - F1: `getMenuSelection.ts` stays as an outer wrapper that embeds `MENU_REVISION_SELECTION`.
+  - F2: the placeholders repository lives in the child containers only.
+  - F3: the banner and the "Rebuild all menus" button are wired into `NavigationSettingsView`.
+  - F4: without `canEdit("settings")` both rebuild buttons are absent, not disabled.
+  - F5: a node row's chain has a node entry that `NodeFormPresenter` prepends.
+  - F6: `MenuDraft.edits` first used the key as the label, then the field label.
+  - F7: the node overrides section lives beside `NodeFormPanel.tsx`.
+- "Insert placeholder" appends `{key}` at the end of the value. It does not insert at the cursor.
+- A placeholder that is not valid is a validation error on save, not a warning. A value like `{entry.values.title}` gives the warning "The URL changes when the entry is renamed."
+- The site-wide "Leave as built" is stored explicitly (`trailingSlash: "leave"`), because an empty site-wide value is removed but `leave` is a real value.
+- An inherited `""` on a node does not count as "missing" in the overrides section. The drawer counts `""` as missing for the base URL Alert.
+- The node form's override row label comes from the API field. When the API lists no field for a setting key, the key is the label.
+
+### Dev check (2026-12-09)
+
+Admin and API deployed to dev (the dev API had no menus yet, so the API deploy was needed). 19 browser checks passed, in two parts: no saves (11) and with saves (8). The checks found three things, fixed in `6608e2d9bf` and rechecked on dev:
+- An inherited `Select` showed the raw value `leave`. It now shows the input's label ("Leave as built").
+- The "Rebuild all menus" button sat mid-header. It is right-aligned now.
+- The base URL Alert touched the "Website" heading. A gap was added. It was not visible again on dev because the base URL is set now, so this is covered by code only.
+
+The deployed seed (`--prefix seed7d`, commit `1f3f073f37`) was **not run**. The API key it needs could not be created: creating one in the admin UI was blocked by auto mode and the full-access token got `NavigationMenus/Menu/NotAuthorized`. The seed-dependent checks were done through the admin UI with saves instead. A code change cannot be seeded, so the banner was checked with tests only.
+
+Dev data left behind:
+- German language settings: `cms.entryUrlTemplate` is `/de/{entry.entryId}`.
+- Site-wide settings: `baseUrl` is `https://dev.example.com`, `trailingSlash` is `leave`.
+- A menu with the identifier `seed7cfix-list-nodes` and the title "seed7cfix List nodes 7d".
+
+Check on dev still open: `HasPermission any` for the "Navigation" group with a user who has only one of `menu` and `settings` (checked in tests only).
+
+### For 7e
+
+- The identifier edit (Decision 16) and "Duplicate as new menu".
+- A `slugLocked` read on the API.
+- The language copies drawer, duplicate and detach (as in the 7b notes).
+- A final wave candidate from Task 11: drop node save warnings in `MenuEditorPresenter.updateNode` (as `settingChanged` does for menu warnings), not through the node form's identity set. Then delete `changedWarnings`.
+- A rebuild in flight has no visual disabled state on "Rebuild all menus" and the disabled reason is not a tooltip.
+- A PR check queued by the user: why static analysis fails in CI on PR 6383.
+
+### Deferred minors (ledger of plan 7d, triaged: leave)
+
+- Tests: some assertions are weak (gateway tests assert `toContain('settings')`); missing tests for rollback with a dirty draft, quiet reload adopting the draft, double save, dispose, the drawer's `retrySegments`, the section position in the node form, and a menu default beating a global per-model template on a node. `SettingsLevelChain.test.ts:178` says "undefined or null" and tests null only.
+- Code: `LoadNavigationSettingsGateway` builds a synthetic envelope for `unwrapGraphQLResponse` (needs a comment). The placeholders repository has a pending-map delete race and returns a shared cached array. `MenuDraft.reset()` is public (the drawer must not call it). `setSetting(key, undefined)` counts as a change; callers use `removeMenuSetting`. `MenuSettingsPresenter` builds sections twice per recompute. The view capitalises the level label. The admin registry accepts duplicate keys silently. Four CMS keys are hard-coded apart from the `parseCmsSettingKey` regexes. `ScreenAlerts` and `ScopeForm` sit in a view file. Validation errors on the settings screen do not clear on edit (the menu draft does).
+- Dispose leaves `previewLoading` true. An `invalidTemplate` result with no errors falls back to the generic preview failure text.
+
 ## Designer questions (from plan 7c and its follow-ups)
 
 One list, to send through design-ask. Every text is a placeholder until answered.
@@ -551,3 +623,54 @@ One list, to send through design-ask. Every text is a placeholder until answered
 ### Earlier lists
 
 18. The open questions of plans 7a and 7b ("Open designer questions" in their sections above) are still open and go in the same message.
+
+### Plan 7d: settings screen and inherited values
+
+All texts here are placeholders until answered. The settings screen has two parts: a scope list on the left (Site-wide, then each language) and a form on the right. Every setting row can show an inherited value. The order is node, then menu, then language, then site-wide: the most specific one wins.
+
+19. Source Tags on a setting row, which say where the shown value comes from: "From <level>" (outline, neutral) with the level named "this menu", the language name or "site-wide"; "Set for <language>" (accent) on a language row; "Set for this menu" on a menu row; "Overridden on this node" on a node row; "Not set" (muted) when nothing is set at any level; "Used" on the winning level inside the "Why this value?" popover. Are the texts and variants right?
+20. The actions on a row, per scope: language scope "Set for <language>" and "Use site-wide"; menu scope "Override for this menu" and "Reset"; node scope "Override on this node" and "Use inherited". They are ghost buttons beside the input. Is the wording right, and should "Reset" and "Use inherited" be an icon button?
+21. The "Why this value?" popover (a link button) lists the levels (This node / This menu / <language> / Site-wide) with the value or "Not set". The brief asked for a link from the popover to the settings of the level that wins. It is not in the artboards, so it is not built. Where should the link go, and what does it say? Which levels does the popover show on the settings screen, where the level above does not exist?
+22. An inherited value shows as a read-only secondary input with the value as text. A non-text value is shown as JSON. Should the read-only input look different from a disabled one?
+23. In the language scope list, each scope has the description "<n> set" (the number of keys set in that scope), and the Tag "Errors" (destructive, light) when a save found errors in it. Same Tag "Errors" on the "Menu settings" button in the editor. Right wording and variant?
+24. The scope list has an info Alert: "The most specific wins: node, then menu, then language, then site-wide." Is this text right, and is an Alert the right place?
+25. Per-model settings: the group is called "Per model" and has one accordion item per model, with the description "<n> set". A stored model that is no longer listed is shown as "<value> (not available)". If the model list fails to load, the group shows the error text and a "Try again" Alert action. Right wording? Is an accordion right when there are many models?
+26. Section titles on the settings screen use Heading 5 (one per field group) and the per-model groups use Heading 6. Right levels?
+27. Settings screen page title "Navigation settings · <scope label>", the footer buttons Cancel and Save, and the toast after Save "Settings saved. Menus rebuild in the background." Right wording?
+28. The stale save dialog: title "These settings changed", text "Someone saved the navigation settings after you opened them. Reload to see them. Your edits here will be lost.", buttons Reload and Cancel. Right wording?
+29. The leave guard text when the settings screen has unsaved changes: "Your changes to the navigation settings will be lost." Right wording?
+30. Save errors that belong to no row (for example for a whole language) show in an Alert above the form. Right place?
+31. The warnings Alert for a base URL that is not set: "Base URL is not set, so menu URLs are relative." It shows above the form on the settings screen, and at the top of the URLs tab of the menu drawer. It disappears when the value is set. On the settings screen it sat against the "Website" heading, so a gap was added. Right wording and place?
+
+### Plan 7d: URL template input
+
+The input is used for the entry and model URL templates (site-wide, per language, per model, per menu and per node). A template holds placeholders in braces, for example `/news/{entry.values.slug}`.
+
+32. The template input is a plain input. Should it be monospace? We added no custom style.
+33. The "Insert placeholder" menu lists each placeholder with its label and its `{key}`; a placeholder that has a warning shows the warning as its description. Picking one appends it at the end of the value, not at the cursor. Should it insert at the cursor? If the placeholders cannot load: "The placeholders could not load."
+34. "Preview URL" is a ghost button. It runs the template against the latest published entry and shows the result as code. After the first preview, edits re-run it 600 ms after the last change. Warnings from the preview show in a warning Alert, with no fix actions. Right behaviour and look? There is no preview for a default template on the settings screen, because there is no model or entry in that scope (only on a node). Is hiding "Preview URL" there right, or should we show an explanation?
+35. Preview reason texts: "{<placeholder>} has no value on the preview entry."; "This template uses {language}, and this level has no language."; "A date in this template can't be formatted."; "A value in this template can't be used in a URL."; "There is no published entry to preview with."; "The resulting URL is not safe."; when the template is invalid the validation errors are shown joined; when the call fails "The preview could not load.". Right wording?
+36. Warning for a template that uses a value that can change: "The URL changes when the entry is renamed." (comes from the API). Do you want a different Alert level or a fix action later?
+
+### Plan 7d: trailing slash input
+
+37. The trailing slash setting is a select with "Leave as built", "Always add" and "Always remove". When it is inherited it shows the label of the inherited value (for example "Leave as built"). The wording follows design answer 10. Confirm the labels and the order.
+
+### Plan 7d: menu settings drawer and node overrides
+
+38. The drawer "Menu settings": width (we use the width of the Revisions drawer), tabs "General" and "URLs", the entry points (toolbar button "Menu settings" after "Revisions", and a list row menu item right after "Open"). Is the width right?
+39. General tab: "Menu title" input (required, at most 200 characters) and "Identifier" as a read-only secondary input with the description "The website loads this menu by its identifier." The identifier becomes editable in a later release (until the first build, then "Duplicate as new menu"). Should the read-only state look different, and is the description right?
+40. The URLs tab shows the menu-scope rows. Each row can say how many nodes override it further: "<n> node overrides this further: <titles>" and "<n> nodes override this further: <first 3 titles>, ...". Right wording? Is "..." right when there are more than three?
+41. The node form has a new section after the data form: a separator titled "URL" and one inherited-value row per overridable setting (for example "Default entry URL template"). The row label is the field label. A node of a given model can show a per-model value that wins, while the row is labelled with the default template ("Default entry URL template" shows the Article value). Should the label name the model, for example "Entry URL template (Article)"?
+42. A tree row with node overrides gets a Tag "URL override" (muted). Right wording, and is a Tag the right marker?
+43. When nothing sets a template for a node, the node form shows a warning Alert: "No <field label> is set, so this node has no URL. Set one in navigation settings or override it here." with the action "Open settings" (only shown to users who can read settings). Right wording? Should the action be a link?
+44. When the menu settings could not load, the URLs tab and the overrides section show the error message with "Try again". Right wording?
+45. The drawer's button in the editor toolbar shows the Tag "Errors" (destructive, light) when a save found errors in the title or a setting. The drawer does not open by itself, and the toast "Fix the errors before saving." stays. Is that right, or should the drawer open?
+46. Unsaved menu title and menu setting edits show in the stale dialog and in "Copy my edits" as "Menu title" with "Title: <new>", and "Menu settings" with "<label> changed" per setting. Right wording?
+
+### Plan 7d: code-changed banner and rebuild
+
+47. The banner above the settings form (warning Alert): the title "Code changed since the last build", one line per part ("Node types: <names>", "Node fields", "Settings", "Content the menus use: <names>"), then "<outdated> of <built> menus were built with older code.", and when the check was cut off "Only the latest 500 builds were checked." The action is "Rebuild all <outdated> menus". Right wording and structure? Does the banner show the deploy date (open since plan 7a)?
+48. The "Content the menus use" line shows the names of the content types and fields the menus read. Is that useful for an editor, or should it be dropped?
+49. The header button "Rebuild all menus" (secondary) is always there for users who can edit settings, even when no build is outdated, so a stopped dispatcher can be restarted. After a click both buttons are disabled for the rest of the visit, with the reason "A rebuild was started." and the toast "Rebuild started." In the header the button currently sits to the right. Right behaviour? Should the reason show as a tooltip, and should the button show a loading state while the call runs?
+50. The banner only shows on the settings screen, because it needs the settings read permission. Should it also show on the menu list and in the editor's build details? If yes, for which users?
