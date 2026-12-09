@@ -38,12 +38,16 @@ const writeResult: MenuWriteResult = {
         title: "Main",
         language: null,
         tree: [],
+        settings: { baseUrl: "x" },
         savedOn: "2026-01-02T00:00:00.000Z",
         savedBy: null
     },
     token: { ...token, savedOn: "2026-01-02T00:00:00.000Z" },
+    warnings: [],
     syncModeChanged: null
 };
+
+const { warnings: _warnings, ...apiData } = writeResult;
 
 const catchError = async (gateway: GatewayAbstraction.Interface): Promise<unknown> => {
     try {
@@ -57,7 +61,7 @@ const catchError = async (gateway: GatewayAbstraction.Interface): Promise<unknow
 describe("PublishMenuGateway", () => {
     it("sends publishMenu with the exact variables and returns the data", async () => {
         const execute = vi.fn().mockResolvedValue({
-            navigationMenus: { publishMenu: { data: writeResult, error: null } }
+            navigationMenus: { publishMenu: { data: apiData, error: null } }
         });
         const gateway = createGateway(createFakeClient(execute));
 
@@ -68,6 +72,21 @@ describe("PublishMenuGateway", () => {
         expect(params.query).toContain("publishMenu(revisionId: $revisionId, token: $token)");
         expect(params.variables).toEqual({ revisionId: "menu-1#0001", token });
         expect(params.variables.token).toBe(token);
+    });
+
+    it("selects menu.settings and menu.title and maps warnings to an empty list", async () => {
+        const execute = vi.fn().mockResolvedValue({
+            navigationMenus: { publishMenu: { data: apiData, error: null } }
+        });
+        const gateway = createGateway(createFakeClient(execute));
+
+        const result = await gateway.execute("menu-1#0001", token);
+
+        const query = execute.mock.calls[0][0].query as string;
+        expect(query).toContain("settings");
+        expect(query).toContain("title");
+        expect(result.menu.settings).toEqual({ baseUrl: "x" });
+        expect(result.warnings).toEqual([]);
     });
 
     it("keeps NavigationMenus/Menu/Stale with its cause", async () => {

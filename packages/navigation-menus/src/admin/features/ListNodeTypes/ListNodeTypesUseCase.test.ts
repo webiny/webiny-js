@@ -29,7 +29,8 @@ describe("ListNodeTypesUseCase", () => {
                             label: "Link",
                             group: null,
                             languageAware: false,
-                            expands: false
+                            expands: false,
+                            overridableSettings: []
                         }
                     ],
                     error: null
@@ -41,7 +42,14 @@ describe("ListNodeTypesUseCase", () => {
 
         expect(result.isOk()).toBe(true);
         expect(result.value).toEqual([
-            { type: "link", label: "Link", group: null, languageAware: false, expands: false }
+            {
+                type: "link",
+                label: "Link",
+                group: null,
+                languageAware: false,
+                expands: false,
+                overridableSettings: []
+            }
         ]);
     });
 
@@ -93,7 +101,8 @@ describe("ListNodeTypesUseCase", () => {
                             label: "Link",
                             group: null,
                             languageAware: false,
-                            expands: false
+                            expands: false,
+                            overridableSettings: []
                         }
                     ],
                     error: null
@@ -125,7 +134,8 @@ describe("ListNodeTypesUseCase", () => {
                                 label: "Link",
                                 group: null,
                                 languageAware: false,
-                                expands: false
+                                expands: false,
+                                overridableSettings: []
                             }
                         ],
                         error: null

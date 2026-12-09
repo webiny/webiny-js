@@ -127,7 +127,14 @@ const createTree = (): EditorNode[] => [
 ];
 
 const NODE_TYPES: NodeTypeInfo[] = [
-    { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false }
+    {
+        type: "group",
+        label: "Group",
+        group: "Basic",
+        languageAware: false,
+        expands: false,
+        overridableSettings: []
+    }
 ];
 
 const BUILT_AT = "2026-12-04T09:00:00.000Z";
@@ -147,6 +154,7 @@ const createDetails = (
         title: menuId === "main" ? "Main menu" : "Hauptmenü",
         language,
         tree,
+        settings: {},
         savedOn: "2026-12-04T10:00:00.000Z",
         savedBy: null
     },
@@ -364,6 +372,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
                 savedOn: "2026-12-04T11:00:00.000Z",
                 latestRevisionId: `${input.menuId}#0002`
             },
+            warnings: [],
             syncModeChanged: null
         };
         return Result.ok(result);

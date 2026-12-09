@@ -15,7 +15,9 @@ import type { MenuEditToken, MenuWriteResult } from "~/admin/domain/MenuDetails.
 export interface UpdateMenuInput {
     menuId: string;
     token: MenuEditToken;
+    title?: string;
     tree: EditorNode[];
+    settings?: Record<string, unknown>;
 }
 
 // Gateway

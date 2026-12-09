@@ -1,21 +1,10 @@
+import { MENU_REVISION_SELECTION } from "./menuRevisionSelection.js";
+
 /** The `getMenu` field's selection, shared by every document that reads a menu, so they cannot drift. */
 export const GET_MENU_SELECTION = /* GraphQL */ `
     data {
         menu {
-            id
-            menuId
-            version
-            status
-            locked
-            title
-            language
-            tree
-            savedOn
-            savedBy {
-                id
-                displayName
-                type
-            }
+            ${MENU_REVISION_SELECTION}
         }
         group {
             groupId

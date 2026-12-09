@@ -15,6 +15,10 @@ const LIST_NODE_TYPES = /* GraphQL */ `
                     group
                     languageAware
                     expands
+                    overridableSettings {
+                        overrideKey
+                        settingKey
+                    }
                 }
                 error {
                     code

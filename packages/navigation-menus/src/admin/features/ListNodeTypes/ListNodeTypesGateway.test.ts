@@ -22,8 +22,22 @@ const createGateway = (client: IFakeClient): GatewayAbstraction.Interface => {
 };
 
 const types: NodeTypeInfo[] = [
-    { type: "link", label: "Link", group: null, languageAware: false, expands: false },
-    { type: "list", label: "List", group: "Dynamic", languageAware: true, expands: true }
+    {
+        type: "link",
+        label: "Link",
+        group: null,
+        languageAware: false,
+        expands: false,
+        overridableSettings: []
+    },
+    {
+        type: "list",
+        label: "List",
+        group: "Dynamic",
+        languageAware: true,
+        expands: true,
+        overridableSettings: [{ overrideKey: "url", settingKey: "baseUrl" }]
+    }
 ];
 
 const catchError = async (gateway: GatewayAbstraction.Interface): Promise<unknown> => {
@@ -47,6 +61,7 @@ describe("ListNodeTypesGateway", () => {
         expect(execute).toHaveBeenCalledTimes(1);
         const params = execute.mock.calls[0][0];
         expect(params.query).toContain("listNodeTypes");
+        expect(params.query).toContain("overridableSettings {");
         expect(params.variables).toBeUndefined();
     });
 
