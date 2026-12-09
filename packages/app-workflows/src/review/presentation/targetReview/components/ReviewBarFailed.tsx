@@ -33,7 +33,7 @@ export const ReviewBarFailed = createReactiveComponent(function ReviewBarFailed(
 
     return (
         <ReviewBarFrame data-role={"review-bar"}>
-            <div className={"flex items-start gap-sm-plus"}>
+            <div className={"flex items-start gap-sm-plus px-md py-sm-extra"}>
                 <Icon
                     data-role={"review-bar-failed-tile"}
                     icon={<CloudOffIcon />}

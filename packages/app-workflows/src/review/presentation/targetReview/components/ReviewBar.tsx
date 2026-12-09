@@ -86,6 +86,7 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
         notice = (
             <Alert
                 data-role={"content-notice"}
+                className={"rounded-none"}
                 role={"status"}
                 type={"success"}
                 variant={"subtle"}

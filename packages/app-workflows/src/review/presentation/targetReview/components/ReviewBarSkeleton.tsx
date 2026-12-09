@@ -6,7 +6,7 @@ import { ReviewBarFrame } from "./ReviewBarFrame.js";
 export const ReviewBarSkeleton = () => {
     return (
         <ReviewBarFrame data-role="review-bar-skeleton" role="status" aria-busy="true">
-            <div className={"flex items-center gap-sm-plus"}>
+            <div className={"flex items-center gap-sm-plus px-md py-sm-extra"}>
                 <Skeleton type={"area"} size={"xl"} className={"w-xl shrink-0"} />
                 <div className={"flex grow flex-col gap-xs"}>
                     <Skeleton type={"text"} size={"sm"} className={"w-1/3"} />
