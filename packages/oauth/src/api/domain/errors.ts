@@ -57,7 +57,7 @@ export class AdminUrlUnknownError extends BaseError {
     constructor() {
         super({
             message:
-                "The API doesn't know the Admin app's URL, so it can't send the browser there to sign in. Deploy the Admin app, or set WEBINY_ADMIN_URL."
+                "The API doesn't know the Admin app's URL, so it can't send the browser there to sign in. Deploy the Admin app and try again in a minute. On a standalone server, set WEBINY_ADMIN_URL."
         });
     }
 }
