@@ -29,12 +29,15 @@ const isSort = (value: string): value is WbPageListSort => {
     return ORDER_ITEMS.some(item => item.value === value);
 };
 
-/** "All folders" first, then the folders, then a stored folder they cannot show. */
+/** "All folders" first, then the folders, then a stored folder they cannot show (once loaded). */
 const folderOptions = (vm: WbPageListFormVm): SelectOptionDto[] => {
     const options = [
         { label: "All folders", value: ALL_FOLDERS },
         ...vm.folders.map(folder => ({ label: folder.label, value: folder.id }))
     ];
+    if (vm.foldersLoading) {
+        return options;
+    }
     return notAvailableOptions(options, vm.folderId ? [vm.folderId] : []);
 };
 

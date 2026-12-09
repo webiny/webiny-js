@@ -133,6 +133,20 @@ describe("WbPageForm", () => {
         expect(onTargetTitle).toHaveBeenCalledWith("About");
     });
 
+    it("stores nothing when the page field is cleared", async () => {
+        const { onChange } = setup({ data: { entryId: "about", rootEntryId: "about" } });
+        await waitFor(() => expect(pageInput().value).toBe("About"));
+
+        const reset = screen.getByText("Reset").closest("button");
+        if (!reset) {
+            throw new Error("No reset button.");
+        }
+        fireEvent.click(reset);
+
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenCalledWith({});
+    });
+
     it("reports no title when no page is stored", async () => {
         const { read, onTargetTitle } = setup();
 
