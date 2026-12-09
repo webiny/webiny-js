@@ -730,15 +730,15 @@ describe("MenuEditorPresenter tree commands", () => {
             await setup({ tree: expandTree(), previewListNodes });
 
             presenter.setExpandedIds(["news"]);
-            await vi.waitFor(() => expect(presenter.generated.previewOf("news")).not.toBeNull());
+            await vi.waitFor(() => expect(presenter.generated.vm.rows["news"]).toBeDefined());
             expect(previewListNodes).toHaveBeenCalledTimes(1);
             expect(previewListNodes).toHaveBeenCalledWith("main", [expandTree()[1]]);
 
             presenter.setExpandedIds([]);
-            expect(presenter.generated.previewOf("news")).toBeNull();
+            expect(presenter.generated.vm.rows["news"]).toBeUndefined();
 
             presenter.setExpandedIds(["news"]);
-            await vi.waitFor(() => expect(presenter.generated.previewOf("news")).not.toBeNull());
+            await vi.waitFor(() => expect(presenter.generated.vm.rows["news"]).toBeDefined());
             expect(previewListNodes).toHaveBeenCalledTimes(2);
         });
 
@@ -746,12 +746,12 @@ describe("MenuEditorPresenter tree commands", () => {
             const previewListNodes = vi.fn(answer);
             await setup({ tree: expandTree(), previewListNodes });
             presenter.setExpandedIds(["news", "a"]);
-            await vi.waitFor(() => expect(presenter.generated.previewOf("news")).not.toBeNull());
+            await vi.waitFor(() => expect(presenter.generated.vm.rows["news"]).toBeDefined());
 
             presenter.deleteNode("news");
 
             expect(presenter.vm.expandedIds).toEqual(["a"]);
-            expect(presenter.generated.previewOf("news")).toBeNull();
+            expect(presenter.generated.vm.rows["news"]).toBeUndefined();
             expect(previewListNodes).toHaveBeenCalledTimes(1);
         });
 
@@ -759,14 +759,14 @@ describe("MenuEditorPresenter tree commands", () => {
             const previewListNodes = vi.fn(answer);
             await setup({ tree: expandTree(), previewListNodes });
             presenter.setExpandedIds(["legacy", "news"]);
-            await vi.waitFor(() => expect(presenter.generated.previewOf("legacy")).not.toBeNull());
+            await vi.waitFor(() => expect(presenter.generated.vm.rows["legacy"]).toBeDefined());
 
             presenter.deleteNode("legacy");
             presenter.confirmDeleteNode();
 
             expect(presenter.vm.expandedIds).toEqual(["news"]);
-            expect(presenter.generated.previewOf("legacy")).toBeNull();
-            expect(presenter.generated.previewOf("news")).not.toBeNull();
+            expect(presenter.generated.vm.rows["legacy"]).toBeUndefined();
+            expect(presenter.generated.vm.rows["news"]).toBeDefined();
             expect(previewListNodes).toHaveBeenCalledTimes(1);
         });
 
@@ -895,11 +895,13 @@ describe("MenuEditorPresenter tree commands", () => {
             await vi.waitFor(() => expect(presenter.generated.vm.loadingIds).toEqual([]));
 
             presenter.select("news");
-            presenter.listPreview.refresh();
+            presenter.listPreview.load();
             await vi.waitFor(() => expect(presenter.listPreview.vm.loading).toBe(false));
 
             expect(presenter.listPreview.vm.visible).toBe(true);
-            expect(presenter.generated.previewOf("news")).toBe(answers[answers.length - 1]);
+            expect(presenter.generated.previewFor(presenter.vm.tree[1])).toBe(
+                answers[answers.length - 1]
+            );
         });
 
         it("knows whether a node's data and placement equal the loaded tree's", async () => {

@@ -138,7 +138,7 @@ export const ListPreviewWidget = observer(({ preview }: ListPreviewWidgetProps) 
                     variant={"ghost"}
                     size={"sm"}
                     aria-label={REFRESH_LABEL}
-                    onClick={() => preview.refresh()}
+                    onClick={() => preview.load()}
                 />
             }
         >

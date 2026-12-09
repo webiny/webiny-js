@@ -18,7 +18,7 @@ export interface ListNodePreviewIssue {
     message: string;
 }
 
-/** `totalCount` is unused in 7b (7c). A node with `issues` is not expanded (`nodes` is empty). */
+/** A node with `issues` is not expanded (`nodes` is empty). */
 export interface ListNodePreview {
     nodeId: string;
     nodes: ListPreviewNode[];
