@@ -452,7 +452,7 @@ Existing packages changed, and why:
 
 Known limits and parked items:
 
-- Local PG runs were blocked: the running postgres 18.6_1 binary could not load the upgraded 18.7 `plpgsql.dylib`. The PG compileFilter null change has never run. Run the read test on `pg,sql` after `brew services restart postgresql@18`.
+- PG: the read test passes 36/36 on `pg,sql` (2026-12-09, after a restart of the local postgres, which had been blocked by a Homebrew library upgrade). That covers the compileFilter null change.
 - On OpenSearch, a `contains` / `startsWith` on a string longer than 256 characters never matches, because the `.keyword` field has `ignore_above: 256` and mappings stay as they are.
 - Parked, existing before this plan:
   - On PG, operators other than equality read an array value as JSON text, so `hobbies_startsWith` differs from DDB and OpenSearch.
