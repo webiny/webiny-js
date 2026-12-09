@@ -1,0 +1,17 @@
+import {
+    RebuildAllMenusRepository,
+    RebuildAllMenusUseCase as UseCaseAbstraction
+} from "./abstractions.js";
+
+class RebuildAllMenusUseCaseImpl implements UseCaseAbstraction.Interface {
+    constructor(private readonly repository: RebuildAllMenusRepository.Interface) {}
+
+    async execute(): UseCaseAbstraction.Return {
+        return this.repository.execute();
+    }
+}
+
+export const RebuildAllMenusUseCase = UseCaseAbstraction.createImplementation({
+    implementation: RebuildAllMenusUseCaseImpl,
+    dependencies: [RebuildAllMenusRepository]
+});
