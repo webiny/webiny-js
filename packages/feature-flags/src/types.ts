@@ -70,9 +70,4 @@ export interface IFeatureFlagsDto {
      * clients sign in through. `false` keeps it out of the API build entirely.
      */
     oauth?: boolean;
-    /**
-     * On unless explicitly `false`. Read at project-config time, so setting it to `false` keeps the
-     * navigation menus extension (API + Admin) out of the build entirely.
-     */
-    navigationMenus?: boolean;
 }

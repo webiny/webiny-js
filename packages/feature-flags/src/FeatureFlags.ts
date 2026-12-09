@@ -27,8 +27,7 @@ export type KnownFeatureFlag =
     | "collaboration.comments"
     | "collaboration.activityLog"
     | "webhooks"
-    | "oauth"
-    | "navigationMenus";
+    | "oauth";
 
 export type FeatureFlagName = KnownFeatureFlag | (string & {});
 
@@ -141,8 +140,7 @@ export class FeatureFlags {
             // Opt-out, not opt-in: `isEnabled` would turn an unset flag into `false` here, and the
             // license decorators rebuild from `toDto()`.
             webhooks: !this.isExplicitlyDisabled("webhooks"),
-            oauth: !this.isExplicitlyDisabled("oauth"),
-            navigationMenus: !this.isExplicitlyDisabled("navigationMenus")
+            oauth: !this.isExplicitlyDisabled("oauth")
         };
     }
 }
