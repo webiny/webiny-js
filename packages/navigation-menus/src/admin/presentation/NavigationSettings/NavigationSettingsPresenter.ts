@@ -17,8 +17,9 @@ import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermis
 import { RebuildAllMenusUseCase } from "~/admin/features/RebuildAllMenus/abstractions.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigationSettings/abstractions.js";
+import { SettingSegmentsLoader } from "../Settings/SettingSegmentsLoader.js";
+import { SettingsLevelText } from "../Settings/SettingsLevelText.js";
 import { SettingsSections } from "../Settings/SettingsSections.js";
-import type { SettingSegmentList } from "../Settings/SettingsSectionsInput.js";
 import type { SettingsScope } from "../Settings/SettingsScope.js";
 import type { SettingsSectionVm } from "../Settings/SettingsSectionVm.js";
 import { NavigationSettingsPresenter as Abstraction } from "./abstractions.js";
@@ -35,7 +36,6 @@ import { SettingsSaveIssues } from "./SettingsSaveIssues.js";
 import { SettingsSaveWarnings } from "./SettingsSaveWarnings.js";
 import { SettingsScopeId } from "./SettingsScopeId.js";
 
-const WILDCARD = ".*";
 const SITE_WIDE_TEXT = "site-wide";
 const SITE_WIDE_LABEL = "Site-wide";
 const TITLE_PREFIX = "Navigation settings";
@@ -54,7 +54,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
     private registry = SettingsFieldRegistry.from([]);
     private state: NavigationSettingsState | null = null;
     private draft: SettingsDraft | null = null;
-    private segments: SettingSegmentList[] = [];
+    private readonly segments: SettingSegmentsLoader;
     private languages: LanguageDto[] | null = null;
     private codeChanges: CodeChanges | null = null;
     private loading = true;
@@ -74,9 +74,10 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         private readonly getCodeChanges: GetCodeChangesUseCase.Interface,
         private readonly rebuildAllMenus: RebuildAllMenusUseCase.Interface,
         private readonly permissions: NavigationMenuPermissions.Interface,
-        private readonly segmentProviders: SettingKeySegments.Interface[],
+        segmentProviders: SettingKeySegments.Interface[],
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
+        this.segments = new SettingSegmentsLoader(segmentProviders);
         makeAutoObservable<
             NavigationSettingsPresenterImpl,
             | "notifier"
@@ -95,7 +96,6 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             | "getCodeChanges"
             | "rebuildAllMenus"
             | "permissions"
-            | "segmentProviders"
             | "listLanguages"
         >(this, {
             vm: true,
@@ -104,7 +104,8 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             registry: observableRef,
             state: observableRef,
             draft: observableRef,
-            segments: observableRef,
+            // Observable itself.
+            segments: false,
             languages: observableRef,
             codeChanges: observableRef,
             errors: observableRef,
@@ -115,7 +116,6 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             getCodeChanges: false,
             rebuildAllMenus: false,
             permissions: false,
-            segmentProviders: false,
             listLanguages: false
         });
     }
@@ -156,13 +156,8 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
     }
 
     levelLabel(level: SettingsLevelValues): string {
-        if (level.level === "global") {
-            return SITE_WIDE_TEXT;
-        }
-        if (level.level === "language") {
-            return this.languageName(level.language ?? "");
-        }
-        return level.level === "menu" ? "this menu" : "this node";
+        const languageName = this.languageName(level.language ?? "");
+        return SettingsLevelText.from(level.level, languageName).text;
     }
 
     async load(): Promise<void> {
@@ -198,7 +193,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         } else {
             draft.set(scopeId, key, value);
         }
-        this.clearWarning(scopeId, key);
+        this.clearRowNotes(scopeId, key);
     }
 
     setOwn(key: string): void {
@@ -216,7 +211,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         const resolved = SettingsLevelChain.from([own, global]).resolve(this.cascadeKeys(key));
         const value = resolved ? resolved.value : this.registry.emptyValue(key);
         draft.set(this.selectedScopeId, key, value);
-        this.clearWarning(this.selectedScopeId, key);
+        this.clearRowNotes(this.selectedScopeId, key);
     }
 
     reset(key: string): void {
@@ -225,21 +220,11 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             return;
         }
         draft.remove(this.selectedScopeId, key);
-        this.clearWarning(this.selectedScopeId, key);
+        this.clearRowNotes(this.selectedScopeId, key);
     }
 
     async retrySegments(prefix: string): Promise<void> {
-        const provider = this.segmentProviders.find(item => item.prefix === prefix);
-        if (!provider) {
-            return;
-        }
-        const list = await this.listSegments(provider);
-        if (this.disposed) {
-            return;
-        }
-        runInAction(() => {
-            this.segments = this.segments.map(item => (item.prefix === prefix ? list : item));
-        });
+        await this.segments.retry(prefix);
     }
 
     cancel(): void {
@@ -294,6 +279,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
 
     dispose(): void {
         this.disposed = true;
+        this.segments.dispose();
     }
 
     private async fetch(scopeId: string): Promise<void> {
@@ -302,7 +288,9 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         const settings = this.loadSettings.execute();
         const languages = this.listLanguages ? this.listLanguages.execute() : null;
         // The providers need the loaded fields, so they list as soon as these arrive.
-        const segments = settings.then(result => this.listUsedSegments(result));
+        const segments = settings.then(result =>
+            result.isOk() ? this.segments.listUsed(result.value.fields) : []
+        );
         const [settingsResult, codeChangesResult, languagesResult, segmentLists] =
             await Promise.all([settings, this.getCodeChanges.execute(), languages, segments]);
         if (this.disposed) {
@@ -317,7 +305,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             const state = settingsResult.value;
             this.state = state;
             this.draft = SettingsDraft.from(state.settings);
-            this.segments = segmentLists;
+            this.segments.adopt(segmentLists);
             this.codeChanges = codeChangesResult.isOk() ? codeChangesResult.value : null;
             // A failed language read leaves the codes as labels.
             this.languages = languagesResult?.isOk() ? languagesResult.value : null;
@@ -325,43 +313,8 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             this.generalErrors = [];
             this.warnings = {};
             this.loading = false;
-            this.selectedScopeId = this.scopeItems().some(scope => scope.id === scopeId)
-                ? scopeId
-                : SettingsScopeId.GLOBAL;
+            this.keepSelection(scopeId);
         });
-    }
-
-    private async listUsedSegments(
-        result: Awaited<LoadNavigationSettingsUseCase.Return>
-    ): Promise<SettingSegmentList[]> {
-        if (result.isFail()) {
-            return [];
-        }
-        const used = result.value.fields
-            .filter(field => field.key.includes(WILDCARD))
-            .map(field => field.key.slice(0, field.key.indexOf(WILDCARD)));
-        const providers = this.segmentProviders.filter(provider => used.includes(provider.prefix));
-        return Promise.all(providers.map(provider => this.listSegments(provider)));
-    }
-
-    private async listSegments(
-        provider: SettingKeySegments.Interface
-    ): Promise<SettingSegmentList> {
-        const result = await provider.list();
-        if (result.isFail()) {
-            return {
-                prefix: provider.prefix,
-                label: provider.label,
-                segments: [],
-                error: result.error.message
-            };
-        }
-        return {
-            prefix: provider.prefix,
-            label: provider.label,
-            segments: result.value,
-            error: null
-        };
     }
 
     private adoptSaved(draft: SettingsDraft, saved: UpdateNavigationSettingsResult): void {
@@ -372,7 +325,15 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         this.warnings = SettingsSaveWarnings.from(saved.warnings).byScope;
         this.errors = {};
         this.generalErrors = [];
+        // A stored-only language emptied by this save is no scope any more.
+        this.keepSelection(this.selectedScopeId);
         this.notifier?.success(SAVED_TEXT);
+    }
+
+    /** Keeps the scope selected while it is listed, else selects site-wide. */
+    private keepSelection(scopeId: string): void {
+        const listed = this.scopeItems().some(scope => scope.id === scopeId);
+        this.selectedScopeId = listed ? scopeId : SettingsScopeId.GLOBAL;
     }
 
     private showSaveError(error: UpdateNavigationSettingsUseCase.Error): void {
@@ -420,14 +381,20 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         return this.canEdit() ? this.draft : null;
     }
 
-    private clearWarning(scopeId: string, key: string): void {
-        const byKey = this.warnings[scopeId];
-        if (!byKey || !Object.hasOwn(byKey, key)) {
-            return;
+    /** A changed row drops its save error and its save warnings (Decision 17). */
+    private clearRowNotes(scopeId: string, key: string): void {
+        const warnings = this.warnings[scopeId];
+        if (warnings && Object.hasOwn(warnings, key)) {
+            const next = { ...warnings };
+            delete next[key];
+            this.warnings = { ...this.warnings, [scopeId]: next };
         }
-        const next = { ...byKey };
-        delete next[key];
-        this.warnings = { ...this.warnings, [scopeId]: next };
+        const errors = this.errors[scopeId];
+        if (errors && Object.hasOwn(errors, key)) {
+            const next = { ...errors };
+            delete next[key];
+            this.errors = { ...this.errors, [scopeId]: next };
+        }
     }
 
     private globalLevel(draft: SettingsDraft): SettingsLevelValues {
@@ -493,7 +460,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         return SettingsSections.from({
             scope,
             fields: state.fields,
-            segments: this.segments,
+            segments: this.segments.segments,
             values: draft.values(this.selectedScopeId),
             inherited,
             cascadeKeys: key => this.cascadeKeys(key),
