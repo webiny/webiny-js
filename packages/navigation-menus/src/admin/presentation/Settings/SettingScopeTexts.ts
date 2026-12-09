@@ -51,8 +51,9 @@ export class SettingScopeTexts {
     private setText(): string | null {
         switch (this.scope.level) {
             case "language":
-            case "menu":
                 return `Set for ${this.scope.label}`;
+            case "menu":
+                return "Set for this menu";
             case "node":
                 return "Overridden on this node";
             default:

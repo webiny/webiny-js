@@ -33,18 +33,7 @@ export const InheritedSettingField = ({
     );
     const description = row.description ?? undefined;
     const validation = row.error ? { isValid: false, message: row.error } : undefined;
-    const field = row.set ? (
-        <SettingInput
-            settingKey={row.key}
-            label={label}
-            description={row.description}
-            value={row.value}
-            error={row.error}
-            readOnly={row.readOnly}
-            context={context}
-            onChange={value => onChange(row.key, value)}
-        />
-    ) : (
+    let field: React.ReactNode = (
         <Input
             variant={"secondary"}
             label={label}
@@ -54,6 +43,20 @@ export const InheritedSettingField = ({
             readOnly
         />
     );
+    if (row.set) {
+        field = (
+            <SettingInput
+                settingKey={row.key}
+                label={label}
+                description={row.description}
+                value={row.value}
+                error={row.error}
+                readOnly={row.readOnly}
+                context={context}
+                onChange={value => onChange(row.key, value)}
+            />
+        );
+    }
     const onAction = () => (row.set ? onReset(row.key) : onSet(row.key));
     return (
         <div className={"flex flex-col gap-sm"}>
