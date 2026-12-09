@@ -218,6 +218,17 @@ describe("NavigationSettingsPresenter", () => {
             expect(listUsed).toHaveBeenCalledTimes(2);
             expect(listUnused).not.toHaveBeenCalled();
         });
+
+        it("lists a provider once while its retry runs", async () => {
+            await setup({ segmentsFail: true });
+            listUsed.mockResolvedValue(Result.ok([{ value: "article", label: "Article" }]));
+            const first = presenter.retrySegments("cms.models");
+            const second = presenter.retrySegments("cms.models");
+            await Promise.all([first, second]);
+            expect(listUsed).toHaveBeenCalledTimes(2);
+            const group = presenter.vm.sections.find(s => s.title === "CMS")?.segmentGroups[0];
+            expect(group?.error).toBeNull();
+        });
     });
 
     describe("scopes", () => {
@@ -451,6 +462,56 @@ describe("NavigationSettingsPresenter", () => {
             ]);
             presenter.selectScope("language:de");
             expect(findRow(presenter, "trailingSlash").error).toBe("Not an option.");
+        });
+
+        it("clears a row's error and its scope's Errors tag on setValue, setOwn and reset", async () => {
+            updateSettings.mockResolvedValueOnce(
+                Result.fail(
+                    new NavigationMenuValidationError("Invalid.", [
+                        issue("global.baseUrl", "Not a URL."),
+                        issue("languages.de.trailingSlash", "Not an option."),
+                        issue("languages.de.baseUrl", "Not a URL either.")
+                    ])
+                )
+            );
+            presenter.setValue("baseUrl", "nope");
+            await presenter.save();
+
+            presenter.setValue("baseUrl", "https://fixed.example.com");
+            expect(findRow(presenter, "baseUrl").error).toBeNull();
+            expect(presenter.vm.scopes.map(scope => scope.hasErrors)).toEqual([
+                false,
+                false,
+                true,
+                false
+            ]);
+
+            presenter.selectScope("language:de");
+            presenter.reset("trailingSlash");
+            expect(findRow(presenter, "trailingSlash").error).toBeNull();
+            expect(presenter.vm.scopes[2].hasErrors).toBe(true);
+            presenter.setOwn("baseUrl");
+            expect(findRow(presenter, "baseUrl").error).toBeNull();
+            expect(presenter.vm.scopes[2].hasErrors).toBe(false);
+        });
+
+        it("selects site-wide when the selected stored-only language is emptied and saved", async () => {
+            updateSettings.mockResolvedValueOnce(
+                Result.ok({
+                    settings: {
+                        global: { baseUrl: "https://example.com", "unknown.key": 1 },
+                        languages: { de: { trailingSlash: "add", "other.key": "x" } }
+                    },
+                    hash: "hash-2",
+                    warnings: []
+                })
+            );
+            presenter.selectScope("language:it");
+            presenter.reset("baseUrl");
+            await presenter.save();
+            expect(presenter.vm.scopes.map(scope => scope.id)).not.toContain("language:it");
+            expect(presenter.vm.selectedScopeId).toBe("global");
+            expect(presenter.vm.title).toBe("Navigation settings · Site-wide");
         });
 
         it("shows warnings under their row until the key changes", async () => {
