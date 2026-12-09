@@ -12,15 +12,51 @@ import type { IAuthorWithSearchableJsonCmsEntryValues } from "~tests/__helpers/m
 import { AUTHOR_WITH_SEARCHABLE_JSON_MODEL_ID } from "~tests/__helpers/models/authorWithSearchableJson.js";
 import type { CmsContext, CmsEntry, CmsModel } from "~/types/index.js";
 import { useAuthorWithSearchableJsonReader } from "~tests/__helpers/handler/authorWithSearchableJson/reader";
+import { createDefaultGroup } from "~tests/__helpers/groups/defaultGroup.js";
+import { createAuthorWithSearchableJson } from "~tests/__helpers/models/authorWithSearchableJson.js";
+import { ValueFilter } from "@webiny/db-utils/valueFilter/abstractions/ValueFilter.js";
+import type { Container } from "@webiny/di";
+
+class IsFilterImpl implements ValueFilter.Interface {
+    public readonly operation = "is";
+
+    public is(operation: string): boolean {
+        return this.operation === operation;
+    }
+
+    public canUse(): boolean {
+        return true;
+    }
+
+    public matches(): ValueFilter.Result {
+        return true;
+    }
+}
+
+const IsFilter = ValueFilter.createImplementation({
+    implementation: IsFilterImpl,
+    dependencies: []
+});
+
+const registerIsFilter = (container: Container) => {
+    container.register(IsFilter);
+};
 
 describe("searchable-json field - read - author", () => {
     const reader = useAuthorWithSearchableJsonReader();
+    const readerWithCustomOperator = useAuthorWithSearchableJsonReader({
+        plugins: [createDefaultGroup(), createAuthorWithSearchableJson(), registerIsFilter]
+    });
 
     const values: IAuthorWithSearchableJsonCmsEntryValues = Object.freeze({
         name: "John Doe",
         info: {
             age: 30,
             nickname: "Johnny",
+            first_name: "John",
+            price_in: 5,
+            title_is: "Mr",
+            discount: "50%_off*?\\",
             hobbies: ["reading", "gaming"],
             address: {
                 street: "123 Main St",
@@ -495,5 +531,109 @@ describe("searchable-json field - read - author", () => {
     it("should use info.age to search for an entry - in", async () => {
         expect(await listByInfo({ age_in: [30] })).toHaveLength(1);
         expect(await listByInfo({ age_in: [31] })).toHaveLength(0);
+    });
+
+    /**
+     * Searchable JSON conditions behave the same on every storage
+     */
+    const listByInfoWith = async (
+        listReader: typeof reader,
+        info: Record<string, any>
+    ): Promise<any[]> => {
+        const [result] = await listReader.listAuthors({ where: { values: { info } } });
+        expect(result.errors).toBeUndefined();
+        return result.data.content.data;
+    };
+
+    const listLatestError = async (where: Record<string, any>): Promise<string> => {
+        const result = await context.container
+            .resolve(ListLatestEntriesUseCase)
+            .execute(model, { where });
+        expect(result.isFail()).toBe(true);
+        return `${result.error.code}: ${result.error.message}`;
+    };
+
+    it("should read a key with an underscore as one key", async () => {
+        expect(await listByInfo({ first_name: "John" })).toHaveLength(1);
+        expect(await listByInfo({ first_name: "Jane" })).toHaveLength(0);
+    });
+
+    it("should read a key with an unknown suffix as an equality on the whole key", async () => {
+        expect(await listByInfo({ nickname_foo: "Johnny" })).toHaveLength(0);
+        expect(await listByInfo({ title_is: "Mr" })).toHaveLength(1);
+        expect(await listByInfo({ title_is: "Ms" })).toHaveLength(0);
+    });
+
+    it("should keep a registered custom operator out of the key suffix", async () => {
+        expect(await listByInfoWith(readerWithCustomOperator, { title_is: "Mr" })).toHaveLength(1);
+        expect(await listByInfoWith(readerWithCustomOperator, { title_is: "Ms" })).toHaveLength(0);
+    });
+
+    it("should combine the leaves of one object with AND", async () => {
+        expect(await listByInfo({ nickname_contains: "ohn", age_gte: 31 })).toHaveLength(0);
+        expect(await listByInfo({ nickname_contains: "ohn", age_gte: 30 })).toHaveLength(1);
+    });
+
+    it("should read a dotted key as a nested path", async () => {
+        expect(await listByInfo({ "address.street_startsWith": "123" })).toHaveLength(1);
+        expect(await listByInfo({ "address.street_startsWith": "456" })).toHaveLength(0);
+    });
+
+    it("should negate every operator", async () => {
+        expect(await listByInfo({ age_not_in: [30] })).toHaveLength(0);
+        expect(await listByInfo({ age_not_in: [31] })).toHaveLength(1);
+        expect(await listByInfo({ nickname_not_startsWith: "John" })).toHaveLength(0);
+        expect(await listByInfo({ nickname_not_startsWith: "ohn" })).toHaveLength(1);
+        expect(await listByInfo({ age_not_gte: 31 })).toHaveLength(1);
+        expect(await listByInfo({ age_not_gte: 30 })).toHaveLength(0);
+    });
+
+    it("should read price_in_eq as an equality on the key price_in", async () => {
+        expect(await listByInfo({ price_in_eq: 5 })).toHaveLength(1);
+        expect(await listByInfo({ price_in_eq: 6 })).toHaveLength(0);
+    });
+
+    it("should treat an empty info object as no condition", async () => {
+        expect(await listByInfo({})).toHaveLength(1);
+    });
+
+    it("should match a missing key with null", async () => {
+        expect(await listByInfo({ missing: null })).toHaveLength(1);
+        expect(await listByInfo({ missing_not: null })).toHaveLength(0);
+        expect(await listByInfo({ age: null })).toHaveLength(0);
+        expect(await listByInfo({ age_not: null })).toHaveLength(1);
+    });
+
+    it("should match special characters literally in contains", async () => {
+        expect(await listByInfo({ discount_contains: "%_o" })).toHaveLength(1);
+        expect(await listByInfo({ discount_contains: "off*?" })).toHaveLength(1);
+        expect(await listByInfo({ discount_contains: "50%_off*?\\" })).toHaveLength(1);
+        expect(await listByInfo({ discount_contains: "%o" })).toHaveLength(0);
+        expect(await listByInfo({ discount_contains: "0_" })).toHaveLength(0);
+        expect(await listByInfo({ discount_contains: "o?f" })).toHaveLength(0);
+        expect(await listByInfo({ discount_contains: "5*f" })).toHaveLength(0);
+        expect(await listByInfo({ discount_contains: "off.*" })).toHaveLength(0);
+        expect(await listByInfo({ discount_not_contains: "%o" })).toHaveLength(1);
+    });
+
+    it("should match special characters literally in startsWith", async () => {
+        expect(await listByInfo({ discount_startsWith: "50%_" })).toHaveLength(1);
+        expect(await listByInfo({ discount_startsWith: "5%" })).toHaveLength(0);
+        expect(await listByInfo({ discount_startsWith: "5*" })).toHaveLength(0);
+    });
+
+    it("should reject an operator on the searchable JSON field itself", async () => {
+        const message = await listLatestError({ values: { info_contains: "x" } });
+        expect(message).toContain("Cms/Entry/InvalidWhereCondition");
+        expect(message).toContain("Put the operator on the key");
+    });
+
+    it("should reject a prototype key", async () => {
+        const message = await listLatestError({
+            values: { info: JSON.parse('{"__proto__":{"polluted":1}}') }
+        });
+        expect(message).toContain("Cms/Entry/InvalidWhereCondition");
+        expect(message).toContain("__proto__");
+        expect(({} as any).polluted).toBeUndefined();
     });
 });

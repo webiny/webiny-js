@@ -10,7 +10,8 @@ import { CmsEntryOpenSearchFilter } from "../abstractions/CmsEntryOpenSearchFilt
  * list, never from the operator registry. Each leaf is applied with the positive operator on the
  * key path, except `contains` and `startsWith`: those are case-insensitive `wildcard` queries on
  * the `keyword` sub-field of the key, with `\\`, `*` and `?` escaped, so they match literally. A negated leaf is applied to its own query first, and that query goes into `must_not`.
- * A null value is a check for a missing value (`eq`) or an existing value (`not`).
+ * A null value is an `exists` check on the key itself, not on its `keyword` sub-field, because numbers
+ * and booleans have none: missing for `eq`, existing for `not`.
  */
 class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
     public readonly fieldType = "searchable-json";
@@ -44,7 +45,12 @@ class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
             };
 
             if (leaf.value === null) {
-                applyFiltering({ ...leafParams, operator: leaf.negate ? "not" : "eq" });
+                const exists = { exists: { field: [...basePath, ...leaf.path].join(".") } };
+                if (leaf.negate) {
+                    query.filter.push(exists);
+                } else {
+                    query.must_not.push(exists);
+                }
                 continue;
             }
 
