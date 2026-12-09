@@ -53,7 +53,8 @@ const MAX_IN_VALUES = 100;
 const BETWEEN_VALUES = 2;
 const MAX_STRING_LENGTH = 256;
 const MAX_DESCRIBED_LENGTH = 100;
-const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/g;
+const UNSAFE_DISPLAY_CHARACTERS =
+    /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;
 
 /**
  * Longest suffix first, so `price_not_in` is the `in` operator negated and not
@@ -323,7 +324,7 @@ export class SearchableJsonCondition {
      * or the error data, so a huge key cannot flood or forge log lines.
      */
     private static describe(text: string): string {
-        return text.replace(CONTROL_CHARACTERS, "").slice(0, MAX_DESCRIBED_LENGTH);
+        return text.replace(UNSAFE_DISPLAY_CHARACTERS, "").slice(0, MAX_DESCRIBED_LENGTH);
     }
 
     private static isPlainObject(value: unknown): value is Record<string, unknown> {

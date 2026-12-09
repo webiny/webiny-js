@@ -219,6 +219,17 @@ describe("SearchableJsonCondition", () => {
         }
     });
 
+    it("strips Unicode line separators and bidi controls from segment errors", () => {
+        const bad = "a\u2028b\u2029c\u202ed\u2066e";
+        try {
+            parse({ [bad]: 1 });
+            expect.unreachable();
+        } catch (error: any) {
+            expect(error.message).toContain("abcde");
+            expect(error.message).not.toMatch(/[\u2028\u2029\u202a-\u202e\u2066-\u2069]/);
+        }
+    });
+
     it("does not echo the caller value or a whole long key path in the error data", () => {
         const key = `${"a".repeat(100)}.${"b".repeat(100)}.has space`;
         try {
