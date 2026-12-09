@@ -31,7 +31,7 @@ export {
     isValidSettingsKey,
     isValidSettingsFieldKey,
     matchesSettingsFieldKey
-} from "./SettingsField/settingsKeys.js";
+} from "~/shared/settingsKeys.js";
 export { validateUrlTemplate } from "./urlTemplate/validateUrlTemplate.js";
 export { renderUrlTemplate } from "./urlTemplate/renderUrlTemplate.js";
 export type {
