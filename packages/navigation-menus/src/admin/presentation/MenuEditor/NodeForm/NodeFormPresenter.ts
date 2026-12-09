@@ -10,7 +10,6 @@ import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { OverridableSetting } from "~/admin/domain/OverridableSetting.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
-import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import { TextSettingInput } from "~/admin/settingsFields/TextSettingInput.js";
 import { SettingRow } from "../../Settings/SettingRow.js";
 import type { SettingRowVm } from "../../Settings/SettingRowVm.js";
@@ -103,8 +102,6 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
     private errorsShown = false;
     /** Target titles by node id (Decision 5); not persisted. */
     private targetTitles = new Map<string, TargetTitle>();
-    /** Node save warnings whose override changed since; the next save's warnings show again. */
-    private changedWarnings = new Set<SettingsWarning>();
     private disposers: IReactionDisposer[] = [];
 
     constructor(private readonly formModelFactory: FormModelFactory.Interface) {
@@ -116,7 +113,6 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             | "lastWritten"
             | "errorsShown"
             | "targetTitles"
-            | "changedWarnings"
             | "disposers"
             | "formModelFactory"
         >(this, {
@@ -127,8 +123,6 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             lastWritten: false,
             errorsShown: false,
             targetTitles: true,
-            // Replaced, never changed in place; the warnings are matched by identity.
-            changedWarnings: observableRef,
             disposers: false,
             formModelFactory: false
         });
@@ -291,7 +285,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         }
         const next = Object.keys(overrides).length > 0 ? overrides : undefined;
         this.patch(id => {
-            this.dismissWarnings(id, overrideKey);
+            this.host?.overrideChanged(id, overrideKey);
             this.host?.updateNode(id, { overrides: next });
         });
     }
@@ -332,7 +326,6 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
 
     reset(): void {
         this.form = null;
-        this.changedWarnings = new Set();
         this.typeChangeRefusal = null;
         this.lastWritten = null;
         this.errorsShown = false;
@@ -483,7 +476,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         if (settings.length === 0) {
             return null;
         }
-        const { contextReady, contextError } = host.menuSettings.vm;
+        const { contextReady, contextError } = host.menuSettings;
         const canOpenSettings = host.vm.canReadSettings;
         if (!contextReady) {
             return {
@@ -533,6 +526,15 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         const inherited = menuSettings
             .chainFor(node, settingKey)
             .map(entry => ({ ...entry, used: !owned && entry.used }));
+        // The last save's node warnings of the override; the host drops them on a change (Decision 17).
+        const warnings = host.saveWarnings
+            .filter(
+                warning =>
+                    warning.level === NODE_WARNING_LEVEL &&
+                    warning.nodeId === node.id &&
+                    warning.key === overrideKey
+            )
+            .map(warning => warning.message);
         const fallbackField: SettingsFieldInfo = {
             key: settingKey,
             label: settingKey,
@@ -548,34 +550,9 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             chain: [nodeEntry, ...inherited],
             levelLabel: level => menuSettings.levelLabel(level),
             error: issues.overrides[overrideKey] ?? null,
-            warnings: this.overrideWarnings(host, node.id, overrideKey),
+            warnings,
             readOnly
         }).toVm();
-    }
-
-    /** The last save's node warnings of the override, until it changes (Decision 17). */
-    private overrideWarnings(host: EditorHost, nodeId: string, overrideKey: string): string[] {
-        return host.saveWarnings
-            .filter(
-                warning =>
-                    warning.level === NODE_WARNING_LEVEL &&
-                    warning.nodeId === nodeId &&
-                    warning.key === overrideKey &&
-                    !this.changedWarnings.has(warning)
-            )
-            .map(warning => warning.message);
-    }
-
-    private dismissWarnings(nodeId: string, overrideKey: string): void {
-        const changed = (this.host?.saveWarnings ?? []).filter(
-            warning =>
-                warning.level === NODE_WARNING_LEVEL &&
-                warning.nodeId === nodeId &&
-                warning.key === overrideKey
-        );
-        if (changed.length > 0) {
-            this.changedWarnings = new Set([...this.changedWarnings, ...changed]);
-        }
     }
 
     private overridableSetting(node: EditorNode, overrideKey: string): OverridableSetting | null {

@@ -537,6 +537,28 @@ describe("MenuEditorPresenter menu draft", () => {
         ]);
     });
 
+    it("a changed override drops the node save warning of that node and key only", async () => {
+        await setup();
+        const own = warning("entryUrlTemplate", "node");
+        const warnings = [
+            own,
+            { ...own, nodeId: "n2" },
+            warning("other", "node"),
+            warning("entryUrlTemplate")
+        ];
+        echoSave(warnings);
+        presenter.setTitle("Header");
+        await presenter.save();
+
+        presenter.overrideChanged("n1", "entryUrlTemplate");
+
+        expect(presenter.saveWarnings).toEqual([
+            { ...own, nodeId: "n2" },
+            warning("other", "node"),
+            warning("entryUrlTemplate")
+        ]);
+    });
+
     it("a blank draft title shows the loaded title", async () => {
         await setup();
 

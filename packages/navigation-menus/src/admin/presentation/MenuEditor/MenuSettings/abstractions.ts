@@ -39,6 +39,10 @@ export interface MenuSettingsVm {
  */
 export interface IMenuSettingsPresenter {
     readonly vm: MenuSettingsVm;
+    /** The context load's error; the node form reads it without the whole `vm`. */
+    readonly contextError: string | null;
+    /** The context has loaded; the node form reads it without the whole `vm`. */
+    readonly contextReady: boolean;
     attach(host: EditorHost): void;
     setRegistrations(configs: SettingsFieldConfig[]): void;
     setTitle(title: string): void;
