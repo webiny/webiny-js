@@ -27,13 +27,28 @@ vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => nu
 vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
 
 type DescribeResult = Result<unknown, DomainError>;
+type FoldersResult = Result<FolderOption[], DomainError>;
 
 interface ISetupOptions {
     data?: Record<string, unknown>;
     errors?: Record<string, string>;
     readOnly?: boolean;
     describe?: DescribeResult;
+    folders?: () => Promise<FoldersResult>;
 }
+
+interface IDeferred<T> {
+    promise: Promise<T>;
+    resolve: (value: T) => void;
+}
+
+const deferred = <T,>(): IDeferred<T> => {
+    let resolve: (value: T) => void = () => undefined;
+    const promise = new Promise<T>(done => {
+        resolve = done;
+    });
+    return { promise, resolve };
+};
 
 interface ISetup {
     onChange: ReturnType<typeof vi.fn>;
@@ -116,8 +131,9 @@ const setup = (options: ISetupOptions = {}): ISetup => {
     container.registerInstance(DescribeNodeTypeUseCase, {
         execute: async () => options.describe ?? Result.ok(DESCRIPTION)
     } as unknown as DescribeNodeTypeUseCase.Interface);
+    const folders = async (): Promise<FoldersResult> => Result.ok(FOLDERS);
     container.registerInstance(ListFolderOptionsUseCase, {
-        execute: async () => Result.ok(FOLDERS)
+        execute: options.folders ?? folders
     } as unknown as ListFolderOptionsUseCase.Interface);
     WbPageListFormPresenterFeature.register(container);
     const onChange = vi.fn();
@@ -178,6 +194,18 @@ describe("WbPageListForm", () => {
         await screen.findByText("Default 10, up to 100");
 
         expect(screen.getAllByText("root (not available)").length).toBeGreaterThan(0);
+    });
+
+    it("shows a stored folder without the not available text while the folders load", async () => {
+        const answer = deferred<FoldersResult>();
+        setup({ data: { where: { folderId: "company" } }, folders: () => answer.promise });
+        await screen.findByText("Default 10, up to 100");
+
+        expect(screen.queryByText("company (not available)")).toBeNull();
+
+        answer.resolve(Result.ok(FOLDERS));
+        expect((await screen.findAllByText("Company")).length).toBeGreaterThan(0);
+        expect(screen.queryByText("company (not available)")).toBeNull();
     });
 
     it("opens a stored OR in Raw with the JSON and Conditions disabled", async () => {

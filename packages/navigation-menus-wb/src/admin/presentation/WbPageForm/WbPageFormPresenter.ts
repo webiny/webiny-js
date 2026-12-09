@@ -129,7 +129,8 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
         this.readSequence += 1;
         this.searching = false;
         // Forgets the followed id, so the next `init` (a remount under StrictMode or Fast Refresh)
-        // reads the stored page again.
+        // follows the stored page again: it keeps the page it already holds for that id, else reads
+        // it (a read cut off here is dropped).
         this.entryId = undefined;
     }
 

@@ -25,12 +25,14 @@ export interface WbPageListFormVm {
     /** 0 until described. */
     maxLimit: number;
     folders: FolderOption[];
+    /** The folder answer is pending; a stored folder is not marked "not available" meanwhile. */
+    foldersLoading: boolean;
     /** The failed folder read's message; the options are then empty. */
     foldersError: string | null;
     /** The stored folder (`extra`), `null` for all folders. */
     folderId: string | null;
     query: ListQueryState;
-    /** The stored order; `null` when the stored value is neither of the two. */
+    /** The stored order (no or an empty `sort` is the default); `null` for any other value. */
     sort: WbPageListSort | null;
     limitText: string;
     errors: WbPageListErrors;
