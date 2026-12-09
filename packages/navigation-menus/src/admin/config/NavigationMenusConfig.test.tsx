@@ -55,6 +55,26 @@ describe("NavigationMenusConfig", () => {
         expect(config.settingsFields).toEqual([{ key: "cms.models.*.entryUrlTemplate" }]);
     });
 
+    it("passes input, emptyValue, previewContext and cascadeKeys through", async () => {
+        const Input = () => null;
+        const previewContext = () => ({ a: 1 });
+        const cascadeKeys = () => ["x", "y"];
+        const config = await renderConfig(
+            <NavigationMenusConfig>
+                <NavigationMenusConfig.SettingsField
+                    settingKey="field"
+                    input={Input}
+                    emptyValue="leave"
+                    previewContext={previewContext}
+                    cascadeKeys={cascadeKeys}
+                />
+            </NavigationMenusConfig>
+        );
+        expect(config.settingsFields).toEqual([
+            { key: "field", input: Input, emptyValue: "leave", previewContext, cascadeKeys }
+        ]);
+    });
+
     it("removes a node type with a second Config", async () => {
         const config = await renderConfig(
             <>
