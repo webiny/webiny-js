@@ -164,6 +164,25 @@ describe("SettingsSections", () => {
         const group = sections[1].segmentGroups[0];
         expect(group.error).toBe("Failed.");
         expect(group.items.map(item => item.value)).toEqual(["a"]);
+        expect(group.items.map(item => item.label)).toEqual(["a"]);
+    });
+
+    it("lists segments stored only on an inherited level when the provider failed", () => {
+        const key = "cms.models.a.entryUrlTemplate";
+        const sections = SettingsSections.from(
+            create({
+                scope: german,
+                inherited: [globalLevel({ [key]: "/g" })],
+                segments: [
+                    { prefix: "cms.models", label: "Per model", segments: [], error: "Failed." }
+                ]
+            })
+        ).toList();
+        const [item] = sections[1].segmentGroups[0].items;
+        expect(item.value).toBe("a");
+        expect(item.setCount).toBe(0);
+        expect(item.rows[0].set).toBe(false);
+        expect(item.rows[0].source?.text).toBe("From site-wide");
     });
 
     it("lands errors, warnings and read-only on their key", () => {

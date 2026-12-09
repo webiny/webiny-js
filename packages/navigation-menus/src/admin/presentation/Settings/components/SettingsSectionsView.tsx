@@ -39,6 +39,7 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
                     {section.rows.map(renderRow)}
                     {section.segmentGroups.map(group => (
                         <div key={group.prefix} className={"flex flex-col gap-sm"}>
+                            <Heading level={6}>{group.label}</Heading>
                             {group.error && (
                                 <Alert
                                     type={"danger"}
