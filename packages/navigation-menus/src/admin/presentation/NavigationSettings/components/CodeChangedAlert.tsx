@@ -1,6 +1,7 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Alert } from "@webiny/admin-ui";
+import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 
 interface CodeChangedAlertProps {
@@ -14,13 +15,21 @@ export const CodeChangedAlert = observer(({ presenter }: CodeChangedAlertProps) 
     if (!banner) {
         return null;
     }
-    const action = vm.canEdit ? (
-        <Alert.Action
-            text={banner.actionText}
-            disabled={vm.rebuildAllDisabledReason !== null}
-            onClick={() => void presenter.rebuildAll()}
-        />
-    ) : undefined;
+    const reason = vm.rebuildAllDisabledReason;
+    let action: React.ReactNode = undefined;
+    if (vm.canEdit) {
+        const button = (
+            <Alert.Action
+                text={banner.actionText}
+                disabled={reason !== null}
+                onClick={() => void presenter.rebuildAll()}
+            />
+        );
+        action = button;
+        if (reason !== null) {
+            action = <DisabledWithReason reason={reason}>{button}</DisabledWithReason>;
+        }
+    }
 
     return (
         <Alert type={"warning"} actions={action}>

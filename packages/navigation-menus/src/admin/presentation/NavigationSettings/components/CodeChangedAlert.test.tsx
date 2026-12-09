@@ -37,6 +37,12 @@ const renderAlert = (presenter: INavigationSettingsPresenter) =>
         </AdminUiProvider>
     );
 
+/** The reason a disabled action gives to assistive technology (`aria-describedby`). */
+const describedReason = (element: HTMLElement): string | null => {
+    const id = element.closest("[aria-describedby]")?.getAttribute("aria-describedby");
+    return id ? (document.getElementById(id)?.textContent ?? null) : null;
+};
+
 describe("CodeChangedAlert", () => {
     afterEach(cleanup);
 
@@ -57,6 +63,7 @@ describe("CodeChangedAlert", () => {
         renderAlert(presenter);
         const action = screen.getByRole("button", { name: "Rebuild all 3 menus" });
         expect((action as HTMLButtonElement).disabled).toBe(true);
+        expect(describedReason(action)).toBe("A rebuild was started.");
     });
 
     it("has no action without edit permission", () => {

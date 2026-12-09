@@ -14,7 +14,8 @@ const REASON_TEXTS: Record<string, string> = {
 /** The text of a preview that returned no URL (Decision 7). */
 export class PreviewMessage {
     static from(preview: SettingPreview): string {
-        if (preview.reason === "invalidTemplate") {
+        // An invalid template without its errors still says something.
+        if (preview.reason === "invalidTemplate" && preview.errors.length > 0) {
             return preview.errors.join(" ");
         }
         if (preview.reason === "missingValue") {
