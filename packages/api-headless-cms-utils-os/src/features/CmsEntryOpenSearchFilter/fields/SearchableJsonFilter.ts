@@ -1,6 +1,5 @@
 import WebinyError from "@webiny/error";
 import { SearchableJsonCondition } from "@webiny/api-headless-cms/domain/contentEntry/SearchableJsonCondition.js";
-import { InvalidWhereConditionError } from "@webiny/api-headless-cms/features/contentEntry/GetUniqueFieldValues/errors.js";
 import { createBaseQuery } from "~/operations/entry/elasticsearch/initialQuery.js";
 import { getPopulated } from "~/features/CmsEntryOpenSearchExecFiltering/populated.js";
 import { CmsEntryOpenSearchFilter } from "../abstractions/CmsEntryOpenSearchFilter.js";
@@ -9,15 +8,19 @@ import { CmsEntryOpenSearchFilter } from "../abstractions/CmsEntryOpenSearchFilt
  * The operator of a key inside searchable JSON is read by `SearchableJsonCondition` from a fixed
  * list, never from the operator registry. Each leaf is applied with the positive operator on the
  * key path, except `contains` and `startsWith`: those are case-insensitive `wildcard` queries on
- * the `keyword` sub-field of the key, with `\\`, `*` and `?` escaped, so they match literally. A negated leaf is applied to its own query first, and that query goes into `must_not`.
- * A null value is an `exists` check on the key itself, not on its `keyword` sub-field, because numbers
- * and booleans have none: missing for `eq`, existing for `not`.
+ * the `keyword` sub-field of the key, with `\\`, `*` and `?` escaped, so they match literally.
+ * `contains` splits the value on whitespace into one wildcard per word, all in the same leaf, like
+ * the in-memory and PG storages. A negated leaf is applied to its own query first, and that query
+ * goes into `must_not`.
+ * A null value is an `exists` check on the key itself or on its `keyword` sub-field (a text field
+ * holding "" has no terms, only the `keyword` sub-field exists for it; numbers and booleans have
+ * no sub-field): missing for `eq`, existing for `not`.
  */
 class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
     public readonly fieldType = "searchable-json";
 
     public exec(params: CmsEntryOpenSearchFilter.ExecParams): void {
-        const { applyFiltering, operator, value, field, query, key } = params;
+        const { applyFiltering, operator, value, field, query } = params;
 
         const fieldId = field.field.fieldId;
 
@@ -26,12 +29,7 @@ class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
             throw new WebinyError(`Field "${identifier}" is not searchable.`);
         }
 
-        if (operator !== "eq") {
-            throw new InvalidWhereConditionError(
-                `Put the operator on the key, for example \`${fieldId}: { title_contains: ... }\`.`,
-                { [key]: value }
-            );
-        }
+        SearchableJsonCondition.assertNoFieldOperator(fieldId, operator, false);
 
         const condition = SearchableJsonCondition.from(fieldId, value);
 
@@ -45,7 +43,16 @@ class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
             };
 
             if (leaf.value === null) {
-                const exists = { exists: { field: [...basePath, ...leaf.path].join(".") } };
+                const existsPath = [...basePath, ...leaf.path].join(".");
+                const exists = {
+                    bool: {
+                        should: [
+                            { exists: { field: existsPath } },
+                            { exists: { field: `${existsPath}.keyword` } }
+                        ],
+                        minimum_should_match: 1
+                    }
+                };
                 if (leaf.negate) {
                     query.filter.push(exists);
                 } else {
@@ -57,12 +64,18 @@ class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
             const leafQuery = leaf.negate ? createBaseQuery() : query;
 
             if (leaf.operator === "contains" || leaf.operator === "startsWith") {
-                const escaped = String(leaf.value).replace(/[\\*?]/g, match => `\\${match}`);
-                const pattern = leaf.operator === "contains" ? `*${escaped}*` : `${escaped}*`;
                 const keywordPath = [...basePath, ...leaf.path, "keyword"].join(".");
-                leafQuery.filter.push({
-                    wildcard: { [keywordPath]: { value: pattern, case_insensitive: true } }
-                });
+                const texts =
+                    leaf.operator === "contains"
+                        ? String(leaf.value).trim().split(/\s+/)
+                        : [String(leaf.value)];
+                for (const text of texts) {
+                    const escaped = text.replace(/[\\*?]/g, match => `\\${match}`);
+                    const pattern = leaf.operator === "contains" ? `*${escaped}*` : `${escaped}*`;
+                    leafQuery.filter.push({
+                        wildcard: { [keywordPath]: { value: pattern, case_insensitive: true } }
+                    });
+                }
             } else {
                 applyFiltering({ ...leafParams, query: leafQuery });
             }
