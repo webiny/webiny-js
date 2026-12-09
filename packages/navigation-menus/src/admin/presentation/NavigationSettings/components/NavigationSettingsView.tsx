@@ -16,6 +16,8 @@ import { useEditorNotifier } from "../../MenuEditor/components/useEditorNotifier
 import { SettingsSectionsView } from "../../Settings/components/SettingsSectionsView.js";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 import { NavigationSettingsPresenterFeature } from "../feature.js";
+import { CodeChangedAlert } from "./CodeChangedAlert.js";
+import { RebuildAllButton } from "./RebuildAllButton.js";
 import { SettingsScopeList } from "./SettingsScopeList.js";
 import { SettingsStaleDialog } from "./SettingsStaleDialog.js";
 
@@ -53,8 +55,11 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
     const { vm } = presenter;
     return (
         <SimpleForm size={"full"}>
-            <SimpleFormHeader title={vm.title} />
+            <SimpleFormHeader title={vm.title}>
+                <RebuildAllButton presenter={presenter} />
+            </SimpleFormHeader>
             <SimpleFormContent>
+                <CodeChangedAlert presenter={presenter} />
                 <ScreenAlerts presenter={presenter} />
                 <SettingsSectionsView
                     sections={vm.sections}
