@@ -119,3 +119,11 @@ export class NavigationMenuHasCopiesError extends BaseError<NavigationMenuHasCop
         });
     }
 }
+
+export class NavigationSettingsStaleError extends BaseError {
+    override readonly code = "NavigationMenus/Settings/Stale" as const;
+
+    public constructor() {
+        super({ message: "The navigation settings were changed by someone else. Reload." });
+    }
+}
