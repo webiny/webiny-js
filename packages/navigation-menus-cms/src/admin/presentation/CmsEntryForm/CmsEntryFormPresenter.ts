@@ -163,7 +163,8 @@ class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
         this.readSequence += 1;
         this.searching = false;
         // Forgets the followed ids, so the next `init` (a remount under StrictMode or Fast Refresh)
-        // reads the stored entry again.
+        // follows the stored entry again: it keeps the entry it already holds for that id (same
+        // model), else reads it (a read cut off here is dropped).
         this.modelId = undefined;
         this.entryId = undefined;
     }

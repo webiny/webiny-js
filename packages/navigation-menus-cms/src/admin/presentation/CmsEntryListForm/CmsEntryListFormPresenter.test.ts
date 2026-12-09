@@ -299,6 +299,35 @@ describe("CmsEntryListFormPresenter", () => {
             expect(presenter.vm.query.rows[0].unavailable).toBeNull();
         });
 
+        it("marks the folders loading until their answer or a failure, and for each model", async () => {
+            const answers = [deferred<FoldersResult>(), deferred<FoldersResult>()];
+            let call = 0;
+            const { presenter } = setup({ folders: () => answers[call++].promise });
+            open(presenter, STORED);
+            expect(presenter.vm.foldersLoading).toBe(true);
+
+            answers[0].resolve(Result.ok(FOLDERS));
+            await flush();
+            expect(presenter.vm.foldersLoading).toBe(false);
+
+            presenter.setModel("product");
+            expect(presenter.vm.foldersLoading).toBe(true);
+            answers[1].resolve(Result.fail(new DomainError({ message: "No folders." })));
+            await flush();
+            expect(presenter.vm.foldersLoading).toBe(false);
+        });
+
+        it("is not loading folders without a model or after dispose", () => {
+            const { presenter } = setup({ folders: () => deferred<FoldersResult>().promise });
+            open(presenter, {});
+            expect(presenter.vm.foldersLoading).toBe(false);
+
+            presenter.setModel("article");
+            expect(presenter.vm.foldersLoading).toBe(true);
+            presenter.dispose();
+            expect(presenter.vm.foldersLoading).toBe(false);
+        });
+
         it("shows a failed folder read's text with no folder options", async () => {
             const { presenter } = setup({
                 folders: async () => Result.fail(new DomainError({ message: "No folders." }))
@@ -564,6 +593,16 @@ describe("CmsEntryListFormPresenter", () => {
 
             expect(presenter.vm.sortField).toBe("firstPublishedOn");
             expect(presenter.vm.sortDirection).toBe("DESC");
+        });
+
+        it("reads a stored empty sort as the default", async () => {
+            const { presenter } = setup();
+            open(presenter, { modelId: "article", sort: [] });
+            await flush();
+
+            expect(presenter.vm.sortField).toBe("firstPublishedOn");
+            expect(presenter.vm.sortDirection).toBe("DESC");
+            expect(presenter.vm.errors.sort).toBeNull();
         });
 
         it("writes the sort field and the direction", async () => {

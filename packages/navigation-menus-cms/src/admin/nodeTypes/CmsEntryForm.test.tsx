@@ -197,6 +197,20 @@ describe("CmsEntryForm", () => {
         expect(onTargetTitle).toHaveBeenLastCalledWith("About");
     });
 
+    it("keeps only the model when the entry field is cleared", async () => {
+        const { onChange } = setup({ data: STORED });
+        await waitFor(() => expect(entryInput().value).toBe("About (draft)"));
+
+        const reset = screen.getByText("Reset").closest("button");
+        if (!reset) {
+            throw new Error("No reset button.");
+        }
+        fireEvent.click(reset);
+
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveBeenCalledWith({ modelId: "article" });
+    });
+
     it("reports no title when no entry is stored", async () => {
         const { read, onTargetTitle } = setup({ data: { modelId: "article" } });
 
