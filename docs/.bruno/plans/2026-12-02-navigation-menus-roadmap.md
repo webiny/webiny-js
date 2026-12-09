@@ -1,0 +1,531 @@
+# Navigation Menus — plan roadmap
+
+Spec: `docs/.bruno/specs/2026-12-02-navigation-menus-design.md`
+UI brief, answers, notes: `docs/.bruno/specs/2026-12-02-navigation-menus-ui-design-*.md`
+
+The spec is split into seven plans; plan 7 is split further into 7a–7e. Each plan ends with working, tested software. Later plans build on the interfaces of earlier ones; a plan is written in detail only when the plan before it is done or its interfaces are fixed.
+
+| # | Plan | Delivers | Spec sections | Depends on |
+|---|------|----------|---------------|------------|
+| 1 | Foundation: package, menus, nodes | `@webiny/navigation-menus` package (feature flag, permissions, events), `NavigationMenu` + `NavigationMenuGroup` + `NavigationMenuSettings` models, menu CRUD / publish / unpublish / delete with revisions, node tree shape and validation, node type registry with `group` and `external`, node fields code API, stale-form guard, manage GraphQL | 5.1–5.6 (core parts) | — |
+| 2 | Settings and URLs | `NavigationSettings` singleton, settings field registry, cascade (node → menu → language → global), `baseUrl`, `trailingSlash`, URL rule, URL template engine with date modifier, validation, warnings | 5.8 | 1 |
+| 3 | Build pipeline and website API | Group request / owner records, trigger, build task (resolve, expand, URL rule, hidden / live / URL-less rules), `NavigationMenuBuild`, Stop, staleness, per-menu build errors, "Rebuild all" dispatcher with cleanup sweep, fingerprint, read GraphQL, SDK method | 5.10, 5.11 | 1, 2 |
+| 4 | Website Builder node types | Node type abstraction in `api-core` exercised by a second package; `wbPage`, `wbPageList`; `ListPublishedPagesByEntryIds`, `ListPublishedPages`, `ListPageTranslations`; page events → watch ids | 5.5, 5.7 (WB) | 3 |
+| 5 | CMS node types | `cmsEntry`, `cmsModel`, `cmsEntryList`; `describe` / `validate` for queries; CMS settings fields (URL templates per model); template placeholder list and preview endpoint; entry and model events → watch ids; fingerprint contribution | 5.5, 5.7 (CMS) | 2, 3 |
+| 6 | Language copies and lifecycle | Clone with preflight, sync, re-map, sync modes, stamps and pending publish, forced sync, tombstones and restore, mark as translated, "what changed" diff, Detach, "Duplicate as new menu", slug lock, blocked root delete | 5.3 (sync state), 5.9 | 3, 4 |
+| 7a | Admin foundation and menu list | Admin wiring in `@webiny/navigation-menus`, nav entry and routes, permissions UI, admin extension point (registration only), menu list (grouped copies, status / build / translation columns, filters, search, empty state, open and delete, "New menu" dialog), and the API additions the admin needs: menu list summaries, code-change status, list-node preview | 5.5, 5.10–5.12 | 1–6 APIs |
+| 7b | Menu editor | Tree, node forms, core node types (`group`, `external`), save / publish, stale dialogs, build status, rebuild | 5.12, UI brief | 7a |
+| 7c | List node editors and bridge admins | List node forms, list preview UI, Website Builder and CMS bridge admin registrations | 5.5, 5.7, 5.12 | 7b |
+| 7d | Settings | Settings page, menu settings drawer, "Navigation → Settings" nav entry, code-changed banner | 5.8, 5.12 | 7b |
+| 7e | Language copies and lifecycle UI | Language copies drawer, duplicate, detach, retry and delete of a stopped duplicate, remaining row menu items | 5.9, 5.12 | 7b |
+
+Order of work: 1 → 2 → 3 → (4 and 5 in either order) → 6 → 7. The branch is merged only when all seven plans are done. (The `navigationMenus` feature flag was removed on 2026-12-09, commit `4a6a8a2a1f`: menus are free for all, no WCP, no opt-in or opt-out.) Plan 7 (7a–7e) waits for the designer's second pass; its API needs feed back into plans 1–6 as small additions.
+
+Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
+
+## Status
+
+- Plan 1 (Foundation): implemented and reviewed on 2026-12-03, commits `daa969f3ff`..`c086a0c743` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. **Open:** run `createMenu`, `getListMenus` and `publishMenu` tests with `yarn test:os` where OpenSearch is available.
+- Plan 2 (Settings and URLs): implemented on 2026-12-03, commits `d87e57b8fa`..`efc691d67e` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. The placeholder list and the preview endpoint moved to plan 5: they need a model and an entry.
+- Plan 3 (Build and website API): implemented on 2026-12-03, commits `0cf121b760`..`bd7cde21e6` on `bruno/feat/headless-cms/tree-structure-field`. All tests green on DynamoDB. **Open:** the OpenSearch and SQL runs of the watch-id queries (`<field>_in`) were not done; Task 8's OpenSearch attempt failed in setup, likely because no local backend was running.
+- Plan 4 (Website Builder node types): implemented on 2026-12-04 on `bruno/feat/headless-cms/tree-structure-field`, in the new bridge package `@webiny/navigation-menus-wb`. All bridge tests green on DynamoDB; `listPublishedPages` also on SQL. **Open:** OpenSearch was not run for any of it (no local OpenSearch). See "Notes from plan 4" below.
+- Plan 5 (CMS node types): implemented on 2026-12-04 on `bruno/feat/headless-cms/tree-structure-field`, in the new bridge package `@webiny/navigation-menus-cms` (commits `02ad32ecce`..`0bd685be17`, plus the task 17 docs commit). All bridge tests green on DynamoDB; `listPublishedCmsEntries` and the CMS end-to-end build test also pass on OpenSearch and SQL. OpenSearch now runs locally, so the open OpenSearch runs of plans 1, 3 and 4 can be done. See "Notes from plan 5" below.
+- Plan 6 (Language copies and lifecycle): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, 50 commits `5150f42aef`..`8bf3323fe3` (plus this docs commit). All 39 touched test files pass on DynamoDB; the OpenSearch runs are listed under "Notes from plan 6". See "Notes from plan 6 into plan 7" below.
+- Plan 7a (Admin foundation and menu list): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, commits `ba39949cb7`..`HEAD` (31 commits up to `3c3c8c20df`, plus the docs commit). API tests green on DynamoDB; OpenSearch outcomes under "Notes from plan 7a". Task 21 Step 3 done on 2026-12-05 (dev deploy, seed, browser check), see "Dev check (2026-12-05)" below. **Open:** the comparison with the rendered `MenuList` artboard (needs the canvas share key); the empty state and "no nav entry without access" were not checked on dev (no empty tenant, no restricted user), only in tests. See "Notes from plan 7a into 7b–7e".
+- Plan 7b (Menu editor): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, commits `035df40e8f`..HEAD (plus the docs commit). Final Fable review "ready with fixes", one fix wave, clean re-review. Dev deploy and browser check done on 2026-12-05, see "Dev check (7b)". **Open:** drag and drop is not verified on dev (it cannot be automated: the admin-ui `Tree` uses react-dnd HTML5 events); try it by hand. See "Notes from plan 7b into 7c–7e".
+- Plan 7c (List node editors and bridge admins): implemented and checked on dev on 2026-12-07, with two follow-up plans on 2026-12-07/09 (`2026-12-07-navigation-menus-7c-browser-check-fixes.md`, `2026-12-07-navigation-menus-preview-rows-on-expand.md`, `2026-12-07-navigation-menus-preview-on-request.md`). Public admin export, condition builder and raw editor, list preview, page and CMS node forms in the two bridge packages. See "Notes from plan 7c into 7d–7e" and the one "Designer questions (from plan 7c and its follow-ups)" list at the end of this file.
+- Admin Result pattern (2026-12-07, after the rebase on `next` `7be2eefe73`): plan `2026-12-07-navigation-menus-admin-result-pattern.md`. Error codes follow `App/Entity/Error` on API and admin (`NavigationMenus/Menu/Stale`, …; `41f8a136b2`); the 17 admin features are gateway → repository → use case returning `Result` (`35e24e8900`); presenters check every result (`df2aa2ac44`); the editor opens with one `LoadMenuEditor` request (menu, copies, build status) and caches node types and fields for the session (`4f452d88f2`). Checked on dev: a reopen sends one request.
+- Contracts move (2026-12-06): the menu contracts (`NodeType`, `WatchTrigger`, `SettingsField`, `urlTemplate`, `isSafeMenuUrl`) moved from `api-core` into `@webiny/navigation-menus` (`api/contracts`); the bridges depend on it. Plan: `2026-12-06-navigation-menus-contracts-out-of-api-core.md`.
+
+## Note: Website Builder page model and filtering (2026-12-03)
+
+Website Builder stores a page's `title`, `path`, `language` and `sourcePage` inside `properties`, a searchable-JSON field (`packages/api-website-builder/src/domain/page/page.model.ts`). CMS operators on keys inside searchable JSON (`startsWith`, `contains`, `in`) are read differently per storage: OpenSearch takes the operator from the outer key (`api-headless-cms-utils-os/.../CmsEntryOpenSearchExecFiltering.ts:97`), DynamoDB and SQL from the inner key (`api-headless-cms-storage/src/handlers/searchableJsonFilterCreateHandler.ts:30-40`), and the CMS's own tests for them are skipped (`api-headless-cms/__tests__/contentAPI/fields/searchableJson.read.test.ts`). Searchable-JSON keys also cannot be sorted on any storage. Giving pages real model fields for these four values would fix both, but it is a Website Builder model change outside navigation menus. Decision (user, 2026-12-03): keep the page model as it is; plan 4 works within it.
+
+## Notes from plan 5 into later plans
+
+- Bridge package: `@webiny/navigation-menus-cms` registers itself through `<NavigationMenusCms />` behind the feature flag, like plan 4. `api-headless-cms` and `navigation-menus` do not reference it. Runtime CMS imports use `@webiny/api-headless-cms/features/...` paths: the `exports/api/cms/*` barrels load a second module instance in tests.
+- `navigation-menus` now ships a `testing` entry (`NoopTaskService`, `FakeBuildTaskStatus`, `runBuildTask`). The bridges' tests use it.
+- Plan 7 builds from these contracts.
+  - `cmsEntryList` query format: `data: { modelId, where?, sort?, limit }`. `where` is in the CMS list format: `<fieldId>` (equality) or `<fieldId>_<operator>`, plus `folderId`, `AND`, `OR` (depth at most 3, non-empty arrays). `folderId` is the exact folder, no subfolders. Values are a string up to 200 characters, a number, a boolean, `null`, or an array of 1-50 of those. `sort`: at most one `<key>_ASC` or `_DESC`, default `["firstPublishedOn_DESC"]`; a key that is not sortable gives `operatorNotAllowed`. `limit`: 1-100, default 10.
+  - Operators per value type: text `eq`, `not`, `in`, `not_in`, `contains`, `not_contains`, `startsWith`, `not_startsWith`; long text `contains`, `not_contains`; choice `eq`, `not`, `in`, `not_in`; number `eq`, `not`, `in`, `not_in`, `lt`, `lte`, `gt`, `gte`, `between`, `not_between`; boolean `eq`, `not`; date `eq`, `not`, `lt`, `lte`, `gt`, `gte`; `folderId` `eq`. No operators were removed in Task 12.
+  - Date `eq` and `not` need a full ISO datetime (a date-only string matches nothing, and `not` then matches everything). `lt`, `lte`, `gt`, `gte` accept date-only strings. The admin date input needs a datetime for `eq` / `not`.
+  - `describe({ modelId })` returns `{ fields: [{ id, label, valueType, operators, sortable, options? }], maxLimit: 100 }`, same shape as `wbPageList`. `folderId` and the dates `createdOn`, `firstPublishedOn`, `lastPublishedOn` are always listed. Model fields named `location`, `published`, `latest` or `wbyDeleted` are not listed and not filterable in menus (CMS storage reinterprets those keys). A model field named `folderId` or one of the three dates is not listed either.
+  - `cmsModel.describe()` (no model id) lists the eligible models for the pickers, with the caller's access.
+  - Raw-mode errors are `[{ path, message }]`; the codes `fieldRemoved`, `operatorNotAllowed`, `fieldTypeChanged` follow the closed api-core union.
+  - The settings placeholder and preview endpoints take their model, entry and language through `context`: `modelId` (optional for entry default templates: without it the generic keys are listed and a preview returns `missingValue` for `modelId`), `entryId` (optional: the latest published entry is used) and `language`. Reasons: `invalidTemplate`, `missingValue`, `noEntry`, plus the engine's. A preview returns the template's warnings too.
+- Eligible models (Decision 4): not private, not singleton (tag `singleEntry`), publishing enabled (no `$publishing:false` tag). A node or list that points at another model is never read and is not live.
+- Access rule (Decision 3 and review 2, replaced): Menus are not per-user. Saving a node checks only that its model is eligible and (for lists) that the query is valid; it does not check the editor's CMS access. Per-user menus are custom work: a project registers its own node type (as the Website Builder and CMS bridges do) and loads content with per-user permissions there. Admin read endpoints (`describe`, placeholders, preview) use the editor's normal CMS permissions. (User decision, 2026-12-04.)
+- The admin finds a node's effective CMS template from `getMenuEffectiveSettings.levels`: if the node override key is set (`source(key) === "node"`) it wins; otherwise walk the levels, node level skipped, taking `cms.models.<modelId>.<kind>UrlTemplate` if present, else `cms.<kind>UrlTemplate`; the first level that has either wins. No endpoint returns the effective template.
+- Picked URL templates are checked again at resolve time: a stored template that skipped validation (plan 6 sync writes) gives no URL.
+- The list preview endpoint and its count (Decision 7) go to plan 7. `ref` fields and multi-value filters are later work.
+- OpenSearch / SQL (Task 12 and 16): `listPublishedCmsEntries` and the end-to-end build test pass on DynamoDB, OpenSearch and SQL, and an empty result counted as a failure on OpenSearch. The OpenSearch staleness note of plan 4 applies to `cmsEntryList` too: `expand` reads the search index, which updates asynchronously. Still open in the build pipeline.
+- Plan 6: `mapToLanguage` returns the data unchanged for all three CMS types.
+- Final review of plan 5: the list where/sort mapping is copied twice; extract a bridge use case "readable entry ids for a query" if a second caller needs it. The model eligibility gate now goes through the internal `ListNavigationModels` use case.
+- Final review of plan 5: normalise date values (`new Date(v).toISOString()`) in the list repository, so date-only input works with the plan 7 date input.
+- `.oxfmtrc.json` ignores `**/build/`, so the `__tests__/build` dirs of `navigation-menus`, `navigation-menus-wb` and `navigation-menus-cms` are never formatted. `navigation-menus-cms` was formatted by hand; the other two still need it.
+
+## OpenSearch verification (2026-12-04)
+
+With a local OpenSearch available, the open OpenSearch runs from plans 1, 3 and 4 were done with `yarn test:os`, one file at a time. All pass: `api-headless-cms/__tests__/contentAPI/fields/searchableJson.read.test.ts` (22), `navigation-menus-wb` `listPublishedPages` (16), `listPageTranslations` (12), `wbPageListNodeType` (22), `build/websiteBuilderNodes` (2), and `navigation-menus` `build/watchTrigger` (5), `build/triggerGroupBuild` (13), `build/lifecycleTriggers` (8), `build/rebuildAll` (8), `useCases/createMenu` (8), `useCases/getListMenus` (19), `useCases/publishMenu` (20), `graphql/menus` (22). The earlier "OpenSearch not run" notes in this file are resolved by this. The OpenSearch staleness note (list reads see the index after a short delay) stays open: tests do not exercise it.
+
+## Notes from plan 4 into later plans
+
+- Bridge packages (user decision, 2026-12-03): `@webiny/navigation-menus-wb` registers itself through `<NavigationMenusWb />` behind `FeatureFlag.CanUseNavigationMenus`, mounted in `project-template-base` `DefaultExtensions`. `navigation-menus` and `api-website-builder` do not reference it. Plan 5 goes to `@webiny/navigation-menus-cms` with the same layout and self-registration; copy `WbNavigationMenusFeature` and `Extension`.
+- Plan 5: use the same `folderId` key, the same `group` (`"Headless CMS"`) and the same `describe` shape as `wbPageList`.
+- Plan 7 builds from two contracts. The `wbPageList` query format: `data: { where?, sort?, limit }`; `where` keys `path`, `path_startsWith`, `title`, `title_contains`, `folderId`, plus `AND` / `OR` (depth at most 3); `sort` at most one of `publishedOn_ASC` / `publishedOn_DESC`; `limit` 1-100, default 10. The `describe` shape: `{ fields: [{ id, label, valueType, operators, sortable }], maxLimit: 100 }`.
+- `describeNodeType` gates only on menu read permission. Plan 5's `describe({ modelId })` must check model access itself.
+- `wbPageList` reports stored data that no longer parses as `operatorNotAllowed` (closed code union in api-core) with `field` set to `where`, `sort` or `limit`, whichever holds the first failing key.
+- Path prefix rule (Task 5, DynamoDB and SQL): `path_startsWith: "/blog/"` matches `/blog/a` only; `"/blog"` also matches `/blog` and `/blogger`. Matching is case-insensitive.
+- Task 0 (OpenSearch inner-key operators): the query-building unit test passes; the OpenSearch end-to-end run was not done. The CMS read test passes on DynamoDB with all previously skipped cases un-skipped.
+- Task 6: the `sourcePage` "in" filter works through the CMS mappers unchanged on DynamoDB and SQL. OpenSearch was not run.
+- `ListLanguagesUseCase` is optional in `wbPageList` (projects without the `languages` licence flag); `NavigationMenuWatchTrigger` is required by the bridge.
+- Title and path sort needs CMS storage work: searchable-JSON keys cannot be sorted, so `wbPageList` sorts by `publishedOn` only.
+- Test helpers (`NoopTaskService`, `FakeBuildTaskStatus`, `runBuildTask`) were copied into the bridge's tests. Plan 5 will copy them again: decide then whether `navigation-menus` ships a `testing` entry.
+- OpenSearch risk: the CMS list turns `search_phase_execution_exception` / `index_not_found_exception` into an empty result (`packages/api-headless-cms-utils-os/src/operations/entry/elasticsearch/shouldIgnoreEsResponseError.ts:3-6`, `DdbEsListEntries.ts`), so a wrong searchable-JSON filter on OpenSearch would build an empty page list with no build error. Before plan 4 is trusted on OpenSearch, run `yarn test:os` on listPublishedPages, listPageTranslations, wbPageListNodeType, build/websiteBuilderNodes and `api-headless-cms/__tests__/contentAPI/fields/searchableJson.read.test.ts`.
+- OpenSearch staleness: `wbPageList.expand` reads the search index, which updates asynchronously. A watch-triggered build can start before the index catches up and miss a just-published page, or keep a just-trashed one until the next page event. Decide in the build pipeline (for example a delayed follow-up build for watch-triggered requests; cost: one extra build per page event).
+- Plan 6: `mapToLanguage` has no caller yet. Copying a list into the source language rewrites `/de/blog/` to `/en/blog/`, but root pages normally have no language prefix (`TranslatePageUseCase.ts:61-65` prefixes translations only), so that copy lists nothing. Decide in plan 6.
+- Question for the designer: the page list form needs a folder picker. How should it look for a folder filter (`folderId`, exact folder, no subfolders)?
+
+## Notes carried from plan 3 into later plans
+
+- Rebuild all keeps an orphan menu's sync state when another group has since saved a build under the same key. That sync state is dead data: it can match watch ids, but a deleted menu has no settings record, so nothing is triggered. Clean it up when sync states get their patch `update` (plan 6).
+- A build left under an old slug after a rename is found only through the group's build list, so OpenSearch list lag can keep it for one more pass.
+
+- Plans 4 and 5: node types call `NavigationMenuWatchTrigger` (`api-core`; a required dependency of the bridge package) from their own event handlers, set `linkless` where nodes never link, and implement `fingerprint` where they depend on runtime data (CMS models).
+- Plan 6: sync writes publish with `origin: "system"`, which does not trigger a build. The build task gains the sync steps of spec 5.11 step 3. The request and owner records gain `syncRequestedAt`, `syncSuggestedAt` and `syncHandledAt` through `update` patches. Detach, clone and mode switches call `TriggerGroupBuild`. Detach triggers both groups: the old group's pass deletes the detached copy's build under the old slug.
+- Plan 6: enforce one language per group. Two published menus with the same language in one group share a build key today, and the later one wins.
+- Plan 6: the sync state holds only `systemWatchIds` until then; plan 6 adds its fields.
+- Plan 7: build status (`building`, `outdated`, per-language `builtAt` and `error`), `nodeIssues`, `codeChanges` and `slugConflict` drive the admin. A group stuck in `slugConflict` is resolved by the editor changing the slug, which triggers a build.
+- Build task behaviour for reference: it retries storage failures by returning `continue` (bounded by `maxIterations` 50) and uses the `released` flag after the owner is released. `isOwnerAlive` is the single liveness rule.
+- Open: run the watch-id queries on OpenSearch and SQL, and verify `_in` on list fields there. A `yarn test:os packages/navigation-menus/__tests__/build/watchTrigger.test.ts` attempt (2026-12-03) got past setup, but every menu create failed with `NAVIGATION_MENU_PERSISTENCE_ERROR: Connection Error` (no OpenSearch reachable locally).
+- Plan 6: the sync state needs a patch `update` before plan 6 adds fields: `BuildGroupTask` writes it whole today.
+- Later: `o-` and `r-` records of a deleted group are never removed; "Rebuild all" could sweep them.
+- Later: "Rebuild all" may start up to 50 group tasks per page; check this on large installs.
+- Tests: `FakeBuildTaskStatus` defaults to inactive, while a real just-triggered task is active.
+- Later: a task that continues after a storage failure retries at once, with no backoff.
+
+## Notes carried from plan 1 into later plans
+
+- Plan 2 (start): move the duplicated test helpers (`publishLatest`, `getLatestEntry`, `tokenOf`, `groupNode`) into `packages/navigation-menus/__tests__/helpers`. Override keys on nodes get validated here (today unknown override keys are preserved untouched).
+- Plan 3: the build must apply `isSafeMenuUrl` to every resolved and generated URL and trim URLs on output. A system publish needs either an internal use case without a permission check or a task identity that has `canPublish` (`PublishMenuUseCase` checks permission before it looks at `origin`). The slug lock is swapped by replacing the registration in `MenuGroupSlugLock/feature.ts`. The after-delete event fires after the settings record is gone, so a failed handler has no retry anchor: the "Rebuild all" sweep must cover it; the payload has no slug. Verify the `editorWatchIds` "contains" query on DDB, OpenSearch and SQL.
+- Plan 5: a node type's `validate` receives only nodes whose data passed `dataSchema`.
+- Plan 6: sync needs its own write path (`UpdateMenuRepository` never writes `systemStamp`; validator mode `"system"` and `NavigationMenuStorageInput.systemStamp` are ready). Decide which sync fields the server preserves from the previous tree on editor saves (today the client can set `sourceNodeId`, `excludedFromSync`, `needsTranslation`, …). On OpenSearch, list queries are eventually consistent: do not rely on `listByGroup` alone to block a root delete, and a double-submitted create can produce a duplicate slug (the build-side "slug conflict" check is the safety net).
+- From the designer's implementation brief (`docs/.bruno/specs/2026-12-03-navigation-menus-ui-implementation-brief.md`, 2026-12-03):
+  - Before plan 7 (plan 1 follow-up): `NavigationMenuStaleError` with cause `editor` must carry who saved and when (`savedBy` display name, `savedOn`): the rejected-save dialog says "Marko P. saved this menu 30 s ago". Today its data is only `{ cause }` (`packages/navigation-menus/src/api/domain/errors.ts:92-105`).
+  - Plan 4: node types gain a group for the type picker, labelled by the providing app (Basic / Website Builder / Headless CMS / other apps); `listNodeTypes` returns it. Core `group` and `external` are "Basic".
+  - Plans 4 and 5: `describe` returns per filterable field `id`, `label`, `valueType` (`text` | `number` | `boolean` | `date` | `choice` with `options`), `operators[]`, `sortable`, plus the maximum limit. Raw-mode validation errors are `[{ path, message }]`.
+  - Plan 7 (designer answer, 2026-12-03): types of a turned-off app do not appear in the type picker; only list-node types are disabled, with the reason, at the 20-list-node limit.
+  - Plans 3 and 7 (designer answer, 2026-12-03): one "Rebuild menu" action for the whole group, no per-language rebuild; the build reports status per language (a failed language keeps its previous build).
+- Anytime: `NavigationMenuPersistenceError.from` copies the original (CMS) message into the public error; `language` and `systemStamp` are full-text searchable in the menu list; deletes take no edit token.
+
+## Notes carried from plan 2 into later plans
+
+- Plan 3: the build reads `NavigationSettings` once per build through `GetNavigationSettingsRepository`. It calls `SettingsCascade.forMenu` once per menu and `forNode(menuResolved, node)` per node. A resolved value must pass `isSafeMenuUrl` before `buildMenuUrl`. Otherwise `javascript:x` becomes the harmless-looking path `/javascript:x` instead of "URL could not be built". The result must pass `isSafeMenuUrl` again. When `buildMenuUrl` returns `undefined`, the node has no URL. Use `value("baseUrl")` and `value("trailingSlash")`. Subscribe to `NavigationSettingsAfterUpdate` for "rebuild all". Its payload carries `settings` (after the write) and `original` (before it), so the handler can limit the rebuild to what changed. A no-op save (nothing given, or identical values) writes nothing and publishes no event.
+- Plan 5: CMS registers these `NavigationSettingsField`s: `cms.entryUrlTemplate`, `cms.modelUrlTemplate`, `cms.models.*.entryUrlTemplate` and `cms.models.*.modelUrlTemplate`. The schema is a string where `validateUrlTemplate(...).errors` is empty. `validate` checks the keys against the model for per-model keys, and returns warnings from `UrlTemplateKey.warning` and `uniquePerEntry`. CMS also sets `overridableSettings` on its node types. The template walk per level uses `NavigationResolvedSettings.levels`. Template field schemas must require a leading `/`, or deliberately allow only `http://` / `https://` besides it: `validateUrlTemplate` alone accepts `//host/{x}` and `javascript:{x}`, because it reads them as literal text. `overridableSettings.settingKey` is static per node type, so a node override uses one fixed key (for example `cms.entryUrlTemplate`), never a per-model key. To pick the template for a node, rank the fixed key against the per-model key (`cms.models.<modelId>.entryUrlTemplate`) by checking `source(key) === "node"` first. Default templates validate with `allowUnknownKeys: true`, entry templates with `requireUniqueKey: true`, and model templates with the keys `modelId` and `language` only. The placeholder list and the preview endpoint (template plus a real entry) belong to this plan. The preview also returns the template's warnings, because a save only returns warnings for the keys it changed.
+- Plan 7: a settings field has no admin input type in the API (`key`, `label`, `group`, `description`). The admin registry decides the input per key. Settings page sections come from `group`. Warning fix actions key off `code`.
+
+## Designer answers for plan 7 (2026-12-05)
+
+Answers file: `docs/.bruno/specs/2026-12-05-navigation-menus-7a-design-answers.md`. Answers 1–13 and the list parts of 12 and 16 are applied in plan 7a.
+
+- 7b (answer 14): rejected save, third cause (`NAVIGATION_MENU_STALE` cause `publish`), same dialog: title "Your changes weren't saved"; body "This menu was published or unpublished after you opened it. Reload to get its current state. Your unsaved edits are listed below so you can redo them."; actions Copy my edits / **Reload menu**.
+- 7e (answer 15): no "Sync activity" tab; the Language copies drawer has no tabs and shows the copies list directly.
+- 7e (answer 16): in the Language copies drawer a live publish-mode copy with untranslated titles shows a warning Tag "Live with n untranslated titles" on its line (7a renders the list's "n to translate"). It counts toward "Needs attention" only with missing translations.
+- 7e (answer 12): a stopped duplicate gets a ghost xsmall "Retry" button in its status cell next to the "Duplication incomplete" Tag (7a renders the Tag), and "Retry duplicate" as the first row menu item, followed by Delete; the row opens in the editor only after duplication finishes. admin-ui `Button` sizes are `sm`–`xl` (no xsmall): ask the designer in 7e.
+- 7b–7e (answer 1): row menu order Open; Menu settings (7d); Language copies, originals only (7e); Rebuild (7b); separator; Duplicate as new menu (7e); Detach, copies only (7e); separator; Delete (destructive, last). 7a ships Open and Delete; each plan adds its item in that place.
+- Plan later (answer 9): add a Navigation glyph to `@webiny/icons` (the DS icon set has "nav-action", the code set does not); until then the nav uses `account_tree`.
+
+## Notes from plan 7b into 7c–7e
+
+### The `NodeType` registry contract (plan 7b Decision 4)
+
+- `NavigationMenusConfig.NodeType` now takes `type`, `icon`, `description` (7a) and `form`, `titleRequired`, `linkless`, `defaultData`. `form` is a `React.ComponentType<NodeDataFormProps>` for the node's `data`. `titleRequired(node)` defaults to `() => true` once a type is registered. `linkless` defaults to `false` and hides "Open in new tab". `defaultData()` defaults to `() => ({})`; changing a node's type resets `data` to the new type's `defaultData()`.
+- `NodeDataFormProps` is the form's whole contract: the `node`, its `data`, `onChange`, `errors` (keyed by the `data.<x>` issue path tail; keys may be nested paths such as `where.x`, so pass whole keys) and `readOnly`. Check `src/admin/config` for the exact shape before writing a bridge form.
+- Children are allowed unless the server type `expands` or the type is unknown. A type the server lists but the admin has no registration for (a bridge whose admin lands in 7c) is listed in "Add node" and the "Node type" select with the server label, the generic `category.svg` icon and no description. Its node shows "This node type has no form in the admin yet." and stays editable otherwise; Title is not marked required.
+- Core registrations (`group`, `external`) are rendered by the package's own admin extension (`CoreNodeTypes`).
+- User decision (2026-12-05): the public admin export and the public name of the editor node type come in 7c. 7b creates no `src/exports/admin` file and changes nothing outside `packages/navigation-menus`. 7c adds `src/exports/admin/navigation-menus.ts`, the `packages/webiny` admin entry and `exports`, both tsconfigs and `dependency-versions/references.json`, as `b55910194c` did for the API, plus an export test of the value keys. It exports `NodeTypeConfig`, `NodeDataFormProps` and the editor node type. `EditorNode` is the internal name; api-core has `NavigationMenuNode` for the same shape, and 7c decides the public name.
+- `previewListNodes` returns `totalCount`; 7b keeps it in the DTO unused, for 7c's form preview ("12 of 17 matching").
+
+### Generated rows
+
+- The editor calls `previewListNodes` once for all list nodes of the working tree (first `MAX_LIST_NODES` in display order), only with `canEdit("menu")`. Refresh points: load, after each adopted save, after a quiet reload. Not on every edit, so a list node edited in the form shows stale generated rows until the next save. 7c's form preview covers the live case.
+- Previews also run in a revision view with `canEdit`, so they show that revision's generated rows (intended).
+- A preview of a list node whose query is no longer valid shows a "Query invalid" Tag from `queryError`.
+
+### Revisions
+
+- Older revisions open read-only (`revision=<id>` route param). There is no branch-from-revision operation: to go back, roll back (Publish on an older revision) and edit the latest. Spec 5.12 says so in one line.
+- The toolbar status Tag shows the viewed revision's own status. Publish and unpublish use the latest revision's token. A rollback or unpublish of a copy in sync mode `publish` or `publishWhenTranslated` confirms first and switches the copy to Draft mode.
+- Deleting the latest revision reloads the editor with the current route params.
+- Quiet reload (user decision, plan 7b Decision 5): when the build status turns from building to not building, the editor of the latest revision reads the latest revision again with one `getMenu`, without the loading overlay and without a dialog. It runs only when the editor is clean, no save, publish, rollback or unpublish is running and no dialog is open; a revision view and a dirty editor are never reloaded. The same conditions are checked again when the read returns, and the result is dropped when the token changed meanwhile (a publish adopted a newer one), the working tree changed or a newer load started. An adopted result replaces menu, group, record, token and both trees as a save does (selection and open state kept by id), then the generated rows are previewed again. A failed read changes nothing. An open revisions drawer is not read again (final review M3, parked).
+- A revision written by sync carries the triggering user as `savedBy`, so 7b cannot tell it from an editor save. 7e needs a source for it (a marker on the revision or the sync state) to word those rows in the drawer.
+
+### For 7d
+
+- Menu title editing moves to 7d: `setTitle`, the "Menu title" item of the unsaved-edit list and `title` in the save input. 7b never edits or sends the menu title.
+- 7d may add an optional `settings` override to `previewListNodes` (see the 7a notes).
+
+### For 7e
+
+- The copy editor needs: the kept `tombstones` of the editor state for "Deleted in this copy" and restore; a source for sync-written revisions (above); the toolbar sync mode `Select` and "Sync now"; the progress strip, flagged filter, bulk and per-node "Mark as translated", and the "Moved by sync" dismiss. 7b shows the flags read-only.
+- The mode-switch toast has an action "Change mode" that lands with the copies drawer.
+- The "Rebuild" row action of the menu list is in place (7b), so 7e's items go around it as in answer 1.
+
+### Code size
+
+- `MenuEditorPresenter.ts` is 1,443 lines after the 7b final fix wave (1,430 at the end of Task 23). The sub-presenters (build, revisions, generated, node form) already left it; the quiet reload and the revision writes (`publishRevision`, `unpublish`, `confirmModeSwitch`, `deleteRevision`, `writeRevision`) are separable collaborators, and the node command and dialog parts can follow. Plan the split before 7c–7e add to the file.
+
+### Dev check (7b)
+
+Deployed API and Admin to dev and ran the seed (prefix `seed7b`; the editor menu with an unknown `legacyWidget` node publishes and copies to `de`). Checked in the browser: the editor in the admin layout, a 4-level tree, expand / collapse, the unknown-type row, the Hidden tag and collapsed counts, the node form (type, URL, title, open in new tab, visible, breadcrumb), the server URL validation landing on the field with "Fix errors" on the row and a toast, `Ctrl+S`, the status moving to Changes pending, the "Add node" dialog, keyboard reorder (`Alt+↑`) and indent (`Tab`), Publish with "Building…" / Stop and then "Live · built …" by polling, the revisions drawer, the move confirmation in the `de` copy, the rejected-save dialog (cause `editor`, singular wording) and "Reload menu", and "Rebuild" in the list row menu. Fixed on the way: the node type and language selects showed admin-ui's Reset action (a node type could be cleared). Seen, for the designer: the menu title wraps to two lines in the toolbar and the status Tag truncates ("Publi…", "Changes …"); leaf rows show a chevron (rows that may hold children are droppable, and admin-ui `Tree` draws the trigger for every droppable row); the search input is full width with "Add node" below it; in the node form header the icon sits above the title and the type Tag, "Add child" and the actions float in the header; dev has no languages, so codes show.
+
+Second pass the same day. API on dev with the API key: `previewListNodes` (a `wbPageList` node with the editor menu: no issues, no query error, 0 matches for `en`), `deleteMenuRevision` (published revision refused with `NAVIGATION_MENU_PUBLISHED_REVISION_DELETE`, draft deleted), `unpublishMenu` (an old token rejected with `NAVIGATION_MENU_STALE` cause `editor`, the current one unpublishes and the token's `publishedRevisionId` becomes null), `rebuildMenu` then `stopMenuBuild` (`building` true, then false with `outdated` true). UI: the toolbar shows "Stopped · live menu not updated" after that Stop; delete of a node with children confirms ("It has 4 nodes under it."); "Open" on revision 1 shows the read-only view (info alert with "Open latest", no Save, no "Add node", disabled fields); "Publish" on revision 1 rolls back (revision 1 Published, revision 2 Unpublished, build starts); in the `de` copy, publish then unpublish opens "Unpublish de?" with the Draft-mode text, and confirming shows the toast "Sync mode is now Draft" / "Unpublishing stopped automatic publishing for de."; Publish is disabled while the resulting build runs.
+
+Third pass (user report: a build "keeps spinning" and shows "Not built" after a refresh). The build task works: the step function runs finished SUCCEEDED and a published menu rebuilt. The causes were in the admin: Rebuild was offered for menus with nothing published (a build only builds the published revision, so nothing changes); the list read the summaries once after Rebuild and never again; the list's Build cell stacked the `Loader` above "Building…" and grew the row. Fixed: Rebuild disabled with "Publish the menu first." (placeholder) in the list row menu and in the editor; the list re-reads every 5 s while a row is building or a duplicate runs; the Build cell shows a one-line `Tag` "Building…" / "Duplicating… n of m" (`neutral-muted`, placeholder for the designer, replacing the design's `Loader`). Checked on dev: the draft's Rebuild is disabled with the reason in both places; a published menu's Rebuild shows "Building…" and turns into "Built just now" without a refresh.
+
+Design comparison (2026-12-06): the rendered `Main`, `ChooseType` and `States` artboards were compared with the editor at the same sizes; the toolbar, panel headers, node form header, two-column fields, switches, footer and dialog details were aligned with existing admin-ui / app-admin props. Gaps that need the designer or an admin-ui change: no guide lines in admin-ui `Tree`; no error / tinted row in `Tree.Item` for unknown types; tags shrink to empty boxes in narrow tree rows (`Tag` and `Text` have no shrink / truncate props); app-admin `RightPanel` has no subtle background; `Select` has no width prop (the language switcher sits centred in the toolbar instead of after the status tag); `HeaderBar` does not wrap its end group at narrow widths; `Card` is used for the node form header and the tree panel header (shadow instead of the design's border, no header divider) because `SimpleFormHeader` and `ListView.Header` lack a description and inline icon; the design pairs "Node type" with "Model", but a type's data form is one component; the build progress count and the language names ("English (US)") need data the API does not give on dev.
+
+Build status by websocket (user decision 2026-12-06): Rebuild and Publish mark the group as building in the admin's state at once (no list reload); the group build task sends one `record.changed` message (`type: "navigationMenus.build"`, `id: groupKey`, `change: "updated"`, `identityId` = the task's creator) through api-core `NotifyRecordChangeUseCase` when its run ends (`BuildGroupTask.ts`); `SendToIdentity` reaches every open connection of that identity, so all of the user's tabs update, also tabs that never clicked Rebuild. The list re-reads the summaries quietly (no loading state; search, filters, sort and expanded groups stay) and the editor re-reads `getMenuBuildStatus` for its group. The 5 s polling is gone; a quiet 60 s fallback runs only while something shows as building or duplicating. Accepted limits: when another user's task already owns the group, the message goes to that task's creator and the requester's tabs catch up at the fallback; a task that stops at its iteration limit sends nothing (fallback); `DuplicateGroupTask` sends no message (fallback); api-core `NotifyRecordChangeUseCase` drops a failed send without a log. Checked on dev with two tabs: the clicking tab showed "Building…" at once and both tabs showed "Built just now" within 10 s, each keeping its own search.
+
+### Open designer questions (raised during 7b, to send through design-ask)
+
+Texts marked "placeholder" in the 7b plan (Decisions 4, 6–20, 23 and Tasks 8, 11–13, 15–21) are collected here by group; every one is a stated guess until the designer answers. Named: "Move up", "Move down", "Indent", "Outdent", "Revision <version>", "Revision actions", the revision action labels and delete reasons (the dirty latest included), "Not built", "Any language · original", "You are not allowed to rebuild menus.", "Clear the search to move nodes.", "Nothing to publish: the latest revision is live.", "Open the latest revision to publish.", "This node type has no form in the admin yet.", the type-change refusal title and body, the "Generated" Tag (`neutral-light`), the singular "Your 1 unsaved edit is listed below so you can redo it.", the "This menu changed" variant.
+
+1. Rejected action with no unsaved edits (publish, unpublish, rollback, delete): title and body. The singular "1 unsaved edit" sentence.
+2. Type change: the text that says what is lost, and its actions.
+3. Collapsed list node: Tag "<n> generated" as on "News". "Show all (n)" on the fifth generated row (artboard) or as its own row (plan).
+4. Unknown-type row: admin-ui `Tree` has no error row; the text for 0 children. The Tag variants `neutral-ghost-muted` and `neutral-outline` are not in admin-ui: which existing ones.
+5. Language in sentences: the artboards say "English" and "the German website" beside "Deutsch (de-DE)" in titles; the languages API has one `name` and a `code`.
+6. Unpublish and rollback of an original: no confirmation is designed; one click removes or replaces the live menu.
+7. Revisions drawer: no artboard. Row content, status wording, a revision written by sync (not detectable from `savedBy`), the actions and their order.
+8. Tab / Shift+Tab as indent / outdent takes over focus movement inside the tree: how the keyboard user leaves the tree.
+9. Drag and keyboard moves while the search filter is on: off with a reason (plan), or allowed.
+10. Build status after a reload when the last build was stopped or did not finish: "Stopped · live menu not updated" for both (plan, from `outdated`), or a second wording.
+11. "<live> of <total> live" when a language was never published (plan: excluded from `total`).
+
+Also from the rulings:
+
+- Breadcrumb placement: muted `Text` at the top of the form content (`SimpleFormHeader` has no description prop); the artboard puts it in the header.
+- "Turned off" tooltip on disabled "Add node" list items: a disabled `List.Item` blocks hover, so the reason stays in the description and the tooltip is missing.
+- Build progress count: the artboard's "3 of 5 languages" has no API data; shown without the count.
+- The "change position" link of the "Add node" dialog is left out.
+- Per-node "Changed by" footer of the node form: not built.
+- Empty tree state (a menu with no nodes) and preview error state (the preview call fails): no design.
+- Publish saves first when the editor is dirty, one click, and publishes the saved revision.
+- A stale `sync` rejection has no time (the error does not carry one), so the artboard's "30 s ago" is dropped.
+- No success toast after unpublish or rollback; the text is the designer's.
+- No required marker on custom fields (Decision 9: the client carries the `required` marker only).
+- A revision written by sync cannot be detected (see Revisions).
+
+### Designer answer: node form footer (2026-12-07)
+
+- The "Node <id> · Changed by …" footer under the node form is removed: the API keeps no per-node change history and a 32-character id is noise.
+- "Copy node id" is in the node ⋯ menu (form header and tree row), after the editing actions and before the separator, so Delete stays last. It copies the full id and shows the toast "Node id copied".
+- Menu-level history stays under Revisions.
+
+### Parked minor items (7b)
+
+- Per-task review minors are in `.superpowers/sdd/2026-12-05-navigation-menus-7b-menu-editor/task-*-review.md` (local, not tracked): for example the form rebuilt twice on save, "1 nodes" in the Decision 19 text, stale and build details stacking in one dialog, the language `Select` without an accessible name, a rebuild of a vanished list row toasting success.
+
+## Notes from plan 7a into 7b–7e
+
+### API additions (all under `navigationMenus`, responses `{ data, error: NavigationMenuError }`)
+
+- `listMenuSummaries`: needs `canRead("menu")`. Returns `{ items, truncated }`, at most `MAX_MENU_SUMMARIES = 1000` menus, in seven batched storage calls whatever the menu count (plus one task read when a loaded group is duplicating). Per menu: `menuId`, `title`, `language`, `status`, `version`, `savedOn`, `savedBy`, `modifiedBySync`, `groupId`, `slug`, `isRoot`, `rootMenuId`, `copyCount` (roots only, may be low on OpenSearch), `syncMode`, `publishedRevisionId`, `changesPending`, `slugConflict`, `duplicating`, `duplicate { created, total, running }`, `build { building, builtAt, error, failedLanguages, languages }`, `issues`, `translation` (copies only), `syncError`, `needsAttention`. Search, filters, sort and grouping run in the admin over this set. A cut-off set shows a truncation `Alert`.
+- `previewListNodes(input: { menuId, language, nodes })`: needs `canEdit("menu")`, the same as saving, because it runs filtered reads through `expand`, which reads without authorization. 1 to `MAX_LIST_NODES` (20) unsaved list nodes; returns per node the generated nodes (title, URL or reason `noUrl` / `unsafeUrl`), `totalCount` (null when the type reports none), `queryError` and validator `issues`. One call serves the 7c form preview and the 7b tree's generated rows; a read-only user does not see generated rows in the tree. With `menuId` the saved menu settings apply and unsaved drawer edits are not seen: 7d adds an optional preview `settings` override if it needs one. The preview does not call `resolve`, so a list that is no longer live (for example a CMS model that is no longer navigation-eligible) shows 0 items without a `notLive` flag; 7c decides whether to add it. Its context construction (about 15 lines) duplicates `MenuBuilder`: extract it when either is touched next.
+- `getCodeChanges`: needs `canRead("settings")`. Returns `builtMenus`, `outdatedMenus`, `changes` (union per part, names merged and unique) and `truncated`. It scans one page of up to `MAX_CODE_CHANGE_SCAN = 500` builds. Known limit: node-type contributions (CMS model hashes) are compared over the keys stored in each build only, so a model that became used after the build shows up only after that menu rebuilds; node types and node fields are compared against the menu's published tree too.
+- `NavigationNodeExpansion.totalCount` (api-core, optional) is filled from the list meta by `wbPageList` and `cmsEntryList`.
+- Sync state gains `systemSavedOn`; a summary is `modifiedBySync` when it equals the latest revision's `savedOn`. Known limits (Decision 4): a draft-mode crash after the stamped write is not healed (`systemSavedOn` stays stale), and an editor save between a crash and the heal is recorded as a system write.
+
+### Measured cost
+
+- `listMenuSummaries`, 1000 menus x 200 nodes with builds: 741 ms, +125.6 MB heap (Task 4).
+- `getCodeChanges`, 500 builds x 200 nodes: 203 ms, +41.7 MB heap (Task 7).
+- No budget action was taken: caps stay at 1000 and 500. The measure files are skipped unless `NAV_MENUS_MEASURE` is set.
+
+### OpenSearch outcomes (`yarn test:os`, one file each)
+
+- Task 4, `listMenuSummaries.test.ts`: 10 of 10 pass on OpenSearch.
+- Tasks 9 and 10, the bridge list tests (`totalCount` in `navigation-menus-cms` and `navigation-menus-wb`): green on DynamoDB and OpenSearch.
+- The `copyCount` and OpenSearch index lag caveats (a copy listed before its root, a low `copyCount`) are covered by the server delete check; they are not test-measured on OpenSearch.
+
+### Admin contracts for 7b and 7d
+
+- `NavigationMenusConfig` (inside `@webiny/navigation-menus`, `src/admin/config`; nothing navigation-menus-related is in `app-admin`) exposes `NodeType` (`type`, `icon`, `description`) and `SettingsField` (`settingKey`, exact or with `*` segments), read with `useNavigationMenusConfig()`. 7a ships registration only. 7b adds the node form component prop (and the public export `src/exports/admin/navigation-menus.ts`); 7d adds the settings input component prop. Bridges register from their own `Admin.Extension` from 7c on and then depend on `@webiny/navigation-menus` at runtime.
+- `NavigationMenusWithConfig` renders no children until a registration flushes (shared `createConfigurableComponent` behavior). 7b mounts it around the editor only and ships the core node type registrations (`group`, `external`) from the package's own admin extension.
+- `Routes` (`src/admin/routes.ts`): `List` `/navigation/menus`, `Editor` `/navigation/menus/editor` (required `menuId`, optional `language`), `Settings` `/navigation/settings`. Editor and settings render a placeholder until 7b and 7d. The "New menu" dialog opens the editor with the new `menuId` after create, so 7b replaces the placeholder behind that route.
+- Navigation settings in the main menu (user decision 2026-12-07, overrides the `Settings` artboard and the 7a note): everything navigation-related sits under the root "Navigation" item, which becomes a group with "Menus" (the menu list) and "Settings" (the settings screen); no entry under the global Settings item. Lands with the settings screen in 7d; the menu list cog stays. Designer note: the artboards show "Settings → Navigation" and a childless "Navigation" item.
+- 7d code-changed banner: wording and data come from `getCodeChanges`. Open question for the designer: whether the banner shows the deploy date and a "Rebuild all n menus" count (`outdatedMenus`).
+- 7e: Retry ("Retry" ghost button in the status cell next to the "Duplication incomplete" Tag, and "Retry duplicate" first in the row menu) and delete of a stopped duplicate. 7a renders only the Tag and already allows Delete on a stopped duplicate. The blocked-delete dialog's copy status line is parked for 7e.
+- Row menu order (designer answer 1): see "Designer answers for plan 7". 7a ships Open and Delete.
+- Gateways call the API through `MainGraphQLClient` (as `background-tasks` `UpdateBackgroundTaskSettingsGateway`) and throw `NavigationMenuGatewayError` carrying the API `code` and `data`; presenters branch on `code`. The SDK gets no admin methods. 7b to 7e follow this.
+- Admin test command: node `yarn test:ddb packages/navigation-menus/src/admin/<path>.test.ts`, jsdom `yarn test:ddb packages/navigation-menus/src/admin/<path>.test.tsx` (docblock `// @vitest-environment jsdom`); the package's unchanged `vitest.config.ts` works. The path is a substring filter, so a `.test.ts` and a `.test.tsx` never share a base name.
+- Deployed seed: `packages/navigation-menus/__tests__/deployed/seedMenuListStates.ts` with a README (run with `WEBINY_API_URL`, `WEBINY_API_KEY`, optional `--prefix`; no credentials in the repo). It seeds the states the public API reaches; a failed language, a duplicating group and a slug conflict are not seedable and are covered by tests.
+
+### Decisions 1–13 of the 7a plan
+
+Accepted as written: 1 (list data, cap 1000), 2 (needs attention), 3 (Building from the owner heartbeat), 4 (sync as last modifier, with the known limits above), 5 (code-change status), 6 (list preview, `canEdit("menu")`), 7 (`MainGraphQLClient`, gateway errors), 8 (extension point in `@webiny/navigation-menus`; spec 5.5 amended), 9 (routes and nav), 10 (list layout), 11 (delete), 12 (deployed seed), 13 (empty state and permissions wording).
+Changed or ruled during execution:
+- Decision 1 gained `duplicate.running` (Task 5, `BuildTaskStatus.listActive`) for the stopped-duplicate status; `listActive` returns a `Result` and the use case treats a duplicating group as running when the read fails.
+- Decision 2: "needs attention" for an original also counts a build failure in any group language, derived in the admin from `failedLanguages` (designer answer 8); a status filter filters by lifecycle only, attention is separate.
+- Decision 11: a stopped duplicate is deletable (designer answer 12, overriding the task brief).
+- The "New menu" dialog (designer answer 3) was added to 7a as Task 20.
+
+### Open designer questions (raised during 7a, to send through design-ask)
+
+- "Duplication incomplete" Tag variant; disabled Open tooltip text for duplicating rows.
+- Language filter label; blocked-dialog wording for one copy; expand toggle labels "Show / Hide language copies" (admin-ui `DataTable` hardcodes Expand / Collapse).
+- List load error state; filtered-empty state.
+- "New menu": wording for an invalid identifier, a failed identifier check and a failed create.
+- 7d: code-changed banner (deploy date, "Rebuild all n menus").
+- 7e: admin-ui `Button` has no xsmall size for Retry.
+
+- From the dev check: a search with no match shows an empty table and the footer only (no "no results" message); the delete confirmation for a copy shows the original's title (copies share it) and no language; the generic permissions renderer says "Publishing-related actions that can be performed on entries." for menus.
+
+### Dev check (2026-12-05)
+
+Deployed API and Admin to dev, seeded with prefix `seed7a`, checked in the browser: nav entry, list in the admin layout, group expand / collapse, status filters (Draft, Published, Changes pending, Needs attention), language filters (a copy-only match keeps its original as muted context), search by slug and title, New menu dialog (identifier follows the title, taken / Available, Create opens the editor placeholder), delete of a copy (stays gone after a reload), the blocked dialog on the original, the permissions section. Fixed on the way: seed node ids shorter than 6 characters; language filter options empty when the language list loads empty (dev has no languages; codes menus use are now always offered); Status filter cut off (app-admin `Filters` entries take an optional `span`); Status column too narrow for "Changes pending"; permission entity titles "Menus" and "Settings" (were "menu" and "settings").
+
+### Parked minor items (final wave)
+
+- Summary helper tests: multi-category node issue case; token without `heartbeatAt`.
+- `BuildFingerprint`: `nodeFields` / `settings` checks repeated between `diff` and `diffStored`; a test for a changed hash of a used type.
+- `getCodeChanges`: weak "one menu changed" fixture; no use-case-level subset-models test.
+- Blocked dialog: an unknown copy id has an empty language label.
+- Menu list views: the disabled-reason `sr-only` span sits inside `role=menu` as a non-item child; `Tooltip` `side` prop lost; `ProgressBar` label "Translated" cannot be set.
+- "New menu": early return for an unchanged slug re-check; no retry after a failed check; silent language load failure.
+- Fixed in the 7a final fix wave: `getCodeChanges` changes sorted by part; row state tests (null duplicate, duplicating beats broken on a copy, rounding); blocked dialog falls back to confirm when no copy is loaded or left; "New menu" ignores close while creating and submits on Enter.
+- Branch-wide naming (resolved in the 7a final fix wave): no `Impl` / `Abstraction` suffix on exports, files or test classes; non-exported implementation classes follow the package convention (`…Impl`). The 7a plan's Global Constraints say so. `TRANSPORT_ERROR_CODE` is exported once from `src/admin/domain/NavigationMenuGatewayError.ts`.
+
+## Notes from plan 6 into plan 7
+
+### GraphQL operations (all under `navigationMenus`, responses `{ data, error: NavigationMenuError }`)
+
+Queries (permission `canRead`):
+- `previewMenuCopy(menuId, language)` returns `{ nodes, mapped, missingTranslation, needsTranslation, languageTaken }`: the clone preflight, a dry run of `mapToLanguage` (Task 9). The language check runs after mapping, so a mapper failure wins over "taken".
+- `getMenuCopies(menuId)` returns `{ rootMenuId, copies: [{ menuId, title, language, status, syncMode, sourceHasChanges, syncPending, syncRecommended, publishPending, flags: { nodes, needsTranslation, missingTranslation }, syncError }] }` (Task 23). `syncError` is a build error shape.
+- `getMenuSourceChanges(menuId)` returns `[{ kind, sourceNodeId, nodeId, title }]`, kinds added, moved, renamed, relinked and removed (Task 24).
+- `checkMenuSlug(slug, groupId?)` returns `{ available, takenBy: { groupId, rootMenuId, ... } }`, the as-you-type check (Task 25).
+- `getMenuGroupDuplicateStatus(groupId)` returns `{ duplicating, running, created, total }` (Task 29).
+
+Mutations:
+- `createMenuCopy(input: { menuId, language, syncMode? })` (`canCreate`; a publishing mode also needs `canPublish`; Task 8). Returns the write result.
+- `changeMenuSyncMode(menuId, syncMode)` (`canEdit`; `canPublish` for publishing modes; Task 20).
+- `syncMenuCopy(menuId)`, "Sync now" (`canEdit`; Task 21). Returns a boolean: the sync itself runs in the next build.
+- `restoreMenuNodes(menuId, nodeIds, token)` (`canEdit`; Task 21). Returns the write result and requests a forced sync.
+- `detachMenuCopy(menuId, slug)` (`canEdit`; Task 25) returns the new group.
+- `duplicateMenuGroup(menuId, slug, title)` and `retryMenuGroupDuplicate(groupId)` (`canCreate`; Tasks 29, 30).
+- `NavigationMenuGroup` and `NavigationMenuListItem` carry `duplicating: Boolean!`. A duplicating group refuses only a slug change (`NAVIGATION_MENU_DUPLICATING`, Decision 5); the admin makes everything else read-only.
+
+`syncModeChanged`: the write result of `publishMenu` and `unpublishMenu` sets `syncModeChanged: "draft"` when the request switched a publishing copy to `draft` (spec 5.9). The admin says so after the action.
+
+### Stale errors and sync errors
+
+- `NAVIGATION_MENU_STALE` carries `data: { cause, savedBy?, savedOn? }` with cause `sync`, `editor` or `publish`. The UI brief section 8 words only two of them; `publish` needs a third wording. Answered 2026-12-05 (designer answer 14): see "Designer answers for plan 7".
+- Revisions written by the build task carry the task identity's `savedBy` (`Transformers/NavigationMenuTransformer/NavigationMenuTransformer.ts:30-34`). The admin must not show it as the last editor.
+- `getMenuCopies` drives the copies drawer and "n to translate". The menu list has no translation counts yet; add them there if the design wants them.
+- The brief's "Sync activity" tab has no API. Answered 2026-12-05 (designer answer 15): the tab is dropped.
+- The client clears `needsTranslation`, `changedBySync` and `movedBySync` only with an explicit `false`; an omitted flag is kept. The UI must never put children under a tombstone (`excludedFromSync`): the merge drops them.
+- `getMenuSourceChanges` does not preview `missingTranslation` re-maps (the plan skipped them on purpose); a node may change in the next sync without being listed.
+- An untranslated `publish` copy keeps the old source title live (flagged `needsTranslation`) after a root rename, because the copy keeps its own text (spec 5.9). Answered 2026-12-05 (designer answer 16): acceptable, made visible.
+- `wbPage.mapToLanguage` reads a list query (`navigation-menus-wb/src/api/features/ListPageTranslations/ListPageTranslationsRepository.ts:37-65`). On OpenSearch a build triggered by a translation's publish can miss it, so `missingTranslation` re-maps and `publishWhenTranslated` wait for the next build.
+- A sync result larger than `MAX_TOTAL_NODES` (2000, source plus copy-only nodes) fails validation on every pass and is recorded in `syncErrors`; the cap also applies to system writes.
+
+### Decisions 1-5 (accepted 2026-12-04)
+
+1. The server owns the sync fields on editor saves (`mergeEditorSyncFields`); the client can only clear the three flags, never set them; deleting a source-linked node leaves a tombstone, only restore removes it.
+2. Permissions: clone `canCreate`; mode switch, sync now, restore, detach `canEdit`; publishing modes also `canPublish`; duplicate and retry `canCreate`; new queries `canRead`. Sync writes are system writes.
+3. `sourceTitleBefore` comes from the source revision whose `menuTreeHash` equals `lastSyncedSourceHash`, read once per pass; none found means no "was" text.
+4. Page lists copied into the default language drop a leading language code instead of adding one. Limitation: a project whose original pages are not in the default language still needs a manual edit.
+5. A duplicating group blocks only its slug change.
+
+### Rulings made during execution
+
+- Clone and preview require `canRead` on the root (stricter than Decision 2; a create-only user cannot clone).
+- Create and update run a structural validator pass (shape, structural depth, duplicate ids, size cap) on the raw client tree before `mergeEditorSyncFields`; a tombstone with children is a shape issue in every mode. `MAX_TOTAL_NODES = 2000` is a hard cap, including system mode.
+- Tombstones keep the id-pattern check. Restore runs the structure validator on the resulting tree, with no merge.
+- The shared lookup `MenuSlugOwner` serves create, change slug, detach, slug check and duplicate. `PrepareMenuCopy` (read, map, clone) serves clone and preview. The sync step is split into `features/SyncCopyInBuild`.
+- `publishWhenTranslated` re-reads the copy's latest revision by id right before publishing, so a flagged draft is never published.
+- A node linked to the same source node twice keeps the first link; the duplicates stay copy-only. A source-ungrouped child under a tombstoned source still reports as renamed or relinked in the diff, because sync updates its content.
+- A system write never overwrites an editor save made after the pass read the copy (the write is checked against the base).
+
+### OpenSearch outcomes (`yarn test:os`, one file each)
+
+Task 7 (`GroupMembers`) 19/19, Task 8 (clone) 10/10, Task 19 (re-map, sync) 30/30, Task 20 (mode switches) 13/13, Task 25 (detach, slug) 9/9, Task 32 (end-to-end language copies) `navigation-menus` 1/1 and `navigation-menus-wb` 2/2. All pass. A double-submitted create, detach or duplicate with the same slug on OpenSearch stays deferred (see the plan 6 plan file).
+
+### Pre-existing, not plan 6
+
+`yarn check:test:types -p api-core --report cli` reports 17 errors in nine test files (`tenantIsolation`, `security/*`, `idp/*`, `ai/AiSdkTools`, `keyValueStore`). Plan 6 changed nothing under `packages/api-core`. Not fixed here.
+
+### Final review fixes (2026-12-05)
+
+Fixed after the whole-branch review (commits `8a719fc712`..`de4ce317ab`):
+
+- I1: duplicate writes the root, its record, then the group. The group holds the slug and makes the root a visible `duplicating` root, so it is written last: a failure before it leaves a half-written root that holds no slug (listed without a group, deletable); a failure after it is healed by Retry. The duplicate task does not create the root or its record: with this order they always exist when the group does.
+- I2: the sync step re-reads the owner record before creating a copy's sync state and before recording the source hash of a sync that changed nothing; not ours means released.
+- M1: `systemWatchIds` — a sync write of a copy without a build replaces the ids with the written tree's; the build of a copy also watches the copy's latest tree, so an unpublished synced draft (flagged `publishWhenTranslated`) keeps its ids.
+- M2 tombstones watch nothing; M3 `syncErrors` messages name the first five issues plus "(+N more)"; M7 `GetMenuCopies` reads its maps with `Object.hasOwn`; M8 one `DEFAULT_SYNC_MODE` (`domain/defaultSyncMode.ts`) used by clone, copy status and the sync step; M9 restore caps `nodeIds` at `MAX_TOTAL_NODES`; M12 duplicate needs read as well as create.
+- Parked fix-now: `TriggerGroupBuild` exhaustion error names the request menus (touched, deleted, sync maps); `MenuWriteBase` lives in `domain/MenuWriteBase.ts`; plan 6 test classes drop the `Impl` suffix (pre-existing ones from plans 1-5 stay).
+
+Final review plan-later items:
+- M4: `duplicating` can stick. The duplicate request's `duplicateTaskId` write and the task's `duplicating: false` write are racing read-merge-writes on the group record; for a group with no copies the request can overwrite the task's clear. Retry heals it.
+- M5: an editor unpublish or rollback of a copy in a publishing mode switches it to `draft` before the repository call; if that call fails, the copy stays published in `draft` mode and the client never sees `syncModeChanged`. Revert the mode on failure, or accept.
+- M6: `DuplicateGroupTask` re-reads the group once per slice of 10 (a storage call in a loop outside the accepted exception). The final `groups.update` already handles a deleted group, so the per-slice read could go.
+- M10: a half-done detach (group created, settings update failed) followed by a delete of the copy instead of a retry leaves group `<menuId>` holding its slug. A sweep in "Rebuild all" would clean it.
+- M11: duplicate publishes no `NavigationMenuAfterCreateEvent` for the new root or the task-created copies, unlike create and clone. Confirm no listener depends on it.
+- `UpdateMenuUseCase` compares `record.syncMode === "publishWhenTranslated"` without `DEFAULT_SYNC_MODE`, while the sync step treats a missing mode as the default (no current path creates a copy without a mode).
+- `CreateMenuUseCase` (pre-plan-6) writes menu, group, record: a record failure leaves a group holding the slug with a root that has no record. Duplicate now writes menu, record, group; align create the same way.
+- M13: `MenuRevisionTrees.findByTreeHashes` reads and hashes every root revision when the wanted revision was deleted; one storage call but unbounded CPU on long-lived roots.
+
+### Parked minor items (plan-later)
+
+- Tests missing: undefined-key vs absent-key hash in `copyDomain`; `nodeTextHash` null vs absent translatable field hash differently; `duplicateMenuId` known-answer vector; `syncMode` trigger-failure log; stale unpublish leaving the mode; `publish` to `publishWhenTranslated` switch; `getMenuCopies` with `syncPending` true, `syncError` populated and tombstones excluded; diff edge cases (duplicate-linked, null mapping vs translated, linked under copy-only parent); loser `buildErrors` surviving cleanup; no owner write on a pass without stale entries; root-wins / menuId tiebreak; WB rewrite for `/design/` with a default target, undefined `defaultCode` and the title condition; e2e fr tombstone hold and WB Contact before-state; duplicate task retry failure asserts and the new root's settings.
+- Cleanups: `MenuLanguageMapper` double type lookup and non-null assertions; language codes compared case-sensitively (de vs DE) in the clone check; validator `maxDepth` / `maxListNodes` messages quote the constants after the raised limit; `translatableFieldIds` derivation duplicated in Create, Update and `PrepareMenuCopy`; `GroupMembers` re-reads the group request per pass; duplicate import in `BuildGroupTask.ts`; the loser's error is rewritten each pass and an unpublished loser keeps it; `doneMenuIds` edge on a demoted winner; diff and sync tie-break on `moved` with copy-only siblings (cosmetic).
+- Duplicate task: an orphan derived menu if the old copy is deleted between iterations; log the old menu id on failures; the duplicate test task-id reset is fragile.
+- Restore or update fails after a revision is written when the settings update fails; confirm it is consistent in the branch review.
+
+## Notes from the 7c browser check and the preview change (2026-12-07)
+
+Plans: `2026-12-07-navigation-menus-7c-browser-check-fixes.md` (done), `2026-12-07-navigation-menus-preview-rows-on-expand.md` (done). Plan 7c Task 15 takes these into its designer list.
+
+### Decision 15 (plan 7b) changed: previews load on expand
+
+- Opening a menu runs no list queries. A list node's results load into the tree only when the node is expanded (mouse or ArrowRight), in one batched `previewListNodes` call per expand, save or quiet reload, and only for expanded list nodes. Collapsing drops them; expanding again reads again.
+- The rows are a preview, not menu nodes: an info row "Preview from <HH:mm> · may differ from the live menu" with "Refresh", then the rows tagged "Preview". The live menu is the last build; the preview is the query now.
+- In-line lists show their preview rows one level in, like children lists (the tree can't draw rows beside a node it collapses).
+- Without `canEdit("menu")` list nodes have no expand trigger.
+- The node form's preview widget still loads on selection; its "Show all (n)" opens a dialog "<node title> · preview".
+- Gone: the show-generated toggle, the generated count in the tree header, the count and "URLs not built" tags on collapsed list rows.
+
+### Editor lifecycle (plan 7b Decision 22 changed)
+
+- One editor presenter per route (`menuId` + `revision`, a React `key` on the scope); no load counter. A write shows `OverlayLoader` ("Saving..." / "Publishing...") over the editor. A `disposed` flag drops a load, quiet reload or revision delete that ends after unmount.
+
+### Designer questions
+
+Collected in "Designer questions (from plan 7c and its follow-ups)" at the end of this file.
+
+### Parked minor items
+
+- OpenSearch caps `aco.listFolders` at 9999 folders; `ListFolderOptions` has no paging.
+- The overlay blocks the pointer only; Tab can still reach the language switch and Revisions during a write.
+- `GeneratedRowsPresenter.load` applies after dispose (harmless, one presenter per route); `applyMove` and `replaceTree` change `expandedIds` without `applyExpanded`.
+- The preview spinner relies on admin-ui `NodeFormatter` spreading `data` after `loading`; the public prop is `Tree` `loadingNodeIds`.
+- The admin-ui `Dialog` close icon has no accessible name.
+
+### The form preview loads on request (2026-12-07, plan `2026-12-07-navigation-menus-preview-on-request.md`)
+
+- Selecting a list node runs no query. The widget shows "Load the preview to see what this list returns now." and "Load preview" (placeholders, designer list). After a load, edits re-run it 600 ms after the last change, until another node is selected; coming back is idle again.
+- Expanding the node in the tree counts as asking: the widget shows the tree's rows without its own request, also when the tree load lands after the selection.
+- Side effect: the form's preview field errors ("Use 100 or less.", unknown fields) and, on a draft, the "Query invalid" tag and alert of a skipped node show only after a load; on save the server checks the query anyway.
+- Parked: a tree load of a node edited since the menu loaded is not picked up by the widget (the unchanged-node check).
+
+### Storage calls in loops (reviewed 2026-12-09, parked)
+
+Seven places run storage calls per item through `forEachWithConcurrency` (now in `@webiny/utils`, added by this branch; `api-workflows` keeps its own copy as on `next`):
+
+| Place | Per item | Why it is not one call |
+|---|---|---|
+| `MenuLanguageMapper.ts:41` | one `mapToLanguage` per node type (at most 5) | each type has its own data source; types already batch inside |
+| `TriggerGroupBuild.ts:99` | request record read + write per group | no batch write in the CMS layer |
+| `TriggerGroupBuild.ts:144` | owner takeover + task start per group | no batch write; no batch task trigger |
+| `DuplicateGroupTask.ts:127` | menu + settings record create per copy | no batch create in the CMS layer |
+| `CmsEntryListNodeType.ts:179` | one list query per list node | each node has its own model, filter, sort, limit |
+| `ListPublishedCmsEntriesByIdsRepository.ts:35` | one by-ids read per model | CMS by-ids reads are per model |
+| `WbPageListNodeType.ts:95` | one page list query per list node | each node has its own filter, sort, limit |
+
+Decision (user, 2026-12-09): no batch create/update/read in `api-headless-cms` and its storage packages. Skip for now.
+
+Next step when picked up: collect per node type across the whole group build and run each distinct query once (the same CMS list query runs again for every language copy and for identical lists in other menus). Later, if ever: batch reads (OpenSearch `msearch`, cross-model by-ids) in the CMS layer.
+
+Facts found: on DynamoDB without OpenSearch a list query reads the model's whole published partition and filters in memory; a page list re-reads all published pages per list node.
+
+### Searchable JSON filter on all storages (2026-12-09, plan `2026-12-09-searchable-json-filter-all-storages.md`)
+
+Existing packages changed, and why:
+
+- `api-headless-cms`: new value object `SearchableJsonCondition` (`domain/contentEntry/`), the one parser for searchable-JSON `where` values. It has a fixed operator list, the longest suffix wins, `_eq` is the escape, `_not` / `_not_<op>` work for every operator, and a field-level operator throws. Limits: 10 path segments, segments of 1–100 characters from `[A-Za-z0-9_-]`, 50 keys per field, `in` up to 100 values with no null, `between` exactly 2, strings up to 256 characters, and `contains` / `startsWith` take non-empty strings. The segments `__proto__`, `constructor` and `prototype` are rejected. Error messages truncate the key and strip control characters. `InvalidWhereConditionError` moved to `domain/contentEntry/errors/` (one class per file, no shim). The read test `searchableJson.read.test.ts` now pins the same results on every storage. `@webiny/db-utils` was added as a dev dependency for the custom-operator case.
+- `api-headless-cms-storage` (DynamoDB, SQL, PG): the handler uses the value object and builds the path from the field's parents, which fixes nested searchable-JSON fields. `getValue` reads only own members. The unused `filtering/plugins/searchableJsonFilterCreate.ts` was removed.
+- `api-headless-cms-pg`: `key: null` now also matches a stored JSON null.
+- `api-headless-cms-utils-os`: the filter uses the value object and no longer reads operators from the registry. Negation is `must_not` on every operator. `contains` / `startsWith` are case-insensitive escaped `wildcard` queries on `.keyword`, and `contains` is split into words. `null` checks `exists` on the field or on `.keyword`.
+- `db-utils`: `ContainsFilter` and `StartsWithFilter` ignore non-string array elements instead of throwing.
+
+Known limits and parked items:
+
+- Local PG runs were blocked: the running postgres 18.6_1 binary could not load the upgraded 18.7 `plpgsql.dylib`. The PG compileFilter null change has never run. Run the read test on `pg,sql` after `brew services restart postgresql@18`.
+- On OpenSearch, a `contains` / `startsWith` on a string longer than 256 characters never matches, because the `.keyword` field has `ignore_above: 256` and mappings stay as they are.
+- Parked, existing before this plan:
+  - On PG, operators other than equality read an array value as JSON text, so `hobbies_startsWith` differs from DDB and OpenSearch.
+  - The in-memory `EqFilter` uses loose `==` (`{flag: 1}` matches `true`).
+- Keys with spaces, `:` or `.` (EXIF/XMP names) cannot be filtered: the segment rule allows only `[A-Za-z0-9_-]`.
+
+## Notes from plan 7c into 7d–7e
+
+Plan: `2026-12-07-navigation-menus-7c-list-node-forms.md`; follow-ups: the three plans named in "Notes from the 7c browser check and the preview change". Later decisions override plan 7c text: menus are free for all (no `navigationMenus` flag, no WCP), the website read keeps the menu read permission, tree previews load on expand and the form preview on request, one editor presenter per route.
+
+### Contracts
+
+- Widened form contract (custom node types): `NodeDataFormProps` gained `onTargetTitle(title: string | null)` (the picked target's title for the inherited-title placeholder; call it on mount and on every pick, `null` when nothing is picked or the read fails). `NodeTypeConfig` gained `placementLabel?`, `titleDescription?(node)`, `titleFallbackTag?` and `itemNoun?`. There is no `menu` prop: it arrives with its first consumer (review I8). Public admin export `@webiny/webiny/admin/navigation-menus`: `NavigationMenusConfig`, `NodeTypeConfig`, `NodeDataFormProps`, `NavigationMenuNode` (public name of `EditorNode`).
+- `describeNodeType` and the condition builder are internal (core `DescribeNodeType`, `ListFolderOptions`, `domain/listQuery`, `ListQueryState`, `ConditionBuilder`, `RawWhereEditor`). A custom list type that needs them gets a public hook then; today no use case or hook is exported (review M13, minimal barrels). Admin code imports no API code (the operator list is copied into `domain/listQuery/whereOperators.ts`; the drift test lives in `packages/navigation-menus-cms/__tests__`, since core must not depend on a bridge).
+- The core hosts the ACO folder query (`aco.listFolders(where: { type })`, no app-aco dependency), internal (review M14). Parked: OpenSearch caps the limit (10000 asked) at 9999 folders and the gateway does not page.
+- Bridge form presenters are transient and registered by each bridge's `<RegisterFeature>`; the data forms live in `nodeTypes/`.
+
+### Spec deviations and rulings
+
+- Type change `cmsModel` ⇄ `cmsEntryList` does not keep `modelId` (the API's `convertFrom` has no caller). Spec 5.9 now says so (review M14).
+- Date values are not normalised: a date-only value goes to the API as typed; the normalisation of plan 5 stays parked (review M8). Date "is exactly" / "is not exactly" send a full ISO datetime.
+- "Not filled" is a row flag set by the editor. The presenters' `isMissing` treats `""` and `null` as absent (Task 5), so an empty value counts as a missing key in the not-ready state. Core `parseLimitText` treats a limit below 1 as not filled (also fixes the page list).
+- `CmsEntryData.entryId` is optional: a model change leaves only `modelId`. The Entry field is disabled until a model is picked. An entry under a deleted or unreadable model reads as "failed", not "missing".
+- Bridge wording replaces a same-key save message only when the editor found the cause; a block-level error shows `CONDITIONS_UNAVAILABLE_TEXT` in Conditions (the original stays in Raw).
+- Placement `children` is stored as absent (`updateNode` deletes undefined patch values). The copy note shows only for a type with `config.form` or one that expands.
+- A picked page is not read back again after a search; the stored page is read back once. The page picker's inherited title is the latest revision's, not the published one.
+- The list row sits in `SimpleForm size="xl"` (1200 px), so form and preview can stand side by side.
+
+### For 7d (overrides and settings)
+
+- The form contract has no overrides slot: node `overrides` need a core section in the node form (the CMS template override key resolves as in "Notes from plan 5": node key wins, else the levels).
+- `previewListNodes` may take an optional `settings` override (7a notes): the list previews then show URLs under unsaved settings. The widget and tree send only `{ menuId, language, nodes }` today.
+- The preview widget needs the effective settings only for URLs; it reuses a tree preview only for a node in `expandedIds`.
+
+### Deferred minors (ledger of plan 7c, local `.superpowers/sdd/2026-12-07-navigation-menus-7c-list-node-forms/progress.md`)
+
+- Number input accepts `1e999` (fixed to not filled in Task 4 fix 1); values cut to 50 silently; text list entries have no 200-character cap; a kept `""` on a choice field is not shown as "(not available)".
+- `onValueChange` `useCallback` deps are useless in the page and entry forms; a stored page hidden after a search that omits it leaves the input text empty on blur; verified on dev that `AutoComplete` does not clear the stored page on blur.
+- The test build emits `*.test.*` into `dist/admin` (the Website Builder package too); the all / any `Select` has no accessible name; the dialog close icon has no accessible name (admin-ui).
+- "Raw filter text applies on blur, not while typing."
+- The overlay blocks the pointer only; `applyMove` and `replaceTree` change `expandedIds` without `applyExpanded`; a tree load of a node edited since the menu loaded is not picked up by the widget.
+- "Query invalid" tag and alert on a draft show only after a preview load (user decision: previews on request).
+
+## Designer questions (from plan 7c and its follow-ups)
+
+One list, to send through design-ask. Every text is a placeholder until answered.
+
+### Core node form and preview
+
+1. Placement: wording per type (the `NodeList` and `PageList` artboards differ; one core wording is used: "As children" / "Under this node, which is a link or label itself." and "In line" / "In place of this node, next to its siblings."), the control label "Show items" (types override: "Show pages" / "Show entries"), and "In line" lists shown one level in, not at sibling level.
+2. List node header Tag "Updates by itself" and no "Add child" (from the `NodeList` artboard); "Rule" (pages) vs "Query" (CMS) for the Tag "Query invalid" and the alert "This rule is no longer valid".
+3. Preview widget states (no artboard): "Load the preview to see what this list returns now." with "Load preview"; "Nothing matches yet."; not ready (new node): "Complete the form to see a preview.", "Add a title to see a preview.", "Add a title and complete the form to see a preview."; failed: "Couldn't load the preview."; "URL could not be built" Tag with "No URL" / "Unsafe URL"; the description "<shown> of <totalCount> matching · read only" and "<n> matching · read only"; "Show all (n)" and the dialog title "<node title> · preview"; the form preview and the form in one row (side by side above about 1250 px, stacked below). Should the Alert title be Heading 6 inside the Alert (it has no title prop)?
+4. Tree preview: Tag "Preview"; "Preview from <HH:mm> · may differ from the live menu"; "Refresh"; the note "Preview rows show what a list returns now. They can't be dragged or edited."; the usage line "List nodes · <n> of <MAX> in this menu" as a `ProgressBar` with a `Text` above it; the Alert "Generated nodes can't be dragged or edited. Edit their list node to change them."; the noun fallback "items" when a type sets no `itemNoun`.
+5. Inherited title: the Tag texts "Uses page title", "Uses entry title", "Uses model name"; the Title descriptions "Empty, so it shows the page's title. Type to use a different one in this menu." (entry's title, model's name) and the placement-dependent "Shown only when pages appear as children." / "entries".
+6. The reference card for a picked page, entry or model (Page / Entry / Model fields; the artboards pair "Node type" with "Model", the form keeps Model below placement); icons for the five types (`description`, `dynamic_feed`, `article`, `table_chart` against the artboard names `file`, `dynamic`, `cms`, `object`).
+7. A node that came from the original in a copy: the note "From <language>. The next sync replaces these fields with the original's." above the placement control; and wording for a node whose type has no form.
+8. Overlay texts "Saving..." (unpublish, rollback and revision delete too) and "Publishing..."; whether Tab may reach the language switch and Revisions during a write.
+
+### Condition builder and raw mode
+
+9. Operator labels: "is", "is not", "is any of", "is none of", "contains", "does not contain", "starts with", "does not start with", "is empty", "is not empty"; number "less than", "at most", "more than", "at least", "between", "not between"; date "before", "on or before", "after", "on or after", "is exactly", "is not exactly". Date "is exactly" / "is not exactly" with a time, and the range wording ("on or before" with a date only).
+10. Multi-value input (`MultiAutoComplete` with free entry, at most 50 values) and the error "Use numbers only."; "<value> (not available)" for a stored value the input cannot show; "Add condition" disabled at 50; "Only fields the API can filter by are listed.".
+11. A row whose field or operator is no longer available: 'The condition "<label> <operator>" is no longer allowed.' (replaces "region is is no longer allowed."); the sort text "This order is no longer available. Pick another order."; the limit texts "Use <maxLimit> or less. The maximum changed after this rule was saved." and "Use <maxLimit> or less."; when the whole block cannot be shown, the conditions-unavailable text with the original in Raw; a filter the builder cannot represent (the non-representable note).
+12. "Is empty" / "is not empty" only on CMS fields, never on Folder or the page list; confirm.
+13. Sort order wording for non-date fields ("Newest first" / "Oldest first" are date words); the "Limit" note "Default 10, up to <maxLimit>".
+14. Raw mode: the page list Raw mode goes beyond the `PageList` artboard; "Filter mode" Conditions / Raw; "Raw filter (JSON)", "This is not valid JSON.", "Use a JSON object."; apply on blur or while typing.
+
+### Pickers and folders
+
+15. Page picker: drafts (status Tag "Published" / "Draft"), the option description "<path> · <language>"; the loading label and the bare-id label for a stored page; "No pages found."; "This page no longer exists or you can't open it."; "The page could not be loaded."; pages in another language than the menu; the inherited title is the latest revision's, not the published one.
+16. Folder: "All folders", the root folder ("Home") as a choice and a folder that no longer exists ("<value> (not available)"); the note "Only pages directly in this folder. Pages in its subfolders are not included."; "Folder" for the CMS folder field.
+17. CMS Entry field: status as a `Tag` like the page picker, the field disabled until a model is picked; entry under a missing model.
+
+### Earlier lists
+
+18. The open questions of plans 7a and 7b ("Open designer questions" in their sections above) are still open and go in the same message.

@@ -1,0 +1,353 @@
+import { describe, expect, it } from "vitest";
+import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
+import { createQueryFields } from "~/admin/testing/createQueryFields.js";
+import type { ListQueryStateOptions } from "./ListQueryState.js";
+import { ListQueryState } from "./ListQueryState.js";
+
+const CMS: ListQueryStateOptions = { extractFolder: false, matchFixed: null };
+const PAGES: ListQueryStateOptions = { extractFolder: true, matchFixed: "all" };
+
+const createState = (
+    options: ListQueryStateOptions = CMS,
+    fields?: QueryField[]
+): ListQueryState => {
+    const state = new ListQueryState(options);
+    state.setFields(fields ?? createQueryFields());
+    return state;
+};
+
+const lastKey = (state: ListQueryState): string => state.rows[state.rows.length - 1].key;
+
+describe("ListQueryState", () => {
+    it("reads rows from where and writes them back", () => {
+        const state = createState();
+        state.sync({ AND: [{ title: "A" }, { price_gte: 10 }] });
+
+        expect(state.rows.map(row => [row.fieldId, row.operator, row.value])).toEqual([
+            ["title", "eq", "A"],
+            ["price", "gte", 10]
+        ]);
+        expect(state.written().where).toEqual({ AND: [{ title: "A" }, { price_gte: 10 }] });
+    });
+
+    it("starts a new row with the first field and operator, unfilled and out of where", () => {
+        const state = createState();
+        state.addRow();
+
+        expect(state.rows).toEqual([
+            {
+                key: expect.any(String),
+                fieldId: "title",
+                operator: "eq",
+                value: null,
+                filled: false,
+                unavailable: null
+            }
+        ]);
+        expect(state.written().where).toBeUndefined();
+    });
+
+    it("keeps an unfilled row through an edit of another row and a sync with the last written where", () => {
+        const state = createState();
+        state.sync({ title: "A" });
+        const filledKey = state.rows[0].key;
+        state.addRow();
+        state.setValue(filledKey, "B");
+        const where = state.written().where;
+
+        state.sync({ ...where });
+
+        expect(where).toEqual({ title: "B" });
+        expect(state.rows).toHaveLength(2);
+        expect(state.rows[1].filled).toBe(false);
+    });
+
+    it("replaces the rows when a different where arrives", () => {
+        const state = createState();
+        state.sync({ title: "A" });
+        state.addRow();
+
+        state.sync({ price_gte: 3 });
+
+        expect(state.rows.map(row => row.fieldId)).toEqual(["price"]);
+    });
+
+    it("drops everything on reset", () => {
+        const state = createState();
+        state.sync({ OR: [{ title: "A" }] });
+        state.addRow();
+
+        state.reset();
+
+        expect(state.rows).toEqual([]);
+        expect(state.match).toBe("all");
+        expect(state.written().where).toBeUndefined();
+    });
+
+    it("opens a non-representable where in Raw untouched and refuses Conditions", () => {
+        const state = createState();
+        const where = { AND: [{ OR: [{ title: "A" }, { title: "B" }] }] };
+        state.sync(where);
+
+        expect(state.representable).toBe(false);
+        expect(state.mode).toBe("raw");
+        expect(state.rawNote).toBe(
+            "This filter is too complex for conditions. Edit it as raw JSON."
+        );
+        expect(JSON.parse(state.rawText)).toEqual(where);
+        expect(state.written().where).toEqual(where);
+
+        state.setMode("conditions");
+        expect(state.mode).toBe("raw");
+    });
+
+    it("does not represent a stored OR when the match is fixed to all", () => {
+        const state = createState(PAGES);
+        state.sync({ OR: [{ path: "/a" }] });
+
+        expect(state.representable).toBe(false);
+        expect(state.mode).toBe("raw");
+    });
+
+    it("adds at most 50 rows", () => {
+        const state = createState();
+        for (let index = 0; index < 55; index++) {
+            state.addRow();
+        }
+        expect(state.rows).toHaveLength(50);
+    });
+
+    it("marks nothing before fields arrive, then marks the removed field and keeps an unfilled row", () => {
+        const state = new ListQueryState(CMS);
+        state.sync({ AND: [{ region: "eu" }, { title: "A" }] });
+        expect(state.rows.map(row => row.unavailable)).toEqual([null, null]);
+
+        state.setFields(createQueryFields());
+        state.addRow();
+        state.setFields(createQueryFields());
+
+        expect(state.rows.map(row => row.unavailable)).toEqual(["field", null, null]);
+        expect(state.rows[2].filled).toBe(false);
+    });
+
+    it("clearFields forgets the fields: rows read after it are marked only by the next setFields", () => {
+        const state = createState();
+        state.sync({ region: "eu" });
+        expect(state.rows[0].unavailable).toBe("field");
+
+        state.clearFields();
+        expect(state.rows[0].unavailable).toBeNull();
+        state.sync({ AND: [{ region: "eu" }, { title: "A" }] });
+        expect(state.rows.map(row => row.unavailable)).toEqual([null, null]);
+
+        state.setFields(createQueryFields());
+        expect(state.rows.map(row => row.unavailable)).toEqual(["field", null]);
+    });
+
+    it("keeps a removed-field row as read through a change of another row", () => {
+        const state = createState();
+        state.sync({ AND: [{ region_in: ["eu"] }, { title: "A" }] });
+        state.setValue(state.rows[1].key, "B");
+
+        expect(state.written().where).toEqual({ AND: [{ region_in: ["eu"] }, { title: "B" }] });
+    });
+
+    it("writes is empty / is not empty as null and reads them back", () => {
+        const state = createState();
+        state.addRow();
+        state.setOperator(lastKey(state), "empty");
+        state.addRow();
+        state.setField(lastKey(state), "price");
+        state.setOperator(lastKey(state), "not_empty");
+
+        const where = state.written().where;
+        expect(where).toEqual({ AND: [{ title: null }, { price_not: null }] });
+
+        const other = createState();
+        other.sync(where);
+        expect(other.rows.map(row => [row.operator, row.unavailable])).toEqual([
+            ["empty", null],
+            ["not_empty", null]
+        ]);
+    });
+
+    it("marks a null row on a field without emptyOperators", () => {
+        const state = createState();
+        state.sync({ path: null });
+        expect(state.rows[0]).toMatchObject({ operator: "empty", unavailable: "operator" });
+    });
+
+    it("leaves a cleared text value unfilled and out of where", () => {
+        const state = createState();
+        state.sync({ title: "A" });
+        state.setValue(state.rows[0].key, "");
+
+        expect(state.rows[0].filled).toBe(false);
+        expect(state.written().where).toBeUndefined();
+    });
+
+    it("changing the field resets operator and value", () => {
+        const state = createState();
+        state.sync({ title_contains: "A" });
+        state.setField(state.rows[0].key, "price");
+
+        expect(state.rows[0]).toMatchObject({
+            fieldId: "price",
+            operator: "eq",
+            value: null,
+            filled: false,
+            unavailable: null
+        });
+    });
+
+    it("keeps the value when the new operator takes the same input", () => {
+        const state = createState();
+        state.sync({ title: "A" });
+        state.setOperator(state.rows[0].key, "contains");
+        expect(state.written().where).toEqual({ title_contains: "A" });
+
+        state.setOperator(state.rows[0].key, "in");
+        expect(state.rows[0]).toMatchObject({ value: null, filled: false });
+    });
+
+    it("shows a number list error and leaves the row unfilled", () => {
+        const state = createState();
+        state.addRow();
+        const key = lastKey(state);
+        state.setField(key, "price");
+        state.setOperator(key, "in");
+        state.setValue(key, ["1", "x"]);
+
+        expect(state.rows[0].filled).toBe(false);
+        expect(state.errorsFor({}).rows[key]).toBe("Use numbers only.");
+
+        state.setValue(key, ["1", "2"]);
+        expect(state.errorsFor({}).rows[key]).toBeUndefined();
+        expect(state.written().where).toEqual({ price_in: [1, 2] });
+    });
+
+    it("writes any as OR and keeps all when the match is fixed", () => {
+        const state = createState();
+        state.sync({ title: "A" });
+        state.setMatch("any");
+        expect(state.written().where).toEqual({ OR: [{ title: "A" }] });
+
+        const pages = createState(PAGES);
+        pages.sync({ path: "/a" });
+        pages.setMatch("any");
+        expect(pages.match).toBe("all");
+    });
+
+    it("writes the folder extra alone, with rows, and maps a flat folder error to extra", () => {
+        const state = createState(PAGES);
+        state.setExtra({ folderId: "f1" });
+        expect(state.written().where).toEqual({ folderId: "f1" });
+        expect(state.errorsFor({ "where.folderId": "Gone." }).extra).toBe("Gone.");
+
+        state.sync({ AND: [{ path: "/a" }, { folderId: "f2" }] });
+        expect(state.extra).toEqual({ folderId: "f2" });
+        expect(state.rows.map(row => row.fieldId)).toEqual(["path"]);
+
+        state.setExtra(null);
+        expect(state.written().where).toEqual({ path: "/a" });
+    });
+
+    it("maps where.AND.<i> to the written row", () => {
+        const state = createState();
+        state.addRow();
+        state.sync({ AND: [{ title: "A" }, { price_gte: 3 }] });
+        const errors = state.errorsFor({ "where.AND.1.price_gte": "Too big." });
+        expect(errors.rows[state.rows[1].key]).toBe("Too big.");
+    });
+
+    it("keeps a stored flat multi-key where untouched until an edit and maps its key errors", () => {
+        const state = createState();
+        state.sync({ category: "energy", price_gte: 10 });
+        const [category, price] = state.rows.map(row => row.key);
+
+        expect(state.written().where).toEqual({ category: "energy", price_gte: 10 });
+        state.addRow();
+        expect(state.written().where).toEqual({ category: "energy", price_gte: 10 });
+        const errors = state.errorsFor({
+            "where.price_gte": "Too big.",
+            "where.category": "Gone."
+        });
+        expect(errors.rows).toEqual({ [price]: "Too big.", [category]: "Gone." });
+
+        state.setValue(price, "12");
+        expect(state.written().where).toEqual({ AND: [{ category: "energy" }, { price_gte: 12 }] });
+        expect(state.errorsFor({ "where.AND.1.price_gte": "Too big." }).rows).toEqual({
+            [price]: "Too big."
+        });
+    });
+
+    it("maps errors of a stored multi-key AND entry to its rows", () => {
+        const state = createState();
+        state.sync({ AND: [{ title: "A", price_gte: 1 }, { active: true }] });
+        const [title, price, active] = state.rows.map(row => row.key);
+
+        const errors = state.errorsFor({
+            "where.AND.0.price_gte": "Too big.",
+            "where.AND.1": "No.",
+            "where.AND.0": "Bad entry."
+        });
+        expect(errors.rows).toEqual({ [price]: "Too big.", [active]: "No." });
+        expect(errors.block).toBe("Bad entry.");
+        expect(title).toEqual(expect.any(String));
+        expect(state.written().where).toEqual({
+            AND: [{ title: "A", price_gte: 1 }, { active: true }]
+        });
+    });
+
+    it("switches to Raw with the current where as pretty JSON and commits valid JSON on blur", () => {
+        const state = createState();
+        state.sync({ title: "A" });
+        state.setMode("raw");
+        expect(state.rawText).toBe(JSON.stringify({ title: "A" }, null, 2));
+
+        state.setRawText('{ "price_gte": 5 }');
+        state.commitRaw();
+        expect(state.rawError).toBeNull();
+        expect(state.written().where).toEqual({ price_gte: 5 });
+        expect(state.rows.map(row => row.fieldId)).toEqual(["price"]);
+
+        state.setMode("conditions");
+        expect(state.mode).toBe("conditions");
+    });
+
+    it("keeps the old where for invalid Raw JSON", () => {
+        const state = createState();
+        state.sync({ title: "A" });
+        state.setMode("raw");
+        state.setRawText("{ nope");
+        state.commitRaw();
+
+        expect(state.rawError).toBe("This is not valid JSON.");
+        expect(state.written().where).toEqual({ title: "A" });
+    });
+
+    it("keeps a committed Raw where as written, also when it is not representable", () => {
+        const state = createState();
+        state.setMode("raw");
+        state.setRawText('{ "AND": [{ "OR": [{ "title": "A" }] }] }');
+        state.commitRaw();
+
+        expect(state.representable).toBe(false);
+        expect(state.written().where).toEqual({ AND: [{ OR: [{ title: "A" }] }] });
+
+        state.setRawText('{ "title": "B" }');
+        state.commitRaw();
+        expect(state.representable).toBe(true);
+        state.setMode("conditions");
+        expect(state.mode).toBe("conditions");
+    });
+
+    it("clears where for an empty Raw text", () => {
+        const state = createState();
+        state.sync({ title: "A" });
+        state.setMode("raw");
+        state.setRawText("");
+        state.commitRaw();
+        expect(state.written().where).toBeUndefined();
+    });
+});

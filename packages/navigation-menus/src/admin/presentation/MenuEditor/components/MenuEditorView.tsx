@@ -1,0 +1,160 @@
+import React, { useEffect, useMemo } from "react";
+import { observer } from "mobx-react-lite";
+import { Alert, Button, EmptyState, OverlayLoader } from "@webiny/admin-ui";
+import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
+import { useRouter } from "@webiny/app/router.js";
+import { Breadcrumb } from "@webiny/app-admin/config/AdminConfig/Breadcrumbs.js";
+import { LeftPanel, RightPanel, SplitView } from "@webiny/app-admin/components/SplitView/index.js";
+import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.js";
+import { useNavigationMenusConfig } from "~/admin/config/useNavigationMenusConfig.js";
+import { Routes } from "~/admin/routes.js";
+import { MenuEditorPresenterFeature } from "../feature.js";
+import type { IMenuEditorPresenter } from "../abstractions.js";
+import { EditorDialogs } from "./EditorDialogs.js";
+import { EditorToolbar } from "./EditorToolbar.js";
+import { NodeFormPanel } from "./NodeFormPanel.js";
+import { NodeTreePanel } from "./NodeTreePanel.js";
+import { RevisionsDrawer } from "./RevisionsDrawer.js";
+import { useEditorHotkeys } from "./useEditorHotkeys.js";
+import { useEditorLeaveGuard } from "./useEditorLeaveGuard.js";
+import { useEditorNotifier } from "./useEditorNotifier.js";
+
+// Placeholders (Decisions 11, 17; load error).
+const LOAD_ERROR_TITLE = "This menu couldn't be loaded.";
+const BACK_TEXT = "Back to menus";
+const OPEN_LATEST_TEXT = "Open latest";
+const DUPLICATING_TEXT =
+    "This menu is being duplicated. You can edit it when duplication finishes.";
+const SPLIT_VIEW_NAMESPACE = "navigationMenus.editor";
+
+export interface MenuEditorViewProps {
+    menuId: string;
+    revision: string | null;
+}
+
+interface EditorProps {
+    presenter: IMenuEditorPresenter;
+}
+
+const revisionText = (version: number): string =>
+    `You're viewing revision ${version}. Open the latest revision to edit.`;
+
+/** The read-only states with a message (Decisions 11, 17); "Open latest" drops `revision`. */
+const ReadOnlyAlerts = observer(({ presenter }: EditorProps) => {
+    const { goToRoute } = useRouter();
+    const { vm } = presenter;
+    return (
+        <>
+            {vm.viewingRevision ? (
+                <Alert
+                    type={"info"}
+                    actions={
+                        <Alert.Action
+                            text={OPEN_LATEST_TEXT}
+                            onClick={() => goToRoute(Routes.Editor, { menuId: vm.menuId })}
+                        />
+                    }
+                >
+                    {revisionText(vm.viewingRevision.version)}
+                </Alert>
+            ) : null}
+            {vm.duplicating ? <Alert type={"info"}>{DUPLICATING_TEXT}</Alert> : null}
+        </>
+    );
+});
+
+const MenuEditorContent = observer(({ menuId, revision }: MenuEditorViewProps) => {
+    const { presenter } = useFeature(MenuEditorPresenterFeature);
+    const notifier = useEditorNotifier();
+    const { nodeTypes } = useNavigationMenusConfig();
+    const { goToRoute } = useRouter();
+
+    useEffect(() => {
+        presenter.setNotifier(notifier);
+    }, [presenter, notifier]);
+
+    useEffect(() => {
+        presenter.setNodeTypeConfigs(nodeTypes);
+    }, [presenter, nodeTypes]);
+
+    // One presenter per route (Decision 22): the scope's key mounts a new one on a new route.
+    useEffect(() => {
+        void presenter.load({ menuId, revision });
+    }, [presenter, menuId, revision]);
+
+    useEffect(() => {
+        return () => presenter.dispose();
+    }, [presenter]);
+
+    useEditorHotkeys({ presenter });
+    useEditorLeaveGuard(presenter.vm.dirty);
+
+    const { vm } = presenter;
+
+    if (vm.loading) {
+        return <OverlayLoader />;
+    }
+    if (vm.loadError) {
+        return (
+            <EmptyState
+                title={LOAD_ERROR_TITLE}
+                description={vm.loadError}
+                actions={
+                    <Button
+                        variant={"secondary"}
+                        text={BACK_TEXT}
+                        onClick={() => goToRoute(Routes.List)}
+                    />
+                }
+            />
+        );
+    }
+
+    return (
+        <>
+            {/* The trail ends with the menu's title (`Main` artboard: "Navigation › Main header"). */}
+            <Breadcrumb name="navigation.editor" label={vm.title} />
+            <EditorToolbar presenter={presenter} />
+            <ReadOnlyAlerts presenter={presenter} />
+            <SplitView namespace={SPLIT_VIEW_NAMESPACE}>
+                <LeftPanel span={5}>
+                    <NodeTreePanel presenter={presenter} />
+                </LeftPanel>
+                <RightPanel span={7}>
+                    <NodeFormPanel presenter={presenter} />
+                </RightPanel>
+            </SplitView>
+            <EditorDialogs presenter={presenter} />
+            <RevisionsDrawer presenter={presenter} />
+            {/* A write blocks the editor until it returns: no route change or edit meanwhile. */}
+            {vm.savingText ? <OverlayLoader text={vm.savingText} /> : null}
+        </>
+    );
+});
+
+/** One route's editor: a transient presenter in its own child container. */
+const MenuEditorScope = (props: MenuEditorViewProps) => {
+    const container = useContainer();
+
+    const scopedContainer = useMemo(() => {
+        const child = container.createChildContainer();
+        MenuEditorPresenterFeature.register(child);
+        return child;
+    }, [container]);
+
+    return (
+        <NavigationMenusWithConfig>
+            <DiContainerProvider container={scopedContainer}>
+                <MenuEditorContent {...props} />
+            </DiContainerProvider>
+        </NavigationMenusWithConfig>
+    );
+};
+
+/**
+ * The menu editor (Decision 22): one presenter per route. A language switch, a revision "Open"
+ * or Back mounts a new scope, so a load of the route before can't show its menu here.
+ */
+export const MenuEditorView = (props: MenuEditorViewProps) => (
+    <MenuEditorScope key={`${props.menuId}:${props.revision ?? "latest"}`} {...props} />
+);

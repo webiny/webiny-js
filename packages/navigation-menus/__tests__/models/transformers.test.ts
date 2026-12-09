@@ -1,0 +1,306 @@
+import { describe, it, expect } from "vitest";
+import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
+import { isPublishingEnabled } from "@webiny/api-headless-cms/exports/api/cms/model.js";
+import type { CmsEntry, CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import { useHandler } from "~tests/helpers/useHandler.js";
+import { NavigationMenuTransformersFeature } from "~/api/features/Transformers/feature.js";
+import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
+import { NavigationMenuGroupTransformer } from "~/api/features/Transformers/NavigationMenuGroupTransformer/abstractions.js";
+import { NavigationMenuSettingsTransformer } from "~/api/features/Transformers/NavigationMenuSettingsTransformer/abstractions.js";
+import { NavigationMenuGroupRequestTransformer } from "~/api/features/Transformers/NavigationMenuGroupRequestTransformer/abstractions.js";
+import { NavigationMenuGroupOwnerTransformer } from "~/api/features/Transformers/NavigationMenuGroupOwnerTransformer/abstractions.js";
+import { NavigationMenuSyncStateTransformer } from "~/api/features/Transformers/NavigationMenuSyncStateTransformer/abstractions.js";
+import { groupRecordId, settingsRecordId } from "~/api/domain/recordIds.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import {
+    NAVIGATION_MENU_MODEL_ID,
+    NAVIGATION_MENU_GROUP_MODEL_ID,
+    NAVIGATION_MENU_SETTINGS_MODEL_ID
+} from "~/api/domain/constants.js";
+import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuGroupValues } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroupRequestValues } from "~/api/domain/NavigationMenuGroupRequest.js";
+import type { NavigationMenuGroupOwnerValues } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuSyncStateValues } from "~/api/domain/NavigationMenuSyncState.js";
+import type { NavigationMenuSettingsValues } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import { Container } from "@webiny/di";
+
+const identity = { id: "id-1", displayName: "John", type: "admin" };
+
+const createEntry = <T extends CmsEntryValues>(
+    values: T,
+    overrides: Partial<CmsEntry<T>> = {}
+): CmsEntry<T> =>
+    ({
+        id: "abc123#0002",
+        entryId: "abc123",
+        version: 2,
+        status: "draft",
+        locked: false,
+        values,
+        savedOn: "2026-01-02T00:00:00.000Z",
+        createdOn: "2026-01-01T00:00:00.000Z",
+        savedBy: identity,
+        createdBy: identity,
+        ...overrides
+    }) as CmsEntry<T>;
+
+const container = new Container();
+NavigationMenuTransformersFeature.register(container);
+const menus = container.resolve(NavigationMenuTransformer);
+const groups = container.resolve(NavigationMenuGroupTransformer);
+const settings = container.resolve(NavigationMenuSettingsTransformer);
+const syncStates = container.resolve(NavigationMenuSyncStateTransformer);
+const requests = container.resolve(NavigationMenuGroupRequestTransformer);
+const owners = container.resolve(NavigationMenuGroupOwnerTransformer);
+
+describe("record ids", () => {
+    it("derives group and settings record ids", () => {
+        expect(groupRecordId("abc123")).toBe("g-abc123");
+        expect(settingsRecordId("abc123")).toBe("s-abc123");
+    });
+});
+
+describe("NavigationMenuTransformer", () => {
+    const tree = [
+        {
+            id: "node-aaa1",
+            type: "group",
+            title: "Parent",
+            children: [{ id: "node-bbb2", type: "external", title: "Child", children: [] }]
+        }
+    ] as any;
+
+    it("round trips a menu with a 2-level tree", () => {
+        const values = menus.toStorage({ title: "Main", tree, settings: { a: 1 } });
+        expect(typeof values.tree).toBe("string");
+        expect(values).not.toHaveProperty("systemStamp");
+
+        const menu = menus.fromStorage(createEntry(values as NavigationMenuValues));
+        expect(menu.id).toBe("abc123#0002");
+        expect(menu.menuId).toBe("abc123");
+        expect(menu.version).toBe(2);
+        expect(menu.status).toBe("draft");
+        expect(menu.systemStamp).toBeNull();
+        expect(menu.language).toBeUndefined();
+        expect(menu.tree).toEqual(tree);
+        expect(menu.settings).toEqual({ a: 1 });
+        expect(menu.savedBy).toEqual(identity);
+    });
+
+    it("writes systemStamp only when set, clears it on null", () => {
+        const out = menus.toStorage({ title: "A", systemStamp: undefined });
+        expect("systemStamp" in out).toBe(false);
+        expect(menus.toStorage({ systemStamp: null })).toEqual({ systemStamp: null });
+        expect(menus.toStorage({ systemStamp: "s1" })).toEqual({ systemStamp: "s1" });
+    });
+
+    it("reads missing tree and settings as empty", () => {
+        const menu = menus.fromStorage(createEntry<NavigationMenuValues>({ title: "Main" }));
+        expect(menu.tree).toEqual([]);
+        expect(menu.settings).toEqual({});
+    });
+
+    it("maps unknown status to draft", () => {
+        const menu = menus.fromStorage(
+            createEntry<NavigationMenuValues>({ title: "Main" }, { status: "other" as any })
+        );
+        expect(menu.status).toBe("draft");
+    });
+
+    it("throws on corrupt tree JSON", () => {
+        const read = () =>
+            menus.fromStorage(createEntry<NavigationMenuValues>({ title: "Main", tree: "{oops" }));
+        expect(read).toThrow(NavigationMenuPersistenceError);
+        try {
+            read();
+        } catch (error) {
+            expect((error as NavigationMenuPersistenceError).code).toBe(
+                "NavigationMenus/Menu/PersistenceError"
+            );
+        }
+    });
+});
+
+describe("NavigationMenuGroupTransformer", () => {
+    it("round trips a group", () => {
+        const group = {
+            groupId: "abc123",
+            rootMenuId: "abc123",
+            slug: "main",
+            duplicating: false
+        };
+        const values = groups.toStorage(group);
+        expect(groups.fromStorage(createEntry(values as NavigationMenuGroupValues))).toEqual(group);
+    });
+
+    it("round trips the duplicate fields", () => {
+        const group = {
+            groupId: "abc123",
+            rootMenuId: "abc123",
+            slug: "main",
+            duplicating: true,
+            duplicateOf: "old123",
+            duplicateTaskId: "task-1"
+        };
+        const values = groups.toStorage(group);
+        expect(groups.fromStorage(createEntry(values as NavigationMenuGroupValues))).toEqual(group);
+    });
+
+    it("reads a group stored without the duplicate fields as not duplicating", () => {
+        const values = groups.toStorage({ groupId: "abc123", rootMenuId: "abc123", slug: "main" });
+        const group = groups.fromStorage(createEntry(values as NavigationMenuGroupValues));
+        expect(group.duplicating).toBe(false);
+        expect(group.duplicateOf).toBeUndefined();
+        expect(group.duplicateTaskId).toBeUndefined();
+    });
+});
+
+describe("NavigationMenuSettingsTransformer", () => {
+    it("round trips a settings record with editorWatchIds defaulting to []", () => {
+        const values = settings.toStorage({ menuId: "abc123", groupId: "g1", syncMode: "draft" });
+        const record = settings.fromStorage(createEntry(values as NavigationMenuSettingsValues));
+        expect(record).toEqual({
+            menuId: "abc123",
+            groupId: "g1",
+            source: undefined,
+            syncMode: "draft",
+            editorWatchIds: [],
+            clonedSourceHash: undefined,
+            adoptRequestedAt: undefined
+        });
+    });
+
+    it("clears on null and skips undefined", () => {
+        expect(settings.toStorage({ source: null, syncMode: null })).toEqual({
+            source: null,
+            syncMode: null
+        });
+        expect(settings.toStorage({ source: undefined })).toEqual({});
+    });
+
+    it("reads unknown syncMode as undefined", () => {
+        const record = settings.fromStorage(
+            createEntry<NavigationMenuSettingsValues>({
+                menuId: "a",
+                groupId: "g",
+                syncMode: "bogus"
+            })
+        );
+        expect(record.syncMode).toBeUndefined();
+    });
+});
+
+describe("NavigationMenuSyncStateTransformer", () => {
+    it("round trips every field", () => {
+        const state = {
+            menuId: "abc123",
+            systemWatchIds: ["wbPage:1"],
+            lastSyncedSourceHash: "hash",
+            pendingStamp: "p1",
+            nextStamp: "n1",
+            adoptHandledAt: "2026-01-01T00:00:00.000Z",
+            systemSavedOn: "2026-01-02T00:00:00.000Z"
+        };
+        const values = syncStates.toStorage(state);
+        expect(
+            syncStates.fromStorage(createEntry(values as NavigationMenuSyncStateValues))
+        ).toEqual(state);
+    });
+
+    it("reads cleared and missing values as undefined", () => {
+        const record = syncStates.fromStorage(
+            createEntry<NavigationMenuSyncStateValues>({
+                menuId: "a",
+                lastSyncedSourceHash: null,
+                pendingStamp: ""
+            })
+        );
+        expect(record).toEqual({
+            menuId: "a",
+            systemWatchIds: [],
+            lastSyncedSourceHash: undefined,
+            pendingStamp: undefined,
+            nextStamp: undefined,
+            adoptHandledAt: undefined,
+            systemSavedOn: undefined
+        });
+    });
+
+    it("clears on null and skips undefined", () => {
+        expect(
+            syncStates.toStorage({
+                menuId: "a",
+                pendingStamp: null,
+                nextStamp: undefined,
+                systemSavedOn: null
+            })
+        ).toEqual({
+            menuId: "a",
+            pendingStamp: null,
+            systemSavedOn: null
+        });
+    });
+});
+
+describe("NavigationMenuGroupRequestTransformer", () => {
+    it("round trips the sync request maps and defaults them to empty", () => {
+        const at = "2026-01-01T00:00:00.000Z";
+        const values = requests.toStorage({
+            groupKey: "g1",
+            syncRequestedAt: { c1: at },
+            syncSuggestedAt: { c2: at }
+        });
+        const record = requests.fromStorage(
+            createEntry(values as NavigationMenuGroupRequestValues)
+        );
+        expect(record.syncRequestedAt).toEqual({ c1: at });
+        expect(record.syncSuggestedAt).toEqual({ c2: at });
+
+        const empty = requests.fromStorage(
+            createEntry<NavigationMenuGroupRequestValues>({ groupKey: "g1" })
+        );
+        expect(empty.syncRequestedAt).toEqual({});
+        expect(empty.syncSuggestedAt).toEqual({});
+    });
+});
+
+describe("NavigationMenuGroupOwnerTransformer", () => {
+    it("round trips syncHandledAt and syncErrors and defaults them to empty", () => {
+        const at = "2026-01-01T00:00:00.000Z";
+        const values = owners.toStorage({
+            groupKey: "g1",
+            syncHandledAt: { c1: at },
+            syncErrors: { c1: { message: "boom", at } }
+        });
+        const record = owners.fromStorage(createEntry(values as NavigationMenuGroupOwnerValues));
+        expect(record.syncHandledAt).toEqual({ c1: at });
+        expect(record.syncErrors).toEqual({ c1: { message: "boom", at } });
+
+        const empty = owners.fromStorage(
+            createEntry<NavigationMenuGroupOwnerValues>({ groupKey: "g1" })
+        );
+        expect(empty.syncHandledAt).toEqual({});
+        expect(empty.syncErrors).toEqual({});
+    });
+});
+
+describe("models", () => {
+    it("registers private models with the expected publishing setup", async () => {
+        const { container: appContainer } = await useHandler().handle();
+        const getModel = appContainer.resolve(GetModelRepository);
+
+        const expected: Array<[string, boolean]> = [
+            [NAVIGATION_MENU_MODEL_ID, true],
+            [NAVIGATION_MENU_GROUP_MODEL_ID, false],
+            [NAVIGATION_MENU_SETTINGS_MODEL_ID, false]
+        ];
+
+        for (const [modelId, publishing] of expected) {
+            const result = await getModel.execute(modelId);
+            expect(result.isOk()).toBe(true);
+            expect(result.value.isPrivate).toBe(true);
+            expect(isPublishingEnabled(result.value)).toBe(publishing);
+        }
+    });
+});

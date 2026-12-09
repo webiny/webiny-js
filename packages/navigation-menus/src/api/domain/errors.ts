@@ -1,0 +1,201 @@
+import { BaseError } from "@webiny/feature/api";
+import type { ZodError } from "zod";
+import { parseZodError } from "@webiny/utils";
+import type { MenuLastSave } from "./MenuEditToken.js";
+
+export class NavigationMenuNotFoundError extends BaseError {
+    override readonly code = "NavigationMenus/Menu/NotFound" as const;
+
+    constructor(id: string) {
+        super({ message: `Navigation menu "${id}" was not found.` });
+    }
+}
+
+export class NavigationMenuNotAuthorizedError extends BaseError {
+    override readonly code = "NavigationMenus/Menu/NotAuthorized" as const;
+
+    constructor() {
+        super({ message: "Not authorized!" });
+    }
+}
+
+export interface NavigationMenuValidationIssue {
+    path: string;
+    nodeId?: string;
+    code: string;
+    message: string;
+}
+
+interface NavigationMenuValidationErrorData {
+    issues: NavigationMenuValidationIssue[];
+}
+
+export class NavigationMenuValidationError extends BaseError<NavigationMenuValidationErrorData> {
+    override readonly code = "NavigationMenus/Menu/ValidationError" as const;
+
+    constructor(error: NavigationMenuValidationIssue[] | ZodError | string) {
+        if (typeof error === "string") {
+            super({
+                message: error,
+                data: { issues: [{ path: "", code: "invalid", message: error }] }
+            });
+        } else if (Array.isArray(error)) {
+            super({ message: "Validation failed.", data: { issues: error } });
+        } else {
+            const issues: NavigationMenuValidationIssue[] = parseZodError(error).map(issue => ({
+                path: issue.field,
+                code: issue.code,
+                message: issue.message
+            }));
+            super({ message: "Validation failed.", data: { issues } });
+        }
+    }
+}
+
+interface NavigationMenuPersistenceErrorData {
+    originalMessage: string;
+    originalCode?: string;
+    originalData?: unknown;
+}
+
+export class NavigationMenuPersistenceError extends BaseError<NavigationMenuPersistenceErrorData> {
+    override readonly code = "NavigationMenus/Menu/PersistenceError" as const;
+
+    constructor(error: Error) {
+        super({ message: error.message, data: { originalMessage: error.message } });
+    }
+
+    static from(error: unknown): NavigationMenuPersistenceError {
+        if (error instanceof Error) {
+            const instance = new NavigationMenuPersistenceError(error);
+            const data: NavigationMenuPersistenceErrorData = {
+                originalMessage: error.message,
+                originalCode: (error as any).code,
+                originalData: (error as any).data
+            };
+            (instance as any).data = data;
+            instance.stack = error.stack;
+            return instance;
+        }
+
+        return new NavigationMenuPersistenceError(new Error(String(error)));
+    }
+}
+
+export class NavigationMenuSlugTakenError extends BaseError {
+    override readonly code = "NavigationMenus/MenuGroup/SlugTaken" as const;
+
+    constructor(slug: string) {
+        super({ message: `Navigation menu slug "${slug}" is already taken.` });
+    }
+}
+
+interface NavigationMenuLanguageTakenErrorData {
+    language: string;
+    menuId: string;
+}
+
+export class NavigationMenuLanguageTakenError extends BaseError<NavigationMenuLanguageTakenErrorData> {
+    override readonly code = "NavigationMenus/Menu/LanguageTaken" as const;
+
+    constructor(language: string, menuId: string) {
+        super({
+            message: `The menu group already has a menu in the language "${language}".`,
+            data: { language, menuId }
+        });
+    }
+}
+
+export class NavigationMenuNotACopyError extends BaseError {
+    override readonly code = "NavigationMenus/Menu/NotACopy" as const;
+
+    constructor(id: string) {
+        super({ message: `Navigation menu "${id}" is not a language copy.` });
+    }
+}
+
+export type NavigationMenuStaleCause = "sync" | "editor" | "publish";
+
+export interface NavigationMenuStaleErrorData {
+    cause: NavigationMenuStaleCause;
+    savedBy?: string | null;
+    savedOn?: string;
+}
+
+export class NavigationMenuStaleError extends BaseError<NavigationMenuStaleErrorData> {
+    override readonly code = "NavigationMenus/Menu/Stale" as const;
+
+    constructor(cause: NavigationMenuStaleCause, lastSave?: MenuLastSave) {
+        super({
+            message: "The navigation menu was changed in the meantime.",
+            data: lastSave
+                ? { cause, savedBy: lastSave.savedBy, savedOn: lastSave.savedOn }
+                : { cause }
+        });
+    }
+}
+
+export class NavigationMenuPublishedRevisionDeleteError extends BaseError {
+    override readonly code = "NavigationMenus/MenuRevision/PublishedDelete" as const;
+
+    constructor(id: string) {
+        super({ message: `Navigation menu revision "${id}" is published and cannot be deleted.` });
+    }
+}
+
+interface NavigationMenuHasCopiesErrorData {
+    copyIds: string[];
+}
+
+export class NavigationMenuHasCopiesError extends BaseError<NavigationMenuHasCopiesErrorData> {
+    override readonly code = "NavigationMenus/Menu/HasCopies" as const;
+
+    constructor(id: string, copyIds: string[]) {
+        super({
+            message: `Navigation menu "${id}" has copies and cannot be deleted.`,
+            data: { copyIds }
+        });
+    }
+}
+
+export class NavigationMenuSlugLockedError extends BaseError {
+    override readonly code = "NavigationMenus/MenuGroup/SlugLocked" as const;
+
+    constructor(groupId: string) {
+        super({ message: `The slug of navigation menu group "${groupId}" cannot be changed.` });
+    }
+}
+
+export class NavigationMenuDuplicatingError extends BaseError {
+    override readonly code = "NavigationMenus/Menu/Duplicating" as const;
+
+    constructor(groupId: string) {
+        super({
+            message: `Navigation menu group "${groupId}" is being duplicated, its slug cannot be changed.`
+        });
+    }
+}
+
+export class NavigationSettingsStaleError extends BaseError {
+    override readonly code = "NavigationMenus/Settings/Stale" as const;
+
+    constructor() {
+        super({ message: "The navigation settings were changed by someone else. Reload." });
+    }
+}
+
+interface NavigationMenuChangedErrorData {
+    menuId: string;
+}
+
+/** A system write was computed from a revision that is no longer the latest one. Internal. */
+export class NavigationMenuChangedError extends BaseError<NavigationMenuChangedErrorData> {
+    override readonly code = "NavigationMenus/Menu/Changed" as const;
+
+    constructor(menuId: string) {
+        super({
+            message: `Navigation menu "${menuId}" was changed while the system write was prepared.`,
+            data: { menuId }
+        });
+    }
+}

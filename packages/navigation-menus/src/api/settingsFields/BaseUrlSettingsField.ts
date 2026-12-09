@@ -1,0 +1,31 @@
+import { z } from "zod";
+import { NavigationSettingsField, isSafeMenuUrl } from "~/api/contracts/index.js";
+
+const isAbsoluteHttpUrl = (value: string): boolean => {
+    if (!/^https?:\/\//i.test(value) || !isSafeMenuUrl(value)) {
+        return false;
+    }
+    if (value.includes("?") || value.includes("#")) {
+        return false;
+    }
+    try {
+        return new URL(value).host !== "";
+    } catch {
+        return false;
+    }
+};
+
+class BaseUrlSettingsFieldImpl implements NavigationSettingsField.Interface {
+    public readonly key = "baseUrl";
+    public readonly label = "Base URL";
+    public readonly group = "Website";
+    public readonly description = "Menus can override it; single nodes can't.";
+    public readonly schema = z.string().trim().max(2048).refine(isAbsoluteHttpUrl, {
+        message: "Base URL must be an absolute http(s) URL without a query or fragment."
+    });
+}
+
+export const BaseUrlSettingsField = NavigationSettingsField.createImplementation({
+    implementation: BaseUrlSettingsFieldImpl,
+    dependencies: []
+});

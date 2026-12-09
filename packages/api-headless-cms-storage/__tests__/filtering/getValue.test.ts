@@ -55,4 +55,13 @@ describe("value via object-path", () => {
 
         expect(variantSpecificationsInfoTagsKey).toEqual(["size", "weight", "price"]);
     });
+
+    it("should not read inherited members", () => {
+        expect(getValue({ values: { info: { toString: null } } }, "values.info.toString")).toBe(
+            null
+        );
+        expect(getValue({ values: { info: {} } }, "values.info.toString")).toBeUndefined();
+        expect(getValue({ values: { info: {} } }, "values.info.constructor")).toBeUndefined();
+        expect(getValue({ values: { info: {} } }, "values.info.__proto__")).toBeUndefined();
+    });
 });

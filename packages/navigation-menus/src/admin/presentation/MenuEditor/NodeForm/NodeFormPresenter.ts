@@ -1,0 +1,470 @@
+import { makeAutoObservable, compareStructural, computed, observableRef, reaction } from "mobx";
+import type { IReactionDisposer } from "mobx";
+import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
+import type { IFormModel } from "@webiny/app-admin/features/formModel/index.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import { findNode, nodePath } from "~/admin/domain/menuTree/treeQueries.js";
+import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
+import type { EditorNodeType } from "../abstractions.js";
+import type { EditorHost } from "../EditorHost.js";
+import type { NodeValidationIssues } from "../mapValidationIssues.js";
+import { groupNodeTypes } from "../nodeTypeGroups.js";
+import { NodeFormPresenter as Abstraction } from "./abstractions.js";
+import type {
+    INodeFormPresenter,
+    NodeFormKind,
+    NodeFormVm,
+    NodePlacement,
+    NodePlacementVm,
+    NodeTypeOption
+} from "./abstractions.js";
+import { buildNodeFieldsForm } from "./buildNodeFieldsForm.js";
+import { writeExtensionValue } from "./nodeFieldValues.js";
+import { previewFieldErrors } from "./previewFieldErrors.js";
+import { queryInvalidState } from "./queryInvalidState.js";
+
+const PATH_SEPARATOR = " › ";
+const NO_ISSUES: NodeValidationIssues = { title: null, data: {}, extensions: {}, other: [] };
+// Placeholders (Decisions 4, 19).
+const PLACEMENT_LABEL = "Show items";
+// Placeholder (Decision 10): a list type without `itemNoun`.
+const ITEM_NOUN = "items";
+// The header Tag of a type that expands (`NodeList` artboard).
+const UPDATES_BY_ITSELF_TEXT = "Updates by itself";
+const copyNoteText = (sourceLanguageLabel: string): string =>
+    `From ${sourceLanguageLabel}. The next sync replaces these fields with the original's.`;
+
+/** What the custom fields form is built from; a change of any of them builds it again. */
+interface FormKey {
+    nodeId: string | null;
+    extensions: Record<string, unknown> | null;
+    readOnly: boolean;
+    known: boolean;
+    nodeFields: NodeFieldsData | null;
+}
+
+/** The custom field issues of the current form. */
+interface IssuesKey {
+    form: IFormModel | null;
+    extensions: Record<string, string>;
+}
+
+/** A data form's target title, for the node type it was read for. */
+interface TargetTitle {
+    type: string;
+    title: string | null;
+}
+
+/** The selected node's type; a change on the same node drops its target title. */
+interface SelectedTypeKey {
+    nodeId: string | null;
+    type: string | null;
+}
+
+const sameSelectedTypeKey = (a: SelectedTypeKey, b: SelectedTypeKey): boolean =>
+    a.nodeId === b.nodeId && a.type === b.type;
+
+const sameFormKey = (a: FormKey, b: FormKey): boolean =>
+    a.nodeId === b.nodeId &&
+    a.extensions === b.extensions &&
+    a.readOnly === b.readOnly &&
+    a.known === b.known &&
+    a.nodeFields === b.nodeFields;
+
+const sameIssuesKey = (a: IssuesKey, b: IssuesKey): boolean =>
+    a.form === b.form && a.extensions === b.extensions;
+
+class NodeFormPresenterImpl implements INodeFormPresenter {
+    private host: EditorHost | null = null;
+    private form: IFormModel | null = null;
+    private typeChangeRefusal: string | null = null;
+    /** The extensions this form wrote last: the tree change they cause keeps the form. */
+    private lastWritten: Record<string, unknown> | null = null;
+    /** `setErrors` put custom field issues on the current form. */
+    private errorsShown = false;
+    /** Target titles by node id (Decision 5); not persisted. */
+    private targetTitles = new Map<string, TargetTitle>();
+    private disposers: IReactionDisposer[] = [];
+
+    constructor(private readonly formModelFactory: FormModelFactory.Interface) {
+        makeAutoObservable<
+            NodeFormPresenterImpl,
+            | "host"
+            | "form"
+            | "typeChangeRefusal"
+            | "lastWritten"
+            | "errorsShown"
+            | "targetTitles"
+            | "disposers"
+            | "formModelFactory"
+        >(this, {
+            vm: computed,
+            host: observableRef,
+            form: observableRef,
+            typeChangeRefusal: true,
+            lastWritten: false,
+            errorsShown: false,
+            targetTitles: true,
+            disposers: false,
+            formModelFactory: false
+        });
+    }
+
+    get vm(): NodeFormVm {
+        const host = this.host;
+        const typeOptions = this.typeOptions();
+        const node = this.selectedNode();
+        if (!host || !node) {
+            return {
+                node: null,
+                kind: "readOnly",
+                typeLabel: "",
+                headerTag: "",
+                showAddChild: false,
+                typeIcon: null,
+                breadcrumb: "",
+                typeOptions,
+                typeChangeRefusal: null,
+                titleRequired: false,
+                showOpenIn: false,
+                issues: NO_ISSUES,
+                queryInvalid: null,
+                customFieldsForm: null,
+                customFieldsCount: 0,
+                placement: null,
+                titleTag: null,
+                titlePlaceholder: "",
+                titleDescription: undefined,
+                copyNote: null
+            };
+        }
+        const nodeType = this.nodeType(node.type);
+        const config = nodeType?.config ?? null;
+        const breadcrumb = nodePath(host.vm.tree, node.id)
+            .map(ancestor => ancestor.title || this.typeLabel(ancestor.type))
+            .join(PATH_SEPARATOR);
+        return {
+            node,
+            kind: this.kind(nodeType),
+            typeLabel: this.typeLabel(node.type),
+            headerTag: nodeType?.expands ? UPDATES_BY_ITSELF_TEXT : this.typeLabel(node.type),
+            showAddChild: !nodeType?.expands,
+            typeIcon: config?.icon ?? null,
+            breadcrumb,
+            typeOptions,
+            typeChangeRefusal: this.typeChangeRefusal,
+            // Decision 4: required by default with a registration, not without one.
+            titleRequired: config ? (config.titleRequired?.(node) ?? true) : false,
+            showOpenIn: !(config?.linkless ?? false),
+            issues: this.issues(host, node),
+            queryInvalid: queryInvalidState({
+                buildIssues: host.nodeBuildIssues(node.id),
+                // Kept while a newer request loads and after a failed request (check N10).
+                preview: host.listPreview.vm.signal,
+                publishedIsLatest:
+                    host.vm.publishedRevisionId !== null &&
+                    host.vm.publishedRevisionId === host.vm.latestRevisionId,
+                dataUnchanged: host.isNodeDataUnchanged(node.id),
+                placement: node.expandPlacement === "inline" ? "inline" : "children",
+                itemNoun: config?.itemNoun ?? ITEM_NOUN
+            }),
+            customFieldsForm: this.form,
+            customFieldsCount: host.vm.nodeFields.fields.length,
+            placement: this.placement(node, nodeType),
+            titleTag: config?.titleFallbackTag && !node.title ? config.titleFallbackTag : null,
+            titlePlaceholder: config?.titleFallbackTag ? this.targetTitle(node) : "",
+            titleDescription: config?.titleDescription?.(node),
+            // Only where sync replaces something in the form: the data form or the placement.
+            copyNote:
+                host.vm.isCopy && node.sourceNodeId && (config?.form || nodeType?.expands)
+                    ? copyNoteText(host.vm.sourceLanguageLabel ?? "")
+                    : null
+        };
+    }
+
+    attach(host: EditorHost): void {
+        this.host = host;
+        this.watch();
+    }
+
+    setType(type: string): void {
+        const node = this.selectedNode();
+        if (!this.host || !node || !this.nodeType(type)) {
+            return;
+        }
+        this.typeChangeRefusal = this.host.changeNodeType(node.id, type);
+    }
+
+    setTitle(title: string): void {
+        this.patch(id => this.host?.updateNode(id, { title }));
+    }
+
+    setData(data: Record<string, unknown>): void {
+        if (this.vm.kind !== "editable") {
+            return;
+        }
+        // A form may report its data on every render; equal data must not render it again.
+        if (compareStructural(this.selectedNode()?.data, data)) {
+            return;
+        }
+        this.patch(id => this.host?.updateNode(id, { data }));
+    }
+
+    setExpandPlacement(value: NodePlacement): void {
+        if (!this.vm.placement) {
+            return;
+        }
+        this.patch(id =>
+            this.host?.updateNode(id, {
+                expandPlacement: value === "inline" ? "inline" : undefined
+            })
+        );
+    }
+
+    setTargetTitle(nodeId: string, title: string | null): void {
+        const node = this.host ? findNode(this.host.vm.tree, nodeId) : null;
+        if (!node) {
+            return;
+        }
+        const stored = this.targetTitles.get(nodeId);
+        // A form may report on every render; an unchanged title must not render it again.
+        if (stored && stored.type === node.type && stored.title === title) {
+            return;
+        }
+        this.targetTitles.set(nodeId, { type: node.type, title });
+    }
+
+    setOpenInNewTab(on: boolean): void {
+        this.patch(id => this.host?.updateNode(id, { openIn: on ? "blank" : undefined }));
+    }
+
+    setVisible(visible: boolean): void {
+        this.patch(id => this.host?.updateNode(id, { hidden: visible ? undefined : true }));
+    }
+
+    reset(): void {
+        this.form = null;
+        this.typeChangeRefusal = null;
+        this.lastWritten = null;
+        this.errorsShown = false;
+        this.targetTitles.clear();
+        // A view mounted again (StrictMode, Fast Refresh) loads again on the same presenter.
+        if (this.host && this.disposers.length === 0) {
+            this.watch();
+        }
+    }
+
+    dispose(): void {
+        for (const dispose of this.disposers) {
+            dispose();
+        }
+        this.disposers = [];
+    }
+
+    /** The form and issue reactions; `reset` creates them again after a `dispose`. */
+    private watch(): void {
+        this.disposers.push(
+            reaction(
+                () => this.formKey(),
+                (key, previous) => this.buildForm(key, previous),
+                { equals: sameFormKey, fireImmediately: true }
+            ),
+            reaction(
+                () => this.issuesKey(),
+                key => this.showIssues(key),
+                { equals: sameIssuesKey, fireImmediately: true }
+            ),
+            reaction(
+                () => this.selectedTypeKey(),
+                (key, previous) => this.dropTargetTitle(key, previous),
+                { equals: sameSelectedTypeKey }
+            )
+        );
+    }
+
+    /** Title, data, open-in and visibility: not for an unknown type or a read-only editor. */
+    private patch(apply: (id: string) => void): void {
+        const { node, kind } = this.vm;
+        if (!node || kind === "unknown" || kind === "readOnly") {
+            return;
+        }
+        apply(node.id);
+    }
+
+    private buildForm(key: FormKey, previous: FormKey | undefined): void {
+        const ownWrite =
+            previous !== undefined &&
+            previous.nodeId === key.nodeId &&
+            previous.readOnly === key.readOnly &&
+            previous.known === key.known &&
+            previous.nodeFields === key.nodeFields &&
+            key.extensions !== null &&
+            key.extensions === this.lastWritten;
+        if (ownWrite) {
+            return;
+        }
+        if (previous === undefined || previous.nodeId !== key.nodeId) {
+            this.typeChangeRefusal = null;
+        }
+        this.lastWritten = null;
+        this.errorsShown = false;
+        const { nodeId, nodeFields } = key;
+        if (nodeId === null || !key.known || !nodeFields || nodeFields.fields.length === 0) {
+            this.form = null;
+            return;
+        }
+        this.form = this.formModelFactory.create(
+            buildNodeFieldsForm(nodeFields, key.extensions ?? {}, key.readOnly, (fieldId, value) =>
+                this.writeField(nodeId, fieldId, value)
+            )
+        );
+    }
+
+    /** Server issues of `extensions.<fieldId>`; the keys stay whole (a nested path included). */
+    private showIssues(key: IssuesKey): void {
+        const { form } = key;
+        if (!form) {
+            return;
+        }
+        const errors = Object.entries(key.extensions).map(([path, message]) => ({
+            path,
+            message
+        }));
+        if (errors.length === 0 && !this.errorsShown) {
+            return;
+        }
+        form.setErrors(errors);
+        this.errorsShown = errors.length > 0;
+    }
+
+    private writeField(nodeId: string, fieldId: string, value: unknown): void {
+        const host = this.host;
+        if (!host) {
+            return;
+        }
+        const definition = host.vm.nodeFields.fields.find(item => item.fieldId === fieldId);
+        const node = findNode(host.vm.tree, nodeId);
+        if (!definition || !node) {
+            return;
+        }
+        const extensions = writeExtensionValue(definition, value, node.extensions);
+        this.lastWritten = extensions;
+        host.updateNode(nodeId, { extensions });
+    }
+
+    /**
+     * The save issues, with the selected node's preview field errors under them (save issues win
+     * per key); nothing from a preview that is not ready (Decision 9, check N4).
+     */
+    private issues(host: EditorHost, node: EditorNode): NodeValidationIssues {
+        const saved = Object.hasOwn(host.vm.nodeIssues, node.id)
+            ? host.vm.nodeIssues[node.id]
+            : NO_ISSUES;
+        const preview = host.listPreview.vm;
+        if (!preview.visible || preview.notReady !== null || preview.issues.length === 0) {
+            return saved;
+        }
+        const fromPreview = previewFieldErrors(node.id, preview.issues);
+        return {
+            ...saved,
+            title: saved.title ?? fromPreview.title,
+            data: { ...fromPreview.data, ...saved.data }
+        };
+    }
+
+    private placement(node: EditorNode, nodeType: EditorNodeType | null): NodePlacementVm | null {
+        if (!nodeType?.expands) {
+            return null;
+        }
+        return {
+            label: nodeType.config?.placementLabel ?? PLACEMENT_LABEL,
+            value: node.expandPlacement === "inline" ? "inline" : "children"
+        };
+    }
+
+    /** The last target title read for the node's current type; "" without one. */
+    private targetTitle(node: EditorNode): string {
+        const entry = this.targetTitles.get(node.id);
+        return entry && entry.type === node.type ? (entry.title ?? "") : "";
+    }
+
+    private selectedTypeKey(): SelectedTypeKey {
+        const node = this.selectedNode();
+        return { nodeId: node?.id ?? null, type: node?.type ?? null };
+    }
+
+    /** A type change on the selected node drops its target title (Decision 5). */
+    private dropTargetTitle(key: SelectedTypeKey, previous: SelectedTypeKey): void {
+        if (key.nodeId !== null && key.nodeId === previous.nodeId && key.type !== previous.type) {
+            this.targetTitles.delete(key.nodeId);
+        }
+    }
+
+    private formKey(): FormKey {
+        const host = this.host;
+        const node = this.selectedNode();
+        if (!host || !node) {
+            return {
+                nodeId: null,
+                extensions: null,
+                readOnly: false,
+                known: false,
+                nodeFields: null
+            };
+        }
+        return {
+            nodeId: node.id,
+            extensions: node.extensions,
+            readOnly: host.vm.readOnly || host.vm.saving,
+            known: this.nodeType(node.type) !== null,
+            nodeFields: host.vm.nodeFields
+        };
+    }
+
+    private issuesKey(): IssuesKey {
+        return { form: this.form, extensions: this.vm.issues.extensions };
+    }
+
+    private selectedNode(): EditorNode | null {
+        const host = this.host;
+        const id = host?.vm.selectedId ?? null;
+        if (!host || id === null) {
+            return null;
+        }
+        return findNode(host.vm.tree, id);
+    }
+
+    private kind(nodeType: EditorNodeType | null): NodeFormKind {
+        if (!nodeType) {
+            return "unknown";
+        }
+        if (this.host?.vm.readOnly || this.host?.vm.saving) {
+            return "readOnly";
+        }
+        return nodeType.config ? "editable" : "noForm";
+    }
+
+    private nodeType(type: string): EditorNodeType | null {
+        return this.host?.vm.nodeTypes.find(item => item.type === type) ?? null;
+    }
+
+    private typeLabel(type: string): string {
+        return this.nodeType(type)?.label ?? type;
+    }
+
+    private typeOptions(): NodeTypeOption[] {
+        const nodeTypes = this.host?.vm.nodeTypes ?? [];
+        return groupNodeTypes(nodeTypes).flatMap(group =>
+            group.types.map(nodeType => ({
+                value: nodeType.type,
+                label: nodeType.label,
+                group: group.label
+            }))
+        );
+    }
+}
+
+export const NodeFormPresenter = Abstraction.createImplementation({
+    implementation: NodeFormPresenterImpl,
+    dependencies: [FormModelFactory]
+});

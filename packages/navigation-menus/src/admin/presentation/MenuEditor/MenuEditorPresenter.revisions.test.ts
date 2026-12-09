@@ -1,0 +1,923 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Mock } from "vitest";
+import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import { runInAction } from "mobx";
+import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
+import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { NodeTypeConfig } from "~/admin/config/types.js";
+import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type {
+    MenuDetails,
+    MenuEditToken,
+    MenuGroupData,
+    MenuRevisionData,
+    MenuWriteResult
+} from "~/admin/domain/MenuDetails.js";
+import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
+import { describeUnsavedEdits } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
+import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
+import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
+import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
+import { LoadMenuEditorUseCase } from "~/admin/features/LoadMenuEditor/abstractions.js";
+import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
+import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
+import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
+import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
+import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
+import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
+import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
+import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
+import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
+import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
+import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.js";
+import type { ModeSwitchDialogState } from "./abstractions.js";
+import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
+import type { EditorNotifier } from "./EditorNotifier.js";
+import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
+import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
+import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
+import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
+import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
+import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
+
+interface ISetupOptions {
+    tree?: EditorNode[];
+    copy?: boolean;
+    syncMode?: string;
+    duplicating?: boolean;
+    publishedRevisionId?: string | null;
+    /** Opens this older revision instead of the latest. */
+    revision?: string;
+    revisions?: MenuRevisionItem[];
+}
+
+interface IMenuOverrides {
+    id?: string;
+    version?: number;
+    status?: string;
+}
+
+interface IDetailsOverrides {
+    tree: EditorNode[];
+    menu: IMenuOverrides;
+    token: Partial<MenuEditToken>;
+}
+
+interface ILoadedTreeState {
+    loadedTree: EditorNode[];
+}
+
+interface IGroupState {
+    group: MenuGroupData | null;
+}
+
+interface INotifierMocks extends EditorNotifier {
+    success: Mock;
+    error: Mock;
+    info: Mock;
+    copyText: Mock;
+}
+
+const LATEST_VERSION = 6;
+
+const revisionId = (menuId: string, version: number): string =>
+    `${menuId}#${String(version).padStart(4, "0")}`;
+
+const node = (
+    id: string,
+    children: EditorNode[] = [],
+    extra: Partial<EditorNode> = {}
+): EditorNode => ({
+    id,
+    type: "group",
+    title: id.toUpperCase(),
+    data: {},
+    extensions: {},
+    children,
+    ...extra
+});
+
+const createTree = (): EditorNode[] => [node("a", [node("b")]), node("e")];
+
+const NODE_TYPES: NodeTypeInfo[] = [
+    { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false }
+];
+
+const CONFIGS: NodeTypeConfig[] = [{ type: "group", linkless: true }];
+
+const LANGUAGES: LanguageDto[] = [
+    { id: "1", code: "en-US", name: "English (US)" },
+    { id: "2", code: "de-DE", name: "Deutsch (de-DE)" }
+];
+
+const BUILD: MenuBuildStatus = {
+    building: false,
+    outdated: false,
+    slugConflict: false,
+    languages: [
+        { menuId: "main", language: "en-US", builtAt: null, error: null },
+        { menuId: "main-de", language: "de-DE", builtAt: null, error: null }
+    ],
+    nodeIssues: {}
+};
+
+const menuIdOf = (options: ISetupOptions): string => (options.copy ? "main-de" : "main");
+
+const createToken = (menuId: string, overrides: Partial<MenuEditToken> = {}): MenuEditToken => ({
+    systemStamp: null,
+    savedOn: "2026-12-04T10:00:00.000Z",
+    latestRevisionId: revisionId(menuId, LATEST_VERSION),
+    publishedRevisionId: null,
+    ...overrides
+});
+
+const createMenu = (
+    menuId: string,
+    tree: EditorNode[],
+    overrides: IMenuOverrides = {}
+): MenuRevisionData => ({
+    id: overrides.id ?? revisionId(menuId, LATEST_VERSION),
+    menuId,
+    version: overrides.version ?? LATEST_VERSION,
+    status: overrides.status ?? "draft",
+    locked: false,
+    title: "Main menu",
+    language: menuId === "main-de" ? "de-DE" : "en-US",
+    tree,
+    savedOn: "2026-12-04T10:00:00.000Z",
+    savedBy: null
+});
+
+const createDetails = (
+    options: ISetupOptions,
+    overrides: Partial<IDetailsOverrides> = {}
+): MenuDetails => {
+    const menuId = menuIdOf(options);
+    const copy = options.copy ?? false;
+    const publishedRevisionId = options.publishedRevisionId ?? null;
+    const viewed = options.revision;
+    const latestId = revisionId(menuId, LATEST_VERSION);
+    const menu: IMenuOverrides = viewed
+        ? { id: viewed, version: Number(viewed.split("#")[1]) }
+        : { status: publishedRevisionId === latestId ? "published" : "draft" };
+    return {
+        menu: createMenu(menuId, overrides.tree ?? options.tree ?? createTree(), {
+            ...menu,
+            ...overrides.menu
+        }),
+        group: {
+            groupId: "group-main",
+            rootMenuId: "main",
+            slug: "main",
+            duplicating: options.duplicating ?? false
+        },
+        record: {
+            menuId,
+            groupId: "group-main",
+            source: copy ? "main" : null,
+            syncMode: copy ? (options.syncMode ?? "draft") : null
+        },
+        publishedRevisionId,
+        token: createToken(menuId, { publishedRevisionId, ...overrides.token })
+    };
+};
+
+const revisionItem = (menuId: string, version: number, status: string): MenuRevisionItem => ({
+    id: revisionId(menuId, version),
+    version,
+    status,
+    savedOn: "2026-12-04T10:00:00.000Z",
+    savedBy: null
+});
+
+/** Revisions 6 (latest), 5 and 4; the published one has the status `published`. */
+const createRevisions = (options: ISetupOptions): MenuRevisionItem[] => {
+    const menuId = menuIdOf(options);
+    return [6, 5, 4].map(version =>
+        revisionItem(
+            menuId,
+            version,
+            revisionId(menuId, version) === options.publishedRevisionId ? "published" : "draft"
+        )
+    );
+};
+
+const writeResult = (
+    menuId: string,
+    tree: EditorNode[],
+    token: Partial<MenuEditToken>,
+    menu: IMenuOverrides = {},
+    syncModeChanged: string | null = null
+): MenuWriteResult => ({
+    menu: createMenu(menuId, tree, menu),
+    token: createToken(menuId, token),
+    syncModeChanged
+});
+
+const staleError = (data: Record<string, unknown>): DomainError =>
+    new DomainError({
+        code: "NavigationMenus/Menu/Stale",
+        message: "The navigation menu was changed in the meantime.",
+        data
+    });
+
+describe("MenuEditorPresenter revisions", () => {
+    let presenter: Abstraction.Interface;
+    let getMenu: Mock;
+    let getMenuBuildStatus: Mock;
+    let updateMenu: Mock;
+    let publishMenu: Mock;
+    let unpublishMenu: Mock;
+    let deleteMenuRevision: Mock;
+    let listMenuRevisions: Mock;
+    let notifier: INotifierMocks;
+
+    const setup = async (options: ISetupOptions = {}): Promise<void> => {
+        const container = new Container();
+        const details = createDetails(options);
+
+        getMenu = vi.fn(async () => Result.ok(details));
+        container.registerInstance(GetMenuUseCase, {
+            execute: getMenu
+        } as unknown as GetMenuUseCase.Interface);
+        container.registerInstance(ListNodeTypesUseCase, {
+            execute: vi.fn(async () => Result.ok(NODE_TYPES))
+        } as unknown as ListNodeTypesUseCase.Interface);
+        container.registerInstance(ListNodeFieldsUseCase, {
+            execute: vi.fn(async () => Result.ok({ fields: [], layout: [] }))
+        } as unknown as ListNodeFieldsUseCase.Interface);
+        container.registerInstance(GetMenuCopiesUseCase, {
+            execute: vi.fn(async () => Result.ok({ rootMenuId: "main", copies: [] }))
+        } as unknown as GetMenuCopiesUseCase.Interface);
+        getMenuBuildStatus = vi.fn(async () => Result.ok(BUILD));
+        container.registerInstance(GetMenuBuildStatusUseCase, {
+            execute: getMenuBuildStatus
+        } as unknown as GetMenuBuildStatusUseCase.Interface);
+        container.registerInstance(LoadMenuEditorUseCase, createLoadMenuEditorFake(container));
+        container.registerInstance(ListLanguagesUseCase, {
+            execute: vi.fn(async () => Result.ok(LANGUAGES))
+        } as unknown as ListLanguagesUseCase.Interface);
+
+        updateMenu = vi.fn();
+        container.registerInstance(UpdateMenuUseCase, {
+            execute: updateMenu
+        } as unknown as UpdateMenuUseCase.Interface);
+        publishMenu = vi.fn();
+        container.registerInstance(PublishMenuUseCase, {
+            execute: publishMenu
+        } as unknown as PublishMenuUseCase.Interface);
+        unpublishMenu = vi.fn();
+        container.registerInstance(UnpublishMenuUseCase, {
+            execute: unpublishMenu
+        } as unknown as UnpublishMenuUseCase.Interface);
+        deleteMenuRevision = vi.fn(async () => Result.ok(true));
+        container.registerInstance(DeleteMenuRevisionUseCase, {
+            execute: deleteMenuRevision
+        } as unknown as DeleteMenuRevisionUseCase.Interface);
+        const revisions = options.revisions ?? createRevisions(options);
+        listMenuRevisions = vi.fn(async () => Result.ok(revisions));
+        container.registerInstance(ListMenuRevisionsUseCase, {
+            execute: listMenuRevisions
+        } as unknown as ListMenuRevisionsUseCase.Interface);
+
+        container.registerInstance(NavigationMenuPermissions, {
+            canEdit: vi.fn(() => true),
+            canPublish: vi.fn(() => true),
+            canUnpublish: vi.fn(() => true),
+            canDelete: vi.fn(() => true)
+        } as unknown as NavigationMenuPermissions.Interface);
+        container.registerInstance(LocalStorage, {
+            get: vi.fn(() => undefined),
+            set: vi.fn(),
+            remove: vi.fn(),
+            clear: vi.fn(),
+            keys: vi.fn(() => [])
+        } as unknown as LocalStorage.Interface);
+        container.registerInstance(RebuildMenuUseCase, {
+            execute: vi.fn(async () => Result.ok(true))
+        } as unknown as RebuildMenuUseCase.Interface);
+        container.registerInstance(StopMenuBuildUseCase, {
+            execute: vi.fn(async () => Result.ok(true))
+        } as unknown as StopMenuBuildUseCase.Interface);
+        container.register(MenuBuildMessages).inSingletonScope();
+        container.register(BuildStatusPresenter);
+        container.registerInstance(PreviewListNodesUseCase, {
+            execute: vi.fn(async () => Result.ok([]))
+        } as unknown as PreviewListNodesUseCase.Interface);
+        container.register(RevisionsPresenter);
+        container.register(GeneratedRowsPresenter);
+        container.registerInstance(FormModelFactory, createTestFormModelFactory());
+        container.register(NodeFormPresenter);
+        container.register(ListPreviewPresenter);
+        container.register(MenuEditorPresenter);
+        presenter = container.resolve(Abstraction);
+        notifier = {
+            success: vi.fn(),
+            error: vi.fn(),
+            info: vi.fn(),
+            copyText: vi.fn(async () => undefined)
+        };
+        presenter.setNotifier(notifier);
+        presenter.setNodeTypeConfigs(CONFIGS);
+        await presenter.load({
+            menuId: details.menu.menuId,
+            revision: options.revision ?? null
+        });
+        await presenter.revisions.show();
+    };
+
+    const loadedTree = (): EditorNode[] => (presenter as unknown as ILoadedTreeState).loadedTree;
+
+    const unsavedEdits = (): string[] =>
+        describeUnsavedEdits({
+            loaded: loadedTree(),
+            working: presenter.vm.tree,
+            typeLabel: type => type,
+            fieldLabel: fieldId => fieldId
+        }).map(edit => edit.nodeId);
+
+    beforeEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    describe("unpublish", () => {
+        it("keeps a dirty working tree, adopts the token and the returned tree as loaded", async () => {
+            await setup({ publishedRevisionId: "main#0006" });
+            const returned = [...createTree(), node("f")];
+            unpublishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main",
+                        returned,
+                        { publishedRevisionId: null },
+                        { status: "unpublished" }
+                    )
+                )
+            );
+            presenter.updateNode("a", { title: "Start" });
+            const working = presenter.vm.tree;
+            expect(presenter.build.vm.canRebuild).toBe(true);
+
+            await presenter.unpublish();
+
+            expect(presenter.build.vm.canRebuild).toBe(false);
+            expect(presenter.build.vm.rebuildDisabledReason).toBe("Publish the menu first.");
+            expect(unpublishMenu).toHaveBeenCalledWith(
+                "main",
+                createToken("main", { publishedRevisionId: "main#0006" })
+            );
+            expect(presenter.vm.dialog).toBeNull();
+            expect(presenter.vm.tree).toBe(working);
+            expect(loadedTree()).toEqual(returned);
+            expect(presenter.vm.dirty).toBe(true);
+            expect(unsavedEdits()).toContain("a");
+            expect(presenter.vm.publishedRevisionId).toBeNull();
+            expect(presenter.vm.status).toBe("unpublished");
+            expect(presenter.vm.saving).toBe(false);
+        });
+
+        it("keeps the working tree when a newer draft exists", async () => {
+            await setup({ publishedRevisionId: "main#0005" });
+            unpublishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main",
+                        [node("x")],
+                        { publishedRevisionId: null },
+                        { id: "main#0005", version: 5, status: "unpublished" }
+                    )
+                )
+            );
+            presenter.updateNode("a", { title: "Start" });
+            const working = presenter.vm.tree;
+            const loaded = loadedTree();
+
+            await presenter.unpublish();
+
+            expect(presenter.vm.tree).toBe(working);
+            expect(loadedTree()).toBe(loaded);
+            expect(unsavedEdits()).toEqual(["a"]);
+            expect(presenter.vm.publishedRevisionId).toBeNull();
+            expect(presenter.vm.status).toBe("draft");
+        });
+
+        it("unpublishes an original without a dialog", async () => {
+            await setup({ publishedRevisionId: "main#0006" });
+            unpublishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main",
+                        createTree(),
+                        { publishedRevisionId: null },
+                        { status: "unpublished" }
+                    )
+                )
+            );
+
+            await presenter.unpublish();
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(unpublishMenu).toHaveBeenCalledTimes(1);
+            expect(notifier.info).not.toHaveBeenCalled();
+        });
+
+        it("asks first on a publishWhenTranslated copy and shows the sync mode toast", async () => {
+            await setup({
+                copy: true,
+                syncMode: "publishWhenTranslated",
+                publishedRevisionId: "main-de#0006"
+            });
+            unpublishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: null },
+                        { status: "unpublished" },
+                        "draft"
+                    )
+                )
+            );
+
+            await presenter.unpublish();
+
+            const expected: ModeSwitchDialogState = {
+                kind: "modeSwitch",
+                action: "unpublish",
+                title: "Unpublish Deutsch (de-DE)?",
+                body: "The menu is removed from the Deutsch (de-DE) website. This copy uses Publish when translated, so it switches to Draft mode: changes from English (US) will arrive as a draft and wait for you.",
+                confirmLabel: "Unpublish and switch to Draft",
+                revisionId: null,
+                version: null
+            };
+            expect(presenter.vm.dialog).toEqual(expected);
+            expect(unpublishMenu).not.toHaveBeenCalled();
+
+            await presenter.confirmModeSwitch();
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(unpublishMenu).toHaveBeenCalledWith(
+                "main-de",
+                createToken("main-de", { publishedRevisionId: "main-de#0006" })
+            );
+            expect(notifier.info).toHaveBeenCalledWith(
+                "Sync mode is now Draft",
+                "Unpublishing stopped automatic publishing for Deutsch (de-DE)."
+            );
+        });
+
+        it("makes no call when the mode switch is cancelled", async () => {
+            await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
+
+            await presenter.unpublish();
+            presenter.cancelDialog();
+            await presenter.confirmModeSwitch();
+
+            expect(unpublishMenu).not.toHaveBeenCalled();
+        });
+
+        it("is refused while the group is duplicating", async () => {
+            await setup({ publishedRevisionId: "main#0006", duplicating: true });
+
+            await presenter.unpublish();
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(unpublishMenu).not.toHaveBeenCalled();
+        });
+
+        it("opens the stale dialog without edits from a clean editor", async () => {
+            await setup({ publishedRevisionId: "main#0006" });
+            unpublishMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "publish" })));
+
+            await presenter.unpublish();
+
+            expect(presenter.vm.dialog).toEqual({
+                kind: "stale",
+                cause: "publish",
+                text: {
+                    title: "This menu changed",
+                    description: {
+                        before: "This menu was published or unpublished after you opened it. Reload to get its current state, then try again.",
+                        time: null,
+                        after: ""
+                    }
+                },
+                edits: []
+            });
+            expect(presenter.vm.saving).toBe(false);
+        });
+    });
+
+    describe("publishRevision", () => {
+        it("rolls back to revision 5 and keeps the working tree and the unsaved edits", async () => {
+            await setup({ publishedRevisionId: "main#0006" });
+            publishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main",
+                        [node("x")],
+                        { publishedRevisionId: "main#0005" },
+                        { id: "main#0005", version: 5, status: "published" }
+                    )
+                )
+            );
+            presenter.updateNode("a", { title: "Start" });
+            const working = presenter.vm.tree;
+            const loaded = loadedTree();
+
+            await presenter.publishRevision("main#0005", 5);
+
+            expect(publishMenu).toHaveBeenCalledWith(
+                "main#0005",
+                createToken("main", { publishedRevisionId: "main#0006" })
+            );
+            expect(presenter.vm.dialog).toBeNull();
+            expect(presenter.vm.tree).toBe(working);
+            expect(loadedTree()).toBe(loaded);
+            expect(presenter.vm.dirty).toBe(true);
+            expect(unsavedEdits()).toEqual(["a"]);
+            expect(presenter.vm.publishedRevisionId).toBe("main#0005");
+            expect(presenter.vm.status).toBe("changesPending");
+            expect(updateMenu).not.toHaveBeenCalled();
+        });
+
+        it("publishes the latest revision on a publish copy, saving first, without a dialog", async () => {
+            await setup({ copy: true, syncMode: "publish" });
+            updateMenu.mockImplementation(async (input: UpdateMenuInput) =>
+                Result.ok(
+                    writeResult(input.menuId, input.tree, { savedOn: "2026-12-05T09:30:00.000Z" })
+                )
+            );
+            publishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: "main-de#0006" },
+                        { status: "published" }
+                    )
+                )
+            );
+            presenter.updateNode("a", { title: "Start" });
+
+            await presenter.publishRevision("main-de#0006", 6);
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(updateMenu).toHaveBeenCalledTimes(1);
+            expect(publishMenu).toHaveBeenCalledWith(
+                "main-de#0006",
+                createToken("main-de", { savedOn: "2026-12-05T09:30:00.000Z" })
+            );
+            expect(updateMenu.mock.invocationCallOrder[0]).toBeLessThan(
+                publishMenu.mock.invocationCallOrder[0]
+            );
+        });
+
+        it("asks first on a publish copy, then rolls back to revision 5", async () => {
+            await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
+            publishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: "main-de#0005" },
+                        { id: "main-de#0005", version: 5, status: "published" },
+                        "draft"
+                    )
+                )
+            );
+
+            await presenter.publishRevision("main-de#0005", 5);
+
+            const expected: ModeSwitchDialogState = {
+                kind: "modeSwitch",
+                action: "rollback",
+                title: "Publish revision 5 of Deutsch (de-DE)?",
+                body: "Rolling back stops automatic publishing: this copy switches to Draft mode and changes from English (US) arrive as a draft.",
+                confirmLabel: "Publish and switch to Draft",
+                revisionId: "main-de#0005",
+                version: 5
+            };
+            expect(presenter.vm.dialog).toEqual(expected);
+            expect(publishMenu).not.toHaveBeenCalled();
+
+            await presenter.confirmModeSwitch();
+
+            expect(publishMenu).toHaveBeenCalledWith(
+                "main-de#0005",
+                createToken("main-de", { publishedRevisionId: "main-de#0006" })
+            );
+            expect(presenter.vm.status).toBe("changesPending");
+            expect(notifier.info).toHaveBeenCalledWith(
+                "Sync mode is now Draft",
+                "Rolling back to revision 5 stopped automatic publishing for Deutsch (de-DE)."
+            );
+        });
+
+        it("keeps the viewed tree in a revision view and shows the viewed revision's new status", async () => {
+            await setup({ revision: "main#0005", publishedRevisionId: "main#0006" });
+            publishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main",
+                        [node("x")],
+                        { publishedRevisionId: "main#0005" },
+                        { id: "main#0005", version: 5, status: "published" }
+                    )
+                )
+            );
+            unpublishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main",
+                        [node("y")],
+                        { publishedRevisionId: null },
+                        { status: "unpublished" }
+                    )
+                )
+            );
+            const viewed = presenter.vm.tree;
+
+            await presenter.publishRevision("main#0005", 5);
+
+            expect(presenter.vm.status).toBe("published");
+            expect(presenter.vm.viewingRevision?.status).toBe("published");
+
+            await presenter.unpublish();
+
+            expect(presenter.vm.tree).toBe(viewed);
+            expect(presenter.vm.dirty).toBe(false);
+            expect(presenter.vm.publishedRevisionId).toBeNull();
+        });
+
+        it("takes the Draft mode from the result, so a rollback after an unpublish asks nothing", async () => {
+            await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
+            unpublishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: null },
+                        { status: "unpublished" },
+                        "draft"
+                    )
+                )
+            );
+            publishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: "main-de#0005" },
+                        { id: "main-de#0005", version: 5, status: "published" }
+                    )
+                )
+            );
+
+            await presenter.unpublish();
+            await presenter.confirmModeSwitch();
+
+            expect(presenter.vm.syncMode).toBe("draft");
+
+            await presenter.publishRevision("main-de#0005", 5);
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(publishMenu).toHaveBeenCalledWith(
+                "main-de#0005",
+                createToken("main-de", { publishedRevisionId: null })
+            );
+            expect(notifier.info).toHaveBeenCalledTimes(1);
+        });
+
+        it("takes the Draft mode from a rollback, so the next unpublish asks nothing", async () => {
+            await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
+            publishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: "main-de#0005" },
+                        { id: "main-de#0005", version: 5, status: "published" },
+                        "draft"
+                    )
+                )
+            );
+            unpublishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: null },
+                        { id: "main-de#0005", version: 5, status: "unpublished" }
+                    )
+                )
+            );
+
+            await presenter.publishRevision("main-de#0005", 5);
+            await presenter.confirmModeSwitch();
+            await presenter.unpublish();
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(unpublishMenu).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.syncMode).toBe("draft");
+        });
+
+        it("makes no call when the group starts duplicating behind the mode switch dialog", async () => {
+            await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
+
+            await presenter.publishRevision("main-de#0005", 5);
+            expect(presenter.vm.dialog?.kind).toBe("modeSwitch");
+            runInAction(() => {
+                const state = presenter as unknown as IGroupState;
+                state.group = state.group ? { ...state.group, duplicating: true } : null;
+            });
+
+            await presenter.confirmModeSwitch();
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(publishMenu).not.toHaveBeenCalled();
+        });
+
+        it("refuses a rollback while the group is duplicating", async () => {
+            await setup({ publishedRevisionId: "main#0006", duplicating: true });
+
+            await presenter.publishRevision("main#0005", 5);
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(publishMenu).not.toHaveBeenCalled();
+        });
+
+        it("refuses the published revision", async () => {
+            await setup({ publishedRevisionId: "main#0005" });
+
+            await presenter.publishRevision("main#0005", 5);
+
+            expect(publishMenu).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("deleteRevision", () => {
+        it("reloads the editor and the build status after deleting the latest revision", async () => {
+            await setup();
+            getMenu.mockResolvedValueOnce(
+                Result.ok(
+                    createDetails(
+                        {},
+                        {
+                            tree: [node("x")],
+                            menu: { id: "main#0005", version: 5 },
+                            token: { latestRevisionId: "main#0005" }
+                        }
+                    )
+                )
+            );
+            listMenuRevisions.mockResolvedValue(
+                Result.ok([revisionItem("main", 5, "draft"), revisionItem("main", 4, "draft")])
+            );
+
+            const outcome = await presenter.deleteRevision("main#0006");
+
+            expect(outcome).toBe("deleted");
+            expect(deleteMenuRevision).toHaveBeenCalledWith("main#0006");
+            expect(getMenu).toHaveBeenCalledTimes(2);
+            expect(getMenu).toHaveBeenLastCalledWith("main", "latest");
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.tree.map(item => item.id)).toEqual(["x"]);
+            expect(presenter.vm.latestRevisionId).toBe("main#0005");
+            expect(presenter.vm.saving).toBe(false);
+            expect(presenter.revisions.vm.open).toBe(true);
+            expect(presenter.revisions.vm.rows.map(row => row.version)).toEqual([5, 4]);
+        });
+
+        it("resolves the new latest after deleting the latest revision from a revision view", async () => {
+            await setup({ revision: "main#0005" });
+            expect(presenter.vm.readOnly).toBe(true);
+            getMenu.mockResolvedValueOnce(
+                Result.ok(
+                    createDetails(
+                        { revision: "main#0005" },
+                        { token: { latestRevisionId: "main#0005" } }
+                    )
+                )
+            );
+            listMenuRevisions.mockResolvedValue(
+                Result.ok([revisionItem("main", 5, "draft"), revisionItem("main", 4, "draft")])
+            );
+
+            const outcome = await presenter.deleteRevision("main#0006");
+
+            expect(outcome).toBe("deleted");
+            expect(getMenu).toHaveBeenLastCalledWith("main", "main#0005");
+            expect(presenter.vm.viewingRevision).toBeNull();
+            expect(presenter.vm.readOnly).toBe(false);
+            expect(presenter.vm.latestRevisionId).toBe("main#0005");
+
+            const token = createToken("main", { latestRevisionId: "main#0005" });
+            publishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main",
+                        createTree(),
+                        { latestRevisionId: "main#0005", publishedRevisionId: "main#0004" },
+                        { id: "main#0004", version: 4, status: "published" }
+                    )
+                )
+            );
+
+            await presenter.publishRevision("main#0004", 4);
+
+            expect(publishMenu).toHaveBeenCalledWith("main#0004", token);
+            expect(presenter.vm.publishedRevisionId).toBe("main#0004");
+        });
+
+        it("reads nothing again when a delete of the latest ends after dispose", async () => {
+            await setup();
+            let finish: () => void = () => undefined;
+            deleteMenuRevision.mockImplementationOnce(
+                () =>
+                    new Promise(resolve => {
+                        finish = () => resolve(Result.ok(true));
+                    })
+            );
+
+            const deleting = presenter.deleteRevision("main#0006");
+            presenter.dispose();
+            finish();
+
+            expect(await deleting).toBe("deleted");
+            expect(getMenu).toHaveBeenCalledTimes(1);
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
+        });
+
+        it("does not open the latest when a delete of the viewed revision ends after dispose", async () => {
+            await setup({ revision: "main#0005" });
+            let finish: () => void = () => undefined;
+            deleteMenuRevision.mockImplementationOnce(
+                () =>
+                    new Promise(resolve => {
+                        finish = () => resolve(Result.ok(true));
+                    })
+            );
+
+            const deleting = presenter.deleteRevision("main#0005");
+            presenter.dispose();
+            finish();
+
+            expect(await deleting).toBe("deleted");
+        });
+
+        it("opens the latest after deleting the viewed revision", async () => {
+            await setup({ revision: "main#0005" });
+
+            const outcome = await presenter.deleteRevision("main#0005");
+
+            expect(outcome).toBe("openLatest");
+            expect(deleteMenuRevision).toHaveBeenCalledWith("main#0005");
+            expect(getMenu).toHaveBeenCalledTimes(1);
+        });
+
+        it("deletes an older revision and reads the list again", async () => {
+            await setup();
+            listMenuRevisions.mockClear();
+
+            const outcome = await presenter.deleteRevision("main#0004");
+
+            expect(outcome).toBe("deleted");
+            expect(getMenu).toHaveBeenCalledTimes(1);
+            expect(listMenuRevisions).toHaveBeenCalledTimes(1);
+        });
+
+        it("makes no call for the latest revision while dirty", async () => {
+            await setup();
+            presenter.updateNode("a", { title: "Start" });
+
+            const outcome = await presenter.deleteRevision("main#0006");
+
+            expect(outcome).toBe("failed");
+            expect(deleteMenuRevision).not.toHaveBeenCalled();
+        });
+
+        it("shows a delete error in the revisions and never the stale dialog", async () => {
+            await setup();
+            deleteMenuRevision.mockResolvedValueOnce(Result.fail(staleError({ cause: "editor" })));
+
+            const outcome = await presenter.deleteRevision("main#0004");
+
+            expect(outcome).toBe("failed");
+            expect(presenter.revisions.vm.error).toBe(
+                "The navigation menu was changed in the meantime."
+            );
+            expect(presenter.vm.dialog).toBeNull();
+            expect(presenter.vm.saving).toBe(false);
+        });
+    });
+});

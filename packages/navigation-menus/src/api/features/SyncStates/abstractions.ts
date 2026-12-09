@@ -1,0 +1,31 @@
+import { createAbstraction, type Result } from "@webiny/feature/api";
+import type {
+    NavigationMenuSyncState,
+    NavigationMenuSyncStatePatch
+} from "~/api/domain/NavigationMenuSyncState.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+
+export interface ISyncStateRepository {
+    /** One batched get by ids; menus without a state are skipped. */
+    getMany(
+        menuIds: string[]
+    ): Promise<Result<NavigationMenuSyncState[], NavigationMenuPersistenceError>>;
+    /** States whose `systemWatchIds` contain one of the given ids exactly. */
+    listByWatchIds(
+        watchIds: string[]
+    ): Promise<Result<NavigationMenuSyncState[], NavigationMenuPersistenceError>>;
+    /** Re-reads the stored state, applies the patch and writes it; creates it when missing. */
+    update(
+        menuId: string,
+        patch: NavigationMenuSyncStatePatch
+    ): Promise<Result<NavigationMenuSyncState, NavigationMenuPersistenceError>>;
+    deleteMany(menuIds: string[]): Promise<Result<void, NavigationMenuPersistenceError>>;
+}
+
+export const SyncStateRepository = createAbstraction<ISyncStateRepository>(
+    "NavigationMenus/SyncStateRepository"
+);
+
+export namespace SyncStateRepository {
+    export type Interface = ISyncStateRepository;
+}

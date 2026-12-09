@@ -4,7 +4,8 @@ import type {
     EntryNotAuthorizedError,
     EntryPersistenceError
 } from "~/domain/contentEntry/errors.js";
-import type { FieldNotSearchableError, InvalidWhereConditionError } from "./errors.js";
+import type { FieldNotSearchableError } from "./errors.js";
+import type { InvalidWhereConditionError } from "~/domain/contentEntry/errors/InvalidWhereConditionError.js";
 
 export interface GetUniqueFieldValuesParams {
     where: {

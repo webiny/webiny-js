@@ -1,0 +1,330 @@
+// @vitest-environment jsdom
+import React, { useCallback, useState } from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import { DiContainerProvider } from "@webiny/app";
+// Keep after `@webiny/app` (see CmsModelForm.test.tsx).
+import { AdminUiProvider } from "@webiny/admin-ui";
+import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
+import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
+import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
+import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
+import { ModelOptionsPresenterFeature } from "~/admin/presentation/ModelOptions/feature.js";
+import { CmsEntryListFormPresenterFeature } from "~/admin/presentation/CmsEntryListForm/feature.js";
+import { CmsEntryListForm } from "./CmsEntryListForm.js";
+
+/* No SVG transform in the test runner. */
+vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/warning.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/warning_amber.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/error.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
+
+type DescribeResult = Result<unknown, DomainError>;
+
+interface ISetupOptions {
+    data?: Record<string, unknown>;
+    errors?: Record<string, string>;
+    readOnly?: boolean;
+    describe?: DescribeResult;
+}
+
+interface ISetup {
+    onChange: ReturnType<typeof vi.fn>;
+}
+
+interface IHarnessProps {
+    initial: Record<string, unknown>;
+    errors: Record<string, string>;
+    readOnly: boolean;
+    onChange: (data: Record<string, unknown>) => void;
+}
+
+const MODELS = {
+    models: [
+        { modelId: "article", name: "Article" },
+        { modelId: "product", name: "Product" }
+    ]
+};
+
+const DESCRIPTION = {
+    fields: [
+        {
+            id: "title",
+            label: "Title",
+            valueType: "text",
+            operators: ["eq", "not", "contains"],
+            sortable: true
+        },
+        {
+            id: "body",
+            label: "Body",
+            valueType: "text",
+            operators: ["contains"],
+            sortable: false
+        },
+        { id: "folderId", label: "Folder", valueType: "text", operators: ["eq"], sortable: false },
+        {
+            id: "firstPublishedOn",
+            label: "First published on",
+            valueType: "date",
+            operators: [],
+            sortable: true
+        }
+    ],
+    maxLimit: 100
+};
+
+const FOLDERS: FolderOption[] = [{ id: "company", label: "Company" }];
+
+const STORED = { modelId: "article", sort: ["firstPublishedOn_DESC"], limit: 10 };
+
+beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+    Element.prototype.scrollIntoView ??= () => undefined;
+});
+
+afterEach(() => {
+    cleanup();
+});
+
+/** Feeds every change back as the next props, as the editor does. */
+const Harness = (props: IHarnessProps) => {
+    const [data, setData] = useState(props.initial);
+    const { onChange: report } = props;
+    const onChange = useCallback(
+        (next: Record<string, unknown>) => {
+            setData(next);
+            report(next);
+        },
+        [report]
+    );
+    const formProps: NodeDataFormProps = {
+        node: { id: "n1", type: "cmsEntryList", data, extensions: {}, children: [] },
+        data,
+        onChange,
+        errors: props.errors,
+        readOnly: props.readOnly,
+        onTargetTitle: () => undefined
+    };
+    return <CmsEntryListForm {...formProps} />;
+};
+
+const setup = (options: ISetupOptions = {}): ISetup => {
+    const container = new Container();
+    container.registerInstance(DescribeNodeTypeUseCase, {
+        execute: async (type: string) => {
+            if (type === "cmsModel") {
+                return Result.ok(MODELS);
+            }
+            return options.describe ?? Result.ok(DESCRIPTION);
+        }
+    } as unknown as DescribeNodeTypeUseCase.Interface);
+    container.registerInstance(ListFolderOptionsUseCase, {
+        execute: async () => Result.ok(FOLDERS)
+    } as unknown as ListFolderOptionsUseCase.Interface);
+    ModelOptionsPresenterFeature.register(container);
+    CmsEntryListFormPresenterFeature.register(container);
+    const onChange = vi.fn();
+    render(
+        <AdminUiProvider>
+            <DiContainerProvider container={container}>
+                <Harness
+                    initial={options.data ?? STORED}
+                    errors={options.errors ?? {}}
+                    readOnly={options.readOnly ?? false}
+                    onChange={onChange}
+                />
+            </DiContainerProvider>
+        </AdminUiProvider>
+    );
+    return { onChange };
+};
+
+const radio = (name: string): HTMLButtonElement =>
+    screen.getByRole("radio", { name }) as HTMLButtonElement;
+
+const combobox = (name: RegExp): HTMLButtonElement =>
+    screen.getByRole("combobox", { name }) as HTMLButtonElement;
+
+const limitInput = (): HTMLInputElement =>
+    screen.getByRole("spinbutton", { name: "Limit" }) as HTMLInputElement;
+
+const pick = async (select: RegExp, label: string): Promise<void> => {
+    await waitFor(() => expect(combobox(select).disabled).toBe(false));
+    act(() => {
+        fireEvent.keyDown(combobox(select), { key: "Enter" });
+    });
+    const option = await screen.findByRole("option", { name: label });
+    act(() => {
+        fireEvent.keyDown(option, { key: "Enter" });
+    });
+};
+
+const described = async (): Promise<void> => {
+    await screen.findByText("Default 10, up to 100");
+};
+
+describe("CmsEntryListForm", () => {
+    it("shows Model, the Filter section, Sort by, Order and Limit once described", async () => {
+        setup();
+        await described();
+
+        expect(screen.getByText("Filter")).toBeTruthy();
+        expect(screen.getByText("Entries matching")).toBeTruthy();
+        expect(screen.getByText("of these conditions")).toBeTruthy();
+        expect(screen.getByText("Only fields the API can filter by are listed.")).toBeTruthy();
+        expect(screen.getByText("Order and size")).toBeTruthy();
+        expect(radio("Conditions").getAttribute("aria-checked")).toBe("true");
+        expect(combobox(/Sort by/).textContent).toContain("First published on");
+        expect(combobox(/Order/).textContent).toContain("Newest first");
+        expect(limitInput().value).toBe("10");
+    });
+
+    it("shows only Model until a model is picked", async () => {
+        setup({ data: { sort: ["firstPublishedOn_DESC"], limit: 10 } });
+
+        await waitFor(() => expect(combobox(/Model/).disabled).toBe(false));
+        expect(screen.queryByText("Filter")).toBeNull();
+        expect(screen.queryByRole("spinbutton", { name: "Limit" })).toBeNull();
+    });
+
+    it("words Order by the sort field's type", async () => {
+        const { onChange } = setup();
+        await described();
+
+        await pick(/Sort by/, "Title");
+        expect(onChange).toHaveBeenLastCalledWith({ ...STORED, sort: ["title_DESC"] });
+        await waitFor(() => expect(combobox(/Order/).textContent).toContain("Descending"));
+
+        await pick(/Order/, "Ascending");
+        expect(onChange).toHaveBeenLastCalledWith({ ...STORED, sort: ["title_ASC"] });
+    });
+
+    it("resets where and sort when the model changes", async () => {
+        const { onChange } = setup({
+            data: { ...STORED, where: { title_contains: "a" }, sort: ["title_ASC"] }
+        });
+        await described();
+
+        await pick(/Model/, "Product");
+
+        expect(onChange).toHaveBeenLastCalledWith({
+            modelId: "product",
+            sort: ["firstPublishedOn_DESC"],
+            limit: 10
+        });
+    });
+
+    it("shows the not-found model's text under Model", async () => {
+        setup({
+            describe: Result.fail(
+                new DomainError({ message: "Gone.", code: "NavigationMenusCms/Model/NotFound" })
+            )
+        });
+
+        expect(await screen.findByText("This model can't be used in menus.")).toBeTruthy();
+        expect(screen.queryByText("Filter")).toBeNull();
+    });
+
+    it("writes any of the conditions", async () => {
+        const { onChange } = setup({ data: { ...STORED, where: { title_contains: "a" } } });
+        await described();
+
+        await pick(/^$/, "any");
+
+        expect(onChange).toHaveBeenLastCalledWith({
+            ...STORED,
+            where: { OR: [{ title_contains: "a" }] }
+        });
+    });
+
+    it("opens a where it cannot show as rows in Raw with Conditions disabled", async () => {
+        const where = { AND: [{ OR: [{ title: "a" }, { title: "b" }] }, { title_not: "c" }] };
+        setup({ data: { ...STORED, where } });
+
+        const raw = (await screen.findByRole("textbox", {
+            name: "Raw filter (JSON)"
+        })) as HTMLTextAreaElement;
+        expect(JSON.parse(raw.value)).toEqual(where);
+        expect(radio("Conditions").disabled).toBe(true);
+        expect(screen.queryByText("Entries matching")).toBeNull();
+    });
+
+    it("shows the folder condition with its note and options", async () => {
+        setup({ data: { ...STORED, where: { folderId: "company" } } });
+        await described();
+
+        expect(
+            screen.getByText("This folder only. Entries in its subfolders are not included.")
+        ).toBeTruthy();
+        expect(screen.getAllByText("Company").length).toBeGreaterThan(0);
+    });
+
+    it("shows the errors on a row, Sort and Limit with the bridge wording", async () => {
+        setup({
+            data: {
+                ...STORED,
+                where: { AND: [{ body_startsWith: "x" }, { title: "a" }] },
+                sort: ["body_ASC"],
+                limit: 250
+            },
+            errors: { "where.AND.1.title": "Bad title." }
+        });
+
+        expect(
+            await screen.findByText('The condition "Body starts with" is no longer allowed.')
+        ).toBeTruthy();
+        expect(screen.getByText("Bad title.")).toBeTruthy();
+        expect(
+            screen.getByText("This order is no longer available. Pick another order.")
+        ).toBeTruthy();
+        expect(
+            screen.getByText("Use 100 or less. The maximum changed after this rule was saved.")
+        ).toBeTruthy();
+    });
+
+    it("writes the limit", async () => {
+        const { onChange } = setup();
+        await described();
+
+        fireEvent.change(limitInput(), { target: { value: "25" } });
+        expect(onChange).toHaveBeenLastCalledWith({ ...STORED, limit: 25 });
+
+        fireEvent.change(limitInput(), { target: { value: "" } });
+        expect(onChange).toHaveBeenLastCalledWith({
+            modelId: "article",
+            sort: ["firstPublishedOn_DESC"]
+        });
+    });
+
+    it("disables every control when read-only", async () => {
+        setup({ data: { ...STORED, where: { title_contains: "a" } }, readOnly: true });
+        await described();
+
+        expect(radio("Conditions").disabled).toBe(true);
+        expect(radio("Raw").disabled).toBe(true);
+        expect(limitInput().disabled).toBe(true);
+        expect(
+            (screen.getByRole("button", { name: "Add condition" }) as HTMLButtonElement).disabled
+        ).toBe(true);
+        expect(
+            (screen.getByRole("button", { name: "Remove condition" }) as HTMLButtonElement).disabled
+        ).toBe(true);
+        await waitFor(() => expect(screen.getAllByRole("combobox").length).toBeGreaterThan(4));
+        for (const item of screen.getAllByRole("combobox")) {
+            expect((item as HTMLButtonElement).disabled).toBe(true);
+        }
+    });
+});

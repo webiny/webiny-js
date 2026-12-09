@@ -27,8 +27,10 @@ class StartsWithFilterImpl implements ValueFilter.Interface {
 
         if (typeof value !== "string") {
             if (Array.isArray(value) === true) {
-                return value.some((v: string) => {
-                    return v.toLowerCase().startsWith(compareValueInLowerCase);
+                return value.some((v: unknown) => {
+                    return (
+                        typeof v === "string" && v.toLowerCase().startsWith(compareValueInLowerCase)
+                    );
                 });
             }
             return false;

@@ -1,0 +1,904 @@
+// @vitest-environment jsdom
+import React, { useState } from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import { CompositionProvider, DiContainerProvider } from "@webiny/app";
+import { Properties } from "@webiny/react-properties";
+import { LocalStorageFeature } from "@webiny/app/features/localStorage/feature.js";
+import type { RouteTransitionGuardConfig } from "@webiny/app/features/router/abstractions.js";
+import { RouterPresenter } from "@webiny/app/features/router/abstractions.js";
+import { RouteElementRegistry } from "@webiny/app/presentation/router/abstractions.js";
+import { DialogsContext } from "@webiny/app-admin/components/Dialogs/DialogsContext.js";
+import { useHotkeys } from "@webiny/app-admin/hooks/useHotkeys.js";
+import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import { NavigationMenusConfig } from "~/admin/config/NavigationMenusConfig.js";
+import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuDetails, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
+import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
+import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
+import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
+import { LoadMenuEditorUseCase } from "~/admin/features/LoadMenuEditor/abstractions.js";
+import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
+import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
+import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
+import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
+import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
+import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
+import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
+import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
+import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
+import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.js";
+import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
+import { Routes } from "~/admin/routes.js";
+import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import type { IMenuEditorPresenter } from "../abstractions.js";
+import { MenuEditorPresenterFeature } from "../feature.js";
+import { MenuEditorView } from "./MenuEditorView.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
+
+/* No SVG transform in the test runner. */
+vi.mock("@webiny/icons/arrow_back.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/history.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/category.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/more_horiz.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/visibility.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/refresh.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/visibility_off.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/drag_indicator.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/chevron_left.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/schedule.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/language.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/error_outline.svg", () => ({ ReactComponent: () => null }));
+
+interface ISetupOptions {
+    menuId?: string;
+    revision?: string | null;
+    canEdit?: boolean;
+    canPublish?: boolean;
+    withHotkeyLayer?: boolean;
+    /** The original's language; null for a language-less menu. */
+    language?: string | null;
+    copies?: MenuCopiesData;
+    revisions?: MenuRevisionItem[];
+    /** The latest revision is the published one; else nothing is published. */
+    published?: boolean;
+}
+
+interface ITestDialog {
+    title: React.ReactNode;
+    acceptLabel?: React.ReactNode;
+    cancelLabel?: React.ReactNode;
+    onAccept?: (data: Record<string, unknown>) => void;
+    onClose?: () => void;
+}
+
+interface INavigation {
+    route: unknown;
+    params: unknown;
+}
+
+interface IViewProps {
+    menuId: string;
+    revision: string | null;
+}
+
+interface ISetupResult {
+    presenter: () => IMenuEditorPresenter;
+    router: FakeRouter;
+    getMenu: ReturnType<typeof vi.fn>;
+    updateMenu: ReturnType<typeof vi.fn>;
+    publishMenu: ReturnType<typeof vi.fn>;
+    rebuildMenu: ReturnType<typeof vi.fn>;
+    paletteKey: ReturnType<typeof vi.fn>;
+    rerender: (props: IViewProps) => void;
+}
+
+const node = (id: string, title: string, children: EditorNode[] = []): EditorNode => ({
+    id,
+    type: "group",
+    title,
+    data: {},
+    extensions: {},
+    children
+});
+
+const createTree = (): EditorNode[] => [
+    node("about", "About", [node("company", "Company")]),
+    node("contact", "Contact"),
+    node("legal", "Legal")
+];
+
+const NODE_TYPES: NodeTypeInfo[] = [
+    { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false }
+];
+
+const BUILT_AT = "2026-12-04T09:00:00.000Z";
+
+const createDetails = (
+    menuId: string,
+    language: string | null,
+    tree: EditorNode[],
+    version = 2
+): MenuDetails => ({
+    menu: {
+        id: `${menuId}#000${version}`,
+        menuId,
+        version,
+        status: "draft",
+        locked: false,
+        title: menuId === "main" ? "Main menu" : "Hauptmenü",
+        language,
+        tree,
+        savedOn: "2026-12-04T10:00:00.000Z",
+        savedBy: null
+    },
+    group: { groupId: "group-main", rootMenuId: "main", slug: "main", duplicating: false },
+    record: {
+        menuId,
+        groupId: "group-main",
+        source: menuId === "main" ? null : "main",
+        syncMode: menuId === "main" ? null : "draft"
+    },
+    publishedRevisionId: null,
+    token: {
+        systemStamp: null,
+        savedOn: "2026-12-04T10:00:00.000Z",
+        latestRevisionId: `${menuId}#0002`,
+        publishedRevisionId: null
+    }
+});
+
+/** The same details with their latest revision published. */
+const withLatestPublished = (details: MenuDetails): MenuDetails => ({
+    ...details,
+    publishedRevisionId: details.token.latestRevisionId,
+    token: { ...details.token, publishedRevisionId: details.token.latestRevisionId }
+});
+
+const BUILD: MenuBuildStatus = {
+    building: false,
+    outdated: false,
+    slugConflict: false,
+    languages: [
+        { menuId: "main", language: "en-US", builtAt: BUILT_AT, error: null },
+        { menuId: "main-de", language: "de-DE", builtAt: BUILT_AT, error: null }
+    ],
+    nodeIssues: {}
+};
+
+const COPIES: MenuCopiesData = {
+    rootMenuId: "main",
+    copies: [
+        {
+            menuId: "main-de",
+            title: "Hauptmenü",
+            language: "de-DE",
+            status: "draft",
+            syncMode: "draft"
+        }
+    ]
+};
+
+/** Blocks a transition while any guard says so, as the admin router does. */
+class FakeRouter {
+    public guards: RouteTransitionGuardConfig[] = [];
+    public navigations: INavigation[] = [];
+    private pending: INavigation | null = null;
+
+    public goToRoute = vi.fn((route: unknown, params?: unknown): void => {
+        const blocking = this.guards.find(guard => guard.guard());
+        if (blocking) {
+            this.pending = { route, params };
+            blocking.onBlocked({
+                confirm: () => this.confirmTransition(),
+                cancel: () => this.cancelTransition()
+            } as unknown as Parameters<RouteTransitionGuardConfig["onBlocked"]>[0]);
+            return;
+        }
+        this.navigations.push({ route, params });
+    });
+
+    public addTransitionGuard = (config: RouteTransitionGuardConfig): (() => void) => {
+        this.guards.push(config);
+        return () => {
+            this.guards = this.guards.filter(guard => guard !== config);
+        };
+    };
+
+    public confirmTransition = (): void => {
+        if (this.pending) {
+            this.navigations.push(this.pending);
+        }
+        this.pending = null;
+    };
+
+    public cancelTransition = (): void => {
+        this.pending = null;
+    };
+
+    public goBack = vi.fn();
+    public getLink = vi.fn(() => "/navigation/menus/editor");
+    public isTransitionBlocked = vi.fn(() => false);
+    public unblockTransition = vi.fn();
+    public bootstrap = vi.fn();
+}
+
+/** The admin dialogs, reduced to a title and its two actions. */
+const TestDialogs = ({ children }: ITestDialogsProps) => {
+    const [dialog, setDialog] = useState<ITestDialog | null>(null);
+    const context = {
+        showDialog: (params: ITestDialog) => {
+            setDialog(params);
+            return () => setDialog(null);
+        },
+        closeAllDialogs: () => setDialog(null),
+        openNamedDialog: () => undefined,
+        closeNamedDialog: () => undefined
+    } as unknown as DialogsContext;
+    return (
+        <DialogsContext.Provider value={context}>
+            {children}
+            {dialog ? (
+                <div role={"alertdialog"}>
+                    <span>{dialog.title}</span>
+                    <button
+                        onClick={() => {
+                            setDialog(null);
+                            dialog.onAccept?.({});
+                            dialog.onClose?.();
+                        }}
+                    >
+                        {dialog.acceptLabel}
+                    </button>
+                    <button
+                        onClick={() => {
+                            setDialog(null);
+                            dialog.onClose?.();
+                        }}
+                    >
+                        {dialog.cancelLabel}
+                    </button>
+                </div>
+            ) : null}
+        </DialogsContext.Provider>
+    );
+};
+
+interface ITestDialogsProps {
+    children: React.ReactNode;
+}
+
+interface IHotkeyLayerProps {
+    onKey: () => void;
+    children: React.ReactNode;
+}
+
+/** A layer above any the editor could use, as the admin command palette registers. */
+const HotkeyLayer = ({ onKey, children }: IHotkeyLayerProps) => {
+    useHotkeys({ zIndex: 1000, keys: { "mod+k": onKey } });
+    return <>{children}</>;
+};
+
+beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+    Element.prototype.scrollIntoView ??= () => undefined;
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.releasePointerCapture ??= () => undefined;
+});
+
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+});
+
+const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
+    const container = new Container();
+    const canEdit = options.canEdit ?? true;
+    const canPublish = options.canPublish ?? true;
+    const readDetails = (menuId: string, revision: string): MenuDetails => {
+        const language = menuId === "main" ? (options.language ?? "en-US") : "de-DE";
+        if (menuId === "main" && options.language === null) {
+            return createDetails(menuId, null, createTree());
+        }
+        if (revision === "main#0001") {
+            return createDetails(menuId, language, createTree(), 1);
+        }
+        const tree = menuId === "main" ? createTree() : [node("produkte", "Produkte")];
+        return createDetails(menuId, language, tree);
+    };
+    const getMenu = vi.fn(async (menuId: string, revision: string) => {
+        const details = readDetails(menuId, revision);
+        return Result.ok(options.published ? withLatestPublished(details) : details);
+    });
+    container.registerInstance(GetMenuUseCase, {
+        execute: getMenu
+    } as unknown as GetMenuUseCase.Interface);
+    container.registerInstance(ListNodeTypesUseCase, {
+        execute: vi.fn(async () => Result.ok(NODE_TYPES))
+    } as unknown as ListNodeTypesUseCase.Interface);
+    container.registerInstance(ListNodeFieldsUseCase, {
+        execute: vi.fn(async () => Result.ok({ fields: [], layout: [] }))
+    } as unknown as ListNodeFieldsUseCase.Interface);
+    container.registerInstance(GetMenuCopiesUseCase, {
+        execute: vi.fn(async () => Result.ok(options.copies ?? COPIES))
+    } as unknown as GetMenuCopiesUseCase.Interface);
+    container.registerInstance(GetMenuBuildStatusUseCase, {
+        execute: vi.fn(async () => Result.ok(BUILD))
+    } as unknown as GetMenuBuildStatusUseCase.Interface);
+    container.registerInstance(LoadMenuEditorUseCase, createLoadMenuEditorFake(container));
+    container.registerInstance(ListLanguagesUseCase, {
+        execute: vi.fn(async () =>
+            Result.ok([
+                { id: "1", code: "en-US", name: "English (US)" },
+                { id: "2", code: "de-DE", name: "Deutsch" }
+            ])
+        )
+    } as unknown as ListLanguagesUseCase.Interface);
+    const updateMenu = vi.fn(async (input: UpdateMenuInput) => {
+        const result: MenuWriteResult = {
+            menu: { ...createDetails(input.menuId, "en-US", input.tree).menu, version: 3 },
+            token: {
+                ...input.token,
+                savedOn: "2026-12-04T11:00:00.000Z",
+                latestRevisionId: `${input.menuId}#0002`
+            },
+            syncModeChanged: null
+        };
+        return Result.ok(result);
+    });
+    container.registerInstance(UpdateMenuUseCase, {
+        execute: updateMenu
+    } as unknown as UpdateMenuUseCase.Interface);
+    const publishMenu = vi.fn();
+    container.registerInstance(PublishMenuUseCase, {
+        execute: publishMenu
+    } as unknown as PublishMenuUseCase.Interface);
+    container.registerInstance(UnpublishMenuUseCase, {
+        execute: vi.fn()
+    } as unknown as UnpublishMenuUseCase.Interface);
+    container.registerInstance(DeleteMenuRevisionUseCase, {
+        execute: vi.fn()
+    } as unknown as DeleteMenuRevisionUseCase.Interface);
+    container.registerInstance(ListMenuRevisionsUseCase, {
+        execute: vi.fn(async () => Result.ok(options.revisions ?? []))
+    } as unknown as ListMenuRevisionsUseCase.Interface);
+    const rebuildMenu = vi.fn(async () => Result.ok(true));
+    container.registerInstance(RebuildMenuUseCase, {
+        execute: rebuildMenu
+    } as unknown as RebuildMenuUseCase.Interface);
+    container.registerInstance(StopMenuBuildUseCase, {
+        execute: vi.fn(async () => Result.ok(true))
+    } as unknown as StopMenuBuildUseCase.Interface);
+    container.registerInstance(PreviewListNodesUseCase, {
+        execute: vi.fn(async () => Result.ok([]))
+    } as unknown as PreviewListNodesUseCase.Interface);
+    container.registerInstance(NavigationMenuPermissions, {
+        canEdit: vi.fn(() => canEdit),
+        canPublish: vi.fn(() => canPublish),
+        canUnpublish: vi.fn(() => true),
+        canDelete: vi.fn(() => true)
+    } as unknown as NavigationMenuPermissions.Interface);
+    container.register(MenuBuildMessages).inSingletonScope();
+    LocalStorageFeature.register(container, { prefix: "test" });
+    container.registerInstance(FormModelFactory, createTestFormModelFactory());
+    const router = new FakeRouter();
+    container.registerInstance(RouterPresenter, router as unknown as RouterPresenter.Interface);
+    container.registerInstance(RouteElementRegistry, {
+        register: vi.fn()
+    } as unknown as RouteElementRegistry.Interface);
+
+    const resolve = vi.spyOn(MenuEditorPresenterFeature, "resolve");
+    const paletteKey = vi.fn();
+
+    const tree = (props: IViewProps) => {
+        const view = <MenuEditorView menuId={props.menuId} revision={props.revision} />;
+        return (
+            <CompositionProvider>
+                {/* The admin's config root: the editor declares its breadcrumb into it. */}
+                <Properties name={"AdminConfig"}>
+                    <AdminUiProvider>
+                        <DiContainerProvider container={container}>
+                            <TestDialogs>
+                                <NavigationMenusConfig>
+                                    <NavigationMenusConfig.NodeType
+                                        type={"group"}
+                                        linkless={true}
+                                    />
+                                </NavigationMenusConfig>
+                                {options.withHotkeyLayer ? (
+                                    <HotkeyLayer onKey={paletteKey}>{view}</HotkeyLayer>
+                                ) : (
+                                    view
+                                )}
+                            </TestDialogs>
+                        </DiContainerProvider>
+                    </AdminUiProvider>
+                </Properties>
+            </CompositionProvider>
+        );
+    };
+
+    const result = render(
+        tree({ menuId: options.menuId ?? "main", revision: options.revision ?? null })
+    );
+    await screen.findByRole("heading", { level: 5 });
+    await waitFor(() => expect(screen.queryByText(/Live · built/)).not.toBeNull());
+
+    return {
+        // A route change mounts a new editor with its own presenter: the last one is shown.
+        presenter: () => resolve.mock.results.at(-1)?.value.presenter as IMenuEditorPresenter,
+        router,
+        getMenu,
+        updateMenu,
+        publishMenu,
+        rebuildMenu,
+        paletteKey,
+        rerender: (props: IViewProps) => result.rerender(tree(props))
+    };
+};
+
+/** A keydown at the page; returns the event to read `defaultPrevented`. */
+const press = (key: string, modifiers: KeyboardEventInit = {}): KeyboardEvent => {
+    const event = new KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...modifiers
+    });
+    act(() => {
+        document.body.dispatchEvent(event);
+    });
+    return event;
+};
+
+const pressSave = (): KeyboardEvent => press("s", { ctrlKey: true });
+
+/* `hidden`: an open dialog marks the rest of the page `aria-hidden`. */
+const treeArea = (): HTMLElement =>
+    screen.getByRole("group", { name: "Main menu nodes", hidden: true });
+
+const pressOnTree = (key: string, modifiers: KeyboardEventInit = {}): KeyboardEvent => {
+    const event = new KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...modifiers
+    });
+    act(() => {
+        treeArea().dispatchEvent(event);
+    });
+    return event;
+};
+
+const saveButton = (): HTMLButtonElement =>
+    screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+
+/** The reason a disabled action gives to assistive technology (`aria-describedby`). */
+const describedReason = (element: HTMLElement): string | null => {
+    const id = element.closest("[aria-describedby]")?.getAttribute("aria-describedby");
+    return id ? (document.getElementById(id)?.textContent ?? null) : null;
+};
+
+const makeDirty = (presenter: IMenuEditorPresenter): void => {
+    act(() => {
+        presenter.updateNode("contact", { title: "Contact us" });
+    });
+};
+
+/** The language switcher; the node form's "Node type" select is the other combobox. */
+const LANGUAGE_SWITCHER = { name: (name: string) => !name.includes("Node type") };
+
+const openLanguageOptions = async (): Promise<void> => {
+    const trigger = screen.getByRole("combobox", LANGUAGE_SWITCHER);
+    act(() => {
+        fireEvent.keyDown(trigger, { key: "Enter" });
+    });
+    await screen.findByRole("option", { name: "Deutsch · copy" });
+};
+
+const pickLanguage = async (label: string): Promise<void> => {
+    await openLanguageOptions();
+    const option = screen.getByRole("option", { name: label });
+    act(() => {
+        fireEvent.keyDown(option, { key: "Enter" });
+    });
+};
+
+describe("MenuEditorView", () => {
+    it("shows the title, the status, the languages and the build status", async () => {
+        await renderView();
+
+        expect(screen.getByRole("heading", { level: 5 }).textContent).toBe("Main menu");
+        expect(screen.getByText("Draft")).toBeTruthy();
+        expect(screen.getByText(/Live · built/)).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Revisions" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Back to menus" })).toBeTruthy();
+
+        expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
+        await openLanguageOptions();
+        expect(screen.getByRole("option", { name: "English (US) · original" })).toBeTruthy();
+        expect(screen.getByRole("option", { name: "Deutsch · copy" })).toBeTruthy();
+    });
+
+    it("shows the language switcher only when the menu has a language or copies", async () => {
+        const noCopies: MenuCopiesData = { rootMenuId: "main", copies: [] };
+
+        await renderView({ copies: noCopies });
+        expect(screen.queryByRole("combobox", LANGUAGE_SWITCHER)).not.toBeNull();
+        cleanup();
+
+        await renderView({ language: null });
+        expect(screen.queryByRole("combobox", LANGUAGE_SWITCHER)).not.toBeNull();
+        cleanup();
+
+        await renderView({ language: null, copies: noCopies });
+        expect(screen.queryByRole("combobox", LANGUAGE_SWITCHER)).toBeNull();
+    });
+
+    it("saves on Save and on Ctrl+S once there is a change", async () => {
+        const { presenter, updateMenu } = await renderView();
+
+        expect(saveButton().disabled).toBe(true);
+        makeDirty(presenter());
+        expect(saveButton().disabled).toBe(false);
+
+        fireEvent.click(saveButton());
+        await waitFor(() => expect(updateMenu).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(saveButton().disabled).toBe(true));
+
+        act(() => {
+            presenter().updateNode("legal", { title: "Imprint" });
+        });
+        const event = pressSave();
+        expect(event.defaultPrevented).toBe(true);
+        await waitFor(() => expect(updateMenu).toHaveBeenCalledTimes(2));
+    });
+
+    it("Ctrl+S saves by the physical key on a non-Latin layout", async () => {
+        const { presenter, updateMenu } = await renderView();
+
+        makeDirty(presenter());
+        const event = press("ы", { ctrlKey: true, code: "KeyS" });
+
+        expect(event.defaultPrevented).toBe(true);
+        await waitFor(() => expect(updateMenu).toHaveBeenCalledTimes(1));
+    });
+
+    it("raises the browser's leave prompt on tab close only while dirty", async () => {
+        const { presenter } = await renderView();
+        const unload = (): Event => {
+            const event = new Event("beforeunload", { cancelable: true });
+            act(() => {
+                window.dispatchEvent(event);
+            });
+            return event;
+        };
+
+        expect(unload().defaultPrevented).toBe(false);
+
+        makeDirty(presenter());
+        expect(unload().defaultPrevented).toBe(true);
+
+        act(() => {
+            void presenter().save();
+        });
+        await waitFor(() => expect(presenter().vm.dirty).toBe(false));
+        expect(unload().defaultPrevented).toBe(false);
+    });
+
+    it("Ctrl+S still saves below a higher hotkey layer, whose own key still works", async () => {
+        const { presenter, updateMenu, paletteKey } = await renderView({ withHotkeyLayer: true });
+
+        makeDirty(presenter());
+        const event = pressSave();
+        expect(event.defaultPrevented).toBe(true);
+        await waitFor(() => expect(updateMenu).toHaveBeenCalledTimes(1));
+
+        // `useHotkeys` (is-hotkey) matches on the key code.
+        press("k", { ctrlKey: true, keyCode: 75, which: 75 });
+        expect(paletteKey).toHaveBeenCalledTimes(1);
+    });
+
+    it("Ctrl+S in a revision view makes no call, shows the read-only alert and no Save", async () => {
+        const { presenter, updateMenu, router } = await renderView({ revision: "main#0001" });
+
+        expect(
+            screen.getByText("You're viewing revision 1. Open the latest revision to edit.")
+        ).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+        expect(presenter().vm.readOnly).toBe(true);
+
+        const event = pressSave();
+        expect(event.defaultPrevented).toBe(true);
+        expect(updateMenu).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole("button", { name: "Open latest" }));
+        expect(router.navigations).toEqual([{ route: Routes.Editor, params: { menuId: "main" } }]);
+    });
+
+    it("Ctrl+S without canEdit makes no call", async () => {
+        const { updateMenu } = await renderView({ canEdit: false });
+
+        expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+        const event = pressSave();
+        expect(event.defaultPrevented).toBe(true);
+        expect(updateMenu).not.toHaveBeenCalled();
+    });
+
+    it("shows why Publish is disabled without canPublish", async () => {
+        await renderView({ canPublish: false });
+
+        const publish = screen.getByRole("button", { name: "Publish" }) as HTMLButtonElement;
+        expect(publish.disabled).toBe(true);
+        expect(describedReason(publish)).toBe("You are not allowed to publish menus.");
+    });
+
+    it("Rebuild calls the use case", async () => {
+        const { rebuildMenu } = await renderView({ published: true });
+
+        fireEvent.click(screen.getByRole("button", { name: "Rebuild" }));
+        await waitFor(() => expect(rebuildMenu).toHaveBeenCalledWith("main"));
+    });
+
+    it("disables Rebuild with nothing published and describes why", async () => {
+        const { rebuildMenu } = await renderView();
+
+        const rebuild = screen.getByRole("button", { name: "Rebuild" }) as HTMLButtonElement;
+        expect(rebuild.disabled).toBe(true);
+        expect(describedReason(rebuild)).toBe("Publish the menu first.");
+        fireEvent.click(rebuild);
+        expect(rebuildMenu).not.toHaveBeenCalled();
+    });
+
+    it("Alt+ArrowUp on the tree moves the selected node up", async () => {
+        const { presenter } = await renderView();
+
+        pressOnTree("ArrowDown");
+        expect(presenter().vm.selectedId).toBe("contact");
+
+        const event = pressOnTree("ArrowUp", { altKey: true });
+        expect(event.defaultPrevented).toBe(true);
+        expect(presenter().vm.tree.map(item => item.id)).toEqual(["contact", "about", "legal"]);
+        expect(presenter().vm.selectedId).toBe("contact");
+        expect(presenter().vm.dirty).toBe(true);
+    });
+
+    it("keys typed in the search input do not move or reselect nodes", async () => {
+        const { presenter } = await renderView();
+
+        pressOnTree("ArrowDown");
+        expect(presenter().vm.selectedId).toBe("contact");
+
+        const search = screen.getByRole("textbox", { name: "Search titles, targets, URLs" });
+        const keys: KeyboardEventInit[] = [
+            { key: "ArrowDown" },
+            { key: "Tab" },
+            { key: "ArrowUp", altKey: true }
+        ];
+        for (const init of keys) {
+            const event = new KeyboardEvent("keydown", {
+                bubbles: true,
+                cancelable: true,
+                ...init
+            });
+            act(() => {
+                search.dispatchEvent(event);
+            });
+            expect(event.defaultPrevented).toBe(false);
+        }
+
+        expect(presenter().vm.selectedId).toBe("contact");
+        expect(presenter().vm.tree.map(item => item.id)).toEqual(["about", "contact", "legal"]);
+        expect(presenter().vm.dirty).toBe(false);
+    });
+
+    it("tree keys and Ctrl+S do nothing while a dialog is open", async () => {
+        const { presenter, updateMenu } = await renderView();
+
+        expect(presenter().vm.selectedId).toBe("about");
+        pressOnTree("ArrowDown");
+        expect(presenter().vm.selectedId).toBe("contact");
+
+        makeDirty(presenter());
+        fireEvent.click(screen.getByRole("button", { name: "Add node" }));
+        expect(presenter().vm.dialog?.kind).toBe("addNode");
+        expect(within(screen.getByRole("dialog")).getByText("Add node")).toBeTruthy();
+
+        const treeEvent = pressOnTree("ArrowDown");
+        expect(treeEvent.defaultPrevented).toBe(false);
+        expect(presenter().vm.selectedId).toBe("contact");
+
+        const saveEvent = pressSave();
+        expect(saveEvent.defaultPrevented).toBe(true);
+        expect(updateMenu).not.toHaveBeenCalled();
+    });
+
+    it("loads again when the menuId changes, with the selection reset", async () => {
+        const { presenter, getMenu, rerender } = await renderView();
+
+        pressOnTree("ArrowDown");
+        expect(presenter().vm.selectedId).toBe("contact");
+
+        rerender({ menuId: "main-de", revision: null });
+        await waitFor(() => expect(getMenu).toHaveBeenLastCalledWith("main-de", "latest"));
+        await waitFor(() => expect(presenter().vm.selectedId).toBe("produkte"));
+        expect(screen.getByRole("heading", { level: 5 }).textContent).toBe("Hauptmenü");
+    });
+
+    it("shows the route's menu when an older route's load ends last", async () => {
+        const { getMenu, rerender } = await renderView();
+        const reads = new Map<string, (details: MenuDetails) => void>();
+        const original = getMenu.getMockImplementation();
+        getMenu.mockImplementation(
+            (menuId: string) =>
+                new Promise(resolve => {
+                    reads.set(menuId, details => resolve(Result.ok(details)));
+                })
+        );
+
+        rerender({ menuId: "main-de", revision: null });
+        await waitFor(() => expect(reads.has("main-de")).toBe(true));
+        rerender({ menuId: "main", revision: null });
+        await waitFor(() => expect(reads.has("main")).toBe(true));
+
+        getMenu.mockImplementation(original as never);
+        act(() => {
+            reads.get("main")?.(createDetails("main", "en-US", createTree()));
+        });
+        await screen.findByRole("heading", { level: 5 });
+        act(() => {
+            reads.get("main-de")?.(
+                createDetails("main-de", "de-DE", [node("produkte", "Produkte")])
+            );
+        });
+
+        await waitFor(() =>
+            expect(screen.getByRole("heading", { level: 5 }).textContent).not.toBe("Hauptmenü")
+        );
+        expect(screen.queryByText("Produkte")).toBeNull();
+    });
+
+    it("covers the editor with a loader while a save runs", async () => {
+        const { presenter, updateMenu } = await renderView();
+        const original = updateMenu.getMockImplementation() as (
+            input: UpdateMenuInput
+        ) => Promise<unknown>;
+        let finish: () => void = () => undefined;
+        updateMenu.mockImplementationOnce(
+            (input: UpdateMenuInput) =>
+                new Promise(resolve => {
+                    finish = () => resolve(original(input));
+                })
+        );
+        makeDirty(presenter());
+
+        fireEvent.click(saveButton());
+
+        expect(await screen.findByText("Saving...")).toBeTruthy();
+        await act(async () => {
+            finish();
+        });
+        await waitFor(() => expect(screen.queryByText("Saving...")).toBeNull());
+    });
+
+    it("removes the loader after a failed save and keeps the editor editable", async () => {
+        const { presenter, updateMenu } = await renderView();
+        updateMenu.mockResolvedValueOnce(
+            Result.fail(new DomainError({ code: "Test/Menu/Failed", message: "Save failed." }))
+        );
+        makeDirty(presenter());
+
+        fireEvent.click(saveButton());
+
+        await waitFor(() => expect(updateMenu).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(screen.queryByText("Saving...")).toBeNull());
+        expect(presenter().vm.saving).toBe(false);
+        expect(saveButton().disabled).toBe(false);
+    });
+
+    it("covers the editor with a publishing loader while a publish runs", async () => {
+        const { presenter, publishMenu } = await renderView();
+        let finish: () => void = () => undefined;
+        publishMenu.mockImplementationOnce(
+            () =>
+                new Promise(resolve => {
+                    finish = () =>
+                        resolve(
+                            Result.fail(
+                                new DomainError({ code: "Test/Menu/Failed", message: "Nope." })
+                            )
+                        );
+                })
+        );
+
+        act(() => {
+            void presenter().publish();
+        });
+
+        expect(await screen.findByText("Publishing...")).toBeTruthy();
+        await act(async () => {
+            finish();
+        });
+        await waitFor(() => expect(screen.queryByText("Publishing...")).toBeNull());
+    });
+
+    it("asks before switching the language while dirty; Stay keeps the route", async () => {
+        const { presenter, router } = await renderView();
+
+        expect(router.guards).toHaveLength(0);
+        makeDirty(presenter());
+        expect(router.guards).toHaveLength(1);
+
+        await pickLanguage("Deutsch · copy");
+        expect(router.goToRoute).toHaveBeenCalledWith(Routes.Editor, { menuId: "main-de" });
+        expect(screen.getByText("Leave without saving?")).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: "Stay" }));
+        expect(screen.queryByText("Leave without saving?")).toBeNull();
+        expect(router.navigations).toEqual([]);
+    });
+
+    it("asks before opening a revision from the drawer while dirty; Stay keeps the route", async () => {
+        const revisions: MenuRevisionItem[] = [2, 1].map(version => ({
+            id: `main#000${version}`,
+            version,
+            status: "draft",
+            savedOn: "2026-12-04T10:00:00.000Z",
+            savedBy: null
+        }));
+        const { presenter, router } = await renderView({ revisions });
+
+        makeDirty(presenter());
+        fireEvent.click(screen.getByRole("button", { name: "Revisions" }));
+        await screen.findByText("Revision 1");
+        const triggers = screen.getAllByRole("button", { name: "Revision actions" });
+        fireEvent.keyDown(triggers[1], { key: "Enter" });
+        const open = (await screen.findAllByRole("menuitem")).find(
+            element => element.textContent === "Open"
+        );
+        fireEvent.click(within(open as HTMLElement).getByText("Open"));
+
+        expect(router.goToRoute).toHaveBeenCalledWith(Routes.Editor, {
+            menuId: "main",
+            revision: "main#0001"
+        });
+        expect(await screen.findByText("Leave without saving?")).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: "Stay", hidden: true }));
+        expect(screen.queryByText("Leave without saving?")).toBeNull();
+        expect(router.navigations).toEqual([]);
+        expect(presenter().vm.dirty).toBe(true);
+    });
+
+    it("switches the language without asking while clean", async () => {
+        const { router } = await renderView();
+
+        await pickLanguage("Deutsch · copy");
+        expect(screen.queryByText("Leave without saving?")).toBeNull();
+        expect(router.navigations).toEqual([
+            { route: Routes.Editor, params: { menuId: "main-de" } }
+        ]);
+    });
+});

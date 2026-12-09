@@ -1,0 +1,52 @@
+{
+  "name": "@webiny/navigation-menus-wb",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./*": "./*"
+  },
+  "description": "Website Builder node types for Webiny navigation menus",
+  "keywords": [
+    "navigation-menus-wb:base"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/webiny/webiny-js.git",
+    "directory": "packages/navigation-menus-wb"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@webiny/admin-ui": "0.0.0",
+    "@webiny/api-core": "0.0.0",
+    "@webiny/api-headless-cms": "0.0.0",
+    "@webiny/api-website-builder": "0.0.0",
+    "@webiny/app": "0.0.0",
+    "@webiny/app-admin": "0.0.0",
+    "@webiny/feature": "0.0.0",
+    "@webiny/icons": "0.0.0",
+    "@webiny/languages": "0.0.0",
+    "@webiny/navigation-menus": "0.0.0",
+    "@webiny/project-extensions": "0.0.0",
+    "@webiny/utils": "0.0.0",
+    "mobx": "^7.1.8",
+    "mobx-react-lite": "^5.1.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@webiny/api-headless-cms-testing": "0.0.0",
+    "@webiny/build-tools": "0.0.0",
+    "@webiny/di": "^2.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "webiny": {
+    "publishFrom": "dist"
+  }
+}

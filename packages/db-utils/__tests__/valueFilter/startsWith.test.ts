@@ -55,4 +55,11 @@ describe("startsWith filter", () => {
 
         expect(result).toBe(true);
     });
+
+    test("matches ignores non-string array elements instead of throwing", () => {
+        const filter = getFilter();
+
+        expect(filter.matches({ value: [1, null, undefined, {}], compareValue: "a" })).toBe(false);
+        expect(filter.matches({ value: [1, null, "abc"], compareValue: "a" })).toBe(true);
+    });
 });

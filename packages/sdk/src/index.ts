@@ -4,6 +4,7 @@ export * from "./TenantManagerSdk.js";
 export * from "./FileManagerSdk.js";
 export * from "./LanguagesSdk.js";
 export * from "./TasksSdk.js";
+export * from "./NavigationMenusSdk.js";
 export * from "./WebhooksSdk.js";
 export * from "./WebsiteBuilderSdk.js";
 export * from "./types.js";
@@ -124,6 +125,16 @@ export type { ListLogsParams } from "./methods/tasks/listLogs.js";
 export type { TriggerTaskParams } from "./methods/tasks/triggerTask.js";
 
 export type { AbortTaskParams } from "./methods/tasks/abortTask.js";
+
+// Export Navigation Menus types.
+export type {
+    NavigationMenu,
+    NavigationMenuNode,
+    NavigationMenuTree,
+    NavigationMenuTreeNode
+} from "./methods/navigationMenus/navigationMenusTypes.js";
+
+export type { GetNavigationMenuParams } from "./methods/navigationMenus/getNavigationMenu.js";
 
 // Export Webhooks types.
 export type { Webhook, WebhookDelivery, WebhookEvent } from "./methods/webhooks/webhooksTypes.js";

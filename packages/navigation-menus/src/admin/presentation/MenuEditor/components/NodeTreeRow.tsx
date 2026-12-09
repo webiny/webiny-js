@@ -1,0 +1,171 @@
+import React from "react";
+import { observer } from "mobx-react-lite";
+import {
+    Button,
+    ButtonGroup,
+    IconButton,
+    Link,
+    Tag,
+    Text,
+    Tree,
+    type WithDefaultNodeData
+} from "@webiny/admin-ui";
+import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
+import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
+import { ReactComponent as ErrorIcon } from "@webiny/icons/error_outline.svg";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
+import { countDescendants } from "~/admin/domain/menuTree/treeQueries.js";
+import { DisabledWithReason } from "~/admin/presentation/MenuList/components/DisabledWithReason.js";
+import type { IMenuEditorPresenter } from "../abstractions.js";
+import { listPreviewStates } from "../GeneratedRows/listPreviewStates.js";
+import { PREVIEW_TAG, rowFlags } from "../rowFlags.js";
+import { NodeActionsMenu } from "./NodeActionsMenu.js";
+
+const ROW_ACTIONS_LABEL = "Row actions";
+const MUTED = "text-neutral-strong";
+const ADD_CHILD_LABEL = "Add child node";
+// Placeholder (designer list, plan 7c Task 15).
+const REFRESH_TEXT = "Refresh";
+
+export interface NodeTreeRowProps {
+    presenter: IMenuEditorPresenter;
+    row: WithDefaultNodeData<EditorTreeRowData>;
+    /** The hand-made node of a `kind: "node"` row; null for preview, info and show-all rows. */
+    node: EditorNode | null;
+}
+
+/** Decision 8: all descendants; the 0 case is a designer question. */
+const hiddenText = (descendants: number): string =>
+    descendants > 0
+        ? `Hidden on the website with its ${descendants} children`
+        : "Hidden on the website";
+
+interface HandMadeRowProps {
+    presenter: IMenuEditorPresenter;
+    node: EditorNode;
+}
+
+const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
+    const { vm, generated, build } = presenter;
+    const nodeType = vm.nodeTypes.find(item => item.type === node.type) ?? null;
+    const expanded = vm.expandedIds.includes(node.id);
+    const tags = rowFlags({
+        node,
+        known: nodeType !== null,
+        expands: nodeType?.expands ?? false,
+        issues: Object.hasOwn(build.vm.nodeIssues, node.id) ? build.vm.nodeIssues[node.id] : [],
+        queryError: Object.hasOwn(generated.vm.queryErrors, node.id)
+            ? generated.vm.queryErrors[node.id]
+            : null,
+        hasValidationIssues: Object.hasOwn(vm.nodeIssues, node.id),
+        // An unknown type names its descendants in its text (`Main` artboard), not in a count.
+        collapsedDescendants:
+            nodeType !== null && !expanded && node.children.length > 0
+                ? countDescendants(node)
+                : null,
+        previewLoaded:
+            expanded && listPreviewStates(generated.vm, iso => iso)[node.id]?.status === "loaded"
+    });
+    const typeLabel = nodeType?.label ?? node.type;
+    const selected = vm.selectedId === node.id && !vm.readOnly;
+    const addChildReason = selected ? presenter.addChildDisabledReason(node.id) : null;
+
+    const addChild = (
+        <IconButton
+            icon={<AddIcon />}
+            variant={"ghost"}
+            size={"xs"}
+            aria-label={ADD_CHILD_LABEL}
+            disabled={addChildReason !== null}
+            onClick={event => {
+                // The row's own click selects and focuses the tree; the action keeps its focus.
+                event.stopPropagation();
+                presenter.openAddNode(node.id);
+            }}
+        />
+    );
+
+    return (
+        <>
+            <Tree.Item.Icon
+                label={typeLabel}
+                element={nodeType ? (nodeType.icon ?? <CategoryIcon />) : <ErrorIcon />}
+            />
+            {node.title ? <Text>{node.title}</Text> : <Text className={MUTED}>{typeLabel}</Text>}
+            {tags.map(tag => (
+                <Tag key={tag.text} content={tag.text} variant={tag.variant} />
+            ))}
+            {nodeType === null ? (
+                <Text size={"sm"}>{hiddenText(countDescendants(node))}</Text>
+            ) : null}
+            {selected ? (
+                // `ButtonGroup` centres the actions on the row's icon and title.
+                <ButtonGroup label={ROW_ACTIONS_LABEL} variant={"ghost"} kind={"icon"} size={"sm"}>
+                    {addChildReason ? (
+                        <DisabledWithReason reason={addChildReason}>{addChild}</DisabledWithReason>
+                    ) : (
+                        addChild
+                    )}
+                    <NodeActionsMenu presenter={presenter} nodeId={node.id} />
+                </ButtonGroup>
+            ) : null}
+        </>
+    );
+});
+
+/** One tree row: a hand-made node, a list node's preview info row, a preview row or "Show all (n)". */
+export const NodeTreeRow = observer(({ presenter, row, node }: NodeTreeRowProps) => {
+    if (row.kind === "previewInfo") {
+        return (
+            <>
+                <Text size={"sm"} className={MUTED}>
+                    {row.label}
+                </Text>
+                <Button
+                    variant={"ghost"}
+                    size={"sm"}
+                    text={REFRESH_TEXT}
+                    onClick={event => {
+                        // The row's own click must not reach the tree.
+                        event.stopPropagation();
+                        presenter.refreshPreview(row.nodeId);
+                    }}
+                />
+            </>
+        );
+    }
+    if (row.kind === "showAll") {
+        return (
+            <Link
+                to={""}
+                onClick={event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    presenter.generated.showAll(row.nodeId);
+                }}
+            >
+                {row.label}
+            </Link>
+        );
+    }
+    if (row.kind === "generated") {
+        return (
+            <>
+                <Text className={`${MUTED} min-w-0 truncate`}>{row.label}</Text>
+                <span className={"shrink-0"}>
+                    <Tag content={PREVIEW_TAG.text} variant={PREVIEW_TAG.variant} />
+                </span>
+                {row.url ? (
+                    <Text size={"sm"} className={`${MUTED} min-w-0 truncate`}>
+                        {row.url}
+                    </Text>
+                ) : null}
+            </>
+        );
+    }
+    if (!node) {
+        return null;
+    }
+    return <HandMadeRow presenter={presenter} node={node} />;
+});

@@ -1,0 +1,552 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import { DiContainerProvider } from "@webiny/app";
+import { RouterPresenter } from "@webiny/app/features/router/abstractions.js";
+import { RouteElementRegistry } from "@webiny/app/presentation/router/abstractions.js";
+import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/ListPresenter.js";
+import { AssistantPageContext } from "@webiny/app-admin/features/assistantPageContext/AssistantPageContext.js";
+import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js";
+import { NavigationMenuHasCopiesError } from "~/admin/domain/errors.js";
+import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
+import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
+import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { MenuListView } from "./MenuListView.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
+
+/* No SVG transform in the test runner. */
+vi.mock("@webiny/icons/account_tree.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/settings.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/edit.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/delete.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/refresh.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+
+interface ISummaryOverrides extends Partial<MenuSummary> {}
+
+interface IRenderOptions {
+    summaries: MenuSummary[];
+    truncated?: boolean;
+    canDelete?: boolean;
+    canEdit?: boolean;
+    rebuildError?: DomainError;
+    deleteError?: DomainError | NavigationMenuHasCopiesError;
+    canCreate?: boolean;
+    slugCheck?: MenuSlugCheck;
+}
+
+interface IRenderResult {
+    goToRoute: ReturnType<typeof vi.fn>;
+    createMenu: ReturnType<typeof vi.fn>;
+    checkMenuSlug: ReturnType<typeof vi.fn>;
+    rebuildMenu: ReturnType<typeof vi.fn>;
+    listMenuSummaries: ReturnType<typeof vi.fn>;
+}
+
+const createSummary = (overrides: ISummaryOverrides = {}): MenuSummary => ({
+    menuId: "menu",
+    title: "Menu",
+    language: null,
+    status: "draft",
+    version: 1,
+    savedOn: "2026-12-01T10:00:00.000Z",
+    savedBy: { id: "user-1", displayName: "Jane", type: "admin" },
+    modifiedBySync: false,
+    groupId: "",
+    slug: "menu",
+    isRoot: true,
+    rootMenuId: null,
+    copyCount: 0,
+    syncMode: null,
+    publishedRevisionId: null,
+    changesPending: false,
+    slugConflict: false,
+    duplicating: false,
+    duplicate: null,
+    build: { building: false, builtAt: null, error: null, failedLanguages: 0, languages: 1 },
+    issues: { broken: 0, urlNotBuilt: 0, unknownType: 0, queryInvalid: 0 },
+    translation: null,
+    syncError: null,
+    needsAttention: false,
+    ...overrides
+});
+
+const main = createSummary({
+    menuId: "main",
+    title: "Main menu",
+    slug: "main",
+    language: "en-US",
+    status: "published",
+    groupId: "group-main",
+    rootMenuId: "main",
+    copyCount: 2
+});
+const mainDe = createSummary({
+    menuId: "main-de",
+    title: "Hauptmenü",
+    slug: "main",
+    language: "de-DE",
+    status: "published",
+    groupId: "group-main",
+    isRoot: false,
+    rootMenuId: "main"
+});
+const mainFr = createSummary({
+    menuId: "main-fr",
+    title: "Menu principal",
+    slug: "main",
+    language: "fr-FR",
+    status: "draft",
+    groupId: "group-main",
+    isRoot: false,
+    rootMenuId: "main"
+});
+const footer = createSummary({ menuId: "footer", title: "Footer", slug: "footer" });
+const publishedFooter = createSummary({
+    menuId: "footer",
+    title: "Footer",
+    slug: "footer",
+    status: "published",
+    publishedRevisionId: "footer#0001"
+});
+
+beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+    // The status Select (Radix) needs these when it opens.
+    Element.prototype.scrollIntoView ??= () => undefined;
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.releasePointerCapture ??= () => undefined;
+});
+
+afterEach(() => {
+    cleanup();
+});
+
+const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
+    const container = new Container();
+    const list: MenuSummaryList = {
+        items: options.summaries,
+        truncated: options.truncated ?? false
+    };
+    const listMenuSummaries = vi.fn(async () => Result.ok(list));
+    container.registerInstance(ListMenuSummariesUseCase, {
+        execute: listMenuSummaries
+    } as unknown as ListMenuSummariesUseCase.Interface);
+    container.registerInstance(DeleteMenuUseCase, {
+        execute: vi.fn(async () => {
+            if (options.deleteError) {
+                return Result.fail(options.deleteError);
+            }
+            return Result.ok(undefined);
+        })
+    } as unknown as DeleteMenuUseCase.Interface);
+    const rebuildMenu = vi.fn(async () => {
+        if (options.rebuildError) {
+            return Result.fail(options.rebuildError);
+        }
+        return Result.ok(true);
+    });
+    container.registerInstance(RebuildMenuUseCase, {
+        execute: rebuildMenu
+    } as unknown as RebuildMenuUseCase.Interface);
+    const createMenu = vi.fn(async () => Result.ok("new-menu#0001"));
+    container.registerInstance(CreateMenuUseCase, {
+        execute: createMenu
+    } as unknown as CreateMenuUseCase.Interface);
+    const checkMenuSlug = vi.fn(async () =>
+        Result.ok(options.slugCheck ?? { available: true, takenByTitle: null })
+    );
+    container.registerInstance(CheckMenuSlugUseCase, {
+        execute: checkMenuSlug
+    } as unknown as CheckMenuSlugUseCase.Interface);
+    const goToRoute = vi.fn();
+    const canCreate = options.canCreate ?? true;
+    const canDelete = options.canDelete ?? true;
+    container.registerInstance(NavigationMenuPermissions, {
+        canRead: vi.fn(() => true),
+        canCreate: vi.fn(() => canCreate),
+        canEdit: vi.fn(() => options.canEdit ?? true),
+        canDelete: vi.fn(() => canDelete)
+    } as unknown as NavigationMenuPermissions.Interface);
+    container.registerInstance(RouterPresenter, {
+        goToRoute,
+        goBack: vi.fn(),
+        getLink: vi.fn(() => "/navigation/menus/editor"),
+        addTransitionGuard: vi.fn(),
+        isTransitionBlocked: vi.fn(() => false),
+        unblockTransition: vi.fn(),
+        confirmTransition: vi.fn(),
+        cancelTransition: vi.fn(),
+        bootstrap: vi.fn()
+    } as unknown as RouterPresenter.Interface);
+    container.registerInstance(RouteElementRegistry, {
+        register: vi.fn()
+    } as unknown as RouteElementRegistry.Interface);
+    container.register(MenuBuildMessages).inSingletonScope();
+    container.register(AssistantPageContext).inSingletonScope();
+    container.register(ListPresenter);
+
+    render(
+        <AdminUiProvider>
+            <DiContainerProvider container={container}>
+                <MenuListView />
+            </DiContainerProvider>
+        </AdminUiProvider>
+    );
+
+    await screen.findAllByRole("row");
+    await waitFor(() => expect(screen.queryByText(options.summaries[0].title)).not.toBeNull());
+    return { goToRoute, createMenu, checkMenuSlug, rebuildMenu, listMenuSummaries };
+};
+
+const rowOf = (title: string): HTMLElement => {
+    const row = screen.getByText(title).closest("tr");
+    if (!row) {
+        throw new Error(`Row ${title} not found.`);
+    }
+    return row;
+};
+
+/** The reason a disabled action gives to assistive technology (`aria-describedby`). */
+const describedReason = (element: HTMLElement): string | null => {
+    const id = element.closest("[aria-describedby]")?.getAttribute("aria-describedby");
+    return id ? (document.getElementById(id)?.textContent ?? null) : null;
+};
+
+const openRowMenu = async (title: string): Promise<HTMLElement[]> => {
+    const trigger = within(rowOf(title)).getByRole("button", { name: "Menu actions" });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    await screen.findByRole("menu");
+    return screen.getAllByRole("menuitem");
+};
+
+describe("MenuListView", () => {
+    it("shows a root collapsed and its two copies after the expand toggle", async () => {
+        await renderView({ summaries: [main, mainDe, mainFr] });
+
+        expect(screen.getByText("Main menu")).toBeTruthy();
+        expect(screen.queryByText("2 copies")).toBeNull();
+        expect(screen.queryByText("Hauptmenü")).toBeNull();
+
+        act(() => {
+            screen.getByRole("button", { name: "Expand row" }).click();
+        });
+
+        expect(screen.getByText("Hauptmenü")).toBeTruthy();
+        expect(screen.getByText("Menu principal")).toBeTruthy();
+    });
+
+    it("shows the truncation alert above the table", async () => {
+        await renderView({ summaries: [footer], truncated: true });
+
+        expect(
+            screen.getByText("Showing the first 1,000 menus. Search or filter to find the others.")
+        ).toBeTruthy();
+    });
+
+    it("keeps the original as muted context without a status tag when a filter matches only a copy", async () => {
+        await renderView({ summaries: [main, mainDe, mainFr] });
+
+        // The status filter is a Select: open it, then pick "Draft".
+        act(() => {
+            fireEvent.keyDown(screen.getByRole("combobox", { name: /Status/ }), { key: "Enter" });
+        });
+        const draft = await screen.findByRole("option", { name: "Draft" });
+        act(() => {
+            fireEvent.keyDown(draft, { key: "Enter" });
+        });
+
+        await waitFor(() => expect(screen.getByText("Menu principal")).toBeTruthy());
+        expect(screen.queryByText("Hauptmenü")).toBeNull();
+
+        const root = rowOf("Main menu");
+        expect(screen.getByText("Main menu").closest(".text-neutral-strong")).not.toBeNull();
+        expect(within(root).queryByText("Published")).toBeNull();
+        expect(within(rowOf("Menu principal")).getByText("Draft")).toBeTruthy();
+    });
+
+    it("lists Open, Rebuild, then Delete in the row menu", async () => {
+        await renderView({ summaries: [footer] });
+
+        const items = await openRowMenu("Footer");
+
+        expect(items.map(item => item.textContent)).toEqual(["Open", "Rebuild", "Delete"]);
+    });
+
+    it("rebuilds from the row menu and shows the toast", async () => {
+        const { rebuildMenu } = await renderView({ summaries: [publishedFooter] });
+
+        const items = await openRowMenu("Footer");
+        fireEvent.click(within(items[1]).getByText("Rebuild"));
+
+        await waitFor(() => expect(rebuildMenu).toHaveBeenCalledWith("footer"));
+        expect(await screen.findByText("Rebuild started.")).toBeTruthy();
+    });
+
+    it("shows the row as building after a rebuild, without reading the list", async () => {
+        const { listMenuSummaries } = await renderView({
+            summaries: [{ ...publishedFooter, groupId: "footer" }]
+        });
+
+        const items = await openRowMenu("Footer");
+        fireEvent.click(within(items[1]).getByText("Rebuild"));
+
+        await waitFor(() => expect(within(rowOf("Footer")).getByText("Building…")).toBeTruthy());
+        expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the error of a failing rebuild", async () => {
+        await renderView({
+            summaries: [publishedFooter],
+            rebuildError: new DomainError({ message: "Build queue is down." })
+        });
+
+        const items = await openRowMenu("Footer");
+        fireEvent.click(within(items[1]).getByText("Rebuild"));
+
+        expect(await screen.findByText("Build queue is down.")).toBeTruthy();
+    });
+
+    it("disables Rebuild on a menu with nothing published and describes why", async () => {
+        const { rebuildMenu } = await renderView({ summaries: [footer] });
+
+        const items = await openRowMenu("Footer");
+
+        expect(items[1].getAttribute("aria-disabled")).toBe("true");
+        expect(describedReason(items[1])).toBe("Publish the menu first.");
+        fireEvent.click(items[1]);
+        expect(rebuildMenu).not.toHaveBeenCalled();
+    });
+
+    it("disables Rebuild without the edit permission and describes why", async () => {
+        const { rebuildMenu } = await renderView({ summaries: [footer], canEdit: false });
+
+        const items = await openRowMenu("Footer");
+
+        expect(items[1].getAttribute("aria-disabled")).toBe("true");
+        expect(describedReason(items[1])).toBe("You are not allowed to rebuild menus.");
+        fireEvent.click(items[1]);
+        expect(rebuildMenu).not.toHaveBeenCalled();
+    });
+
+    it("disables Delete without the permission and describes why", async () => {
+        await renderView({ summaries: [footer], canDelete: false });
+
+        const items = await openRowMenu("Footer");
+        const deleteItem = items[2];
+        expect(deleteItem.getAttribute("aria-disabled")).toBe("true");
+
+        expect(describedReason(deleteItem)).toBe("You are not allowed to delete menus.");
+    });
+
+    it("asks to confirm a delete with the designer's wording", async () => {
+        await renderView({ summaries: [footer] });
+
+        const items = await openRowMenu("Footer");
+        fireEvent.click(within(items[2]).getByText("Delete"));
+
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByText("Delete Footer?")).toBeTruthy();
+        expect(dialog.textContent).toContain(
+            "This permanently deletes the menu and all its revisions. If it's published, it's removed from the website, and anything that loads footer gets no menu. This can't be undone."
+        );
+        expect(within(dialog).getByText("footer").tagName).toBe("CODE");
+        expect(within(dialog).getByRole("button", { name: "Delete menu" })).toBeTruthy();
+    });
+
+    it("opens the blocked dialog for an original with copies", async () => {
+        await renderView({ summaries: [main, mainDe, mainFr] });
+
+        const items = await openRowMenu("Main menu");
+        fireEvent.click(within(items[2]).getByText("Delete"));
+
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByText("Main menu can't be deleted yet")).toBeTruthy();
+        expect(dialog.textContent).toContain(
+            "It's the original of 2 language copies. Delete each copy, or detach it to keep it as its own menu. Then delete Main menu."
+        );
+        expect(within(dialog).getByText("Hauptmenü")).toBeTruthy();
+        expect(within(dialog).getByText("de-DE")).toBeTruthy();
+        expect(within(dialog).getByText("Menu principal")).toBeTruthy();
+        expect(within(dialog).getByText("fr-FR")).toBeTruthy();
+        expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();
+        const button = within(dialog).getByRole("button", { name: "Delete menu" });
+        expect(button.hasAttribute("disabled")).toBe(true);
+        expect(describedReason(button)).toBe("Delete stays off until no copies are left.");
+    });
+
+    it("names a copy the list didn't load by its menu id in the blocked dialog", async () => {
+        await renderView({
+            summaries: [footer],
+            deleteError: new NavigationMenuHasCopiesError("footer", ["ghost-copy"])
+        });
+
+        const items = await openRowMenu("Footer");
+        fireEvent.click(within(items[2]).getByText("Delete"));
+        const confirm = await screen.findByRole("dialog");
+        fireEvent.click(within(confirm).getByRole("button", { name: "Delete menu" }));
+
+        const dialog = await screen.findByText("Footer can't be deleted yet");
+        const blocked = dialog.closest("[role=dialog]") as HTMLElement;
+        // Title and language label both fall back to the id: never an empty label.
+        expect(within(blocked).getAllByText("ghost-copy")).toHaveLength(2);
+    });
+
+    it("shows building and duplicating as one-line text, without the stacked loader", async () => {
+        await renderView({
+            summaries: [
+                createSummary({
+                    menuId: "building",
+                    title: "Building menu",
+                    slug: "building",
+                    build: { ...footer.build, building: true }
+                }),
+                createSummary({
+                    menuId: "copy",
+                    title: "Copy of main",
+                    slug: "copy-of-main",
+                    duplicating: true,
+                    duplicate: { created: 1, total: 3, running: true }
+                })
+            ]
+        });
+
+        const building = within(rowOf("Building menu")).getByText("Building…");
+        const duplicating = within(rowOf("Copy of main")).getByText("Duplicating… 1 of 3");
+        // The Loader puts its text under a spinner (an svg circle) in the same wrapper.
+        expect(building.parentElement?.querySelector("circle")).toBeNull();
+        expect(duplicating.parentElement?.querySelector("circle")).toBeNull();
+    });
+
+    it("shows a stopped duplicate as Duplication incomplete", async () => {
+        await renderView({
+            summaries: [
+                createSummary({
+                    menuId: "copy",
+                    title: "Copy of main",
+                    slug: "copy-of-main",
+                    duplicating: true,
+                    duplicate: { created: 1, total: 3, running: false }
+                })
+            ]
+        });
+
+        expect(within(rowOf("Copy of main")).getByText("Duplication incomplete")).toBeTruthy();
+    });
+
+    it("opens the New menu dialog with the designer's wording", async () => {
+        await renderView({ summaries: [footer] });
+
+        fireEvent.click(screen.getByRole("button", { name: "New menu" }));
+
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByText("New menu")).toBeTruthy();
+        expect(
+            within(dialog).getByText("The website loads a menu by its identifier.")
+        ).toBeTruthy();
+        expect(
+            within(dialog).getByText("Pick a language if you'll make language copies later.")
+        ).toBeTruthy();
+        expect(within(dialog).getByText("Any language")).toBeTruthy();
+        expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeTruthy();
+        const create = within(dialog).getByRole("button", { name: "Create menu" });
+        expect(create.hasAttribute("disabled")).toBe(true);
+    });
+
+    it("fills the identifier from the title, checks it and creates the menu", async () => {
+        const { createMenu, goToRoute } = await renderView({ summaries: [footer] });
+        fireEvent.click(screen.getByRole("button", { name: "New menu" }));
+        const dialog = await screen.findByRole("dialog");
+
+        fireEvent.change(within(dialog).getByLabelText(/Title/), {
+            target: { value: "Main menu" }
+        });
+
+        expect((within(dialog).getByLabelText(/Identifier/) as HTMLInputElement).value).toBe(
+            "main-menu"
+        );
+        await waitFor(() => expect(within(dialog).getByText("Available")).toBeTruthy());
+        const create = within(dialog).getByRole("button", { name: "Create menu" });
+        expect(create.hasAttribute("disabled")).toBe(false);
+
+        fireEvent.click(create);
+
+        await waitFor(() => expect(goToRoute).toHaveBeenCalledTimes(1));
+        expect(createMenu).toHaveBeenCalledWith({
+            title: "Main menu",
+            slug: "main-menu",
+            language: null
+        });
+        expect(goToRoute.mock.calls[0][1]).toEqual({ menuId: "new-menu#0001" });
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    it("creates the menu on Enter only once Create menu is enabled", async () => {
+        const { createMenu, goToRoute } = await renderView({ summaries: [footer] });
+        fireEvent.click(screen.getByRole("button", { name: "New menu" }));
+        const dialog = await screen.findByRole("dialog");
+        const title = within(dialog).getByLabelText(/Title/);
+
+        fireEvent.change(title, { target: { value: "Main menu" } });
+        fireEvent.keyDown(title, { key: "Enter" });
+        expect(createMenu).not.toHaveBeenCalled();
+
+        await waitFor(() => expect(within(dialog).getByText("Available")).toBeTruthy());
+        fireEvent.keyDown(within(dialog).getByLabelText(/Identifier/), { key: "Enter" });
+
+        await waitFor(() => expect(goToRoute).toHaveBeenCalledTimes(1));
+        expect(createMenu).toHaveBeenCalledTimes(1);
+        expect(createMenu).toHaveBeenCalledWith({
+            title: "Main menu",
+            slug: "main-menu",
+            language: null
+        });
+    });
+
+    it("names the menu that already uses the identifier and keeps Create menu off", async () => {
+        await renderView({
+            summaries: [footer],
+            slugCheck: { available: false, takenByTitle: "Main menu" }
+        });
+        fireEvent.click(screen.getByRole("button", { name: "New menu" }));
+        const dialog = await screen.findByRole("dialog");
+
+        fireEvent.change(within(dialog).getByLabelText(/Title/), { target: { value: "Main" } });
+
+        await waitFor(() =>
+            expect(within(dialog).getByText("Main menu already uses this identifier.")).toBeTruthy()
+        );
+        expect(
+            within(dialog).getByRole("button", { name: "Create menu" }).hasAttribute("disabled")
+        ).toBe(true);
+    });
+
+    it("disables New menu with the reason without the create permission", async () => {
+        await renderView({ summaries: [footer], canCreate: false });
+
+        const button = screen.getByRole("button", { name: "New menu" });
+
+        expect(button.hasAttribute("disabled")).toBe(true);
+        expect(describedReason(button)).toBe("You are not allowed to create menus.");
+    });
+});

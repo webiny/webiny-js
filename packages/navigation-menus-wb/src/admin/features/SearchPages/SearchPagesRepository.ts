@@ -1,0 +1,26 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
+import {
+    SearchPagesGateway,
+    SearchPagesRepository as RepositoryAbstraction
+} from "./abstractions.js";
+
+class SearchPagesRepositoryImpl implements RepositoryAbstraction.Interface {
+    constructor(private readonly gateway: SearchPagesGateway.Interface) {}
+
+    async execute(search: string): RepositoryAbstraction.Return {
+        let options: WbPageOption[];
+        try {
+            options = await this.gateway.execute(search);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+        return Result.ok(options);
+    }
+}
+
+export const SearchPagesRepository = RepositoryAbstraction.createImplementation({
+    implementation: SearchPagesRepositoryImpl,
+    dependencies: [SearchPagesGateway]
+});

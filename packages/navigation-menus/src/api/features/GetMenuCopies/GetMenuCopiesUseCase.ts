@@ -1,0 +1,170 @@
+import { Result } from "@webiny/feature/api";
+import { GetMenuCopiesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import type { MenuCopyStatus } from "./abstractions.js";
+import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
+import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
+import { GroupMembersRepository } from "~/api/features/GroupMembers/abstractions.js";
+import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
+import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
+import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
+import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
+import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
+import {
+    NavigationMenuNotAuthorizedError,
+    NavigationMenuNotFoundError,
+    NavigationMenuPersistenceError
+} from "~/api/domain/errors.js";
+import { toSourceTree } from "~/api/domain/sourceTree.js";
+import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
+import { isPublishPending } from "~/api/domain/isPublishPending.js";
+import { countTranslationFlags } from "~/api/domain/translationFlags.js";
+import { DEFAULT_SYNC_MODE } from "~/api/domain/defaultSyncMode.js";
+
+class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
+    constructor(
+        private readonly permissions: NavigationMenuPermissions.Interface,
+        private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
+        private readonly groups: MenuGroupRepository.Interface,
+        private readonly groupMembers: GroupMembersRepository.Interface,
+        private readonly listLatestMenus: ListLatestMenusRepository.Interface,
+        private readonly listPublishedMenus: ListPublishedMenusRepository.Interface,
+        private readonly syncStates: SyncStateRepository.Interface,
+        private readonly requests: GroupRequestRepository.Interface,
+        private readonly owners: GroupOwnerRepository.Interface
+    ) {}
+
+    async execute(
+        menuId: string
+    ): Promise<Result<UseCaseAbstraction.Output, UseCaseAbstraction.Error>> {
+        if (!(await this.permissions.canRead("menu"))) {
+            return Result.fail(new NavigationMenuNotAuthorizedError());
+        }
+
+        const recordResult = await this.settingsRecords.get(menuId);
+        if (recordResult.isFail()) {
+            return Result.fail(recordResult.error);
+        }
+        if (!recordResult.value) {
+            return Result.fail(new NavigationMenuNotFoundError(menuId));
+        }
+
+        const groupResult = await this.groups.get(recordResult.value.groupId);
+        if (groupResult.isFail()) {
+            return Result.fail(groupResult.error);
+        }
+        const group = groupResult.value;
+        if (!group) {
+            return Result.fail(
+                NavigationMenuPersistenceError.from(
+                    new Error(
+                        `Group "${recordResult.value.groupId}" of navigation menu "${menuId}" is missing.`
+                    )
+                )
+            );
+        }
+
+        const membersResult = await this.groupMembers.execute(group.groupId);
+        if (membersResult.isFail()) {
+            return Result.fail(membersResult.error);
+        }
+        const records = membersResult.value;
+        const copyRecords = records.filter(record => !!record.source);
+        const menuIds = records.map(record => record.menuId);
+
+        const [latestResult, publishedResult, statesResult, requestResult, ownerResult] =
+            await Promise.all([
+                this.listLatestMenus.execute(menuIds),
+                this.listPublishedMenus.execute(menuIds),
+                this.syncStates.getMany(copyRecords.map(record => record.menuId)),
+                this.requests.get(group.groupId),
+                this.owners.get(group.groupId)
+            ]);
+        if (latestResult.isFail()) {
+            return Result.fail(latestResult.error);
+        }
+        if (publishedResult.isFail()) {
+            return Result.fail(publishedResult.error);
+        }
+        if (statesResult.isFail()) {
+            return Result.fail(statesResult.error);
+        }
+        if (requestResult.isFail()) {
+            return Result.fail(requestResult.error);
+        }
+        if (ownerResult.isFail()) {
+            return Result.fail(ownerResult.error);
+        }
+        const request = requestResult.value;
+        const owner = ownerResult.value;
+
+        const latestById = new Map(latestResult.value.map(item => [item.menuId, item]));
+        const publishedById = new Map(publishedResult.value.map(item => [item.menuId, item]));
+        const statesById = new Map(statesResult.value.map(item => [item.menuId, item]));
+
+        const rootPublished = publishedById.get(group.rootMenuId);
+        const rootSourceHash = rootPublished
+            ? menuTreeHash(toSourceTree(rootPublished.tree))
+            : null;
+
+        const copies: MenuCopyStatus[] = [];
+        for (const record of copyRecords) {
+            const latest = latestById.get(record.menuId);
+            if (!latest) {
+                continue;
+            }
+            const published = publishedById.get(record.menuId) ?? null;
+            const state = statesById.get(record.menuId) ?? null;
+            const menuId = record.menuId;
+            const handledAt =
+                owner && Object.hasOwn(owner.syncHandledAt, menuId)
+                    ? owner.syncHandledAt[menuId]
+                    : "";
+            const requestedAt =
+                request && Object.hasOwn(request.syncRequestedAt, menuId)
+                    ? request.syncRequestedAt[menuId]
+                    : undefined;
+            const suggestedAt =
+                request && Object.hasOwn(request.syncSuggestedAt, menuId)
+                    ? request.syncSuggestedAt[menuId]
+                    : undefined;
+            const lastSyncedHash = state?.lastSyncedSourceHash ?? record.clonedSourceHash;
+
+            const copy: MenuCopyStatus = {
+                menuId: record.menuId,
+                title: latest.title,
+                status: latest.status,
+                syncMode: record.syncMode ?? DEFAULT_SYNC_MODE,
+                sourceHasChanges: rootSourceHash !== null && rootSourceHash !== lastSyncedHash,
+                syncPending: !!requestedAt && requestedAt > handledAt,
+                syncRecommended: !!suggestedAt && suggestedAt > handledAt,
+                publishPending: isPublishPending(latest, published, state),
+                flags: countTranslationFlags(latest.tree)
+            };
+            if (latest.language) {
+                copy.language = latest.language;
+            }
+            if (owner && Object.hasOwn(owner.syncErrors, menuId)) {
+                copy.syncError = owner.syncErrors[menuId];
+            }
+            copies.push(copy);
+        }
+
+        return Result.ok({ rootMenuId: group.rootMenuId, copies });
+    }
+}
+
+export const GetMenuCopiesUseCase = UseCaseAbstraction.createImplementation({
+    implementation: GetMenuCopiesUseCaseImpl,
+    dependencies: [
+        NavigationMenuPermissions,
+        MenuSettingsRecordRepository,
+        MenuGroupRepository,
+        GroupMembersRepository,
+        ListLatestMenusRepository,
+        ListPublishedMenusRepository,
+        SyncStateRepository,
+        GroupRequestRepository,
+        GroupOwnerRepository
+    ]
+});

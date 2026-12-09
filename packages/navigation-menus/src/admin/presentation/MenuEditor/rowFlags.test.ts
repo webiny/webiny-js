@@ -1,0 +1,286 @@
+import { describe, it, expect } from "vitest";
+import type { TagProps } from "@webiny/admin-ui";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { RowFlagsInput, RowTag } from "./rowFlags.js";
+import { PREVIEW_TAG, rowFlags } from "./rowFlags.js";
+
+type TagVariant = NonNullable<TagProps["variant"]>;
+
+/** The variants of admin-ui `Tag` (`admin-ui/src/Tag/Tag.tsx`). */
+const TAG_VARIANTS: TagVariant[] = [
+    "neutral-base",
+    "neutral-base-outline",
+    "neutral-light",
+    "neutral-muted",
+    "neutral-strong",
+    "neutral-xstrong",
+    "neutral-dark",
+    "accent-light",
+    "success-light",
+    "warning-light",
+    "destructive-light"
+];
+
+const node = (extra: Partial<EditorNode> = {}): EditorNode => ({
+    id: "a",
+    type: "group",
+    title: "A",
+    data: {},
+    extensions: {},
+    children: [],
+    ...extra
+});
+
+const input = (overrides: Partial<RowFlagsInput> = {}): RowFlagsInput => ({
+    node: node(),
+    known: true,
+    expands: false,
+    issues: [],
+    queryError: null,
+    hasValidationIssues: false,
+    collapsedDescendants: null,
+    previewLoaded: false,
+    ...overrides
+});
+
+const texts = (tags: RowTag[]): string[] => tags.map(tag => tag.text);
+
+describe("rowFlags", () => {
+    it("has no tags for a plain node", () => {
+        expect(rowFlags(input())).toEqual([]);
+    });
+
+    it("tags validation issues", () => {
+        expect(rowFlags(input({ hasValidationIssues: true }))).toEqual([
+            { text: "Fix errors", variant: "destructive-light" }
+        ]);
+    });
+
+    it("tags an unknown type", () => {
+        expect(rowFlags(input({ known: false }))).toEqual([
+            { text: "Unknown type", variant: "destructive-light" }
+        ]);
+    });
+
+    it("tags each build issue", () => {
+        const tags = rowFlags(
+            input({
+                issues: [
+                    { code: "notLive" },
+                    { code: "urlNotBuilt" },
+                    { code: "generatedUrlNotBuilt", count: 3 },
+                    { code: "queryInvalid", reason: "fieldTypeChanged", field: "Date" }
+                ]
+            })
+        );
+
+        expect(tags).toEqual([
+            { text: "Broken", variant: "destructive-light" },
+            { text: "URL not built", variant: "destructive-light" },
+            { text: "3 URLs not built", variant: "destructive-light" },
+            { text: "Query invalid: field Date changed type", variant: "destructive-light" }
+        ]);
+    });
+
+    it("leaves the unknown type issue to the known flag", () => {
+        expect(rowFlags(input({ issues: [{ code: "unknownType" }] }))).toEqual([]);
+    });
+
+    it("tags a query error with its reason", () => {
+        expect(
+            rowFlags(
+                input({
+                    expands: true,
+                    previewLoaded: true,
+                    queryError: { code: "fieldRemoved", field: "Region", message: "Removed." }
+                })
+            )
+        ).toEqual([{ text: "Query invalid: field Region removed", variant: "destructive-light" }]);
+        expect(
+            texts(
+                rowFlags(
+                    input({
+                        expands: true,
+                        previewLoaded: true,
+                        queryError: {
+                            code: "operatorNotAllowed",
+                            field: "Tags",
+                            message: "Not allowed."
+                        }
+                    })
+                )
+            )
+        ).toEqual(["Query invalid: operator not allowed on Tags"]);
+    });
+
+    it("leaves the field part out of a query reason without a field name", () => {
+        const tags = rowFlags(
+            input({
+                issues: [
+                    { code: "queryInvalid", reason: "fieldRemoved", field: "" },
+                    { code: "queryInvalid", reason: "fieldTypeChanged" },
+                    { code: "queryInvalid", reason: "operatorNotAllowed", field: "" }
+                ]
+            })
+        );
+
+        expect(texts(tags)).toEqual([
+            "Query invalid: field removed",
+            "Query invalid: field changed type",
+            "Query invalid: operator not allowed"
+        ]);
+    });
+
+    it("shows the same query reason once when the build and the preview both report it", () => {
+        const tags = rowFlags(
+            input({
+                expands: true,
+                previewLoaded: true,
+                issues: [{ code: "queryInvalid", reason: "fieldRemoved", field: "Region" }],
+                queryError: { code: "fieldRemoved", field: "Region", message: "Removed." }
+            })
+        );
+
+        expect(texts(tags)).toEqual(["Query invalid: field Region removed"]);
+    });
+
+    it("tags the copy flags", () => {
+        const tags = rowFlags(
+            input({
+                node: node({
+                    needsTranslation: true,
+                    missingTranslation: true,
+                    movedBySync: true
+                })
+            })
+        );
+
+        expect(tags).toEqual([
+            { text: "Needs translation", variant: "warning-light" },
+            { text: "Missing translation", variant: "accent-light" },
+            { text: "Moved by sync", variant: "neutral-muted" }
+        ]);
+    });
+
+    it("tags an inline list node", () => {
+        expect(
+            rowFlags(
+                input({
+                    node: node({ type: "testList", expandPlacement: "inline" }),
+                    expands: true
+                })
+            )
+        ).toEqual([{ text: "List · in line", variant: "neutral-muted" }]);
+        expect(
+            rowFlags(input({ node: node({ type: "testList", expandPlacement: "children" }) }))
+        ).toEqual([]);
+    });
+
+    it("tags a hidden node", () => {
+        expect(rowFlags(input({ node: node({ hidden: true }) }))).toEqual([
+            { text: "Hidden", variant: "neutral-muted" }
+        ]);
+    });
+
+    it("tags a collapsed group with its descendant count", () => {
+        expect(rowFlags(input({ collapsedDescendants: 24 }))).toEqual([
+            { text: "24", variant: "neutral-muted" }
+        ]);
+    });
+
+    it("shows the preview query error only on an expanded list node with a loaded preview", () => {
+        const queryError = { code: "fieldRemoved", field: "Region", message: "Removed." } as const;
+        // Collapsed, or expanded while the read runs or after it failed.
+        expect(rowFlags(input({ expands: true, queryError }))).toEqual([]);
+    });
+
+    it("ignores a stale preview query error on a node whose type no longer expands", () => {
+        expect(
+            rowFlags(
+                input({
+                    previewLoaded: true,
+                    queryError: { code: "fieldRemoved", field: "Region", message: "Removed." }
+                })
+            )
+        ).toEqual([]);
+    });
+
+    it("gives a collapsed list node no count tag and keeps its build issue tags", () => {
+        expect(rowFlags(input({ expands: true }))).toEqual([]);
+        expect(
+            texts(
+                rowFlags(
+                    input({
+                        expands: true,
+                        issues: [
+                            { code: "generatedUrlNotBuilt", count: 3 },
+                            { code: "queryInvalid", reason: "fieldRemoved", field: "Region" }
+                        ]
+                    })
+                )
+            )
+        ).toEqual(["3 URLs not built", "Query invalid: field Region removed"]);
+    });
+
+    it("orders the tags", () => {
+        const tags = rowFlags(
+            input({
+                node: node({
+                    type: "testList",
+                    expandPlacement: "inline",
+                    hidden: true,
+                    movedBySync: true
+                }),
+                known: false,
+                expands: true,
+                issues: [{ code: "notLive" }],
+                queryError: { code: "fieldRemoved", field: "Region", message: "Removed." },
+                hasValidationIssues: true,
+                previewLoaded: true
+            })
+        );
+
+        expect(texts(tags)).toEqual([
+            "Fix errors",
+            "Unknown type",
+            "Broken",
+            "Query invalid: field Region removed",
+            "Moved by sync",
+            "List · in line",
+            "Hidden"
+        ]);
+    });
+
+    it("tags preview rows as preview", () => {
+        expect(PREVIEW_TAG).toEqual({ text: "Preview", variant: "neutral-light" });
+    });
+
+    it("uses admin-ui Tag variants only", () => {
+        const tags = rowFlags(
+            input({
+                node: node({
+                    expandPlacement: "inline",
+                    hidden: true,
+                    needsTranslation: true,
+                    missingTranslation: true,
+                    movedBySync: true
+                }),
+                known: false,
+                expands: true,
+                issues: [
+                    { code: "notLive" },
+                    { code: "urlNotBuilt" },
+                    { code: "generatedUrlNotBuilt", count: 2 }
+                ],
+                queryError: { code: "fieldRemoved", field: "Region", message: "Removed." },
+                hasValidationIssues: true,
+                previewLoaded: true
+            })
+        );
+
+        expect(tags.length).toBeGreaterThan(0);
+        for (const tag of [...tags, PREVIEW_TAG]) {
+            expect(TAG_VARIANTS).toContain(tag.variant);
+        }
+    });
+});

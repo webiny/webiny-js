@@ -1,0 +1,114 @@
+import {
+    NavigationSettingsField,
+    validateUrlTemplate
+} from "@webiny/navigation-menus/api/contracts/index.js";
+import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
+import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
+import { cmsUrlTemplateIssues } from "~/api/domain/cmsUrlTemplateIssues.js";
+import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
+import { CMS_MODEL_URL_TEMPLATE_KEYS } from "~/api/domain/cmsUrlTemplateKeys.js";
+import { cmsModelUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
+import { CMS_MODEL_NOT_FOUND } from "~/api/domain/cmsErrorCodes.js";
+import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
+import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
+import { readContextString } from "~/api/domain/readContextString.js";
+import { renderCmsUrlTemplatePreview } from "~/api/domain/renderCmsUrlTemplatePreview.js";
+import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
+
+const MODEL_ID_SEGMENT = 2;
+
+class ModelModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Interface {
+    public readonly key = "cms.models.*.modelUrlTemplate";
+    public readonly label = "Model URL template";
+    public readonly group = "Headless CMS";
+    public readonly schema = cmsUrlTemplateSchema;
+
+    public constructor(
+        private readonly listNavigationModels: ListNavigationModelsUseCase.Interface,
+        private readonly getModel: GetModelUseCase.Interface
+    ) {}
+
+    public async placeholders({
+        key
+    }: NavigationSettingsField.PlaceholdersInput): Promise<NavigationSettingsField.Placeholder[]> {
+        const modelId = key.split(".")[MODEL_ID_SEGMENT];
+        const modelResult = await this.getModel.execute(modelId);
+        if (modelResult.isFail()) {
+            if (modelResult.error.code === CMS_MODEL_NOT_FOUND) {
+                throw new CmsNavigationModelNotFoundError(modelId);
+            }
+            throw modelResult.error;
+        }
+        if (!isNavigationModel(modelResult.value)) {
+            throw new CmsNavigationModelNotFoundError(modelId);
+        }
+        return CMS_MODEL_URL_TEMPLATE_KEYS;
+    }
+
+    public async preview({
+        key,
+        value,
+        context
+    }: NavigationSettingsField.PreviewInput): Promise<NavigationSettingsField.Preview> {
+        const modelId = key.split(".")[MODEL_ID_SEGMENT];
+        const modelResult = await this.getModel.execute(modelId);
+        if (modelResult.isFail()) {
+            if (modelResult.error.code === CMS_MODEL_NOT_FOUND) {
+                throw new CmsNavigationModelNotFoundError(modelId);
+            }
+            throw modelResult.error;
+        }
+        if (!isNavigationModel(modelResult.value)) {
+            throw new CmsNavigationModelNotFoundError(modelId);
+        }
+        const model = modelResult.value;
+
+        const validation = validateUrlTemplate(value, { keys: CMS_MODEL_URL_TEMPLATE_KEYS });
+        if (validation.errors.length > 0) {
+            return {
+                reason: "invalidTemplate",
+                errors: validation.errors,
+                warnings: validation.warnings
+            };
+        }
+
+        return renderCmsUrlTemplatePreview(
+            value,
+            cmsModelUrlTemplateValues(model.modelId, readContextString(context, "language")),
+            validation.warnings
+        );
+    }
+
+    public async validate(
+        inputs: NavigationSettingsField.ValidateInput[]
+    ): Promise<NavigationSettingsField.Issue[]> {
+        const result = await this.listNavigationModels.execute();
+        if (result.isFail()) {
+            throw result.error;
+        }
+        const models: CmsModel[] = result.value;
+
+        return inputs.flatMap((input, index) => {
+            const modelId = input.key.split(".")[MODEL_ID_SEGMENT];
+            const model = models.find(item => item.modelId === modelId);
+            if (!model) {
+                return [
+                    {
+                        index,
+                        severity: "error" as const,
+                        code: "invalidModel",
+                        message: `Model "${modelId}" cannot be linked from menus.`
+                    }
+                ];
+            }
+            return cmsUrlTemplateIssues(index, input.value as string, {
+                keys: CMS_MODEL_URL_TEMPLATE_KEYS
+            });
+        });
+    }
+}
+
+export const ModelModelUrlTemplateSettingsField = NavigationSettingsField.createImplementation({
+    implementation: ModelModelUrlTemplateSettingsFieldImpl,
+    dependencies: [ListNavigationModelsUseCase, GetModelUseCase]
+});

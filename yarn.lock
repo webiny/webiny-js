@@ -11681,6 +11681,7 @@ __metadata:
     "@webiny/api-kernel-core": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/db-dynamodb": "npm:0.0.0"
+    "@webiny/db-utils": "npm:0.0.0"
     "@webiny/di": "npm:^2.0.0"
     "@webiny/error": "npm:0.0.0"
     "@webiny/feature": "npm:0.0.0"
@@ -13799,6 +13800,104 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@webiny/navigation-menus-cms@npm:0.0.0, @webiny/navigation-menus-cms@workspace:packages/navigation-menus-cms":
+  version: 0.0.0-use.local
+  resolution: "@webiny/navigation-menus-cms@workspace:packages/navigation-menus-cms"
+  dependencies:
+    "@testing-library/react": "npm:^16.3.3"
+    "@webiny/admin-ui": "npm:0.0.0"
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/api-headless-cms": "npm:0.0.0"
+    "@webiny/api-headless-cms-testing": "npm:0.0.0"
+    "@webiny/app": "npm:0.0.0"
+    "@webiny/app-admin": "npm:0.0.0"
+    "@webiny/app-headless-cms": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/icons": "npm:0.0.0"
+    "@webiny/languages": "npm:0.0.0"
+    "@webiny/navigation-menus": "npm:0.0.0"
+    "@webiny/project-extensions": "npm:0.0.0"
+    "@webiny/utils": "npm:0.0.0"
+    fast-json-stable-stringify: "npm:^2.1.0"
+    mobx: "npm:^7.1.8"
+    mobx-react-lite: "npm:^5.1.4"
+    react: "npm:19.3.1"
+    react-dom: "npm:19.3.1"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
+    zod: "npm:4.6.7"
+  languageName: unknown
+  linkType: soft
+
+"@webiny/navigation-menus-wb@npm:0.0.0, @webiny/navigation-menus-wb@workspace:packages/navigation-menus-wb":
+  version: 0.0.0-use.local
+  resolution: "@webiny/navigation-menus-wb@workspace:packages/navigation-menus-wb"
+  dependencies:
+    "@testing-library/react": "npm:^16.3.3"
+    "@webiny/admin-ui": "npm:0.0.0"
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/api-headless-cms": "npm:0.0.0"
+    "@webiny/api-headless-cms-testing": "npm:0.0.0"
+    "@webiny/api-website-builder": "npm:0.0.0"
+    "@webiny/app": "npm:0.0.0"
+    "@webiny/app-admin": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/icons": "npm:0.0.0"
+    "@webiny/languages": "npm:0.0.0"
+    "@webiny/navigation-menus": "npm:0.0.0"
+    "@webiny/project-extensions": "npm:0.0.0"
+    "@webiny/utils": "npm:0.0.0"
+    mobx: "npm:^7.1.8"
+    mobx-react-lite: "npm:^5.1.4"
+    react: "npm:19.3.1"
+    react-dom: "npm:19.3.1"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
+    zod: "npm:4.6.7"
+  languageName: unknown
+  linkType: soft
+
+"@webiny/navigation-menus@npm:0.0.0, @webiny/navigation-menus@workspace:packages/navigation-menus":
+  version: 0.0.0-use.local
+  resolution: "@webiny/navigation-menus@workspace:packages/navigation-menus"
+  dependencies:
+    "@testing-library/react": "npm:^16.3.3"
+    "@webiny/admin-ui": "npm:0.0.0"
+    "@webiny/api": "npm:0.0.0"
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/api-core-testing": "npm:0.0.0"
+    "@webiny/api-graphql": "npm:0.0.0"
+    "@webiny/api-headless-cms": "npm:0.0.0"
+    "@webiny/api-kernel-core": "npm:0.0.0"
+    "@webiny/app": "npm:0.0.0"
+    "@webiny/app-admin": "npm:0.0.0"
+    "@webiny/background-tasks": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/handler": "npm:0.0.0"
+    "@webiny/icons": "npm:0.0.0"
+    "@webiny/languages": "npm:0.0.0"
+    "@webiny/project-extensions": "npm:0.0.0"
+    "@webiny/react-properties": "npm:0.0.0"
+    "@webiny/utils": "npm:0.0.0"
+    "@webiny/wcp": "npm:0.0.0"
+    fast-json-stable-stringify: "npm:^2.1.0"
+    graphql: "npm:^16.15.0"
+    mobx: "npm:^7.1.8"
+    mobx-react-lite: "npm:^5.1.4"
+    react: "npm:19.3.1"
+    react-dom: "npm:19.3.1"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
+    zod: "npm:4.6.7"
+  languageName: unknown
+  linkType: soft
+
 "@webiny/notifications-integrations@npm:0.0.0, @webiny/notifications-integrations@workspace:packages/notifications-integrations":
   version: 0.0.0-use.local
   resolution: "@webiny/notifications-integrations@workspace:packages/notifications-integrations"
@@ -14079,6 +14178,9 @@ __metadata:
     "@webiny/collaboration": "npm:0.0.0"
     "@webiny/frontend-settings": "npm:0.0.0"
     "@webiny/languages": "npm:0.0.0"
+    "@webiny/navigation-menus": "npm:0.0.0"
+    "@webiny/navigation-menus-cms": "npm:0.0.0"
+    "@webiny/navigation-menus-wb": "npm:0.0.0"
     "@webiny/notifications": "npm:0.0.0"
     "@webiny/notifications-integrations": "npm:0.0.0"
     "@webiny/tenant-manager": "npm:0.0.0"
@@ -26408,6 +26510,7 @@ __metadata:
     "@webiny/frontend-settings": "npm:0.0.0"
     "@webiny/languages": "npm:0.0.0"
     "@webiny/lexical-editor": "npm:0.0.0"
+    "@webiny/navigation-menus": "npm:0.0.0"
     "@webiny/project": "npm:0.0.0"
     "@webiny/project-aws": "npm:0.0.0"
     "@webiny/project-extensions": "npm:0.0.0"

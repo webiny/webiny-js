@@ -1,0 +1,125 @@
+import { Result } from "@webiny/feature/api";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { DetachMenuCopyUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DetachMenuCopyInputSchema } from "./schema.js";
+import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
+import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
+import { MenuSlugOwnerRepository } from "~/api/features/MenuSlugOwner/abstractions.js";
+import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
+import {
+    NavigationMenuNotACopyError,
+    NavigationMenuNotAuthorizedError,
+    NavigationMenuNotFoundError,
+    NavigationMenuSlugTakenError,
+    NavigationMenuValidationError
+} from "~/api/domain/errors.js";
+import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
+
+class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
+    constructor(
+        private readonly permissions: NavigationMenuPermissions.Interface,
+        private readonly groups: MenuGroupRepository.Interface,
+        private readonly slugOwner: MenuSlugOwnerRepository.Interface,
+        private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
+        private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
+        private readonly logger: Logger.Interface
+    ) {}
+
+    async execute(
+        input: UseCaseAbstraction.Input
+    ): Promise<Result<NavigationMenuGroup, UseCaseAbstraction.Error>> {
+        if (!(await this.permissions.canEdit("menu"))) {
+            return Result.fail(new NavigationMenuNotAuthorizedError());
+        }
+
+        const parsed = DetachMenuCopyInputSchema.safeParse(input);
+        if (!parsed.success) {
+            return Result.fail(new NavigationMenuValidationError(parsed.error));
+        }
+        const { menuId, slug } = parsed.data;
+
+        const recordResult = await this.settingsRecords.get(menuId);
+        if (recordResult.isFail()) {
+            return Result.fail(recordResult.error);
+        }
+        const record = recordResult.value;
+        if (!record) {
+            return Result.fail(new NavigationMenuNotFoundError(menuId));
+        }
+        if (!record.source) {
+            return Result.fail(new NavigationMenuNotACopyError(menuId));
+        }
+        const previousGroupId = record.groupId;
+
+        const owner = await this.slugOwner.execute(slug, menuId);
+        if (owner.isFail()) {
+            return Result.fail(owner.error);
+        }
+        if (owner.value) {
+            return Result.fail(new NavigationMenuSlugTakenError(slug));
+        }
+
+        const groupResult = await this.groups.get(menuId);
+        if (groupResult.isFail()) {
+            return Result.fail(groupResult.error);
+        }
+        let group = groupResult.value;
+        if (!group) {
+            const created = await this.groups.create({
+                groupId: menuId,
+                rootMenuId: menuId,
+                slug
+            });
+            if (created.isFail()) {
+                return Result.fail(created.error);
+            }
+            group = created.value;
+        } else if (group.slug !== slug) {
+            // A half-done detach left this group; the settings record is the retry anchor.
+            const renamed = await this.groups.updateSlug(menuId, slug);
+            if (renamed.isFail()) {
+                return Result.fail(renamed.error);
+            }
+            group = renamed.value;
+        }
+
+        const updated = await this.settingsRecords.update(menuId, {
+            groupId: menuId,
+            source: null,
+            syncMode: null,
+            clonedSourceHash: null,
+            adoptRequestedAt: null
+        });
+        if (updated.isFail()) {
+            return Result.fail(updated.error);
+        }
+
+        for (const groupKey of [previousGroupId, menuId]) {
+            const triggered = await this.triggerGroupBuild.execute({
+                groupKeys: [groupKey],
+                touchedMenuIds: [menuId]
+            });
+            if (triggered.isFail()) {
+                this.logger.error(
+                    { error: triggered.error, menuId, groupId: groupKey },
+                    "Could not trigger a build after a menu copy was detached."
+                );
+            }
+        }
+
+        return Result.ok(group);
+    }
+}
+
+export const DetachMenuCopyUseCase = UseCaseAbstraction.createImplementation({
+    implementation: DetachMenuCopyUseCaseImpl,
+    dependencies: [
+        NavigationMenuPermissions,
+        MenuGroupRepository,
+        MenuSlugOwnerRepository,
+        MenuSettingsRecordRepository,
+        TriggerGroupBuild,
+        Logger
+    ]
+});

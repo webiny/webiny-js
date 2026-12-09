@@ -6,7 +6,7 @@ import { SelectIcon } from "./SelectIcon.js";
 
 const selectTriggerVariants = cva(
     [
-        "w-full flex items-center justify-between gap-sm border-sm text-md relative",
+        "flex items-center justify-between gap-sm border-sm text-md relative",
         "focus:outline-none",
         "disabled:pointer-events-none"
     ],
@@ -58,6 +58,10 @@ const selectTriggerVariants = cva(
             },
             invalid: {
                 true: ""
+            },
+            width: {
+                full: "w-full",
+                auto: "w-auto max-w-full"
             }
         },
         compoundVariants: [
@@ -84,7 +88,8 @@ const selectTriggerVariants = cva(
         ],
         defaultVariants: {
             variant: "primary",
-            size: "lg"
+            size: "lg",
+            width: "full"
         }
     }
 );
@@ -101,6 +106,7 @@ const SelectTrigger = ({
     children,
     size,
     variant,
+    width,
     startIcon,
     endIcon = <ChevronDown />,
     resetButton,
@@ -109,7 +115,7 @@ const SelectTrigger = ({
     ...props
 }: SelectTriggerProps) => (
     <SelectPrimitives.Trigger
-        className={cn(selectTriggerVariants({ variant, size, invalid }), className)}
+        className={cn(selectTriggerVariants({ variant, size, invalid, width }), className)}
         disabled={disabled}
         {...props}
     >
