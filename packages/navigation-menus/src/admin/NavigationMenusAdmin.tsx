@@ -30,6 +30,7 @@ import { RebuildAllMenusFeature } from "./features/RebuildAllMenus/index.js";
 import { LoadMenuSettingsFeature } from "./features/LoadMenuSettings/index.js";
 import { ListSettingPlaceholdersFeature } from "./features/ListSettingPlaceholders/index.js";
 import { PreviewSettingFeature } from "./features/PreviewSetting/index.js";
+import { UrlTemplateInputPresenterFeature } from "./presentation/UrlTemplateInput/index.js";
 import { MenuListPresenterFeature } from "./presentation/MenuList/index.js";
 import { NewMenuPresenterFeature } from "./presentation/NewMenu/index.js";
 import { NAVIGATION_MENU_PERMISSIONS_SCHEMA } from "~/admin/permissions.js";
@@ -71,6 +72,7 @@ export const NavigationMenusAdmin = () => {
             <RegisterFeature feature={LoadMenuSettingsFeature} />
             <RegisterFeature feature={ListSettingPlaceholdersFeature} />
             <RegisterFeature feature={PreviewSettingFeature} />
+            <RegisterFeature feature={UrlTemplateInputPresenterFeature} />
             <RegisterFeature feature={MenuListPresenterFeature} />
             <RegisterFeature feature={NewMenuPresenterFeature} />
             <AdminConfig>
