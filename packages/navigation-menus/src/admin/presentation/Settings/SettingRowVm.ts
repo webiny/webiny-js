@@ -7,7 +7,7 @@ export interface SettingRowVm {
     description: string | null;
     set: boolean;
     value: unknown;
-    inheritedText: string;
+    inheritedValue: unknown;
     source: SettingSourceVm | null;
     actionText: string | null;
     chain: SettingChainEntry[];

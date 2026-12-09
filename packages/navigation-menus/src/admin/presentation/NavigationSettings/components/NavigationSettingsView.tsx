@@ -58,7 +58,7 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
             <SimpleFormHeader title={vm.title}>
                 <RebuildAllButton presenter={presenter} />
             </SimpleFormHeader>
-            <SimpleFormContent>
+            <SimpleFormContent className={"flex flex-col gap-md"}>
                 <CodeChangedAlert presenter={presenter} />
                 <ScreenAlerts presenter={presenter} />
                 <SettingsSectionsView

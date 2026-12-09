@@ -1,4 +1,3 @@
-import { SettingValueText } from "~/admin/domain/settings/SettingValueText.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import type { SettingRowInput } from "./SettingRowInput.js";
 import type { SettingRowVm } from "./SettingRowVm.js";
@@ -18,7 +17,7 @@ export class SettingRow {
         const siteWide = input.scope.level === "global";
         const set = siteWide || input.owned;
         const winner = input.chain.find(entry => entry.used);
-        const inheritedText = set || !winner ? "" : SettingValueText.from(winner.value).toString();
+        const inheritedValue = set ? undefined : winner?.value;
         const source = set ? texts.setTag : this.inheritedSource(texts, winner);
         return {
             key: input.key,
@@ -26,7 +25,7 @@ export class SettingRow {
             description: input.field.description,
             set,
             value: input.ownValue,
-            inheritedText,
+            inheritedValue,
             source,
             actionText: set ? texts.setAction : texts.inheritedAction,
             chain: input.chain,

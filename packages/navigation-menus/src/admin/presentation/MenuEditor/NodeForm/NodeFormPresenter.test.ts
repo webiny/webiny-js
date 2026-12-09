@@ -1070,7 +1070,7 @@ describe("NodeFormPresenter", () => {
             expect(selected()?.overrides).toBeUndefined();
             expect(row()).toMatchObject({
                 set: false,
-                inheritedText: "/menu/{slug}",
+                inheritedValue: "/menu/{slug}",
                 source: { text: "From this menu", variant: "neutral-base-outline" },
                 actionText: "Override on this node"
             });
@@ -1088,7 +1088,7 @@ describe("NodeFormPresenter", () => {
 
             expect(row()).toMatchObject({
                 set: false,
-                inheritedText: "/article/{slug}",
+                inheritedValue: "/article/{slug}",
                 source: { text: "From site-wide", variant: "neutral-base-outline" }
             });
             expect(row().chain.find(item => item.used)).toMatchObject({ key: ARTICLE_KEY });
@@ -1101,7 +1101,7 @@ describe("NodeFormPresenter", () => {
             ]);
 
             expect(row()).toMatchObject({
-                inheritedText: "/de/{slug}",
+                inheritedValue: "/de/{slug}",
                 source: { text: "From de" }
             });
         });
