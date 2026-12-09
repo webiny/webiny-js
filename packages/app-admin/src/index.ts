@@ -152,6 +152,10 @@ export {
  * aiPowerUps GraphQL operations, so they exist only where the admin assistant does.
  */
 export { AiChatsFeature, AiChatsRepository, AiChatsGateway } from "./features/aiChats/index.js";
+export { UploadUserFileFeature } from "./features/userUpload/index.js";
+export { UploadUserFileUseCase } from "./features/userUpload/index.js";
+export type { UserUpload } from "./features/userUpload/index.js";
+export type { UserUploadProgress } from "./features/userUpload/index.js";
 export type {
     AiChat,
     AiChatSummary,
