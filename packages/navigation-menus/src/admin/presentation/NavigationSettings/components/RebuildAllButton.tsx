@@ -16,11 +16,13 @@ export const RebuildAllButton = observer(({ presenter }: RebuildAllButtonProps) 
         return null;
     }
     return (
-        <Button
-            variant={"secondary"}
-            text={REBUILD_ALL_TEXT}
-            disabled={vm.rebuildAllDisabledReason !== null}
-            onClick={() => void presenter.rebuildAll()}
-        />
+        <div className={"flex justify-end"}>
+            <Button
+                variant={"secondary"}
+                text={REBUILD_ALL_TEXT}
+                disabled={vm.rebuildAllDisabledReason !== null}
+                onClick={() => void presenter.rebuildAll()}
+            />
+        </div>
     );
 });

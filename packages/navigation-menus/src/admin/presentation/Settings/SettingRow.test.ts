@@ -84,7 +84,7 @@ describe("SettingRow", () => {
             input(menuScope, [levels.menu({}), levels.global({ [KEY]: "/g" })])
         ).toVm();
         expect(vm.set).toBe(false);
-        expect(vm.inheritedText).toBe("/g");
+        expect(vm.inheritedValue).toBe("/g");
         expect(vm.source).toEqual({ text: "From site-wide", variant: "neutral-base-outline" });
         expect(vm.actionText).toBe("Override for this menu");
     });
@@ -97,7 +97,7 @@ describe("SettingRow", () => {
             ])
         ).toVm();
         expect(vm.set).toBe(false);
-        expect(vm.inheritedText).toBe("/de/{slug}");
+        expect(vm.inheritedValue).toBe("/de/{slug}");
         expect(vm.source?.text).toBe("From German");
         expect(vm.actionText).toBe("Set for German");
     });
@@ -105,16 +105,16 @@ describe("SettingRow", () => {
     it("is not set when nothing resolves", () => {
         const vm = SettingRow.from(input(menuScope, [levels.menu({}), levels.global({})])).toVm();
         expect(vm.set).toBe(false);
-        expect(vm.inheritedText).toBe("");
+        expect(vm.inheritedValue).toBeUndefined();
         expect(vm.source).toEqual({ text: "Not set", variant: "neutral-muted" });
         expect(vm.actionText).toBe("Override for this menu");
     });
 
-    it("stringifies a non-string inherited value", () => {
+    it("keeps a non-string inherited value as it is", () => {
         const vm = SettingRow.from(
             input(menuScope, [levels.menu({}), levels.global({ [KEY]: { a: 1 } })])
         ).toVm();
-        expect(vm.inheritedText).toBe('{"a":1}');
+        expect(vm.inheritedValue).toEqual({ a: 1 });
     });
 
     it("has no source or action site-wide", () => {
@@ -170,7 +170,7 @@ describe("SettingRow", () => {
         }).toVm();
         expect(vm.set).toBe(false);
         expect(vm.source?.text).toBe("From this menu");
-        expect(vm.inheritedText).toBe("/m");
+        expect(vm.inheritedValue).toBe("/m");
         expect(vm.actionText).toBe("Override on this node");
     });
 

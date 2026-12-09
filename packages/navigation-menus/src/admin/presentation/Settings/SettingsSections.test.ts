@@ -86,7 +86,7 @@ describe("SettingsSections", () => {
                 inherited: [globalLevel({ baseUrl: "https://a.b" })]
             })
         ).toList();
-        expect(general.rows[0].inheritedText).toBe("https://a.b");
+        expect(general.rows[0].inheritedValue).toBe("https://a.b");
         expect(general.rows[0].source?.text).toBe("From site-wide");
         expect(general.rows[0].actionText).toBe("Set for German");
         expect(general.rows[1].set).toBe(true);
@@ -116,7 +116,7 @@ describe("SettingsSections", () => {
         expect(row.key).toBe(key);
         expect(row.set).toBe(false);
         expect(row.source?.text).toBe("From German");
-        expect(row.inheritedText).toBe("/de/{slug}");
+        expect(row.inheritedValue).toBe("/de/{slug}");
     });
 
     it("expands a wildcard field per segment with stored segments and set counts", () => {

@@ -252,7 +252,7 @@ describe("NavigationSettingsPresenter", () => {
             presenter.selectScope("language:en");
             const row = findRow(presenter, "baseUrl");
             expect(row.set).toBe(false);
-            expect(row.inheritedText).toBe("https://example.com");
+            expect(row.inheritedValue).toBe("https://example.com");
             expect(row.source).toEqual({ text: "From site-wide", variant: "neutral-base-outline" });
         });
 
@@ -320,7 +320,7 @@ describe("NavigationSettingsPresenter", () => {
             presenter.selectScope("language:en");
             const row = findRow(presenter, "cms.models.article.entryUrlTemplate");
             expect(row.set).toBe(false);
-            expect(row.inheritedText).toBe("/default");
+            expect(row.inheritedValue).toBe("/default");
         });
     });
 
