@@ -26,7 +26,6 @@
     "@webiny/feature": "0.0.0",
     "@webiny/icons": "0.0.0",
     "@webiny/navigation-menus": "0.0.0",
-    "@webiny/project": "0.0.0",
     "@webiny/project-extensions": "0.0.0",
     "@webiny/utils": "0.0.0",
     "fast-json-stable-stringify": "^2.1.0",
