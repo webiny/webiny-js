@@ -7,6 +7,7 @@ import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
+import { TrailingSlashSettingInput } from "~/admin/settingsFields/TrailingSlashSettingInput.js";
 import { InheritedSettingField } from "./InheritedSettingField.js";
 import type { InheritedSettingFieldProps } from "./InheritedSettingField.js";
 
@@ -15,9 +16,10 @@ vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
 
-const FakeInput = ({ value, readOnly, label, onChange, settingKey }: SettingInputProps) => (
+const FakeInput = ({ value, readOnly, label, error, onChange, settingKey }: SettingInputProps) => (
     <div>
         <span>{label}</span>
+        {error && <span>{error}</span>}
         <input
             aria-label={`input ${settingKey}`}
             value={String(value)}
@@ -51,7 +53,7 @@ const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     description: null,
     set: false,
     value: undefined,
-    inheritedText: "https://a.b",
+    inheritedValue: "https://a.b",
     source: { text: "From site-wide", variant: "neutral-base-outline" },
     actionText: "Override for this menu",
     chain,
@@ -61,10 +63,10 @@ const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     ...overrides
 });
 
-const setup = (row: SettingRowVm) => {
+const setup = (row: SettingRowVm, input = FakeInput) => {
     const props: InheritedSettingFieldProps = {
         row,
-        input: FakeInput,
+        input,
         context: null,
         levelLabel: labelFor,
         onChange: vi.fn(),
@@ -89,6 +91,15 @@ describe("InheritedSettingField", () => {
         expect(input.readOnly || input.disabled).toBe(true);
         fireEvent.click(screen.getByRole("button", { name: "Override for this menu" }));
         expect(props.onSet).toHaveBeenCalledWith("baseUrl");
+    });
+
+    it("shows an inherited select value as its option label", () => {
+        setup(
+            createRow({ key: "trailingSlash", label: "Trailing slash", inheritedValue: "leave" }),
+            TrailingSlashSettingInput
+        );
+        expect(screen.getByText("Leave as built")).toBeTruthy();
+        expect(screen.queryByText("leave")).toBeNull();
     });
 
     it("renders the given input for a set row and calls onReset from the action", () => {
