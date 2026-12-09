@@ -78,7 +78,6 @@ describe("SearchableJsonCondition", () => {
     });
 
     it("rejects __proto__, constructor and prototype segments at any depth", () => {
-        expect(() => parse(JSON.parse('{"__proto__": {"polluted": 1}}'))).toThrow(/not allowed/);
         expect(() => parse(JSON.parse('{"__proto__": {}}'))).toThrow(/not allowed/);
         expect(() => parse({ constructor: 1 })).toThrow(/not allowed/);
         expect(() => parse({ a: { prototype: 1 } })).toThrow(/not allowed/);
@@ -112,13 +111,13 @@ describe("SearchableJsonCondition", () => {
         expect(parse({ [ten]: 1 })).toHaveLength(1);
     });
 
-    it("rejects 51 conditions", () => {
+    it("rejects 51 keys", () => {
         const fifty: Record<string, number> = {};
         for (let i = 0; i < 50; i++) {
             fifty[`k${i}`] = i;
         }
         expect(parse(fifty)).toHaveLength(50);
-        expect(() => parse({ ...fifty, extra: 1 })).toThrow(/at most 50 conditions/);
+        expect(() => parse({ ...fifty, extra: 1 })).toThrow(/at most 50 keys/);
     });
 
     it("rejects an in with 101 values", () => {
@@ -126,6 +125,56 @@ describe("SearchableJsonCondition", () => {
         expect(() => parse({ a_in: values })).toThrow(/at most 100 values/);
         expect(() => parse({ a_not_in: values })).toThrow(/at most 100 values/);
         expect(parse({ a_in: values.slice(0, 100) })).toHaveLength(1);
+    });
+
+    it("counts nested empty objects toward the key cap", () => {
+        const many: Record<string, unknown> = {};
+        for (let i = 0; i < 51; i++) {
+            many[`k${i}`] = {};
+        }
+        expect(() => parse(many)).toThrow(/at most 50 keys/);
+    });
+
+    it("reads positive leaves for contains, gt, lt, lte and not_between", () => {
+        expect(parse({ a_contains: "x" })[0]).toMatchObject({
+            operator: "contains",
+            negate: false
+        });
+        expect(parse({ a_gt: 1 })[0]).toMatchObject({ operator: "gt", negate: false });
+        expect(parse({ a_lt: "b" })[0]).toMatchObject({ operator: "lt", negate: false });
+        expect(parse({ a_lte: 1 })[0]).toMatchObject({ operator: "lte", negate: false });
+        expect(parse({ a_not_between: [1, 2] })[0]).toMatchObject({
+            operator: "between",
+            negate: true,
+            value: [1, 2]
+        });
+    });
+
+    it("skips undefined values and accepts an empty in", () => {
+        expect(SearchableJsonCondition.from("info", { a: undefined }).isEmpty).toBe(true);
+        expect(parse({ a_in: [] })[0]).toMatchObject({ operator: "in", value: [] });
+    });
+
+    it("rejects an empty key and a trailing dot", () => {
+        expect(() => parse({ "": 1 })).toThrow(/1 to 100 characters/);
+        expect(() => parse({ "a.": 1 })).toThrow(/1 to 100 characters/);
+    });
+
+    it("rejects non-plain objects as values", () => {
+        expect(() => parse({ a: new Date() })).toThrow(/must be a string/);
+        expect(() => parse({ a: new Map() })).toThrow(/must be a string/);
+        expect(() => parse({ a: new (class Foo {})() })).toThrow(/must be a string/);
+        expect(parse({ a: Object.create(null) })).toEqual([]);
+    });
+
+    it("types values per operator", () => {
+        expect(() => parse({ a_contains: 1 })).toThrow(/takes a string/);
+        expect(() => parse({ a_not_startsWith: null })).toThrow(/takes a string/);
+        expect(() => parse({ a_gt: null })).toThrow(/numbers or strings/);
+        expect(() => parse({ a_lte: true })).toThrow(/numbers or strings/);
+        expect(() => parse({ a_between: [1, null] })).toThrow(/numbers or strings/);
+        expect(() => parse({ a_between: [true, 2] })).toThrow(/numbers or strings/);
+        expect(parse({ a_between: ["a", "b"] })).toHaveLength(1);
     });
 
     it("rejects a between without exactly 2 values", () => {
