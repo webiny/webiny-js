@@ -21,7 +21,7 @@ describe("listPreviewStates", () => {
     it("marks a read node loaded with its formatted read time", () => {
         const states = listPreviewStates(
             vm({
-                rows: { news: { placement: "children", rows: [], showAllCount: null } },
+                rows: { news: { rows: [], showAllCount: null } },
                 readAt: { news: "T1" }
             }),
             formatTime
@@ -32,7 +32,7 @@ describe("listPreviewStates", () => {
     it("marks a read answered with a query error loaded", () => {
         const states = listPreviewStates(
             vm({
-                rows: { news: { placement: "inline", rows: [], showAllCount: null } },
+                rows: { news: { rows: [], showAllCount: null } },
                 queryErrors: { news: { code: "fieldRemoved", field: "Region", message: "Gone." } },
                 readAt: { news: "T1" }
             }),

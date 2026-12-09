@@ -57,8 +57,6 @@ export interface IListPreviewPresenter {
     attach(host: EditorHost): void;
     /** Marks the selection requested and requests its preview now; edits then follow it. */
     load(): void;
-    /** Requests the selected node's preview now (the loaded state); same as `load`. */
-    refresh(): void;
     openDialog(): void;
     closeDialog(): void;
     /** Drops the preview (called by the editor load). */

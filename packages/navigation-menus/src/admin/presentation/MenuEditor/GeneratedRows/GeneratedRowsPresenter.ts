@@ -11,12 +11,11 @@ import type {
     IGeneratedRowsPresenter
 } from "./abstractions.js";
 
-/** The preview of one sent list node with the placement it had when sent. */
+/** The preview of one sent list node. */
 interface GeneratedEntry {
     nodeId: string;
     /** The node as sent: `previewFor` reuses the preview only for the same input. */
     sent: EditorNode;
-    placement: GeneratedRows["placement"];
     preview: ListNodePreview;
     /** ISO time the answer arrived. */
     readAt: string;
@@ -76,7 +75,6 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
             const all = this.shownAll.includes(entry.nodeId);
             const shown = all ? nodes : nodes.slice(0, PREVIEW_ROWS);
             rows[entry.nodeId] = {
-                placement: entry.placement,
                 rows: shown.map(node => ({ key: node.key, title: node.title, url: node.url })),
                 showAllCount: shown.length < nodes.length ? nodes.length : null
             };
@@ -161,10 +159,6 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
         this.putEntry(node, preview);
     }
 
-    previewOf(nodeId: string): ListNodePreview | null {
-        return this.entries.find(entry => entry.nodeId === nodeId)?.preview ?? null;
-    }
-
     previewFor(node: EditorNode): ListNodePreview | null {
         const entry = this.entries.find(item => item.nodeId === node.id);
         return entry && sameListPreviewInput(entry.sent, node) ? entry.preview : null;
@@ -184,7 +178,6 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
         const entry: GeneratedEntry = {
             nodeId: node.id,
             sent: node,
-            placement: node.expandPlacement ?? "children",
             preview,
             readAt: new Date().toISOString()
         };

@@ -232,8 +232,7 @@ describe("treeQueries", () => {
 });
 
 describe("toTreeNodes", () => {
-    const generatedRows = (placement: "children" | "inline"): GeneratedRows => ({
-        placement,
+    const generatedRows = (): GeneratedRows => ({
         rows: Array.from({ length: 5 }, (_, index) => ({
             key: `k${index + 1}`,
             title: `Row ${index + 1}`,
@@ -284,7 +283,7 @@ describe("toTreeNodes", () => {
         for (const placement of ["children", "inline"] as const) {
             const rows = build({
                 tree: withPlacement(placement),
-                generated: { list: generatedRows(placement) },
+                generated: { list: generatedRows() },
                 previewStates: { list: LOADED }
             });
             expect(byId(rows, "list")?.droppable).toBe(true);
@@ -296,7 +295,7 @@ describe("toTreeNodes", () => {
 
     it("gives an expanded loading list node no child rows", () => {
         const rows = build({
-            generated: { list: generatedRows("children") },
+            generated: { list: generatedRows() },
             expandedIds: new Set(["list"]),
             previewStates: { list: { status: "loading", readLabel: "14:32" } }
         });
@@ -308,7 +307,7 @@ describe("toTreeNodes", () => {
         for (const placement of ["children", "inline"] as const) {
             const rows = build({
                 tree: withPlacement(placement),
-                generated: { list: generatedRows(placement) },
+                generated: { list: generatedRows() },
                 expandedIds: new Set(["list"]),
                 previewStates: { list: LOADED }
             });
@@ -343,7 +342,7 @@ describe("toTreeNodes", () => {
 
     it("omits the show-all row without a count", () => {
         const rows = build({
-            generated: { list: { ...generatedRows("children"), showAllCount: null } },
+            generated: { list: { ...generatedRows(), showAllCount: null } },
             expandedIds: new Set(["list"]),
             previewStates: { list: LOADED }
         });
@@ -374,7 +373,7 @@ describe("toTreeNodes", () => {
 
     it("shows no preview rows when previews are off", () => {
         const rows = build({
-            generated: { list: generatedRows("children") },
+            generated: { list: generatedRows() },
             expandedIds: new Set(["list"]),
             previewStates: { list: LOADED },
             previewsEnabled: false
@@ -389,7 +388,7 @@ describe("toTreeNodes", () => {
 
     it("never keeps a list node visible for its preview rows in a search", () => {
         const rows = build({
-            generated: { list: generatedRows("children") },
+            generated: { list: generatedRows() },
             expandedIds: new Set(["list"]),
             previewStates: { list: LOADED },
             filterIds: new Set(["b", "b1"])
@@ -399,7 +398,7 @@ describe("toTreeNodes", () => {
 
     it("shows the preview of a list node that is a search hit, its rows not being hits", () => {
         const rows = build({
-            generated: { list: generatedRows("children") },
+            generated: { list: generatedRows() },
             expandedIds: new Set(["list"]),
             previewStates: { list: LOADED },
             filterIds: new Set(["list"])

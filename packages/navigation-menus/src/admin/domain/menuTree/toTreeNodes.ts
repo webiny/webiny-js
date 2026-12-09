@@ -27,7 +27,6 @@ export interface GeneratedRow {
 
 /** `showAllCount` set means a "Show all (n)" row. */
 export interface GeneratedRows {
-    placement: "children" | "inline";
     rows: GeneratedRow[];
     showAllCount: number | null;
 }

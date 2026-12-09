@@ -38,12 +38,10 @@ export interface IGeneratedRowsPresenter {
     /** Shows every returned row of the list node. */
     showAll(listNodeId: string): void;
     /**
-     * The list preview's answer for the sent node replaces its entry (placement from the node),
-     * expanded or not; a load of the node started before keeps it (7c review I6b).
+     * The list preview's answer for the sent node replaces its entry, expanded or not; a load of
+     * the node started before keeps it (7c review I6b).
      */
     adopt(node: EditorNode, preview: ListNodePreview): void;
-    /** The node's last whole preview, `issues` and `totalCount` included; null without one. */
-    previewOf(nodeId: string): ListNodePreview | null;
     /**
      * The node's last preview only when it was sent with the node's current `data`, placement and
      * title emptiness; else null.
