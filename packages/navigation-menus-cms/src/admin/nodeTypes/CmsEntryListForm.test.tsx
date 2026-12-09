@@ -28,13 +28,28 @@ vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => nu
 vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
 
 type DescribeResult = Result<unknown, DomainError>;
+type FoldersResult = Result<FolderOption[], DomainError>;
 
 interface ISetupOptions {
     data?: Record<string, unknown>;
     errors?: Record<string, string>;
     readOnly?: boolean;
     describe?: DescribeResult;
+    folders?: () => Promise<FoldersResult>;
 }
+
+interface IDeferred<T> {
+    promise: Promise<T>;
+    resolve: (value: T) => void;
+}
+
+const deferred = <T,>(): IDeferred<T> => {
+    let resolve: (value: T) => void = () => undefined;
+    const promise = new Promise<T>(done => {
+        resolve = done;
+    });
+    return { promise, resolve };
+};
 
 interface ISetup {
     onChange: ReturnType<typeof vi.fn>;
@@ -131,8 +146,9 @@ const setup = (options: ISetupOptions = {}): ISetup => {
             return options.describe ?? Result.ok(DESCRIPTION);
         }
     } as unknown as DescribeNodeTypeUseCase.Interface);
+    const folders = async (): Promise<FoldersResult> => Result.ok(FOLDERS);
     container.registerInstance(ListFolderOptionsUseCase, {
-        execute: async () => Result.ok(FOLDERS)
+        execute: options.folders ?? folders
     } as unknown as ListFolderOptionsUseCase.Interface);
     ModelOptionsPresenterFeature.register(container);
     CmsEntryListFormPresenterFeature.register(container);
@@ -270,6 +286,23 @@ describe("CmsEntryListForm", () => {
             screen.getByText("This folder only. Entries in its subfolders are not included.")
         ).toBeTruthy();
         expect(screen.getAllByText("Company").length).toBeGreaterThan(0);
+    });
+
+    it("shows a stored folder condition without the not available text while the folders load", async () => {
+        const answer = deferred<FoldersResult>();
+        setup({
+            data: { ...STORED, where: { folderId: "company" } },
+            folders: () => answer.promise
+        });
+        await waitFor(() => expect(combobox(/Model/).disabled).toBe(false));
+        await act(async () => undefined);
+
+        expect(screen.queryByText("company (not available)")).toBeNull();
+
+        await act(async () => answer.resolve(Result.ok(FOLDERS)));
+        await described();
+        expect(screen.getAllByText("Company").length).toBeGreaterThan(0);
+        expect(screen.queryByText("company (not available)")).toBeNull();
     });
 
     it("shows the errors on a row, Sort and Limit with the bridge wording", async () => {
