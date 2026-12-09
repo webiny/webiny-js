@@ -14,7 +14,7 @@ const LEAVE_CANCEL = "Stay";
  * browser's own prompt. The transition guard is registered only while dirty: the router blocks
  * with history's `block`, which adds a `beforeunload` prompt for as long as any blocker exists.
  */
-export const useEditorLeaveGuard = (dirty: boolean): void => {
+export const useEditorLeaveGuard = (dirty: boolean, content: string = LEAVE_CONTENT): void => {
     const router = useRouter();
     const dialogs = useDialogs();
 
@@ -24,6 +24,8 @@ export const useEditorLeaveGuard = (dirty: boolean): void => {
     dialogsRef.current = dialogs;
     const dirtyRef = useRef(dirty);
     dirtyRef.current = dirty;
+    const contentRef = useRef(content);
+    contentRef.current = content;
 
     useEffect(() => {
         if (!dirty) {
@@ -36,7 +38,7 @@ export const useEditorLeaveGuard = (dirty: boolean): void => {
                 let accepted = false;
                 dialogsRef.current.showDialog({
                     title: LEAVE_TITLE,
-                    content: LEAVE_CONTENT,
+                    content: contentRef.current,
                     acceptLabel: LEAVE_ACCEPT,
                     cancelLabel: LEAVE_CANCEL,
                     onAccept: () => {
