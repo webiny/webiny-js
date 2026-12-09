@@ -234,6 +234,9 @@ class FakeEditorHost implements EditorHost {
         this.draft.removeSetting(key);
     }
 
+    // The list preview changes no override.
+    overrideChanged(): void {}
+
     languageLabel(language: string | null): string {
         return language ?? "Any language";
     }

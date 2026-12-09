@@ -31,6 +31,8 @@ export interface EditorHost {
     setMenuSetting(key: string, value: unknown): void;
     /** Refused in read-only; clears the key's issue and drops its menu save warning. */
     removeMenuSetting(key: string): void;
+    /** Drops the node save warnings of the node's override key (Decision 17). */
+    overrideChanged(nodeId: string, overrideKey: string): void;
     /** The language name when known, else the code; "Any language" without one. */
     languageLabel(language: string | null): string;
     /** Clears the node's validation issues; the sync flags stay (the server owns them). */

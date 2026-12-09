@@ -92,14 +92,22 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
             titleError: issues?.title ?? null,
             identifier: host?.vm.identifier ?? "",
             contextLoading: this.loading,
-            contextError: this.error,
-            contextReady: this.context !== null,
+            contextError: this.contextError,
+            contextReady: this.contextReady,
             baseUrlMissing: this.baseUrlMissing(),
-            sections: this.sections(),
+            sections: this.sections,
             downstream: this.downstream(),
             readOnly: this.readOnly(),
             hasErrors: (issues?.title ?? null) !== null || settingIssues > 0
         };
+    }
+
+    get contextError(): string | null {
+        return this.error;
+    }
+
+    get contextReady(): boolean {
+        return this.context !== null;
     }
 
     attach(host: EditorHost): void {
@@ -379,7 +387,8 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         return byKey;
     }
 
-    private sections(): SettingsSectionVm[] {
+    /** Computed once per change; the vm and the downstream lines both read it. */
+    private get sections(): SettingsSectionVm[] {
         const { host, context } = this;
         if (!host || !context) {
             return [];
@@ -417,7 +426,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
             return {};
         }
         const overriding = this.overridingNodes(host.vm.tree);
-        const rowKeys = this.sections().flatMap(section => [
+        const rowKeys = this.sections.flatMap(section => [
             ...section.rows.map(row => row.key),
             ...section.segmentGroups.flatMap(group =>
                 group.items.flatMap(item => item.rows.map(row => row.key))
