@@ -1,6 +1,8 @@
 import type React from "react";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeDataFormProps } from "./NodeDataFormProps.js";
+import type { SettingInputProps } from "./SettingInputProps.js";
+import type { SettingContextInput } from "./SettingContextInput.js";
 
 export interface NodeTypeConfig {
     type: string;
@@ -25,6 +27,14 @@ export interface SettingsFieldConfig {
      * Exact settings key, or a key with `*` segments, as the API settings keys.
      */
     key: string;
+    /** The input for the value; the text input without it. */
+    input?: React.ComponentType<SettingInputProps>;
+    /** The value a field shows while no level holds one (default `""`). */
+    emptyValue?: unknown;
+    /** The context the API preview and placeholders read (default `null`). */
+    previewContext?: (input: SettingContextInput) => Record<string, unknown> | null;
+    /** The keys a row checks at each level, most specific first (default `[settingKey]`). */
+    cascadeKeys?: (input: SettingContextInput) => string[];
 }
 
 export interface NodeTypeProps {
@@ -50,6 +60,10 @@ export interface NodeTypeProps {
 
 export interface SettingsFieldProps {
     settingKey: string;
+    input?: React.ComponentType<SettingInputProps>;
+    emptyValue?: unknown;
+    previewContext?: (input: SettingContextInput) => Record<string, unknown> | null;
+    cascadeKeys?: (input: SettingContextInput) => string[];
     remove?: boolean;
 }
 

@@ -5,12 +5,41 @@ import type { SettingsFieldDecoratorProps, SettingsFieldProps } from "./types.js
 
 const BaseSettingsField = makeDecoratable(
     "NavigationMenusSettingsField",
-    ({ settingKey, remove = false }: SettingsFieldProps) => {
+    ({
+        settingKey,
+        input,
+        emptyValue,
+        previewContext,
+        cascadeKeys,
+        remove = false
+    }: SettingsFieldProps) => {
         const getId = useIdGenerator("settingsField");
 
         return (
             <Property id={getId(settingKey)} name={"settingsFields"} remove={remove} array={true}>
                 <Property id={getId(settingKey, "key")} name={"key"} value={settingKey} />
+                {input && <Property id={getId(settingKey, "input")} name={"input"} value={input} />}
+                {emptyValue !== undefined && (
+                    <Property
+                        id={getId(settingKey, "emptyValue")}
+                        name={"emptyValue"}
+                        value={emptyValue}
+                    />
+                )}
+                {previewContext && (
+                    <Property
+                        id={getId(settingKey, "previewContext")}
+                        name={"previewContext"}
+                        value={previewContext}
+                    />
+                )}
+                {cascadeKeys && (
+                    <Property
+                        id={getId(settingKey, "cascadeKeys")}
+                        name={"cascadeKeys"}
+                        value={cascadeKeys}
+                    />
+                )}
             </Property>
         );
     }
