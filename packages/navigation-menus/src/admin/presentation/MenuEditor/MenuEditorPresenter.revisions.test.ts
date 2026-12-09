@@ -566,6 +566,33 @@ describe("MenuEditorPresenter revisions", () => {
             expect(updateMenu).not.toHaveBeenCalled();
         });
 
+        it("a rollback to the latest revision keeps an unsaved title and setting, still dirty", async () => {
+            await setup({ publishedRevisionId: "main#0006" });
+            // The written revision is the latest: its title and settings become the loaded values.
+            publishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main",
+                        [node("x")],
+                        { publishedRevisionId: "main#0005", latestRevisionId: "main#0005" },
+                        { id: "main#0005", version: 5, status: "published" }
+                    )
+                )
+            );
+            presenter.setTitle("Header");
+            presenter.setMenuSetting("baseUrl", "https://b.io");
+
+            await presenter.publishRevision("main#0005", 5);
+
+            expect(publishMenu).toHaveBeenCalledTimes(1);
+            expect(updateMenu).not.toHaveBeenCalled();
+            expect(presenter.draft.title).toBe("Header");
+            expect(presenter.draft.settings.baseUrl).toBe("https://b.io");
+            expect(presenter.vm.title).toBe("Header");
+            expect(presenter.vm.dirty).toBe(true);
+            expect(presenter.vm.publishedRevisionId).toBe("main#0005");
+        });
+
         it("publishes the latest revision on a publish copy, saving first, without a dialog", async () => {
             await setup({ copy: true, syncMode: "publish" });
             updateMenu.mockImplementation(async (input: UpdateMenuInput) =>
