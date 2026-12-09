@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { CmsEntryListWhere } from "@webiny/api-headless-cms/types";
 import { createQuery, Query } from "./mocks";
+import { createModel, createFields } from "./mocks/fields";
+import { createTestContainer } from "~tests/helpers/createTestContainer";
+import { CmsEntryOpenSearchExecFiltering } from "@webiny/api-headless-cms-utils-os/features/CmsEntryOpenSearchExecFiltering";
+import { OpenSearchQueryBuilderOperator } from "@webiny/api-opensearch/features/OpenSearchQueryBuilderOperator/abstractions/OpenSearchQueryBuilderOperator.js";
 import { createExecFiltering, CreateExecFilteringResponse } from "./mocks/filtering";
 
 describe("searchable-json filter", () => {
@@ -16,46 +20,110 @@ describe("searchable-json filter", () => {
         return query;
     };
 
-    const innerAndOuter = [
-        ["contains", { info: { nickname_contains: "x" } }, { info_contains: { nickname: "x" } }],
-        [
-            "startsWith",
-            { info: { nickname_startsWith: "x" } },
-            { info_startsWith: { nickname: "x" } }
-        ],
-        ["in", { info: { age_in: [1, 2] } }, { info_in: { age: [1, 2] } }],
-        ["not", { info: { nickname_not: "x" } }, { info_not: { nickname: "x" } }],
-        [
-            "not_contains",
-            { info: { nickname_not_contains: "x" } },
-            { info_not_contains: { nickname: "x" } }
-        ],
-        [
-            "nested path",
-            { info: { address: { street_contains: "x" } } },
-            { info_contains: { "address.street": "x" } }
-        ],
-        ["gte", { info: { age_gte: 5 } }, { info_gte: { age: 5 } }]
-    ] as const;
-
-    it.each(innerAndOuter)(
-        "should build the same query for the inner-key and outer-key form - %s",
-        (_, inner, outer) => {
-            const innerQuery = build({ values: inner } as CmsEntryListWhere);
-            const outerQuery = build({ values: outer } as CmsEntryListWhere);
-
-            expect(innerQuery).toEqual(outerQuery);
-            const populated = Object.values(innerQuery).some(list => list.length > 0);
-            expect(populated).toBe(true);
-        }
-    );
-
-    it("should split nickname_not_contains into path nickname and operator not_contains", () => {
+    it("should split nickname_not_contains into path nickname and a negated contains", () => {
         const query = build({ values: { info: { nickname_not_contains: "x" } } });
 
         expect(JSON.stringify(query)).toContain("values.info.nickname");
         expect(query.must_not).toHaveLength(1);
         expect(query.must).toHaveLength(0);
+    });
+
+    it("should negate every operator, age_not_gte", () => {
+        const query = build({ values: { info: { age_not_gte: 5 } } });
+
+        expect(query).toEqual({
+            should: [],
+            must: [],
+            filter: [],
+            must_not: [{ bool: { filter: [{ range: { "values.info.age": { gte: 5 } } }] } }]
+        });
+    });
+
+    it("should negate startsWith, nickname_not_startsWith", () => {
+        const query = build({ values: { info: { nickname_not_startsWith: "x" } } });
+
+        expect(query.filter).toHaveLength(0);
+        expect(query.must_not).toHaveLength(1);
+    });
+
+    it("should read key_not as a negated equality", () => {
+        const query = build({ values: { info: { nickname_not: "x" } } });
+
+        expect(query.filter).toHaveLength(0);
+        expect(query.must_not).toEqual([
+            { bool: { filter: [{ term: { "values.info.nickname.keyword": "x" } }] } }
+        ]);
+    });
+
+    it("should read a key ending with a custom registered operator as an equality on the key", () => {
+        const container = createTestContainer();
+        class IsImpl implements OpenSearchQueryBuilderOperator.Interface {
+            public getOperator(): string {
+                return "is";
+            }
+            public apply(query: OpenSearchQueryBuilderOperator.Query): void {
+                query.must.push({ match_all: {} });
+            }
+        }
+        container.register(
+            OpenSearchQueryBuilderOperator.createImplementation({
+                implementation: IsImpl,
+                dependencies: []
+            })
+        );
+        const exec = container.resolve(CmsEntryOpenSearchExecFiltering);
+        const query = createQuery();
+        exec.execute({
+            model: createModel(),
+            fields: createFields(),
+            where: { values: { info: { title_is: "x" } } } as CmsEntryListWhere,
+            query
+        });
+
+        expect(query.must).toHaveLength(0);
+        expect(query.filter).toEqual([{ term: { "values.info.title_is.keyword": "x" } }]);
+    });
+
+    it("should throw for an operator on the field", () => {
+        for (const where of [
+            { values: { info_contains: { a: "x" } } },
+            { values: { info_not: { a: "x" } } }
+        ]) {
+            expect(() => build(where as CmsEntryListWhere)).toThrow(
+                "Put the operator on the key, for example `info: { title_contains: ... }`."
+            );
+        }
+    });
+
+    it("should add no condition for an empty object", () => {
+        const query = build({ values: { info: {} } });
+
+        expect(query).toEqual(createQuery());
+    });
+
+    it("should read null as a missing value and not null as an existing value", () => {
+        const missing = build({ values: { info: { nickname: null } } });
+        const existing = build({ values: { info: { nickname_not: null } } });
+
+        expect(missing.must_not).toEqual([{ exists: { field: "values.info.nickname.keyword" } }]);
+        expect(missing.filter).toHaveLength(0);
+        expect(existing.filter).toEqual([{ exists: { field: "values.info.nickname.keyword" } }]);
+        expect(existing.must_not).toHaveLength(0);
+    });
+
+    it("should keep a zero value", () => {
+        const query = build({ values: { info: { age_gte: 0 } } });
+
+        expect(query.filter).toEqual([{ range: { "values.info.age": { gte: 0 } } }]);
+    });
+
+    it("should not leave query string special characters in contains", () => {
+        const query = build({ values: { info: { nickname_contains: 'a*b?c\\d"e(f)' } } });
+
+        expect(query.must).toHaveLength(1);
+        const queryString = (query.must[0] as any).query_string.query as string;
+        expect(queryString).not.toMatch(/[?\\"()]/);
+        expect(queryString.slice(1, -1)).not.toContain("*");
     });
 
     it("should keep first_name as an equality on info.first_name", () => {
@@ -67,12 +135,6 @@ describe("searchable-json filter", () => {
             filter: [{ term: { "values.info.first_name.keyword": "x" } }],
             must_not: []
         });
-    });
-
-    it("should throw for x_not_gte, whose not_gte operator is not registered", () => {
-        expect(() => build({ values: { info: { x_not_gte: 5 } } })).toThrow(
-            'Elasticsearch operator "not_gte" plugin missing.'
-        );
     });
 
     it("should AND every leaf of a multi-key condition", () => {
@@ -93,17 +155,5 @@ describe("searchable-json filter", () => {
             filter: [{ term: { "values.info.a.keyword": "x" } }],
             must_not: []
         });
-    });
-
-    it("should pass a single-key outer form through unchanged", () => {
-        const outer = build({ values: { info_contains: { a: "x" } } } as CmsEntryListWhere);
-
-        expect(outer).toEqual(build({ values: { info: { a_contains: "x" } } }));
-    });
-
-    it("should still reject several keys in a non-eq outer form", () => {
-        expect(() =>
-            build({ values: { info_contains: { a: "x", b: "y" } } } as CmsEntryListWhere)
-        ).toThrow('Searchable JSON field "info" can only have one key.');
     });
 });
