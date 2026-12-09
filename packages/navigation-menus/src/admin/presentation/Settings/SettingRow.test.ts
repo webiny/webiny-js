@@ -153,6 +153,27 @@ describe("SettingRow", () => {
         expect(vm.chain).toBe(chain);
     });
 
+    it("inherits on a node when the node entry does not own the override", () => {
+        const overrideKey = "entryUrlTemplate";
+        const menuChain = SettingsLevelChain.from([levels.menu({ [KEY]: "/m" })]).entries([KEY]);
+        const chain = [
+            { level: levels.node({}), key: null, value: undefined, used: false },
+            ...menuChain
+        ];
+        const nodeScope: SettingsScope = { level: "node", language: "de", label: "this node" };
+        const vm = SettingRow.from({
+            ...input(nodeScope, [levels.node({})]),
+            key: overrideKey,
+            ownValue: undefined,
+            owned: false,
+            chain
+        }).toVm();
+        expect(vm.set).toBe(false);
+        expect(vm.source?.text).toBe("From this menu");
+        expect(vm.inheritedText).toBe("/m");
+        expect(vm.actionText).toBe("Override on this node");
+    });
+
     it("carries error, warnings and read-only", () => {
         const vm = SettingRow.from(
             input(menuScope, [levels.menu({})], { error: "Bad", warnings: ["W"], readOnly: true })

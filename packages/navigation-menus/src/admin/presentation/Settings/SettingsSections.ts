@@ -37,16 +37,16 @@ export class SettingsSections {
     private section(title: string, fields: SettingsFieldInfo[]): SettingsSectionVm {
         const plain = fields.filter(field => !field.key.includes(WILDCARD));
         const wildcard = fields.filter(field => field.key.includes(WILDCARD));
-        const prefixes = Array.from(new Set(wildcard.map(field => this.prefixOf(field))));
+        const allPrefixes = wildcard.map(field => SettingsSections.prefixOf(field));
+        const prefixes = Array.from(new Set(allPrefixes));
+        const segmentGroups = prefixes.map(prefix => {
+            const own = wildcard.filter(field => SettingsSections.prefixOf(field) === prefix);
+            return this.segmentGroup(prefix, own);
+        });
         return {
             title,
             rows: plain.map(field => this.row(field, field.key)),
-            segmentGroups: prefixes.map(prefix =>
-                this.segmentGroup(
-                    prefix,
-                    wildcard.filter(field => this.prefixOf(field) === prefix)
-                )
-            )
+            segmentGroups
         };
     }
 
@@ -63,12 +63,8 @@ export class SettingsSections {
 
     private item(entry: SegmentEntry, fields: SettingsFieldInfo[]): SettingSegmentItemVm {
         const rows = fields.map(field => this.row(field, field.key.replace("*", entry.value)));
-        return {
-            value: entry.value,
-            label: entry.label,
-            setCount: rows.filter(row => Object.hasOwn(this.input.values, row.key)).length,
-            rows
-        };
+        const owned = rows.filter(row => Object.hasOwn(this.input.values, row.key));
+        return { value: entry.value, label: entry.label, setCount: owned.length, rows };
     }
 
     private entries(
@@ -80,14 +76,20 @@ export class SettingsSections {
             value: segment.value,
             label: segment.label
         }));
+        const inheritedMaps = this.input.inherited.map(level => level.values);
+        const maps = [this.input.values, ...inheritedMaps];
         const depth = prefix.split(".").length;
-        for (const key of Object.keys(this.input.values)) {
-            if (!fields.some(field => matchesSettingsFieldKey(field.key, key))) {
-                continue;
-            }
-            const value = key.split(".")[depth];
-            if (!entries.some(entry => entry.value === value)) {
-                entries.push({ value, label: `${value} (not available)` });
+        for (const map of maps) {
+            for (const key of Object.keys(map)) {
+                if (!fields.some(field => matchesSettingsFieldKey(field.key, key))) {
+                    continue;
+                }
+                const value = key.split(".")[depth];
+                if (entries.some(entry => entry.value === value)) {
+                    continue;
+                }
+                const label = list.error === null ? `${value} (not available)` : value;
+                entries.push({ value, label });
             }
         }
         return entries;
@@ -98,7 +100,7 @@ export class SettingsSections {
         return found ?? { prefix, label: prefix, segments: [], error: null };
     }
 
-    private prefixOf(field: SettingsFieldInfo): string {
+    private static prefixOf(field: SettingsFieldInfo): string {
         return field.key.slice(0, field.key.indexOf(WILDCARD));
     }
 
@@ -110,13 +112,14 @@ export class SettingsSections {
             values: input.values
         };
         const chain = SettingsLevelChain.from([own, ...input.inherited]);
+        const cascade = input.cascadeKeys(key);
         return SettingRow.from({
             key,
             field: { ...field, key },
             scope: input.scope,
             ownValue: input.values[key],
             owned: Object.hasOwn(input.values, key),
-            chain: chain.entries(input.cascadeKeys(key)),
+            chain: chain.entries(cascade),
             levelLabel: level => input.levelLabel(level),
             error: input.errors[key] ?? null,
             warnings: input.warnings[key] ?? [],

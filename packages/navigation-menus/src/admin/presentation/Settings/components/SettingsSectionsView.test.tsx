@@ -87,6 +87,11 @@ describe("SettingsSectionsView", () => {
         expect(screen.getByLabelText("input baseUrl")).toBeTruthy();
     });
 
+    it("renders the segment group label as a heading", () => {
+        setup();
+        expect(screen.getByText("Per model")).toBeTruthy();
+    });
+
     it("renders a segment item with its label and set count", () => {
         setup();
         expect(screen.getByText("Article")).toBeTruthy();
