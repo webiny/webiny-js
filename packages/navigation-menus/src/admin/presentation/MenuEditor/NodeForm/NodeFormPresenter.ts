@@ -1,10 +1,19 @@
 import { makeAutoObservable, compareStructural, computed, observableRef, reaction } from "mobx";
 import type { IReactionDisposer } from "mobx";
+import type React from "react";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import type { IFormModel } from "@webiny/app-admin/features/formModel/index.js";
+import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { findNode, nodePath } from "~/admin/domain/menuTree/treeQueries.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
+import type { OverridableSetting } from "~/admin/domain/OverridableSetting.js";
+import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
+import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
+import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
+import { TextSettingInput } from "~/admin/settingsFields/TextSettingInput.js";
+import { SettingRow } from "../../Settings/SettingRow.js";
+import type { SettingRowVm } from "../../Settings/SettingRowVm.js";
 import type { EditorNodeType } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { NodeValidationIssues } from "../mapValidationIssues.js";
@@ -19,6 +28,7 @@ import type {
     NodeTypeOption
 } from "./abstractions.js";
 import { buildNodeFieldsForm } from "./buildNodeFieldsForm.js";
+import type { NodeOverridesVm } from "./NodeOverridesVm.js";
 import { writeExtensionValue } from "./nodeFieldValues.js";
 import { previewFieldErrors } from "./previewFieldErrors.js";
 import { queryInvalidState } from "./queryInvalidState.js";
@@ -37,6 +47,9 @@ const PLACEMENT_LABEL = "Show items";
 const ITEM_NOUN = "items";
 // The header Tag of a type that expands (`NodeList` artboard).
 const UPDATES_BY_ITSELF_TEXT = "Updates by itself";
+// Plan 7d Decisions 7, 8, 17.
+const THIS_NODE_TEXT = "this node";
+const NODE_WARNING_LEVEL = "node";
 const copyNoteText = (sourceLanguageLabel: string): string =>
     `From ${sourceLanguageLabel}. The next sync replaces these fields with the original's.`;
 
@@ -90,6 +103,8 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
     private errorsShown = false;
     /** Target titles by node id (Decision 5); not persisted. */
     private targetTitles = new Map<string, TargetTitle>();
+    /** Node save warnings whose override changed since; the next save's warnings show again. */
+    private changedWarnings = new Set<SettingsWarning>();
     private disposers: IReactionDisposer[] = [];
 
     constructor(private readonly formModelFactory: FormModelFactory.Interface) {
@@ -101,6 +116,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             | "lastWritten"
             | "errorsShown"
             | "targetTitles"
+            | "changedWarnings"
             | "disposers"
             | "formModelFactory"
         >(this, {
@@ -111,6 +127,8 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             lastWritten: false,
             errorsShown: false,
             targetTitles: true,
+            // Replaced, never changed in place; the warnings are matched by identity.
+            changedWarnings: observableRef,
             disposers: false,
             formModelFactory: false
         });
@@ -141,17 +159,20 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
                 titleTag: null,
                 titlePlaceholder: "",
                 titleDescription: undefined,
-                copyNote: null
+                copyNote: null,
+                overrides: null
             };
         }
         const nodeType = this.nodeType(node.type);
         const config = nodeType?.config ?? null;
+        const kind = this.kind(nodeType);
+        const issues = this.issues(host, node);
         const breadcrumb = nodePath(host.vm.tree, node.id)
             .map(ancestor => ancestor.title || this.typeLabel(ancestor.type))
             .join(PATH_SEPARATOR);
         return {
             node,
-            kind: this.kind(nodeType),
+            kind,
             typeLabel: this.typeLabel(node.type),
             headerTag: nodeType?.expands ? UPDATES_BY_ITSELF_TEXT : this.typeLabel(node.type),
             showAddChild: !nodeType?.expands,
@@ -162,7 +183,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             // Decision 4: required by default with a registration, not without one.
             titleRequired: config ? (config.titleRequired?.(node) ?? true) : false,
             showOpenIn: !(config?.linkless ?? false),
-            issues: this.issues(host, node),
+            issues,
             queryInvalid: queryInvalidState({
                 buildIssues: host.nodeBuildIssues(node.id),
                 // Kept while a newer request loads and after a failed request (check N10).
@@ -185,7 +206,8 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             copyNote:
                 host.vm.isCopy && node.sourceNodeId && (config?.form || nodeType?.expands)
                     ? copyNoteText(host.vm.sourceLanguageLabel ?? "")
-                    : null
+                    : null,
+            overrides: this.overrides(host, node, nodeType, kind === "readOnly", issues)
         };
     }
 
@@ -249,8 +271,68 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         this.patch(id => this.host?.updateNode(id, { hidden: visible ? undefined : true }));
     }
 
+    setOverride(overrideKey: string, value: unknown): void {
+        const node = this.selectedNode();
+        if (!node || !this.overridableSetting(node, overrideKey)) {
+            return;
+        }
+        const current = node.overrides ?? {};
+        const owned = Object.hasOwn(current, overrideKey);
+        // An input may report its value on every render; an unchanged value keeps its warnings.
+        const unchanged = owned && compareStructural(current[overrideKey], value);
+        if (value === undefined ? !owned : unchanged) {
+            return;
+        }
+        const overrides = { ...current };
+        if (value === undefined) {
+            delete overrides[overrideKey];
+        } else {
+            overrides[overrideKey] = value;
+        }
+        const next = Object.keys(overrides).length > 0 ? overrides : undefined;
+        this.patch(id => {
+            this.dismissWarnings(id, overrideKey);
+            this.host?.updateNode(id, { overrides: next });
+        });
+    }
+
+    setOwnOverride(overrideKey: string): void {
+        const host = this.host;
+        const node = this.selectedNode();
+        const setting = node ? this.overridableSetting(node, overrideKey) : null;
+        if (!host || !node || !setting) {
+            return;
+        }
+        const inherited = host.menuSettings.inheritedFor(node, setting.settingKey);
+        const value = inherited
+            ? inherited.value
+            : host.menuSettings.nodeEmptyValue(setting.settingKey);
+        this.setOverride(overrideKey, value);
+    }
+
+    inputFor(overrideKey: string): React.ComponentType<SettingInputProps> {
+        const host = this.host;
+        if (!host) {
+            return TextSettingInput;
+        }
+        const node = this.selectedNode();
+        const setting = node ? this.overridableSetting(node, overrideKey) : null;
+        return host.menuSettings.nodeInputFor(setting?.settingKey ?? overrideKey);
+    }
+
+    contextFor(overrideKey: string): Record<string, unknown> | null {
+        const host = this.host;
+        const node = this.selectedNode();
+        const setting = node ? this.overridableSetting(node, overrideKey) : null;
+        if (!host || !node || !setting) {
+            return null;
+        }
+        return host.menuSettings.nodeContextFor(node, setting.settingKey);
+    }
+
     reset(): void {
         this.form = null;
+        this.changedWarnings = new Set();
         this.typeChangeRefusal = null;
         this.lastWritten = null;
         this.errorsShown = false;
@@ -285,6 +367,16 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
                 () => this.selectedTypeKey(),
                 (key, previous) => this.dropTargetTitle(key, previous),
                 { equals: sameSelectedTypeKey }
+            ),
+            // One menu settings load per editor visit; `ensureContext` reuses a started one.
+            reaction(
+                () => this.needsSettingsContext(),
+                needs => {
+                    if (needs) {
+                        this.host?.menuSettings.ensureContext();
+                    }
+                },
+                { fireImmediately: true }
             )
         );
     }
@@ -377,6 +469,125 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             title: saved.title ?? fromPreview.title,
             data: { ...fromPreview.data, ...saved.data }
         };
+    }
+
+    /** The URL overrides section; null for a type without overridable settings (Decision 8). */
+    private overrides(
+        host: EditorHost,
+        node: EditorNode,
+        nodeType: EditorNodeType | null,
+        readOnly: boolean,
+        issues: NodeValidationIssues
+    ): NodeOverridesVm | null {
+        const settings = nodeType?.overridableSettings ?? [];
+        if (settings.length === 0) {
+            return null;
+        }
+        const { contextReady, contextError } = host.menuSettings.vm;
+        const canOpenSettings = host.vm.canReadSettings;
+        if (!contextReady) {
+            return {
+                loading: contextError === null,
+                error: contextError,
+                rows: [],
+                missing: [],
+                canOpenSettings
+            };
+        }
+        const rows = settings.map(setting =>
+            this.overrideRow(host, node, setting, readOnly, issues)
+        );
+        const missing = rows.filter(row => !row.set && row.chain.every(entry => !entry.used));
+        return {
+            loading: false,
+            error: null,
+            rows,
+            missing: missing.map(row => row.label),
+            canOpenSettings
+        };
+    }
+
+    /**
+     * A node row (Decision 7 node scope): the node's own entry, keyed by `overrideKey`, goes in
+     * front of the inherited chain and wins when the node owns the key (preflight F5).
+     */
+    private overrideRow(
+        host: EditorHost,
+        node: EditorNode,
+        setting: OverridableSetting,
+        readOnly: boolean,
+        issues: NodeValidationIssues
+    ): SettingRowVm {
+        const { overrideKey, settingKey } = setting;
+        const { menuSettings } = host;
+        const language = host.vm.language;
+        const overrides = node.overrides ?? {};
+        const owned = Object.hasOwn(overrides, overrideKey);
+        const ownValue = owned ? overrides[overrideKey] : undefined;
+        const nodeEntry: SettingChainEntry = {
+            level: { level: "node", language, values: overrides },
+            key: owned ? overrideKey : null,
+            value: ownValue,
+            used: owned
+        };
+        const inherited = menuSettings
+            .chainFor(node, settingKey)
+            .map(entry => ({ ...entry, used: !owned && entry.used }));
+        const fallbackField: SettingsFieldInfo = {
+            key: settingKey,
+            label: settingKey,
+            group: "",
+            description: null
+        };
+        return SettingRow.from({
+            key: overrideKey,
+            field: menuSettings.fieldFor(settingKey) ?? fallbackField,
+            scope: { level: "node", language, label: THIS_NODE_TEXT },
+            ownValue,
+            owned,
+            chain: [nodeEntry, ...inherited],
+            levelLabel: level => menuSettings.levelLabel(level),
+            error: issues.overrides[overrideKey] ?? null,
+            warnings: this.overrideWarnings(host, node.id, overrideKey),
+            readOnly
+        }).toVm();
+    }
+
+    /** The last save's node warnings of the override, until it changes (Decision 17). */
+    private overrideWarnings(host: EditorHost, nodeId: string, overrideKey: string): string[] {
+        return host.saveWarnings
+            .filter(
+                warning =>
+                    warning.level === NODE_WARNING_LEVEL &&
+                    warning.nodeId === nodeId &&
+                    warning.key === overrideKey &&
+                    !this.changedWarnings.has(warning)
+            )
+            .map(warning => warning.message);
+    }
+
+    private dismissWarnings(nodeId: string, overrideKey: string): void {
+        const changed = (this.host?.saveWarnings ?? []).filter(
+            warning =>
+                warning.level === NODE_WARNING_LEVEL &&
+                warning.nodeId === nodeId &&
+                warning.key === overrideKey
+        );
+        if (changed.length > 0) {
+            this.changedWarnings = new Set([...this.changedWarnings, ...changed]);
+        }
+    }
+
+    private overridableSetting(node: EditorNode, overrideKey: string): OverridableSetting | null {
+        const settings = this.nodeType(node.type)?.overridableSettings ?? [];
+        return settings.find(setting => setting.overrideKey === overrideKey) ?? null;
+    }
+
+    /** The selected node's type has overridable settings. */
+    private needsSettingsContext(): boolean {
+        const node = this.selectedNode();
+        const settings = node ? (this.nodeType(node.type)?.overridableSettings ?? []) : [];
+        return settings.length > 0;
     }
 
     private placement(node: EditorNode, nodeType: EditorNodeType | null): NodePlacementVm | null {
