@@ -3,6 +3,7 @@ import { defineExtension } from "@webiny/project/defineExtension/index.js";
 import { Api, Admin, Infra } from "@webiny/project-aws";
 import { Await } from "@webiny/react-properties";
 import { z } from "zod";
+import { temporaryPasswordValidityDaysSchema } from "./temporaryPasswordValidityDaysSchema.js";
 
 const identityProviderSchema = z.object({
     type: z.enum(["google", "facebook", "amazon", "apple", "oidc"]),
@@ -37,7 +38,8 @@ export const Cognito = defineExtension({
                 )
             ])
             .optional(),
-        mfa: z.boolean().describe("Enable TOTP MFA for all users.").default(false)
+        mfa: z.boolean().describe("Enable TOTP MFA for all users.").default(false),
+        temporaryPasswordValidityDays: temporaryPasswordValidityDaysSchema
     }),
     render: props => {
         const federationProp = props.federation;
@@ -51,6 +53,12 @@ export const Cognito = defineExtension({
             <>
                 <Infra.EnvVar varName={"REACT_APP_IDP_TYPE"} value={"cognito"} />
                 {props.mfa ? <Infra.EnvVar varName={"COGNITO_MFA"} value={"true"} /> : null}
+                {props.temporaryPasswordValidityDays !== undefined ? (
+                    <Infra.EnvVar
+                        varName={"COGNITO_TEMPORARY_PASSWORD_VALIDITY_DAYS"}
+                        value={String(props.temporaryPasswordValidityDays)}
+                    />
+                ) : null}
 
                 {/* Api extensions */}
                 <Api.Extension
