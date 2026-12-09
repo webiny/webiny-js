@@ -861,7 +861,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
     }
 
     /** The list nodes go to one preview call; without `canEdit("menu")` none is made. */
-    generatedRowsLoadInput(nodes: EditorNode[]): GeneratedRowsLoadInput {
+    private generatedRowsLoadInput(nodes: EditorNode[]): GeneratedRowsLoadInput {
         return {
             menuId: this.lastLoadInput?.menuId ?? "",
             nodes,

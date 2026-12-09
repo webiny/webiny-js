@@ -422,10 +422,10 @@ describe("ListPreviewPresenter", () => {
         expect(presenter.vm.visible).toBe(false);
     });
 
-    it("makes no request and is hidden without canEdit, also on refresh", async () => {
+    it("makes no request and is hidden without canEdit, also on load", async () => {
         host.canEdit = false;
         host.select("news");
-        presenter.refresh();
+        presenter.load();
         await flush();
 
         expect(previewListNodes).not.toHaveBeenCalled();
@@ -612,11 +612,11 @@ describe("ListPreviewPresenter", () => {
         });
     });
 
-    it("requests again on refresh", async () => {
+    it("requests again on load", async () => {
         selectAndLoad("news");
         await flush();
 
-        presenter.refresh();
+        presenter.load();
         await flush();
 
         expect(previewListNodes).toHaveBeenCalledTimes(2);
@@ -633,7 +633,7 @@ describe("ListPreviewPresenter", () => {
         expect(presenter.vm).toMatchObject({ failed: true, loading: false, rows: [] });
         expect(host.fakeGenerated.adopt).not.toHaveBeenCalled();
 
-        presenter.refresh();
+        presenter.load();
         await flush();
         expect(presenter.vm.failed).toBe(false);
         expect(presenter.vm.rows).toHaveLength(2);
@@ -704,7 +704,7 @@ describe("ListPreviewPresenter", () => {
             await flush();
             host.updateNode("news", { data: { modelId: "page" } });
             await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
-            expect(generated.previewOf("news")).not.toBeNull();
+            expect(generated.previewFor(host.tree[0])).not.toBeNull();
 
             host.updateNode("news", { data: { modelId: "article" } });
             host.select("about");
@@ -799,7 +799,7 @@ describe("ListPreviewPresenter", () => {
             await generated.load({ menuId: "main", nodes: [host.tree[0]], enabled: true });
 
             expect(previewListNodes).toHaveBeenCalledTimes(2);
-            expect(generated.previewOf("news")?.nodes).toHaveLength(4);
+            expect(generated.previewFor(host.tree[0])?.nodes).toHaveLength(4);
             expect(presenter.vm).toMatchObject({ requested: true, shown: 2 });
         });
 
@@ -828,7 +828,7 @@ describe("ListPreviewPresenter", () => {
         it("load, select another, come back is idle and an edit requests nothing", async () => {
             selectAndLoad("news");
             await flush();
-            expect(generated.previewOf("news")).not.toBeNull();
+            expect(generated.previewFor(host.tree[0])).not.toBeNull();
 
             host.select("about");
             host.select("news");
@@ -852,7 +852,7 @@ describe("ListPreviewPresenter", () => {
         });
     });
 
-    describe("dispose and refresh", () => {
+    describe("dispose and load", () => {
         it("makes no request for a change pending at dispose", async () => {
             selectAndLoad("news");
             await flush();
@@ -876,13 +876,13 @@ describe("ListPreviewPresenter", () => {
             expect(host.fakeGenerated.adopt).not.toHaveBeenCalled();
         });
 
-        it("makes one call for a refresh during a pending change", async () => {
+        it("makes one call for a load during a pending change", async () => {
             selectAndLoad("news");
             await flush();
             previewListNodes.mockClear();
             host.updateNode("news", { data: { modelId: "page" } });
 
-            presenter.refresh();
+            presenter.load();
             await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
 
             expect(previewListNodes).toHaveBeenCalledTimes(1);

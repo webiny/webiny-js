@@ -200,18 +200,6 @@ describe("GeneratedRowsPresenter", () => {
         expect(presenter.vm.rows["news"].showAllCount).toBeNull();
     });
 
-    it("carries the placement of each list node", async () => {
-        previewListNodes.mockImplementation(async (_menuId: string, nodes: EditorNode[]) =>
-            Result.ok(nodes.map(item => preview(item.id, previewNodes(2))))
-        );
-
-        await presenter.load(input([news()]));
-        await presenter.load(input([posts()]));
-
-        expect(presenter.vm.rows["news"].placement).toBe("children");
-        expect(presenter.vm.rows["posts"].placement).toBe("inline");
-    });
-
     it("keeps the query error of a list node", async () => {
         const queryError = { code: "fieldRemoved", field: "Region", message: "Removed." };
         previewListNodes.mockResolvedValue(Result.ok([preview("news", [], { queryError })]));
@@ -305,7 +293,7 @@ describe("GeneratedRowsPresenter", () => {
             loadingIds: [],
             failedIds: []
         });
-        expect(presenter.previewOf("news")).toBeNull();
+        expect(presenter.previewFor(news())).toBeNull();
         previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", previewNodes(12))]));
         await presenter.load(input([news()]));
         expect(presenter.vm.rows["news"].rows).toHaveLength(PREVIEW_ROWS);
@@ -412,8 +400,8 @@ describe("GeneratedRowsPresenter", () => {
         expect(presenter.vm.rows["news"].rows).toHaveLength(PREVIEW_ROWS);
     });
 
-    describe("adopt and previewOf", () => {
-        it("keeps each node's whole preview for previewOf", async () => {
+    describe("adopt and previewFor", () => {
+        it("keeps each node's whole preview for previewFor", async () => {
             const loaded = preview("news", previewNodes(2), {
                 totalCount: 40,
                 issues: [{ path: "nodes.news.data.limit", code: "invalidData", message: "Bad." }]
@@ -422,8 +410,8 @@ describe("GeneratedRowsPresenter", () => {
 
             await presenter.load(input([news()]));
 
-            expect(presenter.previewOf("news")).toEqual(loaded);
-            expect(presenter.previewOf("posts")).toBeNull();
+            expect(presenter.previewFor(news())).toEqual(loaded);
+            expect(presenter.previewFor(posts())).toBeNull();
         });
 
         it("replaces a node's entry with an adopted preview", async () => {
@@ -431,10 +419,11 @@ describe("GeneratedRowsPresenter", () => {
             await presenter.load(input([news()]));
 
             const adopted = preview("news", previewNodes(7, "adopted"), { totalCount: 7 });
-            presenter.adopt(node("news", "testList", { expandPlacement: "inline" }), adopted);
+            const inline = node("news", "testList", { expandPlacement: "inline" });
+            presenter.adopt(inline, adopted);
 
-            expect(presenter.previewOf("news")).toEqual(adopted);
-            expect(presenter.vm.rows["news"].placement).toBe("inline");
+            expect(presenter.previewFor(inline)).toEqual(adopted);
+            expect(presenter.previewFor(news())).toBeNull();
             expect(presenter.vm.rows["news"].rows[0].title).toBe("adopted 1");
         });
 
@@ -443,7 +432,7 @@ describe("GeneratedRowsPresenter", () => {
 
             presenter.adopt(news(), adopted);
 
-            expect(presenter.previewOf("news")).toEqual(adopted);
+            expect(presenter.previewFor(news())).toEqual(adopted);
             expect(Object.keys(presenter.vm.rows)).toEqual(["news"]);
             expect(presenter.vm.readAt).toEqual({ news: READ_AT });
             expect(previewListNodes).not.toHaveBeenCalled();
@@ -470,7 +459,7 @@ describe("GeneratedRowsPresenter", () => {
             pending.resolve(Result.ok([preview("news", previewNodes(1, "old"))]));
             await running;
 
-            expect(presenter.previewOf("news")).toEqual(adopted);
+            expect(presenter.previewFor(news())).toEqual(adopted);
             expect(presenter.vm.loadingIds).toEqual([]);
         });
 
@@ -485,7 +474,7 @@ describe("GeneratedRowsPresenter", () => {
             await running;
 
             expect(Object.keys(presenter.vm.rows)).toEqual(["news"]);
-            expect(presenter.previewOf("news")).toEqual(adopted);
+            expect(presenter.previewFor(news())).toEqual(adopted);
             expect(presenter.vm.failedIds).toEqual([]);
         });
 
@@ -496,7 +485,7 @@ describe("GeneratedRowsPresenter", () => {
 
             await presenter.load(input([news()]));
 
-            expect(presenter.previewOf("news")).toEqual(fresh);
+            expect(presenter.previewFor(news())).toEqual(fresh);
         });
 
         it("gives previewFor only for the input the preview was sent with", async () => {
@@ -523,7 +512,7 @@ describe("GeneratedRowsPresenter", () => {
 
             presenter.reset();
 
-            expect(presenter.previewOf("news")).toBeNull();
+            expect(presenter.previewFor(news())).toBeNull();
         });
     });
 });
