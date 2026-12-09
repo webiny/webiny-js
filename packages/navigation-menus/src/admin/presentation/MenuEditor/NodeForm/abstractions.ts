@@ -30,6 +30,11 @@ export interface NodePlacementVm {
 
 /** The invalid query state of a list node's form (Decision 10). */
 export interface QueryInvalidVm {
+    /**
+     * True: the preview or the unchanged published build confirms it. False: the last build skipped
+     * the node but nothing confirms it now; the alert offers to load the preview.
+     */
+    confirmed: boolean;
     /** The form header Tag. */
     tag: string;
     alertTitle: string;

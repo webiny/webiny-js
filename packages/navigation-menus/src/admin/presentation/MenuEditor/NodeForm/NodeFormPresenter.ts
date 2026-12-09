@@ -166,7 +166,8 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
                     host.vm.publishedRevisionId === host.vm.latestRevisionId,
                 dataUnchanged: host.isNodeDataUnchanged(node.id),
                 placement: node.expandPlacement === "inline" ? "inline" : "children",
-                itemNoun: config?.itemNoun ?? ITEM_NOUN
+                itemNoun: config?.itemNoun ?? ITEM_NOUN,
+                previewAvailable: host.listPreview.vm.visible
             }),
             customFieldsForm: this.form,
             customFieldsCount: host.vm.nodeFields.fields.length,
