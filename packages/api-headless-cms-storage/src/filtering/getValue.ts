@@ -18,7 +18,11 @@ const find = (target: Record<string, any> | undefined, input: string[]): any[] |
         return undefined;
     }
 
-    const value = target?.[path];
+    /*
+     * Only own members are read, so inherited ones (toString, constructor, __proto__) are never values.
+     */
+    const isObject = target !== null && typeof target === "object";
+    const value = isObject && Object.hasOwn(target, path) ? target[path] : undefined;
     if (value === undefined) {
         return undefined;
     }

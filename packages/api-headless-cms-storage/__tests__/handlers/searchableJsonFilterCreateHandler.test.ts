@@ -9,16 +9,28 @@ const valueFilterRegistry = {
 
 interface CreateParams {
     value: unknown;
+    parents?: string[];
     operation?: string;
     negate?: boolean;
 }
 
-const create = ({ value, operation = "eq", negate = false }: CreateParams) => {
+const create = ({
+    value,
+    parents = ["values"],
+    operation = "eq",
+    negate = false
+}: CreateParams) => {
     const handler = createSearchableJsonFilterCreateHandler();
+    const field = {
+        fieldId: "info",
+        type: "searchable-json",
+        parents: parents.map(fieldId => ({ fieldId })),
+        createPath: () => [...parents, "info"].join(".")
+    };
     const result = handler.create({
         key: "info",
         value,
-        field: { fieldId: "info", type: "searchable-json" },
+        field,
         operation,
         negate,
         valueFilterRegistry
@@ -77,13 +89,13 @@ describe("searchable JSON filter create handler", () => {
 
     it("should throw for an operator on the field", () => {
         expect(() => create({ value: { title: "x" }, operation: "contains" })).toThrow(
-            `Put the operator on the key, for example "info: { title_contains: ... }".`
+            "Put the operator on the key, for example `info: { title_contains: ... }`."
         );
     });
 
     it("should throw for a negation on the field", () => {
         expect(() => create({ value: { title: "x" }, negate: true })).toThrow(
-            `Put the operator on the key, for example "info: { title_contains: ... }".`
+            "Put the operator on the key, for example `info: { title_contains: ... }`."
         );
     });
 
@@ -93,5 +105,20 @@ describe("searchable JSON filter create handler", () => {
 
     it("should throw for a forbidden key", () => {
         expect(() => create({ value: { "a.__proto__.b": 1 } })).toThrow(`is not allowed`);
+    });
+
+    it("should build the path from the field parents", () => {
+        const results = create({
+            value: { "exif.Make": "Canon" },
+            parents: ["values", "metadata"]
+        });
+        expect(summarize(results)).toEqual([
+            {
+                path: "values.metadata.info.exif.Make",
+                operation: "eq",
+                negate: false,
+                compareValue: "Canon"
+            }
+        ]);
     });
 });
