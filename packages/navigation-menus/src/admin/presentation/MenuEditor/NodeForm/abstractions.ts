@@ -3,7 +3,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { IFormModel } from "@webiny/app-admin/features/formModel/index.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorHost } from "../EditorHost.js";
+import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { NodeValidationIssues } from "../mapValidationIssues.js";
+import type { NodeOverridesVm } from "./NodeOverridesVm.js";
 
 /** A "Node type" option; `group` is the group label (Decision 20). */
 export interface NodeTypeOption {
@@ -81,6 +83,8 @@ export interface NodeFormVm {
     titleDescription: string | undefined;
     /** For a node from the original in a copy (Decision 19). */
     copyNote: string | null;
+    /** URL overrides; null when the type lists no `overridableSettings` or is unknown. */
+    overrides: NodeOverridesVm | null;
 }
 
 export interface INodeFormPresenter {
@@ -99,6 +103,15 @@ export interface INodeFormPresenter {
     setOpenInNewTab(on: boolean): void;
     /** Off: `hidden: true`; on: `hidden` removed. */
     setVisible(visible: boolean): void;
+    /**
+     * Writes `overrides` through `host.updateNode`; `undefined` removes the key, an emptied map
+     * removes `overrides`.
+     */
+    setOverride(overrideKey: string, value: unknown): void;
+    /** "Override on this node": the inherited value, else the registration's empty value. */
+    setOwnOverride(overrideKey: string): void;
+    inputFor(overrideKey: string): React.ComponentType<SettingInputProps>;
+    contextFor(overrideKey: string): Record<string, unknown> | null;
     /** Drops the form and the refusal (called by the editor load). */
     reset(): void;
     dispose(): void;

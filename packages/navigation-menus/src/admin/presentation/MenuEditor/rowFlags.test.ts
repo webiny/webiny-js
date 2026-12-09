@@ -182,6 +182,16 @@ describe("rowFlags", () => {
         ]);
     });
 
+    it("tags a node with a URL override", () => {
+        expect(rowFlags(input({ node: node({ overrides: { entryUrlTemplate: "/x" } }) }))).toEqual([
+            { text: "URL override", variant: "neutral-muted" }
+        ]);
+    });
+
+    it("gives a node with an empty overrides map no URL override tag", () => {
+        expect(rowFlags(input({ node: node({ overrides: {} }) }))).toEqual([]);
+    });
+
     it("tags a collapsed group with its descendant count", () => {
         expect(rowFlags(input({ collapsedDescendants: 24 }))).toEqual([
             { text: "24", variant: "neutral-muted" }
@@ -229,7 +239,8 @@ describe("rowFlags", () => {
                     type: "testList",
                     expandPlacement: "inline",
                     hidden: true,
-                    movedBySync: true
+                    movedBySync: true,
+                    overrides: { entryUrlTemplate: "/x" }
                 }),
                 known: false,
                 expands: true,
@@ -247,6 +258,7 @@ describe("rowFlags", () => {
             "Query invalid: field Region removed",
             "Moved by sync",
             "List · in line",
+            "URL override",
             "Hidden"
         ]);
     });
@@ -263,7 +275,8 @@ describe("rowFlags", () => {
                     hidden: true,
                     needsTranslation: true,
                     missingTranslation: true,
-                    movedBySync: true
+                    movedBySync: true,
+                    overrides: { entryUrlTemplate: "/x" }
                 }),
                 known: false,
                 expands: true,
