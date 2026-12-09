@@ -11,7 +11,6 @@
     { "path": "../feature" },
     { "path": "../languages" },
     { "path": "../navigation-menus" },
-    { "path": "../project" },
     { "path": "../project-extensions" },
     { "path": "../utils" },
     { "path": "../api-headless-cms-testing" }
@@ -41,8 +40,6 @@
       "@webiny/languages": ["../languages/src"],
       "@webiny/navigation-menus/*": ["../navigation-menus/src/*"],
       "@webiny/navigation-menus": ["../navigation-menus/src"],
-      "@webiny/project/*": ["../project/src/*"],
-      "@webiny/project": ["../project/src"],
       "@webiny/project-extensions/*": ["../project-extensions/src/*"],
       "@webiny/project-extensions": ["../project-extensions/src"],
       "@webiny/utils/*": ["../utils/src/*"],
