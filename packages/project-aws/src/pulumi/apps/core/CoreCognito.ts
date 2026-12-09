@@ -1,11 +1,16 @@
 import * as aws from "@pulumi/aws";
 import * as pulumi from "@pulumi/pulumi";
 import { createAppModule, type PulumiApp, type PulumiAppModule } from "@webiny/pulumi";
+import { DEFAULT_TEMPORARY_PASSWORD_VALIDITY_DAYS } from "./cognitoTemporaryPasswordValidityDays.js";
 
 export interface CoreCognitoParams {
     protect: boolean;
     useEmailAsUsername: boolean;
     mfa?: boolean;
+    /**
+     * How many days a temporary password stays valid (0-365). Defaults to 7.
+     */
+    temporaryPasswordValidityDays?: number;
 }
 
 export type CoreCognito = PulumiAppModule<typeof CoreCognito>;
@@ -74,7 +79,9 @@ export const CoreCognito = createAppModule({
                     requireNumbers: false,
                     requireSymbols: false,
                     requireUppercase: false,
-                    temporaryPasswordValidityDays: 7
+                    temporaryPasswordValidityDays:
+                        params.temporaryPasswordValidityDays ??
+                        DEFAULT_TEMPORARY_PASSWORD_VALIDITY_DAYS
                 },
                 adminCreateUserConfig: {
                     allowAdminCreateUserOnly: true
