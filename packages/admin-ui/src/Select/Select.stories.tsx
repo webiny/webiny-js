@@ -47,6 +47,29 @@ export const Default: Story = {
     }
 };
 
+interface SwatchProps {
+    color: string;
+}
+
+const Swatch = ({ color }: SwatchProps) => (
+    <span
+        aria-hidden
+        className={"inline-block h-md w-md rounded-full"}
+        style={{ backgroundColor: color }}
+    />
+);
+
+export const WithOptionIcons: Story = {
+    args: {
+        options: [
+            { value: "red", label: "Red", icon: <Swatch color={"#d32f2f"} /> },
+            { value: "green", label: "Green", icon: <Swatch color={"#388e3c"} /> },
+            { value: "blue", label: "Blue", icon: <Swatch color={"#1976d2"} /> },
+            { value: "none", label: "No icon" }
+        ]
+    }
+};
+
 export const WithLabel: Story = {
     args: {
         ...Default.args,

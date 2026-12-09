@@ -112,21 +112,28 @@ describe("ReassignReviewStepUseCase (spec 5.1, R112, R119)", () => {
             assignmentSource: "reassign",
             assignment: { source: "reassign", by: manager }
         });
+        /*
+         * The reassign check, then the notification to the new owner, which is told only if
+         * they can read the content.
+         */
         expect(users.calls).toEqual([
             {
                 input: { where: { id_in: ["user-anna"], teams_in: [REVIEW_TEAM_ID] } },
                 authorizationEnabled: false
-            }
-        ]);
-        expect(readChecks).toEqual([
+            },
             {
-                userId: "user-anna",
-                scope: "target",
-                targetRevisionId: review.targetRevisionId,
-                folderId: null,
-                authorizationEnabled: true
+                input: { where: { id_in: ["user-anna"] } },
+                authorizationEnabled: false
             }
         ]);
+        const annaCheck = {
+            userId: "user-anna",
+            scope: "target",
+            targetRevisionId: review.targetRevisionId,
+            folderId: null,
+            authorizationEnabled: true
+        };
+        expect(readChecks).toEqual([annaCheck, annaCheck]);
         expect(workflowEventTypes()).toEqual(["Workflows/Review/StepReassigned"]);
         const event = recordedEvents.find(
             item => item.eventType === "Workflows/Review/StepReassigned"

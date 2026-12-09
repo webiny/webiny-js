@@ -31,7 +31,7 @@ describe("RemoveForcePublishDialogPresenter", () => {
         const other = createOverride({ userId: "u2", app: "cms", targets: ["*"] });
         const source = createFakeForcePublishSource({
             overrides: [createOverride({ userId: "u1", app: "cms" }), keep, other],
-            apps: [createFakeForcePublishApp("cms", "Headless CMS")]
+            apps: [createFakeForcePublishApp("cms", "CMS")]
         });
         presenter.init({ source, userId: "u1", app: "cms" });
 

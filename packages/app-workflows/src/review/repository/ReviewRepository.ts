@@ -29,6 +29,7 @@ import type { CancelReviewGatewayParams } from "~/review/gateway/params.js";
 import type { GetReviewGatewayParams } from "~/review/gateway/params.js";
 import type { GetStepRunGatewayParams } from "~/review/gateway/params.js";
 import type { ListReviewStepCandidatesGatewayParams } from "~/review/gateway/params.js";
+import type { ListReviewsAcrossAppsGatewayParams } from "~/review/gateway/params.js";
 import type { ListReviewsGatewayParams } from "~/review/gateway/params.js";
 import type { ReassignReviewGatewayParams } from "~/review/gateway/params.js";
 import type { RejectReviewGatewayParams } from "~/review/gateway/params.js";
@@ -136,6 +137,16 @@ class ReviewRepositoryImpl implements RepositoryAbstraction.Interface {
     listReviews(params: ListReviewsGatewayParams): RepositoryAbstraction.Return<ReviewListPage> {
         return this.call(async () => {
             const result = await this.gateway.listReviews(params);
+            const items = result.data.map(mapReviewWithFlags);
+            return { items, meta: result.meta ?? { cursor: null, hasMoreItems: false } };
+        });
+    }
+
+    listReviewsAcrossApps(
+        params: ListReviewsAcrossAppsGatewayParams
+    ): RepositoryAbstraction.Return<ReviewListPage> {
+        return this.call(async () => {
+            const result = await this.gateway.listReviewsAcrossApps(params);
             const items = result.data.map(mapReviewWithFlags);
             return { items, meta: result.meta ?? { cursor: null, hasMoreItems: false } };
         });

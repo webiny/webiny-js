@@ -190,9 +190,9 @@ export const LIST_REVIEWS = /* GraphQL */ `
 `;
 
 export const REQUEST_REVIEW = /* GraphQL */ `
-    mutation RequestReview($revisionId: ID!, $title: String, $picks: [WorkflowsReviewPickInput!]) {
+    mutation RequestReview($revisionId: ID!, $picks: [WorkflowsReviewPickInput!]) {
         websiteBuilder {
-            requestWebsiteBuilderPageReview(revisionId: $revisionId, title: $title, picks: $picks) {
+            requestWebsiteBuilderPageReview(revisionId: $revisionId, picks: $picks) {
                 data { ${REVIEW_FIELDS} }
                 ${ERROR_FIELDS}
             }

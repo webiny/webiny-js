@@ -46,7 +46,7 @@ const createSetup = (): DialogSetup => {
 };
 
 const APPS = [
-    createFakeForcePublishApp("cms", "Headless CMS"),
+    createFakeForcePublishApp("cms", "CMS"),
     createFakeForcePublishApp("wb", "Website Builder")
 ];
 
@@ -72,7 +72,7 @@ describe("ForcePublishDialogPresenter", () => {
 
         expect(setup.presenter.vm.title).toBe("Add user to force publish");
         expect(setup.presenter.vm.app.options).toEqual([
-            { id: "cms", label: "Headless CMS" },
+            { id: "cms", label: "CMS" },
             { id: "wb", label: "Website Builder" }
         ]);
 

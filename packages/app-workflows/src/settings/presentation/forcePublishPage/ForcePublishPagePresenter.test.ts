@@ -33,10 +33,7 @@ const createSetup = (overrides: WorkflowPublishingOverride[], withApps = true) =
     container.registerInstance(GetWorkflowSettingsUseCase, getWorkflowSettings);
     container.registerInstance(ListWorkflowUsersUseCase, listWorkflowUsers);
     if (withApps) {
-        container.registerInstance(
-            ForcePublishApp,
-            createFakeForcePublishApp("cms", "Headless CMS")
-        );
+        container.registerInstance(ForcePublishApp, createFakeForcePublishApp("cms", "CMS"));
         container.registerInstance(
             ForcePublishApp,
             createFakeForcePublishApp("wb", "Website Builder")
@@ -58,7 +55,7 @@ describe("ForcePublishPagePresenter", () => {
 
         expect(presenter.vm.status).toBe("ready");
         expect(presenter.vm.rows.map(row => [row.label, row.appLabel, row.targetsLabel])).toEqual([
-            ["Ana Anić", "Headless CMS", "Headless CMS: article, product"],
+            ["Ana Anić", "CMS", "CMS: article, product"],
             ["Ana Anić", "Website Builder", "Website Builder: page"]
         ]);
         expect(presenter.vm.rows.every(row => row.editable)).toBe(true);

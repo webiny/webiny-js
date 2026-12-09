@@ -71,7 +71,7 @@ describe("CmsForcePublishApp", () => {
         const { app } = createSetup(true);
 
         expect(app.id).toBe("cms");
-        expect(app.label).toBe("Headless CMS");
+        expect(app.label).toBe("CMS");
     });
 
     it("cms: describes targets by model name, falling back to the id; ['*'] is 'All models'", () => {

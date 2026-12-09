@@ -151,14 +151,12 @@ const REQUEST_REVIEW = /* GraphQL */ `
     mutation RequestReview(
         $modelId: ID!
         $revisionId: ID!
-        $title: String
         $picks: [WorkflowsReviewPickInput!]
     ) {
         cms {
             requestCmsEntryReview(
                 modelId: $modelId
                 revisionId: $revisionId
-                title: $title
                 picks: $picks
             ) {
                 data { ${REVIEW} }
@@ -346,19 +344,18 @@ describe("CMS workflows GraphQL", () => {
         );
     });
 
-    it("requests a review from the model id and the revision id, with a title (R88, R89)", async () => {
+    it("requests a review from the model id and the revision id, titled with the entry title (R88, R89)", async () => {
         const { unreviewedEntry } = await createScenario();
         const requester = createGraphQLClient({ identity: REQUESTER, permissions: CMS_WRITER });
 
         const result = await run(requester, REQUEST_REVIEW, {
             modelId: "author",
-            revisionId: unreviewedEntry.id,
-            title: "Spring launch"
+            revisionId: unreviewedEntry.id
         });
 
         expect(result.requestCmsEntryReview.error).toBeNull();
         expect(result.requestCmsEntryReview.data).toMatchObject({
-            title: "Spring launch",
+            title: "Bob",
             model: "cms.author",
             targetId: unreviewedEntry.entryId,
             targetRevisionId: unreviewedEntry.id,
@@ -366,25 +363,15 @@ describe("CMS workflows GraphQL", () => {
         });
     });
 
-    it("returns the request validation and authorization errors", async () => {
+    it("returns the request authorization error", async () => {
         const { unreviewedEntry } = await createScenario();
-        const requester = createGraphQLClient({ identity: REQUESTER, permissions: CMS_WRITER });
         const reader = createGraphQLClient({ identity: READER, permissions: CMS_READER });
 
-        const shortTitle = await run(requester, REQUEST_REVIEW, {
-            modelId: "author",
-            revisionId: unreviewedEntry.id,
-            title: "abc"
-        });
         const refused = await run(reader, REQUEST_REVIEW, {
             modelId: "author",
             revisionId: unreviewedEntry.id
         });
 
-        expect(shortTitle.requestCmsEntryReview.error).toMatchObject({
-            code: "Workflows/Review/Validation",
-            message: "The review title must have at least 5 characters."
-        });
         expect(refused.requestCmsEntryReview.error).toEqual({
             code: "Workflows/Workflow/NotAuthorized",
             message: "You are not allowed to request a review.",

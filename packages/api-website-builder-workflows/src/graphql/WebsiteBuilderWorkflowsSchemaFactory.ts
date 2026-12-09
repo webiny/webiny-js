@@ -46,7 +46,6 @@ interface GetWebsiteBuilderPageTargetReviewArgs {
 interface RequestWebsiteBuilderPageReviewArgs {
     /** `<pageId>#<version>`; the page id is parsed from it (R88). */
     revisionId: string;
-    title?: string | null;
     picks?: ReviewPick[] | null;
 }
 
@@ -172,7 +171,6 @@ const WB_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
         deleteWebsiteBuilderPageWorkflow(id: ID!): WbPageWorkflowResponse!
         requestWebsiteBuilderPageReview(
             revisionId: ID!
-            title: String
             picks: [WorkflowsReviewPickInput!]
         ): WbPageReviewResponse!
         startWebsiteBuilderPageReviewStep(reviewId: ID!, stepId: ID!): WbPageReviewResponse!
@@ -424,7 +422,6 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
                     const result = await requestReview.execute({
                         targetId: parseIdentifier(args.revisionId).id,
                         targetRevisionId: args.revisionId,
-                        title: args.title,
                         picks: args.picks ?? undefined
                     });
                     if (result.isFail()) {

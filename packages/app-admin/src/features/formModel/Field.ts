@@ -446,6 +446,7 @@ export class Field implements IField {
         return {
             name: this.config.name,
             qualifiedName: this._qualifiedName,
+            scopedName: this.scopedName,
             type: this.config.type,
             label: this.config.label,
             help: this.config.help,

@@ -21,6 +21,7 @@ import type { CancelReviewGatewayParams } from "~/review/gateway/params.js";
 import type { GetReviewGatewayParams } from "~/review/gateway/params.js";
 import type { GetStepRunGatewayParams } from "~/review/gateway/params.js";
 import type { ListReviewStepCandidatesGatewayParams } from "~/review/gateway/params.js";
+import type { ListReviewsAcrossAppsGatewayParams } from "~/review/gateway/params.js";
 import type { ListReviewsGatewayParams } from "~/review/gateway/params.js";
 import type { ReassignReviewGatewayParams } from "~/review/gateway/params.js";
 import type { RejectReviewGatewayParams } from "~/review/gateway/params.js";
@@ -63,6 +64,10 @@ export interface IReviewRepository {
         params: GetStepRunGatewayParams
     ): RepositoryReturn<ReviewStepRunInfo, ReviewStepRunGoneError>;
     listReviews(params: ListReviewsGatewayParams): RepositoryReturn<ReviewListPage>;
+    // One page of the reviews of every app (D1); a missing meta reads as no more items.
+    listReviewsAcrossApps(
+        params: ListReviewsAcrossAppsGatewayParams
+    ): RepositoryReturn<ReviewListPage>;
     requestReview(params: RequestReviewParams): RepositoryReturn<Review>;
     startStep(params: ReviewStepGatewayParams): RepositoryReturn<Review>;
     takeOverStep(params: TakeOverReviewGatewayParams): RepositoryReturn<Review>;

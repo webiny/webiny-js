@@ -16,6 +16,7 @@ import { RevisionDrawer } from "./RevisionDrawer.js";
 import { OlderRevisionAlert } from "./OlderRevisionAlert.js";
 import { EntryFormHeaderLeft } from "./EntryFormHeaderLeft.js";
 import { EntryFormHeaderRight } from "./EntryFormHeaderRight.js";
+import { LayoutPanel } from "./LayoutPanel.js";
 
 export interface ContentEntryEditorBodyProps {
     /** The revision to load, `"new"` for a new entry, or `null` for none. */
@@ -86,9 +87,7 @@ export const ContentEntryEditorBody = createReactiveComponent(
         } else {
             content = (
                 <ContentEntryFormContent width={width}>
-                    <div className={"bg-neutral-base rounded-lg p-lg"}>
-                        <ContentEntryForm />
-                    </div>
+                    <ContentEntryForm />
                 </ContentEntryFormContent>
             );
         }
@@ -108,11 +107,14 @@ export const ContentEntryEditorBody = createReactiveComponent(
                     }
                     end={<EntryFormHeaderRight />}
                 />
-                <ScrollArea fullScreen={fullScreen}>
-                    {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
-                    <OlderRevisionAlert />
-                    {content}
-                </ScrollArea>
+                <div className={fullScreen ? "flex h-main-content" : "flex min-h-0 flex-1"}>
+                    {showWizard ? null : <LayoutPanel />}
+                    <ScrollArea fullScreen={fullScreen} className={"min-w-0 flex-1"}>
+                        {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
+                        <OlderRevisionAlert />
+                        {content}
+                    </ScrollArea>
+                </div>
                 <RevisionDrawer />
             </Container>
         );

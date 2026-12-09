@@ -48,7 +48,7 @@ export const createFakeForcePublishSource = (
     options: FakeForcePublishSourceOptions = {}
 ): FakeForcePublishSource => {
     const overrides = options.overrides ?? [];
-    const apps = options.apps ?? [createFakeForcePublishApp("cms", "Headless CMS")];
+    const apps = options.apps ?? [createFakeForcePublishApp("cms", "CMS")];
     const names = new Map<string, SettingsUserName>();
     for (const name of options.names ?? []) {
         names.set(name.userId, name);

@@ -12956,6 +12956,7 @@ __metadata:
     "@webiny/app": "npm:0.0.0"
     "@webiny/app-admin": "npm:0.0.0"
     "@webiny/app-websockets": "npm:0.0.0"
+    "@webiny/background-tasks": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/di": "npm:^2.0.0"
     "@webiny/feature": "npm:0.0.0"
@@ -13838,6 +13839,7 @@ __metadata:
   resolution: "@webiny/notifications-integrations@workspace:packages/notifications-integrations"
   dependencies:
     "@types/react": "npm:19.3.0"
+    "@webiny/api-core": "npm:0.0.0"
     "@webiny/api-workflows": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/collaboration": "npm:0.0.0"

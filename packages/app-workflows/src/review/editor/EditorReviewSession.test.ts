@@ -104,7 +104,6 @@ describe("EditorReviewSession", () => {
 
         await cms.presenter.init({
             target: TARGET,
-            targetTitle: "Spring campaign",
             canRequest: true,
             isPublished: false,
             isUnpublished: false,
@@ -113,7 +112,6 @@ describe("EditorReviewSession", () => {
         });
         await wb.presenter.init({
             target: { namespace: "wb.page", targetRevisionId: "page-1#0001" },
-            targetTitle: "Home",
             canRequest: true,
             isPublished: false,
             isUnpublished: false,

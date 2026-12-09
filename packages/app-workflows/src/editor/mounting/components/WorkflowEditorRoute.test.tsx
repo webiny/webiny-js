@@ -70,7 +70,7 @@ const app = createFakeAppAdapter("cms");
 const props: WorkflowEditorRouteProps = {
     route: editorRoute,
     appBreadcrumbName: "cms",
-    appBreadcrumbLabel: "Headless CMS",
+    appBreadcrumbLabel: "CMS",
     breadcrumbName: "cms.workflows",
     app
 };
@@ -161,7 +161,7 @@ describe("WorkflowEditorRoute", () => {
 
         expect(layouts).toHaveLength(1);
         expect(titles[0].props.children).toBe("Workflows");
-        expect(breadcrumbTexts).toEqual(["cms:Headless CMS", "cms.workflows:Workflows"]);
+        expect(breadcrumbTexts).toEqual(["cms:CMS", "cms.workflows:Workflows"]);
     });
 
     it("gives the view the app adapter and the breadcrumb name", async () => {
@@ -192,6 +192,6 @@ describe("WorkflowEditorRoute", () => {
         expect(layouts).toHaveLength(1);
         expect(titles).toHaveLength(1);
         expect(titles[0].props.children).toBe("Workflows");
-        expect(breadcrumbTexts).toEqual(["cms:Headless CMS", "cms.workflows:Workflows"]);
+        expect(breadcrumbTexts).toEqual(["cms:CMS", "cms.workflows:Workflows"]);
     });
 });

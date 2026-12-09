@@ -5,6 +5,7 @@ import { CmsEntryReviewBar } from "~/Components/ContentEntryForm/index.js";
 import { CmsEntryReviewBlockedActions } from "~/Components/ContentEntryForm/index.js";
 import { CmsEntryReviewFormLock } from "~/Components/ContentEntryForm/index.js";
 import { CmsEntryReviewNewRevision } from "~/Components/ContentEntryForm/index.js";
+import { CmsEntryReviewNewRevisionButton } from "~/Components/ContentEntryForm/index.js";
 import { ForcePublishNoticeDecorator } from "~/Components/ContentEntryForm/index.js";
 import { CmsEntryReviewScheduleMenuItem } from "~/Components/ContentEntryForm/index.js";
 import { CmsContentReviews } from "~/Components/ContentReviews/CmsContentReviews.js";
@@ -50,6 +51,7 @@ export const CmsWorkflows = () => {
             <CmsEntryReviewBar />
             <CmsEntryReviewFormLock />
             <CmsEntryReviewBlockedActions />
+            <CmsEntryReviewNewRevisionButton />
             <CmsEntryReviewScheduleMenuItem />
             <CmsEntryReviewNewRevision />
             <ForcePublishNoticeDecorator />

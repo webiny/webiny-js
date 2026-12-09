@@ -7,6 +7,8 @@ import { OverrideReviewOnForcedPublish } from "./OverrideReviewOnForcedPublish.j
 import { OverrideReviewOnForcedRepublish } from "./OverrideReviewOnForcedRepublish.js";
 import { BlockMoveWhileInReview } from "./BlockMoveWhileInReview.js";
 import { BlockFolderChangeWhileInReview } from "./BlockFolderChangeWhileInReview.js";
+import { SyncReviewFolderOnEntryMove } from "./SyncReviewFolderOnEntryMove.js";
+import { SyncReviewFolderOnEntryUpdate } from "./SyncReviewFolderOnEntryUpdate.js";
 import { BlockDeleteWhileInReview } from "./BlockDeleteWhileInReview.js";
 import { BlockRevisionDeleteWhileInReview } from "./BlockRevisionDeleteWhileInReview.js";
 import { BlockDeleteMultipleWhileInReview } from "./BlockDeleteMultipleWhileInReview.js";
@@ -57,6 +59,9 @@ export const CmsHooksFeature = createFeature({
         container.register(RequireApprovedReviewOnRepublish);
         container.register(BlockMoveWhileInReview);
         container.register(BlockFolderChangeWhileInReview);
+        // After a move or a folder-changing update, the reviews follow the entry's folder.
+        container.register(SyncReviewFolderOnEntryMove);
+        container.register(SyncReviewFolderOnEntryUpdate);
 
         // Trash and delete (D134, R73) and review cleanup after a permanent delete (R56, R81)
         container.register(BlockDeleteWhileInReview);

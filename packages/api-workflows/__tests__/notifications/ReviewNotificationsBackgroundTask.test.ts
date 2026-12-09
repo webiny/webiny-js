@@ -21,6 +21,7 @@ import {
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { FakeListUsers, type FakeUser } from "~tests/__helpers/FakeListUsers.js";
 import { readableUsers } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { readAccessCalls } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
 import {
     RecordingEventPublisher,
     recordedEvents,
@@ -229,6 +230,59 @@ describe("review notifications inside the background-task step run (R188, R195, 
         resetFakeTasks();
         recordedEvents.length = 0;
         loggedErrors.length = 0;
+        /*
+         * Only recipients who can read the content are told: the requester can, unless a test
+         * takes it away.
+         */
+        readableUsers.add(requester.id);
+    });
+
+    it("tells a requester who can read that the step failed, checking the target revision inside the run", async () => {
+        const { inTenant, seed, run, read, connections, sends, mailer } = await setup();
+        connections.connect(requester.id, TENANT_ID, "conn-tenant-a");
+
+        const stored = await inTenant(async () => {
+            await seed(createNotifyingAutomationReview({ mode: "throw" }));
+            readAccessCalls.length = 0;
+            await run();
+            return read();
+        });
+
+        expect(stored.steps[0].state).toBe("failed");
+        expect(sends.sent.map(frame => frame.message.data)).toEqual([
+            expect.objectContaining({ event: "failed", stepId: AUTOMATION_STEP_ID })
+        ]);
+        expect(mailer.sent.map(mail => mail.bcc)).toEqual([["user-requester@webiny.test"]]);
+        expect(readAccessCalls).toEqual([
+            {
+                model: ARTICLE_MODEL,
+                read: {
+                    type: "target",
+                    targetId: "article-1",
+                    targetRevisionId: "article-1#0001"
+                },
+                userIds: [requester.id]
+            }
+        ]);
+        // The run logs the automation's own failure; the notification logs nothing.
+        expect(loggedErrors.map(item => item.message)).toEqual(["The automation threw."]);
+    });
+
+    it("does not tell a requester who cannot read that the step failed, and the run still finishes", async () => {
+        const { inTenant, seed, run, read, connections, sends, mailer } = await setup();
+        connections.connect(requester.id, TENANT_ID, "conn-tenant-a");
+        readableUsers.delete(requester.id);
+
+        const stored = await inTenant(async () => {
+            await seed(createNotifyingAutomationReview({ mode: "throw" }));
+            await run();
+            return read();
+        });
+
+        expect(stored.steps[0].state).toBe("failed");
+        expect(workflowEventTypes()).toContain("Workflows/Review/StepFailed");
+        expect(sends.sent).toEqual([]);
+        expect(mailer.sent).toEqual([]);
     });
 
     it("notifies the requester once, with the step title as decider, in the tenant of the run (reject)", async () => {

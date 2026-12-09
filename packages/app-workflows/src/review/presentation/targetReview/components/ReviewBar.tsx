@@ -27,6 +27,8 @@ export interface ReviewBarProps {
     // The namespace of the bar's target; the action dialogs run on it (R353, R363).
     namespace: string;
     reviewsUrl: string | null;
+    // Where the "Review requested" toast links; defaults to `reviewsUrl`.
+    requestReviewsUrl?: string | null;
     onOpenDetails?: () => void;
     // "card" in the CMS, "strip" under the page editor's top bar (UI-7).
     layout?: ReviewBarLayout;
@@ -37,7 +39,14 @@ export interface ReviewBarProps {
  * text, the actions the server allows and the progress row.
  */
 export const ReviewBar = createReactiveComponent(function ReviewBar(props: ReviewBarProps) {
-    const { presenter, namespace, reviewsUrl, onOpenDetails, layout = "card" } = props;
+    const {
+        presenter,
+        namespace,
+        reviewsUrl,
+        requestReviewsUrl = reviewsUrl,
+        onOpenDetails,
+        layout = "card"
+    } = props;
     const { vm } = presenter;
 
     if (vm.status === "noWorkflow") {
@@ -179,8 +188,7 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
             {vm.openAction !== null && vm.openAction.kind === "request" && (
                 <RequestReviewDialog
                     target={target}
-                    targetTitle={vm.targetTitle}
-                    reviewsUrl={reviewsUrl}
+                    reviewsUrl={requestReviewsUrl}
                     onConflict={() => presenter.refresh()}
                     onDone={() => presenter.actionDone()}
                     onClose={() => presenter.closeAction()}

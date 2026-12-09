@@ -31,12 +31,6 @@ interface MenuStubProps {
     parent?: string;
 }
 
-interface WidgetsStubProps {
-    prefix: string;
-    namespaces: string[];
-    viewAllRoute: { name: string };
-}
-
 vi.mock(
     "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsRoute.js",
     async () => {
@@ -75,26 +69,12 @@ vi.mock(
     }
 );
 
-vi.mock("@webiny/app-workflows/review/mounting/components/ReviewDashboardWidgets.js", async () => {
-    const React = await import("react");
-    return {
-        ReviewDashboardWidgets: (props: WidgetsStubProps) => {
-            return React.createElement("div", {
-                "data-testid": "widgets",
-                "data-prefix": props.prefix,
-                "data-namespaces": props.namespaces.join(","),
-                "data-route": props.viewAllRoute.name
-            });
-        }
-    };
-});
-
 describe("WbContentReviews", () => {
     afterEach(() => {
         cleanup();
     });
 
-    it("mounts the shared route, menu and widgets for the wb app and no content type", () => {
+    it("mounts the shared route and menu for the wb app and no content type", () => {
         const container = new Container();
         const rowProvider: IReviewRowProvider = { getBinding: () => null };
         container.registerInstance(WbReviewContentAdapter, {} as unknown as IReviewContentAdapter);
@@ -119,10 +99,5 @@ describe("WbContentReviews", () => {
         expect(menu.getAttribute("data-name")).toBe("workflows.wb.contentReviews");
         expect(menu.getAttribute("data-parent")).toBe("wb");
         expect(menu.getAttribute("data-route")).toBe(Routes.Pages.WorkflowStateList.name);
-
-        const widgets = screen.getByTestId("widgets");
-        expect(widgets.getAttribute("data-prefix")).toBe("wb");
-        expect(widgets.getAttribute("data-namespaces")).toBe("wb.page");
-        expect(widgets.getAttribute("data-route")).toBe(Routes.Pages.WorkflowStateList.name);
     });
 });

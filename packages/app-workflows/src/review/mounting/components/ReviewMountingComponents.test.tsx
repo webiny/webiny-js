@@ -40,12 +40,6 @@ interface ListViewStubProps {
     onRouteChange?: (params: RouteChangeStubParams) => void;
 }
 
-interface WidgetStubProps {
-    app: string;
-    namespaces: string[];
-    viewAllUrl: (scope: string, state: string) => string;
-}
-
 vi.mock("@webiny/app-admin", async importOriginal => {
     const actual = await importOriginal<typeof import("@webiny/app-admin")>();
     const { createAdminConfigStub } = await import("~/review/testing/adminConfigStub.js");
@@ -110,12 +104,10 @@ vi.mock("~/review/presentation/reviewList/components/ReviewListView.js", async (
 vi.mock("~/review/presentation/reviewWidget/components/ReviewForMeWidget.js", async () => {
     const React = await import("react");
     return {
-        ReviewForMeWidget: (props: WidgetStubProps) => {
+        ReviewForMeWidget: (props: Record<string, unknown>) => {
             return React.createElement("div", {
                 "data-testid": "for-me",
-                "data-app": props.app,
-                "data-namespaces": props.namespaces.join(","),
-                "data-url": props.viewAllUrl("pool", "inReview")
+                "data-prop-names": Object.keys(props).join(",")
             });
         }
     };
@@ -124,11 +116,10 @@ vi.mock("~/review/presentation/reviewWidget/components/ReviewForMeWidget.js", as
 vi.mock("~/review/presentation/reviewWidget/components/ReviewMyRequestsWidget.js", async () => {
     const React = await import("react");
     return {
-        ReviewMyRequestsWidget: (props: WidgetStubProps) => {
+        ReviewMyRequestsWidget: (props: Record<string, unknown>) => {
             return React.createElement("div", {
                 "data-testid": "my-requests",
-                "data-app": props.app,
-                "data-url": props.viewAllUrl("myRequests", "all")
+                "data-prop-names": Object.keys(props).join(",")
             });
         }
     };
@@ -340,63 +331,20 @@ describe("ReviewContentReviewsMenu", () => {
 });
 
 describe("ReviewDashboardWidgets", () => {
-    it("registers the two widgets named per prefix in the right column, For me first (R231)", () => {
-        render(
-            <ReviewDashboardWidgets
-                prefix="cms"
-                namespaces={["cms.article"]}
-                rowProvider={rowProvider}
-                viewAllRoute={route}
-            />
-        );
+    it("registers the two shared widgets once, in the right column, For me first (R231, D1)", () => {
+        render(<ReviewDashboardWidgets />);
 
         const widgets = screen.getAllByTestId("widget");
         expect(widgets.map(widget => widget.getAttribute("data-name"))).toEqual([
-            "workflows.cms.review",
-            "workflows.cms.requested"
+            "workflows.review",
+            "workflows.requested"
         ]);
         expect(widgets.map(widget => widget.getAttribute("data-column"))).toEqual([
             "right",
             "right"
         ]);
-        expect(screen.getByTestId("for-me").getAttribute("data-namespaces")).toBe("cms.article");
-        expect(screen.getByTestId("for-me").getAttribute("data-app")).toBe("cms");
-        expect(screen.getByTestId("my-requests").getAttribute("data-app")).toBe("cms");
-    });
-
-    it("registers no widget until the app is ready", () => {
-        render(
-            <ReviewDashboardWidgets
-                prefix="cms"
-                namespaces={[]}
-                rowProvider={rowProvider}
-                viewAllRoute={route}
-                ready={false}
-            />
-        );
-
-        expect(screen.queryAllByTestId("widget")).toHaveLength(0);
-    });
-
-    it("names the Website Builder widgets with the wb prefix and builds View all links with the tab", () => {
-        render(
-            <ReviewDashboardWidgets
-                prefix="wb"
-                namespaces={["wb.page"]}
-                rowProvider={rowProvider}
-                viewAllRoute={route}
-            />
-        );
-
-        expect(
-            screen.getAllByTestId("widget").map(widget => widget.getAttribute("data-name"))
-        ).toEqual(["workflows.wb.review", "workflows.wb.requested"]);
-        expect(screen.getByTestId("for-me").getAttribute("data-app")).toBe("wb");
-        expect(screen.getByTestId("for-me").getAttribute("data-url")).toBe(
-            "/cms/content-reviews?scope=pool&state=inReview"
-        );
-        expect(screen.getByTestId("my-requests").getAttribute("data-url")).toBe(
-            "/cms/content-reviews?scope=myRequests&state=all"
-        );
+        // The widgets take no app, namespaces or "View all" link: they list every app.
+        expect(screen.getByTestId("for-me").getAttribute("data-prop-names")).toBe("");
+        expect(screen.getByTestId("my-requests").getAttribute("data-prop-names")).toBe("");
     });
 });

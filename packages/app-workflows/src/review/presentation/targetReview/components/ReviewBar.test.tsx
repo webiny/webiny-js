@@ -660,7 +660,6 @@ describe("ReviewBar, an action dialog across a refresh (R2)", () => {
         const { presenter } = TargetReviewPresenterFeature.resolve(container);
         await presenter.init({
             target: TARGET,
-            targetTitle: "Spring campaign",
             canRequest: true,
             isPublished: false,
             isUnpublished: false,

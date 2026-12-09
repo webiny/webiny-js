@@ -50,7 +50,6 @@ interface GetCmsEntryTargetReviewArgs {
 interface RequestCmsEntryReviewArgs {
     modelId: string;
     revisionId: string;
-    title?: string | null;
     picks?: ReviewPick[] | null;
 }
 
@@ -219,7 +218,6 @@ const CMS_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
         requestCmsEntryReview(
             modelId: ID!
             revisionId: ID!
-            title: String
             picks: [WorkflowsReviewPickInput!]
         ): CmsEntryReviewResponse!
         startCmsEntryReviewStep(reviewId: ID!, stepId: ID!): CmsEntryReviewResponse!
@@ -513,7 +511,6 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         model: toCmsNamespace(args.modelId),
                         targetId: parseIdentifier(args.revisionId).id,
                         targetRevisionId: args.revisionId,
-                        title: args.title,
                         picks: args.picks ?? undefined
                     });
                     if (result.isFail()) {

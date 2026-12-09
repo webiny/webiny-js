@@ -779,7 +779,7 @@ describe("ReviewListView", () => {
         expect(await screen.findByText("You’re not in a reviewing team")).toBeTruthy();
         expect(
             screen.getByText(
-                "Ask a workflow manager to add you to a team that reviews Headless CMS content."
+                "Ask a workflow manager to add you to a team that reviews CMS content."
             )
         ).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
@@ -1142,7 +1142,7 @@ describe("ReviewListView", () => {
         );
         expect(positions.every(position => position >= 0)).toBe(true);
         expect([...positions].sort((a, b) => a - b)).toEqual(positions);
-        expect(within(rowOf("Ordered")).queryByText("Headless CMS")).toBeNull();
+        expect(within(rowOf("Ordered")).queryByText("CMS")).toBeNull();
     });
 
     it("has neither Content model column nor filter without them (Website Builder)", async () => {

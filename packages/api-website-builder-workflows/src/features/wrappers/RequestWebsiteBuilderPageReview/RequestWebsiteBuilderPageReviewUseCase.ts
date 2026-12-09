@@ -84,7 +84,6 @@ class RequestWebsiteBuilderPageReviewUseCaseImpl implements UseCase.Interface {
             model: WB_PAGE_NAMESPACE,
             targetId: input.targetId,
             targetRevisionId: input.targetRevisionId,
-            title: input.title,
             picks: input.picks,
             actor: actor.value
         });
