@@ -14,12 +14,14 @@ const input = (extra: Partial<QueryInvalidInput> = {}): QueryInvalidInput => ({
     dataUnchanged: false,
     placement: "children",
     itemNoun: "pages",
+    previewAvailable: true,
     ...extra
 });
 
 describe("queryInvalidState", () => {
     it("names the placement's effect, with the item noun", () => {
         expect(queryInvalidState(input())).toEqual({
+            confirmed: true,
             tag: "Query invalid",
             alertTitle: "This rule is no longer valid",
             alertText: CHILDREN_TEXT
@@ -61,13 +63,44 @@ describe("queryInvalidState", () => {
         expect(
             queryInvalidState({ ...noPreview, publishedIsLatest: true, dataUnchanged: true })
         ).not.toBeNull();
-        // A fixed unpublished draft.
+        // An unpublished draft or a fix in progress is unconfirmed, never the full state.
         expect(
             queryInvalidState({ ...noPreview, publishedIsLatest: false, dataUnchanged: true })
-        ).toBeNull();
-        // A fix in progress.
+                ?.confirmed
+        ).toBe(false);
         expect(
             queryInvalidState({ ...noPreview, publishedIsLatest: true, dataUnchanged: false })
-        ).toBeNull();
+                ?.confirmed
+        ).toBe(false);
+    });
+
+    describe("unconfirmed (no preview, not the unchanged published latest)", () => {
+        const SOFT = {
+            confirmed: false,
+            tag: "Check query",
+            alertTitle: "This rule may no longer be valid",
+            alertText:
+                "The last build skipped this node because its query stopped working. Your changes may have fixed it."
+        };
+
+        it("shows the softer notice for a draft", () => {
+            const base = input({ preview: null, publishedIsLatest: false, dataUnchanged: true });
+            expect(queryInvalidState(base)).toEqual(SOFT);
+        });
+
+        it("shows the softer notice for an edited node", () => {
+            const base = input({ preview: null, publishedIsLatest: true, dataUnchanged: false });
+            expect(queryInvalidState(base)).toEqual(SOFT);
+        });
+
+        it("is hidden without a build issue or without a preview to load", () => {
+            expect(queryInvalidState(input({ preview: null, buildIssues: [] }))).toBeNull();
+            expect(queryInvalidState(input({ preview: null, previewAvailable: false }))).toBeNull();
+        });
+
+        it("is confirmed for the unchanged published latest", () => {
+            const base = input({ preview: null, publishedIsLatest: true, dataUnchanged: true });
+            expect(queryInvalidState(base)?.confirmed).toBe(true);
+        });
     });
 });
