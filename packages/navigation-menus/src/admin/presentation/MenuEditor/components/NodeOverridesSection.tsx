@@ -1,0 +1,74 @@
+import React from "react";
+import { observer } from "mobx-react-lite";
+import { Alert, Grid, Loader, Separator } from "@webiny/admin-ui";
+import { useRouter } from "@webiny/app/router.js";
+import { Routes } from "~/admin/routes.js";
+import { InheritedSettingField } from "../../Settings/components/InheritedSettingField.js";
+import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
+import type { NodeFormPresenter } from "../NodeForm/abstractions.js";
+
+// Placeholders (plan 7d Decision 8).
+const SECTION_TEXT = "URL";
+const OPEN_SETTINGS_TEXT = "Open settings";
+const TRY_AGAIN_TEXT = "Try again";
+const missingText = (label: string): string =>
+    `No ${label} is set, so this node has no URL. Set one in navigation settings or override it here.`;
+
+export interface NodeOverridesSectionProps {
+    nodeForm: NodeFormPresenter.Interface;
+    menuSettings: MenuSettingsPresenter.Interface;
+}
+
+/** The node form's URL overrides, after the data form (7d Decision 8); nothing without any. */
+export const NodeOverridesSection = observer(
+    ({ nodeForm, menuSettings }: NodeOverridesSectionProps) => {
+        const { goToRoute } = useRouter();
+        const vm = nodeForm.vm.overrides;
+        if (!vm) {
+            return null;
+        }
+        const openSettings = vm.canOpenSettings ? (
+            <Alert.Action text={OPEN_SETTINGS_TEXT} onClick={() => goToRoute(Routes.Settings)} />
+        ) : undefined;
+        return (
+            <Grid.Column span={12}>
+                <div className={"flex flex-col gap-md"}>
+                    <Separator variant={"accent"} labelPosition={"start"}>
+                        {SECTION_TEXT}
+                    </Separator>
+                    {vm.loading ? <Loader /> : null}
+                    {vm.error ? (
+                        <Alert
+                            type={"danger"}
+                            actions={
+                                <Alert.Action
+                                    text={TRY_AGAIN_TEXT}
+                                    onClick={() => menuSettings.retry()}
+                                />
+                            }
+                        >
+                            {vm.error}
+                        </Alert>
+                    ) : null}
+                    {vm.missing.map(label => (
+                        <Alert key={label} type={"warning"} actions={openSettings}>
+                            {missingText(label)}
+                        </Alert>
+                    ))}
+                    {vm.rows.map(row => (
+                        <InheritedSettingField
+                            key={row.key}
+                            row={row}
+                            input={nodeForm.inputFor(row.key)}
+                            context={nodeForm.contextFor(row.key)}
+                            levelLabel={level => menuSettings.levelLabel(level)}
+                            onChange={(key, value) => nodeForm.setOverride(key, value)}
+                            onSet={key => nodeForm.setOwnOverride(key)}
+                            onReset={key => nodeForm.setOverride(key, undefined)}
+                        />
+                    ))}
+                </div>
+            </Grid.Column>
+        );
+    }
+);

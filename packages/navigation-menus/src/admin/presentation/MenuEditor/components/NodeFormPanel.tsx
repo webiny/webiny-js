@@ -27,6 +27,7 @@ import type { NodeFormVm, NodeTypeOption } from "../NodeForm/abstractions.js";
 import { BASIC_GROUP } from "../nodeTypeGroups.js";
 import { ListPreviewWidget } from "./ListPreviewWidget.js";
 import { NodeActionsMenu } from "./NodeActionsMenu.js";
+import { NodeOverridesSection } from "./NodeOverridesSection.js";
 
 const MUTED = "text-neutral-strong";
 // Placeholders (Decisions 4, 8; brief task 18).
@@ -361,6 +362,13 @@ const NodeFormFields = observer((props: NodeFormProps) => {
                     <TitleField {...props} />
                 </>
             )}
+            {/* After the data form, before "Open in new tab" (7d Decision 8). */}
+            {vm.overrides ? (
+                <NodeOverridesSection
+                    nodeForm={props.presenter.nodeForm}
+                    menuSettings={props.presenter.menuSettings}
+                />
+            ) : null}
             <CommonFields {...props} />
         </Grid>
     );

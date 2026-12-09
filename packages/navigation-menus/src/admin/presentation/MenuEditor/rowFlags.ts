@@ -37,6 +37,8 @@ const MISSING_TRANSLATION_TEXT = "Missing translation";
 const MOVED_BY_SYNC_TEXT = "Moved by sync";
 const INLINE_LIST_TEXT = "List · in line";
 const HIDDEN_TEXT = "Hidden";
+// Placeholder (plan 7d Decision 8).
+const URL_OVERRIDE_TEXT = "URL override";
 
 /** The tag of a preview row (placeholder wording; the variant is a designer question). */
 export const PREVIEW_TAG: RowTag = { text: "Preview", variant: "neutral-light" };
@@ -115,6 +117,9 @@ export const rowFlags = (input: RowFlagsInput): RowTag[] => {
     }
     if (input.expands && node.expandPlacement === "inline") {
         add(INLINE_LIST_TEXT, MUTED);
+    }
+    if (node.overrides && Object.keys(node.overrides).length > 0) {
+        add(URL_OVERRIDE_TEXT, MUTED);
     }
     if (node.hidden) {
         add(HIDDEN_TEXT, MUTED);
