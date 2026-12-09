@@ -322,6 +322,23 @@ describe("NavigationSettingsPresenter", () => {
             expect(row.set).toBe(false);
             expect(row.inheritedValue).toBe("/default");
         });
+
+        it("copies the scope's own default on setOwn of a per-model row", () => {
+            presenter.setRegistrations([
+                {
+                    key: "cms.models.*.entryUrlTemplate",
+                    cascadeKeys: ({ settingKey }) => [settingKey, "cms.entryUrlTemplate"]
+                }
+            ]);
+            presenter.setValue("cms.models.article.entryUrlTemplate", "/blog/{slug}");
+            presenter.selectScope("language:de");
+            presenter.setValue("cms.entryUrlTemplate", "/de/{slug}");
+            const key = "cms.models.article.entryUrlTemplate";
+            expect(findRow(presenter, key).inheritedValue).toBe("/de/{slug}");
+            presenter.setOwn(key);
+            expect(findRow(presenter, key).set).toBe(true);
+            expect(findRow(presenter, key).value).toBe("/de/{slug}");
+        });
     });
 
     describe("base URL warning", () => {
