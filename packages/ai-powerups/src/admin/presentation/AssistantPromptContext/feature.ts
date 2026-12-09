@@ -3,7 +3,7 @@ import { PromptContextPresenter } from "./abstractions.js";
 import { PromptContextPresenterImplementation } from "./PromptContextPresenter.js";
 
 export const PromptContextFeature = createFeature({
-    name: "WbAssistant/PromptContext",
+    name: "AssistantPromptContext",
     register(container) {
         // One for the admin, so the choice carries from one page's editor to the next.
         container.register(PromptContextPresenterImplementation).inSingletonScope();

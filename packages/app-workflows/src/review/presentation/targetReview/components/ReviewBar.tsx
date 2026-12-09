@@ -53,10 +53,10 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
         return null;
     }
     if (vm.status === "loading") {
-        return <ReviewBarSkeleton layout={layout} />;
+        return <ReviewBarSkeleton />;
     }
     if (vm.status === "failed") {
-        return <ReviewBarFailed presenter={presenter} layout={layout} />;
+        return <ReviewBarFailed presenter={presenter} />;
     }
 
     const TileIcon = REVIEW_TILE_ICONS[vm.tile];
@@ -86,6 +86,7 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
         notice = (
             <Alert
                 data-role={"content-notice"}
+                className={"rounded-none"}
                 role={"status"}
                 type={"success"}
                 variant={"subtle"}
@@ -98,9 +99,9 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
 
     return (
         <>
-            <ReviewBarFrame layout={layout} data-role={"review-bar"}>
+            <ReviewBarFrame data-role={"review-bar"}>
                 <div className={"flex flex-col gap-sm-plus"}>
-                    <div className={"flex items-center gap-sm-plus"}>
+                    <div className={"flex items-center gap-sm-plus px-md py-sm-extra"}>
                         <Icon
                             data-role={"review-bar-tile"}
                             icon={<TileIcon />}
@@ -167,7 +168,7 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
                             <Separator />
                             <div
                                 data-role={"review-bar-progress"}
-                                className={"flex items-center justify-between gap-sm"}
+                                className={"flex items-center justify-between gap-sm px-md pb-sm"}
                             >
                                 <ReviewProgress progress={vm.progress} />
                                 {onOpenDetails && (
