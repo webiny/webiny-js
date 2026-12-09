@@ -1,6 +1,6 @@
 import React from "react";
 import { NavigationMenusConfig } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
-import type { SettingContextInput } from "@webiny/navigation-menus/admin/config/SettingContextInput.js";
+import type { SettingContextInput } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import { UrlTemplateSettingInput } from "@webiny/navigation-menus/admin/settingsFields/UrlTemplateSettingInput.js";
 import { CmsPreviewContext } from "./CmsPreviewContext.js";
 import { CmsCascadeKeys } from "./CmsCascadeKeys.js";
