@@ -1,6 +1,7 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Button } from "@webiny/admin-ui";
+import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 
 const REBUILD_ALL_TEXT = "Rebuild all menus";
@@ -15,14 +16,21 @@ export const RebuildAllButton = observer(({ presenter }: RebuildAllButtonProps) 
     if (!vm.canEdit) {
         return null;
     }
+    const reason = vm.rebuildAllDisabledReason;
+    const button = (
+        <Button
+            variant={"secondary"}
+            text={REBUILD_ALL_TEXT}
+            disabled={reason !== null}
+            onClick={() => void presenter.rebuildAll()}
+        />
+    );
+    if (reason === null) {
+        return <div className={"flex justify-end"}>{button}</div>;
+    }
     return (
         <div className={"flex justify-end"}>
-            <Button
-                variant={"secondary"}
-                text={REBUILD_ALL_TEXT}
-                disabled={vm.rebuildAllDisabledReason !== null}
-                onClick={() => void presenter.rebuildAll()}
-            />
+            <DisabledWithReason reason={reason}>{button}</DisabledWithReason>
         </div>
     );
 });
