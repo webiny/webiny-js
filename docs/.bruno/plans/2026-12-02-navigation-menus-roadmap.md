@@ -423,3 +423,23 @@ Plans: `2026-12-07-navigation-menus-7c-browser-check-fixes.md` (done), `2026-12-
 - Expanding the node in the tree counts as asking: the widget shows the tree's rows without its own request, also when the tree load lands after the selection.
 - Side effect: the form's preview field errors ("Use 100 or less.", unknown fields) and, on a draft, the "Query invalid" tag and alert of a skipped node show only after a load; on save the server checks the query anyway.
 - Parked: a tree load of a node edited since the menu loaded is not picked up by the widget (the unchanged-node check).
+
+### Storage calls in loops (reviewed 2026-12-09, parked)
+
+Seven places run storage calls per item through `forEachWithConcurrency` (now in `@webiny/utils`, added by this branch; `api-workflows` keeps its own copy as on `next`):
+
+| Place | Per item | Why it is not one call |
+|---|---|---|
+| `MenuLanguageMapper.ts:41` | one `mapToLanguage` per node type (at most 5) | each type has its own data source; types already batch inside |
+| `TriggerGroupBuild.ts:99` | request record read + write per group | no batch write in the CMS layer |
+| `TriggerGroupBuild.ts:144` | owner takeover + task start per group | no batch write; no batch task trigger |
+| `DuplicateGroupTask.ts:127` | menu + settings record create per copy | no batch create in the CMS layer |
+| `CmsEntryListNodeType.ts:179` | one list query per list node | each node has its own model, filter, sort, limit |
+| `ListPublishedCmsEntriesByIdsRepository.ts:35` | one by-ids read per model | CMS by-ids reads are per model |
+| `WbPageListNodeType.ts:95` | one page list query per list node | each node has its own filter, sort, limit |
+
+Decision (user, 2026-12-09): no batch create/update/read in `api-headless-cms` and its storage packages. Skip for now.
+
+Next step when picked up: collect per node type across the whole group build and run each distinct query once (the same CMS list query runs again for every language copy and for identical lists in other menus). Later, if ever: batch reads (OpenSearch `msearch`, cross-model by-ids) in the CMS layer.
+
+Facts found: on DynamoDB without OpenSearch a list query reads the model's whole published partition and filters in memory; a page list re-reads all published pages per list node.
