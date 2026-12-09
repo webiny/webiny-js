@@ -30,6 +30,11 @@ export interface CmsEntryListFormVm {
     sortFields: QueryField[];
     /** 0 until described. */
     maxLimit: number;
+    /**
+     * The folder answer is pending; the form waits for it, so a stored folder is not marked "not
+     * available" meanwhile.
+     */
+    foldersLoading: boolean;
     /** The failed folder read's message; the folder field then has no options. */
     foldersError: string | null;
     query: ListQueryState;
