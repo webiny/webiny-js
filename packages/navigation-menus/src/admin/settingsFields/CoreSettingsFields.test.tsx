@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import React from "react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import {
+    render as baseRender,
+    screen,
+    fireEvent,
+    cleanup,
+    waitFor,
+    act
+} from "@testing-library/react";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import { CompositionProvider } from "@webiny/app";
+import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.js";
+import { useNavigationMenusConfig } from "~/admin/config/useNavigationMenusConfig.js";
+import type { NavigationMenusConfigData } from "~/admin/config/types.js";
+import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
+import { CoreSettingsFields } from "./CoreSettingsFields.js";
+import { TextSettingInput } from "./TextSettingInput.js";
+import { TrailingSlashSettingInput } from "./TrailingSlashSettingInput.js";
+
+vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }));
+
+Element.prototype.scrollIntoView = vi.fn();
+
+const createProps = (overrides: Partial<SettingInputProps> = {}): SettingInputProps => ({
+    settingKey: "trailingSlash",
+    label: "Trailing slash",
+    description: null,
+    value: "leave",
+    error: null,
+    readOnly: false,
+    context: null,
+    onChange: vi.fn(),
+    ...overrides
+});
+
+const render = (ui: React.ReactElement) => baseRender(<AdminUiProvider>{ui}</AdminUiProvider>);
+
+describe("CoreSettingsFields", () => {
+    afterEach(cleanup);
+
+    it("registers baseUrl and trailingSlash", async () => {
+        let result: NavigationMenusConfigData | undefined;
+        const Probe = () => {
+            result = useNavigationMenusConfig();
+            return null;
+        };
+        baseRender(
+            <CompositionProvider>
+                <CoreSettingsFields />
+                <NavigationMenusWithConfig>
+                    <Probe />
+                </NavigationMenusWithConfig>
+            </CompositionProvider>
+        );
+        await waitFor(() => expect(result).toBeDefined());
+        const [baseUrl, trailingSlash] = result!.settingsFields;
+        expect(result!.settingsFields.map(f => f.key)).toEqual(["baseUrl", "trailingSlash"]);
+        expect(baseUrl.input).toBe(TextSettingInput);
+        expect(trailingSlash.input).toBe(TrailingSlashSettingInput);
+        expect(trailingSlash.emptyValue).toBe("leave");
+    });
+
+    it("TextSettingInput writes strings and disables when read-only", () => {
+        const props = createProps({ settingKey: "baseUrl", label: "Base URL", value: "a" });
+        const { rerender } = render(<TextSettingInput {...props} />);
+        fireEvent.change(screen.getByDisplayValue("a"), { target: { value: "b" } });
+        expect(props.onChange).toHaveBeenCalledWith("b");
+        rerender(
+            <AdminUiProvider>
+                <TextSettingInput {...props} readOnly />
+            </AdminUiProvider>
+        );
+        expect((screen.getByDisplayValue("a") as HTMLInputElement).disabled).toBe(true);
+    });
+
+    it("TrailingSlashSettingInput offers three options and writes the value", async () => {
+        const props = createProps();
+        render(<TrailingSlashSettingInput {...props} />);
+        const select = screen.getByRole("combobox", { name: /Trailing slash/ });
+        expect(select.textContent).toContain("Leave as built");
+        act(() => {
+            fireEvent.keyDown(select, { key: "Enter" });
+        });
+        expect(await screen.findByRole("option", { name: "Leave as built" })).toBeTruthy();
+        expect(screen.getByRole("option", { name: "Always remove" })).toBeTruthy();
+        act(() => {
+            fireEvent.keyDown(screen.getByRole("option", { name: "Always add" }), {
+                key: "Enter"
+            });
+        });
+        expect(props.onChange).toHaveBeenCalledWith("add");
+    });
+});
