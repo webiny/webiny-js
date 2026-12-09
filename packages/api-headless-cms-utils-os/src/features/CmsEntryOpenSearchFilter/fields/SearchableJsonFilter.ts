@@ -1,114 +1,67 @@
 import WebinyError from "@webiny/error";
+import { SearchableJsonCondition } from "@webiny/api-headless-cms/domain/contentEntry/SearchableJsonCondition.js";
+import { InvalidWhereConditionError } from "@webiny/api-headless-cms/features/contentEntry/GetUniqueFieldValues/errors.js";
+import { createBaseQuery } from "~/operations/entry/elasticsearch/initialQuery.js";
+import { getPopulated } from "~/features/CmsEntryOpenSearchExecFiltering/populated.js";
 import { CmsEntryOpenSearchFilter } from "../abstractions/CmsEntryOpenSearchFilter.js";
-import { CmsEntryOpenSearchOperatorList } from "~/features/CmsEntryOpenSearchOperatorList/index.js";
-
-type ILeafEntry = [string, any];
-
-interface ILeaf {
-    path: string;
-    operator: string;
-    value: any;
-}
-
-const isPlainObject = (value: unknown): value is Record<string, any> => {
-    return !!value && typeof value === "object" && !Array.isArray(value);
-};
 
 /**
- * Flattens nested objects into [dotted path, value] pairs, the same way the storage layer does.
- * Pairs go into an array, so user keys never become keys of a plain object.
- */
-const dotFlatten = (obj: Record<string, any>, prefix = ""): ILeafEntry[] => {
-    const entries: ILeafEntry[] = [];
-    for (const [key, val] of Object.entries(obj)) {
-        const path = prefix ? `${prefix}.${key}` : key;
-        if (isPlainObject(val)) {
-            entries.push(...dotFlatten(val, path));
-        } else {
-            entries.push([path, val]);
-        }
-    }
-    return entries;
-};
-
-/**
- * Operators on keys inside searchable JSON are written on the inner key (`title_contains`).
- * The operator is the longest registered operator name the key ends with after a `_`
- * (so `_not_contains` wins over `_contains`). A key without such an ending is an equality path.
- *
- * A `<path>_not_<op>` key whose `not_<op>` is not registered (for example `age_not_gte`) is
- * treated as that missing operator, so it throws like any other missing operator instead of
- * matching nothing.
+ * The operator of a key inside searchable JSON is read by `SearchableJsonCondition` from a fixed
+ * list, never from the operator registry. Each leaf is applied with the positive operator on the
+ * key path. A negated leaf is applied to its own query first, and that query goes into `must_not`.
+ * A null value is a check for a missing value (`eq`) or an existing value (`not`).
  */
 class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
     public readonly fieldType = "searchable-json";
 
-    private operatorNames: string[] | undefined;
-
-    public constructor(private readonly operatorList: CmsEntryOpenSearchOperatorList.Interface) {}
-
-    private getOperatorNames(): string[] {
-        if (!this.operatorNames) {
-            this.operatorNames = Object.keys(this.operatorList.getAll()).sort(
-                (a, b) => b.length - a.length
-            );
-        }
-        return this.operatorNames;
-    }
-
     public exec(params: CmsEntryOpenSearchFilter.ExecParams): void {
-        const { applyFiltering, operator, value, field } = params;
+        const { applyFiltering, operator, value, field, query, key } = params;
+
+        const fieldId = field.field.fieldId;
 
         if (!field.searchable) {
-            const identifier = [...field.parents.map(p => p.fieldId), field.field.fieldId].join(
-                "."
-            );
+            const identifier = [...field.parents.map(p => p.fieldId), fieldId].join(".");
             throw new WebinyError(`Field "${identifier}" is not searchable.`);
         }
 
-        if (operator !== "eq" || !isPlainObject(value)) {
-            applyFiltering(params);
-            return;
+        if (operator !== "eq") {
+            throw new InvalidWhereConditionError(
+                `Put the operator on the key, for example \`${fieldId}: { title_contains: ... }\`.`,
+                { [key]: value }
+            );
         }
 
-        const operatorNames = this.getOperatorNames();
+        const condition = SearchableJsonCondition.from(fieldId, value);
 
-        const leaves: ILeaf[] = [];
-        for (const [key, leaf] of dotFlatten(value)) {
-            if (leaf === undefined) {
-                continue;
-            }
-            const suffix = operatorNames.find(name => key.endsWith(`_${name}`));
-            if (!suffix || key.length === suffix.length + 1) {
-                leaves.push({ path: key, operator: "eq", value: leaf });
-                continue;
-            }
-            const path = key.slice(0, key.length - suffix.length - 1);
-            // `not_<suffix>` is not registered (else it would have matched): applyFiltering throws.
-            const isUnregisteredNot = path.endsWith("_not") && path.length > "_not".length;
-            leaves.push({
-                path: isUnregisteredNot ? path.slice(0, -"_not".length) : path,
-                operator: isUnregisteredNot ? `not_${suffix}` : suffix,
-                value: leaf
-            });
-        }
-
-        if (leaves.length === 0) {
-            applyFiltering(params);
-            return;
-        }
-
-        for (const leaf of leaves) {
-            applyFiltering({
+        for (const leaf of condition.leaves) {
+            const leafParams = {
                 ...params,
                 operator: leaf.operator,
-                value: { [leaf.path]: leaf.value }
-            });
+                value: { [leaf.path.join(".")]: leaf.value }
+            };
+
+            if (leaf.value === null) {
+                applyFiltering({ ...leafParams, operator: leaf.negate ? "not" : "eq" });
+                continue;
+            }
+
+            if (!leaf.negate) {
+                applyFiltering(leafParams);
+                continue;
+            }
+
+            const leafQuery = createBaseQuery();
+            applyFiltering({ ...leafParams, query: leafQuery });
+            const populated = getPopulated(leafQuery);
+            if (Object.keys(populated).length === 0) {
+                continue;
+            }
+            query.must_not.push({ bool: populated });
         }
     }
 }
 
 export const SearchableJsonFilter = CmsEntryOpenSearchFilter.createImplementation({
     implementation: SearchableJsonFilterImpl,
-    dependencies: [CmsEntryOpenSearchOperatorList]
+    dependencies: []
 });
