@@ -1,0 +1,368 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import type { SettingPlaceholder } from "~/admin/domain/settings/SettingPlaceholder.js";
+import type { SettingPreview } from "~/admin/domain/settings/SettingPreview.js";
+import { ListSettingPlaceholdersUseCase } from "~/admin/features/ListSettingPlaceholders/abstractions.js";
+import { ListSettingPlaceholdersFeature } from "~/admin/features/ListSettingPlaceholders/feature.js";
+import { ListSettingPlaceholdersGateway } from "~/admin/features/ListSettingPlaceholders/abstractions.js";
+import { ListSettingPlaceholdersRepository } from "~/admin/features/ListSettingPlaceholders/ListSettingPlaceholdersRepository.js";
+import { PreviewSettingUseCase } from "~/admin/features/PreviewSetting/abstractions.js";
+import { UrlTemplateInputPresenter as Abstraction } from "./abstractions.js";
+import type { UrlTemplateInputInit } from "./abstractions.js";
+import { UrlTemplateInputPresenter } from "./UrlTemplateInputPresenter.js";
+
+const PLACEHOLDERS: SettingPlaceholder[] = [
+    { key: "slug", label: "Slug", kind: "field", uniquePerEntry: true, warning: null },
+    {
+        key: "title",
+        label: "Title",
+        kind: "field",
+        uniquePerEntry: false,
+        warning: { code: "notUnique", message: "Titles can repeat." }
+    }
+];
+
+const preview = (overrides: Partial<SettingPreview> = {}): SettingPreview => ({
+    url: "https://a.b/x",
+    reason: null,
+    placeholder: null,
+    errors: [],
+    warnings: [],
+    ...overrides
+});
+
+interface Deferred<T> {
+    promise: Promise<T>;
+    resolve(value: T): void;
+}
+
+const defer = <T>(): Deferred<T> => {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>(res => {
+        resolve = res;
+    });
+    return { promise, resolve };
+};
+
+const CONTEXT = { modelId: "article" };
+
+describe("UrlTemplateInputPresenter", () => {
+    let list: ReturnType<typeof vi.fn>;
+    let previewUseCase: ReturnType<typeof vi.fn>;
+    let onChange: ReturnType<typeof vi.fn>;
+    let presenter: Abstraction.Interface;
+
+    const input = (overrides: Partial<UrlTemplateInputInit> = {}): UrlTemplateInputInit => ({
+        settingKey: "cms.entryUrlTemplate",
+        value: "/blog",
+        context: CONTEXT,
+        readOnly: false,
+        onChange: onChange as unknown as (value: string) => void,
+        ...overrides
+    });
+
+    const create = (): Abstraction.Interface => {
+        const container = new Container();
+        container.registerInstance(ListSettingPlaceholdersUseCase, {
+            execute: list
+        } as unknown as ListSettingPlaceholdersUseCase.Interface);
+        container.registerInstance(PreviewSettingUseCase, {
+            execute: previewUseCase
+        } as unknown as PreviewSettingUseCase.Interface);
+        container.register(UrlTemplateInputPresenter);
+        return container.resolve(Abstraction);
+    };
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        list = vi.fn(async () => Result.ok(PLACEHOLDERS));
+        previewUseCase = vi.fn(async () => Result.ok(preview()));
+        onChange = vi.fn();
+        presenter = create();
+        presenter.init(input());
+    });
+
+    afterEach(() => {
+        presenter.dispose();
+        vi.useRealTimers();
+    });
+
+    describe("placeholders", () => {
+        it("loads on the first open only", async () => {
+            presenter.openPlaceholders();
+            expect(presenter.vm.placeholdersLoading).toBe(true);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(presenter.vm.placeholdersLoading).toBe(false);
+            expect(presenter.vm.placeholders).toEqual(PLACEHOLDERS);
+            presenter.openPlaceholders();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(list).toHaveBeenCalledTimes(1);
+            expect(list).toHaveBeenCalledWith("cms.entryUrlTemplate", CONTEXT);
+        });
+
+        it("does not load before the menu opens", async () => {
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(list).not.toHaveBeenCalled();
+        });
+
+        it("loads without context when there is none", async () => {
+            presenter.init(input({ context: null }));
+            presenter.openPlaceholders();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(list).toHaveBeenCalledWith("cms.entryUrlTemplate", null);
+        });
+
+        it("shows the text of a failed load and retries on the next open", async () => {
+            list.mockResolvedValueOnce(Result.fail(new DomainError({ message: "boom" })));
+            presenter.openPlaceholders();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.placeholdersError).toBe("The placeholders could not load.");
+
+            presenter.openPlaceholders();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(list).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.placeholdersError).toBeNull();
+            expect(presenter.vm.placeholders).toEqual(PLACEHOLDERS);
+        });
+
+        it("a new context loads again on the next open", async () => {
+            presenter.openPlaceholders();
+            await vi.advanceTimersByTimeAsync(0);
+            presenter.init(input({ context: { modelId: "page" } }));
+            presenter.openPlaceholders();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(list).toHaveBeenCalledTimes(2);
+            expect(list).toHaveBeenLastCalledWith("cms.entryUrlTemplate", { modelId: "page" });
+        });
+
+        it("a second input with the same key and context reuses the screen's repository cache", async () => {
+            const gateway = vi.fn(async () => PLACEHOLDERS);
+            const root = new Container();
+            ListSettingPlaceholdersFeature.register(root);
+            const child = root.createChildContainer();
+            child.registerInstance(ListSettingPlaceholdersGateway, {
+                execute: gateway
+            } as unknown as ListSettingPlaceholdersGateway.Interface);
+            child.register(ListSettingPlaceholdersRepository).inSingletonScope();
+            root.registerInstance(PreviewSettingUseCase, {
+                execute: previewUseCase
+            } as unknown as PreviewSettingUseCase.Interface);
+            root.register(UrlTemplateInputPresenter);
+
+            const first = child.resolve(Abstraction);
+            const second = child.resolve(Abstraction);
+            first.init(input());
+            second.init(input());
+            first.openPlaceholders();
+            await vi.advanceTimersByTimeAsync(0);
+            second.openPlaceholders();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(gateway).toHaveBeenCalledTimes(1);
+            expect(second.vm.placeholders).toEqual(PLACEHOLDERS);
+            first.dispose();
+            second.dispose();
+        });
+    });
+
+    describe("insert and edit", () => {
+        it("appends {key} and reports the change", () => {
+            presenter.insert("slug");
+            expect(onChange).toHaveBeenCalledWith("/blog{slug}");
+            expect(presenter.vm.value).toBe("/blog{slug}");
+        });
+
+        it("setValue reports the change", () => {
+            presenter.setValue("/news");
+            expect(onChange).toHaveBeenCalledWith("/news");
+            expect(presenter.vm.value).toBe("/news");
+        });
+
+        it("read-only: insert does nothing and the vm says read-only", () => {
+            presenter.init(input({ readOnly: true }));
+            presenter.insert("slug");
+            expect(onChange).not.toHaveBeenCalled();
+            expect(presenter.vm.readOnly).toBe(true);
+        });
+    });
+
+    describe("preview", () => {
+        it("makes no request until requested, not even after edits", async () => {
+            presenter.setValue("/a");
+            await vi.advanceTimersByTimeAsync(2000);
+            expect(previewUseCase).not.toHaveBeenCalled();
+            expect(presenter.vm.previewUrl).toBeNull();
+        });
+
+        it("runs once on request and shows the URL", async () => {
+            presenter.preview();
+            expect(presenter.vm.previewLoading).toBe(true);
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(previewUseCase).toHaveBeenCalledTimes(1);
+            expect(previewUseCase).toHaveBeenCalledWith("cms.entryUrlTemplate", "/blog", CONTEXT);
+            expect(presenter.vm.previewLoading).toBe(false);
+            expect(presenter.vm.previewUrl).toBe("https://a.b/x");
+            expect(presenter.vm.previewMessage).toBeNull();
+        });
+
+        it("after the first preview, an edit re-runs it 600 ms after the last change", async () => {
+            presenter.preview();
+            await vi.advanceTimersByTimeAsync(0);
+
+            presenter.setValue("/a");
+            await vi.advanceTimersByTimeAsync(400);
+            presenter.setValue("/ab");
+            await vi.advanceTimersByTimeAsync(599);
+            expect(previewUseCase).toHaveBeenCalledTimes(1);
+
+            await vi.advanceTimersByTimeAsync(1);
+            expect(previewUseCase).toHaveBeenCalledTimes(2);
+            expect(previewUseCase).toHaveBeenLastCalledWith("cms.entryUrlTemplate", "/ab", CONTEXT);
+        });
+
+        it("dispose clears the pending debounce", async () => {
+            presenter.preview();
+            await vi.advanceTimersByTimeAsync(0);
+            presenter.setValue("/a");
+            presenter.dispose();
+            await vi.advanceTimersByTimeAsync(2000);
+            expect(previewUseCase).toHaveBeenCalledTimes(1);
+        });
+
+        it("a new context resets the preview to idle without a request (M8)", async () => {
+            presenter.preview();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.previewUrl).toBe("https://a.b/x");
+
+            presenter.init(input({ context: { modelId: "page" } }));
+            expect(presenter.vm.previewUrl).toBeNull();
+            expect(presenter.vm.previewLoading).toBe(false);
+
+            presenter.setValue("/x");
+            await vi.advanceTimersByTimeAsync(2000);
+            expect(previewUseCase).toHaveBeenCalledTimes(1);
+        });
+
+        it("an init with the same context keeps the preview", async () => {
+            presenter.preview();
+            await vi.advanceTimersByTimeAsync(0);
+            presenter.init(input({ value: "/blog2", context: { modelId: "article" } }));
+            expect(presenter.vm.previewUrl).toBe("https://a.b/x");
+            expect(presenter.vm.value).toBe("/blog2");
+        });
+
+        it("drops a stale answer", async () => {
+            const first = defer<Result<SettingPreview, DomainError>>();
+            previewUseCase.mockReturnValueOnce(first.promise);
+            presenter.preview();
+            presenter.setValue("/b");
+            await vi.advanceTimersByTimeAsync(600);
+            expect(previewUseCase).toHaveBeenCalledTimes(2);
+            await vi.advanceTimersByTimeAsync(0);
+
+            first.resolve(Result.ok(preview({ url: "https://old" })));
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(presenter.vm.previewUrl).toBe("https://a.b/x");
+        });
+
+        it("drops an answer that arrives after a context reset", async () => {
+            const first = defer<Result<SettingPreview, DomainError>>();
+            previewUseCase.mockReturnValueOnce(first.promise);
+            presenter.preview();
+            presenter.init(input({ context: { modelId: "page" } }));
+            first.resolve(Result.ok(preview({ url: "https://old" })));
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.previewUrl).toBeNull();
+            expect(presenter.vm.previewLoading).toBe(false);
+        });
+
+        it("context null: cannot preview and preview() does nothing", async () => {
+            presenter.init(input({ context: null }));
+            expect(presenter.vm.canPreview).toBe(false);
+            presenter.preview();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(previewUseCase).not.toHaveBeenCalled();
+        });
+
+        it("read-only: the preview still runs", async () => {
+            presenter.init(input({ readOnly: true }));
+            expect(presenter.vm.canPreview).toBe(true);
+            presenter.preview();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.previewUrl).toBe("https://a.b/x");
+        });
+
+        it("shows the warnings' messages", async () => {
+            previewUseCase.mockResolvedValueOnce(
+                Result.ok(
+                    preview({
+                        warnings: [
+                            { code: "a", message: "First." },
+                            { code: "b", message: "Second." }
+                        ]
+                    })
+                )
+            );
+            presenter.preview();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.previewWarnings).toEqual(["First.", "Second."]);
+        });
+
+        it("shows the text of a failed call", async () => {
+            previewUseCase.mockResolvedValueOnce(Result.fail(new DomainError({ message: "boom" })));
+            presenter.preview();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.previewUrl).toBeNull();
+            expect(presenter.vm.previewMessage).toBe("The preview could not load.");
+        });
+
+        describe.each([
+            [
+                "invalidTemplate",
+                { errors: ["Bad one.", "Bad two."], placeholder: null },
+                "Bad one. Bad two."
+            ],
+            [
+                "missingValue",
+                { errors: [], placeholder: "slug" },
+                "{slug} has no value on the preview entry."
+            ],
+            [
+                "noLanguage",
+                { errors: [], placeholder: null },
+                "This template uses {language}, and this level has no language."
+            ],
+            [
+                "invalidDate",
+                { errors: [], placeholder: null },
+                "A date in this template can't be formatted."
+            ],
+            [
+                "invalidValue",
+                { errors: [], placeholder: null },
+                "A value in this template can't be used in a URL."
+            ],
+            [
+                "noEntry",
+                { errors: [], placeholder: null },
+                "There is no published entry to preview with."
+            ],
+            ["unsafeUrl", { errors: [], placeholder: null }, "The resulting URL is not safe."]
+        ])("reason %s", (reason, extra, text) => {
+            it("shows its text", async () => {
+                previewUseCase.mockResolvedValueOnce(
+                    Result.ok(preview({ url: null, reason, ...extra }))
+                );
+                presenter.preview();
+                await vi.advanceTimersByTimeAsync(0);
+                expect(presenter.vm.previewUrl).toBeNull();
+                expect(presenter.vm.previewMessage).toBe(text);
+            });
+        });
+    });
+});

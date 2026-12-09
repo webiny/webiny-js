@@ -7,11 +7,12 @@ import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.j
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { DescribeNodeTypeRepository } from "~/admin/features/DescribeNodeType/DescribeNodeTypeRepository.js";
+import { ListSettingPlaceholdersRepository } from "~/admin/features/ListSettingPlaceholders/ListSettingPlaceholdersRepository.js";
 import { ListFolderOptionsRepository } from "~/admin/features/ListFolderOptions/ListFolderOptionsRepository.js";
 
 // Transient (Decision 22): every `useFeature` resolve is a new editor, so views never share state.
 // The describe and folder repositories are singletons of the editor's child container: their
-// caches last one editor visit (7c review I5).
+// caches last one editor visit (7c review I5); so is the placeholders repository (the URL template input).
 export const MenuEditorPresenterFeature = createFeature({
     name: "NavigationMenus/MenuEditorPresenter",
     register(container) {
@@ -23,6 +24,7 @@ export const MenuEditorPresenterFeature = createFeature({
         container.register(MenuEditorPresenter);
         container.register(DescribeNodeTypeRepository).inSingletonScope();
         container.register(ListFolderOptionsRepository).inSingletonScope();
+        container.register(ListSettingPlaceholdersRepository).inSingletonScope();
     },
     resolve(container) {
         return { presenter: container.resolve(Abstraction) };
