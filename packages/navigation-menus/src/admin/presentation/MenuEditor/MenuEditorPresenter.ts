@@ -11,6 +11,7 @@ import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js"
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
+import type { SettingsFieldConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus, MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type {
@@ -78,6 +79,7 @@ import { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
 import type { GeneratedRowsLoadInput } from "./GeneratedRows/abstractions.js";
 import { NodeFormPresenter } from "./NodeForm/abstractions.js";
 import { ListPreviewPresenter } from "./ListPreview/abstractions.js";
+import { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
 import type {
     EditorDialog,
     EditorNodeType,
@@ -214,6 +216,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         public readonly generated: GeneratedRowsPresenter.Interface,
         public readonly nodeForm: NodeFormPresenter.Interface,
         public readonly listPreview: ListPreviewPresenter.Interface,
+        public readonly menuSettings: MenuSettingsPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
         this.draft = new MenuDraft();
@@ -284,6 +287,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             generated: false,
             nodeForm: false,
             listPreview: false,
+            menuSettings: false,
             getMenu: false,
             listNodeTypes: false,
             listNodeFields: false,
@@ -300,6 +304,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         revisions.attach(this);
         nodeForm.attach(this);
         listPreview.attach(this);
+        menuSettings.attach(this);
     }
 
     get vm(): MenuEditorVm {
@@ -314,6 +319,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             loadError: this.loadError,
             menuId: this.lastLoadInput?.menuId ?? "",
             title: this.title(),
+            identifier: this.group?.slug ?? "",
             language: menu?.language ?? null,
             languageLabel: menu ? this.languageLabel(menu.language) : "",
             status: this.status(),
@@ -360,6 +366,10 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
 
     setNodeTypeConfigs(configs: NodeTypeConfig[]): void {
         this.configs = configs;
+    }
+
+    setSettingsFieldConfigs(configs: SettingsFieldConfig[]): void {
+        this.menuSettings.setRegistrations(configs);
     }
 
     async load(input: MenuEditorLoadInput): Promise<void> {
@@ -906,6 +916,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         this.build.dispose();
         this.nodeForm.dispose();
         this.listPreview.dispose();
+        this.menuSettings.dispose();
     }
 
     /** The list nodes go to one preview call; without `canEdit("menu")` none is made. */
@@ -1168,10 +1179,10 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         return walk(this.tree);
     }
 
-    /** The draft's edits first (Decision 9); settings are named by key until Task 10 (F6). */
+    /** Draft edits first (Decision 9); a setting is named by its field label, else its key. */
     private unsavedEdits(): UnsavedEdit[] {
         const fields = this.nodeFields.fields;
-        const draftEdits = this.draft.edits(key => key);
+        const draftEdits = this.draft.edits(key => this.menuSettings.fieldFor(key)?.label ?? key);
         const treeEdits = describeUnsavedEdits({
             loaded: this.loadedTree,
             working: this.tree,
@@ -1365,7 +1376,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
                 expands: nodeType.expands,
                 icon: config?.icon ?? null,
                 description: config?.description ?? null,
-                config
+                config,
+                overridableSettings: nodeType.overridableSettings
             };
         });
     }
@@ -1429,6 +1441,7 @@ export const MenuEditorPresenter = Abstraction.createImplementation({
         GeneratedRowsPresenter,
         NodeFormPresenter,
         ListPreviewPresenter,
+        MenuSettingsPresenter,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });

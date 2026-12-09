@@ -1,5 +1,5 @@
 import React from "react";
-import { Alert, Button, Input, Tag } from "@webiny/admin-ui";
+import { Alert, Button, Input, Tag, Text } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
@@ -10,6 +10,8 @@ export interface InheritedSettingFieldProps {
     input: React.ComponentType<SettingInputProps>;
     context: Record<string, unknown> | null;
     levelLabel(level: SettingsLevelValues): string;
+    /** A line under the row, before its warnings; null for none. */
+    note?: string | null;
     onChange(key: string, value: unknown): void;
     onSet(key: string): void;
     onReset(key: string): void;
@@ -21,6 +23,7 @@ export const InheritedSettingField = ({
     input: SettingInput,
     context,
     levelLabel,
+    note = null,
     onChange,
     onSet,
     onReset
@@ -75,6 +78,11 @@ export const InheritedSettingField = ({
                     <SettingSourceChain chain={row.chain} levelLabel={levelLabel} />
                 )}
             </div>
+            {note ? (
+                <Text size={"sm"} as={"div"}>
+                    {note}
+                </Text>
+            ) : null}
             {row.warnings.map(warning => (
                 <Alert key={warning} type={"warning"}>
                     {warning}

@@ -12,7 +12,9 @@ export const Routes = {
             menuId: zod.string(),
             language: zod.string().optional(),
             // An older revision opens read-only (Decision 11); without it the editor shows the latest.
-            revision: zod.string().optional()
+            revision: zod.string().optional(),
+            // Opens a drawer once after the first load, then leaves the route (7d Decision 9).
+            drawer: zod.enum(["settings"]).optional()
         })
     }),
     Settings: new Route({

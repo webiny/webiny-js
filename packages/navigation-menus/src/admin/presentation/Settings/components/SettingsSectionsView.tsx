@@ -15,6 +15,8 @@ export interface SettingsSectionsViewProps {
     onSet(key: string): void;
     onReset(key: string): void;
     onRetrySegments(prefix: string): void;
+    /** A line under the row by row key (the drawer's downstream overrides); none without it. */
+    notes?: Record<string, string>;
 }
 
 /** The sections of a settings scope: plain rows, then one accordion per wildcard field. */
@@ -26,6 +28,7 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
             input={props.inputFor(row.key)}
             context={props.contextFor(row.key)}
             levelLabel={props.levelLabel}
+            note={props.notes?.[row.key] ?? null}
             onChange={props.onChange}
             onSet={props.onSet}
             onReset={props.onReset}

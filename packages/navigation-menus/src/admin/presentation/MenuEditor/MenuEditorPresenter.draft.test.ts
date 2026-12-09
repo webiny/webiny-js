@@ -13,6 +13,7 @@ import type {
 } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
+import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
@@ -22,6 +23,7 @@ import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abs
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
 import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstractions.js";
 import { LoadMenuEditorUseCase } from "~/admin/features/LoadMenuEditor/abstractions.js";
+import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions.js";
 import { MenuBuildMessages as MenuBuildMessagesAbstraction } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
@@ -39,6 +41,7 @@ import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
+import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
 import type { GatewayValidationIssue } from "./mapValidationIssues.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
@@ -72,6 +75,10 @@ const LOADED_SETTINGS: Record<string, unknown> = {
     baseUrl: "https://a.io",
     trailingSlash: true
 };
+
+const SETTINGS_FIELDS: SettingsFieldInfo[] = [
+    { key: "baseUrl", label: "Base URL", group: "URLs", description: null }
+];
 
 const node = (id: string): EditorNode => ({
     id,
@@ -257,6 +264,10 @@ describe("MenuEditorPresenter menu draft", () => {
         container.registerInstance(FormModelFactory, createTestFormModelFactory());
         container.register(NodeFormPresenter);
         container.register(ListPreviewPresenter);
+        container.registerInstance(LoadMenuSettingsUseCase, {
+            execute: vi.fn(async () => Result.ok({ levels: [], fields: SETTINGS_FIELDS }))
+        } as unknown as LoadMenuSettingsUseCase.Interface);
+        container.register(MenuSettingsPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);
@@ -380,8 +391,10 @@ describe("MenuEditorPresenter menu draft", () => {
         expect(presenter.draft.settings).toEqual({ baseUrl: "https://b.io", trailingSlash: true });
     });
 
-    it("a stale save lists the menu title and settings first", async () => {
+    it("a stale save lists the menu title and settings first, by field label", async () => {
         await setup();
+        presenter.menuSettings.ensureContext();
+        await vi.waitFor(() => expect(presenter.menuSettings.vm.contextReady).toBe(true));
         updateMenu.mockResolvedValueOnce(
             Result.fail(
                 new DomainError({
@@ -402,7 +415,7 @@ describe("MenuEditorPresenter menu draft", () => {
         const edits = dialog?.kind === "stale" ? dialog.edits : [];
         expect(edits).toEqual([
             { nodeId: null, title: "Menu title", description: "Title: Header" },
-            { nodeId: null, title: "Menu settings", description: "baseUrl changed" },
+            { nodeId: null, title: "Menu settings", description: "Base URL changed" },
             { nodeId: "n1", title: "Start", description: "Title: Start" }
         ]);
         expect(presenter.draft.title).toBe("Header");

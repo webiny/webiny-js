@@ -13,6 +13,7 @@ import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
+import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
 import type { GeneratedRowsPresenter } from "../GeneratedRows/abstractions.js";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
@@ -52,7 +53,8 @@ const nodeType = (
     expands,
     icon: config?.icon ?? null,
     description: config?.description ?? null,
-    config
+    config,
+    overridableSettings: []
 });
 
 const EXTERNAL_ICON = React.createElement("span");
@@ -173,10 +175,13 @@ class FakeEditorHost implements EditorHost {
     draft = new MenuDraft();
     menuIssues: MenuIssues = { title: null, settings: {} };
     saveWarnings: SettingsWarning[] = [];
+    // Not read in these tests.
+    menuSettings = {} as unknown as MenuSettingsPresenter.Interface;
 
     constructor() {
         makeAutoObservable(this, {
             draft: false,
+            menuSettings: false,
             tree: observableRef,
             nodeTypes: observableRef,
             nodeFields: observableRef,
@@ -208,6 +213,7 @@ class FakeEditorHost implements EditorHost {
             loadError: null,
             menuId: "main",
             title: "Main menu",
+            identifier: "main",
             language: null,
             languageLabel: "Any language",
             status: "draft",
@@ -258,6 +264,10 @@ class FakeEditorHost implements EditorHost {
 
     removeMenuSetting(key: string): void {
         this.draft.removeSetting(key);
+    }
+
+    languageLabel(language: string | null): string {
+        return language ?? "Any language";
     }
 
     updateNode(id: string, patch: EditorNodePatch): void {

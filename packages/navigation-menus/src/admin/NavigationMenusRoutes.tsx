@@ -14,7 +14,13 @@ const { Menu, Route } = AdminConfig;
 /** The editor's route params; the view loads again on every change of them (Decision 22). */
 const MenuEditorRoute = () => {
     const { route } = useRoute(Routes.Editor);
-    return <MenuEditorView menuId={route.params.menuId} revision={route.params.revision ?? null} />;
+    return (
+        <MenuEditorView
+            menuId={route.params.menuId}
+            revision={route.params.revision ?? null}
+            drawer={route.params.drawer ?? null}
+        />
+    );
 };
 
 // Shared leading breadcrumb for all navigation menu routes.
