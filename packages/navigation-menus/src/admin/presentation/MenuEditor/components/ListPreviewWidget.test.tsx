@@ -17,7 +17,6 @@ vi.mock("@webiny/icons/refresh.svg", () => ({ ReactComponent: () => null }));
 interface IFakePreview {
     vm: ListPreviewVm;
     load: Mock;
-    refresh: Mock;
     openDialog: Mock;
     closeDialog: Mock;
 }
@@ -65,7 +64,6 @@ const renderWidget = (overrides: Partial<ListPreviewVm> = {}): IFakePreview => {
     const preview: IFakePreview = {
         vm: { ...VM, ...overrides },
         load: vi.fn(),
-        refresh: vi.fn(),
         openDialog: vi.fn(),
         closeDialog: vi.fn()
     };
@@ -126,7 +124,7 @@ describe("ListPreviewWidget", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Refresh preview" }));
 
-        expect(preview.refresh).toHaveBeenCalledTimes(1);
+        expect(preview.load).toHaveBeenCalledTimes(1);
     });
 
     it("offers show all after the first rows", () => {
@@ -209,7 +207,7 @@ describe("ListPreviewWidget", () => {
 
         expect(screen.getByText("The preview could not load.")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Refresh preview" }));
-        expect(preview.refresh).toHaveBeenCalledTimes(1);
+        expect(preview.load).toHaveBeenCalledTimes(1);
     });
 
     it.each([

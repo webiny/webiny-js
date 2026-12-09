@@ -247,10 +247,6 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         void this.request();
     }
 
-    refresh(): void {
-        this.load();
-    }
-
     openDialog(): void {
         this.dialogOpen = true;
     }
