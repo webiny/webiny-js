@@ -3,7 +3,7 @@ import { CoreGraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractio
 import { GraphQLSchemaBuilder } from "@webiny/api-graphql/features/GraphQLSchemaBuilder/abstractions.js";
 import { ErrorResponse } from "@webiny/api-graphql/responses.js";
 import { Response } from "@webiny/api-graphql/responses.js";
-import { GetUserUploadPayloadUseCase } from "./GetUserUploadPayload/index.js";
+import { GetUserUploadPayloadUseCase } from "~/features/userUpload/GetUserUploadPayload/index.js";
 
 const TYPE_DEFS = /* GraphQL */ `
     input FmUserUploadInput {

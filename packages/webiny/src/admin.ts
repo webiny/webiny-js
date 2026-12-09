@@ -19,7 +19,6 @@ export { Plugin } from "@webiny/app/core/Plugin.js";
 export { DiContainerProvider } from "@webiny/app/shared/di/DiContainerProvider.js";
 export { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
 export { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";
-export { UploadUserFileUseCase } from "@webiny/app-admin/features/userUpload/abstractions.js";
 export { DevToolsSection } from "@webiny/app-admin/components/index.js";
 export { createReactiveComponent } from "@webiny/app-admin";
 export { RegisterFeature } from "@webiny/app-admin/components/RegisterFeature.js";

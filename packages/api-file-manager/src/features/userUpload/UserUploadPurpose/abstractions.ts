@@ -20,6 +20,9 @@ export interface IUserUploadPurpose {
  * file gets no File Manager record, so it never shows in File Manager.
  *
  * Register one implementation per purpose. A client asking for a name nobody registered is refused.
+ *
+ * The registered `FileUploadModifier`s do not run on these uploads. A modifier may change a file's
+ * key, and a user upload's key has to stay inside its owner's folder.
  */
 export const UserUploadPurpose = createAbstraction<IUserUploadPurpose>(
     "FileManager/UserUploadPurpose"

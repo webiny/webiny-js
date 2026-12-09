@@ -82,7 +82,7 @@ export const Admin = ({ children, createLegacyPlugins }: AdminProps) => {
     StringFormatterFeature.register(container);
     FormModelFeature.register(container);
     WebinySdkFeature.register(container);
-    // The avatar field and the assistant's composer both upload with it.
+    // Uploads a file without File Manager, for any screen that offers a plain file input.
     UploadUserFileFeature.register(container);
     ListPresenterFeature.register(container);
     ListCustomIconsFeature.register(container);

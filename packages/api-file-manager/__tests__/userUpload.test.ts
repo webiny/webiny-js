@@ -7,6 +7,7 @@ import { UserUploadPurpose } from "~/exports/api/file-manager/userUpload.js";
 import { GetUploadPayloadUseCase } from "~/features/upload/GetUploadPayload/index.js";
 import type { FileData } from "~/features/upload/types.js";
 import type { FileManagerSettings } from "~/domain/settings/types.js";
+import type { GetUploadPayloadUseCase as Payload } from "~/features/upload/GetUploadPayload/index.js";
 
 const GET_USER_UPLOAD_PAYLOAD = /* GraphQL */ `
     query GetUserUploadPayload($data: FmUserUploadInput!) {
@@ -54,6 +55,7 @@ class NotesPurpose implements UserUploadPurpose.Interface {
 interface PayloadCall {
     file: FileData;
     settings: FileManagerSettings;
+    options: Payload.Options | undefined;
 }
 
 /*
@@ -77,8 +79,12 @@ const setup = (params: HandlerParams = {}) => {
             })
         );
         container.registerInstance(GetUploadPayloadUseCase, {
-            async execute(file: FileData, settings: FileManagerSettings) {
-                calls.push({ file, settings });
+            async execute(
+                file: FileData,
+                settings: FileManagerSettings,
+                options?: Payload.Options
+            ) {
+                calls.push({ file, settings, options });
                 return { data: { url: "https://storage.test/upload" }, file };
             }
         });
@@ -93,7 +99,12 @@ const setup = (params: HandlerParams = {}) => {
         return body.data.fileManager.getUserUploadPayload;
     };
 
-    return { calls, getUserUploadPayload, invoke: handler.invoke };
+    return {
+        calls,
+        getUserUploadPayload,
+        invoke: handler.invoke,
+        updateSettings: handler.updateSettings
+    };
 };
 
 const ownerOf = (identityId: string) => {
@@ -138,7 +149,8 @@ describe("getUserUploadPayload", () => {
         expect(key).toMatch(new RegExp(`^tmp/${today()}/${owner}/[a-z0-9]+/notes\\.txt$`));
     });
 
-    it("narrows File Manager's size limit to the purpose's", async () => {
+    // The storage enforces the purpose's limit too, not only this check.
+    it("passes the purpose's size limit to the storage", async () => {
         const { calls, getUserUploadPayload } = setup();
 
         await getUserUploadPayload({
@@ -148,7 +160,29 @@ describe("getUserUploadPayload", () => {
             size: 1
         });
 
-        expect(calls[0].settings.uploadMaxFileSize).toBe(1000);
+        expect(calls[0].options).toEqual({ maxFileSize: 1000 });
+    });
+
+    it("refuses a size outside File Manager's own limits", async () => {
+        const { calls, getUserUploadPayload, updateSettings } = setup();
+        await updateSettings({ data: { uploadMinFileSize: 100, uploadMaxFileSize: 600 } });
+
+        const tooSmall = await getUserUploadPayload({
+            purpose: "avatar",
+            name: "me.png",
+            type: "image/png",
+            size: 50
+        });
+        const tooBig = await getUserUploadPayload({
+            purpose: "avatar",
+            name: "me.png",
+            type: "image/png",
+            size: 800
+        });
+
+        expect(tooSmall.error.code).toBe("FileManager/UserUpload/ValidationError");
+        expect(tooBig.error.code).toBe("FileManager/UserUpload/ValidationError");
+        expect(calls).toEqual([]);
     });
 
     it("needs no File Manager permission", async () => {

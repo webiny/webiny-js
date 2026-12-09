@@ -6,7 +6,7 @@ import { GetUploadPayloadUseCase } from "~/features/upload/GetUploadPayload/inde
 import { UserUploadPurpose } from "~/features/userUpload/UserUploadPurpose/index.js";
 import { FileKey } from "~/features/upload/utils/FileKey.js";
 import type { FileData } from "~/features/upload/types.js";
-import type { FileManagerSettings } from "~/domain/settings/types.js";
+import { UploadSizeRange } from "~/domain/upload/UploadSizeRange.js";
 import { FileMimeType } from "~/domain/file/FileMimeType.js";
 import { FilePersistenceError } from "~/domain/file/errors.js";
 import { UserUploadOwner } from "~/domain/userUpload/UserUploadOwner.js";
@@ -32,32 +32,40 @@ class GetUserUploadPayloadUseCaseImpl implements Abstraction.Interface {
 
         const purpose = this.purposes.find(candidate => candidate.name === input.purpose);
         if (!purpose) {
-            return Result.fail(
-                new UserUploadValidationError(
-                    `There is no upload purpose named "${input.purpose}".`,
-                    input.purpose
-                )
+            const error = new UserUploadValidationError(
+                `There is no upload purpose named "${input.purpose}".`,
+                input.purpose
             );
+            return Result.fail(error);
         }
 
         const type = input.type || FileMimeType.fromName(input.name).toString();
         if (!purpose.accepts(type)) {
-            return Result.fail(
-                new UserUploadValidationError(
-                    `A file of type "${type}" can't be uploaded here.`,
-                    purpose.name
-                )
+            const error = new UserUploadValidationError(
+                `A file of type "${type}" can't be uploaded here.`,
+                purpose.name
             );
+            return Result.fail(error);
         }
 
-        // Checked here for a clear error. The storage enforces the limit on the real upload.
-        if (!(input.size > 0) || input.size > purpose.maxFileSize) {
-            return Result.fail(
-                new UserUploadValidationError(
-                    `The file must be larger than 0 and at most ${purpose.maxFileSize} bytes.`,
-                    purpose.name
-                )
+        const settingsResult = await this.getSettings.execute();
+        if (settingsResult.isFail()) {
+            return Result.fail(new FilePersistenceError(settingsResult.error));
+        }
+        const settings = settingsResult.value;
+
+        /*
+         * File Manager's upload limits, narrowed by the purpose's own. Checked here for a clear
+         * error; the payload carries the same range, so storage refuses a file of another size
+         * even when the client lied about it.
+         */
+        const sizeRange = UploadSizeRange.from(settings, purpose.maxFileSize);
+        if (!(input.size > 0) || !sizeRange.contains(input.size)) {
+            const error = new UserUploadValidationError(
+                `The file must be larger than 0, at least ${sizeRange.min} and at most ${sizeRange.max} bytes.`,
+                purpose.name
             );
+            return Result.fail(error);
         }
 
         const owner = UserUploadOwner.fromIdentityId(identity.id);
@@ -78,25 +86,19 @@ class GetUserUploadPayloadUseCaseImpl implements Abstraction.Interface {
             size: input.size
         };
 
-        const settingsResult = await this.getSettings.execute();
-        if (settingsResult.isFail()) {
-            return Result.fail(new FilePersistenceError(settingsResult.error));
-        }
-        /*
-         * The payload carries File Manager's upload limits. The purpose's own limit narrows the
-         * largest size, so the storage refuses a bigger file even when the client lied about its size.
-         */
-        const settings: FileManagerSettings = { ...settingsResult.value };
-        const fileManagerLimit = settings.uploadMaxFileSize;
-        if (!Number.isFinite(fileManagerLimit) || fileManagerLimit > purpose.maxFileSize) {
-            settings.uploadMaxFileSize = purpose.maxFileSize;
-        }
-
         try {
-            const payload = await this.getUploadPayload.execute(file, settings);
+            const payload = await this.getUploadPayload.execute(file, settings, {
+                maxFileSize: purpose.maxFileSize
+            });
             return Result.ok(payload);
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
+            let cause: Error;
+            if (error instanceof Error) {
+                cause = error;
+            } else {
+                const message = String(error);
+                cause = new Error(message);
+            }
             return Result.fail(new FilePersistenceError(cause));
         }
     }

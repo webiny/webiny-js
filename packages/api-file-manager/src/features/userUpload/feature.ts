@@ -1,6 +1,6 @@
 import { createFeature } from "@webiny/feature/api";
 import { GetUserUploadPayloadUseCaseImplementation } from "./GetUserUploadPayload/GetUserUploadPayloadUseCase.js";
-import { UserUploadGraphQLSchema } from "./UserUploadGraphQLSchema.js";
+import { UserUploadGraphQLSchema } from "~/graphql/UserUploadGraphQLSchema.js";
 
 /**
  * Uploads without File Manager, for the registered `UserUploadPurpose`s. With no purpose
