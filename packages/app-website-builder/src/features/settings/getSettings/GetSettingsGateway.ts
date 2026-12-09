@@ -1,5 +1,6 @@
 import { GetSettingsGateway as GatewayAbstraction } from "./abstractions/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 
 const GET_SETTINGS = /* GraphQL */ `
     query GetWebsiteBuilderSettings {
@@ -20,30 +21,30 @@ const GET_SETTINGS = /* GraphQL */ `
 
 type GetSettingsResponse = {
     websiteBuilder: {
-        getSettings:
-            | { data: { domain: string }; error: null }
-            | { data: null; error: { code: string; message: string; data: any } };
+        getSettings: {
+            data: { domain: string } | null;
+            error: { code: string; message: string; data: any } | null;
+        };
     };
 };
 
 class GetSettingsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(): Promise<GatewayAbstraction.Result> {
-        const response = await this.client.execute<GetSettingsResponse>({
-            query: GET_SETTINGS
+    async execute(): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<GetSettingsResponse>({
+                query: GET_SETTINGS
+            });
+
+            return response.websiteBuilder.getSettings;
         });
 
-        const envelope = response.websiteBuilder.getSettings;
-        if (envelope.error) {
-            throw new Error(envelope.error.message || "Could not fetch settings.");
-        }
-
-        if (!envelope.data) {
+        if (!data) {
             return undefined;
         }
 
-        return { previewDomain: envelope.data.domain };
+        return { previewDomain: data.domain };
     }
 }
 

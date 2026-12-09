@@ -1,7 +1,7 @@
 ---
 name: webiny-admin-ui-catalog
 description: >
-  admin/ui — 130 abstractions.
+  admin/ui — 142 abstractions.
 ---
 
 # admin/ui
@@ -11,6 +11,9 @@ description: >
 1. Find the abstraction you need below
 2. You MUST read the source file to get the exact interface and types!
 3. Import: `import { Name } from "<importPath>";`
+4. Use cases and repositories return `Promise<Result<T, E>>`: check `result.isFail()`, then narrow `result.error` with `result.error.is("<code>")`. Domain error classes use the backend's codes, and a missing record fails with its domain's NotFound error (never `Result.ok(null)`)
+5. Gateways throw only `GatewayError` (GraphQL gateways use `unwrapGraphQLResponse`). Repositories wrap it with `Result.fail(DomainError.from(error))`, so errors interfaces end in `domain: DomainError` and the gateway's error is the `DomainError`'s `reason`. `Result`, `BaseError`, `DomainError`, `GatewayError` and `unwrapGraphQLResponse` come from `webiny/admin`
+6. See the `webiny-admin-architect` skill for implementation patterns
 
 ## Abstractions
 
@@ -160,6 +163,12 @@ description: >
 
 ---
 
+**Name:** `DialogsProvider`
+**Import:** `import { DialogsProvider } from "webiny/admin/ui"`
+**Source:** `@webiny/app-admin/components/index.ts`
+
+---
+
 **Name:** `Divider`
 **Import:** `import { Divider } from "webiny/admin/ui/lexical"`
 **Source:** `@webiny/lexical-editor/ui/Divider.tsx`
@@ -270,6 +279,30 @@ description: >
 
 ---
 
+**Name:** `FloatingLinkEditorPlugin`
+**Import:** `import { FloatingLinkEditorPlugin } from "webiny/admin/ui/lexical"`
+**Source:** `@webiny/lexical-editor/plugins/FloatingLinkEditorPlugin/FloatingLinkEditorPlugin.tsx`
+
+---
+
+**Name:** `FloatingToolbar`
+**Import:** `import { FloatingToolbar } from "webiny/admin/ui/lexical"`
+**Source:** `@webiny/lexical-editor/components/Toolbar/FloatingToolbar.tsx`
+**Description:** The toolbar's buttons (the config's `toolbarElements`, as `StaticToolbar` shows them) in a
+panel above the selected text. It shows while text is selected, and hides while the link
+form is open.
+
+Use it as the editor's `toolbar`, or register it as the toolbar container in config.
+
+---
+
+**Name:** `FloatingToolbarProps`
+**Kind:** type
+**Import:** `import type { FloatingToolbarProps } from "webiny/admin/ui/lexical"`
+**Source:** `@webiny/lexical-editor/components/Toolbar/FloatingToolbar.tsx`
+
+---
+
 **Name:** `FolderPicker`
 **Import:** `import { FolderPicker } from "webiny/admin/ui"`
 **Source:** `@webiny/app-aco/components/FolderPicker/FolderPicker.tsx`
@@ -279,6 +312,12 @@ description: >
 **Name:** `FolderTree`
 **Import:** `import { FolderTree } from "webiny/admin/ui"`
 **Source:** `@webiny/app-aco/components/FolderTree/index.tsx`
+
+---
+
+**Name:** `FontColorAction`
+**Import:** `import { FontColorAction } from "webiny/admin/ui/lexical"`
+**Source:** `@webiny/lexical-editor/components/ToolbarActions/FontColorAction.tsx`
 
 ---
 
@@ -379,6 +418,13 @@ description: >
 
 ---
 
+**Name:** `LayoutComponent`
+**Import:** `import { LayoutComponent } from "webiny/admin/ui"`
+**Source:** `@webiny/app-admin/base/ui/Layout.tsx`
+**Description:** The decoratable admin frame (header, navigation, content), for extensions that replace it.
+
+---
+
 **Name:** `LexicalEditor`
 **Import:** `import { LexicalEditor } from "webiny/admin/ui/lexical"`
 **Source:** `@webiny/app-admin/components/LexicalEditor/LexicalEditor.tsx`
@@ -410,6 +456,20 @@ description: >
 
 ---
 
+**Name:** `LinkData`
+**Kind:** type
+**Import:** `import type { LinkData } from "webiny/admin/ui/lexical"`
+**Source:** `@webiny/lexical-editor/plugins/FloatingLinkEditorPlugin/types.ts`
+
+---
+
+**Name:** `LinkFormProps`
+**Kind:** type
+**Import:** `import type { LinkFormProps } from "webiny/admin/ui/lexical"`
+**Source:** `@webiny/lexical-editor/plugins/FloatingLinkEditorPlugin/types.ts`
+
+---
+
 **Name:** `List`
 **Import:** `import { List } from "webiny/admin/ui"`
 **Source:** `@webiny/admin-ui/List/index.ts`
@@ -437,6 +497,12 @@ description: >
 **Name:** `Logo`
 **Import:** `import { Logo } from "webiny/admin/ui"`
 **Source:** `@webiny/app-admin/base/ui/Logo.tsx`
+
+---
+
+**Name:** `Markdown`
+**Import:** `import { Markdown } from "webiny/admin/ui"`
+**Source:** `@webiny/admin-ui/Markdown/index.ts`
 
 ---
 
@@ -479,6 +545,12 @@ description: >
 **Name:** `OptionsMenuLink`
 **Import:** `import { OptionsMenuLink } from "webiny/admin/ui"`
 **Source:** `@webiny/app-admin/components/OptionsMenu/index.ts`
+
+---
+
+**Name:** `OverlayLayout`
+**Import:** `import { OverlayLayout } from "webiny/admin/ui"`
+**Source:** `@webiny/app-admin/components/OverlayLayout/index.ts`
 
 ---
 
@@ -602,6 +674,12 @@ description: >
 
 ---
 
+**Name:** `StaticToolbar`
+**Import:** `import { StaticToolbar } from "webiny/admin/ui/lexical"`
+**Source:** `@webiny/lexical-editor/components/Toolbar/StaticToolbar.tsx`
+
+---
+
 **Name:** `SteppedProgress`
 **Import:** `import { SteppedProgress } from "webiny/admin/ui"`
 **Source:** `@webiny/admin-ui/SteppedProgress/index.ts`
@@ -641,6 +719,9 @@ description: >
 **Name:** `TenantSelector`
 **Import:** `import { TenantSelector } from "webiny/admin/ui"`
 **Source:** `@webiny/app-admin/base/ui/TenantSelector.tsx`
+**Description:** The label in the sidebar header, next to the logo. The admin UI renders it as the current tenant,
+with a menu to switch or exit the tenant, when the user is in a tenant other than their default
+one or can switch between tenants.
 
 ---
 
@@ -683,6 +764,12 @@ description: >
 **Name:** `UploadIcon`
 **Import:** `import { UploadIcon } from "webiny/admin/ui"`
 **Source:** `@webiny/admin-ui/DataList/index.ts`
+
+---
+
+**Name:** `useConfirmationDialog`
+**Import:** `import { useConfirmationDialog } from "webiny/admin/ui"`
+**Source:** `@webiny/app-admin/hooks/index.ts`
 
 ---
 

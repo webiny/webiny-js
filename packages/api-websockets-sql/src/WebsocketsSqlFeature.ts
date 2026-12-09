@@ -1,9 +1,7 @@
 import { type Container, createFeature } from "@webiny/feature/api";
 import { SchemaConfigTableName } from "~/TableName/SchemaConfigTableName.js";
-import {
-    WebsocketsConnectionRegistry,
-    WebsocketsSchemaSetup
-} from "./WebsocketsConnectionRegistry.js";
+import { WebsocketsConnectionRegistry } from "./WebsocketsConnectionRegistry.js";
+import { WebsocketsSchemaSetup } from "./WebsocketsSchemaSetup.js";
 
 /**
  * The websocket connection registry on SQL, and its `websockets` schema setup step. Registered per

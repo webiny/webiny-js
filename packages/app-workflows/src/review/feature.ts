@@ -13,6 +13,7 @@ import { GetStepRunFeature } from "./useCases/getStepRun/feature.js";
 import { GetTargetReviewFeature } from "./useCases/getTargetReview/feature.js";
 import { ListReviewStepCandidatesFeature } from "./useCases/listReviewStepCandidates/feature.js";
 import { ListReviewsFeature } from "./useCases/listReviews/feature.js";
+import { ListReviewsAcrossAppsFeature } from "./useCases/listReviewsAcrossApps/feature.js";
 import { ListStepCandidatesFeature } from "./useCases/listStepCandidates/feature.js";
 import { ApproveReviewStepFeature } from "./useCases/approveReviewStep/feature.js";
 import { CancelReviewFeature } from "./useCases/cancelReview/feature.js";
@@ -46,6 +47,7 @@ export const ReviewServicesFeature = createFeature({
         ListReviewStepCandidatesFeature.register(container);
         GetStepRunFeature.register(container);
         ListReviewsFeature.register(container);
+        ListReviewsAcrossAppsFeature.register(container);
         RequestReviewFeature.register(container);
         StartReviewStepFeature.register(container);
         TakeOverReviewStepFeature.register(container);

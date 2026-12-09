@@ -1,4 +1,5 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { IAuditLogRaw, IAuditLogsMeta, IAuditLogsError } from "~/types.js";
 import { ListAuditLogsGateway as GatewayAbstraction } from "./abstractions/index.js";
 
@@ -56,21 +57,19 @@ interface ListAuditLogsResponse {
 class ListAuditLogsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(params: GatewayAbstraction.Params): Promise<GatewayAbstraction.Result> {
-        const response = await this.client.execute<ListAuditLogsResponse>({
-            query: LIST_AUDIT_LOGS,
-            variables: params
+    async execute(params: GatewayAbstraction.Params): GatewayAbstraction.Return {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListAuditLogsResponse>({
+                query: LIST_AUDIT_LOGS,
+                variables: params
+            });
+
+            return response.auditLogs.listAuditLogs;
         });
 
-        const envelope = response.auditLogs.listAuditLogs;
-
-        if (envelope.error) {
-            throw new Error(envelope.error.message || "Could not fetch audit logs.");
-        }
-
         return {
-            data: envelope.data || [],
-            meta: envelope.meta || { hasMoreItems: false, cursor: null }
+            data: data || [],
+            meta: meta || { hasMoreItems: false, cursor: null }
         };
     }
 }

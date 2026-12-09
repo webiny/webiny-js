@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { Mock } from "vitest";
 import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
 import type { ReviewGateway } from "~/review/gateway/abstractions.js";
@@ -18,7 +19,9 @@ const readApp = (namespace: string): WorkflowAppKind => {
     if (namespace.startsWith("cms.")) {
         return "cms";
     }
-    throw new Error(`No workflows app handles the namespace "${namespace}".`);
+    throw new GatewayError({
+        message: `No workflows app handles the namespace "${namespace}".`
+    });
 };
 
 /*
@@ -36,6 +39,7 @@ export const createFakeReviewGateway = (): FakeReviewGateway => {
         listReviewStepCandidates: vi.fn(),
         getStepRun: vi.fn(),
         listReviews: vi.fn(),
+        listReviewsAcrossApps: vi.fn(),
         requestReview: vi.fn(),
         startStep: vi.fn(),
         takeOverStep: vi.fn(),

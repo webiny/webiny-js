@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { BulkActionViewModel } from "@webiny/app-admin/components/BulkActions/BulkActionRunner.js";
+import type { BulkActionViewModel } from "@webiny/app-admin/components/BulkActions/BulkActionState.js";
 import type { CmsContentEntry } from "~/types.js";
 
 export type { BulkActionViewModel };

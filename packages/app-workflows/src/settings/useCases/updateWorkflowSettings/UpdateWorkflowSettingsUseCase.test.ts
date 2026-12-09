@@ -1,9 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { WorkflowSettings } from "~/settings/domain/types.js";
 import type { WorkflowSettingsUpdate } from "~/settings/domain/types.js";
 import { WorkflowSettingsGateway } from "~/settings/gateway/abstractions.js";
@@ -48,7 +49,7 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
         };
         gateway.updateSettings.mockResolvedValue(saved);
 
-        const result = await useCase.execute(settings);
+        const result = (await useCase.execute(settings)).value;
 
         expect(gateway.updateSettings).toHaveBeenCalledTimes(1);
         expect(gateway.updateSettings).toHaveBeenCalledWith({
@@ -65,35 +66,39 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
     it("sends an empty list as an empty list", async () => {
         gateway.updateSettings.mockResolvedValue({ exclusions: [] });
 
-        const result = await useCase.execute({ exclusions: [] });
+        const result = (await useCase.execute({ exclusions: [] })).value;
 
         expect(gateway.updateSettings).toHaveBeenCalledWith({ exclusions: [] });
         expect(result).toEqual({ exclusions: [], publishingOverrides: [] });
     });
 
-    it("lets a validation error of a save pass with its code, message and data", async () => {
-        const error = new GraphQLOperationError({
+    it("returns a validation error of a save with its code, message and data", async () => {
+        const error = new GatewayError({
             message: "This user is already in the list. Edit it instead.",
             code: "Workflows/Settings/Validation",
             data: { userId: "user-1" }
         });
         gateway.updateSettings.mockRejectedValue(error);
 
-        const promise = useCase.execute(SAVED);
+        const result = await useCase.execute(SAVED);
 
-        await expect(promise).rejects.toBe(error);
-        await expect(promise).rejects.toMatchObject({
-            code: "Workflows/Settings/Validation",
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBe(error);
+        expect(result.error.is("Workflows/Settings/Validation")).toBe(true);
+        expect(result.error).toMatchObject({
             message: "This user is already in the list. Edit it instead.",
             data: { userId: "user-1" }
         });
     });
 
-    it("lets a transport failure pass as it is", async () => {
-        const failure = new Error("Network down.");
+    it("returns a failure without an answer as the failed Result", async () => {
+        const failure = new GatewayError({ message: "Network down." });
         gateway.updateSettings.mockRejectedValue(failure);
 
-        await expect(useCase.execute(SAVED)).rejects.toBe(failure);
+        const failureFailure = (await useCase.execute(SAVED)).error;
+        expect(failureFailure).toBeInstanceOf(DomainError);
+        expect((failureFailure as DomainError).reason).toBe(failure);
     });
 
     it("sends only publishingOverrides when only they are given, and maps them back", async () => {
@@ -102,9 +107,11 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
             publishingOverrides: [{ userId: "user-1", app: "cms", targets: ["*"] }]
         });
 
-        const result = await useCase.execute({
-            publishingOverrides: [{ userId: "user-1", app: "cms", targets: ["*"] }]
-        });
+        const result = (
+            await useCase.execute({
+                publishingOverrides: [{ userId: "user-1", app: "cms", targets: ["*"] }]
+            })
+        ).value;
 
         expect(gateway.updateSettings).toHaveBeenCalledWith({
             publishingOverrides: [{ userId: "user-1", app: "cms", targets: ["*"] }]

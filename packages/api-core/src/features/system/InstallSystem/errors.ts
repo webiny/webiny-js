@@ -5,7 +5,7 @@ type InstallSystemErrorData = {
 };
 
 export class InstallSystemError extends BaseError<InstallSystemErrorData> {
-    override readonly code = "INSTALL_SYSTEM" as const;
+    override readonly code = "Core/System/InstallFailed" as const;
 
     constructor(data: InstallSystemErrorData) {
         super({
@@ -20,7 +20,7 @@ type SystemAlreadyInstalledErrorData = {
 };
 
 export class SystemAlreadyInstalledError extends BaseError<SystemAlreadyInstalledErrorData> {
-    override readonly code = "SYSTEM_ALREADY_INSTALLED" as const;
+    override readonly code = "Core/System/AlreadyInstalled" as const;
 
     constructor(data: SystemAlreadyInstalledErrorData = {}) {
         super({

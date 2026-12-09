@@ -29,7 +29,6 @@ export interface TargetReviewViewModelInput {
     isUnpublished: boolean;
     canForcePublish: boolean;
     viewerTeamIds: string[];
-    targetTitle: string;
     namespace: string;
     targetRevisionId: string;
     busy: boolean;
@@ -136,7 +135,6 @@ export const buildTargetReviewViewModel = (
         status: input.status,
         failureKind: input.failureKind,
         reviewKind,
-        targetTitle: input.targetTitle,
         namespace: input.namespace,
         targetRevisionId: input.targetRevisionId,
         message: text.message,

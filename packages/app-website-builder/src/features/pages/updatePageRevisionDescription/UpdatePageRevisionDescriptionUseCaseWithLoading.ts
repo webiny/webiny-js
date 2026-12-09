@@ -8,8 +8,8 @@ class UpdatePageRevisionDescriptionUseCaseWithLoadingImpl implements UseCaseAbst
         private readonly decoratee: UseCaseAbstraction.Interface
     ) {}
 
-    public async execute(params: UseCaseAbstraction.Params) {
-        await this.loadingRepository.runCallBack(
+    public async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        return this.loadingRepository.runCallBack(
             this.decoratee.execute(params),
             loadingActions.publish
         );

@@ -10,9 +10,13 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstra
 import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
 import { FeatureFlags } from "@webiny/feature-flags";
 import { Page } from "@webiny/app-website-builder/domain/Page/Page.js";
+import { Result } from "@webiny/feature/admin";
+import { PageActionCancelledError } from "@webiny/app-website-builder/domain/Page/errors.js";
+import type { BaseError } from "@webiny/feature/admin";
 import { DeletePageUseCase } from "@webiny/app-website-builder/features/pages/deletePage/abstractions.js";
 import { DeletePageRevisionUseCase } from "@webiny/app-website-builder/features/pages/deletePageRevision/abstractions.js";
 import { BulkDeletePresenter } from "@webiny/app-website-builder/presentation/pages/bulkActions/abstractions.js";
+import { BulkDeletePagesByIdsUseCase } from "@webiny/app-website-builder/features/pages/bulkDeletePagesByIds/abstractions.js";
 import { ReviewNotificationService } from "@webiny/app-workflows/review/notifications/abstractions.js";
 import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
 import { createTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/createTrashUseCaseFakes.js";
@@ -71,15 +75,17 @@ describe("WebsiteBuilderWorkflows (composition root)", () => {
             loadFlags: async () => undefined
         };
         const guard = {
-            run: vi.fn(async <TResult,>(params: ActiveReviewGuard.Params<TResult>) =>
-                params.action()
+            runResult: vi.fn(
+                async (
+                    params: ActiveReviewGuard.ResultParams<void, BaseError<any>, BaseError<any>>
+                ) => params.action()
             ),
             runBulk: vi.fn(async <TItem,>(params: ActiveReviewGuard.BulkParams<TItem>) =>
                 params.run(params.items, false)
             )
         };
-        const deletePage = { execute: vi.fn(async () => true) };
-        const deleteRevision = { execute: vi.fn(async () => true) };
+        const deletePage = { execute: vi.fn(async () => Result.ok()) };
+        const deleteRevision = { execute: vi.fn(async () => Result.ok()) };
         const bulk = {
             vm: { processing: false, results: [] },
             execute: vi.fn(async () => undefined)
@@ -116,7 +122,7 @@ describe("WebsiteBuilderWorkflows (composition root)", () => {
         );
         await exercise(container);
 
-        expect(guard.run).toHaveBeenCalledTimes(2);
+        expect(guard.runResult).toHaveBeenCalledTimes(2);
         expect(guard.runBulk).toHaveBeenCalledTimes(1);
         expect(deletePage.execute).toHaveBeenCalledTimes(1);
         expect(deleteRevision.execute).toHaveBeenCalledTimes(1);
@@ -132,7 +138,7 @@ describe("WebsiteBuilderWorkflows (composition root)", () => {
         );
         await exercise(container);
 
-        expect(guard.run).not.toHaveBeenCalled();
+        expect(guard.runResult).not.toHaveBeenCalled();
         expect(guard.runBulk).not.toHaveBeenCalled();
         expect(deletePage.execute).toHaveBeenCalledTimes(1);
         expect(deleteRevision.execute).toHaveBeenCalledTimes(1);
@@ -143,8 +149,10 @@ describe("WebsiteBuilderWorkflows (composition root)", () => {
 describe("WbReviewTrashFeature", () => {
     function setup() {
         const guard = {
-            run: vi.fn(async <TResult,>(params: ActiveReviewGuard.Params<TResult>) =>
-                params.action()
+            runResult: vi.fn(
+                async (
+                    params: ActiveReviewGuard.ResultParams<void, BaseError<any>, BaseError<any>>
+                ) => params.action()
             ),
             runBulk: vi.fn(async <TItem,>(params: ActiveReviewGuard.BulkParams<TItem>) =>
                 params.run(params.items, false)
@@ -157,17 +165,24 @@ describe("WbReviewTrashFeature", () => {
             guard as unknown as ActiveReviewGuard.Interface
         );
         registerTrashUseCaseFakes(container, useCases);
-        container.registerInstance(DeletePageUseCase, { execute: vi.fn(async () => true) });
-        container.registerInstance(DeletePageRevisionUseCase, { execute: vi.fn(async () => true) });
+        container.registerInstance(DeletePageUseCase, { execute: vi.fn(async () => Result.ok()) });
+        container.registerInstance(DeletePageRevisionUseCase, {
+            execute: vi.fn(async () => Result.ok())
+        });
         container.registerInstance(BulkDeletePresenter, {
             vm: { processing: false, results: [] },
             execute: vi.fn(async () => undefined)
+        });
+        container.registerInstance(BulkDeletePagesByIdsUseCase, {
+            execute: vi.fn(async () =>
+                Result.ok([{ id: "p2#0001", result: Result.fail(new PageActionCancelledError()) }])
+            )
         });
         WbReviewTrashFeature.register(container);
         return { container, guard, useCases };
     }
 
-    it("decorates the two delete use cases and the bulk presenter", async () => {
+    it("decorates the two delete use cases, the bulk delete use case and the bulk presenter", async () => {
         const { container, guard } = setup();
 
         await container
@@ -178,9 +193,19 @@ describe("WbReviewTrashFeature", () => {
             .resolve(BulkDeletePresenter)
             .execute([Page.create({ id: "p1#0001", entryId: "p1" })]);
 
-        expect(guard.run).toHaveBeenCalledTimes(2);
-        expect(guard.run.mock.calls.map(call => call[0].revisionId)).toEqual([null, "page-1#0002"]);
-        expect(guard.run.mock.calls.every(call => !("useCases" in call[0]))).toBe(true);
+        expect(guard.runResult).toHaveBeenCalledTimes(2);
+        expect(guard.runResult.mock.calls.map(call => call[0].revisionId)).toEqual([
+            null,
+            "page-1#0002"
+        ]);
+        expect(guard.runResult.mock.calls.every(call => !("useCases" in call[0]))).toBe(true);
         expect(guard.runBulk).toHaveBeenCalledTimes(1);
+
+        // The bulk delete hands each failed page to the guard.
+        await container
+            .resolve(BulkDeletePagesByIdsUseCase)
+            .execute({ ids: ["p2#0001"], permanently: false });
+        expect(guard.runResult).toHaveBeenCalledTimes(3);
+        expect(guard.runResult.mock.calls[2][0].revisionId).toBeNull();
     });
 });

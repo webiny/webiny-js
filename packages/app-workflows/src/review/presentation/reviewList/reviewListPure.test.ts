@@ -262,7 +262,7 @@ describe("review list pure functions", () => {
                 hasFilters: false,
                 hasTeams: true,
                 showContentType: true,
-                appLabel: "Headless CMS",
+                appLabel: "CMS",
                 ...overrides
             });
         };
@@ -299,8 +299,7 @@ describe("review list pure functions", () => {
 
         const noTeam = {
             title: "You’re not in a reviewing team",
-            description:
-                "Ask a workflow manager to add you to a team that reviews Headless CMS content."
+            description: "Ask a workflow manager to add you to a team that reviews CMS content."
         };
         expect(empty({ scope: "pool", hasTeams: false })).toEqual(noTeam);
         expect(empty({ scope: "teamInReview", hasTeams: false })).toEqual(noTeam);
@@ -340,7 +339,7 @@ describe("review list pure functions", () => {
                     hasFilters: false,
                     hasTeams: false,
                     showContentType: true,
-                    appLabel: "Headless CMS"
+                    appLabel: "CMS"
                 })
             ).toEqual(failed);
         }

@@ -9,12 +9,12 @@ import { createContextHandler } from "./handler.js";
 import { FakeListUsers, type FakeUser } from "./FakeListUsers.js";
 import { createTeam, FakeListUserTeams } from "./FakeListUserTeams.js";
 import { FakeWorkflowSettings } from "./FakeWorkflowSettings.js";
-import {
-    FakeReviewTargetReadAccess,
-    readableUsers,
-    readChecks,
-    throwingReadChecks
-} from "./FakeReviewTargetReadAccess.js";
+import { FakeReviewTargetReadAccess } from "./FakeReviewTargetReadAccess.js";
+import { readableTeams } from "./FakeReviewTargetReadAccess.js";
+import { readableUsers } from "./FakeReviewTargetReadAccess.js";
+import { readAccessCalls } from "./FakeReviewTargetReadAccess.js";
+import { readChecks } from "./FakeReviewTargetReadAccess.js";
+import { throwingReadChecks } from "./FakeReviewTargetReadAccess.js";
 import {
     FakeReviewTargetFolderChain,
     folderChainCalls,
@@ -40,6 +40,8 @@ export const ROUTING_USERS: FakeUser[] = [
 /** Clears the module-level state of the read access and folder chain fakes. */
 export const resetRoutingFakes = (): void => {
     readableUsers.clear();
+    readableTeams.clear();
+    readAccessCalls.length = 0;
     readChecks.length = 0;
     throwingReadChecks.clear();
     folderChains.clear();

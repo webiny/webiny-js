@@ -1,8 +1,11 @@
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse } from "~/types.js";
-import type { DeleteModelResult } from "./abstractions.js";
-import { DeleteModelGateway as GatewayAbstraction } from "./abstractions.js";
+import {
+    DeleteModelGateway as GatewayAbstraction,
+    type DeleteModelResult
+} from "./abstractions.js";
 
 interface DeleteModelResponse {
     fullyDeleteModel: {
@@ -37,21 +40,18 @@ const FULLY_DELETE_CONTENT_MODEL = /* GraphQL */ `
 class DeleteModelGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute(modelId: string, confirmation: string) {
-        const response = await this.client.execute<DeleteModelResponse, DeleteModelVariables>({
-            query: FULLY_DELETE_CONTENT_MODEL,
-            variables: { modelId, confirmation }
+    async execute(modelId: string, confirmation: string): GatewayAbstraction.Return {
+        const { data: result } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<DeleteModelResponse, DeleteModelVariables>({
+                query: FULLY_DELETE_CONTENT_MODEL,
+                variables: { modelId, confirmation }
+            });
+
+            return response.fullyDeleteModel;
         });
 
-        const { data: result, error } = response.fullyDeleteModel;
-
         if (!result) {
-            // The typed error keeps the server's code and data, so a refusal can be shown as such.
-            throw new GraphQLOperationError({
-                message: error?.message || "Could not delete content model",
-                code: error?.code,
-                data: error?.data
-            });
+            throw new GatewayError({ message: "Could not delete content model." });
         }
 
         return result;

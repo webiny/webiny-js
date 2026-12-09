@@ -1,33 +1,33 @@
-import {
-    BulkActionRunner,
-    type Report
-} from "@webiny/app-admin/components/BulkActions/BulkActionRunner.js";
+import { BulkActionState } from "@webiny/app-admin/components/BulkActions/BulkActionState.js";
 import type { Page } from "~/domain/Page/Page.js";
-import { PublishPageUseCase } from "~/features/pages/publishPage/abstractions.js";
+import { BulkPublishPagesByIdsUseCase } from "~/features/pages/bulkPublishPagesByIds/abstractions.js";
 import { BulkPublishPresenter as Abstraction } from "./abstractions.js";
+import { BulkActionResult } from "@webiny/app-admin/components/BulkActions/BulkActionResult.js";
 
 class BulkPublishPresenterImpl implements Abstraction.Interface {
-    private runner = new BulkActionRunner<Page>();
+    private state = new BulkActionState();
 
-    constructor(private publishPageUseCase: PublishPageUseCase.Interface) {}
+    constructor(private bulkPublishPages: BulkPublishPagesByIdsUseCase.Interface) {}
 
     get vm() {
-        return this.runner.vm;
+        return this.state.vm;
     }
 
     async execute(items: Page[]): Promise<void> {
-        await this.runner.run(items, false, {
-            onItem: (item, report) => this.publishItem(item, report)
+        await this.state.run(async () => {
+            const outcome = await this.bulkPublishPages.execute({ ids: items.map(i => i.id) });
+            return BulkActionResult.fromOutcome(
+                items.map(page => ({ id: page.id, title: page.properties.title })),
+                outcome,
+                {
+                    success: "Page successfully published."
+                }
+            );
         });
-    }
-
-    private async publishItem(item: Page, report: Report): Promise<void> {
-        await this.publishPageUseCase.execute({ id: item.id });
-        report.success({ title: item.properties.title, message: "Page successfully published." });
     }
 }
 
 export const BulkPublishPresenter = Abstraction.createImplementation({
     implementation: BulkPublishPresenterImpl,
-    dependencies: [PublishPageUseCase]
+    dependencies: [BulkPublishPagesByIdsUseCase]
 });

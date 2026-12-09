@@ -222,7 +222,7 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
 
         const result = await listAutomations.execute();
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "list automations" });
     });
 
@@ -233,7 +233,7 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
             .resolve(IdentityContext)
             .withIdentity(new AnonymousIdentity(), () => listAutomations.execute());
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
     it("returns the lookup error when the permission check throws (R87)", async () => {

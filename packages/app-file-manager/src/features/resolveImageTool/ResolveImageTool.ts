@@ -33,11 +33,11 @@ class ResolveImageToolImpl implements Tool.Interface<typeof inputSchema, typeof 
     async execute(input: Input): Promise<Output> {
         const result = await this.getFile.execute({ id: input.id });
 
-        if (!result.success) {
+        if (result.isFail()) {
             return null;
         }
 
-        const file = result.file;
+        const file = result.value;
         return {
             id: file.id,
             name: file.name,

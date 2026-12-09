@@ -134,6 +134,9 @@ export { hasSubtreeFocusRequest } from "./hasSubtreeFocusRequest.js";
 
 // View
 export { FormErrors } from "./FormErrors.js";
+export { FormLayoutTree } from "./layoutTree/FormLayoutTree.js";
+export { LayoutTreeFeature } from "./layoutTree/feature.js";
+export { LayoutTreePresenter } from "./layoutTree/abstractions.js";
 export { PresenterErrors } from "./PresenterErrors.js";
 export { FormView, LayoutNodeRenderer, useFormViewRenderers } from "./FormView.js";
 export { useFieldRenderers } from "./useFieldRenderers.js";

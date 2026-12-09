@@ -21,6 +21,7 @@ const createAdultField = (): IFieldVM => {
     return {
         name: "dob",
         qualifiedName: "dob",
+        scopedName: "dob",
         type: "datetime",
         label: "Date of birth",
         value: undefined,

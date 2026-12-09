@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 
 /**
  * - `AVAILABLE`: a new user can be created with this email.
@@ -16,4 +17,7 @@ export const CheckEmailGateway = createAbstraction<ICheckEmailGateway>("CheckEma
 export namespace CheckEmailGateway {
     export type Interface = ICheckEmailGateway;
     export type Status = EmailStatus;
+    // Thrown, never returned: the use case turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<EmailStatus>;
 }

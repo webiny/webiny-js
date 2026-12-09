@@ -33,6 +33,7 @@
     "@webiny/app-graphql-playground": "0.0.0",
     "@webiny/app-headless-cms": "0.0.0",
     "@webiny/app-headless-cms-common": "0.0.0",
+    "@webiny/app-scheduler": "0.0.0",
     "@webiny/app-website-builder": "0.0.0",
     "@webiny/app-websockets": "0.0.0",
     "@webiny/background-tasks": "0.0.0",
@@ -44,10 +45,10 @@
     "@webiny/frontend-settings": "0.0.0",
     "@webiny/languages": "0.0.0",
     "@webiny/lexical-editor": "0.0.0",
+    "@webiny/oauth": "0.0.0",
     "@webiny/project": "0.0.0",
     "@webiny/project-extensions": "0.0.0",
     "@webiny/project-extensions-aws": "0.0.0",
-    "@webiny/sdk": "0.0.0",
     "@webiny/tenant-manager": "0.0.0",
     "@webiny/utils": "0.0.0",
     "@webiny/validation": "0.0.0",
@@ -147,6 +148,7 @@
     "./admin/cms/lexical": "./admin/cms/lexical.js",
     "./admin/cms/model": "./admin/cms/model.js",
     "./admin/cms": "./admin/cms.js",
+    "./admin/scheduler": "./admin/scheduler.js",
     "./admin/website-builder/lexical": "./admin/website-builder/lexical.js",
     "./admin/website-builder/page/editor": "./admin/website-builder/page/editor.js",
     "./admin/website-builder/page/list": "./admin/website-builder/page/list.js",
@@ -161,13 +163,14 @@
     "./api/db": "./api/db.js",
     "./admin/languages": "./admin/languages.js",
     "./api/languages": "./api/languages.js",
+    "./api/oauth": "./api/oauth.js",
     "./infra/admin": "./infra/admin.js",
     "./infra/api": "./infra/api.js",
     "./infra/core": "./infra/core.js",
     "./infra": "./infra.js",
     "./api/tenant-manager": "./api/tenant-manager.js"
   },
-  "exportGenerationHash": "a9f5ab3aca4d7cbf85a6f1d16d85bea358dcfda0f5ee69157c5f031a77fd423c",
+  "exportGenerationHash": "ea0260210be8a9c38935eead7788d82bd6a98d2258f7a1330c880e2dd8972f7e",
   "webiny": {
     "publishFrom": "dist"
   }

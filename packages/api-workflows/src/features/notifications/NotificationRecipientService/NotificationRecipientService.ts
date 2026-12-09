@@ -9,7 +9,6 @@ import { toStepMembersParams } from "~/domain/routing/toStepMembersParams.js";
 import { WorkflowPersistenceError } from "~/domain/workflow/errors.js";
 import { ReviewValidationError } from "~/domain/review/errors.js";
 import { RoutingEvaluatorService } from "~/features/routing/RoutingEvaluatorService/index.js";
-import type { NotificationTransport } from "~/features/notifications/NotificationTransport/abstractions.js";
 import { NotificationRecipientService as Abstraction } from "./abstractions.js";
 
 class NotificationRecipientServiceImpl implements Abstraction.Interface {
@@ -72,7 +71,7 @@ class NotificationRecipientServiceImpl implements Abstraction.Interface {
             return Result.ok([]);
         }
 
-        const users: NotificationTransport.User[] = [];
+        const users: Abstraction.User[] = [];
         for (let start = 0; start < unique.length; start += MAX_USER_LIST_LIMIT) {
             const chunk = unique.slice(start, start + MAX_USER_LIST_LIMIT);
 
@@ -95,7 +94,12 @@ class NotificationRecipientServiceImpl implements Abstraction.Interface {
                 return Result.fail(new WorkflowPersistenceError(listed.error));
             }
             for (const user of listed.value) {
-                users.push({ id: user.id, email: user.email, displayName: user.displayName });
+                users.push({
+                    id: user.id,
+                    email: user.email,
+                    displayName: user.displayName,
+                    teams: user.teams ?? []
+                });
             }
         }
         return Result.ok(users);

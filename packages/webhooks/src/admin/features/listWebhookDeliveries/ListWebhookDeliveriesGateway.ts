@@ -1,14 +1,14 @@
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";
 import {
     ListWebhookDeliveriesGateway as GatewayAbstraction,
-    type ListWebhookDeliveriesParams,
-    type ListWebhookDeliveriesResult
+    type ListWebhookDeliveriesParams
 } from "./abstractions.js";
 
 class ListWebhookDeliveriesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly sdk: WebinySdk.Interface) {}
 
-    async execute(params: ListWebhookDeliveriesParams): Promise<ListWebhookDeliveriesResult> {
+    async execute(params: ListWebhookDeliveriesParams): GatewayAbstraction.Return {
         const result = await this.sdk.webhooks.listWebhookDeliveries({
             where: params.where,
             limit: params.limit,
@@ -16,13 +16,10 @@ class ListWebhookDeliveriesGatewayImpl implements GatewayAbstraction.Interface {
         });
 
         if (result.isFail()) {
-            throw new Error(result.error.message);
+            throw GatewayError.fromSdkError(result.error);
         }
 
-        return {
-            data: result.value.data,
-            meta: result.value.meta
-        };
+        return { data: result.value.data, meta: result.value.meta };
     }
 }
 

@@ -3,7 +3,7 @@ import { ListModelsUseCase as UseCaseAbstraction, ListModelsRepository } from ".
 class ListModelsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListModelsRepository.Interface) {}
 
-    async execute(): Promise<void> {
+    async execute(): UseCaseAbstraction.Return {
         return this.repository.execute();
     }
 }

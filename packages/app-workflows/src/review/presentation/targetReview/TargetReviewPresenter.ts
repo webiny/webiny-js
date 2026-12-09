@@ -1,6 +1,5 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
@@ -8,7 +7,6 @@ import { PublishingOverridesRepository } from "~/review/publishingOverrides/repo
 import { GetBoundWorkflowUseCase } from "~/review/useCases/getBoundWorkflow/abstractions.js";
 import { GetTargetReviewUseCase } from "~/review/useCases/getTargetReview/abstractions.js";
 import { ReviewChangedEvent } from "~/review/events/ReviewChangedEvent.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import { ReviewState } from "~/review/domain/ReviewState.js";
 import type { ReviewWithFlags } from "~/review/domain/types.js";
 import { TargetReviewPresenter as Abstraction } from "./abstractions.js";
@@ -102,7 +100,6 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
                 ? this.publishingOverrides.canForcePublish(params.target.namespace)
                 : false,
             viewerTeamIds,
-            targetTitle: params ? params.targetTitle : "",
             namespace: params ? params.target.namespace : "",
             targetRevisionId: params ? params.target.targetRevisionId : "",
             busy: this.busy,
@@ -126,7 +123,6 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         }
         this.params = {
             ...this.params,
-            targetTitle: context.targetTitle,
             canRequest: context.canRequest,
             isPublished: context.isPublished,
             isUnpublished: context.isUnpublished
@@ -144,30 +140,37 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         let review: ReviewWithFlags | null = null;
         let hasWorkflow = false;
 
-        try {
-            await this.publishingOverrides.load();
+        // A failed load leaves no override rows, so nobody can force publish; the bar still loads.
+        await this.publishingOverrides.load();
+        if (token !== this.loadToken) {
+            return;
+        }
+        const workflowResult = await this.getBoundWorkflowUseCase.execute({
+            namespace: params.target.namespace
+        });
+        if (token !== this.loadToken) {
+            return;
+        }
+        if (workflowResult.isFail()) {
+            if (!workflowResult.error.is("Workflows/Review/WorkflowNotFound")) {
+                this.applyFailure(workflowResult.error);
+                return;
+            }
+        } else {
+            hasWorkflow = true;
+            const reviewResult = await this.getTargetReviewUseCase.execute(params.target);
             if (token !== this.loadToken) {
                 return;
             }
-            const workflow = await this.getBoundWorkflowUseCase.execute({
-                namespace: params.target.namespace
-            });
-            if (token !== this.loadToken) {
-                return;
-            }
-            hasWorkflow = workflow !== null;
-            if (hasWorkflow) {
-                review = await this.getTargetReviewUseCase.execute(params.target);
-                if (token !== this.loadToken) {
+            if (reviewResult.isFail()) {
+                // A revision with no review is "none", not a failure.
+                if (!reviewResult.error.is("Workflows/Review/TargetReviewNotFound")) {
+                    this.applyFailure(reviewResult.error);
                     return;
                 }
+            } else {
+                review = reviewResult.value;
             }
-        } catch (error) {
-            if (token !== this.loadToken) {
-                return;
-            }
-            this.applyFailure(error);
-            return;
         }
 
         const previous = this.review;
@@ -307,8 +310,8 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
 
     /*
      * A signal of this presenter's review or revision refreshes it once (R260). Its own signal is
-     * ignored (the own action refreshes itself), and a signal during a load queues one more
-     * refresh instead of starting a parallel one.
+     * ignored (the own action refreshes itself), and a signal during a load queues one more refresh
+     * instead of starting a parallel one.
      */
     private handleSignal(signal: ReviewActivity.Signal): void {
         const params = this.params;
@@ -358,17 +361,16 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         this.status = "active";
     }
 
-    private applyFailure(error: unknown): void {
+    private applyFailure(
+        error: GetBoundWorkflowUseCase.Error | GetTargetReviewUseCase.Error
+    ): void {
         this.busy = false;
         this.inFlight = false;
         this.refreshQueued = false;
         this.review = null;
         this.status = "failed";
         this.failureKind = "error";
-        if (
-            error instanceof GraphQLOperationError &&
-            error.code === ReviewErrorCode.NotAuthorized
-        ) {
+        if (error.is("Workflows/Workflow/NotAuthorized")) {
             this.failureKind = "noAccess";
         }
     }

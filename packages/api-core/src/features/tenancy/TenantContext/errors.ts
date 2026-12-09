@@ -2,7 +2,7 @@ import { BaseError } from "@webiny/feature/api";
 import type { Tenant } from "~/types/tenancy.js";
 
 export class TenantIsDisabledError extends BaseError {
-    override readonly code = "Tenancy/TenantDisabled" as const;
+    override readonly code = "Tenancy/Tenant/Disabled" as const;
 
     constructor() {
         super({ message: "Tenant is disabled!" });
@@ -17,7 +17,7 @@ export class TenantAlreadySetError extends BaseError<{
     tenantId: string;
     requestedTenantId: string;
 }> {
-    override readonly code = "Tenancy/TenantAlreadySet" as const;
+    override readonly code = "Tenancy/Tenant/AlreadySet" as const;
 
     constructor(tenantId: string, requestedTenantId: string) {
         super({
@@ -39,7 +39,7 @@ export function assertTenantEnabled(tenant: Tenant): void {
  * any API container, so there is no `TenantScopes` to run the work with.
  */
 export class TenantScopesUnavailableError extends BaseError {
-    override readonly code = "Tenancy/TenantScopesUnavailable" as const;
+    override readonly code = "Tenancy/TenantScope/Unavailable" as const;
 
     constructor() {
         super({

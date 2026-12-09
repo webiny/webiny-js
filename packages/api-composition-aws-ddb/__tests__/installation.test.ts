@@ -77,6 +77,6 @@ describe("api-composition-aws-ddb — system installation", () => {
 
         const again = await graphql(INSTALL, { installationInput: [] });
         expect(again.data.system.installSystem.data).toBeNull();
-        expect(again.data.system.installSystem.error.code).toBe("SYSTEM_ALREADY_INSTALLED");
+        expect(again.data.system.installSystem.error.code).toBe("Core/System/AlreadyInstalled");
     });
 });

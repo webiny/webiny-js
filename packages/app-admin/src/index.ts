@@ -245,6 +245,10 @@ export {
     useFormViewRenderers
 } from "./features/formModel/FormView.js";
 export { FormErrors } from "./features/formModel/FormErrors.js";
+export { FormLayoutTree } from "./features/formModel/layoutTree/FormLayoutTree.js";
+export { LayoutTreeFeature } from "./features/formModel/layoutTree/feature.js";
+export { LayoutTree } from "./features/formModel/layoutTree/LayoutTree.js";
+export type { ILayoutTreeNode } from "./features/formModel/layoutTree/LayoutTree.js";
 export { PresenterErrors } from "./features/formModel/PresenterErrors.js";
 
 export { useFieldRenderers } from "./features/formModel/useFieldRenderers.js";

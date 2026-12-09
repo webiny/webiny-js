@@ -194,6 +194,7 @@ describe("buildReviewDetailsViewModel", () => {
             targetContext: {
                 folder: null,
                 modelId: "article",
+                contentTypeName: "Article",
                 title: "Spring campaign",
                 author: { id: "user-1", displayName: "Maja Kos" }
             }
@@ -218,6 +219,7 @@ describe("buildReviewDetailsViewModel", () => {
             targetContext: {
                 folder: null,
                 modelId: "article",
+                contentTypeName: "Article",
                 title: "Summer launch",
                 author: { id: "user-1", displayName: "Maja Kos" }
             }

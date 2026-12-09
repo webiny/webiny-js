@@ -4,9 +4,17 @@ export { createPermissionsFeature } from "~/permissions/index.js";
 export { createHasPermission } from "~/permissions/index.js";
 export { createUsePermissions } from "~/permissions/index.js";
 export type { Permissions } from "~/permissions/types.js";
-export { LogInUseCase, LogInError } from "~/features/security/LogIn/index.js";
+export {
+    LogInUseCase,
+    IdentityNotAuthorizedError,
+    IdentityNotAuthenticatedError,
+    TenantSelectionFailedError,
+    NoPermissionsError
+} from "~/features/security/LogIn/index.js";
+export type { ILogInErrors } from "~/features/security/LogIn/index.js";
 export { LoginTenantResolver } from "~/features/security/LoginTenantResolver/index.js";
 export { LogOutUseCase } from "~/features/security/LogOut/index.js";
+export type { ILogOutErrors } from "~/features/security/LogOut/index.js";
 export { AuthenticationContext } from "~/features/security/AuthenticationContext/index.js";
 export { IdentityContext } from "~/features/security/IdentityContext/index.js";
 export { useAuthentication } from "~/presentation/security/hooks/useAuthentication.js";

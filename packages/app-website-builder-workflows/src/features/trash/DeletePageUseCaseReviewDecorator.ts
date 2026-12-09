@@ -1,5 +1,5 @@
 import { DeletePageUseCase } from "@webiny/app-website-builder/features/pages/deletePage/abstractions.js";
-import type { DeletePageParams } from "@webiny/app-website-builder/features/pages/deletePage/abstractions.js";
+import { PageActionCancelledError } from "@webiny/app-website-builder/domain/Page/errors.js";
 import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
 
 class DeletePageUseCaseReviewDecoratorImpl implements DeletePageUseCase.Interface {
@@ -8,10 +8,11 @@ class DeletePageUseCaseReviewDecoratorImpl implements DeletePageUseCase.Interfac
         private decoratee: DeletePageUseCase.Interface
     ) {}
 
-    async execute(params: DeletePageParams): Promise<boolean> {
-        return this.guard.run({
+    async execute(params: DeletePageUseCase.Params): DeletePageUseCase.Return {
+        return this.guard.runResult({
+            revisionId: null,
             action: () => this.decoratee.execute(params),
-            revisionId: null
+            cancelled: () => new PageActionCancelledError()
         });
     }
 }

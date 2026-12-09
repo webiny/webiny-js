@@ -1,3 +1,5 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { RolesListCache } from "../listRoles/abstractions.js";
 import {
     DeleteRoleRepository as RepositoryAbstraction,
@@ -10,9 +12,15 @@ class DeleteRoleRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: RolesListCache.Interface
     ) {}
 
-    async execute(id: string): Promise<void> {
-        await this.gateway.execute(id);
+    async execute(id: string): RepositoryAbstraction.Return {
+        try {
+            await this.gateway.execute(id);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
         this.cache.removeItems(item => item.id === id);
+        return Result.ok();
     }
 }
 

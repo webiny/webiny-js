@@ -8,6 +8,8 @@ import { BlockPageRevisionDeleteWhileInReview } from "./BlockPageRevisionDeleteW
 import { DeleteReviewsOnPageRevisionDelete } from "./DeleteReviewsOnPageRevisionDelete.js";
 import { BlockPageUpdateWhileInReview } from "./BlockPageUpdateWhileInReview.js";
 import { BlockPageFolderChangeWhileInReview } from "./BlockPageFolderChangeWhileInReview.js";
+import { SyncReviewFolderOnPageMove } from "./SyncReviewFolderOnPageMove.js";
+import { SyncReviewFolderOnPageUpdate } from "./SyncReviewFolderOnPageUpdate.js";
 import { NullReviewStateOnPageRevisionCreate } from "./NullReviewStateOnPageRevisionCreate.js";
 import { NullReviewStateOnGraduatedVariantDecorator } from "./NullReviewStateOnGraduatedVariantDecorator.js";
 import { OpenForcePublishScopeOnPagePublishDecorator } from "./OpenForcePublishScopeOnPagePublishDecorator.js";
@@ -31,6 +33,9 @@ export const WbHooksFeature = createFeature({
         // The save block (R54), its folder-change twin (D84) and the new-revision reset (D59).
         container.register(BlockPageUpdateWhileInReview);
         container.register(BlockPageFolderChangeWhileInReview);
+        // After a move or a folder-changing update, the reviews follow the page's folder.
+        container.register(SyncReviewFolderOnPageMove);
+        container.register(SyncReviewFolderOnPageUpdate);
         container.register(NullReviewStateOnPageRevisionCreate);
         // A graduated variant is a new revision created through the CMS directly (D59).
         container.registerDecorator(NullReviewStateOnGraduatedVariantDecorator);

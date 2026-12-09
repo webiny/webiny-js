@@ -9,10 +9,14 @@ import { DiContainerProvider } from "@webiny/app/shared/di/DiContainerProvider.j
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { FeatureFlagsService } from "@webiny/app-admin/features/featureFlags/abstractions.js";
 import { FeatureFlags } from "@webiny/feature-flags";
+import { Result } from "@webiny/feature/admin";
+import type { BaseError } from "@webiny/feature/admin";
 import { DeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntry/abstractions.js";
 import { DeleteEntryRevisionUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntryRevision/abstractions.js";
 import { PermanentlyDeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/permanentlyDeleteEntry/abstractions.js";
 import { BulkDeletePresenter } from "@webiny/app-headless-cms/presentation/contentEntries/bulkActions/abstractions.js";
+import { BulkDeleteEntriesByIdsUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkDeleteEntriesByIds/abstractions.js";
+import { EntryActionCancelledError } from "@webiny/app-headless-cms/domain/contentEntry/errors.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
 import type { CmsModel } from "@webiny/app-headless-cms/types.js";
 import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
@@ -55,6 +59,7 @@ vi.mock("~/Components/ContentEntryForm/index.js", () => {
         ForcePublishNoticeDecorator: () => null,
         CmsEntryReviewFormLock: () => null,
         CmsEntryReviewNewRevision: () => null,
+        CmsEntryReviewNewRevisionButton: () => null,
         CmsEntryReviewScheduleMenuItem: () => null
     };
 });
@@ -95,12 +100,14 @@ describe("CmsWorkflows (composition root)", () => {
             loadFlags: async () => undefined
         };
         const guard = {
-            run: vi.fn(async <TResult,>(params: ActiveReviewGuard.Params<TResult>) =>
-                params.action()
+            runResult: vi.fn(
+                async (
+                    params: ActiveReviewGuard.ResultParams<void, BaseError<any>, BaseError<any>>
+                ) => params.action()
             ),
             runBulk: vi.fn()
         };
-        const decoratee = { execute: vi.fn(async () => true) };
+        const decoratee = { execute: vi.fn(async () => Result.ok()) };
         const container = new Container();
         container.registerInstance(FeatureFlagsService, flagsService);
         container.registerInstance(MainGraphQLClient, { execute: vi.fn() });
@@ -123,7 +130,7 @@ describe("CmsWorkflows (composition root)", () => {
 
         await container.resolve(DeleteEntryUseCase).execute({ model: MODEL, id: "entry-1" });
 
-        expect(guard.run).toHaveBeenCalledTimes(1);
+        expect(guard.runResult).toHaveBeenCalledTimes(1);
         expect(decoratee.execute).toHaveBeenCalledTimes(1);
     });
 
@@ -138,7 +145,7 @@ describe("CmsWorkflows (composition root)", () => {
 
         await container.resolve(DeleteEntryUseCase).execute({ model: MODEL, id: "entry-1" });
 
-        expect(guard.run).not.toHaveBeenCalled();
+        expect(guard.runResult).not.toHaveBeenCalled();
         expect(decoratee.execute).toHaveBeenCalledTimes(1);
     });
 });
@@ -146,8 +153,10 @@ describe("CmsWorkflows (composition root)", () => {
 describe("CmsReviewTrashFeature", () => {
     function setup() {
         const guard = {
-            run: vi.fn(async <TResult,>(params: ActiveReviewGuard.Params<TResult>) =>
-                params.action()
+            runResult: vi.fn(
+                async (
+                    params: ActiveReviewGuard.ResultParams<void, BaseError<any>, BaseError<any>>
+                ) => params.action()
             ),
             runBulk: vi.fn(async <TItem,>(params: ActiveReviewGuard.BulkParams<TItem>) =>
                 params.run(params.items, false)
@@ -165,23 +174,28 @@ describe("CmsReviewTrashFeature", () => {
             guard as unknown as ActiveReviewGuard.Interface
         );
         registerTrashUseCaseFakes(container, useCases);
-        container.registerInstance(DeleteEntryUseCase, { execute: vi.fn(async () => true) });
+        container.registerInstance(DeleteEntryUseCase, { execute: vi.fn(async () => Result.ok()) });
         container.registerInstance(DeleteEntryRevisionUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok())
         });
         container.registerInstance(PermanentlyDeleteEntryUseCase, {
-            execute: vi.fn(async () => true)
+            execute: vi.fn(async () => Result.ok())
         });
         const bulkDecoratee = {
             vm: { processing: false, results: [] },
             execute: vi.fn(async (_items: CmsContentEntry[], _allSelected: boolean) => true)
         };
         container.registerInstance(BulkDeletePresenter, bulkDecoratee);
+        container.registerInstance(BulkDeleteEntriesByIdsUseCase, {
+            execute: vi.fn(async () =>
+                Result.ok([{ id: "e2", result: Result.fail(new EntryActionCancelledError()) }])
+            )
+        });
         CmsReviewTrashFeature.register(container);
         return { container, guard, useCases, bulkDecoratee };
     }
 
-    it("decorates the three delete use cases and the bulk presenter", async () => {
+    it("decorates the three delete use cases, the bulk delete use case and the bulk presenter", async () => {
         const { container, guard } = setup();
 
         await container.resolve(DeleteEntryUseCase).execute({ model: MODEL, id: "entry-1" });
@@ -195,14 +209,21 @@ describe("CmsReviewTrashFeature", () => {
             .resolve(BulkDeletePresenter)
             .execute([{ id: "e1#0001", entryId: "e1" } as CmsContentEntry], false);
 
-        expect(guard.run).toHaveBeenCalledTimes(3);
-        expect(guard.run.mock.calls.map(call => call[0].revisionId)).toEqual([
+        expect(guard.runResult).toHaveBeenCalledTimes(3);
+        expect(guard.runResult.mock.calls.map(call => call[0].revisionId)).toEqual([
             null,
             "entry-1#0002",
             null
         ]);
-        expect(guard.run.mock.calls.every(call => !("useCases" in call[0]))).toBe(true);
+        expect(guard.runResult.mock.calls.every(call => !("useCases" in call[0]))).toBe(true);
         expect(guard.runBulk).toHaveBeenCalledTimes(1);
+
+        // The bulk delete hands each failed entry to the guard.
+        await container
+            .resolve(BulkDeleteEntriesByIdsUseCase)
+            .execute({ model: MODEL, ids: ["e2"] });
+        expect(guard.runResult).toHaveBeenCalledTimes(4);
+        expect(guard.runResult.mock.calls[3][0].revisionId).toBeNull();
     });
 
     it("checks the loaded rows for reviews in progress before the bulk task, through the decorated presenter", async () => {

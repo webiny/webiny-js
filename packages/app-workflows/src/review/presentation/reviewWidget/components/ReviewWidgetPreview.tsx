@@ -2,7 +2,6 @@ import React from "react";
 import { List } from "@webiny/admin-ui";
 import { SegmentedControl } from "@webiny/admin-ui";
 import { Widget } from "@webiny/admin-ui";
-import { ReactComponent as ArrowForwardIcon } from "@webiny/icons/arrow_forward.svg";
 import type { ReviewWidgetRowVm } from "../abstractions.js";
 import { ReviewWidgetRow } from "./ReviewWidgetRow.js";
 
@@ -45,15 +44,6 @@ export const ReviewWidgetPreview = ({
             icon={<Widget.Icon icon={icon} label={`${title} icon`} />}
             padding="sm"
             headerActions={segment}
-            footerEndActions={
-                <Widget.Action
-                    variant="ghost"
-                    size="sm"
-                    icon={<ArrowForwardIcon />}
-                    iconPosition="end"
-                    text="View all"
-                />
-            }
         >
             <List>
                 {rows.map(row => (

@@ -3,6 +3,9 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { ReviewWorkflowNotFoundError } from "~/domain/review/errors.js";
+import { TargetReviewNotFoundError } from "~/domain/review/errors.js";
 import { createAbstraction } from "@webiny/feature/admin";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
@@ -39,11 +42,13 @@ const WbPageReviewSession = WbPageReview.createImplementation({
 });
 
 // The bound workflow per namespace: the page namespace has none (R347 routes it by namespace).
-const readBoundWorkflow = async (params: GetBoundWorkflowUseCase.Params) => {
+const readBoundWorkflow = async (
+    params: GetBoundWorkflowUseCase.Params
+): GetBoundWorkflowUseCase.Return => {
     if (params.namespace === "wb.page") {
-        return null;
+        return Result.fail(new ReviewWorkflowNotFoundError({ model: params.namespace }));
     }
-    return createWorkflow();
+    return Result.ok(createWorkflow());
 };
 
 const createContainer = () => {
@@ -52,7 +57,9 @@ const createContainer = () => {
         execute: vi.fn<GetBoundWorkflowUseCase.Interface["execute"]>(readBoundWorkflow)
     };
     const getTargetReview = {
-        execute: vi.fn<GetTargetReviewUseCase.Interface["execute"]>().mockResolvedValue(null)
+        execute: vi
+            .fn<GetTargetReviewUseCase.Interface["execute"]>()
+            .mockResolvedValue(Result.fail(new TargetReviewNotFoundError(TARGET)))
     };
     container.registerInstance(GetBoundWorkflowUseCase, getBoundWorkflow);
     container.registerInstance(GetTargetReviewUseCase, getTargetReview);
@@ -97,7 +104,6 @@ describe("EditorReviewSession", () => {
 
         await cms.presenter.init({
             target: TARGET,
-            targetTitle: "Spring campaign",
             canRequest: true,
             isPublished: false,
             isUnpublished: false,
@@ -106,7 +112,6 @@ describe("EditorReviewSession", () => {
         });
         await wb.presenter.init({
             target: { namespace: "wb.page", targetRevisionId: "page-1#0001" },
-            targetTitle: "Home",
             canRequest: true,
             isPublished: false,
             isUnpublished: false,

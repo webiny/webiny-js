@@ -1,10 +1,11 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
+import { Button } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import { ReactComponent as AddCommentIcon } from "@webiny/icons/add_comment.svg";
-import { ReactComponent as ChatBubbleIcon } from "@webiny/icons/chat_bubble.svg";
+import { ReactComponent as ChatBubbleIcon } from "@webiny/icons/chat_bubble_outline.svg";
 import type { IFieldVM } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { useCommentsPresenter } from "~/admin/presentation/comments/useComments.js";
-import "~/admin/presentation/comments/styles.js";
 
 interface CommentFieldMarkerProps {
     field: IFieldVM;
@@ -16,9 +17,11 @@ interface CommentFieldMarkerProps {
 }
 
 /**
- * Per-field affordance in the CMS entry form: a comment-count badge when the field has open
- * threads, otherwise a hover-revealed "Comment" pill. Clicking opens the panel focused on this
- * field. Renders nothing outside the entry editor (no contentId loaded).
+ * Per-field comment control in the CMS entry form: a small ghost button in the field's label row.
+ * A field with comments shows their count, always visible; clicking it toggles the panel filtered
+ * to this field, and the button stays pressed while that filter is open. A field without comments
+ * shows a "Comment" button only while the field is hovered or has focus inside it. Renders nothing
+ * outside the entry editor (no contentId loaded).
  */
 export const CommentFieldMarker = createReactiveComponent(
     ({ field, locator: locatorProp }: CommentFieldMarkerProps) => {
@@ -30,30 +33,46 @@ export const CommentFieldMarker = createReactiveComponent(
         }
 
         const locator = locatorProp ?? field.qualifiedName;
-        const count = vm.threads.filter(thread => thread.locator === locator).length;
+        const fieldLabel = field.label || field.name;
+        const count = vm.threadCountByLocator[locator] ?? 0;
 
         if (count > 0) {
+            const pressed = vm.openFieldLocator === locator;
             return (
-                <span
-                    className="wby-collab-marker wby-collab-marker--count"
-                    title={`Show ${count} comment${count === 1 ? "" : "s"} on this field`}
-                    onClick={() => presenter.openForField(locator)}
-                >
-                    <ChatBubbleIcon />
-                    <span className="wby-collab-marker__badge">{count}</span>
-                </span>
+                <Tooltip
+                    content={"Show comments"}
+                    trigger={
+                        <Button
+                            variant={pressed ? "secondary" : "ghost"}
+                            size={"sm"}
+                            icon={<ChatBubbleIcon />}
+                            text={count}
+                            aria-label={`${count} comment${count === 1 ? "" : "s"} on ${fieldLabel}`}
+                            aria-pressed={pressed}
+                            onClick={() => presenter.toggleField(locator)}
+                        />
+                    }
+                />
             );
         }
 
         return (
-            <span
-                className="wby-collab-marker wby-collab-marker--add"
-                title="Add comment"
-                onClick={() => presenter.openPanel(locator)}
-            >
-                <AddCommentIcon />
-                Comment
-            </span>
+            <Tooltip
+                content={"Add comment"}
+                trigger={
+                    <Button
+                        variant={"ghost"}
+                        size={"sm"}
+                        icon={<AddCommentIcon />}
+                        text={"Comment"}
+                        aria-label={`Add a comment to ${fieldLabel}`}
+                        containerClassName={
+                            "opacity-0 pointer-events-none transition-opacity duration-120 group-hover/collab-field:opacity-100 group-hover/collab-field:pointer-events-auto group-focus-within/collab-field:opacity-100 group-focus-within/collab-field:pointer-events-auto"
+                        }
+                        onClick={() => presenter.openPanel(locator)}
+                    />
+                }
+            />
         );
     }
 );

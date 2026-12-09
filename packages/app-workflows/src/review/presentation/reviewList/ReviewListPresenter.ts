@@ -188,14 +188,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
 
         const token = this.beginLoad(false);
         const request = this.createParams(params.app, REVIEW_LIST_PAGE_SIZE, null);
-        try {
-            const listed = await this.listReviewsUseCase.execute(request);
-            if (token === this.loadToken) {
-                this.applyFirstPage(listed, false);
-            }
-        } catch {
-            if (token === this.loadToken) {
+        const result = await this.listReviewsUseCase.execute(request);
+        if (token === this.loadToken) {
+            if (result.isFail()) {
                 this.applyLoadFailure();
+            } else {
+                this.applyFirstPage(result.value, false);
             }
         }
     }
@@ -218,14 +216,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
 
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
-        try {
-            const listed = await this.listReviewsUseCase.execute(request);
-            if (token === this.loadToken) {
-                this.applyFirstPage(listed, false);
-            }
-        } catch {
-            if (token === this.loadToken) {
+        const result = await this.listReviewsUseCase.execute(request);
+        if (token === this.loadToken) {
+            if (result.isFail()) {
                 this.applyLoadFailure();
+            } else {
+                this.applyFirstPage(result.value, false);
             }
         }
     }
@@ -246,14 +242,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
 
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
-        try {
-            const listed = await this.listReviewsUseCase.execute(request);
-            if (token === this.loadToken) {
-                this.applyFirstPage(listed, false);
-            }
-        } catch {
-            if (token === this.loadToken) {
+        const result = await this.listReviewsUseCase.execute(request);
+        if (token === this.loadToken) {
+            if (result.isFail()) {
                 this.applyLoadFailure();
+            } else {
+                this.applyFirstPage(result.value, false);
             }
         }
     }
@@ -281,14 +275,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
 
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
-        try {
-            const listed = await this.listReviewsUseCase.execute(request);
-            if (token === this.loadToken) {
-                this.applyFirstPage(listed, false);
-            }
-        } catch {
-            if (token === this.loadToken) {
+        const result = await this.listReviewsUseCase.execute(request);
+        if (token === this.loadToken) {
+            if (result.isFail()) {
                 this.applyLoadFailure();
+            } else {
+                this.applyFirstPage(result.value, false);
             }
         }
     }
@@ -303,14 +295,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
 
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
-        try {
-            const listed = await this.listReviewsUseCase.execute(request);
-            if (token === this.loadToken) {
-                this.applyFirstPage(listed, false);
-            }
-        } catch {
-            if (token === this.loadToken) {
+        const result = await this.listReviewsUseCase.execute(request);
+        if (token === this.loadToken) {
+            if (result.isFail()) {
                 this.applyLoadFailure();
+            } else {
+                this.applyFirstPage(result.value, false);
             }
         }
     }
@@ -326,14 +316,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
 
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
-        try {
-            const listed = await this.listReviewsUseCase.execute(request);
-            if (token === this.loadToken) {
-                this.applyFirstPage(listed, false);
-            }
-        } catch {
-            if (token === this.loadToken) {
+        const result = await this.listReviewsUseCase.execute(request);
+        if (token === this.loadToken) {
+            if (result.isFail()) {
                 this.applyLoadFailure();
+            } else {
+                this.applyFirstPage(result.value, false);
             }
         }
     }
@@ -348,14 +336,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
 
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
-        try {
-            const listed = await this.listReviewsUseCase.execute(request);
-            if (token === this.loadToken) {
-                this.applyFirstPage(listed, false);
-            }
-        } catch {
-            if (token === this.loadToken) {
+        const result = await this.listReviewsUseCase.execute(request);
+        if (token === this.loadToken) {
+            if (result.isFail()) {
                 this.applyLoadFailure();
+            } else {
+                this.applyFirstPage(result.value, false);
             }
         }
     }
@@ -375,14 +361,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
 
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
-        try {
-            const listed = await this.listReviewsUseCase.execute(request);
-            if (token === this.loadToken) {
-                this.applyFirstPage(listed, false);
-            }
-        } catch {
-            if (token === this.loadToken) {
+        const result = await this.listReviewsUseCase.execute(request);
+        if (token === this.loadToken) {
+            if (result.isFail()) {
                 this.applyLoadFailure();
+            } else {
+                this.applyFirstPage(result.value, false);
             }
         }
     }
@@ -396,14 +380,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         // The toolbar's Refresh (B13): the first page again with every choice kept.
         const token = this.beginLoad(false);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
-        try {
-            const listed = await this.listReviewsUseCase.execute(request);
-            if (token === this.loadToken) {
-                this.applyFirstPage(listed, false);
-            }
-        } catch {
-            if (token === this.loadToken) {
+        const result = await this.listReviewsUseCase.execute(request);
+        if (token === this.loadToken) {
+            if (result.isFail()) {
                 this.applyLoadFailure();
+            } else {
+                this.applyFirstPage(result.value, false);
             }
         }
     }
@@ -416,14 +398,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
 
         const token = this.beginLoad(true);
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
-        try {
-            const listed = await this.listReviewsUseCase.execute(request);
-            if (token === this.loadToken) {
-                this.applyFirstPage(listed, true);
-            }
-        } catch {
-            if (token === this.loadToken) {
+        const result = await this.listReviewsUseCase.execute(request);
+        if (token === this.loadToken) {
+            if (result.isFail()) {
                 this.applyKeepRowsFailure();
+            } else {
+                this.applyFirstPage(result.value, true);
             }
         }
     }
@@ -438,14 +418,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         const request = this.createParams(app, REVIEW_LIST_PAGE_SIZE, this._cursor);
         this._loadingMore = true;
 
-        try {
-            const listed = await this.listReviewsUseCase.execute(request);
-            if (token === this.loadToken) {
-                this.applyMorePage(listed);
-            }
-        } catch {
-            if (token === this.loadToken) {
+        const result = await this.listReviewsUseCase.execute(request);
+        if (token === this.loadToken) {
+            if (result.isFail()) {
                 this.applyMoreFailure();
+            } else {
+                this.applyMorePage(result.value);
             }
         }
     }
@@ -460,14 +438,12 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         if (this._status === "failed") {
             const reloadToken = this.beginLoad(false);
             const reloadRequest = this.createParams(app, REVIEW_LIST_PAGE_SIZE, null);
-            try {
-                const listed = await this.listReviewsUseCase.execute(reloadRequest);
-                if (reloadToken === this.loadToken) {
-                    this.applyFirstPage(listed, false);
-                }
-            } catch {
-                if (reloadToken === this.loadToken) {
+            const result = await this.listReviewsUseCase.execute(reloadRequest);
+            if (reloadToken === this.loadToken) {
+                if (result.isFail()) {
                     this.applyLoadFailure();
+                } else {
+                    this.applyFirstPage(result.value, false);
                 }
             }
             return;
@@ -490,13 +466,10 @@ class ReviewListPresenterImpl implements Abstraction.Interface {
         const limit = this.getRefreshLimit();
         const request = this.createParams(app, limit, null);
 
-        try {
-            const listed = await this.listReviewsUseCase.execute(request);
-            if (token === this.loadToken) {
-                this.applyRefresh(listed);
-            }
-        } catch {
-            // A failed background refetch keeps the visible rows; the next signal or "Show" tries again.
+        const result = await this.listReviewsUseCase.execute(request);
+        // A failed background refetch keeps the visible rows; the next signal or "Show" tries again.
+        if (result.isOk() && token === this.loadToken) {
+            this.applyRefresh(result.value);
         }
 
         // A newer generation (reload, scope switch, dispose) owns the flags now.

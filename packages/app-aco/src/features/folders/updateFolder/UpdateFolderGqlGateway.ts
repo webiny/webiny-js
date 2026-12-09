@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { FolderDto } from "~/domain/folder/FolderDto.js";
 import { FolderModelProvider } from "~/features/folders/abstractions.js";
 import type { FolderGatewayDto } from "./abstractions.js";
@@ -9,7 +11,7 @@ import { ROOT_FOLDER } from "~/constants.js";
 export interface UpdateFolderResponse {
     aco: {
         updateFolder: {
-            data: FolderDto;
+            data: FolderDto | null;
             error: AcoError | null;
         };
     };
@@ -46,33 +48,33 @@ class UpdateFolderGqlGatewayImpl implements GatewayAbstraction.Interface {
         private folderModelProvider: FolderModelProvider.Interface
     ) {}
 
-    async execute(folder: FolderGatewayDto) {
-        const fields = await this.folderModelProvider.getGraphQLSelection();
-
+    async execute(folder: FolderGatewayDto): GatewayAbstraction.Return {
         const { id, title, slug, permissions, parentId, extensions } = folder;
 
-        const response = await this.client.execute<UpdateFolderResponse, UpdateFolderVariables>({
-            query: UPDATE_FOLDER(fields),
-            variables: {
-                id,
-                data: {
-                    title,
-                    slug,
-                    extensions,
-                    parentId: parentId === ROOT_FOLDER ? null : parentId,
-                    permissions: permissions.filter(p => !p.inheritedFrom && !p.plugin)
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const fields = await this.folderModelProvider.getGraphQLSelection();
+
+            const response = await this.client.execute<UpdateFolderResponse, UpdateFolderVariables>(
+                {
+                    query: UPDATE_FOLDER(fields),
+                    variables: {
+                        id,
+                        data: {
+                            title,
+                            slug,
+                            extensions,
+                            parentId: parentId === ROOT_FOLDER ? null : parentId,
+                            permissions: permissions.filter(p => !p.inheritedFrom && !p.plugin)
+                        }
+                    }
                 }
-            }
+            );
+
+            return response.aco.updateFolder;
         });
 
-        if (!response) {
-            throw new Error("Network error while updating folder.");
-        }
-
-        const { data, error } = response.aco.updateFolder;
-
         if (!data) {
-            throw new Error(error?.message || "Could not update folder");
+            throw new GatewayError({ message: "Could not update folder." });
         }
 
         return data;

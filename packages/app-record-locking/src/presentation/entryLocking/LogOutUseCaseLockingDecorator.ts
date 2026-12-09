@@ -11,14 +11,14 @@ class LogOutUseCaseLockingDecoratorImpl implements LogOutUseCase.Interface {
         private decoratee: LogOutUseCase.Interface
     ) {}
 
-    async execute(): Promise<void> {
+    async execute(): LogOutUseCase.Return {
         try {
             await this.presenter.release();
         } catch {
             // Sign out regardless.
         }
 
-        await this.decoratee.execute();
+        return this.decoratee.execute();
     }
 }
 

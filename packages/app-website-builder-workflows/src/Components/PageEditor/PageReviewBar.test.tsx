@@ -1,3 +1,4 @@
+import { Result } from "@webiny/feature/admin";
 import React from "react";
 import { cleanup } from "@testing-library/react";
 import { render } from "@testing-library/react";
@@ -100,7 +101,6 @@ describe("PageReviewBar", () => {
         const params = presenter.init.mock.calls[0][0];
         expect(params).not.toHaveProperty("useCases");
         expect(params.target).toEqual({ namespace: "wb.page", targetRevisionId: "page-1#0001" });
-        expect(params.targetTitle).toBe("Home");
         expect(params.contentReloader).toBeInstanceOf(WbPageContentReloader);
         expect(params.unsavedChanges).toBeInstanceOf(WbPageUnsavedChanges);
     });
@@ -132,7 +132,7 @@ describe("PageReviewBar", () => {
         let cachedWhenRead: Page | undefined;
         getPage.execute.mockImplementation(async params => {
             cachedWhenRead = cache.getItem(page => page.id === params.id);
-            return Page.create({ id: params.id });
+            return Result.ok(Page.create({ id: params.id }));
         });
         const reloader = presenter.init.mock.calls[0][0].contentReloader;
         if (!reloader) {

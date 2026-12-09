@@ -2,12 +2,11 @@ import {
     DuplicateEntryUseCase as UseCaseAbstraction,
     DuplicateEntryRepository
 } from "./abstractions.js";
-import type { IDuplicateEntryParams } from "./abstractions.js";
 
 class DuplicateEntryUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DuplicateEntryRepository.Interface) {}
 
-    async execute(params: IDuplicateEntryParams) {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

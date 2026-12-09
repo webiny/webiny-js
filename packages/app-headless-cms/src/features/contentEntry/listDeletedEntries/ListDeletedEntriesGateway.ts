@@ -1,10 +1,10 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsContentEntry, CmsErrorResponse, CmsMetaResponse, CmsModel } from "~/types.js";
 import { EntryGraphQLFields } from "../abstractions.js";
 import {
     ListDeletedEntriesGateway as GatewayAbstraction,
-    type IListDeletedEntriesParams,
-    type IListDeletedEntriesResult
+    type IListDeletedEntriesParams
 } from "./abstractions.js";
 
 interface ListDeletedEntriesResponse {
@@ -38,27 +38,25 @@ class ListDeletedEntriesGatewayImpl implements GatewayAbstraction.Interface {
         private fields: EntryGraphQLFields.Interface
     ) {}
 
-    async execute(params: IListDeletedEntriesParams): Promise<IListDeletedEntriesResult> {
-        const response = await this.client.execute<ListDeletedEntriesResponse>({
-            query: createQuery(params.model, this.fields),
-            variables: {
-                where: params.where,
-                sort: params.sort,
-                limit: params.limit,
-                after: params.after,
-                search: params.search
-            }
+    async execute(params: IListDeletedEntriesParams): GatewayAbstraction.Return {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListDeletedEntriesResponse>({
+                query: createQuery(params.model, this.fields),
+                variables: {
+                    where: params.where,
+                    sort: params.sort,
+                    limit: params.limit,
+                    after: params.after,
+                    search: params.search
+                }
+            });
+
+            return response.content;
         });
-
-        const { data, meta, error } = response.content;
-
-        if (!data && !meta) {
-            throw new Error(error?.message || "Could not fetch deleted entries.");
-        }
 
         return {
             data: data || [],
-            meta
+            meta: meta || { cursor: null, hasMoreItems: false, totalCount: 0 }
         };
     }
 }

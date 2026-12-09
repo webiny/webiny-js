@@ -9,6 +9,8 @@ import {
 } from "./abstractions.js";
 import { DeletePageUseCase } from "./DeletePageUseCase.js";
 import { DeletePageRepository } from "./DeletePageRepository.js";
+import { DeletePageGateway } from "./DeletePageGateway.js";
+import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { PageListCache, WbPageMetaRepository } from "~/features/pages/shared/abstractions.js";
 
 describe("DeletePage", () => {
@@ -60,12 +62,50 @@ describe("DeletePage", () => {
         const item = pagesCache.getItem(page => page.id === "page-1#0001");
         expect(item?.id).toEqual("page-1#0001");
 
-        await deletePage.execute({
+        const result = await deletePage.execute({
             id: "page-1#0001",
             permanently: true
         });
 
+        expect(result.isOk()).toBeTrue();
         expect(gateway.execute).toHaveBeenCalledTimes(1);
         expect(pagesCache.hasItems()).toBeFalse();
+    });
+
+    it("fails with the gateway's error and keeps the page in the cache", async () => {
+        const container = new Container();
+        container.registerInstance(PageListCache, pagesCache);
+        container.registerInstance(
+            WbPageMetaRepository,
+            metaRepositoryFactory.getRepository("WbPageTest")
+        );
+        container.registerInstance(MainGraphQLClient, {
+            execute: vi.fn().mockResolvedValue({
+                websiteBuilder: {
+                    deletePage: {
+                        data: null,
+                        error: {
+                            code: "WebsiteBuilder/Page/NotAuthorized",
+                            message: "Not authorized!",
+                            data: { reason: "own" }
+                        }
+                    }
+                }
+            })
+        });
+        container.register(DeletePageGateway).inSingletonScope();
+        container.register(DeletePageRepository).inSingletonScope();
+        container.register(DeletePageUseCase);
+
+        const result = await container
+            .resolve(UseCaseAbstraction)
+            .execute({ id: "page-1#0001", permanently: false });
+
+        expect(result.isFail()).toBeTrue();
+        const error = result.error!;
+        expect(error.is("WebsiteBuilder/Page/NotAuthorized")).toBeTrue();
+        expect(error.message).toBe("Not authorized!");
+        expect(error.data).toEqual({ reason: "own" });
+        expect(pagesCache.getItem(page => page.id === "page-1#0001")).toBeDefined();
     });
 });

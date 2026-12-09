@@ -3,7 +3,6 @@ import { useFeature } from "@webiny/app";
 import type { IReviewContentTypesSource } from "@webiny/app-workflows/review/presentation/reviewList/IReviewContentTypesSource.js";
 import { ReviewContentReviewsMenu } from "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsMenu.js";
 import { ReviewContentReviewsRoute } from "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsRoute.js";
-import { ReviewDashboardWidgets } from "@webiny/app-workflows/review/mounting/components/ReviewDashboardWidgets.js";
 import { WB_PAGE_APP } from "~/constants.js";
 import { WbReviewFeature } from "~/features/gateway/feature.js";
 import { Routes } from "~/routes.js";
@@ -16,9 +15,9 @@ const CONTENT_TYPES: IReviewContentTypesSource = {
 };
 
 /*
- * Mounts the shared Content Reviews route, menu item and dashboard widgets for the `wb` app.
- * Pages have no content model: no Content model column and no filter (D113, B6). The widgets are
- * always mounted: a widget that mounts after the first render is not registered on the dashboard.
+ * Mounts the shared Content Reviews route and menu item for the `wb` app. Pages have no content
+ * model: no Content model column and no filter (D113, B6). The dashboard widgets are shared by
+ * every app (D1): `WbReviewWidgetSource` binds their page rows.
  */
 export const WbContentReviews = () => {
     const { rowProvider } = useFeature(WbReviewFeature);
@@ -37,12 +36,6 @@ export const WbContentReviews = () => {
                 name="workflows.wb.contentReviews"
                 route={Routes.Pages.WorkflowStateList}
                 parent="wb"
-            />
-            <ReviewDashboardWidgets
-                prefix="wb"
-                namespaces={NAMESPACES}
-                rowProvider={rowProvider}
-                viewAllRoute={Routes.Pages.WorkflowStateList}
             />
         </>
     );

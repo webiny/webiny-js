@@ -3,11 +3,12 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
-import { Result } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { RouterRepository } from "@webiny/app/features/router/abstractions.js";
 import type { CmsContentEntry, CmsModel } from "~/types.js";
 import { Routes } from "~/routes.js";
-import { CmsEntryError } from "~/features/contentEntry/CmsEntryError.js";
+import { EntryNotFoundError } from "~/domain/contentEntry/errors.js";
 import { GetLatestSingletonEntryUseCase } from "~/features/contentEntry/singletonEditor/getLatest/abstractions.js";
 import { SingletonEditorPresenter as Abstraction } from "./abstractions.js";
 import { SingletonEditorPresenter } from "./SingletonEditorPresenter.js";
@@ -16,9 +17,11 @@ const MODEL = { modelId: "settings", fields: [{ id: "f1" }] } as unknown as CmsM
 const EMPTY_MODEL = { modelId: "settings", fields: [] } as unknown as CmsModel;
 const ENTRY = { id: "entry-1#0001" } as unknown as CmsContentEntry;
 
-function setup(result: Result<CmsContentEntry, CmsEntryError> = Result.ok(ENTRY)) {
+type FetchResult = Awaited<GetLatestSingletonEntryUseCase.Return>;
+
+function setup(result: FetchResult = Result.ok(ENTRY)) {
     const container = new Container();
-    const execute = vi.fn(async () => result);
+    const execute = vi.fn(async (): GetLatestSingletonEntryUseCase.Return => result);
     const replaceRoute = vi.fn();
 
     container.registerInstance(RouterRepository, {
@@ -29,8 +32,6 @@ function setup(result: Result<CmsContentEntry, CmsEntryError> = Result.ok(ENTRY)
 
     return { presenter: container.resolve(Abstraction), execute, replaceRoute };
 }
-
-type FetchResult = Result<CmsContentEntry, CmsEntryError>;
 
 function createDeferred() {
     let resolve!: (value: FetchResult) => void;
@@ -56,24 +57,22 @@ describe("SingletonEditorPresenter", () => {
         expect(presenter.vm.hasFields).toBe(true);
     });
 
-    it("exposes the error message when the fetch throws", async () => {
-        const { presenter, execute, replaceRoute } = setup();
-        execute.mockImplementation(async () => {
-            throw new Error("Network down");
-        });
+    it("exposes the error message when the API can't be reached", async () => {
+        const { presenter, replaceRoute } = setup(
+            Result.fail(new DomainError({ message: "Network error: Network down" }))
+        );
 
         await presenter.init(MODEL, undefined);
 
-        expect(presenter.vm.error).toBe("Network down");
+        expect(presenter.vm.error).toBe("Network error: Network down");
         expect(presenter.vm.loading).toBe(false);
         expect(replaceRoute).not.toHaveBeenCalled();
     });
 
-    it("ignores a throw from a stale fetch", async () => {
-        const { presenter, execute } = setup();
-        execute.mockImplementation(async () => {
-            throw new Error("Network down");
-        });
+    it("ignores a failure from a stale fetch", async () => {
+        const { presenter } = setup(
+            Result.fail(new DomainError({ message: "Network error: Network down" }))
+        );
 
         const first = presenter.init(MODEL, undefined);
         await presenter.init(MODEL, "x#0002");
@@ -117,12 +116,27 @@ describe("SingletonEditorPresenter", () => {
 
     it("exposes the error message when the fetch fails", async () => {
         const { presenter, replaceRoute } = setup(
-            Result.fail(new CmsEntryError(undefined, "Could not fetch singleton entry"))
+            Result.fail(
+                new DomainError({
+                    code: "Cms/Entry/NotAuthorized",
+                    message: "Not authorized!"
+                })
+            )
         );
 
         await presenter.init(MODEL, undefined);
 
-        expect(presenter.vm.error).toBe("Could not fetch singleton entry");
+        expect(presenter.vm.error).toBe("Not authorized!");
+        expect(presenter.vm.entryId).toBeNull();
+        expect(replaceRoute).not.toHaveBeenCalled();
+    });
+
+    it("exposes the not-found message when the API returns no entry", async () => {
+        const { presenter, replaceRoute } = setup(Result.fail(new EntryNotFoundError()));
+
+        await presenter.init(MODEL, undefined);
+
+        expect(presenter.vm.error).toBe("Entry was not found!");
         expect(presenter.vm.entryId).toBeNull();
         expect(replaceRoute).not.toHaveBeenCalled();
     });

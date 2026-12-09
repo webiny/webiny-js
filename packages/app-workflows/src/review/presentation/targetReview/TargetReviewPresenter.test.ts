@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { describe } from "vitest";
@@ -6,7 +7,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { observable, runInAction } from "mobx";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { Result } from "@webiny/feature/admin";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions.js";
 import type { Identity } from "@webiny/app-admin/domain/Identity.js";
 import type { ITeam } from "@webiny/app-admin/domain/Identity.js";
@@ -24,9 +25,7 @@ import { createFakeActivity } from "~/review/testing/fakeReviewActivity.js";
 import type { IReviewUnsavedChanges } from "~/review/content/IReviewUnsavedChanges.js";
 import type { IReviewContentReloader } from "~/review/content/IReviewContentReloader.js";
 import { ReviewChangedEvent } from "~/review/events/ReviewChangedEvent.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import { ReviewState } from "~/review/domain/ReviewState.js";
-import type { ReviewWithFlags } from "~/review/domain/types.js";
 import { TargetReviewPresenterFeature } from "./feature.js";
 import type { TargetReviewInitParams } from "./abstractions.js";
 import { TARGET } from "~/review/testing/reviewTarget.js";
@@ -36,6 +35,19 @@ import { createReview } from "~/review/testing/reviewFixtures.js";
 import { createReviewWithFlags } from "~/review/testing/reviewFixtures.js";
 import { GetBoundWorkflowUseCase } from "~/review/useCases/getBoundWorkflow/abstractions.js";
 import { GetTargetReviewUseCase } from "~/review/useCases/getTargetReview/abstractions.js";
+import { ReviewWorkflowNotFoundError } from "~/domain/review/errors.js";
+import { TargetReviewNotFoundError } from "~/domain/review/errors.js";
+
+type TargetReviewResult = Awaited<GetTargetReviewUseCase.Return>;
+type BoundWorkflowResult = Awaited<GetBoundWorkflowUseCase.Return>;
+
+// The revision has no review: the use case's NotFound failure, read as "none".
+const noReview = (): TargetReviewResult => Result.fail(new TargetReviewNotFoundError(TARGET));
+
+// No workflow binds the namespace: the use case's NotFound failure, read as "noWorkflow".
+const noWorkflow = (): BoundWorkflowResult => {
+    return Result.fail(new ReviewWorkflowNotFoundError({ model: TARGET.namespace }));
+};
 
 interface Deferred<T> {
     promise: Promise<T>;
@@ -53,7 +65,6 @@ const createDeferred = <T>(): Deferred<T> => {
 const createParams = (overrides: Partial<TargetReviewInitParams> = {}): TargetReviewInitParams => {
     return {
         target: TARGET,
-        targetTitle: "Spring campaign",
         canRequest: true,
         isPublished: false,
         isUnpublished: false,
@@ -75,10 +86,12 @@ const createSetup = (teams: ITeam[] = []) => {
     const activity = createFakeActivity();
     const workflow = createWorkflow();
     const getBoundWorkflow = {
-        execute: vi.fn<GetBoundWorkflowUseCase.Interface["execute"]>().mockResolvedValue(workflow)
+        execute: vi
+            .fn<GetBoundWorkflowUseCase.Interface["execute"]>()
+            .mockResolvedValue(Result.ok(workflow))
     };
     const getTargetReview = {
-        execute: vi.fn<GetTargetReviewUseCase.Interface["execute"]>().mockResolvedValue(null)
+        execute: vi.fn<GetTargetReviewUseCase.Interface["execute"]>().mockResolvedValue(noReview())
     };
     container.registerInstance(GetBoundWorkflowUseCase, getBoundWorkflow);
     container.registerInstance(GetTargetReviewUseCase, getTargetReview);
@@ -119,7 +132,7 @@ describe("TargetReviewPresenter", () => {
                 }
             ]
         });
-        setup.getTargetReview.execute.mockResolvedValue(createReviewWithFlags(review));
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(createReviewWithFlags(review)));
 
         await setup.presenter.init(createParams());
 
@@ -132,19 +145,19 @@ describe("TargetReviewPresenter", () => {
     });
 
     it("is loading while init waits for the workflow", async () => {
-        const workflow = createDeferred<null>();
+        const workflow = createDeferred<BoundWorkflowResult>();
         setup.getBoundWorkflow.execute.mockReturnValue(workflow.promise);
 
         const pending = setup.presenter.init(createParams());
 
         expect(setup.presenter.vm.status).toBe("loading");
-        workflow.resolve(null);
+        workflow.resolve(noWorkflow());
         await pending;
         expect(setup.presenter.vm.status).toBe("noWorkflow");
     });
 
     it("is noWorkflow when the namespace has no workflow and asks for no review", async () => {
-        setup.getBoundWorkflow.execute.mockResolvedValue(null);
+        setup.getBoundWorkflow.execute.mockResolvedValue(noWorkflow());
 
         await setup.presenter.init(createParams());
 
@@ -185,7 +198,7 @@ describe("TargetReviewPresenter", () => {
         const cancelled = createReviewWithFlags(
             createReview({ state: ReviewState.Cancelled, isActive: false })
         );
-        setup.getTargetReview.execute.mockResolvedValue(cancelled);
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(cancelled));
 
         await setup.presenter.init(createParams());
 
@@ -196,7 +209,7 @@ describe("TargetReviewPresenter", () => {
     it("is active with actions from the server flags only", async () => {
         const flags = createFlags({ canStart: true, canReassign: true });
         setup.getTargetReview.execute.mockResolvedValue(
-            createReviewWithFlags(createReview(), flags)
+            Result.ok(createReviewWithFlags(createReview(), flags))
         );
 
         await setup.presenter.init(createParams());
@@ -212,8 +225,10 @@ describe("TargetReviewPresenter", () => {
     });
 
     it("fails with noAccess when the read is not authorized (R225)", async () => {
-        setup.getTargetReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "No.", code: ReviewErrorCode.NotAuthorized })
+        setup.getTargetReview.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
 
         await setup.presenter.init(createParams());
@@ -225,7 +240,9 @@ describe("TargetReviewPresenter", () => {
     });
 
     it("fails with error on any other error, also a transport error", async () => {
-        setup.getTargetReview.execute.mockRejectedValue(new Error("Network."));
+        setup.getTargetReview.execute.mockResolvedValue(
+            Result.fail(new DomainError({ message: "Network." }))
+        );
 
         await setup.presenter.init(createParams());
 
@@ -236,8 +253,8 @@ describe("TargetReviewPresenter", () => {
     });
 
     it("fails with error when reading the workflow fails", async () => {
-        setup.getBoundWorkflow.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "Other.", code: ReviewErrorCode.Validation })
+        setup.getBoundWorkflow.execute.mockResolvedValue(
+            Result.fail(new DomainError({ message: "Other.", code: "Workflows/Review/Validation" }))
         );
 
         await setup.presenter.init(createParams());
@@ -249,7 +266,9 @@ describe("TargetReviewPresenter", () => {
     });
 
     it("recovers from a failed load with refresh", async () => {
-        setup.getTargetReview.execute.mockRejectedValueOnce(new Error("Network."));
+        setup.getTargetReview.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network." }))
+        );
         await setup.presenter.init(createParams());
         expect(setup.presenter.vm.status).toBe("failed");
 
@@ -259,9 +278,9 @@ describe("TargetReviewPresenter", () => {
     });
 
     it("keeps the current view and reports busy while refresh loads", async () => {
-        setup.getTargetReview.execute.mockResolvedValue(createReviewWithFlags());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(createReviewWithFlags()));
         await setup.presenter.init(createParams());
-        const next = createDeferred<ReviewWithFlags | null>();
+        const next = createDeferred<TargetReviewResult>();
         setup.getTargetReview.execute.mockReturnValue(next.promise);
 
         const pending = setup.presenter.refresh();
@@ -269,7 +288,7 @@ describe("TargetReviewPresenter", () => {
 
         expect(setup.presenter.vm.status).toBe("active");
         expect(setup.presenter.vm.busy).toBe(true);
-        next.resolve(null);
+        next.resolve(noReview());
         await pending;
         expect(setup.presenter.vm.status).toBe("none");
         expect(setup.presenter.vm.busy).toBe(false);
@@ -292,9 +311,9 @@ describe("TargetReviewPresenter", () => {
     });
 
     it("ignores the response of an old target after a second init (Review Focus 5)", async () => {
-        const oldReview = createDeferred<ReviewWithFlags | null>();
+        const oldReview = createDeferred<TargetReviewResult>();
         setup.getTargetReview.execute.mockReturnValueOnce(oldReview.promise);
-        setup.getTargetReview.execute.mockResolvedValueOnce(null);
+        setup.getTargetReview.execute.mockResolvedValueOnce(noReview());
         const pending = setup.presenter.init(createParams());
         await vi.waitFor(() => expect(setup.getTargetReview.execute).toHaveBeenCalledTimes(1));
 
@@ -303,7 +322,7 @@ describe("TargetReviewPresenter", () => {
                 target: { namespace: TARGET.namespace, targetRevisionId: "entry-2#0001" }
             })
         );
-        oldReview.resolve(createReviewWithFlags());
+        oldReview.resolve(Result.ok(createReviewWithFlags()));
         await pending;
 
         expect(setup.presenter.vm.status).toBe("none");
@@ -312,13 +331,13 @@ describe("TargetReviewPresenter", () => {
     });
 
     it("ignores a response that arrives after dispose", async () => {
-        const late = createDeferred<ReviewWithFlags | null>();
+        const late = createDeferred<TargetReviewResult>();
         setup.getTargetReview.execute.mockReturnValue(late.promise);
         const pending = setup.presenter.init(createParams());
         await vi.waitFor(() => expect(setup.getTargetReview.execute).toHaveBeenCalled());
 
         setup.presenter.dispose();
-        late.resolve(createReviewWithFlags());
+        late.resolve(Result.ok(createReviewWithFlags()));
         await pending;
 
         expect(setup.presenter.vm.status).toBe("loading");
@@ -327,7 +346,7 @@ describe("TargetReviewPresenter", () => {
 
     it("keeps two presenters independent (Review Focus 1)", async () => {
         const other = createSetup();
-        other.getBoundWorkflow.execute.mockResolvedValue(null);
+        other.getBoundWorkflow.execute.mockResolvedValue(noWorkflow());
 
         await setup.presenter.init(createParams());
         await other.presenter.init(createParams());
@@ -396,7 +415,7 @@ describe("TargetReviewPresenter", () => {
     it("refreshes, closes the action and notifies the activity bus on actionDone", async () => {
         await setup.presenter.init(createParams());
         setup.presenter.openAction("request", null);
-        setup.getTargetReview.execute.mockResolvedValue(createReviewWithFlags());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(createReviewWithFlags()));
 
         await setup.presenter.actionDone();
 
@@ -412,9 +431,9 @@ describe("TargetReviewPresenter", () => {
 
     it("signals the review id of the review it holds after a cancel left none (R260)", async () => {
         await setup.presenter.init(createParams());
-        setup.getTargetReview.execute.mockResolvedValue(createReviewWithFlags());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(createReviewWithFlags()));
         await setup.presenter.refresh();
-        setup.getTargetReview.execute.mockResolvedValue(null);
+        setup.getTargetReview.execute.mockResolvedValue(noReview());
 
         await setup.presenter.actionDone();
 
@@ -427,7 +446,7 @@ describe("TargetReviewPresenter", () => {
     });
 
     it("signals a null review id when the target has no review before or after the action", async () => {
-        setup.getTargetReview.execute.mockResolvedValue(null);
+        setup.getTargetReview.execute.mockResolvedValue(noReview());
         await setup.presenter.init(createParams());
 
         await setup.presenter.actionDone();
@@ -442,13 +461,12 @@ describe("TargetReviewPresenter", () => {
 
     it("replaces the context without reloading", async () => {
         setup.getTargetReview.execute.mockResolvedValue(
-            createReviewWithFlags(createReview({ state: ReviewState.Approved }))
+            Result.ok(createReviewWithFlags(createReview({ state: ReviewState.Approved })))
         );
         await setup.presenter.init(createParams());
         expect(setup.presenter.vm.message).toBe("Every step approved. Ready to publish.");
 
         setup.presenter.setContext({
-            targetTitle: "New title",
             canRequest: false,
             isPublished: false,
             isUnpublished: true
@@ -456,10 +474,8 @@ describe("TargetReviewPresenter", () => {
         expect(setup.presenter.vm.message).toBe(
             "Approved and unpublished. Publishing again needs no new review."
         );
-        expect(setup.presenter.vm.targetTitle).toBe("New title");
 
         setup.presenter.setContext({
-            targetTitle: "New title",
             canRequest: false,
             isPublished: true,
             isUnpublished: false
@@ -473,11 +489,10 @@ describe("TargetReviewPresenter", () => {
 
         expect(setup.presenter.vm.namespace).toBe(TARGET.namespace);
         expect(setup.presenter.vm.targetRevisionId).toBe(TARGET.targetRevisionId);
-        expect(setup.presenter.vm.targetTitle).toBe("Spring campaign");
     });
 
     it("resets everything on dispose (R212)", async () => {
-        setup.getTargetReview.execute.mockResolvedValue(createReviewWithFlags());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(createReviewWithFlags()));
         await setup.presenter.init(createParams());
         setup.presenter.openAction("approve", "step-1");
 
@@ -526,7 +541,7 @@ describe("TargetReviewPresenter live refresh (R260)", () => {
 
     beforeEach(async () => {
         setup = createSetup();
-        setup.getTargetReview.execute.mockResolvedValue(createReviewWithFlags());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(createReviewWithFlags()));
         await setup.presenter.init(createParams());
     });
 
@@ -576,7 +591,7 @@ describe("TargetReviewPresenter live refresh (R260)", () => {
     });
 
     it("queues exactly one more refresh for the signals that arrive during a load", async () => {
-        const next = createDeferred<ReviewWithFlags | null>();
+        const next = createDeferred<TargetReviewResult>();
         setup.getTargetReview.execute.mockReturnValueOnce(next.promise);
         const pending = setup.presenter.refresh();
         await vi.waitFor(() => expect(setup.getTargetReview.execute).toHaveBeenCalledTimes(2));
@@ -586,7 +601,7 @@ describe("TargetReviewPresenter live refresh (R260)", () => {
         setup.activity.notify(signalFor());
         expect(setup.getTargetReview.execute).toHaveBeenCalledTimes(2);
 
-        next.resolve(createReviewWithFlags());
+        next.resolve(Result.ok(createReviewWithFlags()));
         await pending;
         await flush();
 
@@ -595,13 +610,13 @@ describe("TargetReviewPresenter live refresh (R260)", () => {
 
     it("queues a signal that arrives during the first load of init", async () => {
         setup = createSetup();
-        const first = createDeferred<ReviewWithFlags | null>();
+        const first = createDeferred<TargetReviewResult>();
         setup.getTargetReview.execute.mockReturnValueOnce(first.promise);
         const pending = setup.presenter.init(createParams());
         await vi.waitFor(() => expect(setup.getTargetReview.execute).toHaveBeenCalledTimes(1));
 
         setup.activity.notify(signalFor());
-        first.resolve(createReviewWithFlags());
+        first.resolve(Result.ok(createReviewWithFlags()));
         await pending;
         await flush();
 
@@ -609,17 +624,13 @@ describe("TargetReviewPresenter live refresh (R260)", () => {
     });
 
     it("drops the queued refresh when the load fails", async () => {
-        let fail: (error: Error) => void = () => undefined;
-        setup.getTargetReview.execute.mockReturnValueOnce(
-            new Promise<ReviewWithFlags | null>((_, reject) => {
-                fail = reject;
-            })
-        );
+        const failing = createDeferred<TargetReviewResult>();
+        setup.getTargetReview.execute.mockReturnValueOnce(failing.promise);
         const pending = setup.presenter.refresh();
         await vi.waitFor(() => expect(setup.getTargetReview.execute).toHaveBeenCalledTimes(2));
         setup.activity.notify(signalFor());
 
-        fail(new Error("Network."));
+        failing.resolve(Result.fail(new DomainError({ message: "Network." })));
         await pending;
         await flush();
 
@@ -720,7 +731,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
     });
 
     const initRunning = async (reloader: IReviewContentReloader | null) => {
-        setup.getTargetReview.execute.mockResolvedValue(runningReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(runningReview()));
         await setup.presenter.init(createParams({ contentReloader: reloader }));
     };
 
@@ -730,7 +741,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
         expect(reload).not.toHaveBeenCalled();
         expect(setup.presenter.vm.contentNotice).toBeNull();
 
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
         await setup.presenter.refresh();
 
         expect(reload).toHaveBeenCalledTimes(1);
@@ -743,7 +754,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
     it("reloads only once for the same finished step", async () => {
         const { reload, reloader } = createReloader(true);
         await initRunning(reloader);
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
 
         await setup.presenter.refresh();
         await setup.presenter.refresh();
@@ -754,19 +765,23 @@ describe("TargetReviewPresenter content reload (R262)", () => {
     it("uses bolt for an automation step", async () => {
         const { reloader } = createReloader(true);
         setup.getTargetReview.execute.mockResolvedValue(
-            createReviewWithFlags(
-                createReview({
-                    steps: [createRunningAutomationStep({ state: StepState.InReview })]
-                })
+            Result.ok(
+                createReviewWithFlags(
+                    createReview({
+                        steps: [createRunningAutomationStep({ state: StepState.InReview })]
+                    })
+                )
             )
         );
         await setup.presenter.init(createParams({ contentReloader: reloader }));
 
         setup.getTargetReview.execute.mockResolvedValue(
-            createReviewWithFlags(
-                createReview({
-                    steps: [createRunningAutomationStep({ state: StepState.Approved })]
-                })
+            Result.ok(
+                createReviewWithFlags(
+                    createReview({
+                        steps: [createRunningAutomationStep({ state: StepState.Approved })]
+                    })
+                )
             )
         );
         await setup.presenter.refresh();
@@ -780,7 +795,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
     it("sets no notice when the reloader reports no change", async () => {
         const { reload, reloader } = createReloader(false);
         await initRunning(reloader);
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
 
         await setup.presenter.refresh();
 
@@ -791,7 +806,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
     it("sets no notice and keeps the loaded review when the reloader throws", async () => {
         const { reload, reloader } = createReloader(new Error("Reload failed."));
         await initRunning(reloader);
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
 
         await setup.presenter.refresh();
 
@@ -809,7 +824,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
         });
         await initRunning({ reload });
         const subscriptions = setup.activity.subscribe.mock.calls.length;
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
 
         await setup.presenter.refresh();
 
@@ -820,7 +835,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
 
     it("does not reload on the first load, even for a finished step", async () => {
         const { reload, reloader } = createReloader(true);
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
 
         await setup.presenter.init(createParams({ contentReloader: reloader }));
 
@@ -838,12 +853,12 @@ describe("TargetReviewPresenter content reload (R262)", () => {
             });
         };
         setup.getTargetReview.execute.mockResolvedValue(
-            createReviewWithFlags(createReview({ steps: [person(StepState.InReview)] }))
+            Result.ok(createReviewWithFlags(createReview({ steps: [person(StepState.InReview)] })))
         );
         await setup.presenter.init(createParams({ contentReloader: reloader }));
 
         setup.getTargetReview.execute.mockResolvedValue(
-            createReviewWithFlags(createReview({ steps: [person(StepState.Approved)] }))
+            Result.ok(createReviewWithFlags(createReview({ steps: [person(StepState.Approved)] })))
         );
         await setup.presenter.refresh();
 
@@ -852,7 +867,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
 
     it("does nothing without a reloader", async () => {
         await initRunning(null);
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
 
         await setup.presenter.refresh();
 
@@ -863,7 +878,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
     it("reloads when a live signal brings the finished step", async () => {
         const { reload, reloader } = createReloader(true);
         await initRunning(reloader);
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
 
         setup.activity.notify({
             namespace: TARGET.namespace,
@@ -879,7 +894,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
     it("keeps the notice until the viewer's next action", async () => {
         const { reloader } = createReloader(true);
         await initRunning(reloader);
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
         await setup.presenter.refresh();
         expect(setup.presenter.vm.contentNotice).not.toBeNull();
 
@@ -893,7 +908,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
     it("clears the notice when an action is done", async () => {
         const { reloader } = createReloader(true);
         await initRunning(reloader);
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
         await setup.presenter.refresh();
         expect(setup.presenter.vm.contentNotice).not.toBeNull();
 
@@ -905,7 +920,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
     it("clears the notice on dispose", async () => {
         const { reloader } = createReloader(true);
         await initRunning(reloader);
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
         await setup.presenter.refresh();
 
         setup.presenter.dispose();
@@ -922,7 +937,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
                 })
         );
         await initRunning({ reload });
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
         const pending = setup.presenter.refresh();
         await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
 
@@ -936,7 +951,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
     it("does not reload when the presenter is disposed during the publish await", async () => {
         const { reload, reloader } = createReloader(true);
         await initRunning(reloader);
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
         const gate = createDeferred<undefined>();
         setup.publisher.publish.mockReturnValueOnce(gate.promise);
         const pending = setup.presenter.refresh();
@@ -953,7 +968,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
     it("does not call the old reloader when re-initialised during the publish await", async () => {
         const old = createReloader(true);
         await initRunning(old.reloader);
-        setup.getTargetReview.execute.mockResolvedValue(finishedReview());
+        setup.getTargetReview.execute.mockResolvedValue(Result.ok(finishedReview()));
         const gate = createDeferred<undefined>();
         setup.publisher.publish.mockReturnValueOnce(gate.promise);
         const pending = setup.presenter.refresh();
@@ -961,7 +976,7 @@ describe("TargetReviewPresenter content reload (R262)", () => {
 
         const other = createReloader(true);
         const otherTarget = { namespace: TARGET.namespace, targetRevisionId: "entry-2#0001" };
-        setup.getTargetReview.execute.mockResolvedValue(null);
+        setup.getTargetReview.execute.mockResolvedValue(noReview());
         await setup.presenter.init(
             createParams({ target: otherTarget, contentReloader: other.reloader })
         );

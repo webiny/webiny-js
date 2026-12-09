@@ -5,14 +5,12 @@ export const REQUEST_CMS_ENTRY_REVIEW = /* GraphQL */ `
     mutation RequestCmsEntryReview(
         $modelId: ID!
         $revisionId: ID!
-        $title: String
         $picks: [WorkflowsReviewPickInput!]
     ) {
         cms {
             requestCmsEntryReview(
                 modelId: $modelId
                 revisionId: $revisionId
-                title: $title
                 picks: $picks
             ) {
                 data {

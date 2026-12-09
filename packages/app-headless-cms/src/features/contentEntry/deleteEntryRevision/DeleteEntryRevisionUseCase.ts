@@ -2,12 +2,11 @@ import {
     DeleteEntryRevisionUseCase as UseCaseAbstraction,
     DeleteEntryRevisionRepository
 } from "./abstractions.js";
-import type { IDeleteEntryRevisionParams } from "./abstractions.js";
 
 class DeleteEntryRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DeleteEntryRevisionRepository.Interface) {}
 
-    async execute(params: IDeleteEntryRevisionParams) {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

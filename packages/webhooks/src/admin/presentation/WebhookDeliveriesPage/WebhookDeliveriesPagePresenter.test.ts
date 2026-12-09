@@ -5,6 +5,8 @@ import { vi } from "vitest";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/ListPresenter.js";
 import { AssistantPageContext } from "@webiny/app-admin/features/assistantPageContext/abstractions.js";
 import { AssistantPageContext as AssistantPageContextImpl } from "@webiny/app-admin/features/assistantPageContext/AssistantPageContext.js";
@@ -36,17 +38,19 @@ describe("WebhookDeliveriesPagePresenter", () => {
         });
 
         container.registerInstance(ListWebhookDeliveriesUseCase, {
-            execute: vi.fn(async () => ({
-                data: [delivery],
-                meta: { cursor: null, hasMoreItems: false, totalCount: 1 }
-            }))
+            execute: vi.fn(async () =>
+                Result.ok({
+                    data: [delivery],
+                    meta: { cursor: null, hasMoreItems: false, totalCount: 1 }
+                })
+            )
         } as unknown as ListWebhookDeliveriesUseCase.Interface);
         container.registerInstance(ListAvailableEventsUseCase, {
-            execute: vi.fn(async () => [])
+            execute: vi.fn(async () => Result.ok([]))
         } as unknown as ListAvailableEventsUseCase.Interface);
         listWebhooks = vi.fn(async () => {
             await webhooksLoaded;
-            return { items: [{ id: "webhook-1", name: "Search index" }] };
+            return Result.ok({ items: [{ id: "webhook-1", name: "Search index" }] });
         });
         container.registerInstance(ListWebhooksUseCase, {
             execute: listWebhooks
@@ -93,7 +97,9 @@ describe("WebhookDeliveriesPagePresenter", () => {
     });
 
     it("tells the assistant nothing while the page shows a load error", async () => {
-        listWebhooks.mockRejectedValueOnce(new Error("Network down"));
+        listWebhooks.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network down" }))
+        );
 
         await presenter.init("webhook-1");
 
@@ -105,8 +111,9 @@ describe("WebhookDeliveriesPagePresenter", () => {
         let failFirst: () => void = () => {};
         listWebhooks.mockImplementationOnce(
             () =>
-                new Promise((_resolve, reject) => {
-                    failFirst = () => reject(new Error("Network down"));
+                new Promise(resolve => {
+                    failFirst = () =>
+                        resolve(Result.fail(new DomainError({ message: "Network down" })));
                 })
         );
 

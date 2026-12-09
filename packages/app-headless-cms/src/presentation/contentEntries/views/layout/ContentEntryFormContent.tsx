@@ -10,7 +10,7 @@ export const ContentEntryFormContent = makeDecoratable(
     "Content",
     ({ children, className, width, ...props }: ContentEntryFormContentProps) => {
         return (
-            <div className={cn("flex justify-center pt-xl", className)} {...props}>
+            <div className={cn("flex justify-center px-lg pt-xl", className)} {...props}>
                 <div className={"bg-neutral-base rounded-lg p-lg"} style={{ width }}>
                     {children}
                 </div>

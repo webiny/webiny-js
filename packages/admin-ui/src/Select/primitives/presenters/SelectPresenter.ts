@@ -1,4 +1,5 @@
-import { makeAutoObservable } from "mobx";
+import type React from "react";
+import { makeAutoObservable, observableRef } from "mobx";
 import type {
     SelectOptionsVm,
     SelectTriggerVm,
@@ -34,7 +35,8 @@ class SelectPresenter implements ISelectPresenter {
 
     constructor() {
         this.params = undefined;
-        makeAutoObservable(this);
+        // `params` holds React elements (icons, labels); deep-observing them breaks React 19 dev builds.
+        makeAutoObservable<this, "params">(this, { params: observableRef });
     }
 
     init(params: SelectPresenterParams) {
@@ -51,12 +53,21 @@ class SelectPresenter implements ISelectPresenter {
             selectTrigger: {
                 placeholder: this.params?.placeholder || "Select an option",
                 hasValue: !!this.params?.value,
-                displayResetAction: this.displayResetAction
+                displayResetAction: this.displayResetAction,
+                selectedIcon: this.selectedIcon
             },
             selectOptions: {
                 options: this.options?.map(option => SelectOptionMapper.toFormatted(option)) ?? []
             }
         };
+    }
+
+    private get selectedIcon(): React.ReactElement | undefined {
+        const value = this.params?.value;
+        if (!value) {
+            return undefined;
+        }
+        return SelectOption.findIcon(this.options ?? [], value);
     }
 
     public changeValue = (value?: string) => {

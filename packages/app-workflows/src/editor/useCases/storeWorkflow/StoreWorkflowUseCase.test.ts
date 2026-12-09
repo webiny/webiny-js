@@ -1,11 +1,11 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import type { EditorWorkflowInput } from "~/editor/domain/types.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
 import { WorkflowEditorGateway } from "~/editor/gateway/abstractions.js";
 import { WorkflowEditorRepository } from "~/editor/repository/WorkflowEditorRepository.js";
 import { EDITOR_SAVED_ON } from "~/editor/testing/editorFixtures.js";
@@ -41,8 +41,8 @@ const input: EditorWorkflowInput = {
 
 const params: UseCaseAbstraction.Params = { app: "cms", data: input, savedOn: EDITOR_SAVED_ON };
 
-const failure = (code: string, data: unknown = null): GraphQLOperationError => {
-    return new GraphQLOperationError({ message: "The store failed.", code, data });
+const failure = (code: string, data: Record<string, unknown> | null = null): GatewayError => {
+    return new GatewayError({ message: "The store failed.", code, data });
 };
 
 describe("StoreWorkflowUseCase", () => {
@@ -103,7 +103,7 @@ describe("StoreWorkflowUseCase", () => {
         const dto = createEditorWorkflowDto({ savedOn: "2026-10-18T11:30:00.456Z" });
         editorGateway.storeWorkflow.mockResolvedValue(dto);
 
-        const workflow = await useCase.execute(params);
+        const workflow = (await useCase.execute(params)).value;
 
         expect(workflow).toEqual(createEditorWorkflow({ savedOn: "2026-10-18T11:30:00.456Z" }));
     });
@@ -133,11 +133,13 @@ describe("StoreWorkflowUseCase", () => {
     });
 
     it("clears the app's list when the server says the workflow is gone, and rethrows (R350)", async () => {
-        const gone = failure(WorkflowErrorCode.NotFound, { id: "workflow-1" });
+        const gone = failure("Workflows/Workflow/NotFound", { id: "workflow-1" });
         editorGateway.storeWorkflow.mockRejectedValue(gone);
         await primeBothLists();
 
-        await expect(useCase.execute(params)).rejects.toBe(gone);
+        const goneFailure = (await useCase.execute(params)).error;
+        expect(goneFailure).toBeInstanceOf(DomainError);
+        expect((goneFailure as DomainError).reason).toBe(gone);
         await primeBothLists();
 
         expect(listLoadsOf("cms")).toBe(2);
@@ -145,23 +147,29 @@ describe("StoreWorkflowUseCase", () => {
     });
 
     it("keeps the cache after a conflict, a validation error or a transport failure", async () => {
-        const conflict = failure(WorkflowErrorCode.Conflict, {
+        const conflict = failure("Workflows/Workflow/Conflict", {
             savedOn: "2026-10-18T10:00:00.000Z"
         });
-        const validation = failure(WorkflowErrorCode.Validation, {
+        const validation = failure("Workflows/Workflow/Validation", {
             stepId: "step-1",
             field: "config.teams",
             workflowId: null
         });
-        const transport = new Error("Network down.");
+        const transport = new GatewayError({ message: "Network down." });
         editorGateway.storeWorkflow.mockRejectedValueOnce(conflict);
         editorGateway.storeWorkflow.mockRejectedValueOnce(validation);
         editorGateway.storeWorkflow.mockRejectedValueOnce(transport);
         await primeBothLists();
 
-        await expect(useCase.execute(params)).rejects.toBe(conflict);
-        await expect(useCase.execute(params)).rejects.toBe(validation);
-        await expect(useCase.execute(params)).rejects.toBe(transport);
+        const conflictFailure = (await useCase.execute(params)).error;
+        expect(conflictFailure).toBeInstanceOf(DomainError);
+        expect((conflictFailure as DomainError).reason).toBe(conflict);
+        const validationFailure = (await useCase.execute(params)).error;
+        expect(validationFailure).toBeInstanceOf(DomainError);
+        expect((validationFailure as DomainError).reason).toBe(validation);
+        const transportFailure = (await useCase.execute(params)).error;
+        expect(transportFailure).toBeInstanceOf(DomainError);
+        expect((transportFailure as DomainError).reason).toBe(transport);
         await primeBothLists();
 
         expect(listLoadsOf("cms")).toBe(1);
@@ -169,12 +177,14 @@ describe("StoreWorkflowUseCase", () => {
     });
 
     it("passes a conflict on as it is, so its code and data reach the editor's banner", async () => {
-        const conflict = failure(WorkflowErrorCode.Conflict, {
+        const conflict = failure("Workflows/Workflow/Conflict", {
             savedOn: "2026-10-18T10:00:00.000Z",
             savedBy: { id: "user-2", displayName: "Grace" }
         });
         editorGateway.storeWorkflow.mockRejectedValue(conflict);
 
-        await expect(useCase.execute(params)).rejects.toBe(conflict);
+        const conflictFailure = (await useCase.execute(params)).error;
+        expect(conflictFailure).toBeInstanceOf(DomainError);
+        expect((conflictFailure as DomainError).reason).toBe(conflict);
     });
 });

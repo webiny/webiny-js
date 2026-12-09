@@ -298,7 +298,7 @@ describe("CMS review list wrapper", () => {
 
         const result = await list(anonymous, { scope: "pool" });
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).toEqual([]);
     });
 

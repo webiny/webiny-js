@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Container } from "@webiny/di";
+import { EventPublisher } from "@webiny/app/features/eventPublisher/index.js";
 import { WbPageStatus, type WbStatus } from "~/constants.js";
 import { Page, pageListCache, fullPageCache } from "~/domain/Page/index.js";
 import { PageRevision, pageRevisionsCacheFactory } from "~/domain/PageRevision/index.js";
@@ -100,6 +101,7 @@ describe("PublishPage", () => {
 
     it("should be able to publish a page", async () => {
         const container = new Container();
+        container.registerInstance(EventPublisher, { publish: async () => {} });
         container.registerInstance(PageListCache, pagesCache);
         container.registerInstance(FullPageCache, fullPageCache);
         container.registerInstance(PageRevisionsCache, pageRevisionsCacheFactory.getCache());
@@ -113,9 +115,13 @@ describe("PublishPage", () => {
         const item = pagesCache.getItem(page => page.id === "page-1#0001");
         expect(item?.id).toEqual("page-1#0001");
 
-        await publishPage.execute({
+        const result = await publishPage.execute({
             id: "page-1#0001"
         });
+
+        expect(result.isOk()).toBe(true);
+        expect(result.value.id).toEqual("page-1#0001");
+        expect(result.value.status).toEqual(WbPageStatus.Published);
 
         expect(gateway.execute).toHaveBeenCalledTimes(1);
         expect(gateway.execute).toHaveBeenLastCalledWith("page-1#0001");
@@ -138,6 +144,7 @@ describe("PublishPage", () => {
 
     it("should not publish a page if id is missing", async () => {
         const container = new Container();
+        container.registerInstance(EventPublisher, { publish: async () => {} });
         container.registerInstance(PageListCache, pagesCache);
         container.registerInstance(FullPageCache, fullPageCache);
         container.registerInstance(PageRevisionsCache, pageRevisionsCacheFactory.getCache());
@@ -183,6 +190,8 @@ describe("PublishPage", () => {
         ]);
 
         const container = new Container();
+
+        container.registerInstance(EventPublisher, { publish: async () => {} });
         container.registerInstance(PageListCache, pagesCache);
         container.registerInstance(FullPageCache, fullPageCache);
         container.registerInstance(PageRevisionsCache, revisionsCache);
@@ -192,7 +201,8 @@ describe("PublishPage", () => {
 
         const publishPage = container.resolve(UseCaseAbstraction);
 
-        await publishPage.execute({ id: "page-1#0001" });
+        const result = await publishPage.execute({ id: "page-1#0001" });
+        expect(result.isOk()).toBe(true);
 
         expect(revisionsCache.getItem(r => r.id === "page-1#0001")?.status).toEqual(
             WbPageStatus.Published

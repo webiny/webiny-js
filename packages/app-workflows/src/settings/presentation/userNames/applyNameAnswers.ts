@@ -1,6 +1,6 @@
-import type { WorkflowUserList } from "~/editor/domain/types.js";
 import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
 import { mergeUserNames } from "~/settings/presentation/userNames/mergeUserNames.js";
+import type { UserNamesAnswer } from "./lookupUserNames.js";
 import { isNotAuthorized } from "./isNotAuthorized.js";
 
 export interface AppliedNameAnswers {
@@ -11,19 +11,19 @@ export interface AppliedNameAnswers {
     noAccess: boolean;
 }
 
-// The known names plus the settled answers of a lookup (R321).
+// The known names plus the answers of a lookup, one `Result` per chunk (R321).
 export const applyNameAnswers = (
     known: ReadonlyMap<string, SettingsUserName>,
-    answers: PromiseSettledResult<WorkflowUserList>[]
+    answers: UserNamesAnswer[]
 ): AppliedNameAnswers => {
     let names = new Map(known);
     let failed = false;
     for (const answer of answers) {
-        if (answer.status === "fulfilled") {
+        if (answer.isOk()) {
             names = mergeUserNames(names, answer.value);
             continue;
         }
-        if (isNotAuthorized(answer.reason)) {
+        if (isNotAuthorized(answer.error)) {
             return { names, failed, noAccess: true };
         }
         failed = true;
