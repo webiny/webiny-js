@@ -34,6 +34,8 @@ const EMPTY_TEXT = "Select a node to edit it.";
 const NO_FORM_TEXT = "This node type has no form in the admin yet.";
 const UNKNOWN_TEXT =
     "This node type is not available. The node is hidden on the website with everything under it. You can move or delete it.";
+// Placeholder (user decision 2026-12-09); the same label as the preview widget's button.
+const LOAD_PREVIEW_TEXT = "Load preview";
 const ADD_CHILD_TEXT = "Add child";
 const CUSTOM_FIELDS_FORM_NAME = "Navigation menu node fields";
 // Placeholders (Decision 4; one core wording for every list type, designer question).
@@ -272,16 +274,39 @@ const CommonFields = observer(({ presenter, node, vm }: NodeFormProps) => {
 });
 
 /** The invalid query Alert at the form top (Decision 10). */
-const QueryInvalidAlert = observer(({ vm }: NodeFormProps) =>
-    vm.queryInvalid ? (
+const QueryInvalidAlert = observer(({ presenter, vm }: NodeFormProps) => {
+    if (!vm.queryInvalid) {
+        return null;
+    }
+    if (vm.queryInvalid.confirmed) {
+        return (
+            <Grid.Column span={12}>
+                <Alert type={"danger"}>
+                    <Heading level={6}>{vm.queryInvalid.alertTitle}</Heading>
+                    <div>{vm.queryInvalid.alertText}</div>
+                </Alert>
+            </Grid.Column>
+        );
+    }
+    // The user asking for the preview is the only thing that runs the query.
+    return (
         <Grid.Column span={12}>
-            <Alert type={"danger"}>
+            <Alert
+                type={"warning"}
+                actions={
+                    <Alert.Action
+                        text={LOAD_PREVIEW_TEXT}
+                        disabled={presenter.listPreview.vm.loading}
+                        onClick={() => presenter.listPreview.load()}
+                    />
+                }
+            >
                 <Heading level={6}>{vm.queryInvalid.alertTitle}</Heading>
                 <div>{vm.queryInvalid.alertText}</div>
             </Alert>
         </Grid.Column>
-    ) : null
-);
+    );
+});
 
 const NodeFormFields = observer((props: NodeFormProps) => {
     const { vm } = props;
@@ -364,7 +389,12 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
                     <Heading level={4}>{title}</Heading>
                     <Tag content={vm.headerTag} variant={"neutral-muted"} />
                     {vm.queryInvalid ? (
-                        <Tag content={vm.queryInvalid.tag} variant={"destructive-light"} />
+                        <Tag
+                            content={vm.queryInvalid.tag}
+                            variant={
+                                vm.queryInvalid.confirmed ? "destructive-light" : "warning-light"
+                            }
+                        />
                     ) : null}
                 </>
             }
