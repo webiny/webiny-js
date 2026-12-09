@@ -1,4 +1,5 @@
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 
 export interface MenuEditToken {
     systemStamp: string | null;
@@ -22,6 +23,7 @@ export interface MenuRevisionData {
     title: string;
     language: string | null;
     tree: EditorNode[];
+    settings: Record<string, unknown>;
     savedOn: string;
     savedBy: MenuIdentity | null;
 }
@@ -51,5 +53,6 @@ export interface MenuDetails {
 export interface MenuWriteResult {
     menu: MenuRevisionData;
     token: MenuEditToken;
+    warnings: SettingsWarning[];
     syncModeChanged: string | null;
 }

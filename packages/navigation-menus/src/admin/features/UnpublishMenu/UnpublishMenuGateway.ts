@@ -1,3 +1,4 @@
+import { MENU_REVISION_SELECTION } from "~/admin/features/GetMenu/menuRevisionSelection.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
@@ -11,20 +12,7 @@ const UNPUBLISH_MENU = /* GraphQL */ `
             unpublishMenu(menuId: $menuId, token: $token) {
                 data {
                     menu {
-                        id
-                        menuId
-                        version
-                        status
-                        locked
-                        title
-                        language
-                        tree
-                        savedOn
-                        savedBy {
-                            id
-                            displayName
-                            type
-                        }
+                        ${MENU_REVISION_SELECTION}
                     }
                     token {
                         systemStamp
@@ -45,7 +33,7 @@ const UNPUBLISH_MENU = /* GraphQL */ `
 `;
 
 interface UnpublishMenuEnvelope {
-    data: MenuWriteResult | null;
+    data: Omit<MenuWriteResult, "warnings"> | null;
     error: GraphQLResponseEnvelopeError | null;
 }
 
@@ -73,7 +61,7 @@ class UnpublishMenuGatewayImpl implements GatewayAbstraction.Interface {
             throw new GatewayError({ message: "Could not unpublish the menu." });
         }
 
-        return data;
+        return { ...data, warnings: [] };
     }
 }
 

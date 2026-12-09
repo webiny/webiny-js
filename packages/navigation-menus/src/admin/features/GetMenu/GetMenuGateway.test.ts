@@ -31,6 +31,7 @@ const details: MenuDetails = {
         title: "Main",
         language: null,
         tree: [{ id: "n1", type: "link", data: {}, extensions: {}, children: [] }],
+        settings: { baseUrl: "x" },
         savedOn: "2026-01-01T00:00:00.000Z",
         savedBy: null
     },
@@ -83,6 +84,8 @@ describe("GetMenuGateway", () => {
         expect(query).toContain("record {");
         expect(query).toContain("publishedRevisionId");
         expect(query).toContain("systemStamp");
+        expect(query).toContain("settings");
+        expect(query).toContain("title");
     });
 
     it("keeps the API error code and data", async () => {

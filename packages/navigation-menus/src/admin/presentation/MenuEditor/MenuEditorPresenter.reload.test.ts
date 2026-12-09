@@ -65,8 +65,22 @@ const REBUILT_TREE: EditorNode[] = [node("a", [node("a1")]), node("b"), node("c"
 const NEWER_LOAD_TREE: EditorNode[] = [node("x")];
 
 const NODE_TYPES: NodeTypeInfo[] = [
-    { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false },
-    { type: "testList", label: "Test list", group: null, languageAware: true, expands: true }
+    {
+        type: "group",
+        label: "Group",
+        group: "Basic",
+        languageAware: false,
+        expands: false,
+        overridableSettings: []
+    },
+    {
+        type: "testList",
+        label: "Test list",
+        group: null,
+        languageAware: true,
+        expands: true,
+        overridableSettings: []
+    }
 ];
 
 const BUILDING: MenuBuildStatus = {
@@ -107,6 +121,7 @@ const createDetails = (
         title: "Main menu",
         language: "en-US",
         tree,
+        settings: {},
         savedOn: "2026-12-04T10:00:00.000Z",
         savedBy: null
     },
@@ -367,6 +382,7 @@ describe("MenuEditorPresenter quiet reload", () => {
                 Result.ok({
                     menu: createDetails(sent.tree).menu,
                     token: createToken({ savedOn: "2026-12-05T11:00:00.000Z" }),
+                    warnings: [],
                     syncModeChanged: null
                 })
             );
@@ -393,6 +409,7 @@ describe("MenuEditorPresenter quiet reload", () => {
                 Result.ok({
                     menu: createDetails(LOADED_TREE).menu,
                     token: createToken({ publishedRevisionId: "main#0002" }),
+                    warnings: [],
                     syncModeChanged: null
                 })
             );
@@ -481,6 +498,7 @@ describe("MenuEditorPresenter quiet reload", () => {
                 Result.ok({
                     menu: createDetails(input.tree).menu,
                     token: createToken({ savedOn: "2026-12-05T11:00:00.000Z" }),
+                    warnings: [],
                     syncModeChanged: null
                 })
             );
@@ -488,6 +506,7 @@ describe("MenuEditorPresenter quiet reload", () => {
                 Result.ok({
                     menu: createDetails(LOADED_TREE).menu,
                     token: createToken({ publishedRevisionId: "main#0002" }),
+                    warnings: [],
                     syncModeChanged: null
                 })
             );
@@ -512,6 +531,7 @@ describe("MenuEditorPresenter quiet reload", () => {
                 Result.ok({
                     menu: createDetails(LOADED_TREE).menu,
                     token: createToken({ publishedRevisionId: "main#0002" }),
+                    warnings: [],
                     syncModeChanged: null
                 })
             );
@@ -534,6 +554,7 @@ describe("MenuEditorPresenter quiet reload", () => {
                 Result.ok({
                     menu: createDetails(input.tree).menu,
                     token: createToken({ savedOn: "2026-12-05T11:00:00.000Z" }),
+                    warnings: [],
                     syncModeChanged: null
                 })
             );
