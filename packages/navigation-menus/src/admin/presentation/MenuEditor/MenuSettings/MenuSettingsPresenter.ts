@@ -1,7 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import { computed } from "mobx";
 import { observableRef } from "mobx";
-import { runInAction } from "mobx";
 import type React from "react";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import { SettingsFieldRegistry } from "~/admin/config/SettingsFieldRegistry.js";
@@ -18,6 +17,8 @@ import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelV
 import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { matchesSettingsFieldKey } from "~/shared/settingsKeys.js";
+import { SettingSegmentsLoader } from "../../Settings/SettingSegmentsLoader.js";
+import { SettingsLevelText } from "../../Settings/SettingsLevelText.js";
 import { SettingsSections } from "../../Settings/SettingsSections.js";
 import type { SettingSegmentList } from "../../Settings/SettingsSectionsInput.js";
 import type { SettingsScope } from "../../Settings/SettingsScope.js";
@@ -29,12 +30,9 @@ import type { MenuSettingsTab } from "./abstractions.js";
 import type { MenuSettingsVm } from "./abstractions.js";
 import { DownstreamOverridesText } from "./DownstreamOverridesText.js";
 
-const WILDCARD = ".*";
 const BASE_URL_KEY = "baseUrl";
 const MENU_WARNING_LEVEL = "menu";
-const SITE_WIDE_TEXT = "site-wide";
 const THIS_MENU_TEXT = "this menu";
-const THIS_NODE_TEXT = "this node";
 
 /** A node with overrides and the keys they check at node level. */
 interface OverridingNode {
@@ -49,15 +47,16 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
     private isOpen = false;
     private tab: MenuSettingsTab = "general";
     private context: MenuSettingsContext | null = null;
-    private segments: SettingSegmentList[] = [];
+    private readonly segments: SettingSegmentsLoader;
     private loading = false;
     private requested = false;
     private error: string | null = null;
 
     constructor(
         private readonly loadMenuSettings: LoadMenuSettingsUseCase.Interface,
-        private readonly segmentProviders: SettingKeySegments.Interface[]
+        segmentProviders: SettingKeySegments.Interface[]
     ) {
+        this.segments = new SettingSegmentsLoader(segmentProviders);
         makeAutoObservable<
             MenuSettingsPresenterImpl,
             | "host"
@@ -67,17 +66,16 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
             | "segments"
             | "requested"
             | "loadMenuSettings"
-            | "segmentProviders"
         >(this, {
             vm: computed,
             host: observableRef,
             disposed: false,
             registry: observableRef,
             context: observableRef,
-            segments: observableRef,
+            // Observable itself.
+            segments: false,
             requested: false,
-            loadMenuSettings: false,
-            segmentProviders: false
+            loadMenuSettings: false
         });
     }
 
@@ -154,11 +152,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
     }
 
     retrySegments(prefix: string): void {
-        const provider = this.segmentProviders.find(item => item.prefix === prefix);
-        if (!provider) {
-            return;
-        }
-        void this.relistSegments(provider);
+        void this.segments.retry(prefix);
     }
 
     setOwn(key: string): void {
@@ -195,16 +189,8 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
     }
 
     levelLabel(level: SettingsLevelValues): string {
-        switch (level.level) {
-            case "global":
-                return SITE_WIDE_TEXT;
-            case "language":
-                return this.host?.languageLabel(level.language) ?? level.language ?? "";
-            case "menu":
-                return THIS_MENU_TEXT;
-            default:
-                return THIS_NODE_TEXT;
-        }
+        const languageName = this.host?.languageLabel(level.language) ?? level.language ?? "";
+        return SettingsLevelText.from(level.level, languageName).text;
     }
 
     inheritedFor(node: EditorNode, settingKey: string): ResolvedSetting | null {
@@ -241,6 +227,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
 
     dispose(): void {
         this.disposed = true;
+        this.segments.dispose();
     }
 
     private async load(): Promise<void> {
@@ -252,7 +239,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
             return;
         }
         // The providers need the loaded fields; one `list()` per provider a field uses.
-        const segments = await this.listUsedSegments(result.value);
+        const segments = await this.segments.listUsed(result.value.fields);
         this.adoptContext(result.value, segments);
     }
 
@@ -274,46 +261,8 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
             return;
         }
         this.context = context;
-        this.segments = segments;
+        this.segments.adopt(segments);
         this.loading = false;
-    }
-
-    private async listUsedSegments(context: MenuSettingsContext): Promise<SettingSegmentList[]> {
-        const used = context.fields
-            .filter(field => field.key.includes(WILDCARD))
-            .map(field => field.key.slice(0, field.key.indexOf(WILDCARD)));
-        const providers = this.segmentProviders.filter(provider => used.includes(provider.prefix));
-        return Promise.all(providers.map(provider => this.listSegments(provider)));
-    }
-
-    private async listSegments(
-        provider: SettingKeySegments.Interface
-    ): Promise<SettingSegmentList> {
-        const result = await provider.list();
-        if (result.isFail()) {
-            return {
-                prefix: provider.prefix,
-                label: provider.label,
-                segments: [],
-                error: result.error.message
-            };
-        }
-        return {
-            prefix: provider.prefix,
-            label: provider.label,
-            segments: result.value,
-            error: null
-        };
-    }
-
-    private async relistSegments(provider: SettingKeySegments.Interface): Promise<void> {
-        const list = await this.listSegments(provider);
-        if (this.disposed) {
-            return;
-        }
-        runInAction(() => {
-            this.segments = this.segments.map(item => (item.prefix === list.prefix ? list : item));
-        });
     }
 
     private readOnly(): boolean {
@@ -396,7 +345,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         return SettingsSections.from({
             scope: this.scope(),
             fields: context.fields,
-            segments: this.segments,
+            segments: this.segments.segments,
             values: host.draft.settings,
             inherited: this.inheritedLevels(),
             cascadeKeys: key => this.menuCascadeKeys(key),

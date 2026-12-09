@@ -379,6 +379,23 @@ describe("MenuSettingsPresenter", () => {
         expect(presenter.fieldFor("baseUrl")?.label).toBe("Base URL");
     });
 
+    it("lists a failed segment provider again on retry, once while it runs", async () => {
+        await setup();
+        listSegments.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Models failed." }))
+        );
+        await openLoaded();
+        const group = () =>
+            presenter.vm.sections.flatMap(section => section.segmentGroups)[0] ?? null;
+        expect(group()?.error).toBe("Models failed.");
+
+        presenter.retrySegments("cms.models");
+        presenter.retrySegments("cms.models");
+        await vi.waitFor(() => expect(group()?.error).toBeNull());
+
+        expect(listSegments).toHaveBeenCalledTimes(2);
+    });
+
     it("runs no list preview query when the drawer opens", async () => {
         await setup();
         previewListNodes.mockClear();
