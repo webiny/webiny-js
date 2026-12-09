@@ -454,6 +454,16 @@ describe("MenuSettingsPresenter", () => {
         expect(editor.vm.dirty).toBe(true);
     });
 
+    it("Override of a per-model row copies the menu's own default, as the row shows", async () => {
+        await setup({ settings: { [DEFAULT_KEY]: "/menu/{slug}" } });
+        await openLoaded();
+        expect(rowOf(ARTICLE_KEY).inheritedValue).toBe("/menu/{slug}");
+
+        presenter.setOwn(ARTICLE_KEY);
+
+        expect(editor.draft.settings[ARTICLE_KEY]).toBe("/menu/{slug}");
+    });
+
     it("Override with nothing inherited writes the registration's empty value", async () => {
         await setup();
         await openLoaded();

@@ -158,7 +158,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
             return;
         }
         const keys = this.menuCascadeKeys(key);
-        const resolved = SettingsLevelChain.from(this.inheritedLevels()).resolve(keys);
+        const resolved = SettingsLevelChain.from(this.menuLevels()).resolve(keys);
         const value = resolved ? resolved.value : this.registry.emptyValue(key);
         this.host.setMenuSetting(key, value);
     }
