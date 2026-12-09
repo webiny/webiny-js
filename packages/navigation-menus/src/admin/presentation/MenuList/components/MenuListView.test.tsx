@@ -285,19 +285,34 @@ describe("MenuListView", () => {
         expect(within(rowOf("Menu principal")).getByText("Draft")).toBeTruthy();
     });
 
-    it("lists Open, Rebuild, then Delete in the row menu", async () => {
+    it("lists Open, Menu settings, Rebuild, then Delete in the row menu", async () => {
         await renderView({ summaries: [footer] });
 
         const items = await openRowMenu("Footer");
 
-        expect(items.map(item => item.textContent)).toEqual(["Open", "Rebuild", "Delete"]);
+        expect(items.map(item => item.textContent)).toEqual([
+            "Open",
+            "Menu settings",
+            "Rebuild",
+            "Delete"
+        ]);
+    });
+
+    it("opens the editor with the settings drawer from the row menu", async () => {
+        const { goToRoute } = await renderView({ summaries: [footer] });
+
+        const items = await openRowMenu("Footer");
+        fireEvent.click(within(items[1]).getByText("Menu settings"));
+
+        await waitFor(() => expect(goToRoute).toHaveBeenCalledTimes(1));
+        expect(goToRoute.mock.calls[0][1]).toEqual({ menuId: "footer", drawer: "settings" });
     });
 
     it("rebuilds from the row menu and shows the toast", async () => {
         const { rebuildMenu } = await renderView({ summaries: [publishedFooter] });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[1]).getByText("Rebuild"));
+        fireEvent.click(within(items[2]).getByText("Rebuild"));
 
         await waitFor(() => expect(rebuildMenu).toHaveBeenCalledWith("footer"));
         expect(await screen.findByText("Rebuild started.")).toBeTruthy();
@@ -309,7 +324,7 @@ describe("MenuListView", () => {
         });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[1]).getByText("Rebuild"));
+        fireEvent.click(within(items[2]).getByText("Rebuild"));
 
         await waitFor(() => expect(within(rowOf("Footer")).getByText("Building…")).toBeTruthy());
         expect(listMenuSummaries).toHaveBeenCalledTimes(1);
@@ -322,7 +337,7 @@ describe("MenuListView", () => {
         });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[1]).getByText("Rebuild"));
+        fireEvent.click(within(items[2]).getByText("Rebuild"));
 
         expect(await screen.findByText("Build queue is down.")).toBeTruthy();
     });
@@ -332,9 +347,9 @@ describe("MenuListView", () => {
 
         const items = await openRowMenu("Footer");
 
-        expect(items[1].getAttribute("aria-disabled")).toBe("true");
-        expect(describedReason(items[1])).toBe("Publish the menu first.");
-        fireEvent.click(items[1]);
+        expect(items[2].getAttribute("aria-disabled")).toBe("true");
+        expect(describedReason(items[2])).toBe("Publish the menu first.");
+        fireEvent.click(items[2]);
         expect(rebuildMenu).not.toHaveBeenCalled();
     });
 
@@ -343,9 +358,9 @@ describe("MenuListView", () => {
 
         const items = await openRowMenu("Footer");
 
-        expect(items[1].getAttribute("aria-disabled")).toBe("true");
-        expect(describedReason(items[1])).toBe("You are not allowed to rebuild menus.");
-        fireEvent.click(items[1]);
+        expect(items[2].getAttribute("aria-disabled")).toBe("true");
+        expect(describedReason(items[2])).toBe("You are not allowed to rebuild menus.");
+        fireEvent.click(items[2]);
         expect(rebuildMenu).not.toHaveBeenCalled();
     });
 
@@ -353,7 +368,7 @@ describe("MenuListView", () => {
         await renderView({ summaries: [footer], canDelete: false });
 
         const items = await openRowMenu("Footer");
-        const deleteItem = items[2];
+        const deleteItem = items[3];
         expect(deleteItem.getAttribute("aria-disabled")).toBe("true");
 
         expect(describedReason(deleteItem)).toBe("You are not allowed to delete menus.");
@@ -363,7 +378,7 @@ describe("MenuListView", () => {
         await renderView({ summaries: [footer] });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[2]).getByText("Delete"));
+        fireEvent.click(within(items[3]).getByText("Delete"));
 
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByText("Delete Footer?")).toBeTruthy();
@@ -378,7 +393,7 @@ describe("MenuListView", () => {
         await renderView({ summaries: [main, mainDe, mainFr] });
 
         const items = await openRowMenu("Main menu");
-        fireEvent.click(within(items[2]).getByText("Delete"));
+        fireEvent.click(within(items[3]).getByText("Delete"));
 
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByText("Main menu can't be deleted yet")).toBeTruthy();
@@ -402,7 +417,7 @@ describe("MenuListView", () => {
         });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[2]).getByText("Delete"));
+        fireEvent.click(within(items[3]).getByText("Delete"));
         const confirm = await screen.findByRole("dialog");
         fireEvent.click(within(confirm).getByRole("button", { name: "Delete menu" }));
 
@@ -410,6 +425,25 @@ describe("MenuListView", () => {
         const blocked = dialog.closest("[role=dialog]") as HTMLElement;
         // Title and language label both fall back to the id: never an empty label.
         expect(within(blocked).getAllByText("ghost-copy")).toHaveLength(2);
+    });
+
+    it("disables Menu settings while the row cannot open and describes why", async () => {
+        await renderView({
+            summaries: [
+                createSummary({
+                    menuId: "copy",
+                    title: "Copy of main",
+                    slug: "copy-of-main",
+                    duplicating: true,
+                    duplicate: { created: 1, total: 3, running: true }
+                })
+            ]
+        });
+
+        const items = await openRowMenu("Copy of main");
+
+        expect(items[1].getAttribute("aria-disabled")).toBe("true");
+        expect(describedReason(items[1])).toBe("This menu opens once its duplication finishes.");
     });
 
     it("shows building and duplicating as one-line text, without the stacked loader", async () => {

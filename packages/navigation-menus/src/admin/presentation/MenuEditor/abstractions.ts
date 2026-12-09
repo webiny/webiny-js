@@ -1,14 +1,17 @@
 import type React from "react";
 import { createAbstraction } from "@webiny/feature/admin";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
+import type { SettingsFieldConfig } from "~/admin/config/types.js";
 import type { EditorNode, NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
 import type { UnsavedEdit } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
+import type { OverridableSetting } from "~/admin/domain/OverridableSetting.js";
 import type { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
 import type { RevisionsPresenter } from "./Revisions/abstractions.js";
 import type { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
 import type { NodeFormPresenter } from "./NodeForm/abstractions.js";
 import type { ListPreviewPresenter } from "./ListPreview/abstractions.js";
+import type { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { ModeSwitchAction } from "./modeSwitchText.js";
@@ -31,6 +34,8 @@ export interface EditorNodeType {
     icon: React.ReactElement | null;
     description: string | null;
     config: NodeTypeConfig | null;
+    /** The settings a node of the type may override (the server's `overridableSettings`). */
+    overridableSettings: OverridableSetting[];
 }
 
 export type EditorStatus = "draft" | "published" | "unpublished" | "changesPending";
@@ -126,6 +131,8 @@ export interface MenuEditorVm {
     menuId: string;
     /** The draft title, or the loaded title while the draft title is blank (Decision 9). */
     title: string;
+    /** The menu group's identifier (its slug); read-only in 7d (Decision 16). */
+    identifier: string;
     language: string | null;
     languageLabel: string;
     status: EditorStatus;
@@ -182,8 +189,12 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly nodeForm: NodeFormPresenter.Interface;
     /** The selected list node's preview, beside its form (Decision 9). */
     readonly listPreview: ListPreviewPresenter.Interface;
+    /** The menu settings drawer (Decision 9). */
+    readonly menuSettings: MenuSettingsPresenter.Interface;
     setNotifier(notifier: EditorNotifier): void;
     setNodeTypeConfigs(configs: NodeTypeConfig[]): void;
+    /** The settings field registrations, forwarded to `menuSettings` (Decision 18). */
+    setSettingsFieldConfigs(configs: SettingsFieldConfig[]): void;
     load(input: MenuEditorLoadInput): Promise<void>;
     /** Opens the node's ancestors. */
     select(nodeId: string | null): void;

@@ -27,6 +27,7 @@ import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abs
 import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
 import { LoadMenuEditorUseCase } from "~/admin/features/LoadMenuEditor/abstractions.js";
+import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions.js";
 import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
 import { ListNodeFieldsUseCase } from "~/admin/features/ListNodeFields/abstractions.js";
@@ -48,6 +49,7 @@ import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
+import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
 import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
 import { searchNodes } from "./searchNodes.js";
 
@@ -272,6 +274,10 @@ describe("MenuEditorPresenter tree commands", () => {
         container.registerInstance(FormModelFactory, createTestFormModelFactory());
         container.register(NodeFormPresenter);
         container.register(ListPreviewPresenter);
+        container.registerInstance(LoadMenuSettingsUseCase, {
+            execute: vi.fn(async () => Result.ok({ levels: [], fields: [] }))
+        } as unknown as LoadMenuSettingsUseCase.Interface);
+        container.register(MenuSettingsPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         presenter.setNodeTypeConfigs(CONFIGS);

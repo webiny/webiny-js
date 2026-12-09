@@ -26,6 +26,7 @@ import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/a
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
 import { LoadMenuEditorUseCase } from "~/admin/features/LoadMenuEditor/abstractions.js";
+import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions.js";
 import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
 import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
@@ -67,6 +68,8 @@ vi.mock("@webiny/icons/schedule.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/language.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/error_outline.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/settings.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
 
 interface ISetupOptions {
     menuId?: string;
@@ -80,6 +83,8 @@ interface ISetupOptions {
     revisions?: MenuRevisionItem[];
     /** The latest revision is the published one; else nothing is published. */
     published?: boolean;
+    /** The route's `drawer` param. */
+    drawer?: "settings" | null;
 }
 
 interface ITestDialog {
@@ -98,6 +103,7 @@ interface INavigation {
 interface IViewProps {
     menuId: string;
     revision: string | null;
+    drawer?: "settings" | null;
 }
 
 interface ISetupResult {
@@ -107,6 +113,7 @@ interface ISetupResult {
     updateMenu: ReturnType<typeof vi.fn>;
     publishMenu: ReturnType<typeof vi.fn>;
     rebuildMenu: ReturnType<typeof vi.fn>;
+    loadMenuSettings: ReturnType<typeof vi.fn>;
     paletteKey: ReturnType<typeof vi.fn>;
     rerender: (props: IViewProps) => void;
 }
@@ -242,6 +249,13 @@ class FakeRouter {
         this.pending = null;
     };
 
+    /** The editor reads the matched route through `useRoute`. */
+    public vm = { currentRoute: undefined };
+    public replacedParams: unknown[] = [];
+    public replaceRouteParams = vi.fn((cb: (params: Record<string, string>) => unknown) => {
+        this.replacedParams.push(cb({ menuId: "main", drawer: "settings" }));
+    });
+    public setRouteParams = vi.fn();
     public goBack = vi.fn();
     public getLink = vi.fn(() => "/navigation/menus/editor");
     public isTransitionBlocked = vi.fn(() => false);
@@ -410,6 +424,15 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         canUnpublish: vi.fn(() => true),
         canDelete: vi.fn(() => true)
     } as unknown as NavigationMenuPermissions.Interface);
+    const loadMenuSettings = vi.fn(async () =>
+        Result.ok({
+            levels: [],
+            fields: [{ key: "baseUrl", label: "Base URL", group: "URLs", description: null }]
+        })
+    );
+    container.registerInstance(LoadMenuSettingsUseCase, {
+        execute: loadMenuSettings
+    } as unknown as LoadMenuSettingsUseCase.Interface);
     container.register(MenuBuildMessages).inSingletonScope();
     LocalStorageFeature.register(container, { prefix: "test" });
     container.registerInstance(FormModelFactory, createTestFormModelFactory());
@@ -423,7 +446,13 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     const paletteKey = vi.fn();
 
     const tree = (props: IViewProps) => {
-        const view = <MenuEditorView menuId={props.menuId} revision={props.revision} />;
+        const view = (
+            <MenuEditorView
+                menuId={props.menuId}
+                revision={props.revision}
+                drawer={props.drawer ?? null}
+            />
+        );
         return (
             <CompositionProvider>
                 {/* The admin's config root: the editor declares its breadcrumb into it. */}
@@ -451,7 +480,11 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     };
 
     const result = render(
-        tree({ menuId: options.menuId ?? "main", revision: options.revision ?? null })
+        tree({
+            menuId: options.menuId ?? "main",
+            revision: options.revision ?? null,
+            drawer: options.drawer ?? null
+        })
     );
     await screen.findByRole("heading", { level: 5 });
     await waitFor(() => expect(screen.queryByText(/Live · built/)).not.toBeNull());
@@ -464,6 +497,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         updateMenu,
         publishMenu,
         rebuildMenu,
+        loadMenuSettings,
         paletteKey,
         rerender: (props: IViewProps) => result.rerender(tree(props))
     };
@@ -910,5 +944,75 @@ describe("MenuEditorView", () => {
         expect(router.navigations).toEqual([
             { route: Routes.Editor, params: { menuId: "main-de" } }
         ]);
+    });
+    it("opens the menu settings drawer from the toolbar, after Revisions", async () => {
+        const { loadMenuSettings } = await renderView();
+
+        const revisions = screen.getByRole("button", { name: "Revisions" });
+        const settings = screen.getByRole("button", { name: "Menu settings" });
+        expect(
+            revisions.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).not.toBe(0);
+        expect(loadMenuSettings).not.toHaveBeenCalled();
+
+        fireEvent.click(settings);
+
+        const drawer = await screen.findByRole("dialog");
+        expect(within(drawer).getByText("Menu settings")).toBeTruthy();
+        expect(within(drawer).getByRole("tab", { name: "General" })).toBeTruthy();
+        expect(loadMenuSettings).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the Errors tag on Menu settings while the title has a save issue", async () => {
+        const { presenter, updateMenu } = await renderView();
+        expect(screen.queryByText("Errors")).toBeNull();
+        updateMenu.mockResolvedValueOnce(
+            Result.fail(
+                new DomainError({
+                    code: "NavigationMenus/Menu/ValidationError",
+                    message: "Validation failed.",
+                    data: { issues: [{ path: "title", code: "required", message: "Required." }] }
+                })
+            )
+        );
+        makeDirty(presenter());
+
+        await act(async () => {
+            await presenter().save();
+        });
+
+        expect(screen.getByText("Errors")).toBeTruthy();
+    });
+
+    it("opens the drawer once after the first load and drops drawer from the route", async () => {
+        const { presenter, router, loadMenuSettings, rerender } = await renderView({
+            drawer: "settings"
+        });
+
+        await waitFor(() => expect(presenter().menuSettings.vm.open).toBe(true));
+        expect(await screen.findByRole("dialog")).toBeTruthy();
+        expect(router.replaceRouteParams).toHaveBeenCalledTimes(1);
+        expect(router.replacedParams).toEqual([{ menuId: "main" }]);
+        expect(loadMenuSettings).toHaveBeenCalledTimes(1);
+
+        // The route without `drawer` keeps the same editor; a reload does not open it again.
+        act(() => {
+            presenter().menuSettings.close();
+        });
+        rerender({ menuId: "main", revision: null, drawer: null });
+        await act(async () => {
+            await presenter().reload();
+        });
+
+        expect(presenter().menuSettings.vm.open).toBe(false);
+        expect(router.replaceRouteParams).toHaveBeenCalledTimes(1);
+        expect(loadMenuSettings).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not open the drawer without the route param", async () => {
+        const { presenter, router } = await renderView();
+
+        expect(presenter().menuSettings.vm.open).toBe(false);
+        expect(router.replaceRouteParams).not.toHaveBeenCalled();
     });
 });

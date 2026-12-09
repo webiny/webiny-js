@@ -7,6 +7,7 @@ import type { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
 import type { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import type { MenuIssues } from "./mapValidationIssues.js";
 import type { MenuDraft } from "./MenuDraft.js";
+import type { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
 
 /** What sub-presenters may read and call (Decision 22). */
 export interface EditorHost {
@@ -16,6 +17,8 @@ export interface EditorHost {
     /** The editor's generated rows; the list preview reads and feeds this instance (check N2). */
     readonly generated: GeneratedRowsPresenter.Interface;
     readonly listPreview: ListPreviewPresenter.Interface;
+    /** The menu settings drawer and the settings context the node form reads (Decision 9). */
+    readonly menuSettings: MenuSettingsPresenter.Interface;
     /** The menu's working title and settings; read it here, change it through the setters below. */
     readonly draft: MenuDraft;
     /** The menu's own validation issues (`vm.menuIssues`). */
@@ -28,6 +31,8 @@ export interface EditorHost {
     setMenuSetting(key: string, value: unknown): void;
     /** Refused in read-only; clears the key's issue and drops its menu save warning. */
     removeMenuSetting(key: string): void;
+    /** The language name when known, else the code; "Any language" without one. */
+    languageLabel(language: string | null): string;
     /** Clears the node's validation issues; the sync flags stay (the server owns them). */
     updateNode(id: string, patch: EditorNodePatch): void;
     /** Null when applied or waiting for the change type dialog; else why it is refused (Decision 23). */

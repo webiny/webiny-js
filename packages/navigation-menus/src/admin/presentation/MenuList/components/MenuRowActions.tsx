@@ -3,6 +3,7 @@ import { DropdownMenu, IconButton, useToast } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
+import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { Routes } from "~/admin/routes.js";
@@ -21,8 +22,8 @@ export interface MenuRowActionsProps {
 }
 
 /**
- * The row menu (designer answer 1): Open, Rebuild, then Delete last. The later items arrive with their
- * features (7b, 7d, 7e). On an original with copies Delete stays enabled and opens the blocked
+ * The row menu (designer answer 1): Open, Menu settings, Rebuild, then Delete last. The later items
+ * arrive with their features (7e). "Menu settings" opens the editor with its settings drawer. On an original with copies Delete stays enabled and opens the blocked
  * dialog. A disabled item explains why in a tooltip.
  */
 export const MenuRowActions = ({ row, presenter }: MenuRowActionsProps) => {
@@ -44,6 +45,15 @@ export const MenuRowActions = ({ row, presenter }: MenuRowActionsProps) => {
             text={"Open"}
             disabled={!row.canOpen}
             onClick={() => goToRoute(Routes.Editor, { menuId: row.id })}
+        />
+    );
+
+    const settings = (
+        <DropdownMenu.Item
+            icon={<SettingsIcon />}
+            text={"Menu settings"}
+            disabled={!row.canOpen}
+            onClick={() => goToRoute(Routes.Editor, { menuId: row.id, drawer: "settings" })}
         />
     );
 
@@ -83,6 +93,13 @@ export const MenuRowActions = ({ row, presenter }: MenuRowActionsProps) => {
             ) : (
                 <DisabledWithReason reason={CANNOT_OPEN_WHILE_DUPLICATING}>
                     {open}
+                </DisabledWithReason>
+            )}
+            {row.canOpen ? (
+                settings
+            ) : (
+                <DisabledWithReason reason={CANNOT_OPEN_WHILE_DUPLICATING}>
+                    {settings}
                 </DisabledWithReason>
             )}
             {row.rebuildDisabledReason ? (
