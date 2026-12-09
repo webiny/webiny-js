@@ -104,7 +104,7 @@ describe("WebhookDispatcher", () => {
         await dispatcher.dispatch("product.entry.published", { entryId: "abc" });
 
         expect(listRepoMock).toHaveBeenCalledWith({
-            where: { enabled: true },
+            where: { enabled: true, events: "product.entry.published" },
             after: undefined
         });
         expect(createDeliveryMock).toHaveBeenCalledTimes(2);
@@ -190,31 +190,7 @@ describe("WebhookDispatcher", () => {
         expect(triggerMock).not.toHaveBeenCalled();
     });
 
-    it("skips enabled webhooks that are not subscribed to the event", async () => {
-        listRepoMock.mockResolvedValue(
-            Result.ok({
-                items: [
-                    makeWebhook("wh-1", "shop-sync", ["product.entry.deleted"]),
-                    makeWebhook("wh-2", "erp-sync", [
-                        "product.entry.deleted",
-                        "product.entry.published"
-                    ])
-                ],
-                meta: { cursor: null, hasMoreItems: false, totalCount: 2 }
-            })
-        );
-
-        const dispatcher = container.resolve(WebhookDispatcher);
-
-        await dispatcher.dispatch("product.entry.published", { entryId: "abc" });
-
-        expect(createDeliveryMock).toHaveBeenCalledTimes(1);
-        expect(createDeliveryMock).toHaveBeenCalledWith(
-            expect.objectContaining({ webhookId: "wh-2" })
-        );
-    });
-
-    it("reads every page of enabled webhooks", async () => {
+    it("reads every page of subscribed webhooks", async () => {
         listRepoMock
             .mockResolvedValueOnce(
                 Result.ok({
@@ -235,7 +211,7 @@ describe("WebhookDispatcher", () => {
 
         expect(listRepoMock).toHaveBeenCalledTimes(2);
         expect(listRepoMock).toHaveBeenLastCalledWith({
-            where: { enabled: true },
+            where: { enabled: true, events: "product.entry.published" },
             after: "page-2"
         });
         expect(createDeliveryMock).toHaveBeenCalledTimes(2);
@@ -246,8 +222,8 @@ describe("WebhookDispatcher", () => {
         container.registerInstance(GetWebhookSettingsRepository, { execute: settingsMock });
         listRepoMock.mockResolvedValue(
             Result.ok({
-                items: [makeWebhook("wh-1", "shop-sync", ["product.entry.deleted"])],
-                meta: { cursor: null, hasMoreItems: false, totalCount: 1 }
+                items: [],
+                meta: { cursor: null, hasMoreItems: false, totalCount: 0 }
             })
         );
 

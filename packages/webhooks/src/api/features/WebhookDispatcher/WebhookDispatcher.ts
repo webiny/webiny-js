@@ -96,29 +96,23 @@ class WebhookDispatcherImpl implements WebhookDispatcherAbstraction.Interface {
     }
 
     /*
-     * Lists the enabled webhooks and picks the ones subscribed to the event here, not in the query.
-     * This runs on every entry write. On Postgres an `events_contains` filter compiles into a prefix
-     * tsquery and an ILIKE over the events list, which took 5-9 ms to plan on each call, while
-     * `enabled: true` alone plans in about 1 ms. A tenant has few webhooks, so the filter costs
-     * nothing here.
+     * `events: eventName` (an `eq` on a list field) matches a webhook that has the event as one of
+     * its elements. `events_contains` would be a word search over the list, which is not the same
+     * question.
      */
     private async listSubscribedWebhooks(eventName: string): Promise<Webhook[]> {
         const subscribed: Webhook[] = [];
         let after: string | undefined;
         do {
             const result = await this.listWebhooksRepository.execute({
-                where: { enabled: true },
+                where: { enabled: true, events: eventName },
                 after
             });
             if (result.isFail()) {
                 return [];
             }
             const { items, meta } = result.value;
-            for (const webhook of items) {
-                if (webhook.events.includes(eventName)) {
-                    subscribed.push(webhook);
-                }
-            }
+            subscribed.push(...items);
             after = meta.hasMoreItems && meta.cursor ? meta.cursor : undefined;
         } while (after);
 
