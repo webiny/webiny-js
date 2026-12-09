@@ -37,8 +37,9 @@ const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
 
 /**
  * The editor's toolbar (`Main` artboard): back, title, status, language switcher; build status,
- * Revisions, Save and Publish. The title is not editable in 7b (7d). Read-only has no Save
- * (Decision 17).
+ * Revisions, Save and Publish. The title is the draft title, or the loaded one while the draft
+ * title is blank (`vm.title`, 7d Decision 9); it is edited in the menu settings drawer. Read-only
+ * has no Save (Decision 17).
  */
 export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     const { goToRoute } = useRouter();

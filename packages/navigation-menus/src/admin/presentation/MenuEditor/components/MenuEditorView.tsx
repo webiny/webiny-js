@@ -112,7 +112,8 @@ const MenuEditorContent = observer(({ menuId, revision }: MenuEditorViewProps) =
 
     return (
         <>
-            {/* The trail ends with the menu's title (`Main` artboard: "Navigation › Main header"). */}
+            {/* The trail ends with the menu's title (`Main` artboard: "Navigation › Main header");
+                `vm.title` falls back to the loaded title while the draft title is blank. */}
             <Breadcrumb name="navigation.editor" label={vm.title} />
             <EditorToolbar presenter={presenter} />
             <ReadOnlyAlerts presenter={presenter} />

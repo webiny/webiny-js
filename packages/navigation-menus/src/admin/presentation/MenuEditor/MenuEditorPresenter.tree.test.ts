@@ -227,6 +227,7 @@ describe("MenuEditorPresenter tree commands", () => {
             execute: vi.fn()
         } as unknown as PublishMenuUseCase.Interface);
         container.registerInstance(NavigationMenuPermissions, {
+            canRead: vi.fn(() => true),
             canEdit: vi.fn(() => canEdit),
             canPublish: vi.fn(() => true),
             canUnpublish: vi.fn(() => true),

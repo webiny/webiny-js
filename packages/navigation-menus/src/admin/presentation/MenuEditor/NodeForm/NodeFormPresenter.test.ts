@@ -17,7 +17,10 @@ import type { EditorNotifier } from "../EditorNotifier.js";
 import type { GeneratedRowsPresenter } from "../GeneratedRows/abstractions.js";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { ListPreviewPresenter, ListPreviewVm } from "../ListPreview/abstractions.js";
+import type { MenuIssues } from "../mapValidationIssues.js";
 import type { NodeValidationIssues } from "../mapValidationIssues.js";
+import { MenuDraft } from "../MenuDraft.js";
+import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import { NodeFormPresenter as Abstraction } from "./abstractions.js";
 import { NodeFormPresenter } from "./NodeFormPresenter.js";
 
@@ -166,9 +169,14 @@ class FakeEditorHost implements EditorHost {
     buildIssues: Record<string, MenuNodeIssue[]> = {};
     publishedRevisionId: string | null = null;
     dataUnchanged = true;
+    // The node form does not read the menu draft in this task.
+    draft = new MenuDraft();
+    menuIssues: MenuIssues = { title: null, settings: {} };
+    saveWarnings: SettingsWarning[] = [];
 
     constructor() {
         makeAutoObservable(this, {
+            draft: false,
             tree: observableRef,
             nodeTypes: observableRef,
             nodeFields: observableRef,
@@ -229,13 +237,27 @@ class FakeEditorHost implements EditorHost {
             publishDisabledReason: null,
             nodeIssues: this.nodeIssues,
             generalIssues: [],
+            menuIssues: this.menuIssues,
             listNodeCount: 0,
             listLimitReached: false,
             canEdit: !this.readOnly,
             canPublish: true,
             canUnpublish: true,
-            canDelete: true
+            canDelete: true,
+            canReadSettings: true
         };
+    }
+
+    setTitle(title: string): void {
+        this.draft.setTitle(title);
+    }
+
+    setMenuSetting(key: string, value: unknown): void {
+        this.draft.setSetting(key, value);
+    }
+
+    removeMenuSetting(key: string): void {
+        this.draft.removeSetting(key);
     }
 
     updateNode(id: string, patch: EditorNodePatch): void {
@@ -461,6 +483,7 @@ describe("NodeFormPresenter", () => {
                     title: "Title is required.",
                     data: {},
                     extensions: { description: "Too short." },
+                    overrides: {},
                     other: []
                 }
             };
@@ -475,7 +498,13 @@ describe("NodeFormPresenter", () => {
 
         form?.field("description").vm.onChange("Longer text");
 
-        expect(presenter.vm.issues).toEqual({ title: null, data: {}, extensions: {}, other: [] });
+        expect(presenter.vm.issues).toEqual({
+            title: null,
+            data: {},
+            extensions: {},
+            overrides: {},
+            other: []
+        });
         expect(form?.field("description").vm.validation.isValid).not.toBe(false);
     });
 
@@ -483,7 +512,13 @@ describe("NodeFormPresenter", () => {
         host.select("ext");
         runInAction(() => {
             host.nodeIssues = {
-                ext: { title: null, data: {}, extensions: { "where.x": "Bad." }, other: [] }
+                ext: {
+                    title: null,
+                    data: {},
+                    extensions: { "where.x": "Bad." },
+                    overrides: {},
+                    other: []
+                }
             };
         });
 
@@ -755,6 +790,7 @@ describe("NodeFormPresenter", () => {
                         title: "Saved title issue.",
                         data: { limit: "Saved limit issue." },
                         extensions: {},
+                        overrides: {},
                         other: ["Saved other."]
                     }
                 };
@@ -771,6 +807,7 @@ describe("NodeFormPresenter", () => {
                 title: "Saved title issue.",
                 data: { limit: "Saved limit issue.", "sort.0": "Preview sort issue." },
                 extensions: {},
+                overrides: {},
                 other: ["Saved other."]
             });
         });

@@ -129,6 +129,38 @@ describe("describeUnsavedEdits", () => {
         );
     });
 
+    it("describes a set, changed or removed URL override after the other changes", () => {
+        const loaded = [make("A", "A"), make("B", "B"), make("C", "C")];
+        loaded[1] = { ...loaded[1], overrides: { entryUrlTemplate: "/old" } };
+        loaded[2] = { ...loaded[2], overrides: { entryUrlTemplate: "/c" } };
+        const working: EditorNode[] = [
+            {
+                ...make("A", "A"),
+                extensions: { color: "red" },
+                overrides: { entryUrlTemplate: "/a" }
+            },
+            { ...make("B", "B"), overrides: { entryUrlTemplate: "/new" } },
+            make("C", "C")
+        ];
+        expect(describeTrees(loaded, working)).toEqual([
+            {
+                nodeId: "A",
+                title: "A",
+                description: "Field color changed; URL override changed"
+            },
+            { nodeId: "B", title: "B", description: "URL override changed" },
+            { nodeId: "C", title: "C", description: "URL override changed" }
+        ]);
+    });
+
+    it("ignores an unchanged URL override", () => {
+        const loaded: EditorNode[] = [{ ...make("A", "A"), overrides: { entryUrlTemplate: "/a" } }];
+        const working: EditorNode[] = [
+            { ...make("A", "A"), overrides: { entryUrlTemplate: "/a" } }
+        ];
+        expect(describeTrees(loaded, working)).toEqual([]);
+    });
+
     it("ignores sync-only flags", () => {
         const working: EditorNode[] = [
             {
