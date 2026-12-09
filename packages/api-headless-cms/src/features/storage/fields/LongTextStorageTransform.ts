@@ -60,9 +60,18 @@ class LongTextStorageTransformImpl implements StorageTransform.Interface<
         if (initialValue && (initialValue as unknown as StorageValue).compression) {
             return initialValue as unknown as StorageValue;
         }
-        // A list is compressed as one JSON value. Values stored with `isArray` are still read back.
-        const stored = await this.compression.compress(initialValue);
-        return stored as StorageValue;
+        if (!this.compression.isEnabled()) {
+            return initialValue as unknown as StorageValue;
+        }
+        const isArray = Array.isArray(initialValue);
+        const value = isArray ? JSON.stringify(initialValue) : initialValue;
+        const compressed = await this.compression.compress(value);
+        const stored = compressed as StorageValue;
+
+        if (!isArray) {
+            return stored;
+        }
+        return { ...stored, isArray };
     }
 }
 

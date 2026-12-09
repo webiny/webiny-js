@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 
 export interface IStorageCompression {
+    isEnabled(): boolean;
     compress<T>(value: T): Promise<unknown>;
     decompress<T>(value: unknown): Promise<T>;
 }

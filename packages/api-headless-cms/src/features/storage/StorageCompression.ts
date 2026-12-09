@@ -8,8 +8,12 @@ class StorageCompressionImpl implements StorageCompressionAbstraction.Interface 
         private readonly config?: StorageCompressionConfig.Interface
     ) {}
 
+    public isEnabled(): boolean {
+        return this.config?.compress !== false;
+    }
+
     public async compress<T>(value: T): Promise<unknown> {
-        if (this.config?.compress === false) {
+        if (!this.isEnabled()) {
             return value;
         }
         return this.compressionHandler.compress(value);

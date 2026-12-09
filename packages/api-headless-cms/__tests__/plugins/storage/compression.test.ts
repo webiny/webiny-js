@@ -3,6 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { CompressionFeature } from "@webiny/utils/features/compression/feature.js";
+import { createGzipCompression } from "@webiny/utils/features/compression/legacy/index.js";
 import { StorageTransform } from "~/features/storage/abstractions/StorageTransform.js";
 import { StorageCompressionConfig } from "~/features/storage/abstractions/StorageCompressionConfig.js";
 import { StorageCompression } from "~/features/storage/StorageCompression.js";
@@ -59,6 +60,19 @@ describe("storage compression of field values", () => {
 
             expect(stored).toMatchObject({ compression: "gzip" });
             expect(read).toEqual(["first", "second"]);
+        });
+
+        it("stores a list of long texts in the same shape as before", async () => {
+            const transform = createTransform(LongTextStorageTransform);
+            const list = ["first", "second"];
+            const listJson = JSON.stringify(list);
+            const gzip = createGzipCompression();
+            const compressed = await gzip.compress(listJson);
+            const toStorageParams = params(list);
+
+            const stored = await transform.toStorage(toStorageParams);
+
+            expect(stored).toEqual({ ...compressed, isArray: true });
         });
 
         it("compresses rich text and json values", async () => {
