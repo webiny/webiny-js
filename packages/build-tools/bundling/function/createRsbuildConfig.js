@@ -31,6 +31,9 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
     // See the comment where `externals` is used. The web build also bundles the AWS SDK, because the
     // web function runtime doesn't provide it.
     const externals = [/^sharp$/, /^knex(\/|$)/];
+    if (isStandalone) {
+        externals.push(/^esbuild-wasm(\/|$)/);
+    }
     if (!isStandalone && !web) {
         externals.push(/^@aws-sdk/, /^aws-sdk$/);
     }
@@ -111,7 +114,9 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
                 // dialect (bundling pulls in uninstalled ones) and lazily loads only the configured
                 // one at runtime (e.g. better-sqlite3). AWS additionally externalizes aws-sdk (the
                 // Lambda runtime provides it). Server ships these in build/node_modules — the build's
-                // packaging step (CI/Linux) copies them, natives included.
+                // packaging step (CI/Linux) copies them, natives included. esbuild-wasm (compiles
+                // remote components and admin extensions) finds its .wasm file next to its own
+                // code, so bundled it fails on first use; the server ships it the same way.
                 externals,
                 plugins: [
                     // Ignore optional `canvas` native module required by jsdom.
