@@ -124,6 +124,7 @@ const DONT_ASK_AGAIN = "1";
 const EMPTY_NODE_FIELDS: NodeFieldsData = { fields: [], layout: [] };
 const NO_MENU_ISSUES: MenuIssues = { title: null, settings: {} };
 const MENU_WARNING_LEVEL = "menu";
+const NODE_WARNING_LEVEL = "node";
 const STALE_CAUSES: StaleCause[] = ["sync", "editor", "publish"];
 // Decision 6; the texts other than the permission one are placeholders.
 const PUBLISH_PERMISSION_REASON = "You are not allowed to publish menus.";
@@ -736,6 +737,18 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         }
         this.draft.removeSetting(key);
         this.settingChanged(key);
+    }
+
+    overrideChanged(nodeId: string, overrideKey: string): void {
+        const warnings = this.saveWarnings.filter(
+            warning =>
+                warning.level !== NODE_WARNING_LEVEL ||
+                warning.nodeId !== nodeId ||
+                warning.key !== overrideKey
+        );
+        if (warnings.length !== this.saveWarnings.length) {
+            this.saveWarnings = warnings;
+        }
     }
 
     isNodeDataUnchanged(nodeId: string): boolean {
