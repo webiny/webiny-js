@@ -7,9 +7,10 @@
 interface NavigationMenuNodeInput {
     id: string;
     type: string;
-    title: string;
+    title?: string;
     data: Record<string, unknown>;
     extensions: Record<string, unknown>;
+    overrides?: Record<string, unknown>;
     hidden?: boolean;
     expandPlacement?: string;
     children: NavigationMenuNodeInput[];
@@ -884,6 +885,153 @@ const seedListExtra = async (prefix: string): Promise<void> => {
     console.log(`edited    menuId=${published.menu.menuId} (a second revision)`);
 };
 
+const GET_SETTINGS = /* GraphQL */ `
+    query SeedGetSettings {
+        navigationMenus {
+            getSettings {
+                data {
+                    settings {
+                        global
+                        languages
+                    }
+                    hash
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+const UPDATE_SETTINGS = /* GraphQL */ `
+    mutation SeedUpdateSettings($input: NavigationSettingsUpdateInput!) {
+        navigationMenus {
+            updateSettings(input: $input) {
+                data {
+                    hash
+                    warnings {
+                        level
+                        key
+                        message
+                    }
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+interface SettingsState {
+    settings: {
+        global: Record<string, unknown>;
+        languages: Record<string, Record<string, unknown>>;
+    };
+    hash: string;
+}
+
+interface SettingsUpdated {
+    hash: string;
+    warnings: { level: string; key: string; message: string }[];
+}
+
+const SEED_LANGUAGE = "de";
+
+/** The keys of `wanted` the level does not hold yet: a rerun never overwrites a value. */
+const missingKeys = (
+    current: Record<string, unknown>,
+    wanted: Record<string, unknown>
+): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(wanted).filter(([key]) => !Object.hasOwn(current, key)));
+
+/**
+ * Site-wide and German settings, merged into the stored maps (`updateSettings` replaces a whole
+ * level, so the script sends the existing keys along and adds only what is missing).
+ */
+const seedSettings = async (modelId: string | undefined): Promise<void> => {
+    const state = (await nestedOperation(
+        "getSettings",
+        "navigationMenus",
+        GET_SETTINGS
+    )) as SettingsState;
+    const { global, languages } = state.settings;
+    const germanCurrent = Object.hasOwn(languages, SEED_LANGUAGE) ? languages[SEED_LANGUAGE] : {};
+
+    const globalWanted: Record<string, unknown> = { baseUrl: "https://seed7d.example.com" };
+    const germanWanted: Record<string, unknown> = { trailingSlash: "add" };
+    if (modelId) {
+        globalWanted[`cms.models.${modelId}.entryUrlTemplate`] = "/seed7d/{entry.entryId}";
+        germanWanted["cms.entryUrlTemplate"] = "/seed7d-de/{modelId}/{entry.entryId}";
+    } else {
+        console.log("skipped   CMS entry templates: dev lists no navigation model");
+    }
+
+    const globalAdded = missingKeys(global, globalWanted);
+    const germanAdded = missingKeys(germanCurrent, germanWanted);
+    if (Object.keys(globalAdded).length === 0 && Object.keys(germanAdded).length === 0) {
+        console.log("skipped   settings: the seed keys exist already");
+        return;
+    }
+    const input: Record<string, unknown> = { hash: state.hash };
+    if (Object.keys(globalAdded).length > 0) {
+        input.global = { ...global, ...globalAdded };
+    }
+    if (Object.keys(germanAdded).length > 0) {
+        input.languages = { [SEED_LANGUAGE]: { ...germanCurrent, ...germanAdded } };
+    }
+    const updated = (await nestedOperation("updateSettings", "navigationMenus", UPDATE_SETTINGS, {
+        input
+    })) as SettingsUpdated;
+    console.log(
+        `settings  site-wide: ${Object.keys(globalAdded).join(", ") || "-"}; ` +
+            `${SEED_LANGUAGE}: ${Object.keys(germanAdded).join(", ") || "-"}`
+    );
+    for (const warning of updated.warnings) {
+        console.log(`warning   ${warning.level} ${warning.key}: ${warning.message}`);
+    }
+};
+
+/** A menu with menu-level settings and a `cmsEntry` node with a URL template override. */
+const seedSettingsMenu = async (prefix: string): Promise<void> => {
+    const model = await findNavigationModel();
+    await seedSettings(model?.modelId);
+    const entry = model ? await findEntry(model.modelId) : undefined;
+    const tree: NavigationMenuNodeInput[] = [externalNode("node-settings-home", "Home", "/")];
+    if (model && entry) {
+        tree.push({
+            ...plainNode("node-settings-entry", "cmsEntry", "Entry with override", {
+                modelId: model.modelId,
+                entryId: entry.entryId
+            }),
+            overrides: { entryUrlTemplate: "/seed7d-node/{entry.entryId}" }
+        });
+    } else {
+        console.log("skipped   cmsEntry override: dev has no entry in a navigation model");
+    }
+    const created = await createMenu({
+        title: `${prefix} Settings`,
+        slug: `${prefix}-settings`,
+        language: EDITOR_LANGUAGE,
+        tree
+    });
+    const updated = unwrap(
+        `updateMenu ${created.menu.menuId} settings`,
+        await request(UPDATE_MENU, {
+            input: {
+                menuId: created.menu.menuId,
+                token: created.token,
+                settings: { baseUrl: "https://menu.seed7d.example.com" }
+            }
+        })
+    );
+    await publishMenu(updated);
+    console.log(`settings  menu ${created.menu.menuId}: baseUrl`);
+};
+
 const main = async (): Promise<void> => {
     const { prefix, listModelId, listField } = readOptions();
     console.log(`Prefix: ${prefix}`);
@@ -1008,6 +1156,7 @@ const main = async (): Promise<void> => {
 
     await seedEditorLists(prefix);
     await seedListExtra(prefix);
+    await seedSettingsMenu(prefix);
 
     console.log("Done. Delete by prefix in the list: copies before roots.");
 };
