@@ -125,14 +125,29 @@ const createTree = (): EditorNode[] => [
 ];
 
 const NODE_TYPES: NodeTypeInfo[] = [
-    { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false },
-    { type: "testList", label: "Test list", group: null, languageAware: true, expands: true },
+    {
+        type: "group",
+        label: "Group",
+        group: "Basic",
+        languageAware: false,
+        expands: false,
+        overridableSettings: []
+    },
+    {
+        type: "testList",
+        label: "Test list",
+        group: null,
+        languageAware: true,
+        expands: true,
+        overridableSettings: []
+    },
     {
         type: "external",
         label: "External link",
         group: "Basic",
         languageAware: false,
-        expands: false
+        expands: false,
+        overridableSettings: []
     }
 ];
 
@@ -178,6 +193,7 @@ const createMenu = (
     title: "Main menu",
     language: menuId === "main-de" ? "de-DE" : "en-US",
     tree,
+    settings: {},
     savedOn: "2026-12-04T10:00:00.000Z",
     savedBy: null
 });
@@ -214,6 +230,7 @@ const writeResult = (
 ): MenuWriteResult => ({
     menu: createMenu(menuId, tree, menu),
     token: createToken(menuId, token),
+    warnings: [],
     syncModeChanged: null
 });
 

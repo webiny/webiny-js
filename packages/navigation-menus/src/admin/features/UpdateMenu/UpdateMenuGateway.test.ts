@@ -45,12 +45,16 @@ const writeResult: MenuWriteResult = {
         title: "Main",
         language: null,
         tree: [],
+        settings: { baseUrl: "x" },
         savedOn: "2026-01-02T00:00:00.000Z",
         savedBy: null
     },
     token: { ...token, savedOn: "2026-01-02T00:00:00.000Z" },
+    warnings: [],
     syncModeChanged: null
 };
+
+const { warnings: _warnings, ...apiData } = writeResult;
 
 const catchError = async (gateway: GatewayAbstraction.Interface): Promise<unknown> => {
     try {
@@ -64,7 +68,7 @@ const catchError = async (gateway: GatewayAbstraction.Interface): Promise<unknow
 describe("UpdateMenuGateway", () => {
     it("sends updateMenu with the exact variables and returns the data", async () => {
         const execute = vi.fn().mockResolvedValue({
-            navigationMenus: { updateMenu: { data: writeResult, error: null } }
+            navigationMenus: { updateMenu: { data: apiData, error: null } }
         });
         const gateway = createGateway(createFakeClient(execute));
 
@@ -76,6 +80,68 @@ describe("UpdateMenuGateway", () => {
         expect(params.variables).toEqual({ input: updateInput });
         expect(Object.keys(params.variables.input).sort()).toEqual(["menuId", "token", "tree"]);
         expect(params.variables.input.token).toBe(token);
+    });
+
+    it("selects menu.settings and menu.title and maps a null warnings field to an empty list", async () => {
+        const execute = vi.fn().mockResolvedValue({
+            navigationMenus: { updateMenu: { data: { ...apiData, warnings: null }, error: null } }
+        });
+        const gateway = createGateway(createFakeClient(execute));
+
+        const result = await gateway.execute(updateInput);
+
+        const query = execute.mock.calls[0][0].query as string;
+        expect(query).toContain("settings");
+        expect(query).toContain("title");
+        expect(query).toContain("warnings {");
+        expect(result.menu.settings).toEqual({ baseUrl: "x" });
+        expect(result.warnings).toEqual([]);
+    });
+
+    it("maps warnings with language null", async () => {
+        const execute = vi.fn().mockResolvedValue({
+            navigationMenus: {
+                updateMenu: {
+                    data: {
+                        ...apiData,
+                        warnings: [
+                            { level: "menu", nodeId: null, key: "baseUrl", code: "C", message: "M" }
+                        ]
+                    },
+                    error: null
+                }
+            }
+        });
+        const gateway = createGateway(createFakeClient(execute));
+
+        const result = await gateway.execute(updateInput);
+
+        expect(result.warnings).toEqual([
+            { level: "menu", language: null, nodeId: null, key: "baseUrl", code: "C", message: "M" }
+        ]);
+    });
+
+    it("sends title and settings only when given", async () => {
+        const execute = vi.fn().mockResolvedValue({
+            navigationMenus: { updateMenu: { data: apiData, error: null } }
+        });
+        const gateway = createGateway(createFakeClient(execute));
+
+        await gateway.execute({ menuId: "menu-1", token, tree: [], title: "New" });
+        await gateway.execute({ menuId: "menu-1", token, tree: [], settings: { baseUrl: "y" } });
+
+        expect(Object.keys(execute.mock.calls[0][0].variables.input).sort()).toEqual([
+            "menuId",
+            "title",
+            "token",
+            "tree"
+        ]);
+        expect(Object.keys(execute.mock.calls[1][0].variables.input).sort()).toEqual([
+            "menuId",
+            "settings",
+            "token",
+            "tree"
+        ]);
     });
 
     it("keeps NavigationMenus/Menu/Stale with its cause", async () => {

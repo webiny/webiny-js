@@ -98,6 +98,7 @@ const createDetails = (overrides: IDetailsOverrides = {}): MenuDetails => {
             title: overrides.title ?? "Main menu",
             language: overrides.language === undefined ? "en-US" : overrides.language,
             tree: overrides.tree ?? [node("a", [node("a1", [node("a1x")])]), node("b")],
+            settings: {},
             savedOn: "2026-12-04T10:00:00.000Z",
             savedBy: null
         },
@@ -141,20 +142,29 @@ const deferred = <T>(): IDeferred<T> => {
 };
 
 const NODE_TYPES: NodeTypeInfo[] = [
-    { type: "group", label: "Group", group: "Basic", languageAware: false, expands: false },
+    {
+        type: "group",
+        label: "Group",
+        group: "Basic",
+        languageAware: false,
+        expands: false,
+        overridableSettings: []
+    },
     {
         type: "external",
         label: "External link",
         group: "Basic",
         languageAware: false,
-        expands: false
+        expands: false,
+        overridableSettings: []
     },
     {
         type: "cmsList",
         label: "Entry list",
         group: "Headless CMS",
         languageAware: true,
-        expands: true
+        expands: true,
+        overridableSettings: []
     }
 ];
 
