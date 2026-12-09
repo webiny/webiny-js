@@ -215,6 +215,33 @@ describe("WbPageListFormPresenter", () => {
             expect(presenter.vm.maxLimit).toBe(50);
         });
 
+        it("marks the folders loading until their answer or a failure", async () => {
+            const answer = deferred<FoldersResult>();
+            const { presenter } = setup({ folders: () => answer.promise });
+            open(presenter, {});
+            expect(presenter.vm.foldersLoading).toBe(true);
+
+            answer.resolve(Result.ok(FOLDERS));
+            await flush();
+            expect(presenter.vm.foldersLoading).toBe(false);
+
+            const failed = setup({
+                folders: async () => Result.fail(new DomainError({ message: "Folders failed." }))
+            });
+            open(failed.presenter, {});
+            await flush();
+            expect(failed.presenter.vm.foldersLoading).toBe(false);
+        });
+
+        it("is not loading folders after dispose", () => {
+            const { presenter } = setup({ folders: () => deferred<FoldersResult>().promise });
+            open(presenter, {});
+
+            presenter.dispose();
+
+            expect(presenter.vm.foldersLoading).toBe(false);
+        });
+
         it("shows a failed folder read's text with no options", async () => {
             const { presenter } = setup({
                 folders: async () => Result.fail(new DomainError({ message: "Folders failed." }))
@@ -357,6 +384,15 @@ describe("WbPageListFormPresenter", () => {
 
             expect(form.data.sort).toEqual(["publishedOn_ASC"]);
             expect(presenter.vm.sort).toBe("publishedOn_ASC");
+        });
+
+        it("reads a stored empty sort as the default order", async () => {
+            const { presenter } = setup();
+            open(presenter, { sort: [] });
+            await flush();
+
+            expect(presenter.vm.sort).toBe("publishedOn_DESC");
+            expect(presenter.vm.errors.sort).toBeNull();
         });
 
         it("writes an integer limit and removes it for an empty or non-integer value", async () => {
