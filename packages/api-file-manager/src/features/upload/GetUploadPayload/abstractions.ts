@@ -8,6 +8,11 @@ export interface IGetUploadPayloadOptions {
      * The file id, when it was provided by the client (not generated on the server).
      */
     clientId?: string;
+    /**
+     * How long the upload URL stays valid, in seconds. Defaults to 60: Admin uploads right away,
+     * while an AI agent takes a few turns to send the file.
+     */
+    expiresIn?: number;
 }
 
 export interface IGetUploadPayloadUseCase {
@@ -18,6 +23,11 @@ export interface IGetUploadPayloadUseCase {
     ): Promise<UploadPayloadResponse>;
 }
 
+/**
+ * Where and how a client sends a file's bytes straight to storage: on AWS a presigned S3 POST whose
+ * policy enforces the upload size settings, on standalone the upload route with a signed token.
+ * It creates no file record; the client creates it once the bytes are stored.
+ */
 export const GetUploadPayloadUseCase =
     createAbstraction<IGetUploadPayloadUseCase>("GetUploadPayloadUseCase");
 

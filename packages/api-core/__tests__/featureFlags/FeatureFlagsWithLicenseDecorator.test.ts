@@ -32,6 +32,7 @@ const LICENSE_CAPABILITIES = [
     "canUseAiPageTranslation",
     "canUseAiLexicalGeneration",
     "canUseAiAdminAssistant",
+    "canUseAiMcp",
     "canUseAiEntryGeneration",
     "canUseAiEntryComparison",
     "canUseAiEntryTranslation",
@@ -294,6 +295,48 @@ describe("FeatureFlagsWithLicenseDecorator", () => {
     });
 
     /*
+     * The MCP endpoint. The license sells it: the config can switch it off, never on.
+     */
+    describe("aiPowerups.mcp", () => {
+        it("is off when the license doesn't sell it, even with config on", () => {
+            for (const present of [true, false]) {
+                const flags = flagsFor({ aiPowerups: { mcp: true } }, { present });
+
+                expect(flags.isEnabled("aiPowerups.mcp")).toBe(false);
+            }
+        });
+
+        it("is on when the license sells it and config leaves it unset", () => {
+            const flags = flagsFor({}, { present: true, allows: ["canUseAiMcp"] });
+
+            expect(flags.isEnabled("aiPowerups.mcp")).toBe(true);
+        });
+
+        it("is on when the license sells it and config turns on all of aiPowerups", () => {
+            const flags = flagsFor(
+                { aiPowerups: true },
+                { present: true, allows: ["canUseAiMcp"] }
+            );
+
+            expect(flags.isEnabled("aiPowerups.mcp")).toBe(true);
+        });
+
+        it("is off when the license sells it and config disables it", () => {
+            const off = flagsFor(
+                { aiPowerups: { mcp: false } },
+                { present: true, allows: ["canUseAiMcp"] }
+            );
+            const allOff = flagsFor(
+                { aiPowerups: false },
+                { present: true, allows: ["canUseAiMcp"] }
+            );
+
+            expect(off.isEnabled("aiPowerups.mcp")).toBe(false);
+            expect(allOff.isEnabled("aiPowerups.mcp")).toBe(false);
+        });
+    });
+
+    /*
      * Webhooks are opt-out: on unless the project sets `webhooks: false`. The decorator rebuilds its
      * flags from `toDto()`, so an unset flag must come out of that round trip as on, not as `false`.
      */
@@ -312,6 +355,25 @@ describe("FeatureFlagsWithLicenseDecorator", () => {
 
             expect(flags.isExplicitlyDisabled("webhooks")).toBe(true);
             expect(flags.toDto().webhooks).toBe(false);
+        });
+    });
+
+    // OAuth (apps signing in to the project) is opt-out too: on unless the project sets `oauth: false`.
+    describe("oauth", () => {
+        it("stays on when config leaves it unset, with or without a license", () => {
+            for (const present of [true, false]) {
+                const flags = flagsFor({}, { present });
+
+                expect(flags.isExplicitlyDisabled("oauth")).toBe(false);
+                expect(flags.toDto().oauth).toBe(true);
+            }
+        });
+
+        it("is off when config disables it", () => {
+            const flags = flagsFor({ oauth: false }, { present: true });
+
+            expect(flags.isExplicitlyDisabled("oauth")).toBe(true);
+            expect(flags.toDto().oauth).toBe(false);
         });
     });
 

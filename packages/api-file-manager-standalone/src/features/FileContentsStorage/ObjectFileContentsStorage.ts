@@ -48,6 +48,23 @@ class ObjectFileContentsStorageImpl implements FileContentsStorage.Interface {
         }
     }
 
+    /* Object storage keeps no content type, only the size. */
+    async stat(
+        key: string
+    ): Promise<Result<FileContentsStorage.Stat | null, FileContentsStorage.StatError>> {
+        try {
+            const objectKey = this.toObjectKey(key);
+            const size = await this.objectStorage.getSize(objectKey);
+            if (size === null) {
+                return Result.ok(null);
+            }
+            return Result.ok({ size, contentType: null });
+        } catch (error) {
+            const persistenceError = toPersistenceError(error);
+            return Result.fail(persistenceError);
+        }
+    }
+
     /* The key must stay inside the current tenant's files: anything else is refused. */
     private toObjectKey(key: string): string {
         const tenant = this.tenantContext.getTenant();
