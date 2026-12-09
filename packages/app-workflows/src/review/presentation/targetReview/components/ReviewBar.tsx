@@ -53,10 +53,10 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
         return null;
     }
     if (vm.status === "loading") {
-        return <ReviewBarSkeleton layout={layout} />;
+        return <ReviewBarSkeleton />;
     }
     if (vm.status === "failed") {
-        return <ReviewBarFailed presenter={presenter} layout={layout} />;
+        return <ReviewBarFailed presenter={presenter} />;
     }
 
     const TileIcon = REVIEW_TILE_ICONS[vm.tile];
@@ -98,7 +98,7 @@ export const ReviewBar = createReactiveComponent(function ReviewBar(props: Revie
 
     return (
         <>
-            <ReviewBarFrame layout={layout} data-role={"review-bar"}>
+            <ReviewBarFrame data-role={"review-bar"}>
                 <div className={"flex flex-col gap-sm-plus"}>
                     <div className={"flex items-center gap-sm-plus"}>
                         <Icon

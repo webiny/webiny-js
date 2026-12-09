@@ -1,35 +1,21 @@
 import React from "react";
-import { Card, Separator } from "@webiny/admin-ui";
-import type { ReviewBarLayout } from "./ReviewBarLayout.js";
+import { Separator } from "@webiny/admin-ui";
 
-export interface ReviewBarFrameProps extends React.HTMLAttributes<HTMLDivElement> {
-    layout: ReviewBarLayout;
-}
+export type ReviewBarFrameProps = React.HTMLAttributes<HTMLDivElement>;
 
 /*
- * The review bar's frame: a flat card that the host places in its content column, or a full-width
- * strip with a separator under a top bar (UI-7). The rest props land on the element that holds the
- * content.
+ * The review bar's frame: a full-width white bar with a separator under it (UI-7).
+ * The rest props land on the element that holds the content.
  */
 export const ReviewBarFrame = (props: ReviewBarFrameProps) => {
-    const { layout, children, ...rest } = props;
-
-    if (layout === "strip") {
-        return (
-            <>
-                <div {...rest} className={"px-md py-sm-extra"}>
-                    {children}
-                </div>
-                <Separator />
-            </>
-        );
-    }
+    const { children, ...rest } = props;
 
     return (
-        <Card padding={"sm"} cornerSize={"md"} elevation={"none"}>
-            <div {...rest} className={"pt-md"}>
+        <>
+            <div {...rest} className={"w-full bg-neutral-base px-md py-sm-extra"}>
                 {children}
             </div>
-        </Card>
+            <Separator />
+        </>
     );
 };

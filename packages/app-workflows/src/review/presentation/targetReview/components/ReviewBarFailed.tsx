@@ -4,12 +4,10 @@ import { Button, EmptyState, Icon, Text } from "@webiny/admin-ui";
 import { ReactComponent as CloudOffIcon } from "@webiny/icons/cloud_off.svg";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import { ReviewBarFrame } from "./ReviewBarFrame.js";
-import type { ReviewBarLayout } from "./ReviewBarLayout.js";
 import type { TargetReviewPresenter } from "../abstractions.js";
 
 export interface ReviewBarFailedProps {
     presenter: TargetReviewPresenter.Interface;
-    layout?: ReviewBarLayout;
 }
 
 /*
@@ -19,7 +17,7 @@ export interface ReviewBarFailedProps {
 export const ReviewBarFailed = createReactiveComponent(function ReviewBarFailed(
     props: ReviewBarFailedProps
 ) {
-    const { presenter, layout = "card" } = props;
+    const { presenter } = props;
     const { vm } = presenter;
 
     if (vm.failureKind === "noAccess") {
@@ -34,7 +32,7 @@ export const ReviewBarFailed = createReactiveComponent(function ReviewBarFailed(
     }
 
     return (
-        <ReviewBarFrame layout={layout} data-role={"review-bar"}>
+        <ReviewBarFrame data-role={"review-bar"}>
             <div className={"flex items-start gap-sm-plus"}>
                 <Icon
                     data-role={"review-bar-failed-tile"}
