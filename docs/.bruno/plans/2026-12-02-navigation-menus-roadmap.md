@@ -531,6 +531,7 @@ One list, to send through design-ask. Every text is a placeholder until answered
 6. The reference card for a picked page, entry or model (Page / Entry / Model fields; the artboards pair "Node type" with "Model", the form keeps Model below placement); icons for the five types (`description`, `dynamic_feed`, `article`, `table_chart` against the artboard names `file`, `dynamic`, `cms`, `object`).
 7. A node that came from the original in a copy: the note "From <language>. The next sync replaces these fields with the original's." above the placement control; and wording for a node whose type has no form.
 8. Overlay texts "Saving..." (unpublish, rollback and revision delete too) and "Publishing..."; whether Tab may reach the language switch and Revisions during a write.
+9. The unconfirmed skipped list node (user decision 2026-12-09): on a draft or an edited node whose last build skipped it, before any preview loads, the warning Tag "Check query" and the warning Alert "This rule may no longer be valid" / "The last build skipped this node because its query stopped working. Your changes may have fixed it." with the action "Load preview". The form then has two "Load preview" buttons (alert and widget). There is no reset button.
 
 ### Condition builder and raw mode
 
