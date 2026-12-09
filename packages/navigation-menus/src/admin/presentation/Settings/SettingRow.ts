@@ -1,4 +1,5 @@
 import { SettingValueText } from "~/admin/domain/settings/SettingValueText.js";
+import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import type { SettingRowInput } from "./SettingRowInput.js";
 import type { SettingRowVm } from "./SettingRowVm.js";
 import type { SettingSourceVm } from "./SettingSourceVm.js";
@@ -18,6 +19,7 @@ export class SettingRow {
         const set = siteWide || input.owned;
         const winner = input.chain.find(entry => entry.used);
         const inheritedText = set || !winner ? "" : SettingValueText.from(winner.value).toString();
+        const source = set ? texts.setTag : this.inheritedSource(texts, winner);
         return {
             key: input.key,
             label: input.field.label,
@@ -25,7 +27,7 @@ export class SettingRow {
             set,
             value: input.ownValue,
             inheritedText,
-            source: this.source(texts, set),
+            source,
             actionText: set ? texts.setAction : texts.inheritedAction,
             chain: input.chain,
             error: input.error,
@@ -34,11 +36,10 @@ export class SettingRow {
         };
     }
 
-    private source(texts: SettingScopeTexts, set: boolean): SettingSourceVm | null {
-        if (set) {
-            return texts.setTag;
-        }
-        const winner = this.input.chain.find(entry => entry.used);
+    private inheritedSource(
+        texts: SettingScopeTexts,
+        winner: SettingChainEntry | undefined
+    ): SettingSourceVm {
         if (!winner) {
             return texts.notSetTag;
         }
