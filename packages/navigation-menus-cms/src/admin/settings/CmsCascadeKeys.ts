@@ -1,4 +1,4 @@
-import type { SettingContextInput } from "@webiny/navigation-menus/admin/config/SettingContextInput.js";
+import type { SettingContextInput } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import { parseCmsSettingKey } from "./parseCmsSettingKey.js";
 
 /**
