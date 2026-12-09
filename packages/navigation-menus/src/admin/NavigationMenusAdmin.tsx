@@ -23,6 +23,10 @@ import { ListFolderOptionsFeature } from "./features/ListFolderOptions/index.js"
 import { GetMenuCopiesFeature } from "./features/GetMenuCopies/index.js";
 import { LoadMenuEditorFeature } from "./features/LoadMenuEditor/index.js";
 import { MenuBuildMessagesFeature } from "./features/MenuBuildMessages/index.js";
+import { LoadNavigationSettingsFeature } from "./features/LoadNavigationSettings/index.js";
+import { UpdateNavigationSettingsFeature } from "./features/UpdateNavigationSettings/index.js";
+import { GetCodeChangesFeature } from "./features/GetCodeChanges/index.js";
+import { RebuildAllMenusFeature } from "./features/RebuildAllMenus/index.js";
 import { MenuListPresenterFeature } from "./presentation/MenuList/index.js";
 import { NewMenuPresenterFeature } from "./presentation/NewMenu/index.js";
 import { NAVIGATION_MENU_PERMISSIONS_SCHEMA } from "~/admin/permissions.js";
@@ -56,6 +60,10 @@ export const NavigationMenusAdmin = () => {
             <RegisterFeature feature={GetMenuCopiesFeature} />
             <RegisterFeature feature={LoadMenuEditorFeature} />
             <RegisterFeature feature={MenuBuildMessagesFeature} />
+            <RegisterFeature feature={LoadNavigationSettingsFeature} />
+            <RegisterFeature feature={UpdateNavigationSettingsFeature} />
+            <RegisterFeature feature={GetCodeChangesFeature} />
+            <RegisterFeature feature={RebuildAllMenusFeature} />
             <RegisterFeature feature={MenuListPresenterFeature} />
             <RegisterFeature feature={NewMenuPresenterFeature} />
             <AdminConfig>
