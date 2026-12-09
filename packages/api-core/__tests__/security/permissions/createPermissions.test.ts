@@ -220,6 +220,13 @@ describe("createPermissions", () => {
             expect(await permissions.canAccess("settings")).toBe(true);
         });
 
+        test("an unrestricted wildcard with additive fullAccess extras grants it", async () => {
+            const permissions = resolvePermissions(
+                createMockIdentityContext([{ name: "test.*", canForceUnlock: true }])
+            );
+            expect(await permissions.canAccess("settings")).toBe(true);
+        });
+
         test("its own permission grants it", async () => {
             const permissions = resolvePermissions(
                 createMockIdentityContext([{ name: "test.settings" }])
@@ -251,6 +258,56 @@ describe("createPermissions", () => {
 
         test("canDelete returns false", async () => {
             expect(await permissions.canDelete("entry")).toBe(false);
+        });
+    });
+
+    describe("own permissions combined with rwd", () => {
+        test("read-only own permission cannot edit own item", async () => {
+            const permissions = resolvePermissions(
+                createMockIdentityContext([{ name: "test.entry", own: true, rwd: "r" }])
+            );
+            expect(await permissions.canEdit("entry", { createdBy: { id: "user-1" } })).toBe(false);
+        });
+
+        test("rw own permission cannot delete own item", async () => {
+            const permissions = resolvePermissions(
+                createMockIdentityContext([{ name: "test.entry", own: true, rwd: "rw" }])
+            );
+            expect(await permissions.canDelete("entry", { createdBy: { id: "user-1" } })).toBe(
+                false
+            );
+        });
+
+        test("rwd own permission allows pre-fetch entity-level canDelete without item", async () => {
+            const permissions = resolvePermissions(
+                createMockIdentityContext([{ name: "test.entry", own: true, rwd: "rwd" }])
+            );
+            expect(await permissions.canDelete("entry")).toBe(true);
+            expect(await permissions.canDelete("entry", { createdBy: { id: "user-1" } })).toBe(true);
+            expect(await permissions.canDelete("entry", { createdBy: { id: "other-user" } })).toBe(
+                false
+            );
+        });
+    });
+
+    describe("wildcard with own flag is NOT full access", () => {
+        const permissions = resolvePermissions(
+            createMockIdentityContext([{ name: "test.*", own: true }])
+        );
+
+        test("onlyOwnRecords returns true", async () => {
+            expect(await permissions.onlyOwnRecords("entry")).toBe(true);
+        });
+
+        test("canEdit enforces ownership", async () => {
+            expect(await permissions.canEdit("entry", { createdBy: { id: "user-1" } })).toBe(true);
+            expect(await permissions.canEdit("entry", { createdBy: { id: "other-user" } })).toBe(
+                false
+            );
+        });
+
+        test("does not grant access to entity without rwd actions", async () => {
+            expect(await permissions.canAccess("settings")).toBe(false);
         });
     });
 });
