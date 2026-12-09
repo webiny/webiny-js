@@ -742,6 +742,34 @@ describe("MenuEditorPresenter tree commands", () => {
             expect(previewListNodes).toHaveBeenCalledTimes(2);
         });
 
+        it("deleting an expanded list node drops its open state and its preview", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), previewListNodes });
+            presenter.setExpandedIds(["news", "a"]);
+            await vi.waitFor(() => expect(presenter.generated.previewOf("news")).not.toBeNull());
+
+            presenter.deleteNode("news");
+
+            expect(presenter.vm.expandedIds).toEqual(["a"]);
+            expect(presenter.generated.previewOf("news")).toBeNull();
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+        });
+
+        it("deleting a subtree drops the open state and previews of every node in it", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), previewListNodes });
+            presenter.setExpandedIds(["legacy", "news"]);
+            await vi.waitFor(() => expect(presenter.generated.previewOf("legacy")).not.toBeNull());
+
+            presenter.deleteNode("legacy");
+            presenter.confirmDeleteNode();
+
+            expect(presenter.vm.expandedIds).toEqual(["news"]);
+            expect(presenter.generated.previewOf("legacy")).toBeNull();
+            expect(presenter.generated.previewOf("news")).not.toBeNull();
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+        });
+
         it("expanding a plain node reads nothing", async () => {
             const previewListNodes = vi.fn(answer);
             await setup({ tree: expandTree(), previewListNodes });

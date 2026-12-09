@@ -1138,12 +1138,12 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
     }
 
     /**
-     * Opening and closing rows from the tree (`setExpandedIds`, `select`, search) and a type change
-     * that collapses a node pass here: only tree nodes stay (preview row ids go), a list node newly
-     * in the list loads its preview anew (all of them in one call), a list node that left it drops
-     * its preview. Two paths write `expandedIds` directly and are safe without it: `applyMove`
-     * only opens parents, which are never list nodes, and `replaceTree` only removes ids of nodes
-     * that left the tree.
+     * Opening and closing rows from the tree (`setExpandedIds`, `select`, search), a type change
+     * that collapses a node and a delete pass here: only tree nodes stay (preview row ids go), a
+     * list node newly in the list loads its preview anew (all of them in one call), a list node
+     * that left it drops its preview. Three paths write `expandedIds` directly and are safe
+     * without it: `applyMove` only opens parents, which are never list nodes, `replaceTree` only
+     * removes ids of nodes that left the tree, and `reset` clears every preview with it.
      */
     private applyExpanded(ids: string[]): void {
         const kinds = this.kinds();
@@ -1222,8 +1222,12 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         void this.generated.load(this.generatedRowsLoadInput(this.listNodesOf([id])));
     }
 
-    /** A selection inside the removed subtree moves to the removed node's parent. */
+    /**
+     * A selection inside the removed subtree moves to the removed node's parent; the subtree's
+     * open rows close and their previews go (through `applyExpanded`).
+     */
     private removeFromTree(id: string): void {
+        const removed = findNode(this.tree, id);
         const path = nodePath(this.tree, id);
         const parentId = path.length > 0 ? path[path.length - 1].id : null;
         const selectionRemoved =
@@ -1233,6 +1237,10 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         this.tree = removeNode(this.tree, id);
         if (selectionRemoved) {
             this.selectedId = parentId;
+        }
+        if (removed) {
+            const subtree = [removed];
+            this.applyExpanded(this.expandedIds.filter(item => findNode(subtree, item) === null));
         }
     }
 
