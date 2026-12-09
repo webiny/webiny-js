@@ -5,7 +5,7 @@ import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import { GetSettingsUseCase } from "~/admin/features/settings/getSettings/index.js";
 import type { IAiPowerUpsSettings } from "~/admin/features/settings/shared/abstractions.js";
-import { PromptContextFeature } from "~/admin/presentation/WbAssistant/promptContextFeature.js";
+import { PromptContextFeature } from "~/admin/presentation/AssistantPromptContext/feature.js";
 
 const settings = {
     projects: {

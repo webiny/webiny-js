@@ -63,6 +63,9 @@ describe("LayoutTree.fromForm", () => {
         const names = labels(seo.children);
         expect(names).toEqual(["Meta title", "Meta description"]);
         expect(seo.children[1].focusPath).toBe("seo.metaDescription");
+        expect(seo.path).toBe("seo");
+        expect(seo.field?.name).toBe("seo");
+        expect(seo.children[1].path).toBe("seo.metaDescription");
         expect(seo.focusPath).toBe("seo.metaTitle");
     });
 
@@ -87,6 +90,8 @@ describe("LayoutTree.fromForm", () => {
         expect(names).toEqual([{ "Regions #1": ["Name"] }, { "Regions #2": ["Name"] }]);
         expect(regions.children[1].focusPath).toBe("regions.1.name");
         expect(regions.children[1].children[0].focusPath).toBe("regions.1.name");
+        expect(regions.children[1].path).toBe("regions.1");
+        expect(regions.children[1].children[0].path).toBe("regions.1.name");
     });
 
     it("labels dynamic zone items with their template", () => {
@@ -114,6 +119,7 @@ describe("LayoutTree.fromForm", () => {
         const [content] = LayoutTree.fromForm(form.vm).nodes;
 
         expect(content.isTemplated).toBe(true);
+        expect(content.children.map(item => item.templateId)).toEqual(["text", "hero"]);
         const names = labels(content.children);
         expect(names).toEqual([{ "Text block": ["Body"] }, { Hero: ["Heading"] }]);
     });
