@@ -1,9 +1,12 @@
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
+import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import type { MenuEditorVm } from "./abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
 import type { ListPreviewPresenter } from "./ListPreview/abstractions.js";
+import type { MenuIssues } from "./mapValidationIssues.js";
+import type { MenuDraft } from "./MenuDraft.js";
 
 /** What sub-presenters may read and call (Decision 22). */
 export interface EditorHost {
@@ -13,6 +16,18 @@ export interface EditorHost {
     /** The editor's generated rows; the list preview reads and feeds this instance (check N2). */
     readonly generated: GeneratedRowsPresenter.Interface;
     readonly listPreview: ListPreviewPresenter.Interface;
+    /** The menu's working title and settings; read it here, change it through the setters below. */
+    readonly draft: MenuDraft;
+    /** The menu's own validation issues (`vm.menuIssues`). */
+    readonly menuIssues: MenuIssues;
+    /** The last adopted save's warnings; one goes when its key changes (Decision 17). */
+    readonly saveWarnings: SettingsWarning[];
+    /** Refused in read-only; clears the title issue. */
+    setTitle(title: string): void;
+    /** Refused in read-only; clears the key's issue and drops its menu save warning. */
+    setMenuSetting(key: string, value: unknown): void;
+    /** Refused in read-only; clears the key's issue and drops its menu save warning. */
+    removeMenuSetting(key: string): void;
     /** Clears the node's validation issues; the sync flags stay (the server owns them). */
     updateNode(id: string, patch: EditorNodePatch): void;
     /** Null when applied or waiting for the change type dialog; else why it is refused (Decision 23). */

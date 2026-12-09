@@ -2,7 +2,8 @@ import type { EditorNode } from "./EditorNode.js";
 import { movedNodeIds } from "~/shared/movedNodeIds.js";
 
 export interface UnsavedEdit {
-    nodeId: string;
+    /** Null for an edit of the menu itself (its title or settings). */
+    nodeId: string | null;
     title: string;
     description: string;
 }
@@ -23,6 +24,7 @@ interface IndexedNode {
 }
 
 const EXTERNAL_TYPE = "external";
+const OVERRIDES_CHANGED_TEXT = "URL override changed";
 
 const indexTree = (tree: EditorNode[]): Map<string, IndexedNode> => {
     const indexed = new Map<string, IndexedNode>();
@@ -103,6 +105,9 @@ export const describeUnsavedEdits = (input: UnsavedEditsInput): UnsavedEdit[] =>
             if (!isEqual(previous.extensions[fieldId], node.extensions[fieldId])) {
                 parts.push(`${fieldLabel(fieldId)} changed`);
             }
+        }
+        if (!isEqual(node.overrides, previous.overrides)) {
+            parts.push(OVERRIDES_CHANGED_TEXT);
         }
         return parts;
     };
