@@ -39,6 +39,7 @@ Find each one in the list by the prefix (search box).
 | `<prefix> List nodes`               | Published `en-gb` menu with list and single-target nodes        |
 | `<prefix> Invalid list`             | Published `en-gb` menu whose entry list is `queryInvalid`       |
 | `<prefix> List extra (edited)`      | Dated entry list over 6 rows, `de-de` copy, a second revision   |
+| `<prefix> Settings`                 | Menu-level `baseUrl` and a `cmsEntry` node with a URL override  |
 
 ### Needs attention (`queryInvalid`), optional
 
@@ -97,6 +98,27 @@ Real ids are resolved at run time (`describeNodeType("cmsModel")`, the CMS manag
   "Show all (n)" in the preview and the tree, the copy note on the copy's list node, the first
   revision's list form read-only, "Released on" "on or before" 2026-01-15, and the folder option
   "Seed parent / Seed child". The model and folders stay; a second run skips creating them.
+
+### Settings (plan 7d)
+
+Run with `--prefix seed7d`. Needs a role with navigation settings edit access in the API key and,
+for the CMS parts, a navigation-enabled CMS model with an entry (resolved as in List nodes:
+`code-article` when present). Without a model or entry the CMS parts are skipped with a printed
+reason. The step reads `getSettings` and sends its `hash` with `updateSettings`.
+
+- Site-wide: `baseUrl` `https://seed7d.example.com` and the per-model
+  `cms.models.<modelId>.entryUrlTemplate` `/seed7d/{entry.entryId}`.
+- German (`de`): `trailingSlash` `add` and the default `cms.entryUrlTemplate`
+  `/seed7d-de/{modelId}/{entry.entryId}`, so the per-model row on the German scope reads
+  "From German".
+- `<prefix> Settings` (`en-gb`, published): menu-level `baseUrl`
+  `https://menu.seed7d.example.com` and a `cmsEntry` node "Entry with override" whose
+  `entryUrlTemplate` override is `/seed7d-node/{entry.entryId}`.
+
+`updateSettings` replaces a whole level, so the script merges: it keeps every stored key and adds
+only the seed keys that are missing, never overwriting a value. A second run with another prefix
+changes no settings ("skipped settings") and creates another menu. Menu slugs must be new, so
+reusing a prefix stops at the first duplicate slug, as for every other state.
 
 ## Not seedable, covered by tests
 
