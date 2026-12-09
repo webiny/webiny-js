@@ -8,7 +8,8 @@ import { CmsEntryOpenSearchFilter } from "../abstractions/CmsEntryOpenSearchFilt
 /**
  * The operator of a key inside searchable JSON is read by `SearchableJsonCondition` from a fixed
  * list, never from the operator registry. Each leaf is applied with the positive operator on the
- * key path. A negated leaf is applied to its own query first, and that query goes into `must_not`.
+ * key path, except `contains` and `startsWith`: those are case-insensitive `wildcard` queries on
+ * the `keyword` sub-field of the key, with `\\`, `*` and `?` escaped, so they match literally. A negated leaf is applied to its own query first, and that query goes into `must_not`.
  * A null value is a check for a missing value (`eq`) or an existing value (`not`).
  */
 class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
@@ -33,6 +34,8 @@ class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
 
         const condition = SearchableJsonCondition.from(fieldId, value);
 
+        const basePath = [...field.parents.map(p => p.storageId), field.field.storageId];
+
         for (const leaf of condition.leaves) {
             const leafParams = {
                 ...params,
@@ -45,13 +48,22 @@ class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
                 continue;
             }
 
-            if (!leaf.negate) {
-                applyFiltering(leafParams);
-                continue;
+            const leafQuery = leaf.negate ? createBaseQuery() : query;
+
+            if (leaf.operator === "contains" || leaf.operator === "startsWith") {
+                const escaped = String(leaf.value).replace(/[\\*?]/g, match => `\\${match}`);
+                const pattern = leaf.operator === "contains" ? `*${escaped}*` : `${escaped}*`;
+                const keywordPath = [...basePath, ...leaf.path, "keyword"].join(".");
+                leafQuery.filter.push({
+                    wildcard: { [keywordPath]: { value: pattern, case_insensitive: true } }
+                });
+            } else {
+                applyFiltering({ ...leafParams, query: leafQuery });
             }
 
-            const leafQuery = createBaseQuery();
-            applyFiltering({ ...leafParams, query: leafQuery });
+            if (!leaf.negate) {
+                continue;
+            }
             const populated = getPopulated(leafQuery);
             if (Object.keys(populated).length === 0) {
                 continue;

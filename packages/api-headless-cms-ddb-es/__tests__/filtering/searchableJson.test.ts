@@ -43,7 +43,9 @@ describe("searchable-json filter", () => {
         const query = build({ values: { info: { nickname_not_startsWith: "x" } } });
 
         expect(query.filter).toHaveLength(0);
-        expect(query.must_not).toHaveLength(1);
+        expect(query.must_not).toEqual([
+            { bool: { filter: [wildcard("values.info.nickname.keyword", "x*")] } }
+        ]);
     });
 
     it("should read key_not as a negated equality", () => {
@@ -117,13 +119,36 @@ describe("searchable-json filter", () => {
         expect(query.filter).toEqual([{ range: { "values.info.age": { gte: 0 } } }]);
     });
 
-    it("should not leave query string special characters in contains", () => {
-        const query = build({ values: { info: { nickname_contains: 'a*b?c\\d"e(f)' } } });
+    const wildcard = (path: string, value: string) => ({
+        wildcard: { [path]: { value, case_insensitive: true } }
+    });
 
-        expect(query.must).toHaveLength(1);
-        const queryString = (query.must[0] as any).query_string.query as string;
-        expect(queryString).not.toMatch(/[?\\"()]/);
-        expect(queryString.slice(1, -1)).not.toContain("*");
+    it("should match contains literally with a wildcard on the keyword field", () => {
+        const query = build({ values: { info: { nickname_contains: "50%_off*" } } });
+
+        expect(query.filter).toEqual([wildcard("values.info.nickname.keyword", "*50%_off\\**")]);
+        expect(query.must).toHaveLength(0);
+    });
+
+    it("should escape backslash and question mark in contains", () => {
+        const query = build({ values: { info: { nickname_contains: "a\\b?c" } } });
+
+        expect(query.filter).toEqual([wildcard("values.info.nickname.keyword", "*a\\\\b\\?c*")]);
+    });
+
+    it("should match startsWith literally", () => {
+        const query = build({ values: { info: { nickname_startsWith: "1*" } } });
+
+        expect(query.filter).toEqual([wildcard("values.info.nickname.keyword", "1\\**")]);
+    });
+
+    it("should wrap a negated contains in must_not", () => {
+        const query = build({ values: { info: { nickname_not_contains: "x*" } } });
+
+        expect(query.filter).toHaveLength(0);
+        expect(query.must_not).toEqual([
+            { bool: { filter: [wildcard("values.info.nickname.keyword", "*x\\**")] } }
+        ]);
     });
 
     it("should keep first_name as an equality on info.first_name", () => {
@@ -142,17 +167,11 @@ describe("searchable-json filter", () => {
 
         expect(query).toEqual({
             should: [],
-            must: [
-                {
-                    query_string: {
-                        allow_leading_wildcard: true,
-                        fields: ["values.info.b"],
-                        query: "*y*",
-                        default_operator: "and"
-                    }
-                }
+            must: [],
+            filter: [
+                { term: { "values.info.a.keyword": "x" } },
+                wildcard("values.info.b.keyword", "*y*")
             ],
-            filter: [{ term: { "values.info.a.keyword": "x" } }],
             must_not: []
         });
     });
