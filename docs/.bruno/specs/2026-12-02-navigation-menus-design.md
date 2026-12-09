@@ -378,6 +378,7 @@ node override  →  menu settings  →  language settings  →  global settings
 ### 5.10 Website API
 
 - Read GraphQL query, e.g. `getNavigationMenu(slug, language?)`, returning `NavigationMenuBuild.resolvedTree` (one read). GraphQL cannot select a tree of unknown depth, so the query returns a flat node list with `parentId`, and the SDK nests it. `extensionFields` carries the node-field values. Access like Website Builder's website reads: SDK API key with `navigationMenus.menu` read permission. Without `language` it returns the menu with that slug and no language; no fallback.
+- Who may read: a caller that is not anonymous (the SDK always sends an API key) and has the `navigationMenus` menu read permission. The permission stays so a project can keep its menus private (user, 2026-12-09).
 - SDK methods in `@webiny/sdk` / `website-builder-sdk`: `sdk.navigationMenus.getNavigationMenu({ slug, language })` returns the flat node list with `parentId`; `getNavigationMenuTree({ slug, language })` returns the nested tree built client-side.
 - Response:
 
