@@ -487,7 +487,28 @@ Plan: `2026-12-07-navigation-menus-7c-list-node-forms.md`; follow-ups: the three
 - `previewListNodes` may take an optional `settings` override (7a notes): the list previews then show URLs under unsaved settings. The widget and tree send only `{ menuId, language, nodes }` today.
 - The preview widget needs the effective settings only for URLs; it reuses a tree preview only for a node in `expandedIds`.
 
-### Deferred minors (ledger of plan 7c, local `.superpowers/sdd/2026-12-07-navigation-menus-7c-list-node-forms/progress.md`)
+### Final review of plan 7c (2026-12-09)
+
+Two Opus reviewers covered the range `09924cd134..3e592935fb`: one the core, one the bridges and the other packages. Both said "ready with fixes", with no Critical or Important findings. One fix wave (`bebfb25b08`..`b10e169b91`) passed its re-review:
+- The form widget picks up a tree load of an edited node.
+- After "Load preview", an early edit keeps the widget loading.
+- The tree spinner uses admin-ui `loadingNodeIds`.
+- Dead preview members are removed.
+- Deleting a node goes through `applyExpanded`.
+- The bridges no longer flash "(not available)" while folders load.
+- A stored `sort: []` reads as the default order.
+- New tests: clearing the picker, and a Website Builder operator drift test.
+
+Left on purpose:
+- `observer` from mobx-react-lite instead of `createReactiveComponent`. This applies to the whole package family, so it is a follow-up.
+- The style of the bridge selection mappers.
+- The `NavigationMenusCms/Model/NotFound` string constant.
+- On CMS, the Filter / Order and size section waits for the folders.
+- The navigation-menus type gate has 1 error in `__tests__/deployed/seedMenuListStates.ts`. It was there before the fix wave.
+
+The local ledger was deleted after the review. These notes and git history are the record.
+
+### Deferred minors (ledger of plan 7c, now deleted; triaged by the final review as "leave")
 
 - Number input accepts `1e999` (fixed to not filled in Task 4 fix 1); values cut to 50 silently; text list entries have no 200-character cap; a kept `""` on a choice field is not shown as "(not available)".
 - `onValueChange` `useCallback` deps are useless in the page and entry forms; a stored page hidden after a search that omits it leaves the input text empty on blur; verified on dev that `AutoComplete` does not clear the stored page on blur.
