@@ -852,6 +852,7 @@ describe("NodeFormPresenter", () => {
             });
 
             expect(presenter.vm.queryInvalid).toEqual({
+                confirmed: true,
                 tag: "Query invalid",
                 alertTitle: "This rule is no longer valid",
                 alertText: CHILDREN_TEXT
