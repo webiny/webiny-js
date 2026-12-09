@@ -15,6 +15,7 @@ import { updateNode } from "~/admin/domain/menuTree/treeEdits.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
 import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
+import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
 import type { MenuIssues } from "../mapValidationIssues.js";
 import { MenuDraft } from "../MenuDraft.js";
@@ -57,7 +58,8 @@ const nodeType = (type: string, expands: boolean): EditorNodeType => ({
     expands,
     icon: null,
     description: null,
-    config: { type }
+    config: { type },
+    overridableSettings: []
 });
 
 const NODE_TYPES: EditorNodeType[] = [nodeType("testList", true), nodeType("group", false)];
@@ -109,6 +111,7 @@ const BASE_VM: MenuEditorVm = {
     loadError: null,
     menuId: "main",
     title: "Main menu",
+    identifier: "main",
     language: null,
     languageLabel: "Any language",
     status: "draft",
@@ -167,11 +170,14 @@ class FakeEditorHost implements EditorHost {
     draft = new MenuDraft();
     menuIssues: MenuIssues = { title: null, settings: {} };
     saveWarnings: SettingsWarning[] = [];
+    // Not read in these tests.
+    menuSettings = {} as unknown as MenuSettingsPresenter.Interface;
 
     constructor(listPreview: Abstraction.Interface) {
         this.listPreview = listPreview;
         makeAutoObservable(this, {
             draft: false,
+            menuSettings: false,
             tree: observableRef,
             fakeGenerated: false,
             realGenerated: false,
@@ -226,6 +232,10 @@ class FakeEditorHost implements EditorHost {
 
     removeMenuSetting(key: string): void {
         this.draft.removeSetting(key);
+    }
+
+    languageLabel(language: string | null): string {
+        return language ?? "Any language";
     }
 }
 

@@ -3,6 +3,7 @@ import { observer } from "mobx-react-lite";
 import { Alert, Button, EmptyState, OverlayLoader } from "@webiny/admin-ui";
 import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
 import { useRouter } from "@webiny/app/router.js";
+import { useRoute } from "@webiny/app/router.js";
 import { Breadcrumb } from "@webiny/app-admin/config/AdminConfig/Breadcrumbs.js";
 import { LeftPanel, RightPanel, SplitView } from "@webiny/app-admin/components/SplitView/index.js";
 import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.js";
@@ -12,6 +13,7 @@ import { MenuEditorPresenterFeature } from "../feature.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { EditorDialogs } from "./EditorDialogs.js";
 import { EditorToolbar } from "./EditorToolbar.js";
+import { MenuSettingsDrawer } from "./MenuSettingsDrawer.js";
 import { NodeFormPanel } from "./NodeFormPanel.js";
 import { NodeTreePanel } from "./NodeTreePanel.js";
 import { RevisionsDrawer } from "./RevisionsDrawer.js";
@@ -30,7 +32,11 @@ const SPLIT_VIEW_NAMESPACE = "navigationMenus.editor";
 export interface MenuEditorViewProps {
     menuId: string;
     revision: string | null;
+    /** The route's `drawer` param: opens that drawer once after the first load (Decision 9). */
+    drawer: "settings" | null;
 }
+
+type EditorRouteParams = Record<string, string>;
 
 interface EditorProps {
     presenter: IMenuEditorPresenter;
@@ -63,11 +69,12 @@ const ReadOnlyAlerts = observer(({ presenter }: EditorProps) => {
     );
 });
 
-const MenuEditorContent = observer(({ menuId, revision }: MenuEditorViewProps) => {
+const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorViewProps) => {
     const { presenter } = useFeature(MenuEditorPresenterFeature);
     const notifier = useEditorNotifier();
-    const { nodeTypes } = useNavigationMenusConfig();
+    const { nodeTypes, settingsFields } = useNavigationMenusConfig();
     const { goToRoute } = useRouter();
+    const { replaceRouteParams } = useRoute(Routes.Editor);
 
     useEffect(() => {
         presenter.setNotifier(notifier);
@@ -77,6 +84,10 @@ const MenuEditorContent = observer(({ menuId, revision }: MenuEditorViewProps) =
         presenter.setNodeTypeConfigs(nodeTypes);
     }, [presenter, nodeTypes]);
 
+    useEffect(() => {
+        presenter.setSettingsFieldConfigs(settingsFields);
+    }, [presenter, settingsFields]);
+
     // One presenter per route (Decision 22): the scope's key mounts a new one on a new route.
     useEffect(() => {
         void presenter.load({ menuId, revision });
@@ -85,6 +96,21 @@ const MenuEditorContent = observer(({ menuId, revision }: MenuEditorViewProps) =
     useEffect(() => {
         return () => presenter.dispose();
     }, [presenter]);
+
+    // `drawer=settings` opens the drawer once the menu has loaded, then leaves the route; the scope
+    // key has no `drawer`, so nothing remounts and a later load does not open it again.
+    const loaded = !presenter.vm.loading && presenter.vm.latestRevisionId !== null;
+    useEffect(() => {
+        if (drawer !== "settings" || !loaded) {
+            return;
+        }
+        presenter.menuSettings.open();
+        replaceRouteParams((params: EditorRouteParams) => {
+            const next = { ...params };
+            delete next.drawer;
+            return next;
+        });
+    }, [presenter, drawer, loaded]);
 
     useEditorHotkeys({ presenter });
     useEditorLeaveGuard(presenter.vm.dirty);
@@ -127,6 +153,7 @@ const MenuEditorContent = observer(({ menuId, revision }: MenuEditorViewProps) =
             </SplitView>
             <EditorDialogs presenter={presenter} />
             <RevisionsDrawer presenter={presenter} />
+            <MenuSettingsDrawer presenter={presenter} />
             {/* A write blocks the editor until it returns: no route change or edit meanwhile. */}
             {vm.savingText ? <OverlayLoader text={vm.savingText} /> : null}
         </>
