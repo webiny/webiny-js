@@ -327,6 +327,7 @@ describe("UrlTemplateInputPresenter", () => {
                 { errors: ["Bad one.", "Bad two."], placeholder: null },
                 "Bad one. Bad two."
             ],
+            ["invalidTemplate", { errors: [], placeholder: null }, "The preview could not load."],
             [
                 "missingValue",
                 { errors: [], placeholder: "slug" },
