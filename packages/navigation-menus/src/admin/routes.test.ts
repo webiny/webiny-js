@@ -32,6 +32,13 @@ describe("NavigationMenus routes", () => {
         expect(result.data?.revision).toBe("m1#0002");
     });
 
+    it("editor accepts drawer settings and rejects other drawers", () => {
+        const result = editorSchema.safeParse({ menuId: "m1", drawer: "settings" });
+        expect(result.success).toBe(true);
+        expect(result.data?.drawer).toBe("settings");
+        expect(editorSchema.safeParse({ menuId: "m1", drawer: "revisions" }).success).toBe(false);
+    });
+
     it("editor rejects missing menuId", () => {
         expect(editorSchema.safeParse({}).success).toBe(false);
     });

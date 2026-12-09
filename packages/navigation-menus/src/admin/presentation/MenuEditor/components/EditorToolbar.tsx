@@ -4,6 +4,7 @@ import { Button, ButtonGroup, HeaderBar, Heading, IconButton, Tag } from "@webin
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as ChevronLeftIcon } from "@webiny/icons/chevron_left.svg";
 import { ReactComponent as ScheduleIcon } from "@webiny/icons/schedule.svg";
+import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { Routes } from "~/admin/routes.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
@@ -13,6 +14,9 @@ import { LanguageSwitcher } from "./LanguageSwitcher.js";
 
 const TOOLBAR_ACTIONS_LABEL = "Editor actions";
 const BACK_TEXT = "Back to menus";
+const MENU_SETTINGS_TEXT = "Menu settings";
+// Placeholder (Decision 9).
+const ERRORS_TEXT = "Errors";
 
 export interface EditorToolbarProps {
     presenter: IMenuEditorPresenter;
@@ -37,13 +41,15 @@ const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
 
 /**
  * The editor's toolbar (`Main` artboard): back, title, status, language switcher; build status,
- * Revisions, Save and Publish. The title is the draft title, or the loaded one while the draft
- * title is blank (`vm.title`, 7d Decision 9); it is edited in the menu settings drawer. Read-only
+ * Revisions, Menu settings, Save and Publish. The title is the draft title, or the loaded one while
+ * the draft title is blank (`vm.title`, 7d Decision 9); it is edited in the menu settings drawer,
+ * whose button shows the Tag "Errors" while the title or a menu setting has a save issue. Read-only
  * has no Save (Decision 17).
  */
 export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     const { goToRoute } = useRouter();
     const { vm } = presenter;
+    const { hasErrors } = presenter.menuSettings.vm;
     const status = STATUS_TAGS[vm.status];
     // A menu without copies shows the switcher only when it has a language (Decision 18).
     const showLanguages = vm.language !== null || vm.languageOptions.length > 1;
@@ -76,6 +82,14 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                         text={"Revisions"}
                         onClick={() => void presenter.revisions.show()}
                     />
+                    <Button
+                        variant={"ghost"}
+                        size={"sm"}
+                        icon={<SettingsIcon />}
+                        text={MENU_SETTINGS_TEXT}
+                        onClick={() => presenter.menuSettings.open()}
+                    />
+                    {hasErrors ? <Tag variant={"destructive-light"} content={ERRORS_TEXT} /> : null}
                     {vm.readOnly ? null : (
                         <Button
                             variant={"secondary"}
