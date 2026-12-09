@@ -14,6 +14,7 @@ import { CmsGraphQLClient } from "@webiny/app-headless-cms/features/graphQLClien
 import { ModelOptionsPresenterFeature } from "./presentation/ModelOptions/feature.js";
 import { CmsEntryFormPresenterFeature } from "./presentation/CmsEntryForm/feature.js";
 import { CmsEntryListFormPresenterFeature } from "./presentation/CmsEntryListForm/feature.js";
+import { SettingKeySegments } from "@webiny/navigation-menus/admin/features/SettingKeySegments/abstractions.js";
 import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
 
 interface ProbeProps {
@@ -106,6 +107,19 @@ describe("NavigationMenusCmsAdmin", () => {
 
         expect(first.vm.loading).toBe(false);
         expect(first).not.toBe(second);
+    });
+
+    it("registers the URL template settings fields and the model segments", async () => {
+        const container = new Container();
+        container.registerInstance(DescribeNodeTypeUseCase, {
+            execute: async () => undefined
+        } as unknown as DescribeNodeTypeUseCase.Interface);
+        let config: NavigationMenusConfigData | undefined;
+        renderAdmin(container, value => (config = value));
+        await waitFor(() => expect(config?.settingsFields.length).toBe(4));
+
+        const providers = container.resolveAll(SettingKeySegments);
+        expect(providers.map(p => p.prefix)).toEqual(["cms.models"]);
     });
 
     it("registers cmsEntry, cmsModel and cmsEntryList", async () => {

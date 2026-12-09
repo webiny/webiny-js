@@ -13,6 +13,8 @@ import { SearchEntriesFeature } from "./features/SearchEntries/index.js";
 import { GetEntriesByIdsFeature } from "./features/GetEntriesByIds/index.js";
 import { CmsEntryFormPresenterFeature } from "./presentation/CmsEntryForm/feature.js";
 import { CmsEntryListFormPresenterFeature } from "./presentation/CmsEntryListForm/feature.js";
+import { CmsModelSegmentsFeature } from "./settings/CmsModelSegmentsFeature.js";
+import { CmsSettingsFields } from "./settings/CmsSettingsFields.js";
 
 const linkTitleRequired = () => false;
 
@@ -49,6 +51,8 @@ export const NavigationMenusCmsAdmin = () => {
             <RegisterFeature feature={GetEntriesByIdsFeature} />
             <RegisterFeature feature={CmsEntryFormPresenterFeature} />
             <RegisterFeature feature={CmsEntryListFormPresenterFeature} />
+            <RegisterFeature feature={CmsModelSegmentsFeature} />
+            <CmsSettingsFields />
             <NavigationMenusConfig>
                 <NavigationMenusConfig.NodeType
                     type={"cmsEntry"}
