@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import type { INavigationSettingsPresenter, NavigationSettingsVm } from "../abstractions.js";
+import { CodeChangedAlert } from "./CodeChangedAlert.js";
+
+vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/error_outline.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/warning.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+
+const createPresenter = (vm: Partial<NavigationSettingsVm>) => {
+    const rebuildAll = vi.fn(async () => undefined);
+    const presenter = {
+        vm: {
+            canEdit: true,
+            rebuildAllDisabledReason: null,
+            codeChanges: {
+                title: "Code changed since the last build",
+                lines: ["Settings", "3 of 5 menus were built with older code."],
+                actionText: "Rebuild all 3 menus"
+            },
+            ...vm
+        },
+        rebuildAll
+    } as unknown as INavigationSettingsPresenter;
+    return { presenter, rebuildAll };
+};
+
+const renderAlert = (presenter: INavigationSettingsPresenter) =>
+    render(
+        <AdminUiProvider>
+            <CodeChangedAlert presenter={presenter} />
+        </AdminUiProvider>
+    );
+
+describe("CodeChangedAlert", () => {
+    afterEach(cleanup);
+
+    it("shows the title, the lines and the action that rebuilds", () => {
+        const { presenter, rebuildAll } = createPresenter({});
+        renderAlert(presenter);
+        expect(screen.getByText("Code changed since the last build")).not.toBeNull();
+        expect(screen.getByText("Settings")).not.toBeNull();
+        expect(screen.getByText("3 of 5 menus were built with older code.")).not.toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Rebuild all 3 menus" }));
+        expect(rebuildAll).toHaveBeenCalledTimes(1);
+    });
+
+    it("disables the action once a rebuild was started", () => {
+        const { presenter } = createPresenter({
+            rebuildAllDisabledReason: "A rebuild was started."
+        });
+        renderAlert(presenter);
+        const action = screen.getByRole("button", { name: "Rebuild all 3 menus" });
+        expect((action as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("has no action without edit permission", () => {
+        const { presenter } = createPresenter({ canEdit: false });
+        renderAlert(presenter);
+        expect(screen.queryByRole("button", { name: "Rebuild all 3 menus" })).toBeNull();
+    });
+
+    it("renders nothing without code changes", () => {
+        const { presenter } = createPresenter({ codeChanges: null });
+        renderAlert(presenter);
+        expect(screen.queryByText("Code changed since the last build")).toBeNull();
+    });
+});

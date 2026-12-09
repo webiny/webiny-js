@@ -37,9 +37,11 @@ vi.mock("@webiny/icons/warning.svg", () => ({ ReactComponent: () => null }));
 interface ISetupOptions {
     baseUrl?: string;
     canEdit?: boolean;
+    outdatedMenus?: number;
 }
 
 interface ISetupResult {
+    rebuildAll: ReturnType<typeof vi.fn>;
     presenter: () => INavigationSettingsPresenter;
     loadSettings: ReturnType<typeof vi.fn>;
     updateSettings: ReturnType<typeof vi.fn>;
@@ -68,10 +70,18 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
         execute: updateSettings
     } as unknown as UpdateNavigationSettingsUseCase.Interface);
     container.registerInstance(GetCodeChangesUseCase, {
-        execute: vi.fn(async () => Result.ok({ builtMenus: 0, outdatedMenus: 0, changes: [] }))
+        execute: vi.fn(async () =>
+            Result.ok({
+                builtMenus: 5,
+                outdatedMenus: options.outdatedMenus ?? 0,
+                changes: [{ part: "settings", names: [] }],
+                truncated: false
+            })
+        )
     } as unknown as GetCodeChangesUseCase.Interface);
+    const rebuildAll = vi.fn(async () => Result.ok(undefined));
     container.registerInstance(RebuildAllMenusUseCase, {
-        execute: vi.fn(async () => Result.ok(undefined))
+        execute: rebuildAll
     } as unknown as RebuildAllMenusUseCase.Interface);
     container.registerInstance(NavigationMenuPermissions, {
         canEdit: vi.fn(() => options.canEdit ?? true),
@@ -110,7 +120,8 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
         presenter: () =>
             resolve.mock.results.at(-1)?.value.presenter as INavigationSettingsPresenter,
         loadSettings,
-        updateSettings
+        updateSettings,
+        rebuildAll
     };
 };
 
@@ -212,5 +223,29 @@ describe("NavigationSettingsView", () => {
         fireEvent.click(button("Reload"));
         await waitFor(() => expect(loadSettings).toHaveBeenCalledTimes(2));
         await waitFor(() => expect(screen.queryByText("These settings changed")).toBeNull());
+    });
+
+    it("shows the code-changed banner and rebuilds from either button", async () => {
+        const { rebuildAll } = await setup({ outdatedMenus: 3 });
+        expect(screen.getByText("Code changed since the last build")).not.toBeNull();
+        expect(screen.getByText("3 of 5 menus were built with older code.")).not.toBeNull();
+
+        fireEvent.click(button("Rebuild all 3 menus"));
+        await waitFor(() => expect(rebuildAll).toHaveBeenCalledTimes(1));
+        await screen.findByText("Rebuild started.");
+        expect(button("Rebuild all 3 menus").disabled).toBe(true);
+        expect(button("Rebuild all menus").disabled).toBe(true);
+    });
+
+    it("has no banner when nothing is outdated but keeps Rebuild all menus", async () => {
+        await setup();
+        expect(screen.queryByText("Code changed since the last build")).toBeNull();
+        expect(button("Rebuild all menus").disabled).toBe(false);
+    });
+
+    it("has no rebuild buttons without edit permission", async () => {
+        await setup({ canEdit: false, outdatedMenus: 3 });
+        expect(screen.queryByRole("button", { name: "Rebuild all menus" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Rebuild all 3 menus" })).toBeNull();
     });
 });

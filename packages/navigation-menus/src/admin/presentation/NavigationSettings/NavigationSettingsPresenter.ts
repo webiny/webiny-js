@@ -28,6 +28,8 @@ import type {
     SettingsNotifier,
     SettingsScopeItemVm
 } from "./abstractions.js";
+import type { CodeChangedVm } from "./CodeChangedVm.js";
+import { CodeChangedText } from "./CodeChangedText.js";
 import { SettingsDraft } from "./SettingsDraft.js";
 import { SettingsSaveIssues } from "./SettingsSaveIssues.js";
 import { SettingsSaveWarnings } from "./SettingsSaveWarnings.js";
@@ -40,6 +42,8 @@ const TITLE_PREFIX = "Navigation settings";
 // Placeholders (plan 7d Decision 10).
 const SAVED_TEXT = "Settings saved. Menus rebuild in the background.";
 const FIX_ERRORS_TEXT = "Fix the errors before saving.";
+const REBUILD_STARTED_TEXT = "Rebuild started.";
+const REBUILD_STARTED_REASON = "A rebuild was started.";
 
 type IssueMaps = Record<string, Record<string, string>>;
 type WarningMaps = Record<string, Record<string, string[]>>;
@@ -57,6 +61,8 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
     private loadError: string | null = null;
     private selectedScopeId: string = SettingsScopeId.GLOBAL;
     private saving = false;
+    private rebuildStarted = false;
+    private rebuilding = false;
     private dialog: "stale" | null = null;
     private errors: IssueMaps = {};
     private generalErrors: string[] = [];
@@ -127,9 +133,8 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             dirty: this.draft?.dirty ?? false,
             saving: this.saving,
             canEdit: this.canEdit(),
-            // Task 8 builds the banner from `codeChanges`.
-            codeChanges: null,
-            rebuildAllDisabledReason: null,
+            codeChanges: this.codeChangedVm(),
+            rebuildAllDisabledReason: this.rebuildStarted ? REBUILD_STARTED_REASON : null,
             dialog: this.dialog
         };
     }
@@ -261,9 +266,24 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         });
     }
 
-    /** Implemented in plan 7d Task 8. */
     async rebuildAll(): Promise<void> {
-        return;
+        if (!this.canEdit() || this.rebuildStarted || this.rebuilding) {
+            return;
+        }
+        this.rebuilding = true;
+        const result = await this.rebuildAllMenus.execute();
+        if (this.disposed) {
+            return;
+        }
+        runInAction(() => {
+            this.rebuilding = false;
+            if (result.isFail()) {
+                this.notifier?.error(result.error.message);
+                return;
+            }
+            this.rebuildStarted = true;
+            this.notifier?.success(REBUILD_STARTED_TEXT);
+        });
     }
 
     dispose(): void {
@@ -376,6 +396,14 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         if (first) {
             this.selectedScopeId = first.id;
         }
+    }
+
+    private codeChangedVm(): CodeChangedVm | null {
+        if (!this.codeChanges || this.codeChanges.outdatedMenus <= 0) {
+            return null;
+        }
+        const text = CodeChangedText.from(this.codeChanges);
+        return { title: text.title(), lines: text.lines(), actionText: text.action() };
     }
 
     private canEdit(): boolean {
