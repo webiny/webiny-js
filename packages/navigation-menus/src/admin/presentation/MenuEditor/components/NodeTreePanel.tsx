@@ -88,13 +88,14 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
     const focusRef = useRef<HTMLDivElement>(null);
     const { vm, generated } = presenter;
     const kinds = createNodeKinds(vm.nodeTypes);
+    const previewStates = listPreviewStates(generated.vm, formatReadTime);
     const rows = toTreeNodes({
         tree: vm.tree,
         kinds,
         selectedId: vm.selectedId,
         generated: generated.vm.rows,
         expandedIds: new Set(vm.expandedIds),
-        previewStates: listPreviewStates(generated.vm, formatReadTime),
+        previewStates,
         previewsEnabled: vm.canEdit,
         filterIds: vm.filterIds ? new Set(vm.filterIds) : null
     });
@@ -107,6 +108,12 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
     const leafKey = leafIds(rows, listIds).join("\n");
     // A stable array while the leaves stay the same: a new one starts the `Tree` over.
     const lockedIds = useMemo(() => (leafKey ? leafKey.split("\n") : []), [leafKey]);
+    // An expanded list node whose preview read runs: the `Tree` shows a spinner on its arrow.
+    const loadingKey = vm.expandedIds
+        .filter(id => vm.canEdit && Object.hasOwn(previewStates, id))
+        .filter(id => previewStates[id].status === "loading")
+        .join("\n");
+    const loadingIds = useMemo(() => (loadingKey ? loadingKey.split("\n") : []), [loadingKey]);
     const canMove = !vm.readOnly && !vm.saving && vm.moveDisabledReason === null;
 
     const canDrag = (row: Row): boolean => canMove && row.data?.kind === "node";
@@ -205,6 +212,7 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                         insertDroppableFirst={false}
                         defaultOpenNodeIds={vm.expandedIds}
                         defaultLockedOpenNodeIds={lockedIds}
+                        loadingNodeIds={loadingIds}
                         canDrag={canDrag}
                         canDrop={canDrop}
                         onDrop={onDrop}

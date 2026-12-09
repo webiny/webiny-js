@@ -316,10 +316,10 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
     }
 
     /**
-     * The generated rows' preview of an unchanged node the user expanded in the tree (expanding
-     * asks for it; the widget's own answers are adopted there too, collapsed or not), when it was
-     * sent with the node's current input (an adopted answer can be for an edit since reverted) and
-     * no load of the node runs.
+     * The generated rows' preview of a node the user expanded in the tree (expanding asks for it;
+     * the widget's own answers are adopted there too, collapsed or not), when it was sent with the
+     * node's current input (an adopted answer can be for an edit since reverted) and no load of the
+     * node runs.
      */
     private treePreview(target: PreviewTarget): ListNodePreview | null {
         const host = this.host;
@@ -328,9 +328,6 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         }
         const { generated } = host;
         if (generated.vm.loadingIds.includes(target.node.id)) {
-            return null;
-        }
-        if (!host.isNodeDataUnchanged(target.node.id)) {
             return null;
         }
         return generated.previewFor(target.node);
@@ -369,11 +366,14 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         this.pickUp(this.treePreview(target));
     }
 
-    /** An edit: older answers are dropped, one request follows the last edit. */
+    /**
+     * An edit: older answers are dropped, one request follows the last edit. Without an answer yet
+     * the widget stays loading until that request answers.
+     */
     private schedule(): void {
         this.clearTimer();
         this.sequence += 1;
-        this.loading = false;
+        this.loading = this.answer === null;
         this.timer = setTimeout(() => {
             this.timer = null;
             void this.request();

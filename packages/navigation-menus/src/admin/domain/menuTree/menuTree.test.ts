@@ -288,19 +288,19 @@ describe("toTreeNodes", () => {
                 previewStates: { list: LOADED }
             });
             expect(byId(rows, "list")?.droppable).toBe(true);
-            expect(byId(rows, "list")?.data?.loading).toBeFalsy();
+            expect(byId(rows, "list")?.data).toEqual({ kind: "node", nodeId: "list" });
             expect(childrenOf(rows, "list")).toEqual([]);
             expect(rows.some(row => row.data?.kind !== "node")).toBe(false);
         }
     });
 
-    it("marks an expanded loading list node as loading, without child rows", () => {
+    it("gives an expanded loading list node no child rows", () => {
         const rows = build({
             generated: { list: generatedRows("children") },
             expandedIds: new Set(["list"]),
             previewStates: { list: { status: "loading", readLabel: "14:32" } }
         });
-        expect(byId(rows, "list")?.data).toMatchObject({ kind: "node", loading: true });
+        expect(byId(rows, "list")?.data).toEqual({ kind: "node", nodeId: "list" });
         expect(childrenOf(rows, "list")).toEqual([]);
     });
 
@@ -332,7 +332,7 @@ describe("toTreeNodes", () => {
             });
             expect(under[2].data?.url).toBe("/row-2");
             expect(under[6].data).toEqual({ kind: "showAll", nodeId: "list" });
-            expect(byId(rows, "list")?.data?.loading).toBeFalsy();
+            expect(byId(rows, "list")?.data).toEqual({ kind: "node", nodeId: "list" });
             // Every preview row comes right after its list node.
             const order = rows.map(row => row.id);
             expect(order.slice(order.indexOf("list") + 1, order.indexOf("list") + 8)).toEqual(

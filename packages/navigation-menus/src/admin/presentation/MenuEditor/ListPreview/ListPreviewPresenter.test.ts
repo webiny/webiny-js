@@ -149,7 +149,6 @@ class FakeEditorHost implements EditorHost {
     tree: EditorNode[] = createTree();
     selectedId: string | null = null;
     canEdit = true;
-    unchanged = false;
     expandedIds: string[] = [];
     fakeGenerated: IFakeGenerated = {
         vm: { loadingIds: [] },
@@ -196,7 +195,7 @@ class FakeEditorHost implements EditorHost {
     }
 
     isNodeDataUnchanged(): boolean {
-        return this.unchanged;
+        return false;
     }
 
     nodeBuildIssues(): MenuNodeIssue[] {
@@ -322,7 +321,6 @@ describe("ListPreviewPresenter", () => {
 
         it("selecting a node the tree loaded shows its rows without a request and is requested", async () => {
             host.expandedIds = ["news"];
-            host.unchanged = true;
             host.fakeGenerated.previewFor.mockReturnValue(preview("news", previewNodes(4)));
 
             host.select("news");
@@ -334,6 +332,30 @@ describe("ListPreviewPresenter", () => {
             host.updateNode("news", { data: { modelId: "page" } });
             await vi.advanceTimersByTimeAsync(DEBOUNCE_MS);
             expect(previewListNodes).toHaveBeenCalledTimes(1);
+        });
+
+        it("an edit before the first answer keeps loading until the debounced answer", async () => {
+            const first = deferred<PreviewResult>();
+            const second = deferred<PreviewResult>();
+            previewListNodes.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+            host.select("news");
+            presenter.load();
+            host.updateNode("news", { data: { modelId: "page" } });
+            await vi.advanceTimersByTimeAsync(DEBOUNCE_MS - 1);
+
+            expect(presenter.vm).toMatchObject({ loading: true, shown: 0 });
+
+            await vi.advanceTimersByTimeAsync(1);
+            expect(previewListNodes).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.loading).toBe(true);
+            first.resolve(Result.ok([preview("news", previewNodes(5))]));
+            await flush();
+            expect(presenter.vm).toMatchObject({ loading: true, shown: 0 });
+
+            second.resolve(Result.ok([preview("news", previewNodes(2))]));
+            await flush();
+            expect(presenter.vm).toMatchObject({ loading: false, shown: 2 });
         });
 
         it("load while a debounced request is pending shows only the newest answer", async () => {
@@ -470,79 +492,117 @@ describe("ListPreviewPresenter", () => {
     });
 
     describe("reuse", () => {
-        it("reuses the generated preview of an unchanged node without a request", async () => {
+        let generated: GeneratedRowsAbstraction.Interface;
+
+        beforeEach(() => {
+            const container = new Container();
+            container.registerInstance(PreviewListNodesUseCase, {
+                execute: previewListNodes
+            } as unknown as PreviewListNodesUseCase.Interface);
+            container.register(GeneratedRowsPresenter);
+            generated = container.resolve(GeneratedRowsAbstraction);
+            host.realGenerated = generated;
+        });
+
+        it("reuses the tree's preview of an expanded node without a request", async () => {
             host.expandedIds = ["news"];
-            const cached = preview("news", previewNodes(4), { totalCount: 12 });
-            host.unchanged = true;
-            host.fakeGenerated.previewFor.mockReturnValue(cached);
+            previewListNodes.mockResolvedValueOnce(
+                Result.ok([preview("news", previewNodes(4), { totalCount: 12 })])
+            );
+            await generated.load({ menuId: "main", nodes: [host.tree[0]], enabled: true });
 
             host.select("news");
             await flush();
 
-            expect(previewListNodes).not.toHaveBeenCalled();
-            expect(host.fakeGenerated.previewFor).toHaveBeenCalledWith(createTree()[0]);
-            expect(host.fakeGenerated.adopt).not.toHaveBeenCalled();
-            expect(presenter.vm.shown).toBe(4);
-            expect(presenter.vm.total).toBe(12);
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(presenter.vm).toMatchObject({ requested: true, shown: 4, total: 12 });
         });
 
-        it("shows the issues of an unedited invalid node without a request", async () => {
+        it("shows the issues of an invalid node from the tree's preview without a request", async () => {
             host.expandedIds = ["news"];
             const issues = [
                 issue("nodes.news.data.where.AND.1.region", "invalidData", "Unknown field."),
                 issue("nodes.news.data", "queryInvalid", "The query is no longer valid.")
             ];
-            host.unchanged = true;
-            host.fakeGenerated.previewFor.mockReturnValue(preview("news", [], { issues }));
+            previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", [], { issues })]));
+            await generated.load({ menuId: "main", nodes: [host.tree[0]], enabled: true });
 
             host.select("news");
             await flush();
 
-            expect(previewListNodes).not.toHaveBeenCalled();
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
             expect(presenter.vm.issues).toEqual(issues);
             expect(presenter.vm.notReady).toBeNull();
             expect(presenter.vm.generalIssues).toEqual(["The query is no longer valid."]);
             expect(presenter.vm.signal).toEqual({ hasDataIssue: true, hasQueryError: false });
         });
 
-        it("is idle while the node's own load runs", async () => {
-            host.unchanged = true;
-            host.fakeGenerated.vm.loadingIds = ["news"];
-            host.fakeGenerated.previewFor.mockReturnValue(preview("news", previewNodes(4)));
-
-            host.select("news");
-            await flush();
-
-            expect(host.fakeGenerated.previewFor).not.toHaveBeenCalled();
-            expect(previewListNodes).not.toHaveBeenCalled();
-            expect(presenter.vm.requested).toBe(false);
-        });
-
-        it("reuses the generated preview while another node's load runs", async () => {
+        it("is idle while the node's own tree load runs", async () => {
             host.expandedIds = ["news"];
-            host.unchanged = true;
-            host.fakeGenerated.vm.loadingIds = ["fresh"];
-            host.fakeGenerated.previewFor.mockReturnValue(preview("news", previewNodes(4)));
+            const pending = deferred<PreviewResult>();
+            previewListNodes.mockReturnValueOnce(pending.promise);
+            const loading = generated.load({
+                menuId: "main",
+                nodes: [host.tree[0]],
+                enabled: true
+            });
 
             host.select("news");
             await flush();
 
-            expect(previewListNodes).not.toHaveBeenCalled();
-            expect(presenter.vm.shown).toBe(4);
+            expect(presenter.vm.requested).toBe(false);
+            pending.resolve(Result.ok([preview("news", previewNodes(1))]));
+            await loading;
         });
 
-        it("is idle for a changed node", async () => {
-            host.fakeGenerated.previewFor.mockReturnValue(preview("news", previewNodes(4)));
+        it("reuses the tree's preview while another node's load runs", async () => {
+            host.expandedIds = ["news"];
+            await generated.load({ menuId: "main", nodes: [host.tree[0]], enabled: true });
+            const pending = deferred<PreviewResult>();
+            previewListNodes.mockReturnValueOnce(pending.promise);
+            const loading = generated.load({
+                menuId: "main",
+                nodes: [host.tree[2]],
+                enabled: true
+            });
 
             host.select("news");
             await flush();
 
-            expect(previewListNodes).not.toHaveBeenCalled();
+            expect(previewListNodes).toHaveBeenCalledTimes(2);
+            expect(presenter.vm).toMatchObject({ requested: true, shown: 2 });
+            pending.resolve(Result.ok([preview("fresh", previewNodes(1))]));
+            await loading;
+        });
+
+        it("an edited, expanded node picks up the tree load that lands", async () => {
+            host.updateNode("news", { data: { modelId: "page" } });
+            host.expandedIds = ["news"];
+            host.select("news");
+            await flush();
+            expect(presenter.vm.requested).toBe(false);
+
+            previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", previewNodes(3))]));
+            await generated.load({ menuId: "main", nodes: [host.tree[0]], enabled: true });
+
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
+            expect(presenter.vm).toMatchObject({ requested: true, shown: 3 });
+        });
+
+        it("is idle when the tree's preview was sent before an edit", async () => {
+            host.expandedIds = ["news"];
+            await generated.load({ menuId: "main", nodes: [host.tree[0]], enabled: true });
+            host.updateNode("news", { data: { modelId: "page" } });
+
+            host.select("news");
+            await flush();
+
+            expect(previewListNodes).toHaveBeenCalledTimes(1);
             expect(presenter.vm).toMatchObject({ requested: false, shown: 0 });
         });
 
         it("is idle when the generated rows have no entry", async () => {
-            host.unchanged = true;
+            host.expandedIds = ["news"];
 
             host.select("news");
             await flush();
@@ -621,7 +681,8 @@ describe("ListPreviewPresenter", () => {
             await flush();
 
             expect(host.fakeGenerated.adopt).not.toHaveBeenCalled();
-            expect(presenter.vm.loading).toBe(false);
+            // No answer yet: the widget loads on until the edit's request answers.
+            expect(presenter.vm).toMatchObject({ loading: true, shown: 0 });
         });
     });
 
@@ -636,7 +697,6 @@ describe("ListPreviewPresenter", () => {
             container.register(GeneratedRowsPresenter);
             generated = container.resolve(GeneratedRowsAbstraction);
             host.realGenerated = generated;
-            host.unchanged = true;
         });
 
         it("is idle after an edit was adopted and reverted, then the node reselected", async () => {

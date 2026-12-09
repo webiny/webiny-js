@@ -134,7 +134,8 @@ const TypeSelect = observer(({ presenter, node, vm }: NodeFormProps) => (
  */
 const DataForm = observer(({ presenter, node, vm }: NodeFormProps) => {
     const nodeId = node.id;
-    // Stable for one node (`NodeDataFormProps`): a form may list them in its effects.
+    // Stable (`NodeDataFormProps`): a form may list them in its effects. `onChange` writes to the
+    // selected node; `onTargetTitle` is bound to this node.
     const onChange = useCallback(
         (data: Record<string, unknown>) => presenter.nodeForm.setData(data),
         [presenter]
