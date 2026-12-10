@@ -16,6 +16,14 @@ import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuBuildMessages as MenuBuildMessagesAbstraction } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
+import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
+import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
+import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
+import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
+import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
+import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
+import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
+import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuListPresenter as Abstraction, NO_LANGUAGE_FILTER } from "./abstractions.js";
 import type { MenuListRow } from "./abstractions.js";
 import { MenuListPresenter } from "./MenuListPresenter.js";
@@ -131,6 +139,26 @@ const LANGUAGES: LanguageDto[] = [
     { id: "3", code: "fr-FR", name: "French" }
 ];
 
+const COPIES: MenuCopiesData = {
+    rootMenuId: "main",
+    root: { menuId: "main", title: "Main menu", language: "en-US", status: "published" },
+    copies: [
+        {
+            menuId: "main-de",
+            title: "Hauptmenü",
+            language: "de-DE",
+            status: "draft",
+            syncMode: "publish",
+            sourceHasChanges: false,
+            syncPending: false,
+            syncRecommended: false,
+            publishPending: false,
+            flags: { nodes: 0, translated: 0, needsTranslation: 0, missingTranslation: 0 },
+            syncError: null
+        }
+    ]
+};
+
 const shape = (rows: MenuListRow[]): IRowShape[] =>
     rows.map(row => ({
         id: row.id,
@@ -145,6 +173,7 @@ describe("MenuListPresenter", () => {
     let listLanguages: Mock;
     let deleteMenu: Mock;
     let rebuildMenu: Mock;
+    let getMenuCopies: Mock;
     let buildMessages: MenuBuildMessagesAbstraction.Interface;
 
     const setup = async (options: ISetupOptions = {}): Promise<void> => {
@@ -168,6 +197,38 @@ describe("MenuListPresenter", () => {
             execute: rebuildMenu
         } as unknown as RebuildMenuUseCase.Interface);
 
+        getMenuCopies = vi.fn(async () => Result.ok(COPIES));
+        container.registerInstance(GetMenuCopiesUseCase, {
+            execute: getMenuCopies
+        } as unknown as GetMenuCopiesUseCase.Interface);
+        container.registerInstance(ChangeMenuSyncModeUseCase, {
+            execute: vi.fn(async (_id: string, syncMode: string) =>
+                Result.ok({ menuId: "main-de", groupId: "main", source: "main", syncMode })
+            )
+        } as unknown as ChangeMenuSyncModeUseCase.Interface);
+        container.registerInstance(CreateMenuCopyUseCase, {
+            execute: vi.fn(async () =>
+                Result.ok({ menu: { menuId: "main-it" }, token: {}, warnings: [] })
+            )
+        } as unknown as CreateMenuCopyUseCase.Interface);
+        container.registerInstance(PreviewMenuCopyUseCase, {
+            execute: vi.fn(async () =>
+                Result.ok({
+                    nodes: 1,
+                    mapped: 1,
+                    missingTranslation: 0,
+                    needsTranslation: 0,
+                    languageTaken: false
+                })
+            )
+        } as unknown as PreviewMenuCopyUseCase.Interface);
+        container.registerInstance(SyncMenuCopyUseCase, {
+            execute: vi.fn(async () => Result.ok(undefined))
+        } as unknown as SyncMenuCopyUseCase.Interface);
+        container.registerInstance(GetMenuSourceChangesUseCase, {
+            execute: vi.fn(async () => Result.ok([]))
+        } as unknown as GetMenuSourceChangesUseCase.Interface);
+
         const languages = options.languages === undefined ? LANGUAGES : options.languages;
         listLanguages = vi.fn(async () => {
             if (languages instanceof Error) {
@@ -186,9 +247,11 @@ describe("MenuListPresenter", () => {
             canRead: vi.fn(() => true),
             canCreate: vi.fn(() => true),
             canEdit: vi.fn(() => options.canEdit ?? true),
-            canDelete: vi.fn(() => canDelete)
+            canDelete: vi.fn(() => canDelete),
+            canPublish: vi.fn(() => true)
         } as unknown as NavigationMenuPermissions.Interface);
 
+        container.register(LanguageCopiesPresenter);
         container.register(MenuBuildMessages).inSingletonScope();
         container.register(AssistantPageContextImpl).inSingletonScope();
         container.register(ListPresenter);
@@ -1153,6 +1216,72 @@ describe("MenuListPresenter", () => {
             presenter.dispose();
             await vi.advanceTimersByTimeAsync(240_000);
             expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+        });
+    });
+    describe("language copies", () => {
+        it("opens the drawer without a list read and ignores the build-end re-read", async () => {
+            await setup();
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+
+            presenter.openLanguageCopies("main");
+            await vi.waitFor(() => expect(getMenuCopies).toHaveBeenCalledTimes(1));
+            expect(presenter.languageCopies.vm.open).toBe(true);
+
+            // The group id is the root's menu id: only the drawer listens to this one.
+            buildMessages.received("main");
+            await vi.waitFor(() => expect(getMenuCopies).toHaveBeenCalledTimes(2));
+            await settle();
+
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+        });
+
+        it("re-reads the list once after a mode change", async () => {
+            await setup();
+            presenter.openLanguageCopies("main");
+            await vi.waitFor(() => expect(presenter.languageCopies.vm.copies).toHaveLength(1));
+
+            await presenter.languageCopies.setSyncMode("main-de", "manual");
+
+            await vi.waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
+            await settle();
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+        });
+
+        it("re-reads the list once after a create", async () => {
+            await setup();
+            presenter.openLanguageCopies("main");
+            await vi.waitFor(() => expect(presenter.languageCopies.vm.copies).toHaveLength(1));
+            presenter.languageCopies.openCreate();
+            presenter.languageCopies.setCreateLanguage("fr-FR");
+            await vi.waitFor(() =>
+                expect(presenter.languageCopies.vm.create?.canSubmit).toBe(true)
+            );
+
+            await presenter.languageCopies.createCopy();
+
+            await vi.waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
+            await settle();
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+        });
+
+        it("has no unsaved changes of its own", async () => {
+            await setup();
+            presenter.openLanguageCopies("main");
+            await vi.waitFor(() => expect(presenter.languageCopies.vm.copies).toHaveLength(1));
+
+            const line = presenter.languageCopies.vm.copies[0];
+            expect(line.syncModeOptions.every(option => option.disabled === false)).toBe(true);
+        });
+
+        it("disposes the drawer presenter with the list", async () => {
+            await setup();
+            presenter.openLanguageCopies("main");
+            await vi.waitFor(() => expect(presenter.languageCopies.vm.open).toBe(true));
+
+            presenter.dispose();
+
+            expect(presenter.languageCopies.vm.open).toBe(false);
+            expect(presenter.languageCopies.vm.root).toBeNull();
         });
     });
 });
