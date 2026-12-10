@@ -43,6 +43,7 @@ import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { Routes } from "~/admin/routes.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { registerCopyEditorFakes } from "~/admin/testing/registerCopyEditorFakes.js";
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { MenuEditorPresenterFeature } from "../feature.js";
@@ -456,6 +457,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         execute: loadMenuSettings
     } as unknown as LoadMenuSettingsUseCase.Interface);
     registerLanguageCopiesFakes(container);
+    registerCopyEditorFakes(container);
     registerIdentifierFakes(container);
     container.register(MenuBuildMessages).inSingletonScope();
     LocalStorageFeature.register(container, { prefix: "test" });

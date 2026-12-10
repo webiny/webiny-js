@@ -14,6 +14,7 @@ import type { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import type { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
 import type { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import type { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
+import type { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { ModeSwitchAction } from "./modeSwitchText.js";
@@ -201,6 +202,8 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly languageCopies: LanguageCopiesPresenter.Interface;
     /** The "Duplicate as new menu" dialog of the locked identifier (7e Decision 13). */
     readonly duplicate: DuplicateMenuPresenter.Interface;
+    /** The copy review: flags, filter, marks, sync mode and restore (7f Decision 14). */
+    readonly copyEditor: CopyEditorPresenter.Interface;
     /** Opens the language copies drawer for the open menu. */
     openLanguageCopies(): void;
     setNotifier(notifier: EditorNotifier): void;

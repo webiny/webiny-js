@@ -43,6 +43,7 @@ import type { MoveDirection } from "./abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { registerCopyEditorFakes } from "~/admin/testing/registerCopyEditorFakes.js";
 import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
@@ -289,6 +290,7 @@ describe("MenuEditorPresenter tree commands", () => {
         } as unknown as LoadMenuSettingsUseCase.Interface);
         container.register(MenuSettingsPresenter);
         registerLanguageCopiesFakes(container);
+        registerCopyEditorFakes(container);
         container.register(LanguageCopiesPresenter);
         registerIdentifierFakes(container);
         container.register(DuplicateMenuPresenter);
@@ -601,11 +603,11 @@ describe("MenuEditorPresenter tree commands", () => {
             const typeLabel = (type: string): string =>
                 NODE_TYPES.find(item => item.type === type)?.label ?? type;
 
-            expect(searchNodes(tree, "", typeLabel)).toBeNull();
-            expect(searchNodes(tree, "PARTNERS.EXAMPLE", typeLabel)).toEqual(["a", "b", "c"]);
-            expect(searchNodes(tree, "external link", typeLabel)).toEqual(["a", "b", "c"]);
-            expect(searchNodes(tree, "e", typeLabel)).toEqual(["a", "b", "c", "e"]);
-            expect(searchNodes(tree, "zzz", typeLabel)).toEqual([]);
+            expect(searchNodes(tree, "", typeLabel, null)).toBeNull();
+            expect(searchNodes(tree, "PARTNERS.EXAMPLE", typeLabel, null)).toEqual(["a", "b", "c"]);
+            expect(searchNodes(tree, "external link", typeLabel, null)).toEqual(["a", "b", "c"]);
+            expect(searchNodes(tree, "e", typeLabel, null)).toEqual(["a", "b", "c", "e"]);
+            expect(searchNodes(tree, "zzz", typeLabel, null)).toEqual([]);
         });
     });
 

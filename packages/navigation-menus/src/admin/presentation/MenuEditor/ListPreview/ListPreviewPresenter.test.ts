@@ -14,6 +14,7 @@ import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
 import { updateNode } from "~/admin/domain/menuTree/treeEdits.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
 import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
+import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
@@ -174,12 +175,15 @@ class FakeEditorHost implements EditorHost {
     saveWarnings: SettingsWarning[] = [];
     // Not read in these tests.
     menuSettings = {} as unknown as MenuSettingsPresenter.Interface;
+    // Not read in these tests.
+    copyEditor = {} as unknown as CopyEditorPresenter.Interface;
 
     constructor(listPreview: Abstraction.Interface) {
         this.listPreview = listPreview;
         makeAutoObservable(this, {
             draft: false,
             menuSettings: false,
+            copyEditor: false,
             tree: observableRef,
             fakeGenerated: false,
             realGenerated: false,
