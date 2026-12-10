@@ -86,6 +86,7 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
                     onReset={key => presenter.reset(key)}
                     onRetrySegments={prefix => void presenter.retrySegments(prefix)}
                     segmentList={{
+                        canEdit: vm.canEdit,
                         openKey: vm.openSegmentItem,
                         filter: vm.segmentFilter,
                         search: vm.segmentSearch,

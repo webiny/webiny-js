@@ -851,6 +851,39 @@ describe("NavigationSettingsPresenter", () => {
             expect(findRow(presenter, PAGE_ENTRY).value).toBe("/p");
         });
 
+        it("clears the error of a key that cancel restores to another value", async () => {
+            updateSettings.mockResolvedValueOnce(
+                Result.fail(
+                    new NavigationMenuValidationError("Invalid.", [
+                        issue(`global.${PAGE_ENTRY}`, "Bad page.")
+                    ])
+                )
+            );
+            presenter.openSegmentItem(PAGE);
+            presenter.setValue(PAGE_ENTRY, "/changed");
+            await presenter.save();
+            expect(findRow(presenter, PAGE_ENTRY).error).toBe("Bad page.");
+            presenter.cancelSegmentItem();
+            expect(findRow(presenter, PAGE_ENTRY).value).toBe("/p");
+            expect(findRow(presenter, PAGE_ENTRY).error).toBeNull();
+        });
+
+        it("keeps the error of a key that cancel restores to the same value", async () => {
+            updateSettings.mockResolvedValueOnce(
+                Result.fail(
+                    new NavigationMenuValidationError("Invalid.", [
+                        issue(`global.${PAGE_ENTRY}`, "Bad page.")
+                    ])
+                )
+            );
+            presenter.setValue(PAGE_ENTRY, "/changed");
+            await presenter.save();
+            expect(presenter.vm.openSegmentItem).toBe(PAGE);
+            presenter.cancelSegmentItem();
+            expect(findRow(presenter, PAGE_ENTRY).value).toBe("/changed");
+            expect(findRow(presenter, PAGE_ENTRY).error).toBe("Bad page.");
+        });
+
         it("replaces an open item without an error after a failed save", async () => {
             updateSettings.mockResolvedValueOnce(
                 Result.fail(
@@ -877,13 +910,14 @@ describe("NavigationSettingsPresenter", () => {
             expect(presenter.vm.openSegmentItem).toBeNull();
         });
 
-        it("does nothing on cancel and use defaults without an editable draft", async () => {
+        it("closes on cancel and keeps the item open on use defaults without an editable draft", async () => {
             const state = createState();
             state.settings.global[ARTICLE_ENTRY] = "/a";
             await setup({ state, models: MODELS, canEdit: false });
             presenter.openSegmentItem(ARTICLE);
             presenter.cancelSegmentItem();
-            expect(presenter.vm.openSegmentItem).toBe(ARTICLE);
+            expect(presenter.vm.openSegmentItem).toBeNull();
+            presenter.openSegmentItem(ARTICLE);
             presenter.useDefaultsForSegmentItem();
             expect(presenter.vm.openSegmentItem).toBe(ARTICLE);
             expect(findRow(presenter, ARTICLE_ENTRY).value).toBe("/a");
