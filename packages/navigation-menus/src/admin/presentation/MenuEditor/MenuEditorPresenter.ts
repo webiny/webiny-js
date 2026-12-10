@@ -183,7 +183,7 @@ class MenuEditorPresenterImpl
     private serverNodeTypes: NodeTypeInfo[] = [];
     private nodeFields: NodeFieldsData = EMPTY_NODE_FIELDS;
     private copies: MenuCopyItem[] = [];
-    /** The original as the last copies answer names it (M9); null before one. */
+    /** The original as the load or the last copies answer names it (M9). */
     private copyRoot: MenuCopyRoot | null = null;
     /** The first build status read; the build status presenter starts with it. */
     private buildStatus: MenuBuildStatus | null = null;
@@ -418,7 +418,7 @@ class MenuEditorPresenterImpl
             this.failLoad(nodeFieldsResult.error.message);
             return;
         }
-        const { menu: details, copies, buildStatus } = loadResult.value;
+        const { menu: details, copies, copyRoot, buildStatus } = loadResult.value;
         const nodeTypes = nodeTypesResult.value;
         const nodeFields = nodeFieldsResult.value;
         // A failed language read leaves the editor without names: the codes are the labels.
@@ -443,6 +443,7 @@ class MenuEditorPresenterImpl
             this.serverNodeTypes = nodeTypes;
             this.nodeFields = nodeFields;
             this.copies = copies;
+            this.copyRoot = copyRoot;
             this.buildStatus = buildStatus;
             this.languages = languageList;
             this.tree = tree;

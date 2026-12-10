@@ -23,7 +23,7 @@ class LoadMenuEditorRepositoryImpl implements RepositoryAbstraction.Interface {
             return Result.fail(new NavigationMenuNotFoundError(menuId));
         }
 
-        return Result.ok({ menu, copies: copies.copies, buildStatus });
+        return Result.ok({ menu, copies: copies.copies, copyRoot: copies.root, buildStatus });
     }
 }
 
