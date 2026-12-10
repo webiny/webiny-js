@@ -6,7 +6,19 @@ import { GatewayError } from "@webiny/app/errors/index.js";
 import { LoadMenuEditorFeature } from "./feature.js";
 
 const DETAILS = { menu: { id: "menu-1#0001", menuId: "menu-1" }, publishedRevisionId: null };
-const COPY = { menuId: "menu-2", title: "Haupt", language: "de", status: "draft", syncMode: null };
+const COPY = {
+    menuId: "menu-2",
+    title: "Haupt",
+    language: "de",
+    status: "draft",
+    syncMode: "manual",
+    sourceHasChanges: false,
+    syncPending: false,
+    syncRecommended: false,
+    publishPending: false,
+    flags: { nodes: 0, translated: 0, needsTranslation: 0, missingTranslation: 0 },
+    syncError: null
+};
 const BUILD = {
     building: false,
     outdated: false,

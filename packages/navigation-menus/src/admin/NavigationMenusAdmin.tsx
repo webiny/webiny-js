@@ -21,6 +21,11 @@ import { PreviewListNodesFeature } from "./features/PreviewListNodes/index.js";
 import { DescribeNodeTypeFeature } from "./features/DescribeNodeType/index.js";
 import { ListFolderOptionsFeature } from "./features/ListFolderOptions/index.js";
 import { GetMenuCopiesFeature } from "./features/GetMenuCopies/index.js";
+import { CreateMenuCopyFeature } from "./features/CreateMenuCopy/index.js";
+import { PreviewMenuCopyFeature } from "./features/PreviewMenuCopy/index.js";
+import { ChangeMenuSyncModeFeature } from "./features/ChangeMenuSyncMode/index.js";
+import { SyncMenuCopyFeature } from "./features/SyncMenuCopy/index.js";
+import { GetMenuSourceChangesFeature } from "./features/GetMenuSourceChanges/index.js";
 import { LoadMenuEditorFeature } from "./features/LoadMenuEditor/index.js";
 import { MenuBuildMessagesFeature } from "./features/MenuBuildMessages/index.js";
 import { LoadNavigationSettingsFeature } from "./features/LoadNavigationSettings/index.js";
@@ -63,6 +68,11 @@ export const NavigationMenusAdmin = () => {
             <RegisterFeature feature={DescribeNodeTypeFeature} />
             <RegisterFeature feature={ListFolderOptionsFeature} />
             <RegisterFeature feature={GetMenuCopiesFeature} />
+            <RegisterFeature feature={CreateMenuCopyFeature} />
+            <RegisterFeature feature={PreviewMenuCopyFeature} />
+            <RegisterFeature feature={ChangeMenuSyncModeFeature} />
+            <RegisterFeature feature={SyncMenuCopyFeature} />
+            <RegisterFeature feature={GetMenuSourceChangesFeature} />
             <RegisterFeature feature={LoadMenuEditorFeature} />
             <RegisterFeature feature={MenuBuildMessagesFeature} />
             <RegisterFeature feature={LoadNavigationSettingsFeature} />
