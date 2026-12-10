@@ -1,13 +1,12 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Alert, Button, Dialog, Input, Select } from "@webiny/admin-ui";
-import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
+import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
 import type { INewMenuPresenter } from "../abstractions.js";
 
 const ANY_LANGUAGE = "Any language";
 /** Radix Select has no empty item value, so "Any language" travels as this marker. */
 const ANY_LANGUAGE_VALUE = "__any__";
-const INVALID_IDENTIFIER = "Use lowercase letters, numbers and hyphens.";
 
 export interface NewMenuDialogProps {
     presenter: INewMenuPresenter;
@@ -15,30 +14,9 @@ export interface NewMenuDialogProps {
     onCreated: (menuId: string) => void;
 }
 
-interface IdentifierFeedback {
-    note?: string;
-    message?: string;
-}
-
-const identifierFeedback = (state: IdentifierState): IdentifierFeedback => {
-    switch (state.kind) {
-        case "checking":
-            return { note: "Checking…" };
-        case "available":
-            return { note: "Available" };
-        case "taken":
-            return { message: `${state.takenByTitle} already uses this identifier.` };
-        case "invalid":
-            return { message: INVALID_IDENTIFIER };
-        default:
-            return {};
-    }
-};
-
 /** Create a menu: title, identifier with a live availability check, optional language (designer answer 3). */
 export const NewMenuDialog = observer(({ presenter, onCreated }: NewMenuDialogProps) => {
     const { vm } = presenter;
-    const feedback = identifierFeedback(vm.identifierState);
     const alert =
         vm.error ?? (vm.identifierState.kind === "error" ? vm.identifierState.message : null);
 
@@ -80,16 +58,12 @@ export const NewMenuDialog = observer(({ presenter, onCreated }: NewMenuDialogPr
                 onChange={value => presenter.setTitle(value)}
                 onEnter={() => void submit()}
             />
-            <Input
+            <IdentifierField
                 label={"Identifier"}
-                required={true}
                 value={vm.identifier}
+                state={vm.identifierState}
+                disabled={false}
                 onChange={value => presenter.setIdentifier(value)}
-                onEnter={() => void submit()}
-                note={feedback.note}
-                validation={
-                    feedback.message ? { isValid: false, message: feedback.message } : undefined
-                }
             />
             <Select
                 label={"Language"}

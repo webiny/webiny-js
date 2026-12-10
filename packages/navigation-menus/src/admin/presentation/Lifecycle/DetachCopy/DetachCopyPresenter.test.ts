@@ -1,0 +1,191 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import {
+    NavigationMenuDuplicatingError,
+    NavigationMenuNotACopyError,
+    NavigationMenuSlugTakenError
+} from "~/admin/domain/errors.js";
+import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
+import { DetachCopyPresenter as Abstraction } from "./abstractions.js";
+import { DetachCopyPresenter } from "./DetachCopyPresenter.js";
+
+const AVAILABLE: MenuSlugCheck = { available: true, takenByTitle: null };
+
+const GROUP: MenuGroupData = {
+    groupId: "group-2",
+    rootMenuId: "menu-2",
+    slug: "footer-de",
+    duplicating: false,
+    slugLocked: false
+};
+
+interface ISetupOptions {
+    detach?: ReturnType<typeof vi.fn>;
+}
+
+const setup = (options: ISetupOptions = {}) => {
+    const check = vi.fn(async () => Result.ok(AVAILABLE));
+    const detach = options.detach ?? vi.fn(async () => Result.ok(GROUP));
+    const container = new Container();
+    container.registerInstance(CheckMenuSlugUseCase, {
+        execute: check
+    } as unknown as CheckMenuSlugUseCase.Interface);
+    container.registerInstance(DetachMenuCopyUseCase, {
+        execute: detach
+    } as unknown as DetachMenuCopyUseCase.Interface);
+    container.register(DetachCopyPresenter);
+    const presenter = container.resolve(Abstraction);
+    return { presenter, check, detach };
+};
+
+const settle = async (ms = 300) => {
+    await vi.advanceTimersByTimeAsync(ms);
+};
+
+const openIt = async (presenter: Abstraction.Interface, onClosed?: (d: boolean) => void) => {
+    presenter.open({ menuId: "menu-2", title: "Footer", languageLabel: "German", onClosed });
+};
+
+describe("DetachCopyPresenter", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it("opens with the title and body naming the menu and the language", () => {
+        const { presenter } = setup();
+        expect(presenter.vm.open).toBe(false);
+        openIt(presenter);
+        expect(presenter.vm.open).toBe(true);
+        expect(presenter.vm.title).toBe("Detach German copy?");
+        expect(presenter.vm.body).toBe(
+            "Footer (German) becomes its own menu under the identifier below. It stops syncing with the original. This can't be undone."
+        );
+        expect(presenter.vm.identifier).toBe("");
+        expect(presenter.vm.canSubmit).toBe(false);
+    });
+
+    it("enables submit only when the identifier is available", async () => {
+        const { presenter } = setup();
+        openIt(presenter);
+        presenter.setIdentifier("footer-de");
+        expect(presenter.vm.identifierState.kind).toBe("checking");
+        expect(presenter.vm.canSubmit).toBe(false);
+        await settle();
+        expect(presenter.vm.identifierState.kind).toBe("available");
+        expect(presenter.vm.canSubmit).toBe(true);
+    });
+
+    it("sends the menu id and the slug and returns true", async () => {
+        const { presenter, detach } = setup();
+        const onClosed = vi.fn();
+        openIt(presenter, onClosed);
+        presenter.setIdentifier("footer-de");
+        await settle();
+        const submitted = await presenter.submit();
+        expect(submitted).toBe(true);
+        expect(detach).toHaveBeenCalledWith("menu-2", "footer-de");
+        expect(presenter.vm.open).toBe(false);
+        expect(onClosed).toHaveBeenCalledTimes(1);
+        expect(onClosed).toHaveBeenCalledWith(true);
+    });
+
+    it("calls onClosed(false) once on close", () => {
+        const { presenter } = setup();
+        const onClosed = vi.fn();
+        openIt(presenter, onClosed);
+        presenter.close();
+        presenter.close();
+        expect(presenter.vm.open).toBe(false);
+        expect(onClosed).toHaveBeenCalledTimes(1);
+        expect(onClosed).toHaveBeenCalledWith(false);
+    });
+
+    it("re-checks on SlugTaken and shows no error", async () => {
+        const detach = vi.fn(async () =>
+            Result.fail(new NavigationMenuSlugTakenError("footer-de"))
+        );
+        const { presenter, check } = setup({ detach });
+        openIt(presenter);
+        presenter.setIdentifier("footer-de");
+        await settle();
+        expect(check).toHaveBeenCalledTimes(1);
+        const submitted = await presenter.submit();
+        expect(submitted).toBe(false);
+        expect(check).toHaveBeenCalledTimes(2);
+        expect(presenter.vm.error).toBeNull();
+        expect(presenter.vm.open).toBe(true);
+    });
+
+    it("shows the NotACopy text", async () => {
+        const detach = vi.fn(async () => Result.fail(new NavigationMenuNotACopyError("menu-2")));
+        const { presenter } = setup({ detach });
+        openIt(presenter);
+        presenter.setIdentifier("footer-de");
+        await settle();
+        await presenter.submit();
+        expect(presenter.vm.error).toBe("This menu is no longer a copy.");
+        expect(presenter.vm.detaching).toBe(false);
+    });
+
+    it("shows the Duplicating message", async () => {
+        const error = new NavigationMenuDuplicatingError("group-1");
+        const detach = vi.fn(async () => Result.fail(error));
+        const { presenter } = setup({ detach });
+        openIt(presenter);
+        presenter.setIdentifier("footer-de");
+        await settle();
+        await presenter.submit();
+        expect(presenter.vm.error).toBe('Navigation menu group "group-1" is being duplicated.');
+    });
+
+    it("shows another failure's message", async () => {
+        const detach = vi.fn(async () => Result.fail(new DomainError({ message: "Boom" })));
+        const { presenter } = setup({ detach });
+        openIt(presenter);
+        presenter.setIdentifier("footer-de");
+        await settle();
+        await presenter.submit();
+        expect(presenter.vm.error).toBe("Boom");
+    });
+
+    it("ignores close while detaching", async () => {
+        let release: (value: Result<MenuGroupData, DomainError>) => void = () => undefined;
+        const detach = vi.fn(
+            () =>
+                new Promise<Result<MenuGroupData, DomainError>>(resolve => {
+                    release = resolve;
+                })
+        );
+        const { presenter } = setup({ detach });
+        const onClosed = vi.fn();
+        openIt(presenter, onClosed);
+        presenter.setIdentifier("footer-de");
+        await settle();
+        const pending = presenter.submit();
+        expect(presenter.vm.detaching).toBe(true);
+        expect(presenter.vm.canSubmit).toBe(false);
+        presenter.close();
+        expect(presenter.vm.open).toBe(true);
+        expect(onClosed).not.toHaveBeenCalled();
+        release(Result.ok(GROUP));
+        await pending;
+        expect(onClosed).toHaveBeenCalledWith(true);
+    });
+
+    it("dispose cancels the pending check", async () => {
+        const { presenter, check } = setup();
+        openIt(presenter);
+        presenter.setIdentifier("footer-de");
+        presenter.dispose();
+        await settle();
+        expect(check).not.toHaveBeenCalled();
+    });
+});

@@ -1,0 +1,41 @@
+import { createAbstraction } from "@webiny/feature/admin";
+import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
+
+export interface DetachCopyOpenInput {
+    menuId: string;
+    title: string;
+    languageLabel: string;
+    /** Called once when the dialog closes; `detached` is true after a successful detach. */
+    onClosed?(detached: boolean): void;
+}
+
+export interface DetachCopyVm {
+    open: boolean;
+    title: string;
+    body: string;
+    identifier: string;
+    identifierState: IdentifierState;
+    detaching: boolean;
+    error: string | null;
+    canSubmit: boolean;
+}
+
+export interface IDetachCopyPresenter {
+    vm: DetachCopyVm;
+    open(input: DetachCopyOpenInput): void;
+    close(): void;
+    setIdentifier(value: string): void;
+    /** True when the copy was detached. */
+    submit(): Promise<boolean>;
+    dispose(): void;
+}
+
+export const DetachCopyPresenter = createAbstraction<IDetachCopyPresenter>(
+    "NavigationMenus/DetachCopyPresenter"
+);
+
+export namespace DetachCopyPresenter {
+    export type Interface = IDetachCopyPresenter;
+    export type Vm = DetachCopyVm;
+    export type OpenInput = DetachCopyOpenInput;
+}
