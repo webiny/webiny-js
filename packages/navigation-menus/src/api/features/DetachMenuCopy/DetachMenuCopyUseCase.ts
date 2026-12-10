@@ -8,6 +8,7 @@ import { MenuSlugOwnerRepository } from "~/api/features/MenuSlugOwner/abstractio
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import {
+    NavigationMenuDuplicatingError,
     NavigationMenuNotACopyError,
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError,
@@ -51,6 +52,14 @@ class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuNotACopyError(menuId));
         }
         const previousGroupId = record.groupId;
+
+        const previousGroupResult = await this.groups.get(previousGroupId);
+        if (previousGroupResult.isFail()) {
+            return Result.fail(previousGroupResult.error);
+        }
+        if (previousGroupResult.value?.duplicating) {
+            return Result.fail(new NavigationMenuDuplicatingError(previousGroupId));
+        }
 
         const owner = await this.slugOwner.execute(slug, menuId);
         if (owner.isFail()) {

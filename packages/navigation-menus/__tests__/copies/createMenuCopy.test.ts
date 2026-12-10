@@ -24,6 +24,7 @@ import { NavigationMenuAfterCreateEventHandler } from "~/api/features/CreateMenu
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
+import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
 import { tokenOf } from "~tests/helpers/menus.js";
 import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
@@ -241,6 +242,27 @@ describe("CreateMenuCopyUseCase", () => {
         const again = await create.execute({ menuId: root.menuId, language: "de" });
         expect(again.isFail()).toBe(true);
         expect(again.error!.code).toBe("NavigationMenus/Menu/LanguageTaken");
+    });
+
+    it("refuses a duplicating group and writes no menu and no record", async () => {
+        const { container, root, created, tasks } = await setup();
+        await container.resolve(MenuGroupRepository).update(root.menuId, { duplicating: true });
+        const records = container.resolve(MenuSettingsRecordRepository);
+        const before = tasks.triggered.length;
+
+        const result = await container
+            .resolve(CreateMenuCopyUseCase)
+            .execute({ menuId: root.menuId, language: "de", syncMode: "manual" });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NavigationMenus/Menu/Duplicating");
+        expect(result.error!.message).toBe(
+            `Navigation menu group "${root.menuId}" is being duplicated.`
+        );
+        expect((await records.listByGroup(root.menuId)).value!).toHaveLength(1);
+        expect(await countLatestMenus(container)).toBe(1);
+        expect(created.map(menu => menu.menuId)).toEqual([root.menuId]);
+        expect(tasks.triggered.length).toBe(before);
     });
 
     it("refuses the language of the root", async () => {

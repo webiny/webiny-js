@@ -95,6 +95,9 @@ describe("ChangeMenuSlugUseCase", () => {
             .execute({ groupId: menu.menuId, slug: "primary" });
 
         expect(result.error!.code).toBe("NavigationMenus/Menu/Duplicating");
+        expect(result.error!.message).toBe(
+            `Navigation menu group "${menu.menuId}" is being duplicated.`
+        );
         const group = (await container.resolve(MenuGroupRepository).get(menu.menuId)).value!;
         expect(group.slug).toBe("main");
         expect(recorded).toHaveLength(0);

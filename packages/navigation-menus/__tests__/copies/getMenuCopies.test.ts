@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
@@ -19,6 +20,7 @@ import { SyncMenuCopyUseCase } from "~/api/features/SyncMenuCopy/abstractions.js
 import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { GetMenuCopiesUseCase } from "~/api/features/GetMenuCopies/abstractions.js";
+import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 const rootTree: NavigationMenuNode[] = [
@@ -40,11 +42,37 @@ const rootTree: NavigationMenuNode[] = [
     }
 ];
 
+/** Menu ids the latest revisions list leaves out. */
+interface LatestHooks {
+    hidden: string[];
+}
+
+const latestHooks: LatestHooks = { hidden: [] };
+
+class HidingListLatestMenus implements ListLatestMenusRepository.Interface {
+    constructor(private readonly decoratee: ListLatestMenusRepository.Interface) {}
+
+    async execute(menuIds: string[]) {
+        const result = await this.decoratee.execute(menuIds);
+        if (result.isFail()) {
+            return result;
+        }
+        const visible = result.value.filter(menu => !latestHooks.hidden.includes(menu.menuId));
+        return Result.ok(visible);
+    }
+}
+
+const HidingListLatestMenusDecorator = ListLatestMenusRepository.createDecorator({
+    decorator: HidingListLatestMenus,
+    dependencies: []
+});
+
 const setup = async () => {
     const { container } = await useHandler({
         register: c => {
             c.register(TestLinkNodeType);
             c.register(TestPageNodeType);
+            c.registerDecorator(HidingListLatestMenusDecorator);
         }
     }).handle();
     const root = (
@@ -87,6 +115,36 @@ describe("GetMenuCopiesUseCase", () => {
         resetBuildNodeTypeCalls();
         testPageTranslations["page-1"] = { de: "page-1-de" };
         testPageTranslations["page-2"] = { de: "page-2-de" };
+        latestHooks.hidden = [];
+    });
+
+    it("returns the root with its title, language and status from the root and from a copy", async () => {
+        const ctx = await setup();
+        const copy = await createCopy(ctx, "manual");
+        const root = {
+            menuId: ctx.root.menuId,
+            title: "Main",
+            language: "en",
+            status: "published"
+        };
+
+        const fromRoot = await copiesOf(ctx, ctx.root.menuId);
+        expect(fromRoot.root).toEqual(root);
+
+        const fromCopy = await copiesOf(ctx, copy.menuId);
+        expect(fromCopy.root).toEqual(root);
+        expect(fromCopy.copies.map(item => item.menuId)).toEqual([copy.menuId]);
+    });
+
+    it("fails with a persistence error when the root has no latest revision", async () => {
+        const ctx = await setup();
+        const copy = await createCopy(ctx, "manual");
+        latestHooks.hidden = [ctx.root.menuId];
+
+        const result = await ctx.container.resolve(GetMenuCopiesUseCase).execute(copy.menuId);
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NavigationMenus/Menu/PersistenceError");
     });
 
     it("shows source changes of a manual copy until it is synced", async () => {

@@ -105,6 +105,12 @@ export const GET_MENU_COPIES = /* GraphQL */ `
             getMenuCopies(menuId: $menuId) {
                 data {
                     rootMenuId
+                    root {
+                        menuId
+                        title
+                        language
+                        status
+                    }
                     copies {
                         menuId
                         title
@@ -117,6 +123,7 @@ export const GET_MENU_COPIES = /* GraphQL */ `
                         publishPending
                         flags {
                             nodes
+                            translated
                             needsTranslation
                             missingTranslation
                         }
@@ -160,6 +167,7 @@ export const GET_MENU = /* GraphQL */ `
                         groupId
                         rootMenuId
                         slug
+                        slugLocked
                     }
                     record {
                         menuId
@@ -403,6 +411,7 @@ export const DETACH_MENU_COPY = /* GraphQL */ `
                     groupId
                     rootMenuId
                     slug
+                    slugLocked
                 }
                 ${ERROR_FIELDS}
             }
@@ -480,6 +489,7 @@ export const CHANGE_MENU_SLUG = /* GraphQL */ `
                     groupId
                     rootMenuId
                     slug
+                    slugLocked
                 }
                 ${ERROR_FIELDS}
             }
