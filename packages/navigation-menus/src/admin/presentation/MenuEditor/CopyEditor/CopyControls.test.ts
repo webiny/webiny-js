@@ -1,0 +1,72 @@
+import { describe, it, expect } from "vitest";
+import type { CopyLineVm } from "../../LanguageCopies/abstractions.js";
+import { CopyControls } from "./CopyControls.js";
+import type { CopyControlsInput } from "./CopyControls.js";
+
+const line = (extra: Partial<CopyLineVm> = {}): CopyLineVm =>
+    ({
+        syncMode: "manual",
+        syncModeSelectOptions: [{ label: "Manual", value: "manual", disabled: false }],
+        syncModeDisabled: false,
+        syncModeNote: "line note",
+        syncNowDisabledReason: "line reason",
+        busy: false,
+        ...extra
+    }) as unknown as CopyLineVm;
+
+const controls = (extra: Partial<CopyControlsInput> = {}): CopyControls =>
+    CopyControls.from({
+        line: line(),
+        readOnlyReason: null,
+        editable: true,
+        dirty: false,
+        ...extra
+    });
+
+describe("CopyControls", () => {
+    it("has no sync mode without a line", () => {
+        expect(controls({ line: null }).syncModeVm()).toBeNull();
+    });
+
+    it("takes the line's own values when editable", () => {
+        expect(controls().syncModeVm()).toEqual({
+            value: "manual",
+            options: [{ label: "Manual", value: "manual", disabled: false }],
+            disabled: false,
+            note: "line note",
+            syncNowDisabledReason: "line reason",
+            busy: false
+        });
+    });
+
+    it("disables the Select when the line or the editor is not editable", () => {
+        expect(controls({ line: line({ syncModeDisabled: true }) }).syncModeVm()?.disabled).toBe(
+            true
+        );
+        expect(controls({ editable: false }).syncModeVm()?.disabled).toBe(true);
+    });
+
+    it("lets the read-only reason win over the line's reasons", () => {
+        const vm = controls({ readOnlyReason: "Read only.", editable: false }).syncModeVm();
+        expect(vm?.note).toBe("Read only.");
+        expect(vm?.syncNowDisabledReason).toBe("Read only.");
+    });
+
+    it("disables Restore with the read-only reason, then while dirty", () => {
+        expect(controls().restoreDisabledReason()).toBeNull();
+        expect(controls({ dirty: true }).restoreDisabledReason()).toBe(
+            "Save or discard your changes first."
+        );
+        expect(
+            controls({
+                readOnlyReason: "Read only.",
+                editable: false,
+                dirty: true
+            }).restoreDisabledReason()
+        ).toBe("Read only.");
+    });
+
+    it("gives no Restore reason while saving", () => {
+        expect(controls({ editable: false, dirty: true }).restoreDisabledReason()).toBeNull();
+    });
+});
