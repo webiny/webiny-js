@@ -42,6 +42,8 @@ import { MAX_LIST_NODES, NODE_ID_PATTERN } from "~/shared/menuTree.js";
 import type { MoveDirection } from "./abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
@@ -284,6 +286,8 @@ describe("MenuEditorPresenter tree commands", () => {
             execute: vi.fn(async () => Result.ok({ levels: [], fields: [] }))
         } as unknown as LoadMenuSettingsUseCase.Interface);
         container.register(MenuSettingsPresenter);
+        registerLanguageCopiesFakes(container);
+        container.register(LanguageCopiesPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         presenter.setNodeTypeConfigs(CONFIGS);

@@ -10,6 +10,7 @@ import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.
 import { useNavigationMenusConfig } from "~/admin/config/useNavigationMenusConfig.js";
 import { Routes } from "~/admin/routes.js";
 import { MenuEditorPresenterFeature } from "../feature.js";
+import { LanguageCopiesDrawer } from "../../LanguageCopies/components/LanguageCopiesDrawer.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { EditorDialogs } from "./EditorDialogs.js";
 import { EditorToolbar } from "./EditorToolbar.js";
@@ -154,6 +155,11 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
             <EditorDialogs presenter={presenter} />
             <RevisionsDrawer presenter={presenter} />
             <MenuSettingsDrawer presenter={presenter} />
+            {/* "Open" goes through the route, so a dirty editor asks first (leave guard). */}
+            <LanguageCopiesDrawer
+                presenter={presenter.languageCopies}
+                onOpenMenu={copyMenuId => goToRoute(Routes.Editor, { menuId: copyMenuId })}
+            />
             {/* A write blocks the editor until it returns: no route change or edit meanwhile. */}
             {vm.savingText ? <OverlayLoader text={vm.savingText} /> : null}
         </>

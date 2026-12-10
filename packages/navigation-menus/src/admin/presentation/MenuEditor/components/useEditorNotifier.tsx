@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { useToast } from "@webiny/admin-ui";
+import React, { useMemo } from "react";
+import { Button, Toast, useToast } from "@webiny/admin-ui";
 import type { EditorNotifier } from "../EditorNotifier.js";
 
 /** The editor's toasts and clipboard (the presenter holds no browser globals). */
@@ -16,6 +16,22 @@ export const useEditorNotifier = (): EditorNotifier => {
             },
             info: (title, message) => {
                 toast.showToast({ title, description: message });
+            },
+            infoWithAction: (title, message, action) => {
+                toast.showToast({
+                    title,
+                    description: message,
+                    actions: (
+                        <Toast.Actions>
+                            <Button
+                                variant={"secondary"}
+                                size={"sm"}
+                                text={action.text}
+                                onClick={() => action.onClick()}
+                            />
+                        </Toast.Actions>
+                    )
+                });
             },
             copyText: text => navigator.clipboard.writeText(text)
         }),
