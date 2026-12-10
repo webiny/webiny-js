@@ -3,7 +3,7 @@ import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { Result } from "@webiny/feature/admin";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -56,6 +56,8 @@ interface IRenderOptions {
     languages?: LanguageDto[];
     canPublish?: boolean;
     create?: ReturnType<typeof vi.fn>;
+    /** The languages read fails. */
+    languagesFail?: boolean;
 }
 
 const renderDialog = async (options: IRenderOptions = {}) => {
@@ -99,7 +101,12 @@ const renderDialog = async (options: IRenderOptions = {}) => {
     } as unknown as NavigationMenuPermissions.Interface);
     container.register(MenuBuildMessages).inSingletonScope();
     container.registerInstance(ListLanguagesUseCase, {
-        execute: vi.fn(async () => Result.ok(options.languages ?? LANGUAGES))
+        execute: vi.fn(async () => {
+            if (options.languagesFail) {
+                return Result.fail(new DomainError({ message: "Down" }));
+            }
+            return Result.ok(options.languages ?? LANGUAGES);
+        })
     } as unknown as ListLanguagesUseCase.Interface);
     container.register(LanguageCopiesPresenter);
     const presenter = container.resolve(Abstraction);
@@ -163,6 +170,16 @@ describe("CreateCopyDialog", () => {
         await renderDialog({ languages: [{ id: "en", code: "en", name: "English" }] });
 
         expect(await screen.findByText("There are no other languages to copy into.")).toBeTruthy();
+        expect(
+            (screen.getByRole("button", { name: "Create copy" }) as HTMLButtonElement).disabled
+        ).toBe(true);
+    });
+
+    it("shows a failed languages read, not the no-languages alert", async () => {
+        await renderDialog({ languagesFail: true });
+
+        expect(await screen.findByText("Languages could not load.")).toBeTruthy();
+        expect(screen.queryByText("There are no other languages to copy into.")).toBeNull();
         expect(
             (screen.getByRole("button", { name: "Create copy" }) as HTMLButtonElement).disabled
         ).toBe(true);

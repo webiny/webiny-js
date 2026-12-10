@@ -90,6 +90,8 @@ export interface CreateCopyVm {
     /** True only once the languages are read and none is left. */
     noLanguages: boolean;
     languagesLoading: boolean;
+    /** The languages read failed; the next create dialog reads them again. */
+    languagesError: string | null;
     syncMode: SyncMode;
     syncModeOptions: SyncModeOptionVm[];
     syncModeNote: string | null;
