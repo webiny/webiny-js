@@ -839,6 +839,28 @@ describe("SyncGroupCopies: sync and forced sync", () => {
         expect(changes.value).toEqual([]);
     });
 
+    it("an untranslated node of a `publishWhenTranslated` copy follows the new title and stays offline", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "publishWhenTranslated");
+        await build(ctx);
+        expect(await publishedOf(ctx, copy.menuId)).toBeNull();
+
+        await publishRootChange(ctx);
+        await build(ctx);
+
+        const latest = await latestOf(ctx, copy.menuId);
+        const [about] = latest.tree;
+        expect(about).toMatchObject({
+            id: "node-aaaaaa",
+            title: "About us",
+            needsTranslation: true,
+            sourceTitleBefore: "About",
+            changedBySync: true
+        });
+        expect(await publishedOf(ctx, copy.menuId)).toBeNull();
+        expect(await copyBuildOf(ctx)).toBeNull();
+    });
+
     it("flags a renamed node without the old title when the root revision it synced from is gone", async () => {
         const ctx = await setup();
         const copy = await createClone(ctx, "publish");
