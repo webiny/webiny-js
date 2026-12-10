@@ -79,7 +79,7 @@ jobs:
 
             case "$BRANCH" in
               release/*)
-                echo "$BRANCH: release branch, left to the release workflow."
+                echo "$BRANCH: release branch, skipped."
                 continue
                 ;;
             esac
