@@ -34,6 +34,9 @@ import { UnpublishMenuRepository } from "~/api/features/UnpublishMenu/abstractio
 import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions.js";
 import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/abstractions.js";
 import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
+import { nodeTextHash } from "~/api/domain/nodeTextHash.js";
+import { GetMenuCopiesUseCase } from "~/api/features/GetMenuCopies/abstractions.js";
+import { GetMenuSourceChangesUseCase } from "~/api/features/GetMenuSourceChanges/abstractions.js";
 import { toSourceTree } from "~/api/domain/sourceTree.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
@@ -803,6 +806,37 @@ describe("SyncGroupCopies: sync and forced sync", () => {
         expect(state.lastSyncedSourceHash).toBe(await rootSourceHash(ctx));
         expect(state.pendingStamp).toBe(latest.systemStamp);
         expect((await ctx.owners.get(ctx.groupId)).value!.syncErrors).toEqual({});
+    });
+
+    it("an untranslated node renamed in the root follows the new title", async () => {
+        const ctx = await setup();
+        const copy = await createClone(ctx, "publish");
+        await build(ctx);
+
+        await publishRootChange(ctx);
+        await build(ctx);
+
+        const latest = await latestOf(ctx, copy.menuId);
+        expect(latest.version).toBe(2);
+        expect((await publishedOf(ctx, copy.menuId))?.id).toBe(latest.id);
+        const [about] = latest.tree;
+        expect(about).toMatchObject({
+            id: "node-aaaaaa",
+            title: "About us",
+            needsTranslation: true,
+            sourceTitleBefore: "About",
+            changedBySync: true,
+            sourceTextHash: nodeTextHash(changedRootTree[0], [])
+        });
+
+        const copies = await ctx.container.resolve(GetMenuCopiesUseCase).execute(ctx.root.menuId);
+        expect(copies.isOk()).toBe(true);
+        expect(copies.value!.copies[0].sourceHasChanges).toBe(false);
+        const changes = await ctx.container
+            .resolve(GetMenuSourceChangesUseCase)
+            .execute(copy.menuId);
+        expect(changes.isOk()).toBe(true);
+        expect(changes.value).toEqual([]);
     });
 
     it("flags a renamed node without the old title when the root revision it synced from is gone", async () => {
