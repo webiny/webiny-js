@@ -35,6 +35,24 @@ export const InheritedSettingField = ({
         </span>
     );
     // An inherited row shows the field's own input, read only, so a select shows its option label.
+    const onAction = () => (row.set ? onReset(row.key) : onSet(row.key));
+    const showChain = row.chain.length > 2;
+    const hasNote = row.fallbackText !== null || row.actionText !== null || showChain;
+    const fieldNote = hasNote ? (
+        <span className={"flex flex-wrap items-center gap-xs"}>
+            {row.fallbackText ? <span>{`${row.fallbackText} \u00b7`}</span> : null}
+            {row.actionText ? (
+                <Button
+                    variant={"link"}
+                    size={"sm"}
+                    text={row.actionText}
+                    disabled={row.readOnly}
+                    onClick={onAction}
+                />
+            ) : null}
+            {showChain ? <SettingSourceChain chain={row.chain} levelLabel={levelLabel} /> : null}
+        </span>
+    ) : null;
     const field = (
         <SettingInput
             settingKey={row.key}
@@ -42,36 +60,23 @@ export const InheritedSettingField = ({
             description={row.description}
             value={row.set ? row.value : row.inheritedValue}
             error={row.error}
-            readOnly={row.set ? row.readOnly : true}
+            readOnly={row.readOnly}
+            inherited={!row.set}
+            note={fieldNote}
             context={context}
             onChange={value => onChange(row.key, value)}
         />
     );
-    const onAction = () => (row.set ? onReset(row.key) : onSet(row.key));
     return (
         <div className={"flex flex-col gap-sm"}>
             {field}
-            <div className={"flex items-center gap-sm"}>
-                {row.actionText && (
-                    <Button
-                        variant={"ghost"}
-                        size={"sm"}
-                        text={row.actionText}
-                        disabled={row.readOnly}
-                        onClick={onAction}
-                    />
-                )}
-                {row.chain.length > 1 && (
-                    <SettingSourceChain chain={row.chain} levelLabel={levelLabel} />
-                )}
-            </div>
             {note ? (
                 <Text size={"sm"} as={"div"}>
                     {note}
                 </Text>
             ) : null}
             {row.warnings.map(warning => (
-                <Alert key={warning} type={"warning"}>
+                <Alert key={warning} type={"warning"} variant={"subtle"} size={"sm"}>
                     {warning}
                 </Alert>
             ))}

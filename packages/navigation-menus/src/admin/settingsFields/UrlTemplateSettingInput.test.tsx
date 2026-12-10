@@ -73,6 +73,8 @@ const setup = (props: Partial<SettingInputProps> = {}) => {
                     value={"/blog"}
                     error={null}
                     readOnly={false}
+                    inherited={false}
+                    note={null}
                     context={{ modelId: "article" }}
                     onChange={onChange}
                     {...props}

@@ -14,6 +14,8 @@ export const TrailingSlashSettingInput = ({
     value,
     error,
     readOnly,
+    inherited,
+    note,
     onChange
 }: SettingInputProps) => {
     return (
@@ -24,7 +26,10 @@ export const TrailingSlashSettingInput = ({
             onChange={next => onChange(next)}
             options={OPTIONS}
             validation={error ? { isValid: false, message: error } : undefined}
-            disabled={readOnly}
+            // The select has no read only mode: an inherited value is shown disabled.
+            disabled={readOnly || inherited}
+            variant={inherited ? "secondary" : "primary"}
+            note={note}
         />
     );
 };

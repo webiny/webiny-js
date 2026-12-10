@@ -33,6 +33,8 @@ const OVERRIDE_KEY = "entryUrlTemplate";
 const TemplateInput = ({
     value,
     readOnly,
+    inherited,
+    note,
     label,
     error,
     onChange,
@@ -44,9 +46,11 @@ const TemplateInput = ({
             aria-label={`input ${settingKey}`}
             value={String(value)}
             disabled={readOnly}
+            readOnly={inherited}
             onChange={event => onChange(event.target.value)}
         />
         {error ? <span>{error}</span> : null}
+        <div>{note}</div>
     </div>
 );
 
@@ -192,6 +196,7 @@ describe("NodeOverridesSection", () => {
         expect(screen.getByText("From this menu")).not.toBeNull();
         expect(screen.getByDisplayValue("/menu/{slug}")).not.toBeNull();
 
+        expect(screen.getByRole("button", { name: "Override on this node" })).not.toBeNull();
         fireEvent.click(screen.getByRole("button", { name: "Override on this node" }));
         expect(nodeForm.setOwnOverride).toHaveBeenCalledWith(OVERRIDE_KEY);
     });

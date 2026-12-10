@@ -62,7 +62,11 @@ export class SettingsSections {
     }
 
     private item(entry: SegmentEntry, fields: SettingsFieldInfo[]): SettingSegmentItemVm {
-        const rows = fields.map(field => this.row(field, field.key.replace("*", entry.value)));
+        const rows = fields.map(field => {
+            const row = this.row(field, field.key.replace("*", entry.value));
+            const label = fields.length > 1 ? `${entry.label} · ${field.label}` : entry.label;
+            return { ...row, label };
+        });
         const owned = rows.filter(row => Object.hasOwn(this.input.values, row.key));
         return { value: entry.value, label: entry.label, setCount: owned.length, rows };
     }

@@ -10,6 +10,8 @@ export interface SettingRowVm {
     inheritedValue: unknown;
     source: SettingSourceVm | null;
     actionText: string | null;
+    /** "<Level>: <value>" of the next lower level that has a value; set rows only, else null. */
+    fallbackText: string | null;
     chain: SettingChainEntry[];
     error: string | null;
     warnings: string[];

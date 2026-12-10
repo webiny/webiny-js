@@ -119,6 +119,32 @@ describe("SettingsSections", () => {
         expect(row.inheritedValue).toBe("/de/{slug}");
     });
 
+    it("labels a model's rows by the model name, with the setting label when it has two", () => {
+        const model: SettingsFieldInfo = {
+            ...PER_MODEL,
+            key: "cms.models.*.modelUrlTemplate",
+            label: "Model URL template"
+        };
+        const sections = SettingsSections.from(
+            create({
+                fields: [PER_MODEL, model],
+                segments: [
+                    {
+                        prefix: "cms.models",
+                        label: "Per model",
+                        segments: [{ value: "a", label: "Article" }],
+                        error: null
+                    }
+                ]
+            })
+        ).toList();
+        const rows = sections[0].segmentGroups[0].items[0].rows;
+        expect(rows.map(row => row.label)).toEqual([
+            "Article \u00b7 Entry URL template",
+            "Article \u00b7 Model URL template"
+        ]);
+    });
+
     it("expands a wildcard field per segment with stored segments and set counts", () => {
         const sections = SettingsSections.from(
             create({
@@ -149,7 +175,7 @@ describe("SettingsSections", () => {
             ["gone", "gone (not available)", 1]
         ]);
         expect(group.items[0].rows[0].key).toBe("cms.models.a.entryUrlTemplate");
-        expect(group.items[0].rows[0].label).toBe("Entry URL template");
+        expect(group.items[0].rows[0].label).toBe("Article");
     });
 
     it("keeps stored keys only and the error when a provider failed", () => {
