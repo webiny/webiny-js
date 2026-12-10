@@ -1,9 +1,8 @@
-import type { Permissions } from "github-actions-wac";
 import { DEFAULT_RUNNER } from "./utils/index.js";
 import { WEBINY_BOT_TOKEN } from "./utils/index.js";
 import { createJob, createSlackFailureJob, createSlashCommandWorkflow } from "./jobs/index.js";
+import { createCheckWebinyBotTokenSteps } from "./steps/index.js";
 import {
-    createCheckWebinyBotTokenSteps,
     createInstallBuildSteps,
     createRunBuildArtifactDownloadSteps,
     createRunBuildArtifactUploadSteps,
@@ -17,6 +16,7 @@ import { BETA_SECTION } from "./release/prBodySteps.js";
 import { commitLink } from "./release/prBodySteps.js";
 import { installCommand } from "./release/prBodySteps.js";
 import { prBodyEnv } from "./release/prBodySteps.js";
+import { RELEASE_STATUS_TOKEN } from "./release/prBodySteps.js";
 import { replacePrBodySection } from "./release/prBodySteps.js";
 import { versionBadge } from "./release/versionBadge.js";
 
@@ -35,9 +35,6 @@ const latestInstallCommand = installCommand("${RELEASE_VERSION}");
 const releaseLink = "https://github.com/${REPO}/releases/tag/v${RELEASE_VERSION}";
 const betaBadge = versionBadge("beta", "BETA_VERSION", "orange");
 const latestBadge = versionBadge("latest", "RELEASE_VERSION", "blue", releaseLink);
-
-// Jobs that edit the run's comment and the PR body. Merged on top of createJob's baseline.
-const statusPermissions: Permissions = { "pull-requests": "write", issues: "write" };
 
 const installBuildSteps = createInstallBuildSteps({ workingDirectory: PR_BRANCH });
 const yarnCacheSteps = createYarnCacheSteps({
@@ -61,14 +58,9 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
     comment:
         "Beta release has been initiated (for more information, click [here](https://github.com/webiny/webiny-js/actions/runs/${{ github.run_id }})). :sparkles:",
     captureCommentId: true,
-    // Posted as webiny-bot, the account that later edits it (see `statusEnv`).
-    commentToken: WEBINY_BOT_TOKEN,
-    workflow: {
-        concurrency: {
-            group: "beta-release-${{ github.event.issue.number }}",
-            "cancel-in-progress": true
-        }
-    },
+    // Posted with the token `statusEnv` later edits it with.
+    commentToken: RELEASE_STATUS_TOKEN,
+    concurrencyGroup: "beta-release",
     jobs: {
         prBranch: createJob({
             needs: "checkComment",
@@ -118,7 +110,6 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
         npmReleaseBeta: createJob({
             needs: ["checkComment", "prBranch", "build"],
             name: "NPM release (beta)",
-            permissions: statusPermissions,
             outputs: {
                 "beta-version": "${{ steps.release.outputs.beta-version }}"
             },
@@ -227,7 +218,6 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
             needs: ["checkComment", "prBranch", "npmReleaseBeta"],
             name: 'NPM release ("latest" tag)',
             environment: "release",
-            permissions: statusPermissions,
             // `WEBINY_BOT_TOKEN`, so the version tag and the GitHub Release show up as webiny-bot.
             env: {
                 GH_TOKEN: WEBINY_BOT_TOKEN,
@@ -436,7 +426,6 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
             name: "Report failed beta on PR",
             if: "failure()",
             checkout: false,
-            permissions: statusPermissions,
             env: statusEnv,
             steps: [
                 {

@@ -8,7 +8,10 @@ name: 💬 PR Command - Alpha Release
     types:
       - created
 concurrency:
-  group: alpha-release-${{ github.event.issue.number }}
+  group: >-
+    ${{ github.event.issue.pull_request && (github.event.comment.body ==
+    '/alpha' || startsWith(github.event.comment.body, '/alpha ')) &&
+    format('alpha-release-{0}', github.event.issue.number) || github.run_id }}
   cancel-in-progress: true
 jobs:
   checkComment:
@@ -164,10 +167,6 @@ jobs:
       - prBranch
       - build
     name: NPM release (alpha)
-    permissions:
-      contents: read
-      actions: write
-      pull-requests: write
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
@@ -314,3 +313,6 @@ jobs:
             --data "{\"text\":\"${MSG}\"}" \
             "$SLACK_RELEASE_CHANNEL_WEBHOOK"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write

@@ -8,7 +8,10 @@ name: 💬 PR Command - Beta Release
     types:
       - created
 concurrency:
-  group: beta-release-${{ github.event.issue.number }}
+  group: >-
+    ${{ github.event.issue.pull_request && (github.event.comment.body == '/beta'
+    || startsWith(github.event.comment.body, '/beta ')) &&
+    format('beta-release-{0}', github.event.issue.number) || github.run_id }}
   cancel-in-progress: true
 jobs:
   checkComment:
@@ -167,11 +170,6 @@ jobs:
       - prBranch
       - build
     name: NPM release (beta)
-    permissions:
-      contents: read
-      actions: write
-      pull-requests: write
-      issues: write
     outputs:
       beta-version: ${{ steps.release.outputs.beta-version }}
     env:
@@ -367,6 +365,9 @@ jobs:
             --data "{\"text\":\"${MSG}\"}" \
             "$SLACK_RELEASE_CHANNEL_WEBHOOK"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
   npmReleaseLatest:
     needs:
       - checkComment
@@ -374,11 +375,6 @@ jobs:
       - npmReleaseBeta
     name: NPM release ("latest" tag)
     environment: release
-    permissions:
-      contents: read
-      actions: write
-      pull-requests: write
-      issues: write
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
@@ -717,6 +713,9 @@ jobs:
             --data "{\"text\":\"${MSG}\"}" \
             "$SLACK_RELEASE_CHANNEL_WEBHOOK"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
   reportBetaFailure:
     needs:
       - checkComment
@@ -725,11 +724,6 @@ jobs:
       - npmReleaseBeta
     name: Report failed beta on PR
     if: failure()
-    permissions:
-      contents: read
-      actions: write
-      pull-requests: write
-      issues: write
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
@@ -766,6 +760,9 @@ jobs:
             echo "No status comment to update."
           fi
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
   notifySlackOnFailure:
     name: Notify Slack on failure
     needs:

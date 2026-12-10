@@ -6,8 +6,9 @@ interface CreateCheckWebinyBotTokenStepsParams {
 
 /**
  * Warns when `WEBINY_BOT_GITHUB_TOKEN` is not set, so `WEBINY_BOT_TOKEN` falls back to `GH_TOKEN`
- * and the job acts as that token's owner instead of webiny-bot. Add it to every job that uses
- * `WEBINY_BOT_TOKEN`.
+ * and the job acts as that token's owner instead of webiny-bot. Add it to each job that makes a
+ * PR, a commit, a tag or a release with `WEBINY_BOT_TOKEN`. Jobs that only edit a PR body or a
+ * status comment (through `prBodyEnv`) don't get it: one warning per run is enough.
  */
 export const createCheckWebinyBotTokenSteps = ({
     makes,

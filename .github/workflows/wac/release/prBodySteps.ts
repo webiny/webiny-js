@@ -33,13 +33,17 @@ export const BETA_SECTION = section("beta-release");
 export const ALPHA_SECTION = section("alpha-release");
 
 /*
- * Env a step needs to rewrite the PR body, on top of whatever variables its markdown uses. The
- * body and the run's status comment are written as webiny-bot. The comment is posted with the same
- * token (`commentToken` in the `/alpha` and `/beta` workflows), because a comment can only be
- * edited by the account that posted it.
+ * The token release runs write the PR body and their status comment with, so both show up as
+ * webiny-bot. `/alpha` and `/beta` also post the status comment with it (`commentToken`), because
+ * a comment can only be edited by the account that posted it.
+ *
+ * It is a PAT, so the job's `permissions` block does not limit what it can do.
  */
+export const RELEASE_STATUS_TOKEN = WEBINY_BOT_TOKEN;
+
+// Env a step needs to rewrite the PR body, on top of whatever variables its markdown uses.
 export const prBodyEnv = {
-    GH_TOKEN: WEBINY_BOT_TOKEN,
+    GH_TOKEN: RELEASE_STATUS_TOKEN,
     REPO: "${{ github.repository }}",
     PR_NUMBER: "${{ github.event.issue.number }}"
 };
