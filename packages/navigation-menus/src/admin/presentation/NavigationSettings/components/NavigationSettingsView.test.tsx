@@ -33,6 +33,7 @@ vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/error_outline.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/warning.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/settings.svg", () => ({ ReactComponent: () => <svg /> }));
 
 interface ISetupOptions {
     baseUrl?: string;
@@ -266,8 +267,11 @@ describe("NavigationSettingsView", () => {
 
     it("shows the settings icon in the title row and Applies to as a level 5 heading", async () => {
         await setup();
-        const heading = screen.getByRole("heading", { name: /Navigation settings · Site-wide/ });
-        expect(heading.querySelector(".flex.items-center.gap-sm")).not.toBeNull();
+        // The icon's label comes first; the title row holds no block element inside the heading.
+        const heading = screen.getByRole("heading", {
+            name: /^Settings\s*Navigation settings · Site-wide/
+        });
+        expect(heading.querySelector("div")).toBeNull();
         expect(screen.getByRole("heading", { level: 5, name: "Applies to" })).not.toBeNull();
     });
 });

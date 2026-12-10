@@ -91,9 +91,10 @@ describe("SettingsSectionsView", () => {
         expect(screen.getByLabelText("input baseUrl")).toBeTruthy();
     });
 
-    it("renders the section separators in the accent colour", () => {
+    it("renders each section title as the label of a separator", () => {
         setup();
-        expect(screen.getByText("General").className).toContain("text-accent-primary");
+        const separator = screen.getByText("General").parentElement;
+        expect(separator?.querySelector("[data-orientation='horizontal']")).not.toBeNull();
     });
 
     const renderRows = (keys: string[], half: string[]) => {
@@ -113,19 +114,43 @@ describe("SettingsSectionsView", () => {
             </AdminUiProvider>
         );
     };
-    const gridOf = (key: string) => screen.getByLabelText(`input ${key}`).closest(".grid");
+    /** The child of the section's column that holds the row: the row itself, or its shared line. */
+    const lineOf = (key: string): Element | null => {
+        const column = screen.getByText("S").parentElement?.parentElement ?? null;
+        let element: Element | null = screen.getByLabelText(`input ${key}`);
+        while (element && element.parentElement !== column) {
+            element = element.parentElement;
+        }
+        return element;
+    };
+    const inputsIn = (element: Element | null): number =>
+        element?.querySelectorAll("input").length ?? 0;
+    /** How many elements lie between the row's input and its line. */
+    const depthOf = (key: string): number => {
+        const line = lineOf(key);
+        let depth = 0;
+        let element: Element | null = screen.getByLabelText(`input ${key}`);
+        while (element && element !== line) {
+            element = element.parentElement;
+            depth += 1;
+        }
+        return depth;
+    };
 
-    it("puts consecutive half rows side by side in a grid, in order", () => {
+    it("puts consecutive half rows side by side on one line, in order", () => {
         renderRows(["a", "b", "c"], ["b", "c"]);
-        const grid = gridOf("b");
-        expect(grid?.className).toContain("md:grid-cols-2");
-        expect(grid?.contains(screen.getByLabelText("input c"))).toBe(true);
-        expect(gridOf("a")).toBeNull();
+        const line = lineOf("b");
+        expect(lineOf("c")).toBe(line);
+        expect(inputsIn(line)).toBe(2);
+        expect(line?.querySelectorAll("input")[0]).toBe(screen.getByLabelText("input b"));
+        expect(inputsIn(lineOf("a"))).toBe(1);
+        expect(depthOf("b")).toBe(depthOf("a") + 1);
     });
 
     it("renders a single half row at full width", () => {
         renderRows(["a", "b"], ["b"]);
-        expect(gridOf("b")).toBeNull();
+        expect(lineOf("b")).not.toBe(lineOf("a"));
+        expect(depthOf("b")).toBe(depthOf("a"));
     });
 
     it("renders a model's rows as plain fields labelled by the model, without an accordion", () => {
