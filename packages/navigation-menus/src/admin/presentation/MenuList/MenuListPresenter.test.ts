@@ -1846,6 +1846,35 @@ describe("MenuListPresenter", () => {
                 expect(duplicateDispose).toHaveBeenCalledTimes(1);
             });
 
+            it("shows no Detach dialog after dispose and the next init", async () => {
+                await setup();
+                presenter.requestDelete("main");
+                presenter.openDetach("main-de");
+                presenter.detach.setIdentifier("main-de-own");
+                expect(presenter.detach.vm.open).toBe(true);
+
+                presenter.dispose();
+                presenter.init();
+
+                expect(presenter.detach.vm.open).toBe(false);
+                expect(presenter.detach.vm.error).toBeNull();
+                // A close after the new init no longer brings back the old blocked dialog.
+                presenter.detach.close();
+                expect(presenter.vm.deleteDialog).toBeNull();
+            });
+
+            it("shows no Duplicate dialog after dispose and the next init", async () => {
+                await setup();
+                presenter.openDuplicate("main");
+                expect(presenter.duplicate.vm.open).toBe(true);
+
+                presenter.dispose();
+                presenter.init();
+
+                expect(presenter.duplicate.vm.open).toBe(false);
+                expect(presenter.duplicate.vm.error).toBeNull();
+            });
+
             it("drops a Detach return to the blocked dialog after dispose", async () => {
                 await setup();
                 presenter.requestDelete("main");

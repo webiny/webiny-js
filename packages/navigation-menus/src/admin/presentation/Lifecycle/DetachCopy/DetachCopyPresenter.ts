@@ -97,8 +97,12 @@ class DetachCopyPresenterImpl implements IDetachCopyPresenter {
         return true;
     }
 
+    /** The host went away: the dialog closes without telling its `onClosed` (a stale return). */
     dispose(): void {
         this.identifierCheck.dispose();
+        this.onClosed = null;
+        this.error = null;
+        this.isOpen = false;
     }
 
     private finish(detached: boolean): void {

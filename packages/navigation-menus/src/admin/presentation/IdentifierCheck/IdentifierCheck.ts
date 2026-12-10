@@ -75,6 +75,9 @@ export class IdentifierCheck {
     }
 
     set(value: string): void {
+        if (this.disposed) {
+            return;
+        }
         this.edited = true;
         this.change(value);
     }
@@ -106,7 +109,11 @@ export class IdentifierCheck {
         this.sequence++;
     }
 
+    /** A disposed check changes nothing; `reset` makes it live first. */
     private change(value: string): void {
+        if (this.disposed) {
+            return;
+        }
         this.value = value;
         this.clearTimer();
         this.checkState = { kind: "pending" };

@@ -149,6 +149,20 @@ describe("DuplicateMenuPresenter", () => {
         expect(presenter.vm.open).toBe(false);
     });
 
+    it("dispose closes the dialog and drops its error", async () => {
+        const duplicate = vi.fn(async () => Result.fail(new DomainError({ message: "Boom" })));
+        const { presenter } = setup({ duplicate });
+        presenter.open({ menuId: "menu-1", title: "Main" });
+        await settle();
+        await presenter.submit();
+        expect(presenter.vm.error).toBe("Boom");
+
+        presenter.dispose();
+
+        expect(presenter.vm.open).toBe(false);
+        expect(presenter.vm.error).toBeNull();
+    });
+
     it("dispose cancels the pending check", async () => {
         const { presenter, check } = setup();
         presenter.open({ menuId: "menu-1", title: "Main" });
