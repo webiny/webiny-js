@@ -107,6 +107,7 @@
     "./api/file-manager/file": "./api/file-manager/file.js",
     "./api/file-manager/permissions": "./api/file-manager/permissions.js",
     "./api/file-manager/settings": "./api/file-manager/settings.js",
+    "./api/file-manager/userUpload": "./api/file-manager/userUpload.js",
     "./api/cms/entry": "./api/cms/entry.js",
     "./api/cms/graphql": "./api/cms/graphql.js",
     "./api/cms/group": "./api/cms/group.js",
@@ -170,7 +171,7 @@
     "./infra": "./infra.js",
     "./api/tenant-manager": "./api/tenant-manager.js"
   },
-  "exportGenerationHash": "7c282ca8a943920522844fc85a5118534b922c5ad4c88b48a903d47fe9c5cf70",
+  "exportGenerationHash": "107fdd038ec50b7b667268860eeaa707048c6a2194dc6e480fb23cad155f2761",
   "webiny": {
     "publishFrom": "dist"
   }
