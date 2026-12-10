@@ -808,6 +808,30 @@ describe("MenuEditorPresenter language copies", () => {
             ]);
         });
 
+        it("refuses edits and Save while a restore request runs", async () => {
+            await setup({ copy: true, tree: createReviewTree() });
+            let finish: (value: unknown) => void = () => undefined;
+            restoreMenuNodes.mockImplementationOnce(
+                () =>
+                    new Promise(resolve => {
+                        finish = resolve;
+                    })
+            );
+
+            const pending = presenter.copyEditor.restore(["t1"]);
+            presenter.updateNode("c1", { title: "Kontakt neu" });
+            const saved = await presenter.save();
+
+            expect(presenter.vm.dirty).toBe(false);
+            expect(saved).toBe(false);
+            expect(updateMenu).not.toHaveBeenCalled();
+
+            finish(Result.ok(savedResult(createReviewTree())));
+            await pending;
+            presenter.updateNode("c1", { title: "Kontakt neu" });
+            expect(presenter.vm.dirty).toBe(true);
+        });
+
         it("keeps the tree and takes the new token after a restore, so the next Save succeeds", async () => {
             await setup({ copy: true, tree: createReviewTree() });
             const tree = presenter.vm.tree;

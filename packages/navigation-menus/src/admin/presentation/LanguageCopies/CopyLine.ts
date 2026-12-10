@@ -14,8 +14,6 @@ import type {
     SyncModeSelectOptionVm
 } from "./abstractions.js";
 
-// Placeholder (Decision 6): the editor's next Save would fail as stale after a sync write.
-export const DIRTY_REASON = "Save or discard your changes first.";
 const SYNC_PENDING_REASON = "A sync is already requested.";
 
 // The kind texts are from Decision 6; the variants are a designer question.
@@ -153,7 +151,7 @@ export class CopyLine {
             return SHARED_REASONS.notAllowedToPublish;
         }
         if (this.input.dirty) {
-            return DIRTY_REASON;
+            return SHARED_REASONS.saveOrDiscardFirst;
         }
         return null;
     }
@@ -199,7 +197,7 @@ export class CopyLine {
             return SYNC_PENDING_REASON;
         }
         if (this.input.dirty) {
-            return DIRTY_REASON;
+            return SHARED_REASONS.saveOrDiscardFirst;
         }
         return null;
     }

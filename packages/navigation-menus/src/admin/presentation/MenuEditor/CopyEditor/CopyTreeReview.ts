@@ -19,6 +19,8 @@ import {
 
 export type CopyTreeFilter = "all" | "flagged" | "syncChanged";
 
+const FILTER_MODES: string[] = ["all", "flagged", "syncChanged"];
+
 export interface CopyTreeReviewInput {
     /** The working tree; it holds no tombstones. */
     tree: EditorNode[];
@@ -98,6 +100,11 @@ export class CopyTreeReview {
         }
     }
 
+    /** Whether a value, such as a segmented control's, is a filter mode. */
+    static isFilter(value: string): value is CopyTreeFilter {
+        return FILTER_MODES.includes(value);
+    }
+
     static from(input: CopyTreeReviewInput): CopyTreeReview {
         const entries: ReviewEntry[] = [];
         CopyTreeReview.collect(input, input.tree, -1, entries);
@@ -132,10 +139,6 @@ export class CopyTreeReview {
 
     syncChangedIds(): string[] {
         return this.entries.filter(entry => entry.syncChanged).map(entry => entry.id);
-    }
-
-    isFlagged(id: string): boolean {
-        return this.byId.get(id)?.flagged === true;
     }
 
     isCheckable(id: string): boolean {

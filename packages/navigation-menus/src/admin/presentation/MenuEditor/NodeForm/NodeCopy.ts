@@ -58,7 +58,7 @@ export class NodeCopy {
 
     private flaggedText(): string {
         const position = this.input.flaggedPosition;
-        if (!position) {
+        if (!position || position.total === 0) {
             return "";
         }
         if (position.index === null) {

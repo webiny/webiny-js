@@ -1,5 +1,5 @@
 import type { CopyLineVm } from "../../LanguageCopies/abstractions.js";
-import { DIRTY_REASON } from "../../LanguageCopies/CopyLine.js";
+import { SHARED_REASONS } from "../../sharedReasons.js";
 import type { CopySyncModeVm } from "./abstractions.js";
 
 export interface CopyControlsInput {
@@ -41,7 +41,7 @@ export class CopyControls {
             return this.input.readOnlyReason;
         }
         if (this.input.dirty) {
-            return DIRTY_REASON;
+            return SHARED_REASONS.saveOrDiscardFirst;
         }
         return null;
     }

@@ -108,6 +108,10 @@ describe("NodeCopy", () => {
         expect(vmOf({}, [], null).flaggedText).toBe("");
     });
 
+    it("hides the walk when no node is flagged", () => {
+        expect(vmOf({}, [], { index: null, total: 0 }).flaggedText).toBe("");
+    });
+
     it("turns a node that is not live into a warning", () => {
         const vm = vmOf({}, [{ code: "notLive" }]);
 

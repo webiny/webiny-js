@@ -32,29 +32,39 @@ export const CopyProgressStrip = observer(({ presenter }: CopyProgressStripProps
         />
     );
 
+    let progressBar: React.ReactElement | null = null;
+    if (progress) {
+        const progressText = `${progress.translated} of ${progress.nodes} nodes translated`;
+        progressBar = (
+            <ProgressBar
+                value={progress.percent}
+                getValueLabel={() => progressText}
+                valuePosition={"end"}
+            />
+        );
+    }
+
     return (
-        <div className={"flex items-center gap-sm"}>
-            {progress ? (
-                <>
-                    <ProgressBar value={progress.percent} />
-                    <Text>{`${progress.translated} of ${progress.nodes} nodes translated`}</Text>
-                </>
-            ) : null}
-            {vm.flagCounts.map(flag => (
-                <Tag
-                    key={flag.text}
-                    variant={flag.variant}
-                    content={`${flag.text} · ${flag.count}`}
-                />
-            ))}
-            {vm.publishesAtFull ? <Text>{PUBLISHES_AT_FULL_TEXT}</Text> : null}
-            {vm.nextFlaggedDisabledReason ? (
-                <DisabledWithReason reason={vm.nextFlaggedDisabledReason}>
-                    {nextFlagged}
-                </DisabledWithReason>
-            ) : (
-                nextFlagged
-            )}
+        <div className={"flex flex-col gap-sm"}>
+            {progressBar}
+            <div className={"flex flex-wrap items-center gap-sm"}>
+                {vm.flagCounts.map(flag => (
+                    <Tag
+                        key={flag.text}
+                        variant={flag.variant}
+                        className={"shrink-0"}
+                        content={`${flag.text} · ${flag.count}`}
+                    />
+                ))}
+                {vm.publishesAtFull ? <Text>{PUBLISHES_AT_FULL_TEXT}</Text> : null}
+                {vm.nextFlaggedDisabledReason ? (
+                    <DisabledWithReason reason={vm.nextFlaggedDisabledReason}>
+                        {nextFlagged}
+                    </DisabledWithReason>
+                ) : (
+                    nextFlagged
+                )}
+            </div>
         </div>
     );
 });

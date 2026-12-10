@@ -13,7 +13,12 @@ import type { CopyLineVm } from "../../LanguageCopies/abstractions.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import type { CopyEditorHost } from "../CopyEditorHost.js";
 import { CopyEditorPresenter as Abstraction } from "./abstractions.js";
-import type { CopyEditorVm, FlaggedDirection, ICopyEditorPresenter } from "./abstractions.js";
+import type {
+    CopyEditorVm,
+    FlaggedDirection,
+    ICopyEditorPresenter,
+    NodeMarksVm
+} from "./abstractions.js";
 import { CopyControls } from "./CopyControls.js";
 import { CopyTombstones } from "./CopyTombstones.js";
 import { CopyTreeReview } from "./CopyTreeReview.js";
@@ -130,6 +135,10 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         void this.readOriginal();
     }
 
+    isRestoring(): boolean {
+        return this.restoring;
+    }
+
     /** Reads the tree only, never `host.vm` or `vm`: the editor's `vm` calls it. */
     filter(): CopyFilterResult | null {
         const review = this.review;
@@ -182,6 +191,17 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
 
     clearSelection(): void {
         this.selection = [];
+    }
+
+    marksFor(id: string): NodeMarksVm {
+        const node = this.host ? findNode(this.host.tree, id) : null;
+        if (!node || !this.editable) {
+            return { canMarkTranslated: false, canMarkReviewed: false };
+        }
+        return {
+            canMarkTranslated: node.needsTranslation === true,
+            canMarkReviewed: node.changedBySync === true || node.movedBySync === true
+        };
     }
 
     markTranslated(ids: string[]): void {

@@ -27,12 +27,12 @@ interface MarkButtonProps {
 }
 
 /** A disabled mark explains why when it can; while saving there is no reason. */
-const MarkButton = ({ copy, children }: MarkButtonProps) =>
-    copy.marksDisabled && copy.readOnlyReason ? (
-        <DisabledWithReason reason={copy.readOnlyReason}>{children}</DisabledWithReason>
-    ) : (
-        children
-    );
+const MarkButton = ({ copy, children }: MarkButtonProps) => {
+    if (!copy.marksDisabled || !copy.readOnlyReason) {
+        return children;
+    }
+    return <DisabledWithReason reason={copy.readOnlyReason}>{children}</DisabledWithReason>;
+};
 
 /** The marks of the node and the walk over the flagged nodes, in the node form header. */
 export const NodeCopyHeader = observer(

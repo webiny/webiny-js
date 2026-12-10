@@ -446,6 +446,26 @@ describe("CopyEditorPresenter", () => {
             expect(presenter.vm.canMarkTranslated).toBe(true);
         });
 
+        it("tells which marks one node offers", () => {
+            expect(presenter.marksFor("n1")).toEqual({
+                canMarkTranslated: true,
+                canMarkReviewed: false
+            });
+            expect(presenter.marksFor("n4")).toEqual({
+                canMarkTranslated: false,
+                canMarkReviewed: true
+            });
+            expect(presenter.marksFor("missing")).toEqual({
+                canMarkTranslated: false,
+                canMarkReviewed: false
+            });
+            host.state.vm = { ...host.state.vm, saving: true };
+            expect(presenter.marksFor("n1")).toEqual({
+                canMarkTranslated: false,
+                canMarkReviewed: false
+            });
+        });
+
         it("selects the next shown flagged node after the last flag goes, under Flagged", () => {
             presenter.setFilter("flagged");
             host.select.mockClear();
@@ -769,11 +789,13 @@ describe("CopyEditorPresenter", () => {
             );
             const first = presenter.restore(["t1"]);
             expect(presenter.vm.restoring).toBe(true);
+            expect(presenter.isRestoring()).toBe(true);
             await presenter.restore(["t2"]);
             expect(restoreMenuNodes).toHaveBeenCalledTimes(1);
             resolve(Result.ok({ menu: {}, token: TOKEN, warnings: [], syncModeChanged: null }));
             await first;
             expect(presenter.vm.restoring).toBe(false);
+            expect(presenter.isRestoring()).toBe(false);
         });
 
         it("drops an answer after reset", async () => {
