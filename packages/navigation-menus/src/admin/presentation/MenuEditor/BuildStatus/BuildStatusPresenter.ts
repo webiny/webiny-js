@@ -6,6 +6,7 @@ import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
+import { NotBuiltReason } from "../../NotBuiltReason.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { BuildStatusPresenter as Abstraction } from "./abstractions.js";
 import type {
@@ -96,6 +97,7 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         if (!input || !status) {
             return {
                 kind: "notBuilt",
+                notBuiltReason: null,
                 tag: null,
                 building: false,
                 languages: [],
@@ -107,13 +109,17 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
                 ...permission
             };
         }
-        const languages: BuildLanguageLine[] = status.languages.map(language => ({
-            menuId: language.menuId,
-            label: input.languageLabel(language.language),
-            state: languageState(language),
-            builtAt: language.builtAt,
-            errorMessage: language.error?.message ?? null
-        }));
+        const languages: BuildLanguageLine[] = status.languages.map(language => {
+            const state = languageState(language);
+            return {
+                menuId: language.menuId,
+                label: input.languageLabel(language.language),
+                state,
+                builtAt: language.builtAt,
+                errorMessage: language.error?.message ?? null,
+                reason: state === "notBuilt" ? this.reason(language.menuId, status) : null
+            };
+        });
         const failedLabels = languages
             .filter(line => line.state === "failed")
             .map(line => line.label);
@@ -126,6 +132,7 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         const kind = buildStatusState(status, input.menuId);
         return {
             kind,
+            notBuiltReason: kind === "notBuilt" ? this.reason(input.menuId, status) : null,
             tag: this.tag(kind, status, input.menuId, failedLabels, liveCount, totalCount),
             building: status.building,
             languages,
@@ -266,6 +273,20 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
             return SHARED_REASONS.notAllowedToRebuild;
         }
         return input.hasPublished ? null : REBUILD_UNPUBLISHED_REASON;
+    }
+
+    /** The group-level `slugConflict` and `outdated` of the refreshed status apply to every line. */
+    private reason(menuId: string, status: MenuBuildStatus): string | null {
+        const member = this.host?.notBuiltMember(menuId);
+        if (!member) {
+            return null;
+        }
+        const reason = NotBuiltReason.from({
+            ...member,
+            slugConflict: status.slugConflict,
+            stopped: status.outdated
+        });
+        return reason.toString();
     }
 
     private schedule(): void {

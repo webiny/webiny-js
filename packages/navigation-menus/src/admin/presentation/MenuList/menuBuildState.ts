@@ -1,4 +1,5 @@
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
+import { NotBuiltReason } from "../NotBuiltReason.js";
 
 export interface MenuBuildDuplicating {
     kind: "duplicating";
@@ -21,6 +22,8 @@ export interface MenuBuildBuilt {
 
 export interface MenuBuildNotBuilt {
     kind: "notBuilt";
+    /** Why nothing was built; the summary has no `outdated`, so a stopped build is not named here. */
+    reason: string | null;
 }
 
 export type MenuBuildState =
@@ -47,7 +50,18 @@ export const menuBuildState = (summary: MenuSummary): MenuBuildState => {
     if (summary.build.builtAt) {
         return { kind: "built", builtAt: summary.build.builtAt };
     }
-    return { kind: "notBuilt" };
+    const translation = summary.translation;
+    const reason = NotBuiltReason.from({
+        hasPublished: summary.publishedRevisionId !== null,
+        status: summary.status,
+        isCopy: !summary.isRoot,
+        syncMode: summary.syncMode,
+        flagged: (translation?.needsTranslation ?? 0) + (translation?.missingTranslation ?? 0),
+        duplicating: summary.duplicating,
+        slugConflict: summary.slugConflict,
+        stopped: false
+    });
+    return { kind: "notBuilt", reason: reason.toString() };
 };
 
 export interface MenuGroupBuildFailures {

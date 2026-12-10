@@ -147,8 +147,59 @@ describe("menuBuildState", () => {
         ).toEqual({ kind: "built", builtAt });
     });
 
-    it("returns notBuilt without a build", () => {
-        expect(menuBuildState(createSummary())).toEqual({ kind: "notBuilt" });
+    it("returns notBuilt with its reason without a build", () => {
+        expect(menuBuildState(createSummary())).toEqual({
+            kind: "notBuilt",
+            reason: "Only published menus are built. Publish this menu."
+        });
+    });
+
+    it("gives a draft copy in Draft mode the switch-mode reason", () => {
+        expect(menuBuildState(createCopy({ syncMode: "draft" }))).toEqual({
+            kind: "notBuilt",
+            reason: "Only published menus are built. Publish this copy, or switch it to a publishing sync mode."
+        });
+    });
+
+    it("counts the flagged nodes of a copy that publishes when translated", () => {
+        const translation = { nodes: 9, translated: 4, needsTranslation: 3, missingTranslation: 2 };
+        expect(
+            menuBuildState(createCopy({ syncMode: "publishWhenTranslated", translation }))
+        ).toEqual({
+            kind: "notBuilt",
+            reason: "Only published menus are built. This copy publishes by itself once every node is translated (5 left)."
+        });
+    });
+
+    it("keys the reason on the published revision, not the status", () => {
+        const summary = createSummary({ status: "draft", publishedRevisionId: "menu-1#0001" });
+        expect(menuBuildState(summary)).toEqual({
+            kind: "notBuilt",
+            reason: "Waiting for the first build. Rebuild if this stays."
+        });
+    });
+
+    it("gives an unpublished menu and a slug conflict their reasons", () => {
+        expect(menuBuildState(createSummary({ status: "unpublished" }))).toEqual({
+            kind: "notBuilt",
+            reason: "This menu is unpublished, so the website no longer gets it."
+        });
+        expect(
+            menuBuildState(
+                createSummary({ publishedRevisionId: "menu-1#0001", slugConflict: true })
+            )
+        ).toEqual({
+            kind: "notBuilt",
+            reason: "The identifier is in use by another menu, so nothing is built. Change the identifier."
+        });
+    });
+
+    it("carries no reason on a built menu", () => {
+        const builtAt = "2026-12-05T09:00:00.000Z";
+        const summary = createSummary({
+            build: { building: false, builtAt, error: null, failedLanguages: 0, languages: 1 }
+        });
+        expect(menuBuildState(summary)).toEqual({ kind: "built", builtAt });
     });
 });
 

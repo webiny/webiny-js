@@ -86,6 +86,7 @@ import { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
 import { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
 import type { CopyEditorHost } from "./CopyEditorHost.js";
+import type { NotBuiltMember } from "../NotBuiltReason.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
 import type {
     EditorDialog,
@@ -1078,6 +1079,43 @@ class MenuEditorPresenterImpl
             return null;
         }
         return { ...item, syncMode: record.syncMode ?? item.syncMode };
+    }
+
+    /** Raw fields only: the build status view model calls this, and the editor `vm` reads that. */
+    notBuiltMember(menuId: string): NotBuiltMember | null {
+        const { group, record, token } = this;
+        const item = this.copies.find(copy => copy.menuId === menuId) ?? null;
+        const other = item ?? (this.copyRoot?.menuId === menuId ? this.copyRoot : null);
+        const flags = item?.flags;
+        const flagged = (flags?.needsTranslation ?? 0) + (flags?.missingTranslation ?? 0);
+        if (!group) {
+            return null;
+        }
+        if (record?.menuId === menuId) {
+            const hasPublished = (token?.publishedRevisionId ?? null) !== null;
+            const status = this.menu?.status ?? "";
+            const isCopy = record.source !== null;
+            const syncMode = record.syncMode;
+            return {
+                hasPublished,
+                status,
+                isCopy,
+                syncMode,
+                flagged,
+                duplicating: group.duplicating
+            };
+        }
+        if (!other) {
+            return null;
+        }
+        return {
+            hasPublished: other.status === "published",
+            status: other.status,
+            isCopy: item !== null,
+            syncMode: item?.syncMode ?? null,
+            flagged,
+            duplicating: group.duplicating
+        };
     }
 
     copyChanged(item: MenuCopyItem): void {

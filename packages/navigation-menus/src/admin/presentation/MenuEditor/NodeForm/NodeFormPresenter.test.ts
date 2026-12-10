@@ -260,6 +260,10 @@ class FakeEditorHost implements EditorHost {
         // Not used here.
     }
 
+    notBuiltMember(): null {
+        return null;
+    }
+
     get vm(): MenuEditorVm {
         return {
             loading: false,
