@@ -31,6 +31,12 @@ const isNotFoundError = (error: unknown): boolean => {
     return s3Error?.$metadata?.httpStatusCode === 404 || s3Error?.name === "NotFound";
 };
 
+// `GetObject` answers a missing key with `NoSuchKey` and a 404.
+const isNoSuchKeyError = (error: unknown): boolean => {
+    const s3Error = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+    return s3Error?.name === "NoSuchKey" || s3Error?.$metadata?.httpStatusCode === 404;
+};
+
 const toPersistenceError = (error: unknown) => {
     return new FilePersistenceError(error instanceof Error ? error : new Error(String(error)));
 };
@@ -136,6 +142,25 @@ class S3FileContentsStorageImpl implements FileContentsStorage.Interface {
             });
         } catch (error) {
             if (isNotFoundError(error)) {
+                return Result.ok(null);
+            }
+            return Result.fail(toPersistenceError(error));
+        }
+    }
+
+    async read(key: string): Promise<Result<Buffer | null, FileContentsStorage.ReadError>> {
+        try {
+            const object = await this.s3.getObject({
+                Bucket: this.bucket,
+                Key: this.toObjectKey(key)
+            });
+            if (!object.Body) {
+                return Result.ok(null);
+            }
+            const bytes = await object.Body.transformToByteArray();
+            return Result.ok(Buffer.from(bytes));
+        } catch (error) {
+            if (isNoSuchKeyError(error)) {
                 return Result.ok(null);
             }
             return Result.fail(toPersistenceError(error));

@@ -32,6 +32,7 @@ const createSetup = (tenantIds: string[]) => {
         put: async () => Result.ok(),
         delete: async () => Result.ok(),
         stat: async () => Result.ok(null),
+        read: async () => Result.ok(null),
         async deletePrefix(prefix: FolderPrefix) {
             const folder = prefix.toString();
             if (failingPrefixes.has(folder)) {
