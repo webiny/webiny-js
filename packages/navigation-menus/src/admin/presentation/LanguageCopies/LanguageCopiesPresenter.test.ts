@@ -892,6 +892,31 @@ describe("LanguageCopiesPresenter", () => {
             expect(presenter.vm.create?.language).toBeNull();
         });
 
+        it("shows a failed languages read and reads them again on the next create", async () => {
+            const listLanguages = vi.fn(async () =>
+                Result.fail(new DomainError({ message: "Down" }))
+            );
+            const { presenter } = await openCreate({ listLanguages });
+            await settle();
+
+            // The drawer's read failed, so opening the dialog read once more.
+            expect(listLanguages).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.create?.languagesError).toBe("Languages could not load.");
+            expect(presenter.vm.create?.noLanguages).toBe(false);
+            expect(presenter.vm.create?.canSubmit).toBe(false);
+
+            listLanguages.mockResolvedValueOnce(Result.ok(LANGUAGES));
+            presenter.closeCreate();
+            presenter.openCreate();
+            await settle();
+
+            expect(listLanguages).toHaveBeenCalledTimes(3);
+            expect(presenter.vm.create?.languagesError).toBeNull();
+            expect(presenter.vm.create?.languageOptions).toEqual([
+                { code: "it", label: "Italian" }
+            ]);
+        });
+
         it("does not report no languages while the languages still load", async () => {
             const languages = deferred<Result<LanguageDto[], DomainError>>();
             const { presenter } = await openCreate({
