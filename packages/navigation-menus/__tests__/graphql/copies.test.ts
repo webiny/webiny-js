@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
+import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
+import { useHandler } from "~tests/helpers/useHandler.js";
+import { runBuildTask, NoopTaskService } from "~/testing/index.js";
+import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
+import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import {
     TestLinkNodeType,
     TestPageNodeType,
@@ -7,6 +12,7 @@ import {
     testPageTranslations
 } from "~tests/helpers/buildNodeTypes.js";
 import {
+    CHANGE_MENU_SLUG,
     CHANGE_MENU_SYNC_MODE,
     CHECK_MENU_SLUG,
     DETACH_MENU_COPY,
@@ -15,6 +21,7 @@ import {
     RETRY_MENU_GROUP_DUPLICATE,
     CREATE_MENU,
     CREATE_MENU_COPY,
+    GET_MENU,
     GET_MENU_COPIES,
     GET_MENU_SOURCE_CHANGES,
     PREVIEW_MENU_COPY,
@@ -225,6 +232,12 @@ describe("Navigation menu copies GraphQL", () => {
         const result = listed.data.navigationMenus.getMenuCopies;
         expect(result.error).toBeNull();
         expect(result.data.rootMenuId).toBe(root.menuId);
+        expect(result.data.root).toEqual({
+            menuId: root.menuId,
+            title: "Main",
+            language: "en",
+            status: "draft"
+        });
         expect(result.data.copies).toEqual([
             {
                 menuId: copy.menuId,
@@ -236,7 +249,7 @@ describe("Navigation menu copies GraphQL", () => {
                 syncPending: false,
                 syncRecommended: false,
                 publishPending: false,
-                flags: { nodes: 1, needsTranslation: 1, missingTranslation: 0 },
+                flags: { nodes: 1, translated: 0, needsTranslation: 1, missingTranslation: 0 },
                 syncError: null
             }
         ]);
@@ -309,7 +322,12 @@ describe("Navigation menu copies GraphQL", () => {
 
         const detached = await run(DETACH_MENU_COPY, { menuId: copy.menuId, slug: "haupt" });
         expect(detached.data.navigationMenus.detachMenuCopy).toEqual({
-            data: { groupId: copy.menuId, rootMenuId: copy.menuId, slug: "haupt" },
+            data: {
+                groupId: copy.menuId,
+                rootMenuId: copy.menuId,
+                slug: "haupt",
+                slugLocked: false
+            },
             error: null
         });
 
@@ -317,6 +335,75 @@ describe("Navigation menu copies GraphQL", () => {
         expect(refused.data.navigationMenus.detachMenuCopy.error.code).toBe(
             "NavigationMenus/Menu/NotACopy"
         );
+    });
+
+    it("getMenu shows the group slug unlocked until the first build and locked after an unpublish", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main", slug: "main", language: "en", tree }
+        });
+        const createdResult = created.data.navigationMenus.createMenu.data;
+        const menuId = createdResult.menu.menuId;
+        const slugLockedOf = async () => {
+            const response = await run(GET_MENU, { menuId });
+            const result = response.data.navigationMenus.getMenu;
+            expect(result.error).toBeNull();
+            return result.data.group.slugLocked;
+        };
+        const { container } = await useHandler({
+            register: c => {
+                c.register(TestLinkNodeType);
+                c.register(TestPageNodeType);
+            }
+        }).handle();
+        const tasks = container.resolve(TaskService) as unknown as NoopTaskService;
+        const build = async () => {
+            const triggered = await container
+                .resolve(TriggerGroupBuild)
+                .execute({ groupKeys: [menuId] });
+            expect(triggered.isOk()).toBe(true);
+            const input = tasks.triggered[tasks.triggered.length - 1].input as BuildGroupTaskInput;
+            await runBuildTask(container, { input });
+        };
+
+        expect(await slugLockedOf()).toBe(false);
+
+        const published = await run(PUBLISH_MENU, {
+            revisionId: createdResult.menu.id,
+            token: createdResult.token
+        });
+        const publishedResult = published.data.navigationMenus.publishMenu;
+        expect(publishedResult.error).toBeNull();
+        await build();
+
+        expect(await slugLockedOf()).toBe(true);
+
+        const unpublished = await run(UNPUBLISH_MENU, {
+            menuId,
+            token: publishedResult.data.token
+        });
+        expect(unpublished.data.navigationMenus.unpublishMenu.error).toBeNull();
+        await build();
+
+        expect(await slugLockedOf()).toBe(true);
+    });
+
+    it("changeMenuSlug returns the group with its slug unlocked", async () => {
+        const created = await run(CREATE_MENU, {
+            input: { title: "Main", slug: "main", language: "en", tree }
+        });
+        const root = created.data.navigationMenus.createMenu.data.menu;
+
+        const changed = await run(CHANGE_MENU_SLUG, { groupId: root.menuId, slug: "primary" });
+
+        expect(changed.data.navigationMenus.changeMenuSlug).toEqual({
+            data: {
+                groupId: root.menuId,
+                rootMenuId: root.menuId,
+                slug: "primary",
+                slugLocked: false
+            },
+            error: null
+        });
     });
 
     it("checkMenuSlug reports a free slug, a taken one with its owner, and an invalid one", async () => {

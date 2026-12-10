@@ -299,6 +299,27 @@ describe("DetachMenuCopyUseCase", () => {
         expect(unknown.error!.code).toBe("NavigationMenus/Menu/NotFound");
     });
 
+    it("fails for a copy of a duplicating group before any write", async () => {
+        const ctx = await setup();
+        await ctx.groups.update(ctx.root.menuId, { duplicating: true });
+        const before = ctx.tasks.triggered.length;
+
+        const result = await ctx.detach.execute({ menuId: ctx.copy.menuId, slug: "haupt" });
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error!.code).toBe("NavigationMenus/Menu/Duplicating");
+        expect(result.error!.message).toBe(
+            `Navigation menu group "${ctx.root.menuId}" is being duplicated.`
+        );
+        const record = (await ctx.records.get(ctx.copy.menuId)).value!;
+        expect(record.groupId).toBe(ctx.root.menuId);
+        expect(record.source).toBe(ctx.root.menuId);
+        expect((await ctx.groups.get(ctx.copy.menuId)).value).toBeNull();
+        expect(groupCalls.creates).toBe(0);
+        expect(groupCalls.updateSlugs).toBe(0);
+        expect(ctx.tasks.triggered.length).toBe(before);
+    });
+
     it("rejects a root as not a copy", async () => {
         const ctx = await setup();
 

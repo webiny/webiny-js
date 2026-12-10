@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { GetMenuCopiesUseCase as UseCaseAbstraction } from "./abstractions.js";
-import type { MenuCopyStatus } from "./abstractions.js";
+import type { MenuCopiesRoot, MenuCopyStatus } from "./abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
@@ -102,6 +102,25 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
         const publishedById = new Map(publishedResult.value.map(item => [item.menuId, item]));
         const statesById = new Map(statesResult.value.map(item => [item.menuId, item]));
 
+        const rootLatest = latestById.get(group.rootMenuId);
+        if (!rootLatest) {
+            return Result.fail(
+                NavigationMenuPersistenceError.from(
+                    new Error(
+                        `Root "${group.rootMenuId}" of navigation menu group "${group.groupId}" has no latest revision.`
+                    )
+                )
+            );
+        }
+        const root: MenuCopiesRoot = {
+            menuId: rootLatest.menuId,
+            title: rootLatest.title,
+            status: rootLatest.status
+        };
+        if (rootLatest.language) {
+            root.language = rootLatest.language;
+        }
+
         const rootPublished = publishedById.get(group.rootMenuId);
         const rootSourceHash = rootPublished
             ? menuTreeHash(toSourceTree(rootPublished.tree))
@@ -150,7 +169,7 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
             copies.push(copy);
         }
 
-        return Result.ok({ rootMenuId: group.rootMenuId, copies });
+        return Result.ok({ rootMenuId: group.rootMenuId, root, copies });
     }
 }
 

@@ -26,8 +26,17 @@ export interface MenuCopyStatus {
     syncError?: NavigationMenuBuildError;
 }
 
+/** The original of a group, from its latest revision. */
+export interface MenuCopiesRoot {
+    menuId: string;
+    title: string;
+    language?: string;
+    status: NavigationMenuStatus;
+}
+
 export interface MenuCopies {
     rootMenuId: string;
+    root: MenuCopiesRoot;
     copies: MenuCopyStatus[];
 }
 

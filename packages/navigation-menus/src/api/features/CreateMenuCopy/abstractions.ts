@@ -2,6 +2,7 @@ import { createAbstraction, type Result } from "@webiny/feature/api";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type {
+    NavigationMenuDuplicatingError,
     NavigationMenuLanguageTakenError,
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError,
@@ -20,6 +21,7 @@ type ICreateMenuCopyError =
     | NavigationMenuValidationError
     | NavigationMenuNotFoundError
     | NavigationMenuLanguageTakenError
+    | NavigationMenuDuplicatingError
     | NavigationMenuPersistenceError;
 
 export interface ICreateMenuCopyUseCase {

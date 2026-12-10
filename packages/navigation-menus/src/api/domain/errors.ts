@@ -170,9 +170,7 @@ export class NavigationMenuDuplicatingError extends BaseError {
     override readonly code = "NavigationMenus/Menu/Duplicating" as const;
 
     constructor(groupId: string) {
-        super({
-            message: `Navigation menu group "${groupId}" is being duplicated, its slug cannot be changed.`
-        });
+        super({ message: `Navigation menu group "${groupId}" is being duplicated.` });
     }
 }
 

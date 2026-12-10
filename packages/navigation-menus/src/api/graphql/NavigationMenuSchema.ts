@@ -33,9 +33,11 @@ import type { DuplicateMenuGroupInput } from "~/api/features/DuplicateMenuGroup/
 import { RetryMenuGroupDuplicateUseCase } from "~/api/features/RetryMenuGroupDuplicate/abstractions.js";
 import { GetMenuGroupDuplicateStatusUseCase } from "~/api/features/GetMenuGroupDuplicateStatus/abstractions.js";
 import { CheckMenuSlugUseCase } from "~/api/features/CheckMenuSlug/abstractions.js";
+import { GetMenuGroupSlugLockUseCase } from "~/api/features/GetMenuGroupSlugLock/abstractions.js";
 import type { CheckMenuSlugInput } from "~/api/features/CheckMenuSlug/abstractions.js";
 import type { ChangeMenuSlugInput } from "~/api/features/ChangeMenuSlug/abstractions.js";
 import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
+import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 
 interface IGroupIdArgs {
     groupId: string;
@@ -123,6 +125,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 rootMenuId: ID!
                 slug: String!
                 duplicating: Boolean!
+                slugLocked: Boolean!
             }
 
             type NavigationMenuRecord {
@@ -214,6 +217,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
 
             type NavigationMenuTranslationFlags {
                 nodes: Int!
+                translated: Int!
                 needsTranslation: Int!
                 missingTranslation: Int!
             }
@@ -232,8 +236,16 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 syncError: NavigationMenuBuildError
             }
 
+            type NavigationMenuCopyRoot {
+                menuId: ID!
+                title: String!
+                language: String
+                status: String!
+            }
+
             type NavigationMenuCopies {
                 rootMenuId: ID!
+                root: NavigationMenuCopyRoot!
                 copies: [NavigationMenuCopyStatus!]!
             }
 
@@ -770,6 +782,20 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                         return new ErrorResponse(result.error);
                     }
                     return new Response(result.value);
+                };
+            }
+        });
+
+        builder.addResolver<unknown, NavigationMenuGroup>({
+            path: "NavigationMenuGroup.slugLocked",
+            dependencies: [GetMenuGroupSlugLockUseCase],
+            resolver: (getSlugLock: GetMenuGroupSlugLockUseCase.Interface) => {
+                return async ({ parent }) => {
+                    const result = await getSlugLock.execute(parent.groupId);
+                    if (result.isFail()) {
+                        throw result.error;
+                    }
+                    return result.value;
                 };
             }
         });

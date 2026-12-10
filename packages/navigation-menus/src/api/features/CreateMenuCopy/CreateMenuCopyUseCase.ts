@@ -11,6 +11,7 @@ import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissi
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import {
+    NavigationMenuDuplicatingError,
     NavigationMenuLanguageTakenError,
     NavigationMenuNotAuthorizedError,
     NavigationMenuValidationError
@@ -60,6 +61,9 @@ class CreateMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(preparedResult.error);
         }
         const { group, source, sourceTree, takenBy, tree } = preparedResult.value;
+        if (group.duplicating) {
+            return Result.fail(new NavigationMenuDuplicatingError(group.groupId));
+        }
         if (takenBy) {
             return Result.fail(new NavigationMenuLanguageTakenError(language, takenBy));
         }
