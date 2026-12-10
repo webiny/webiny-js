@@ -793,9 +793,18 @@ jobs:
           # Only replay cache entries are merged without a person looking at
           them.
 
-          others=$(gh api --paginate "repos/$REPO/pulls/$pr/files" --jq
-          ".[].filename" \
-            | grep -Ev '^e2e/cache/[0-9a-f]{64}\.json$' || true)
+          # Listed on its own line, so `set -e` stops the job if the request
+          fails. Inside the
+
+          # pipe below, `|| true` would hide that failure and the PR would merge
+          unchecked.
+
+          files=$(gh api --paginate "repos/$REPO/pulls/$pr/files" --jq
+          ".[].filename")
+
+          others=$(echo "$files" | grep -Ev '^e2e/cache/[0-9a-f]{64}\.json$' ||
+          true)
+
           if [ -n "$others" ]; then
             echo "::warning::The PR changes files other than replay cache entries, so it was not merged:"
             echo "$others"
