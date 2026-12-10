@@ -11,6 +11,7 @@ const BaseSettingsField = makeDecoratable(
         emptyValue,
         previewContext,
         cascadeKeys,
+        columns,
         remove = false
     }: SettingsFieldProps) => {
         const getId = useIdGenerator("settingsField");
@@ -39,6 +40,9 @@ const BaseSettingsField = makeDecoratable(
                         name={"cascadeKeys"}
                         value={cascadeKeys}
                     />
+                )}
+                {columns && (
+                    <Property id={getId(settingKey, "columns")} name={"columns"} value={columns} />
                 )}
             </Property>
         );
