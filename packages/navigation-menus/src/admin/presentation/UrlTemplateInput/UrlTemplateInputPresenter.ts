@@ -107,16 +107,18 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
         if (!sameScope || input.readOnly) {
             this.resetPreview();
         }
+        // A read-only row has no focus visit, so a later editable row starts with a fresh one.
+        if (input.readOnly) {
+            this.focused = false;
+            this.menuOpen = false;
+        }
     }
 
     focus(): void {
-        if (this.focused) {
+        if (this.focused || this.readOnly) {
             return;
         }
         this.focused = true;
-        if (this.readOnly) {
-            return;
-        }
         this.openPlaceholders();
         if (this.value !== this.lastPreviewedValue) {
             this.clearTimer();
@@ -134,7 +136,10 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
             this.openPlaceholders();
             return;
         }
-        // The closing menu returns focus to its trigger in the row, so the row stays.
+        /*
+         * Relies on the admin-ui DropdownMenu (Radix, modal by default) returning focus to its
+         * trigger in the row when it closes, so the row stays; the next blur hides it.
+         */
         this.focused = true;
     }
 
@@ -236,10 +241,16 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
             return;
         }
         if (result.isFail()) {
-            this.showPreviewMessage(PREVIEW_FAILED_TEXT, []);
+            this.failPreview();
             return;
         }
         this.showPreview(result.value);
+    }
+
+    private failPreview(): void {
+        // A re-focus with the same value retries a failed call.
+        this.lastPreviewedValue = null;
+        this.showPreviewMessage(PREVIEW_FAILED_TEXT, []);
     }
 
     private showPreview(preview: SettingPreview): void {
