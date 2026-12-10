@@ -15,6 +15,12 @@ import { DeleteExperimentUseCase } from "~/features/experiments/DeleteExperiment
 import { DeleteExperimentUseCase as DeleteExperimentUseCaseAbstraction } from "~/features/experiments/DeleteExperiment/abstractions/DeleteExperimentUseCase.js";
 import { DeleteExperimentRepository } from "~/features/experiments/DeleteExperiment/abstractions/DeleteExperimentRepository.js";
 import { GetExperimentByIdRepository } from "~/features/experiments/GetExperimentById/abstractions/GetExperimentByIdRepository.js";
+import { GetVariantByIdRepository as GetVariantByIdRepositoryImpl } from "~/features/variants/GetVariantById/GetVariantByIdRepository.js";
+import { GetExperimentByIdRepository as GetExperimentByIdRepositoryImpl } from "~/features/experiments/GetExperimentById/GetExperimentByIdRepository.js";
+import { VariantModelProvider } from "~/domain/variant/abstractions.js";
+import { ExperimentModelProvider } from "~/domain/experiment/abstractions.js";
+import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById";
+import { GetLatestRevisionByEntryIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId";
 
 const WbPermissionsFeature = createPermissionsFeature(WB_PERMISSIONS_SCHEMA, WbPermissions);
 
@@ -104,5 +110,46 @@ describe("DeleteVariantUseCase & DeleteExperimentUseCase ownership enforcement",
         const ownResult = await useCase.execute({ id: "own-exp" });
         expect(ownResult.isOk()).toBe(true);
         expect(deletedId).toBe("own-exp");
+    });
+
+    test("GetVariantByIdRepository and GetExperimentByIdRepository support both entryId and revision ID", async () => {
+        const container = new Container();
+        const calls: string[] = [];
+
+        container.registerInstance(VariantModelProvider, {
+            get: async () => ({ modelId: "wbVariant" }) as any
+        });
+        container.registerInstance(ExperimentModelProvider, {
+            get: async () => ({ modelId: "wbExperiment" }) as any
+        });
+        container.registerInstance(GetEntryByIdUseCase, {
+            execute: async (_model: any, id: string) => {
+                calls.push(`rev:${id}`);
+                return Result.ok({ id, values: {} } as any);
+            }
+        } as any);
+        container.registerInstance(GetLatestRevisionByEntryIdUseCase, {
+            execute: async (_model: any, params: { id: string }) => {
+                calls.push(`entry:${params.id}`);
+                return Result.ok({ id: `${params.id}#0001`, values: {} } as any);
+            }
+        } as any);
+        container.register(GetVariantByIdRepositoryImpl);
+        container.register(GetExperimentByIdRepositoryImpl);
+
+        const variantRepo = container.resolve(GetVariantByIdRepository);
+        const experimentRepo = container.resolve(GetExperimentByIdRepository);
+
+        expect((await variantRepo.execute("var-entry")).isOk()).toBe(true);
+        expect((await variantRepo.execute("var-entry#0001")).isOk()).toBe(true);
+        expect((await experimentRepo.execute("exp-entry")).isOk()).toBe(true);
+        expect((await experimentRepo.execute("exp-entry#0002")).isOk()).toBe(true);
+
+        expect(calls).toEqual([
+            "entry:var-entry",
+            "rev:var-entry#0001",
+            "entry:exp-entry",
+            "rev:exp-entry#0002"
+        ]);
     });
 });

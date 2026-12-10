@@ -1,5 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById";
+import { GetLatestRevisionByEntryIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId";
 import { GetVariantByIdRepository as RepositoryAbstraction } from "./abstractions/GetVariantByIdRepository.js";
 import { VariantModelProvider } from "~/domain/variant/abstractions.js";
 import type { CmsEntryWbVariantValues } from "~/domain/variant/abstractions.js";
@@ -9,12 +10,15 @@ import { VariantNotFoundError, VariantPersistenceError } from "~/domain/variant/
 class GetVariantByIdRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
         private variantModelProvider: VariantModelProvider.Interface,
-        private getEntryById: GetEntryByIdUseCase.Interface
+        private getEntryById: GetEntryByIdUseCase.Interface,
+        private getLatestRevision: GetLatestRevisionByEntryIdUseCase.Interface
     ) {}
 
     async execute(id: string): RepositoryAbstraction.Return {
         const variantModel = await this.variantModelProvider.get();
-        const result = await this.getEntryById.execute<CmsEntryWbVariantValues>(variantModel, id);
+        const result = id.includes("#")
+            ? await this.getEntryById.execute<CmsEntryWbVariantValues>(variantModel, id)
+            : await this.getLatestRevision.execute<CmsEntryWbVariantValues>(variantModel, { id });
 
         if (result.isFail()) {
             if (result.error.code === "Cms/Entry/NotFound") {
@@ -29,5 +33,5 @@ class GetVariantByIdRepositoryImpl implements RepositoryAbstraction.Interface {
 
 export const GetVariantByIdRepository = RepositoryAbstraction.createImplementation({
     implementation: GetVariantByIdRepositoryImpl,
-    dependencies: [VariantModelProvider, GetEntryByIdUseCase]
+    dependencies: [VariantModelProvider, GetEntryByIdUseCase, GetLatestRevisionByEntryIdUseCase]
 });
