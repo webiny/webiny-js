@@ -869,7 +869,10 @@ describe("MenuListView", () => {
                     )
                 ).toBeTruthy();
                 await waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
-                await new Promise(resolve => setTimeout(resolve, 50));
+                // The re-read's own answer is in: anything it would start has started by now.
+                await act(async () => {
+                    await listMenuSummaries.mock.results[1].value;
+                });
                 expect(listMenuSummaries).toHaveBeenCalledTimes(2);
             });
         });
