@@ -41,9 +41,12 @@ const createForm = (
     fields: NodeFieldsData = FIELDS,
     values: Record<string, unknown> = {},
     readOnly = false,
-    onChange: NodeFieldChangeHandler = vi.fn()
+    onChange: NodeFieldChangeHandler = vi.fn(),
+    lockNonTranslatable = false
 ): IFormModel =>
-    createTestFormModelFactory().create(buildNodeFieldsForm(fields, values, readOnly, onChange));
+    createTestFormModelFactory().create(
+        buildNodeFieldsForm(fields, values, readOnly, onChange, lockNonTranslatable)
+    );
 
 describe("buildNodeFieldsForm", () => {
     it("builds one field per definition with the mapped renderer", () => {
@@ -195,5 +198,37 @@ describe("writeExtensionValue", () => {
 
         expect(result).toEqual({ badge: "Hot", legacy: "kept" });
         expect(extensions).toEqual({ badge: "New", legacy: "kept" });
+    });
+
+    describe("lockNonTranslatable", () => {
+        const MIXED: NodeFieldsData = {
+            fields: [
+                definition("badge", "text", { description: "Shown next to the title." }),
+                definition("summary", "longText", { translatable: true })
+            ],
+            layout: []
+        };
+        const NOTE = "Not translated: the next sync replaces it with the original's value.";
+
+        it("disables a non-translatable field and replaces its note", () => {
+            const form = createForm(MIXED, {}, false, vi.fn(), true);
+
+            expect(form.field("badge").vm.disabled).toBe(true);
+            expect(form.field("badge").vm.note).toBe(NOTE);
+        });
+
+        it("leaves a translatable field alone", () => {
+            const form = createForm(MIXED, {}, false, vi.fn(), true);
+
+            expect(form.field("summary").vm.disabled).toBe(false);
+            expect(form.field("summary").vm.note).toBeUndefined();
+        });
+
+        it("locks nothing without the lock", () => {
+            const form = createForm(MIXED);
+
+            expect(form.field("badge").vm.disabled).toBe(false);
+            expect(form.field("badge").vm.note).toBe("Shown next to the title.");
+        });
     });
 });

@@ -5,6 +5,7 @@ import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { NodeValidationIssues } from "../mapValidationIssues.js";
+import type { NodeCopyVm } from "./NodeCopyVm.js";
 import type { NodeOverridesVm } from "./NodeOverridesVm.js";
 
 /** A "Node type" option; `group` is the group label (Decision 20). */
@@ -79,10 +80,12 @@ export interface NodeFormVm {
     titleTag: string | null;
     /** The form's last target title for a type with `titleFallbackTag`; else "". */
     titlePlaceholder: string;
-    /** From the registration's `titleDescription(node)` only. */
+    /** The registration's `titleDescription(node)`; in a copy the was-text replaces it. */
     titleDescription: string | undefined;
     /** For a node from the original in a copy (Decision 19). */
     copyNote: string | null;
+    /** The copy parts of the form; null unless the open menu is an active copy. */
+    copy: NodeCopyVm | null;
     /** URL overrides; null when the type lists no `overridableSettings` or is unknown. */
     overrides: NodeOverridesVm | null;
 }

@@ -66,6 +66,7 @@ vi.mock("@webiny/icons/visibility_off.svg", () => ({ ReactComponent: () => null 
 vi.mock("@webiny/icons/drag_indicator.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/content_copy.svg", () => ({ ReactComponent: () => null }));
@@ -95,6 +96,10 @@ interface ISetupOptions {
     published?: boolean;
     /** Replaces fields of the "news" list node. */
     news?: Partial<EditorNode>;
+    /** Replaces fields of the "contact" node. */
+    contact?: Partial<EditorNode>;
+    /** The original's published tree, as the copy editor reads it. */
+    original?: EditorNode[];
 }
 
 interface ISetupResult {
@@ -122,7 +127,10 @@ const node = (
  * About(Company(PLC partners)), Shop (a type without registration), Legacy (unknown), Contact,
  * two list nodes (Products is from the original), Pricing (a link with an inherited title).
  */
-const createTree = (news: Partial<EditorNode> = {}): EditorNode[] => [
+const createTree = (
+    news: Partial<EditorNode> = {},
+    contact: Partial<EditorNode> = {}
+): EditorNode[] => [
     node("about", "About", [
         node("company", "Company", [
             node("plc", "PLC partners", [], {
@@ -133,7 +141,11 @@ const createTree = (news: Partial<EditorNode> = {}): EditorNode[] => [
     ]),
     node("shop", "", [], { type: "testPage", data: { pageId: "p1" } }),
     node("legacy", "Legacy", [node("old", "Old")], { type: "removedType" }),
-    node("contact", "Contact", [], { type: "external", data: { url: "https://example.com" } }),
+    node("contact", "Contact", [], {
+        type: "external",
+        data: { url: "https://example.com" },
+        ...contact
+    }),
     node("products", "Products", [], { type: "testList", sourceNodeId: "src-products" }),
     node("news", "News", [], { type: "testList", ...news }),
     node("pricing", "", [], { type: "testLink", data: { target: "t1" } })
@@ -321,13 +333,18 @@ afterEach(() => {
 const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
     const container = new Container();
     const details = createDetails(
-        createTree(options.news),
+        createTree(options.news, options.contact),
         options.copy ?? false,
         options.published ?? false
     );
     const canEdit = options.canEdit ?? true;
+    const originalDetails = options.original
+        ? { ...details, menu: { ...details.menu, tree: options.original } }
+        : details;
     container.registerInstance(GetMenuUseCase, {
-        execute: vi.fn(async () => Result.ok(details))
+        execute: vi.fn(async (_menuId: string, revision: unknown) =>
+            Result.ok(revision === "published" ? originalDetails : details)
+        )
     } as unknown as GetMenuUseCase.Interface);
     container.registerInstance(ListNodeTypesUseCase, {
         execute: vi.fn(async () => Result.ok(NODE_TYPES))
@@ -949,6 +966,145 @@ describe("NodeFormPanel", () => {
             const second = await renderPanels();
             selectNode(second.presenter, "products");
             expect(form().queryByText(COPY_NOTE)).toBeNull();
+        });
+    });
+
+    describe("copy parts", () => {
+        const COPY: ISetupOptions = {
+            copy: true,
+            original: [node("src-contact", "Kontakt original")],
+            contact: { sourceNodeId: "src-contact", needsTranslation: true }
+        };
+
+        const nodeActions = (): HTMLElement => form().getByRole("button", { name: "Node actions" });
+
+        it("shows the original's title read-only", async () => {
+            const { presenter } = await renderPanels(COPY);
+            selectNode(presenter, "contact");
+
+            const original = textInput(/Original title \(English \(US\)\)/);
+            expect(original.value).toBe("Kontakt original");
+            expect(original.disabled || original.readOnly).toBe(true);
+        });
+
+        it("says the type's title is used when the original has none", async () => {
+            const { presenter } = await renderPanels({
+                ...COPY,
+                original: [node("src-contact", "", [], { type: "external" })]
+            });
+            selectNode(presenter, "contact");
+
+            expect(textInput(/Original title/).value).toBe("Uses the External link title");
+        });
+
+        it("shows no original for a node added in the copy or outside a copy", async () => {
+            const { presenter } = await renderPanels({ copy: true });
+            selectNode(presenter, "contact");
+            expect(form().queryByRole("textbox", { name: /Original title/ })).toBeNull();
+            cleanup();
+
+            const second = await renderPanels({ ...COPY, copy: false });
+            selectNode(second.presenter, "contact");
+            expect(form().queryByRole("textbox", { name: /Original title/ })).toBeNull();
+            expect(form().queryByRole("button", { name: "Mark as translated" })).toBeNull();
+        });
+
+        it("marks the node as translated and as reviewed from the header", async () => {
+            const { presenter } = await renderPanels({
+                ...COPY,
+                contact: { ...COPY.contact, changedBySync: true }
+            });
+            const translated = vi.spyOn(presenter.copyEditor, "markTranslated");
+            const reviewed = vi.spyOn(presenter.copyEditor, "markReviewed");
+            selectNode(presenter, "contact");
+
+            fireEvent.click(form().getByRole("button", { name: "Mark as translated" }));
+            expect(translated).toHaveBeenCalledWith(["contact"]);
+            fireEvent.click(form().getByRole("button", { name: "Mark as reviewed" }));
+            expect(reviewed).toHaveBeenCalledWith(["contact"]);
+        });
+
+        it("offers only the marks that apply", async () => {
+            const { presenter } = await renderPanels({
+                ...COPY,
+                contact: { sourceNodeId: "src-contact" }
+            });
+            selectNode(presenter, "contact");
+
+            expect(form().queryByRole("button", { name: "Mark as translated" })).toBeNull();
+            expect(form().queryByRole("button", { name: "Mark as reviewed" })).toBeNull();
+        });
+
+        it("walks the flagged nodes from the header", async () => {
+            const { presenter } = await renderPanels(COPY);
+            const select = vi.spyOn(presenter.copyEditor, "selectFlagged");
+            selectNode(presenter, "contact");
+
+            expect(form().getByText(/flagged$/)).toBeTruthy();
+            fireEvent.click(form().getByRole("button", { name: "Previous flagged node" }));
+            expect(select).toHaveBeenCalledWith("previous");
+            fireEvent.click(form().getByRole("button", { name: "Next flagged node" }));
+            expect(select).toHaveBeenCalledWith("next");
+        });
+
+        it("keeps the marks out of the header node actions, and in the row's", async () => {
+            const { presenter } = await renderPanels(COPY);
+            selectNode(presenter, "contact");
+
+            fireEvent.keyDown(nodeActions(), { key: "Enter" });
+            expect(await screen.findByRole("menuitem", { name: "Copy node id" })).toBeTruthy();
+            expect(screen.queryByRole("menuitem", { name: "Mark as translated" })).toBeNull();
+        });
+
+        it("keeps the marks in the row's node actions menu", async () => {
+            const { presenter } = await renderPanels(COPY);
+            selectNode(presenter, "contact");
+
+            const rowActions = within(screen.getByTestId("tree")).getByRole("button", {
+                name: "Node actions"
+            });
+            fireEvent.keyDown(rowActions, { key: "Enter" });
+            expect(
+                await screen.findByRole("menuitem", { name: "Mark as translated" })
+            ).toBeTruthy();
+        });
+
+        it("shows the was-text under the title", async () => {
+            const { presenter } = await renderPanels({
+                ...COPY,
+                contact: { ...COPY.contact, sourceTitleBefore: "Old" }
+            });
+            selectNode(presenter, "contact");
+
+            expect(
+                form().getByText('English (US) changed in the last sync (was "Old").')
+            ).toBeTruthy();
+        });
+
+        it("shows the problem alert", async () => {
+            const { presenter } = await renderPanels({
+                ...COPY,
+                buildNodeIssues: { contact: [{ code: "notLive" }] }
+            });
+            selectNode(presenter, "contact");
+
+            expect(
+                form().getByText(
+                    "The target of this node is unpublished or deleted. Pick another one."
+                )
+            ).toBeTruthy();
+        });
+
+        it("disables the non-translatable fields of a node from the original", async () => {
+            const { presenter } = await renderPanels({ ...COPY, nodeFields: ONE_FIELD });
+            presenter.updateNode("contact", { extensions: { badge: "x" } });
+            selectNode(presenter, "contact");
+
+            const field = presenter.nodeForm.vm.customFieldsForm?.field("badge");
+            expect(field?.vm.disabled).toBe(true);
+            expect(field?.vm.note).toBe(
+                "Not translated: the next sync replaces it with the original's value."
+            );
         });
     });
 
