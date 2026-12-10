@@ -17,6 +17,8 @@ import { OlderRevisionAlert } from "./OlderRevisionAlert.js";
 import { EntryFormHeaderLeft } from "./EntryFormHeaderLeft.js";
 import { EntryFormHeaderRight } from "./EntryFormHeaderRight.js";
 import { LayoutPanel } from "./LayoutPanel.js";
+import { CompareModeFeature } from "../compareMode/feature.js";
+import { CompareHighlightProvider } from "../compareMode/CompareHighlight.js";
 
 export interface ContentEntryEditorBodyProps {
     /** The revision to load, `"new"` for a new entry, or `null` for none. */
@@ -32,6 +34,7 @@ export const ContentEntryEditorBody = createReactiveComponent(
     ({ entryId, modelName, onBack, fullScreen = true }: ContentEntryEditorBodyProps) => {
         const formPresenter = useContentEntryFormPresenter();
         const { presenter: revisionsPresenter } = useFeature(RevisionsListFeature);
+        const { presenter: compareMode } = useFeature(CompareModeFeature);
         const { newEntryWizard, width, panels } = useContentEntryEditorConfig();
         const router = useRouter();
         const dialogs = useDialogs();
@@ -51,6 +54,7 @@ export const ContentEntryEditorBody = createReactiveComponent(
             return () => {
                 formPresenter.reset();
                 revisionsPresenter.dispose();
+                compareMode.dispose();
             };
         }, [entryId]);
 
@@ -87,7 +91,9 @@ export const ContentEntryEditorBody = createReactiveComponent(
         } else {
             content = (
                 <ContentEntryFormContent width={width}>
-                    <ContentEntryForm />
+                    <CurrentRevisionHighlight>
+                        <ContentEntryForm />
+                    </CurrentRevisionHighlight>
                 </ContentEntryFormContent>
             );
         }
@@ -126,6 +132,18 @@ export const ContentEntryEditorBody = createReactiveComponent(
                 </div>
                 <RevisionDrawer />
             </Container>
+        );
+    }
+);
+
+/** Marks the fields of the open revision that differ from the baseline, while compare mode is on. */
+const CurrentRevisionHighlight = createReactiveComponent(
+    ({ children }: { children: React.ReactNode }) => {
+        const { presenter: compareMode } = useFeature(CompareModeFeature);
+        return (
+            <CompareHighlightProvider changes={compareMode.vm.diff?.current}>
+                {children}
+            </CompareHighlightProvider>
         );
     }
 );

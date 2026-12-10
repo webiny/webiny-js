@@ -32,6 +32,7 @@ import { CmsFormModelBuilder } from "~/features/formModel/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/ContentEntryFormPresenter.js";
 import { RevisionsListPresenter } from "~/presentation/contentEntries/revisionsList/abstractions.js";
+import { CompareModePresenter } from "~/presentation/contentEntries/compareMode/abstractions.js";
 import { SingletonEditorPresenter } from "~/presentation/contentEntries/singletonEditor/abstractions.js";
 import { SaveContentButton } from "./actions/SaveContentButton.js";
 import { SaveAndPublishButton } from "./actions/SaveAndPublishButton.js";
@@ -166,6 +167,7 @@ vi.mock("@webiny/app", async importOriginal => {
         useFeature: (feature: { resolve: (container: Container) => unknown }) => {
             return feature.resolve(hoisted.container.current as Container);
         },
+        useContainer: () => hoisted.container.current as Container,
         useRouter: () => ({
             addTransitionGuard: () => () => undefined,
             goToRoute: vi.fn()
@@ -388,6 +390,10 @@ const setup = (options: SetupOptions) => {
         init: revisionsInit,
         dispose: revisionsDispose
     } as unknown as RevisionsListPresenter.Interface);
+    container.registerInstance(CompareModePresenter, {
+        vm: { available: false, enabled: false, diff: null },
+        dispose: () => undefined
+    } as unknown as CompareModePresenter.Interface);
     container.registerInstance(
         SingletonEditorPresenter,
         singletonPresenter as unknown as SingletonEditorPresenter.Interface
