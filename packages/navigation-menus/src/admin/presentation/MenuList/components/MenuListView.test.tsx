@@ -590,6 +590,7 @@ describe("MenuListView", () => {
         await renderView({ summaries: [footer] });
 
         const text = within(rowOf("Footer")).getByText("Not built");
+        expect(text.closest("[data-state]")).not.toBeNull();
         fireEvent.pointerMove(text);
         const tooltip = await screen.findByRole("tooltip", {}, { timeout: 2000 });
         expect(tooltip.textContent).toContain("Only published menus are built. Publish this menu.");
@@ -615,9 +616,8 @@ describe("MenuListView", () => {
 
         const built = within(rowOf("Built menu"));
         expect(built.queryByText("Not built")).toBeNull();
-        fireEvent.pointerMove(built.getByText(/^Built /));
-        await new Promise(resolve => setTimeout(resolve, 700));
-        expect(screen.queryByRole("tooltip")).toBeNull();
+        // A tooltip trigger carries `data-state`; a built menu's text has no trigger around it.
+        expect(built.getByText(/^Built /).closest("[data-state]")).toBeNull();
     });
 
     it("shows a stopped duplicate as Duplication incomplete", async () => {
