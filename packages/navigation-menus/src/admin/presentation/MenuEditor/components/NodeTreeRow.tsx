@@ -3,6 +3,7 @@ import { observer } from "mobx-react-lite";
 import {
     Button,
     ButtonGroup,
+    Checkbox,
     IconButton,
     Link,
     Tag,
@@ -47,7 +48,7 @@ interface HandMadeRowProps {
 }
 
 const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
-    const { vm, generated, build } = presenter;
+    const { vm, generated, build, copyEditor } = presenter;
     const nodeType = vm.nodeTypes.find(item => item.type === node.type) ?? null;
     const expanded = vm.expandedIds.includes(node.id);
     const tags = rowFlags({
@@ -67,7 +68,7 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
         previewLoaded:
             expanded && listPreviewStates(generated.vm, iso => iso)[node.id]?.status === "loaded",
         isCopy: vm.isCopy,
-        dismissible: false
+        dismissible: copyEditor.vm.editable
     });
     const typeLabel = nodeType?.label ?? node.type;
     const selected = vm.selectedId === node.id && !vm.readOnly;
@@ -81,6 +82,8 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
         }
     }, [current]);
     const addChildReason = selected ? presenter.addChildDisabledReason(node.id) : null;
+    const checkable = copyEditor.vm.checkableIds.includes(node.id);
+    const muted = copyEditor.vm.mutedIds.includes(node.id);
 
     const addChild = (
         <IconButton
@@ -99,19 +102,42 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
 
     return (
         <>
+            {checkable ? (
+                // The row's own click selects the node; checking keeps the selection.
+                <span onClick={event => event.stopPropagation()}>
+                    <Checkbox
+                        aria-label={`Select ${node.title || typeLabel}`}
+                        checked={copyEditor.vm.selectedIds.includes(node.id)}
+                        onChange={() => copyEditor.toggleSelected(node.id)}
+                    />
+                </span>
+            ) : null}
             <Tree.Item.Icon
                 label={typeLabel}
                 element={nodeType ? (nodeType.icon ?? <CategoryIcon />) : <ErrorIcon />}
             />
             <span ref={titleRef}>
                 {node.title ? (
-                    <Text>{node.title}</Text>
+                    <Text className={muted ? MUTED : undefined}>{node.title}</Text>
                 ) : (
                     <Text className={MUTED}>{typeLabel}</Text>
                 )}
             </span>
             {tags.map(tag => (
-                <Tag key={tag.text} content={tag.text} variant={tag.variant} />
+                <Tag
+                    key={tag.text}
+                    content={tag.text}
+                    variant={tag.variant}
+                    onDismiss={
+                        tag.dismiss
+                            ? event => {
+                                  // The row's own click selects the node; dismissing keeps it.
+                                  event.stopPropagation();
+                                  copyEditor.markReviewed([node.id]);
+                              }
+                            : undefined
+                    }
+                />
             ))}
             {nodeType === null ? (
                 <Text size={"sm"}>{hiddenText(countDescendants(node))}</Text>

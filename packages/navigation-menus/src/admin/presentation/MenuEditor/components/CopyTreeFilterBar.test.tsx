@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import type { CopyEditorVm, ICopyEditorPresenter } from "../CopyEditor/abstractions.js";
+import { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
+
+import { CopyTreeFilterBar } from "./CopyTreeFilterBar.js";
+
+beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+});
+
+afterEach(cleanup);
+
+const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
+    active: true,
+    editable: true,
+    readOnlyReason: null,
+    filter: "all",
+    progress: null,
+    flagCounts: [],
+    publishesAtFull: false,
+    nextFlaggedDisabledReason: null,
+    flaggedPosition: null,
+    selectedIds: [],
+    checkableIds: [],
+    mutedIds: [],
+    canMarkTranslated: false,
+    canMarkReviewed: false,
+    selectAllCount: null,
+    syncMode: null,
+    tombstones: [],
+    restoreDisabledReason: null,
+    restoring: false,
+    originalTitles: OriginalTitles.empty(),
+    sourceLanguageLabel: "English",
+    ...overrides
+});
+
+const renderBar = (vm: CopyEditorVm) => {
+    const presenter = { vm, setFilter: vi.fn(), selectAllShown: vi.fn() };
+    render(
+        <AdminUiProvider>
+            <CopyTreeFilterBar presenter={presenter as unknown as ICopyEditorPresenter} />
+        </AdminUiProvider>
+    );
+    return presenter;
+};
+
+describe("CopyTreeFilterBar", () => {
+    it("renders nothing when the copy editor is not active", () => {
+        renderBar(vmOf({ active: false }));
+
+        expect(screen.queryByText("Flagged")).toBeNull();
+    });
+
+    it("switches the mode", () => {
+        const presenter = renderBar(vmOf());
+
+        fireEvent.click(screen.getByText("Flagged"));
+        expect(presenter.setFilter).toHaveBeenCalledWith("flagged");
+        fireEvent.click(screen.getByText("Changed by sync"));
+        expect(presenter.setFilter).toHaveBeenCalledWith("syncChanged");
+    });
+
+    it("has no Select all under All", () => {
+        renderBar(vmOf());
+
+        expect(screen.queryByRole("button", { name: /Select all/ })).toBeNull();
+    });
+
+    it("selects all shown nodes from Select all (n) under a filter", () => {
+        const presenter = renderBar(vmOf({ filter: "flagged", selectAllCount: 3 }));
+
+        fireEvent.click(screen.getByRole("button", { name: "Select all (3)" }));
+
+        expect(presenter.selectAllShown).toHaveBeenCalledTimes(1);
+    });
+
+    it("has no Select all without checkable nodes", () => {
+        renderBar(vmOf({ filter: "syncChanged", selectAllCount: null }));
+
+        expect(screen.queryByRole("button", { name: /Select all/ })).toBeNull();
+    });
+});
