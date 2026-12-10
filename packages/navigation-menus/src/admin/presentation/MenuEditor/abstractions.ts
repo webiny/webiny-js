@@ -12,6 +12,7 @@ import type { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
 import type { NodeFormPresenter } from "./NodeForm/abstractions.js";
 import type { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import type { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
+import type { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { ModeSwitchAction } from "./modeSwitchText.js";
@@ -191,6 +192,10 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly listPreview: ListPreviewPresenter.Interface;
     /** The menu settings drawer (Decision 9). */
     readonly menuSettings: MenuSettingsPresenter.Interface;
+    /** The language copies drawer (Decision 5). */
+    readonly languageCopies: LanguageCopiesPresenter.Interface;
+    /** Opens the language copies drawer for the open menu. */
+    openLanguageCopies(): void;
     setNotifier(notifier: EditorNotifier): void;
     setNodeTypeConfigs(configs: NodeTypeConfig[]): void;
     /** The settings field registrations, forwarded to `menuSettings` (Decision 18). */

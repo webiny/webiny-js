@@ -13,7 +13,10 @@ import {
     SYNC_MODE_DRAFT_TITLE,
     syncModeDraftMessage
 } from "./modeSwitchText.js";
+import type { EditorNotifierAction } from "./EditorNotifier.js";
 import type { RevisionWritesHost } from "./RevisionWritesHost.js";
+
+const CHANGE_MODE_TEXT = "Change mode";
 
 /** Rollback, unpublish and revision delete of the editor (Decisions 5, 11, 12). */
 export class RevisionWrites {
@@ -201,14 +204,14 @@ export class RevisionWrites {
         void host.build.refresh();
         void host.revisions.reload();
         if (written.syncModeChanged === "draft") {
-            host.notifier?.info(
-                SYNC_MODE_DRAFT_TITLE,
-                syncModeDraftMessage(
-                    action,
-                    version,
-                    host.languageLabel(host.menu?.language ?? null)
-                )
-            );
+            const languageLabel = host.languageLabel(host.menu?.language ?? null);
+            const message = syncModeDraftMessage(action, version, languageLabel);
+            // Roadmap 7b "For 7e": the toast leads to the drawer's mode select.
+            const changeMode: EditorNotifierAction = {
+                text: CHANGE_MODE_TEXT,
+                onClick: () => host.openLanguageCopies()
+            };
+            host.notifier?.infoWithAction(SYNC_MODE_DRAFT_TITLE, message, changeMode);
         }
     }
 }
