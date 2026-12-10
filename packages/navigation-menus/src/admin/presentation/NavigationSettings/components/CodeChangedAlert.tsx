@@ -8,7 +8,7 @@ interface CodeChangedAlertProps {
     presenter: INavigationSettingsPresenter;
 }
 
-/** The banner above the form: what changed in code and the action that rebuilds the menus. */
+/** The banner above the split view: what changed in code and the action that rebuilds the menus. */
 export const CodeChangedAlert = observer(({ presenter }: CodeChangedAlertProps) => {
     const { vm } = presenter;
     const banner = vm.codeChanges;
@@ -32,7 +32,7 @@ export const CodeChangedAlert = observer(({ presenter }: CodeChangedAlertProps) 
     }
 
     return (
-        <Alert type={"warning"} actions={action}>
+        <Alert type={"warning"} variant={"subtle"} actions={action}>
             <div>{banner.title}</div>
             {banner.lines.map(line => (
                 <div key={line}>{line}</div>
