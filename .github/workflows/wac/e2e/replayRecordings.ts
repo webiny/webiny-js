@@ -1,5 +1,6 @@
 import { createJob } from "../jobs/index.js";
 import { ACTION, WEBINY_BOT_TOKEN } from "../utils/index.js";
+import { createCheckWebinyBotTokenSteps } from "../steps/index.js";
 
 /*
  * The branch the recordings are committed to, and the PR it is opened as. Rebuilt from `next` on
@@ -51,16 +52,10 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                     "fi"
                 ].join("\n")
             },
-            {
-                name: "Check webiny-bot token",
-                if: "steps.recordings.outputs.count != '0'",
-                env: { WEBINY_BOT_GITHUB_TOKEN: "${{ secrets.WEBINY_BOT_GITHUB_TOKEN }}" },
-                run: [
-                    'if [ -z "$WEBINY_BOT_GITHUB_TOKEN" ]; then',
-                    '  echo "::warning::WEBINY_BOT_GITHUB_TOKEN is not set. The recordings PR will be opened with GH_TOKEN, as its owner."',
-                    "fi"
-                ].join("\n")
-            },
+            ...createCheckWebinyBotTokenSteps({
+                opens: "recordings PR",
+                if: "steps.recordings.outputs.count != '0'"
+            }),
             {
                 name: "Download recordings",
                 if: "steps.recordings.outputs.count != '0'",

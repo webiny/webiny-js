@@ -1,6 +1,7 @@
 import { ACTION, WEBINY_BOT_TOKEN } from "./utils/index.js";
 import { createWorkflow } from "github-actions-wac";
 import { createJob, createSlackFailureJob } from "./jobs/index.js";
+import { createCheckWebinyBotTokenSteps } from "./steps/index.js";
 import { BETA_SECTION } from "./release/prBodySteps.js";
 
 const VERSION = "${{ github.event.inputs.version }}";
@@ -112,15 +113,7 @@ export const v6_fullRelease = createWorkflow({
                 SLACK_RELEASE_CHANNEL_WEBHOOK: "${{ secrets.SLACK_RELEASE_CHANNEL_WEBHOOK }}"
             },
             steps: [
-                {
-                    name: "Check webiny-bot token",
-                    env: { WEBINY_BOT_GITHUB_TOKEN: "${{ secrets.WEBINY_BOT_GITHUB_TOKEN }}" },
-                    run: [
-                        'if [ -z "$WEBINY_BOT_GITHUB_TOKEN" ]; then',
-                        '  echo "::warning::WEBINY_BOT_GITHUB_TOKEN is not set. The release PR will be opened with GH_TOKEN, as its owner."',
-                        "fi"
-                    ].join("\n")
-                },
+                ...createCheckWebinyBotTokenSteps({ opens: "release PR" }),
                 {
                     name: "Set git email",
                     run: 'git config --global user.email "webiny-bot@webiny.com"'
