@@ -432,6 +432,7 @@ describe("ListWorkflowTeamsUseCase (Q42, R268)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }

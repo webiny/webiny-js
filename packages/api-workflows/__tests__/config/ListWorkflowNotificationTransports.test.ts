@@ -158,6 +158,7 @@ describe("ListWorkflowNotificationTransportsUseCase (R191, D133)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }

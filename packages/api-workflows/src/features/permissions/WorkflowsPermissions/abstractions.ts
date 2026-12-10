@@ -8,6 +8,11 @@ export interface IWorkflowsPermissions {
     canEdit(): Promise<boolean>;
     /** `reassign`, or full access: reassign, restart, cancel reviews of others (spec 8, D34). */
     canReassign(): Promise<boolean>;
+    /**
+     * Full access, or any `workflows` permission whose `forcePublish` scope covers the namespace
+     * (`<app>.<target>`, for example `cms.article`).
+     */
+    canForcePublish(namespace: string): Promise<boolean>;
     /** All three answers at once, for viewer flags (spec 5.3). */
     getPermissionSet(): Promise<WorkflowsPermissionSet>;
 }

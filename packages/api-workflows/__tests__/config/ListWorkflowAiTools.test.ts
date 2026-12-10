@@ -223,6 +223,7 @@ describe("ListWorkflowAiToolsUseCase (R167, R176)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }

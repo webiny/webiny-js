@@ -180,6 +180,7 @@ describe("Workflow settings for editors (D133, R97)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }

@@ -13,15 +13,9 @@ import { ForcePublishMarkers } from "~/features/publishRule/ForcePublishMarkers/
 import { createAuthorEntry, expectOk, getAuthorModel } from "~tests/__helpers/entries.js";
 import { createTestContext } from "~tests/__helpers/testContext.js";
 import { ADMIN } from "~tests/__helpers/identities.js";
+import { CMS_FORCE_PUBLISHER } from "~tests/__helpers/permissions.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
-import {
-    readEntry,
-    rejectEntryReview,
-    requestEntryReview,
-    savePublishingOverrides
-} from "~tests/__helpers/engine.js";
-
-const LISTED_ROWS = [{ userId: ADMIN.id, app: "cms", targets: ["author"] }];
+import { readEntry, rejectEntryReview, requestEntryReview } from "~tests/__helpers/engine.js";
 
 interface SaverFaults {
     fail: boolean;
@@ -63,6 +57,7 @@ const ThrowingOverriddenHandler = ReviewOverriddenEventHandler.createImplementat
 const createContext = (params: { privateModel?: boolean; throwingSubscriber?: boolean } = {}) => {
     return createTestContext({
         identity: ADMIN,
+        permissions: CMS_FORCE_PUBLISHER,
         privateModel: params.privateModel,
         withWorkflow: !params.privateModel,
         legacyPlugins: [
@@ -104,7 +99,6 @@ beforeEach(() => {
 describe("marking force published reviews overridden", () => {
     it("marks an in-progress review overridden with who and when, still active", async () => {
         const context = await createContext();
-        await savePublishingOverrides(context, LISTED_ROWS);
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await requestEntryReview(context, entry);
 
@@ -121,7 +115,6 @@ describe("marking force published reviews overridden", () => {
 
     it("marks a rejected review overridden", async () => {
         const context = await createContext();
-        await savePublishingOverrides(context, LISTED_ROWS);
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await rejectEntryReview(context, await requestEntryReview(context, entry));
 
@@ -132,7 +125,6 @@ describe("marking force published reviews overridden", () => {
 
     it("publishes without a review and creates none", async () => {
         const context = await createContext();
-        await savePublishingOverrides(context, LISTED_ROWS);
         const entry = await createAuthorEntry(context, { name: "Ann" });
 
         expect((await publish(context, entry)).isOk()).toBe(true);
@@ -142,7 +134,6 @@ describe("marking force published reviews overridden", () => {
 
     it("marks on republish of an unpublished in-review revision", async () => {
         const context = await createContext();
-        await savePublishingOverrides(context, LISTED_ROWS);
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await requestEntryReview(context, entry);
 
@@ -168,7 +159,6 @@ describe("marking force published reviews overridden", () => {
 
     it("logs and still succeeds when the review save or sync fails", async () => {
         const context = await createContext();
-        await savePublishingOverrides(context, LISTED_ROWS);
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await requestEntryReview(context, entry);
         saverFaults.fail = true;
@@ -182,7 +172,6 @@ describe("marking force published reviews overridden", () => {
 
     it("logs and still succeeds when a fact subscriber throws", async () => {
         const context = await createContext({ throwingSubscriber: true });
-        await savePublishingOverrides(context, LISTED_ROWS);
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await requestEntryReview(context, entry);
 
@@ -195,7 +184,6 @@ describe("marking force published reviews overridden", () => {
 
     it("carries reviewState overridden on the published record in lists", async () => {
         const context = await createContext();
-        await savePublishingOverrides(context, LISTED_ROWS);
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await requestEntryReview(context, entry);
         await publish(context, entry);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { matchesPublishingOverride } from "~/domain/settings/matchesPublishingOverride.js";
+import { ForcePublishScope } from "~/domain/permissions/ForcePublishScope.js";
 
-describe("matchesPublishingOverride", () => {
+describe("ForcePublishScope", () => {
     it.each([
         ["exact target", "cms", ["article"], "cms.article", true],
         ["wildcard in the app", "cms", ["*"], "cms.product", true],
@@ -11,6 +11,6 @@ describe("matchesPublishingOverride", () => {
         ["target prefix", "cms", ["art"], "cms.article", false],
         ["app prefix with wildcard", "cm", ["*"], "cms.article", false]
     ])("%s", (_name, app, targets, namespace, expected) => {
-        expect(matchesPublishingOverride({ userId: "u1", app, targets }, namespace)).toBe(expected);
+        expect(ForcePublishScope.from({ app, targets }).matches(namespace)).toBe(expected);
     });
 });

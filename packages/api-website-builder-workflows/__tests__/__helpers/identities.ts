@@ -50,6 +50,16 @@ export const WB_DELETE_ONLY: SecurityPermission[] = [{ name: "wb.page", rwd: "d"
 export const WB_OWN_DELETER: SecurityPermission[] = [{ name: "wb.page", rwd: "d", own: true }];
 export const WB_OWN_WRITER: SecurityPermission[] = [{ name: "wb.page", rwd: "rw", own: true }];
 export const WORKFLOWS_EDITOR: SecurityPermission = { name: "workflows", editor: true };
+/** Reads, writes, publishes and deletes pages without the force publish flag. */
+export const WB_PUBLISHER_WITHOUT_FORCE_PUBLISH: SecurityPermission[] = [
+    { name: "wb.page", rwd: "rwd", pw: "p" },
+    WORKFLOWS_EDITOR
+];
+/** Reads, writes, publishes and deletes pages, and may force publish them past a review. */
+export const WB_FORCE_PUBLISHER: SecurityPermission[] = [
+    { name: "wb.page", rwd: "rwd", pw: "p" },
+    { name: "workflows", forcePublish: [{ app: "wb", targets: ["page"] }] }
+];
 export const WORKFLOWS_REASSIGN: SecurityPermission = { name: "workflows", reassign: true };
 
 export const toActor = (identity: IdentityData): Actor => {

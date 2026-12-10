@@ -10,6 +10,7 @@ import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { CreateEntryRevisionFromUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
 import { createAuthorEntry, expectOk, getAuthorModel } from "~tests/__helpers/entries.js";
 import { createTestContext } from "~tests/__helpers/testContext.js";
+import { CMS_PUBLISHER, WORKFLOWS_EDITOR } from "~tests/__helpers/permissions.js";
 import { countEngineCalls, engineCalls } from "~tests/__helpers/CountingEngineCalls.js";
 import { failListWorkflows } from "~tests/__helpers/FailingListWorkflows.js";
 import { failGetBoundWorkflow } from "~tests/__helpers/FailingGetBoundWorkflow.js";
@@ -22,6 +23,9 @@ import {
     rejectEntryReview,
     requestEntryReview
 } from "~tests/__helpers/engine.js";
+
+/* A non-full-access identity: full access force publishes past an unapproved review. */
+const WITHOUT_FORCE_PUBLISH = { permissions: [...CMS_PUBLISHER, WORKFLOWS_EDITOR] };
 
 const publish = async (context: CmsContext, entry: CmsEntry) => {
     const model = await getAuthorModel(context);
@@ -57,7 +61,7 @@ describe("CMS publish rule (D79, D121)", () => {
     });
 
     it("blocks publishing after the review was cancelled", async () => {
-        const context = await createTestContext();
+        const context = await createTestContext(WITHOUT_FORCE_PUBLISH);
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await cancelEntryReview(context, await requestEntryReview(context, entry));
 
@@ -77,7 +81,7 @@ describe("CMS publish rule (D79, D121)", () => {
     });
 
     it("blocks publishing without a review", async () => {
-        const context = await createTestContext();
+        const context = await createTestContext(WITHOUT_FORCE_PUBLISH);
         const entry = await createAuthorEntry(context, { name: "Ann" });
 
         const blocked = await publish(context, entry);
@@ -93,7 +97,7 @@ describe("CMS publish rule (D79, D121)", () => {
     });
 
     it("blocks publishing while the review is in progress or rejected", async () => {
-        const context = await createTestContext();
+        const context = await createTestContext(WITHOUT_FORCE_PUBLISH);
         const inProgress = await createAuthorEntry(context, { name: "In progress" });
         const rejected = await createAuthorEntry(context, { name: "Rejected" });
         await requestEntryReview(context, inProgress);
@@ -186,7 +190,7 @@ const update = async (context: CmsContext, revisionId: string, params: UpdatePar
 
 describe("CMS republish rule (D79, R53)", () => {
     it("refuses to republish an unreviewed draft on a bound model", async () => {
-        const context = await createTestContext();
+        const context = await createTestContext(WITHOUT_FORCE_PUBLISH);
         const entry = await createAuthorEntry(context, { name: "Ann" });
 
         const blocked = await republish(context, entry);
@@ -203,7 +207,7 @@ describe("CMS republish rule (D79, R53)", () => {
     });
 
     it("refuses to republish a draft whose review is in progress", async () => {
-        const context = await createTestContext();
+        const context = await createTestContext(WITHOUT_FORCE_PUBLISH);
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await requestEntryReview(context, entry);
 

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ROOT_FOLDER } from "@webiny/api-aco/constants.js";
 import type { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
+import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { PAGE_MODEL_ID } from "@webiny/api-website-builder/domain/page/page.model.js";
@@ -37,15 +38,22 @@ import {
     STEP_ID,
     storeWbWorkflow
 } from "~tests/__helpers/engine.js";
-import { ADMIN, NOBODY, READER, WB_READER } from "~tests/__helpers/identities.js";
+import {
+    ADMIN,
+    NOBODY,
+    READER,
+    WB_PUBLISHER_WITHOUT_FORCE_PUBLISH,
+    WB_READER
+} from "~tests/__helpers/identities.js";
 import { folderLevels } from "~tests/__helpers/FakeFolderLevelPermissions.js";
 import { failClearWorkflowSystemWrite } from "~tests/__helpers/FailingUpdateEntrySystem.js";
 import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { canUserRead } from "~tests/__helpers/userReadChecks.js";
 
-const createAdminContext = (extraPlugins: unknown[] = []) => {
+const createAdminContext = (extraPlugins: unknown[] = [], permissions?: SecurityPermission[]) => {
     return createUserContext({
+        permissions,
         permissionsByIdentity: { [READER.id]: WB_READER },
         legacyPlugins: [...extraPlugins]
     });
@@ -388,7 +396,7 @@ describe("WB page adapter", () => {
     });
 
     it("blocks publishing without an approved review (D79)", async () => {
-        const context = await createAdminContext();
+        const context = await createAdminContext([], WB_PUBLISHER_WITHOUT_FORCE_PUBLISH);
         await storeWbWorkflow(context);
         const withoutReview = await createPage(context, { title: "No review" });
         const rejected = await createPage(context, { title: "Rejected" });

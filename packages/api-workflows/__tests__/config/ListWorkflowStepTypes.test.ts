@@ -431,6 +431,7 @@ describe("ListWorkflowStepTypesUseCase (D130, R98)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }
