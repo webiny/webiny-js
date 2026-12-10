@@ -26,11 +26,9 @@ import { createWorkflow } from "~/review/testing/createWorkflow.js";
 import { GetBoundWorkflowUseCase } from "~/review/useCases/getBoundWorkflow/abstractions.js";
 import { GetTargetReviewUseCase } from "~/review/useCases/getTargetReview/abstractions.js";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions.js";
-import type { Identity } from "@webiny/app-admin/domain/Identity.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
-import { PublishingOverridesRepository } from "~/review/publishingOverrides/repository/abstractions.js";
-import { createFakePublishingOverridesRepository } from "~/review/testing/FakePublishingOverridesRepository.js";
+import { createWorkflowsIdentityContext } from "~/review/testing/createWorkflowsIdentityContext.js";
 import { ReviewState } from "~/review/domain/ReviewState.js";
 import { createFakeActivity } from "~/review/testing/fakeReviewActivity.js";
 import { createReviewUseCaseFakes } from "~/review/testing/createReviewUseCaseFakes.js";
@@ -633,7 +631,6 @@ describe("ReviewBar, an action dialog across a refresh (R2)", () => {
                 .mockResolvedValueOnce(Result.ok(active))
                 .mockResolvedValue(Result.fail(new TargetReviewNotFoundError(TARGET)))
         };
-        const identity = { teams: [] } as unknown as Identity;
         registerReviewUseCaseFakes(container, fakes);
         container.registerInstance(GetBoundWorkflowUseCase, {
             execute: vi
@@ -645,15 +642,7 @@ describe("ReviewBar, an action dialog across a refresh (R2)", () => {
             publish: vi.fn().mockResolvedValue(undefined)
         });
         container.registerInstance(ReviewActivity, createFakeActivity());
-        container.registerInstance(
-            PublishingOverridesRepository,
-            createFakePublishingOverridesRepository()
-        );
-        container.registerInstance(IdentityContext, {
-            getIdentity: () => identity,
-            setIdentity: vi.fn(),
-            clear: vi.fn()
-        });
+        container.registerInstance(IdentityContext, createWorkflowsIdentityContext());
         container.registerInstance(ReviewToasts, { show: vi.fn() });
         TargetReviewPresenterFeature.register(container);
         ReviewActionDialogPresenterFeature.register(container);

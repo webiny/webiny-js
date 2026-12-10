@@ -3,7 +3,6 @@ import { ForcePublishApp as AppAbstraction } from "@webiny/app-workflows/setting
 
 // Pages are the only target of the Website Builder.
 const PAGE_TARGET = "page";
-const PAGES_LABEL = "Pages";
 
 const isPageTarget = (value: string[]): boolean => {
     return value.length === 1 && value[0] === PAGE_TARGET;
@@ -11,7 +10,7 @@ const isPageTarget = (value: string[]): boolean => {
 
 /*
  * The Website Builder has no targets to pick: choosing it writes `["page"]`. The renderer shows
- * nothing and sets that value as soon as the dialog holds anything else.
+ * nothing and sets that value as soon as the value holds anything else.
  */
 const WbForcePublishTargets = ({ value, onChange }: AppAbstraction.RendererProps) => {
     useEffect(() => {
@@ -27,10 +26,6 @@ class WbForcePublishAppImpl implements AppAbstraction.Interface {
     public readonly id = "wb";
     public readonly label = "Website Builder";
     public readonly TargetsRenderer = WbForcePublishTargets;
-
-    describeTargets(): string {
-        return PAGES_LABEL;
-    }
 }
 
 export const WbForcePublishApp = AppAbstraction.createImplementation({

@@ -120,7 +120,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
         setup.updateWorkflowSettings.execute.mockReturnValueOnce(pending.promise);
         const submit = setup.presenter.submit();
         expect(setup.presenter.vm.alert).toBeNull();
-        pending.resolve(Result.ok({ exclusions: [createAnaExclusion()], publishingOverrides: [] }));
+        pending.resolve(Result.ok({ exclusions: [createAnaExclusion()] }));
         await submit;
     });
 
@@ -135,7 +135,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
         expect(setup.updateWorkflowSettings.execute).toHaveBeenCalledTimes(1);
         expect(setup.presenter.vm.saving).toBe(true);
         expect(setup.presenter.vm.confirmLabel).toBe("Saving…");
-        pending.resolve(Result.ok({ exclusions: [createAnaExclusion()], publishingOverrides: [] }));
+        pending.resolve(Result.ok({ exclusions: [createAnaExclusion()] }));
         await Promise.all([first, second]);
         expect(setup.toasts.success).toHaveBeenCalledTimes(1);
     });
@@ -217,7 +217,7 @@ describe("ExclusionDialogPresenter: failures (R325, Q68.2, Review Focus 7)", () 
         const submit = setup.presenter.submit();
 
         setup.presenter.dispose();
-        pending.resolve(Result.ok({ exclusions: [createAnaExclusion()], publishingOverrides: [] }));
+        pending.resolve(Result.ok({ exclusions: [createAnaExclusion()] }));
         await submit;
 
         expect(source.applySaved).not.toHaveBeenCalled();

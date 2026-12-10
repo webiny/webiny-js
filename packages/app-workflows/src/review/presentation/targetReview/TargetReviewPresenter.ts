@@ -3,11 +3,11 @@ import { observableRef } from "mobx";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
-import { PublishingOverridesRepository } from "~/review/publishingOverrides/repository/abstractions.js";
 import { GetBoundWorkflowUseCase } from "~/review/useCases/getBoundWorkflow/abstractions.js";
 import { GetTargetReviewUseCase } from "~/review/useCases/getTargetReview/abstractions.js";
 import { ReviewChangedEvent } from "~/review/events/ReviewChangedEvent.js";
 import { ReviewState } from "~/review/domain/ReviewState.js";
+import { ForcePublishPermission } from "~/domain/permissions/ForcePublishPermission.js";
 import type { ReviewWithFlags } from "~/review/domain/types.js";
 import { TargetReviewPresenter as Abstraction } from "./abstractions.js";
 import type { ReviewContentNoticeVm } from "./abstractions.js";
@@ -46,8 +46,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         private getTargetReviewUseCase: GetTargetReviewUseCase.Interface,
         private eventPublisher: EventPublisher.Interface,
         private activity: ReviewActivity.Interface,
-        private identityContext: IdentityContext.Interface,
-        private publishingOverrides: PublishingOverridesRepository.Interface
+        private identityContext: IdentityContext.Interface
     ) {
         makeAutoObservable<
             TargetReviewPresenterImpl,
@@ -56,7 +55,6 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             | "eventPublisher"
             | "activity"
             | "identityContext"
-            | "publishingOverrides"
             | "loadToken"
             | "generation"
             | "inFlight"
@@ -72,7 +70,6 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             eventPublisher: false,
             activity: false,
             identityContext: false,
-            publishingOverrides: false,
             loadToken: false,
             generation: false,
             inFlight: false,
@@ -89,6 +86,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         const params = this.params;
         const identity = this.identityContext.getIdentity();
         const viewerTeamIds = identity.teams.map(team => team.id);
+        const forcePublish = ForcePublishPermission.fromIdentity(identity);
         return buildTargetReviewViewModel({
             status: this.status,
             failureKind: this.failureKind,
@@ -96,9 +94,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             canRequest: params ? params.canRequest : false,
             isPublished: params ? params.isPublished : false,
             isUnpublished: params ? params.isUnpublished : false,
-            canForcePublish: params
-                ? this.publishingOverrides.canForcePublish(params.target.namespace)
-                : false,
+            canForcePublish: params ? forcePublish.allows(params.target.namespace) : false,
             viewerTeamIds,
             namespace: params ? params.target.namespace : "",
             targetRevisionId: params ? params.target.targetRevisionId : "",
@@ -140,11 +136,6 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         let review: ReviewWithFlags | null = null;
         let hasWorkflow = false;
 
-        // A failed load leaves no override rows, so nobody can force publish; the bar still loads.
-        await this.publishingOverrides.load();
-        if (token !== this.loadToken) {
-            return;
-        }
         const workflowResult = await this.getBoundWorkflowUseCase.execute({
             namespace: params.target.namespace
         });
@@ -383,7 +374,6 @@ export const TargetReviewPresenter = Abstraction.createImplementation({
         GetTargetReviewUseCase,
         EventPublisher,
         ReviewActivity,
-        IdentityContext,
-        PublishingOverridesRepository
+        IdentityContext
     ]
 });

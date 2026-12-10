@@ -15,7 +15,7 @@ const createApp = (): ForcePublishApp.Interface => {
 };
 
 describe("WbForcePublishApp", () => {
-    it("wb: id 'wb', label 'Website Builder', no picker, writes ['page'], describes it as 'Pages'", () => {
+    it("wb: id 'wb', label 'Website Builder', no picker, writes ['page']", () => {
         const app = createApp();
         const onChange = vi.fn();
 
@@ -26,7 +26,6 @@ describe("WbForcePublishApp", () => {
         expect(view.container.innerHTML).toBe("");
         expect(onChange).toHaveBeenCalledTimes(1);
         expect(onChange).toHaveBeenCalledWith(["page"]);
-        expect(app.describeTargets(["page"])).toBe("Pages");
     });
 
     it("leaves a value that is already ['page'] alone", () => {

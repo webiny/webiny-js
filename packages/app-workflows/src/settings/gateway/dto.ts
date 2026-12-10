@@ -6,22 +6,12 @@ export interface WorkflowExclusionDto {
     endsOn: string | null;
 }
 
-// `WorkflowsPublishingOverride` as selected, and `WorkflowsPublishingOverrideInput` as sent.
-export interface WorkflowPublishingOverrideDto {
-    userId: string;
-    app: string;
-    targets: string[];
-}
-
 // `WorkflowsSettings` as selected.
 export interface WorkflowSettingsDto {
     exclusions: WorkflowExclusionDto[];
-    // Absent from a server that does not know the field.
-    publishingOverrides?: WorkflowPublishingOverrideDto[];
 }
 
 // `WorkflowsSettingsInput` as sent: only the fields the save carries.
 export interface WorkflowSettingsInputDto {
     exclusions?: WorkflowExclusionDto[];
-    publishingOverrides?: WorkflowPublishingOverrideDto[];
 }
