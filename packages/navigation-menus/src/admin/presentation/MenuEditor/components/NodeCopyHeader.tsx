@@ -36,9 +36,10 @@ const MarkButton = ({ copy, children }: MarkButtonProps) => {
 
 /** The marks of the node and the walk over the flagged nodes, in the node form header. */
 export const NodeCopyHeader = observer(
-    ({ copy, nodeId, copyEditor, showMarks = true }: NodeCopyHeaderProps) => (
-        <>
-            {copy.flaggedText ? (
+    ({ copy, nodeId, copyEditor, showMarks = true }: NodeCopyHeaderProps) => {
+        let walk: React.ReactNode = null;
+        if (copy.flaggedText) {
+            walk = (
                 <>
                     <Text size={"sm"}>{copy.flaggedText}</Text>
                     <IconButton
@@ -56,8 +57,12 @@ export const NodeCopyHeader = observer(
                         onClick={() => copyEditor.selectFlagged("next")}
                     />
                 </>
-            ) : null}
-            {showMarks && copy.canMarkTranslated ? (
+            );
+        }
+
+        let markTranslated: React.ReactNode = null;
+        if (showMarks && copy.canMarkTranslated) {
+            markTranslated = (
                 <MarkButton copy={copy}>
                     <Button
                         variant={"secondary"}
@@ -67,8 +72,12 @@ export const NodeCopyHeader = observer(
                         onClick={() => copyEditor.markTranslated([nodeId])}
                     />
                 </MarkButton>
-            ) : null}
-            {showMarks && copy.canMarkReviewed ? (
+            );
+        }
+
+        let markReviewed: React.ReactNode = null;
+        if (showMarks && copy.canMarkReviewed) {
+            markReviewed = (
                 <MarkButton copy={copy}>
                     <Button
                         variant={"ghost"}
@@ -78,7 +87,15 @@ export const NodeCopyHeader = observer(
                         onClick={() => copyEditor.markReviewed([nodeId])}
                     />
                 </MarkButton>
-            ) : null}
-        </>
-    )
+            );
+        }
+
+        return (
+            <>
+                {walk}
+                {markTranslated}
+                {markReviewed}
+            </>
+        );
+    }
 );
