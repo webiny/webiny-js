@@ -443,6 +443,137 @@ describe("NodeTreePanel", () => {
         });
     });
 
+    describe("copy editor", () => {
+        /** About(Company(PLC partners, needs translation)), News (moved by sync), Contact. */
+        const reviewTree = (): EditorNode[] => [
+            node("about", "About", [
+                node("company", "Company", [
+                    node("plc", "PLC partners", [], { needsTranslation: true })
+                ])
+            ]),
+            node("news", "News", [], { changedBySync: true, movedBySync: true }),
+            node("contact", "Contact")
+        ];
+
+        const checkboxes = (): HTMLElement[] => screen.queryAllByRole("checkbox");
+
+        const MUTED_CLASS = "text-neutral-strong";
+
+        it("checks a row without selecting it", async () => {
+            const presenter = await renderPanel({ copy: true, tree: reviewTree() });
+            const before = presenter.vm.selectedId;
+            // The nodes under the collapsed About have no row yet.
+            expect(checkboxes()).toHaveLength(1);
+
+            fireEvent.click(checkboxes()[0]);
+
+            expect(presenter.copyEditor.vm.selectedIds).toEqual(["news"]);
+            expect(presenter.vm.selectedId).toBe(before);
+            expect(presenter.vm.selectedId).not.toBe("news");
+        });
+
+        it("shows the selection bar for a checked row and clears it", async () => {
+            const presenter = await renderPanel({ copy: true, tree: reviewTree() });
+
+            fireEvent.click(checkboxes()[0]);
+            expect(screen.getByText("1 selected")).toBeTruthy();
+            fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+
+            expect(presenter.copyEditor.vm.selectedIds).toEqual([]);
+            expect(screen.queryByText("1 selected")).toBeNull();
+        });
+
+        it("dismisses Moved by sync as reviewed without selecting the row", async () => {
+            const presenter = await renderPanel({ copy: true, tree: reviewTree() });
+            const before = presenter.vm.selectedId;
+            const row = rowOf("News");
+
+            fireEvent.click(within(row).getByText("Close"));
+
+            const news = presenter.vm.tree.find(item => item.id === "news");
+            expect(news?.movedBySync).toBe(false);
+            expect(news?.changedBySync).toBe(false);
+            expect(presenter.vm.selectedId).toBe(before);
+            expect(presenter.vm.selectedId).not.toBe("news");
+        });
+
+        it("mutes the ancestors of a flagged node under the Flagged filter", async () => {
+            const presenter = await renderPanel({ copy: true, tree: reviewTree() });
+
+            fireEvent.click(screen.getByText("Flagged"));
+
+            expect(presenter.copyEditor.vm.filter).toBe("flagged");
+            expect(screen.queryByText("Contact")).toBeNull();
+            expect(screen.getByText("About").className).toContain(MUTED_CLASS);
+            expect(screen.getByText("Company").className).toContain(MUTED_CLASS);
+            expect(screen.getByText("PLC partners").className).not.toContain(MUTED_CLASS);
+        });
+
+        it("says no node is flagged under an empty Flagged filter", async () => {
+            await renderPanel({ copy: true, tree: [node("about", "About")] });
+
+            fireEvent.click(screen.getByText("Flagged"));
+
+            expect(screen.getByText("No flagged nodes.")).toBeTruthy();
+            expect(screen.queryByText("About")).toBeNull();
+        });
+
+        it("says no node changed under an empty Changed by sync filter", async () => {
+            await renderPanel({ copy: true, tree: [node("about", "About")] });
+
+            fireEvent.click(screen.getAllByText("Changed by sync")[0]);
+
+            expect(screen.getByText("No nodes changed by sync.")).toBeTruthy();
+        });
+
+        it("selects all shown checkable nodes from Select all", async () => {
+            const presenter = await renderPanel({ copy: true, tree: reviewTree() });
+
+            fireEvent.click(screen.getByText("Flagged"));
+            fireEvent.click(screen.getByRole("button", { name: "Select all (2)" }));
+
+            expect(presenter.copyEditor.vm.selectedIds).toEqual(["plc", "news"]);
+        });
+
+        it("marks a node from the node actions menu", async () => {
+            const presenter = await renderPanel({ copy: true, tree: reviewTree() });
+            act(() => presenter.select("plc"));
+
+            const items = await openNodeActions();
+            expect(items.map(item => item.textContent)).not.toContain("Mark as reviewed");
+            clickMenuItem(items, "Mark as translated");
+
+            expect(presenter.copyEditor.vm.checkableIds).toEqual(["news"]);
+        });
+
+        it("offers Mark as reviewed for a node changed by sync", async () => {
+            const presenter = await renderPanel({ copy: true, tree: reviewTree() });
+            act(() => presenter.select("news"));
+
+            const items = await openNodeActions();
+            expect(items.map(item => item.textContent)).not.toContain("Mark as translated");
+            clickMenuItem(items, "Mark as reviewed");
+
+            expect(presenter.copyEditor.vm.checkableIds).toEqual(["plc"]);
+        });
+
+        it("shows no checkbox and no dismiss in a read-only copy, but keeps the filter", async () => {
+            await renderPanel({ copy: true, canEdit: false, tree: reviewTree() });
+
+            expect(checkboxes()).toHaveLength(0);
+            expect(within(rowOf("News")).queryByText("Close")).toBeNull();
+            expect(screen.getByText("Flagged")).toBeTruthy();
+        });
+
+        it("shows neither checkboxes, dismiss nor filter in an original", async () => {
+            await renderPanel({ tree: reviewTree() });
+
+            expect(checkboxes()).toHaveLength(0);
+            expect(screen.queryByText("Close")).toBeNull();
+            expect(screen.queryByText("Flagged")).toBeNull();
+        });
+    });
+
     it("renders the rows in tree order with icons, tags and the unknown type text", async () => {
         const presenter = await renderPanel();
         act(() => presenter.setExpandedIds(["about", "company", "legacy"]));
