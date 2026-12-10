@@ -18,7 +18,7 @@ import { createJob } from "./jobs/index.js";
 //   - its most recently merged pull request was merged more than MAX_AGE_DAYS ago,
 //   - its head commit is still the one that was merged (nobody reused the branch since).
 //
-// Release branches are excluded. They are deleted by hand.
+// Release branches are excluded because `deleteReleaseBranch` already deletes those on merge.
 export const deleteMergedBranches = createWorkflow({
     name: "Delete Merged Branches",
     on: {
@@ -77,7 +77,7 @@ export const deleteMergedBranches = createWorkflow({
                         "",
                         '  case "$BRANCH" in',
                         "    release/*)",
-                        '      echo "$BRANCH: release branch, skipped."',
+                        '      echo "$BRANCH: release branch, left to the release workflow."',
                         "      continue",
                         "      ;;",
                         "  esac",
