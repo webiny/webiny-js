@@ -2,7 +2,10 @@ import { createFeature } from "@webiny/feature/api";
 import { WcpContext } from "@webiny/api-core/features/wcp/WcpContext/index.js";
 import { ActivityRecordModel } from "./domain/ActivityRecordModel.js";
 import { ActivityRecordsFeature } from "./features/activityRecords/feature.js";
+import { CaptureEntryActivityFeature } from "./features/captureEntryActivity/feature.js";
 import { DiffEntryFeature } from "./features/diffEntry/feature.js";
+import { PurgeActivityFeature } from "./features/purgeActivity/feature.js";
+import { WriteActivityFeature } from "./features/writeActivity/feature.js";
 
 export const Extension = createFeature({
     name: "ActivityLog",
@@ -20,5 +23,8 @@ export const Extension = createFeature({
 
         ActivityRecordsFeature.register(container);
         DiffEntryFeature.register(container);
+        WriteActivityFeature.register(container);
+        CaptureEntryActivityFeature.register(container);
+        PurgeActivityFeature.register(container);
     }
 });

@@ -20,6 +20,14 @@ export class Changeset {
         readonly truncated: boolean
     ) {}
 
+    /**
+     * No field changed, or no before-state to compare with. A publish, an unpublish, a move or a
+     * trashing changes no field values, and an empty changeset is the honest account of them.
+     */
+    static empty(): Changeset {
+        return new Changeset([], false);
+    }
+
     static capped(
         entries: ChangesetEntry[],
         fields: ModelFields,

@@ -18,6 +18,7 @@
     "@webiny/api-core": "0.0.0",
     "@webiny/api-headless-cms": "0.0.0",
     "@webiny/app-admin": "0.0.0",
+    "@webiny/background-tasks": "0.0.0",
     "@webiny/feature": "0.0.0",
     "@webiny/project-extensions": "0.0.0",
     "@webiny/utils": "0.0.0",
