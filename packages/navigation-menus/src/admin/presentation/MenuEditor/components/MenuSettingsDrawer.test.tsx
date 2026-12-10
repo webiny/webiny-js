@@ -115,7 +115,13 @@ const createDetails = (settings: Record<string, unknown>): MenuDetails => ({
         savedOn: "2026-12-04T10:00:00.000Z",
         savedBy: null
     },
-    group: { groupId: "group-main", rootMenuId: "main", slug: "main-nav", duplicating: false },
+    group: {
+        groupId: "group-main",
+        rootMenuId: "main",
+        slug: "main-nav",
+        duplicating: false,
+        slugLocked: false
+    },
     record: { menuId: "main", groupId: "group-main", source: null, syncMode: null },
     publishedRevisionId: null,
     token: {

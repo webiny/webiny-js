@@ -144,7 +144,13 @@ const createDetails = (options: ISetupOptions): MenuDetails => {
         : createMenu(createTree());
     return {
         menu,
-        group: { groupId: "group-main", rootMenuId: "main", slug: "main", duplicating: false },
+        group: {
+            groupId: "group-main",
+            rootMenuId: "main",
+            slug: "main",
+            duplicating: false,
+            slugLocked: false
+        },
         record: { menuId: "main", groupId: "group-main", source: null, syncMode: null },
         publishedRevisionId,
         token: createToken({ publishedRevisionId })

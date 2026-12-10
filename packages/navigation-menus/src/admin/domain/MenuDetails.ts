@@ -33,6 +33,7 @@ export interface MenuGroupData {
     rootMenuId: string;
     slug: string;
     duplicating: boolean;
+    slugLocked: boolean;
 }
 
 export interface MenuRecordData {

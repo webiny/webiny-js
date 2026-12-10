@@ -44,8 +44,21 @@ describe("CheckMenuSlugGateway", () => {
         });
 
         const params = execute.mock.calls[0][0];
-        expect(params.query).toContain("checkMenuSlug(slug: $slug)");
+        expect(params.query).toContain("checkMenuSlug(slug: $slug, groupId: $groupId)");
         expect(params.variables).toEqual({ slug: "main" });
+    });
+
+    it("sends groupId only when it is given", async () => {
+        const execute = vi.fn().mockResolvedValue({
+            navigationMenus: {
+                checkMenuSlug: { data: { available: true, takenBy: null }, error: null }
+            }
+        });
+        const gateway = createGateway(createFakeClient(execute));
+
+        await gateway.execute("main", "group-1");
+
+        expect(execute.mock.calls[0][0].variables).toEqual({ slug: "main", groupId: "group-1" });
     });
 
     it("maps takenBy.title", async () => {

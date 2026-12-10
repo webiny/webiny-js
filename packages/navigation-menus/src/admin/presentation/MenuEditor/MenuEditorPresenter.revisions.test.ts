@@ -188,7 +188,8 @@ const createDetails = (
             groupId: "group-main",
             rootMenuId: "main",
             slug: "main",
-            duplicating: options.duplicating ?? false
+            duplicating: options.duplicating ?? false,
+            slugLocked: false
         },
         record: {
             menuId,
@@ -206,7 +207,8 @@ const revisionItem = (menuId: string, version: number, status: string): MenuRevi
     version,
     status,
     savedOn: "2026-12-04T10:00:00.000Z",
-    savedBy: null
+    savedBy: null,
+    bySync: false
 });
 
 /** Revisions 6 (latest), 5 and 4; the published one has the status `published`. */

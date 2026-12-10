@@ -65,6 +65,14 @@ export class NavigationMenuSlugTakenError extends BaseError {
     }
 }
 
+export class NavigationMenuSlugLockedError extends BaseError {
+    override readonly code = "NavigationMenus/MenuGroup/SlugLocked" as const;
+
+    public constructor(groupId: string) {
+        super({ message: `The slug of navigation menu group "${groupId}" cannot be changed.` });
+    }
+}
+
 export interface NavigationMenuLanguageTakenErrorData {
     language: string;
     menuId: string;
