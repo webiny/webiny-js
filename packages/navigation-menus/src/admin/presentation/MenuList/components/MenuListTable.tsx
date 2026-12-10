@@ -68,7 +68,7 @@ export const MenuListTable = observer(({ presenter }: MenuListTableProps) => {
             },
             status: {
                 header: "Status",
-                cell: (row: MenuListRow) => <MenuStatusCell row={row} />,
+                cell: (row: MenuListRow) => <MenuStatusCell row={row} presenter={presenter} />,
                 size: 200
             },
             build: {
