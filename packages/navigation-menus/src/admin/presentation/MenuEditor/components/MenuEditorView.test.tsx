@@ -1083,6 +1083,47 @@ describe("MenuEditorView", () => {
         expect(loadMenuSettings).toHaveBeenCalledTimes(1);
     });
 
+    describe("the copy editor", () => {
+        const syncNowButton = (): HTMLButtonElement =>
+            screen.getByRole("button", { name: "Sync now" }) as HTMLButtonElement;
+
+        it("shows the sync controls and the progress strip in a copy", async () => {
+            await renderView({ menuId: "main-de" });
+
+            expect(syncNowButton().disabled).toBe(false);
+            expect(screen.getByRole("button", { name: /Next flagged/ })).toBeTruthy();
+            expect(screen.getByText(/nodes translated/)).toBeTruthy();
+        });
+
+        it("shows neither in an original's editor", async () => {
+            await renderView();
+
+            expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
+            expect(screen.queryByRole("button", { name: /Next flagged/ })).toBeNull();
+            expect(screen.queryByText(/nodes translated/)).toBeNull();
+        });
+
+        it("shows neither in a revision view of a copy", async () => {
+            const { presenter } = await renderView({
+                menuId: "main-de",
+                revision: "main-de#0001"
+            });
+
+            expect(presenter().vm.viewingRevision).not.toBeNull();
+            expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
+            expect(screen.queryByRole("button", { name: /Next flagged/ })).toBeNull();
+            expect(screen.queryByText(/nodes translated/)).toBeNull();
+        });
+
+        it("shows the strip and disabled controls in a read-only copy", async () => {
+            await renderView({ menuId: "main-de", canEdit: false });
+
+            expect(screen.getByText(/nodes translated/)).toBeTruthy();
+            expect(syncNowButton().disabled).toBe(true);
+            expect(describedReason(syncNowButton())).toBeTruthy();
+        });
+    });
+
     it("does not open the drawer without the route param", async () => {
         const { presenter, router } = await renderView();
 

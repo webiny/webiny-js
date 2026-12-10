@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { observer } from "mobx-react-lite";
 import {
     Button,
@@ -71,6 +71,15 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
     });
     const typeLabel = nodeType?.label ?? node.type;
     const selected = vm.selectedId === node.id && !vm.readOnly;
+    const titleRef = useRef<HTMLSpanElement>(null);
+    // Not `selected`: that is false in a read-only editor, which "Next flagged" still walks.
+    const current = vm.selectedId === node.id;
+    // Optional call: jsdom has no `scrollIntoView`.
+    useEffect(() => {
+        if (current) {
+            titleRef.current?.scrollIntoView?.({ block: "nearest" });
+        }
+    }, [current]);
     const addChildReason = selected ? presenter.addChildDisabledReason(node.id) : null;
 
     const addChild = (
@@ -94,7 +103,13 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
                 label={typeLabel}
                 element={nodeType ? (nodeType.icon ?? <CategoryIcon />) : <ErrorIcon />}
             />
-            {node.title ? <Text>{node.title}</Text> : <Text className={MUTED}>{typeLabel}</Text>}
+            <span ref={titleRef}>
+                {node.title ? (
+                    <Text>{node.title}</Text>
+                ) : (
+                    <Text className={MUTED}>{typeLabel}</Text>
+                )}
+            </span>
             {tags.map(tag => (
                 <Tag key={tag.text} content={tag.text} variant={tag.variant} />
             ))}
