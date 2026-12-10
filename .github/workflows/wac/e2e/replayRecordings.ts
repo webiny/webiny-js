@@ -1,5 +1,6 @@
 import { createJob } from "../jobs/index.js";
-import { ACTION, WEBINY_BOT_TOKEN } from "../utils/index.js";
+import { ACTION } from "../utils/index.js";
+import { WEBINY_BOT_TOKEN } from "../utils/index.js";
 import { createCheckWebinyBotTokenSteps } from "../steps/index.js";
 
 /*
@@ -11,6 +12,10 @@ export const RECORDINGS_BRANCH = "e2e/replay-recordings";
 // Where the recordings are downloaded to, and where `next` is checked out.
 const RECORDINGS_DIR = "${{ runner.temp }}/e2e-cache";
 const BRANCH_DIR = "recordings-branch";
+
+// A replay cache entry's file name: the SHA-256 digest of its key. Used by the copy and by the
+// merge check, so both accept the same files.
+const CACHE_ENTRY_NAME = "[0-9a-f]{64}\\.json";
 
 interface CreateRecordingsPullRequestJobParams {
     // The jobs that record. Each uploads what it recorded as an `e2e-cache-*` artifact.
@@ -33,7 +38,12 @@ interface CreateRecordingsPullRequestJobParams {
  * approving review from someone other than the author, so `GITHUB_TOKEN` approves it (as
  * github-actions) and `WEBINY_BOT_TOKEN` merges it. A PR with any other file is left for a person.
  * The REST API is used for both, not `gh pr review` or `gh pr merge`, for the same read:org reason
- * as the PR update below.
+ * as the PR update below. Both name the commit this job pushed, so GitHub refuses to approve or
+ * merge anything pushed to the branch after it.
+ *
+ * The merge does not wait for checks. That works because `next` has no required status checks.
+ * If one is added, every merge attempt fails until the checks finish, and the PR stays open.
+ * A failed merge fails the job on purpose: the red run is what tells a person the PR needs them.
  */
 export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRequestJobParams) =>
     createJob({
@@ -111,7 +121,7 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                     '  name=$(basename "$file")',
                     "  # Entry files are named by a SHA-256 key digest. Anything else did not come from the",
                     "  # replay cache, so it is not copied.",
-                    '  if [[ ! "$name" =~ ^[0-9a-f]{64}\\.json$ ]]; then',
+                    `  if [[ ! "$name" =~ ^${CACHE_ENTRY_NAME}$ ]]; then`,
                     '    echo "::warning::Skipping $name: not a replay cache entry."',
                     "    continue",
                     "  fi",
@@ -139,6 +149,7 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                     'git checkout -q -B "$BRANCH"',
                     'git commit -q -m "test(e2e): add $count replay recording(s)" -m "Recorded by $RUN_URL"',
                     'git push -q --force origin "HEAD:$BRANCH"',
+                    "sha=$(git rev-parse HEAD)",
                     "",
                     "body_file=$(mktemp)",
                     "{",
@@ -168,7 +179,7 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                     "",
                     "# Only replay cache entries are merged without a person looking at them.",
                     'others=$(gh api --paginate "repos/$REPO/pulls/$pr/files" --jq ".[].filename" \\',
-                    "  | grep -Ev '^e2e/cache/[0-9a-f]{64}\\.json$' || true)",
+                    `  | grep -Ev '^e2e/cache/${CACHE_ENTRY_NAME}$' || true)`,
                     'if [ -n "$others" ]; then',
                     '  echo "::warning::The PR changes files other than replay cache entries, so it was not merged:"',
                     '  echo "$others"',
@@ -177,12 +188,13 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                     "fi",
                     "",
                     'GH_TOKEN="$APPROVE_TOKEN" gh api --method POST "repos/$REPO/pulls/$pr/reviews" \\',
-                    '  -f event=APPROVE -f body="Only replay cache entries. Approved and merged by $RUN_URL." > /dev/null',
+                    '  -f commit_id="$sha" -f event=APPROVE \\',
+                    '  -f body="Only replay cache entries. Approved and merged by $RUN_URL." > /dev/null',
                     "",
                     "# Right after a push, GitHub may still be working out whether the PR can merge, and",
                     "# refuses the merge until it has. Try a few times before giving up.",
                     "for attempt in 1 2 3 4 5; do",
-                    '  if gh api --method PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash \\',
+                    '  if gh api --method PUT "repos/$REPO/pulls/$pr/merge" -f sha="$sha" -f merge_method=squash \\',
                     '    -f commit_title="$title (#$pr)" > /dev/null; then',
                     '    echo "Merged." >> "$GITHUB_STEP_SUMMARY"',
                     "    exit 0",

@@ -13,16 +13,18 @@ export const createCheckWebinyBotTokenSteps = ({
     opens,
     if: condition
 }: CreateCheckWebinyBotTokenStepsParams) => {
-    return [
-        {
-            name: "Check webiny-bot token",
-            ...(condition ? { if: condition } : {}),
-            env: { WEBINY_BOT_GITHUB_TOKEN: "${{ secrets.WEBINY_BOT_GITHUB_TOKEN }}" },
-            run: [
-                'if [ -z "$WEBINY_BOT_GITHUB_TOKEN" ]; then',
-                `  echo "::warning::WEBINY_BOT_GITHUB_TOKEN is not set. The ${opens} will be opened with GH_TOKEN, as its owner."`,
-                "fi"
-            ].join("\n")
-        }
-    ];
+    const step: Record<string, unknown> = {
+        name: "Check webiny-bot token",
+        env: { WEBINY_BOT_GITHUB_TOKEN: "${{ secrets.WEBINY_BOT_GITHUB_TOKEN }}" },
+        run: [
+            'if [ -z "$WEBINY_BOT_GITHUB_TOKEN" ]; then',
+            `  echo "::warning::WEBINY_BOT_GITHUB_TOKEN is not set. The ${opens} will be opened with GH_TOKEN, as its owner."`,
+            "fi"
+        ].join("\n")
+    };
+    if (condition) {
+        step.if = condition;
+    }
+
+    return [step];
 };

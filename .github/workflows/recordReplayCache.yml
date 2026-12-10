@@ -665,13 +665,13 @@ jobs:
             echo "::notice::Nothing was recorded. Every agent step already has a recording that replays."
           fi
       - name: Check webiny-bot token
-        if: steps.recordings.outputs.count != '0'
         env:
           WEBINY_BOT_GITHUB_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN }}
         run: |-
           if [ -z "$WEBINY_BOT_GITHUB_TOKEN" ]; then
             echo "::warning::WEBINY_BOT_GITHUB_TOKEN is not set. The recordings PR will be opened with GH_TOKEN, as its owner."
           fi
+        if: steps.recordings.outputs.count != '0'
       - name: Download recordings
         if: steps.recordings.outputs.count != '0'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -751,6 +751,8 @@ jobs:
 
           git push -q --force origin "HEAD:$BRANCH"
 
+          sha=$(git rev-parse HEAD)
+
 
           body_file=$(mktemp)
 
@@ -804,7 +806,8 @@ jobs:
 
           GH_TOKEN="$APPROVE_TOKEN" gh api --method POST
           "repos/$REPO/pulls/$pr/reviews" \
-            -f event=APPROVE -f body="Only replay cache entries. Approved and merged by $RUN_URL." > /dev/null
+            -f commit_id="$sha" -f event=APPROVE \
+            -f body="Only replay cache entries. Approved and merged by $RUN_URL." > /dev/null
 
           # Right after a push, GitHub may still be working out whether the PR
           can merge, and
@@ -812,7 +815,7 @@ jobs:
           # refuses the merge until it has. Try a few times before giving up.
 
           for attempt in 1 2 3 4 5; do
-            if gh api --method PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash \
+            if gh api --method PUT "repos/$REPO/pulls/$pr/merge" -f sha="$sha" -f merge_method=squash \
               -f commit_title="$title (#$pr)" > /dev/null; then
               echo "Merged." >> "$GITHUB_STEP_SUMMARY"
               exit 0

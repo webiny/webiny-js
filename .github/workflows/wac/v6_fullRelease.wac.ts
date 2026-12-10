@@ -1,4 +1,5 @@
-import { ACTION, WEBINY_BOT_TOKEN } from "./utils/index.js";
+import { ACTION } from "./utils/index.js";
+import { WEBINY_BOT_TOKEN } from "./utils/index.js";
 import { createWorkflow } from "github-actions-wac";
 import { createJob, createSlackFailureJob } from "./jobs/index.js";
 import { createCheckWebinyBotTokenSteps } from "./steps/index.js";
