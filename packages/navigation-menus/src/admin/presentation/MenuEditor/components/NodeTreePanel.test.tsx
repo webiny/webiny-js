@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
@@ -12,6 +12,7 @@ import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLangu
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
@@ -63,6 +64,8 @@ vi.mock("@webiny/icons/language.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/error_outline.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 
 interface IGeneralIssuesState {
     generalIssues: string[];
@@ -74,6 +77,8 @@ interface ISetupOptions {
     tree?: EditorNode[];
     canEdit?: boolean;
     previewFails?: boolean;
+    /** The open menu is a copy; the editor's copies carry its sync item. */
+    copy?: boolean;
     /** Replaces the preview call; else it answers `PREVIEW` (or fails with `previewFails`). */
     previewExecute?: () => Promise<PreviewResult>;
 }
@@ -211,9 +216,31 @@ const BUILD: MenuBuildStatus = {
     nodeIssues: {}
 };
 
+const COPY_ITEM: MenuCopyItem = {
+    menuId: "main",
+    title: "Main menu",
+    language: "de-DE",
+    status: "draft",
+    syncMode: "draft",
+    sourceHasChanges: false,
+    syncPending: false,
+    syncRecommended: false,
+    publishPending: false,
+    flags: { nodes: 4, translated: 3, needsTranslation: 1, missingTranslation: 0 },
+    syncError: null
+};
+
 const createPresenter = async (options: ISetupOptions = {}): Promise<Abstraction.Interface> => {
     const container = new Container();
     const details = createDetails(options.tree ?? createTree());
+    if (options.copy) {
+        details.record = {
+            menuId: "main",
+            groupId: "group-main",
+            source: "root",
+            syncMode: "draft"
+        };
+    }
     const canEdit = options.canEdit ?? true;
     container.registerInstance(GetMenuUseCase, {
         execute: vi.fn(async () => Result.ok(details))
@@ -225,7 +252,13 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<Abstraction
         execute: vi.fn(async () => Result.ok({ fields: [], layout: [] }))
     } as unknown as ListNodeFieldsUseCase.Interface);
     container.registerInstance(GetMenuCopiesUseCase, {
-        execute: vi.fn(async () => Result.ok({ rootMenuId: "main", copies: [] }))
+        execute: vi.fn(async () =>
+            Result.ok({
+                rootMenuId: "root",
+                root: { menuId: "root", title: "Root", language: "en-US", status: "draft" },
+                copies: options.copy ? [COPY_ITEM] : []
+            })
+        )
     } as unknown as GetMenuCopiesUseCase.Interface);
     container.registerInstance(GetMenuBuildStatusUseCase, {
         execute: vi.fn(async () => Result.ok(BUILD))
@@ -309,9 +342,9 @@ const renderPanel = async (options: ISetupOptions = {}): Promise<Abstraction.Int
     return presenter;
 };
 
-/** Text → `Tree.Item.Content` → the row's `Tree.Item`. */
+/** Text → (a title's scroll `span`) → `Tree.Item.Content` → the row's `Tree.Item`. */
 const rowOf = (text: string): HTMLElement => {
-    const row = screen.getByText(text).parentElement?.parentElement;
+    const row = screen.getByText(text).closest("div.truncate")?.parentElement;
     if (!row) {
         throw new Error(`No row for "${text}".`);
     }
@@ -371,6 +404,44 @@ beforeAll(() => {
 
 describe("NodeTreePanel", () => {
     afterEach(cleanup);
+
+    describe("scrolling to the selected row", () => {
+        const scrolled: Element[] = [];
+        const original = Element.prototype.scrollIntoView;
+
+        beforeEach(() => {
+            scrolled.length = 0;
+            Element.prototype.scrollIntoView = function (this: Element) {
+                scrolled.push(this);
+            };
+        });
+
+        afterEach(() => {
+            Element.prototype.scrollIntoView = original;
+        });
+
+        it('scrolls the row "Next flagged" selects into view', async () => {
+            const presenter = await renderPanel({ copy: true });
+            expect(presenter.copyEditor.vm.active).toBe(true);
+            scrolled.length = 0;
+
+            act(() => presenter.copyEditor.selectFlagged("next"));
+
+            expect(presenter.vm.selectedId).toBe("legacy");
+            expect(scrolled.map(element => element.textContent)).toEqual(["Legacy"]);
+        });
+
+        it("scrolls in a read-only copy too", async () => {
+            const presenter = await renderPanel({ copy: true, canEdit: false });
+            expect(presenter.vm.readOnly).toBe(true);
+            scrolled.length = 0;
+
+            act(() => presenter.copyEditor.selectFlagged("next"));
+
+            expect(presenter.vm.selectedId).toBe("legacy");
+            expect(scrolled.map(element => element.textContent)).toEqual(["Legacy"]);
+        });
+    });
 
     it("renders the rows in tree order with icons, tags and the unknown type text", async () => {
         const presenter = await renderPanel();
