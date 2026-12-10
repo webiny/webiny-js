@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Messenger } from "@webiny/website-builder-sdk";
 import { ViewportManager } from "@webiny/website-builder-sdk";
 import { mouseTracker } from "@webiny/website-builder-sdk";
+import { useFeature } from "@webiny/app";
+import { PreviewConnectionFeature } from "@webiny/frontend-settings/exports/admin.js";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import { Iframe } from "./Iframe.js";
 import { DropZoneManager } from "./DropZoneManager.js";
@@ -12,6 +14,7 @@ import { useSelectFromEditor } from "~/BaseEditor/hooks/useSelectFromEditor.js";
 import { AwaitIframeUrl } from "~/BaseEditor/defaultConfig/Content/Preview/AwaitIframeUrl.js";
 import { PreviewEvents } from "~/BaseEditor/defaultConfig/Content/Preview/PreviewEvents.js";
 import { ApplyTheme } from "./ApplyTheme.js";
+import { RefreshPreviewOnDomainChange } from "./RefreshPreviewOnDomainChange.js";
 import DragPreview from "~/BaseEditor/components/DragPreview/index.js";
 
 export const Preview = () => {
@@ -19,6 +22,7 @@ export const Preview = () => {
     const [iframeTimestamp, setIframeTimestamp] = useState(Date.now());
 
     const loadingPreview = useSelectFromEditor(state => state.loadingPreview);
+    const { presenter: connection } = useFeature(PreviewConnectionFeature);
 
     const viewportManager = useMemo(() => {
         return new ViewportManager();
@@ -56,6 +60,16 @@ export const Preview = () => {
         };
     }, []);
 
+    useEffect(() => {
+        connection.init({
+            reload: () => editor.executeCommand(Commands.RefreshPreview)
+        });
+
+        return () => {
+            connection.dispose();
+        };
+    }, [connection]);
+
     // Start various trackers
     useEffect(() => {
         mouseTracker.start();
@@ -83,12 +97,14 @@ export const Preview = () => {
     }, []);
 
     const onConnected = useCallback((messenger: Messenger) => {
+        connection.markConnected();
         previewEvents.onConnected(messenger);
     }, []);
 
     return (
         <>
             <ApplyTheme />
+            <RefreshPreviewOnDomainChange />
             <DropZoneManagerProvider dropzoneManager={dropzoneManager}>
                 <AwaitIframeUrl>
                     {({ url }) => (
@@ -98,6 +114,7 @@ export const Preview = () => {
                             viewportManager={viewportManager}
                             onConnected={onConnected}
                             showLoading={loadingPreview}
+                            connection={connection}
                         />
                     )}
                 </AwaitIframeUrl>

@@ -64,4 +64,8 @@ export default function svgUrlLoader(content) {
     return `export default ${publicPathCode};`;
 }
 
-svgUrlLoader.raw = true;
+/**
+ * Receive the file as a Buffer, so the data URI is real base64. Rspack reads `raw` from the
+ * module's exports, so it must be a named export: a `raw` property on the function is ignored.
+ */
+export const raw = true;
