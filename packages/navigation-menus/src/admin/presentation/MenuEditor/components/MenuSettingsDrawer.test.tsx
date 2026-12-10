@@ -15,7 +15,10 @@ import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import type { MenuSettingsContext } from "~/admin/domain/settings/MenuSettingsContext.js";
+import { ChangeMenuSlugUseCase } from "~/admin/features/ChangeMenuSlug/abstractions.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
+import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
@@ -36,6 +39,7 @@ import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFa
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
 import { LanguageCopiesPresenter } from "../../LanguageCopies/LanguageCopiesPresenter.js";
+import { DuplicateMenuPresenter } from "../../Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
 import { MenuEditorPresenter as Abstraction } from "../abstractions.js";
 import { BuildStatusPresenter } from "../BuildStatus/BuildStatusPresenter.js";
 import { GeneratedRowsPresenter } from "../GeneratedRows/GeneratedRowsPresenter.js";
@@ -57,6 +61,8 @@ vi.mock("@webiny/icons/error_outline.svg", () => ({ ReactComponent: () => null }
 
 interface ISetupOptions {
     canEdit?: boolean;
+    copy?: boolean;
+    slugLocked?: boolean;
     settings?: Record<string, unknown>;
     loadError?: string;
 }
@@ -64,6 +70,7 @@ interface ISetupOptions {
 interface ISetupResult {
     presenter: Abstraction.Interface;
     loadMenuSettings: Mock;
+    changeMenuSlug: Mock;
 }
 
 const entryNode = (id: string, title: string): EditorNode => ({
@@ -103,7 +110,7 @@ const CONTEXT: MenuSettingsContext = {
     ]
 };
 
-const createDetails = (settings: Record<string, unknown>): MenuDetails => ({
+const createDetails = (settings: Record<string, unknown>, options: ISetupOptions): MenuDetails => ({
     menu: {
         id: "main#0001",
         menuId: "main",
@@ -122,9 +129,14 @@ const createDetails = (settings: Record<string, unknown>): MenuDetails => ({
         rootMenuId: "main",
         slug: "main-nav",
         duplicating: false,
-        slugLocked: false
+        slugLocked: options.slugLocked ?? false
     },
-    record: { menuId: "main", groupId: "group-main", source: null, syncMode: null },
+    record: {
+        menuId: "main",
+        groupId: "group-main",
+        source: options.copy ? "root" : null,
+        syncMode: options.copy ? "draft" : null
+    },
     publishedRevisionId: null,
     token: {
         systemStamp: null,
@@ -152,7 +164,7 @@ afterEach(() => {
 
 const renderDrawer = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
     const container = new Container();
-    const details = createDetails(options.settings ?? {});
+    const details = createDetails(options.settings ?? {}, options);
     container.registerInstance(GetMenuUseCase, {
         execute: vi.fn(async () => Result.ok(details))
     } as unknown as GetMenuUseCase.Interface);
@@ -199,6 +211,7 @@ const renderDrawer = async (options: ISetupOptions = {}): Promise<ISetupResult> 
     container.registerInstance(NavigationMenuPermissions, {
         canRead: vi.fn(() => true),
         canEdit: vi.fn(() => options.canEdit ?? true),
+        canCreate: vi.fn(() => true),
         canPublish: vi.fn(() => true),
         canUnpublish: vi.fn(() => true),
         canDelete: vi.fn(() => true)
@@ -229,6 +242,19 @@ const renderDrawer = async (options: ISetupOptions = {}): Promise<ISetupResult> 
     container.register(MenuSettingsPresenter);
     registerLanguageCopiesFakes(container);
     container.register(LanguageCopiesPresenter);
+    container.registerInstance(CheckMenuSlugUseCase, {
+        execute: vi.fn(async () => Result.ok({ available: true, takenByTitle: null }))
+    } as unknown as CheckMenuSlugUseCase.Interface);
+    const changeMenuSlug = vi.fn(async (groupId: string, slug: string) =>
+        Result.ok({ ...details.group, groupId, slug })
+    );
+    container.registerInstance(ChangeMenuSlugUseCase, {
+        execute: changeMenuSlug
+    } as unknown as ChangeMenuSlugUseCase.Interface);
+    container.registerInstance(DuplicateMenuGroupUseCase, {
+        execute: vi.fn()
+    } as unknown as DuplicateMenuGroupUseCase.Interface);
+    container.register(DuplicateMenuPresenter);
     container.register(MenuEditorPresenter);
     const presenter = container.resolve(Abstraction);
     await presenter.load({ menuId: "main", revision: null });
@@ -241,7 +267,7 @@ const renderDrawer = async (options: ISetupOptions = {}): Promise<ISetupResult> 
         presenter.menuSettings.open();
     });
     await screen.findByText("Menu settings");
-    return { presenter, loadMenuSettings };
+    return { presenter, loadMenuSettings, changeMenuSlug };
 };
 
 const openUrlsTab = async (): Promise<void> => {
@@ -256,7 +282,7 @@ const textbox = (name: string): HTMLInputElement =>
     screen.getByRole("textbox", { name: new RegExp(name) }) as HTMLInputElement;
 
 describe("MenuSettingsDrawer", () => {
-    it("shows the General tab: the title input and the read-only identifier", async () => {
+    it("shows the General tab: the title input and the identifier", async () => {
         const { presenter } = await renderDrawer();
 
         expect(screen.getByRole("tab", { name: "General" }).getAttribute("aria-selected")).toBe(
@@ -266,13 +292,77 @@ describe("MenuSettingsDrawer", () => {
         expect(title.value).toBe("Main menu");
         const identifier = textbox("Identifier");
         expect(identifier.value).toBe("main-nav");
-        expect(identifier.readOnly).toBe(true);
-        expect(screen.getByText("The website loads this menu by its identifier.")).toBeTruthy();
 
         fireEvent.change(title, { target: { value: "Header" } });
 
         expect(presenter.draft.title).toBe("Header");
         expect(presenter.vm.dirty).toBe(true);
+    });
+
+    it("changes the identifier of an unbuilt original at once", async () => {
+        const { presenter, changeMenuSlug } = await renderDrawer();
+        const identifier = textbox("Identifier");
+        const change = (): HTMLButtonElement =>
+            screen.getByRole("button", { name: "Change identifier" }) as HTMLButtonElement;
+        expect(identifier.readOnly).toBe(false);
+        expect(identifier.disabled).toBe(false);
+        expect(change().disabled).toBe(true);
+
+        fireEvent.change(identifier, { target: { value: "header-nav" } });
+
+        expect(await screen.findByText("Available")).toBeTruthy();
+        await waitFor(() => expect(change().disabled).toBe(false));
+        fireEvent.click(change());
+
+        await waitFor(() =>
+            expect(changeMenuSlug).toHaveBeenCalledWith("group-main", "header-nav")
+        );
+        await waitFor(() => expect(presenter.vm.identifier).toBe("header-nav"));
+        expect(presenter.vm.dirty).toBe(false);
+    });
+
+    it("shows a locked identifier read-only with the duplicate link", async () => {
+        const { presenter } = await renderDrawer({ slugLocked: true });
+
+        const identifier = textbox("Identifier");
+        expect(identifier.value).toBe("main-nav");
+        expect(identifier.readOnly).toBe(true);
+        expect(
+            screen.getByText(
+                "Locked since the first build, so website code that loads this menu keeps working."
+            )
+        ).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Change identifier" })).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Duplicate as new menu" }));
+
+        await waitFor(() => expect(presenter.duplicate.vm.open).toBe(true));
+        expect(presenter.duplicate.vm.title).toBe("Main menu copy");
+    });
+
+    it("disables the duplicate link while the editor is dirty", async () => {
+        const { presenter } = await renderDrawer({ slugLocked: true });
+
+        fireEvent.change(textbox("Menu title"), { target: { value: "Header" } });
+
+        const link = screen.getByRole("button", {
+            name: "Duplicate as new menu"
+        }) as HTMLButtonElement;
+        expect(link.disabled).toBe(true);
+        expect(screen.getByText("Save your changes first.")).toBeTruthy();
+        fireEvent.click(link);
+        expect(presenter.duplicate.vm.open).toBe(false);
+    });
+
+    it("shows a copy's identifier read-only with its note", async () => {
+        await renderDrawer({ copy: true });
+
+        const identifier = textbox("Identifier");
+        expect(identifier.value).toBe("main-nav");
+        expect(identifier.readOnly).toBe(true);
+        expect(screen.getByText("Copies use the original's identifier.")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Change identifier" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Duplicate as new menu" })).toBeNull();
     });
 
     it("shows the URL rows with their source and the downstream overrides", async () => {
@@ -317,6 +407,11 @@ describe("MenuSettingsDrawer", () => {
         await renderDrawer({ canEdit: false, settings: { baseUrl: "https://a.io" } });
 
         expect(textbox("Menu title").disabled).toBe(true);
+        expect(textbox("Identifier").disabled).toBe(true);
+        const change = screen.getByRole("button", {
+            name: "Change identifier"
+        }) as HTMLButtonElement;
+        expect(change.disabled).toBe(true);
         await openUrlsTab();
         await screen.findByText("Set for this menu");
 

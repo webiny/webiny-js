@@ -30,6 +30,8 @@ import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstraction
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
+import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
@@ -246,6 +248,8 @@ describe("MenuEditorPresenter type change", () => {
         container.register(MenuSettingsPresenter);
         registerLanguageCopiesFakes(container);
         container.register(LanguageCopiesPresenter);
+        registerIdentifierFakes(container);
+        container.register(DuplicateMenuPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         presenter.setNodeTypeConfigs(CONFIGS);

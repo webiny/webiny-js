@@ -40,6 +40,8 @@ import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { ExternalNodeForm } from "~/admin/nodeTypes/ExternalNodeForm.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
+import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import { LanguageCopiesPresenter } from "../../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter as Abstraction } from "../abstractions.js";
 import { MenuEditorPresenter } from "../MenuEditorPresenter.js";
@@ -413,6 +415,8 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
     container.register(MenuSettingsPresenter);
     registerLanguageCopiesFakes(container);
     container.register(LanguageCopiesPresenter);
+    registerIdentifierFakes(container);
+    container.register(DuplicateMenuPresenter);
     container.register(MenuEditorPresenter);
     const presenter = container.resolve(Abstraction);
     presenter.setNodeTypeConfigs(CONFIGS);

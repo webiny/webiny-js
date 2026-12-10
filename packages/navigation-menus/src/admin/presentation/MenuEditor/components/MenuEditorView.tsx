@@ -11,6 +11,7 @@ import { useNavigationMenusConfig } from "~/admin/config/useNavigationMenusConfi
 import { Routes } from "~/admin/routes.js";
 import { MenuEditorPresenterFeature } from "../feature.js";
 import { LanguageCopiesDrawer } from "../../LanguageCopies/components/LanguageCopiesDrawer.js";
+import { DuplicateMenuDialog } from "../../Lifecycle/components/DuplicateMenuDialog.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { EditorDialogs } from "./EditorDialogs.js";
 import { EditorToolbar } from "./EditorToolbar.js";
@@ -29,6 +30,9 @@ const OPEN_LATEST_TEXT = "Open latest";
 const DUPLICATING_TEXT =
     "This menu is being duplicated. You can edit it when duplication finishes.";
 const SPLIT_VIEW_NAMESPACE = "navigationMenus.editor";
+// Placeholder (7e Decision 11): the list shows the new menu once it is ready.
+const duplicatedText = (title: string): string =>
+    `${title} is being duplicated. It opens from the menu list once it's ready.`;
 
 export interface MenuEditorViewProps {
     menuId: string;
@@ -159,6 +163,11 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
             <LanguageCopiesDrawer
                 presenter={presenter.languageCopies}
                 onOpenMenu={copyMenuId => goToRoute(Routes.Editor, { menuId: copyMenuId })}
+            />
+            {/* The locked identifier's "Duplicate as new menu" (7e Decision 13). */}
+            <DuplicateMenuDialog
+                presenter={presenter.duplicate}
+                onDuplicated={(_group, title) => notifier.success(duplicatedText(title))}
             />
             {/* A write blocks the editor until it returns: no route change or edit meanwhile. */}
             {vm.savingText ? <OverlayLoader text={vm.savingText} /> : null}

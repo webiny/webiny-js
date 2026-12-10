@@ -22,7 +22,10 @@ import type {
 } from "~/admin/domain/settings/MenuSettingsContext.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
+import { ChangeMenuSlugUseCase } from "~/admin/features/ChangeMenuSlug/abstractions.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
+import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
@@ -45,6 +48,7 @@ import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFa
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
 import { LanguageCopiesPresenter } from "../../LanguageCopies/LanguageCopiesPresenter.js";
+import { DuplicateMenuPresenter } from "../../Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
 import { MenuEditorPresenter as EditorAbstraction } from "../abstractions.js";
 import { BuildStatusPresenter } from "../BuildStatus/BuildStatusPresenter.js";
 import { GeneratedRowsPresenter } from "../GeneratedRows/GeneratedRowsPresenter.js";
@@ -225,6 +229,7 @@ describe("MenuSettingsPresenter", () => {
     let previewListNodes: Mock;
     let updateMenu: Mock;
     let canEdit: Mock;
+    let checkMenuSlug: Mock;
 
     const setup = async (options: ISetupOptions = {}): Promise<void> => {
         const container = new Container();
@@ -324,6 +329,17 @@ describe("MenuSettingsPresenter", () => {
         container.register(MenuSettingsPresenter);
         registerLanguageCopiesFakes(container);
         container.register(LanguageCopiesPresenter);
+        checkMenuSlug = vi.fn(async () => Result.ok({ available: true, takenByTitle: null }));
+        container.registerInstance(CheckMenuSlugUseCase, {
+            execute: checkMenuSlug
+        } as unknown as CheckMenuSlugUseCase.Interface);
+        container.registerInstance(ChangeMenuSlugUseCase, {
+            execute: vi.fn()
+        } as unknown as ChangeMenuSlugUseCase.Interface);
+        container.registerInstance(DuplicateMenuGroupUseCase, {
+            execute: vi.fn()
+        } as unknown as DuplicateMenuGroupUseCase.Interface);
+        container.register(DuplicateMenuPresenter);
         container.register(MenuEditorPresenter);
         editor = container.resolve(EditorAbstraction);
         editor.setSettingsFieldConfigs([CMS_FIELD, PER_MODEL_FIELD]);
@@ -593,7 +609,7 @@ describe("MenuSettingsPresenter", () => {
         presenter.setTitle("Footer");
         expect(editor.draft.title).toBe("Footer");
         expect(presenter.vm.title).toBe("Footer");
-        expect(presenter.vm.identifier).toBe("main");
+        expect(presenter.vm.identifier.value).toBe("main");
 
         await failSave();
         expect(presenter.vm.titleError).toBe("The menu needs a title.");
@@ -674,5 +690,22 @@ describe("MenuSettingsPresenter", () => {
         const levels = presenter.chainFor(node, DEFAULT_KEY).map(entry => entry.level.level);
         expect(levels).toEqual(["menu", "language", "global"]);
         expect(presenter.nodeEmptyValue(ARTICLE_KEY)).toBe("/{slug}");
+    });
+
+    it("dispose disposes its identifier check: no timer left, no check made", async () => {
+        await setup();
+        vi.useFakeTimers();
+        try {
+            presenter.setIdentifier("header");
+            expect(vi.getTimerCount()).toBe(1);
+
+            presenter.dispose();
+            await vi.advanceTimersByTimeAsync(1000);
+
+            expect(vi.getTimerCount()).toBe(0);
+            expect(checkMenuSlug).not.toHaveBeenCalled();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

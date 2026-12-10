@@ -84,7 +84,10 @@ describe("RevisionsPresenter", () => {
             setMenuSetting: vi.fn(),
             removeMenuSetting: vi.fn(),
             overrideChanged: vi.fn(),
-            languageLabel: vi.fn(() => "Any language")
+            languageLabel: vi.fn(() => "Any language"),
+            identifierChanged: vi.fn(),
+            identifierLocked: vi.fn(),
+            openDuplicate: vi.fn()
         };
         presenter.attach(host);
         await presenter.show();
