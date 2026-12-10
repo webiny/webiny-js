@@ -230,13 +230,37 @@ All paths are under `packages/navigation-menus/` unless a package is named.
 - [ ] **Step 2–3:** FAIL → implement → PASS (each file by path); type gate; build OK.
 - [ ] **Step 4: Commit** — `feat(navigation-menus): copy parts of the node form`
 
+### Task 6b: Why a menu is not built (user request 2026-12-10)
+
+The admin shows "Not built" without a reason (menu list Build cell `presentation/MenuList/components/MenuBuildCell.tsx:48,99`, editor toolbar `presentation/MenuEditor/BuildStatus/BuildStatusPresenter.ts:27,312`, build details `presentation/MenuEditor/components/BuildDetailsDialog.tsx:17`). A build only uses the published revision (spec 5.10), so an unpublished menu, or a copy in `draft` / `manual` mode that was never published, stays "Not built" with no hint. No API change: the list has `MenuSummary.status` and `syncMode`; the editor has its own status and `record.syncMode`, and the copies (status, syncMode) for the other languages of its group.
+
+**Files:**
+- Create: `src/admin/domain/NotBuiltReason.ts` (value object) + `NotBuiltReason.test.ts`
+- Modify: `MenuBuildCell.tsx` (+ its test), `BuildStatus/BuildStatusPresenter.ts` (+ `BuildStatusPresenter.test.ts`), `BuildDetailsDialog.tsx` (+ test if one exists), their VMs
+
+**Interfaces:**
+- Produces: `NotBuiltReasonInput { status: string; syncMode: string | null; isCopy: boolean }`; `NotBuiltReason.from(input).text(): string | null`.
+
+Texts (placeholders, designer list):
+- status `unpublished`: "Unpublished, so the website no longer gets this menu."
+- a copy with `syncMode` `draft` or `manual` (status `draft`): "Only published menus are built. Publish this copy, or switch it to a publishing sync mode."
+- any other unpublished-never menu (status `draft`): "Only published menus are built. Publish this menu."
+- a copy in `publish` / `publishWhenTranslated` mode with status `draft`: "Only published menus are built. This copy publishes by itself per its sync mode." 
+- `published` (a build is expected): null.
+
+Where: the list's "Not built" text gets a `Tooltip` with the reason (admin-ui `Tooltip`, existing pattern `DisabledWithReason`); the editor toolbar's "Not built" tag gets the same tooltip; the build details dialog shows the reason as the line under a "Not built" language (per language, from that member's status and sync mode: the editor's own menu, the original from the copy root, the copies from the copies list).
+
+- [ ] **Step 1: Failing tests:** `NotBuiltReason` for each row above; `MenuBuildCell` renders the tooltip trigger with the reason for a draft copy in Draft mode and none for a built menu; `BuildStatusPresenter` exposes the reason for "Not built"; the details dialog lists the reason under a not-built language.
+- [ ] **Step 2–3:** FAIL → implement → PASS (each file by path); type gate; `yarn build -p @webiny/navigation-menus` (binding gate for tests).
+- [ ] **Step 4: Commit** — `feat(navigation-menus): say why a menu is not built`
+
 ### Task 7: Static chain and final review gate
 
 **Files:**
 - None, unless a check fails.
 
 - [ ] **Step 1:** CI static chain, one command at a time: `yarn format:check 2>&1 | tail -5`, `yarn adio 2>&1 | tail -5`, `yarn check-ts-configs 2>&1 | tail -5`, `yarn lint 2>&1 | tail -5`, `yarn check:node-modules:ci 2>&1 | tail -5`, `yarn validate-webiny-package 2>&1 | tail -5`. The two Global Constraints greps print nothing.
-- [ ] **Step 2:** Every test file touched by Tasks 1–6 once more, by path, one at a time. Fix and commit with its own message if anything fails.
+- [ ] **Step 2:** Every test file touched by Tasks 1–6b once more, by path, one at a time. Fix and commit with its own message if anything fails.
 
 ### Task 8: Roadmap and designer questions
 
