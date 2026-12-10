@@ -204,6 +204,98 @@ describe("LayoutTree.fromForm", () => {
         });
     });
 
+    it("marks changed nodes and every container above them", () => {
+        const form = createForm({
+            fields: fields => ({
+                title: fields.text().label("Title"),
+                regions: fields
+                    .object()
+                    .label("Regions")
+                    .list()
+                    .fields(f => ({ name: f.text().label("Name") })),
+                hero: fields
+                    .object()
+                    .label("Hero")
+                    .template("banner", t => {
+                        t.label("Banner").fields(f => ({ heading: f.text().label("Heading") }));
+                    })
+            }),
+            layout: layout => [
+                layout
+                    .tabs("main")
+                    .tab("general", tab => {
+                        tab.label("General").layout(l => [l.row("title"), l.row("regions")]);
+                    })
+                    .tab("hero", tab => {
+                        tab.label("Hero").layout(l => [l.row("hero")]);
+                    })
+            ]
+        });
+        form.setData({
+            title: "A",
+            regions: [{ name: "EU" }, { name: "US" }],
+            hero: { _templateId: "banner", heading: "Hi" }
+        });
+
+        const changes = new Map([
+            ["regions.1.name", "changed"],
+            ["hero.heading", "changed"]
+        ]);
+        const [general, heroTab] = LayoutTree.fromForm(form.vm, changes).nodes;
+        const [title, regions] = general.children;
+
+        expect(general.hasChanges).toBe(true);
+        expect(title).toMatchObject({ change: undefined, hasChanges: false });
+        expect(regions).toMatchObject({ change: undefined, hasChanges: true });
+        expect(regions.children.map(item => item.hasChanges)).toEqual([false, true]);
+        expect(regions.children[1].children[0]).toMatchObject({
+            change: "changed",
+            hasChanges: true
+        });
+
+        // The template level of a single dynamic zone has no path of its own.
+        const [hero] = heroTab.children;
+        const [banner] = hero.children;
+        expect([heroTab.hasChanges, hero.hasChanges, banner.hasChanges]).toEqual([
+            true,
+            true,
+            true
+        ]);
+        expect(banner.children[0].change).toBe("changed");
+    });
+
+    it("marks list items and lists by their own paths", () => {
+        const form = createForm({
+            fields: fields => ({
+                regions: fields
+                    .object()
+                    .label("Regions")
+                    .list()
+                    .fields(f => ({ name: f.text().label("Name") }))
+            })
+        });
+        form.setData({ regions: [{ name: "EU" }, { name: "US" }] });
+
+        const changes = new Map([
+            ["regions", "removed"],
+            ["regions.0", "added"]
+        ]);
+        const [regions] = LayoutTree.fromForm(form.vm, changes).nodes;
+
+        expect(regions.change).toBe("removed");
+        expect(regions.children.map(item => item.change)).toEqual(["added", undefined]);
+    });
+
+    it("leaves the tree unmarked without changes", () => {
+        const form = createForm({
+            fields: fields => ({ title: fields.text().label("Title") })
+        });
+
+        const [title] = LayoutTree.fromForm(form.vm, new Map()).nodes;
+
+        expect(title.hasChanges).toBeUndefined();
+    });
+
     it("skips hidden fields", () => {
         const form = createForm({
             fields: fields => ({

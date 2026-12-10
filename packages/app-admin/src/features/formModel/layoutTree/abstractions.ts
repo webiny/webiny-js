@@ -2,6 +2,7 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { IFormVM } from "../abstractions.js";
 import type { LayoutTreeNodeKind } from "./LayoutTree.js";
 import type { ILayoutTreeLabelMatch } from "./LayoutTree.js";
+import type { LayoutTreeChanges } from "./LayoutTree.js";
 
 export interface ILayoutTreeItemViewModel {
     id: string;
@@ -15,6 +16,10 @@ export interface ILayoutTreeItemViewModel {
     error?: string;
     /** True when this node or anything under it has a validation error. */
     hasErrors: boolean;
+    /** How this node's value changed. Set only while the tree is given changes. */
+    change?: string;
+    /** True when this node or anything under it changed. */
+    hasChanges: boolean;
     hasChildren: boolean;
     open: boolean;
     /** False while searching: every container that holds a match is shown open. */
@@ -37,6 +42,11 @@ export interface ILayoutTreePresenter {
      * (a list item added), so this keeps what is collapsed and selected: node ids are field paths.
      */
     setForm(form: IFormVM | null): void;
+    /**
+     * Marks the nodes at the changed paths, and the containers above them. `null` clears the
+     * marks.
+     */
+    setChanges(changes: LayoutTreeChanges | null): void;
     /** Shows only the nodes whose label contains `query`, with the containers above them. */
     setQuery(query: string): void;
     toggle(id: string): void;
@@ -56,4 +66,5 @@ export namespace LayoutTreePresenter {
     export type ItemViewModel = ILayoutTreeItemViewModel;
     /** Where the search text sits in a label, so the view can draw it in bold. */
     export type LabelMatch = ILayoutTreeLabelMatch;
+    export type Changes = LayoutTreeChanges;
 }

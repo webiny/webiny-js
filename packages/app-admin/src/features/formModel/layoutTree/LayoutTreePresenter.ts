@@ -3,6 +3,7 @@ import { observableRef } from "mobx";
 import type { IFormVM } from "../abstractions.js";
 import { LayoutTree } from "./LayoutTree.js";
 import type { ILayoutTreeNode } from "./LayoutTree.js";
+import type { LayoutTreeChanges } from "./LayoutTree.js";
 import { LayoutTreePresenter as Abstraction } from "./abstractions.js";
 
 class LayoutTreePresenterImpl implements Abstraction.Interface {
@@ -10,10 +11,14 @@ class LayoutTreePresenterImpl implements Abstraction.Interface {
     private query = "";
     private collapsed = new Set<string>();
     private selectedId: string | null = null;
+    private changes: LayoutTreeChanges | null = null;
 
     constructor() {
-        // The form view model is a plain object; keep the reference instead of a deep copy.
-        makeAutoObservable<LayoutTreePresenterImpl, "form">(this, { form: observableRef });
+        // The form view model and the changes are kept by reference instead of a deep copy.
+        makeAutoObservable<LayoutTreePresenterImpl, "form" | "changes">(this, {
+            form: observableRef,
+            changes: observableRef
+        });
     }
 
     get vm(): Abstraction.ViewModel {
@@ -34,6 +39,10 @@ class LayoutTreePresenterImpl implements Abstraction.Interface {
 
     setForm(form: IFormVM | null) {
         this.form = form;
+    }
+
+    setChanges(changes: LayoutTreeChanges | null) {
+        this.changes = changes;
     }
 
     setQuery(query: string) {
@@ -67,13 +76,14 @@ class LayoutTreePresenterImpl implements Abstraction.Interface {
         this.query = "";
         this.collapsed = new Set();
         this.selectedId = null;
+        this.changes = null;
     }
 
     private get tree(): LayoutTree {
         if (!this.form) {
             return new LayoutTree([]);
         }
-        return LayoutTree.fromForm(this.form);
+        return LayoutTree.fromForm(this.form, this.changes);
     }
 
     private toItem(node: ILayoutTreeNode, needle: string): Abstraction.ItemViewModel {
@@ -95,6 +105,8 @@ class LayoutTreePresenterImpl implements Abstraction.Interface {
             isTemplated: node.isTemplated,
             error: node.error,
             hasErrors: node.hasErrors,
+            change: node.change,
+            hasChanges: !!node.hasChanges,
             hasChildren,
             open,
             canToggle: hasChildren && !searching,

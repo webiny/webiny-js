@@ -59,6 +59,27 @@ describe("LayoutTreePresenter", () => {
         expect(names).toEqual(["Title", { SEO: ["Meta title", "Meta description"] }]);
     });
 
+    it("shows changes on a collapsed container, and clears them", () => {
+        const { presenter } = setup(seoForm);
+        const seoId = presenter.vm.items[1].id;
+        presenter.toggle(seoId);
+
+        presenter.setChanges(new Map([["seo.metaTitle", "changed"]]));
+
+        const [title, seo] = presenter.vm.items;
+        expect(title).toMatchObject({ change: undefined, hasChanges: false });
+        expect(seo).toMatchObject({ open: false, change: undefined, hasChanges: true });
+
+        presenter.toggle(seoId);
+        expect(presenter.vm.items[1].children[0]).toMatchObject({
+            change: "changed",
+            hasChanges: true
+        });
+
+        presenter.setChanges(null);
+        expect(presenter.vm.items[1].hasChanges).toBe(false);
+    });
+
     it("filters by the query, opens every container and marks the match", () => {
         const { presenter } = setup(seoForm);
         presenter.toggle(presenter.vm.items[1].id);

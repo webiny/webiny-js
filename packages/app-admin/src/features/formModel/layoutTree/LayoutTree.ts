@@ -37,8 +37,19 @@ export interface ILayoutTreeNode {
     error?: string;
     /** True when this node or anything under it has a validation error. */
     hasErrors: boolean;
+    /** How this node's value changed, when the tree was built with changes. */
+    change?: string;
+    /** True when this node or anything under it changed. */
+    hasChanges?: boolean;
     children: ILayoutTreeNode[];
 }
+
+/**
+ * Changed values by path, as `form.field()` takes it, with a word for how each one changed (for
+ * example `changed` or `added`). The tree marks the nodes at those paths and the containers above
+ * them.
+ */
+export type LayoutTreeChanges = ReadonlyMap<string, string>;
 
 /** Where a search text sits in a label. */
 export interface ILayoutTreeLabelMatch {
@@ -54,9 +65,24 @@ export class LayoutTree {
     constructor(public readonly nodes: ILayoutTreeNode[]) {}
 
     /** Walks the resolved layout of a form, so hidden fields and disabled tabs are left out. */
-    static fromForm(form: IFormVM): LayoutTree {
+    static fromForm(form: IFormVM, changes?: LayoutTreeChanges | null): LayoutTree {
         const nodes = LayoutTree.walkLayout(form.layout, "");
+        if (changes && changes.size > 0) {
+            return new LayoutTree(LayoutTree.markChanges(nodes, changes));
+        }
         return new LayoutTree(nodes);
+    }
+
+    private static markChanges(
+        nodes: ILayoutTreeNode[],
+        changes: LayoutTreeChanges
+    ): ILayoutTreeNode[] {
+        return nodes.map(node => {
+            const children = LayoutTree.markChanges(node.children, changes);
+            const change = node.path ? changes.get(node.path) : undefined;
+            const hasChanges = !!change || children.some(child => child.hasChanges);
+            return { ...node, change, hasChanges, children };
+        });
     }
 
     /** The first occurrence of `needle` (already lower case) in `label`, or `null`. */

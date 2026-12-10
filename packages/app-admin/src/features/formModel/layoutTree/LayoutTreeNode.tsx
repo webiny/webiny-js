@@ -45,6 +45,38 @@ const nodeIcon = (item: LayoutTreePresenter.ItemViewModel): React.ReactElement =
     }
 };
 
+const CHANGE_LABELS: Record<string, string> = {
+    changed: "Changed",
+    added: "Added",
+    removed: "An item was removed",
+    moved: "Moved"
+};
+
+/**
+ * A dot at the end of the row: filled when the node itself changed, light when only something
+ * under it did, so a collapsed container still shows that something inside it changed.
+ */
+const ChangeMarker = ({ item }: { item: LayoutTreePresenter.ItemViewModel }) => {
+    if (!item.hasChanges) {
+        return null;
+    }
+    const label = item.change ? (CHANGE_LABELS[item.change] ?? item.change) : "Changed inside";
+    return (
+        <span className={"ml-auto flex h-[20px] shrink-0 items-center pl-xs"}>
+            <span
+                role={"img"}
+                aria-label={label}
+                title={label}
+                data-change={item.change ?? "inside"}
+                className={cn(
+                    "block size-[8px] rounded-full",
+                    item.change ? "bg-warning" : "bg-warning-muted"
+                )}
+            />
+        </span>
+    );
+};
+
 interface LayoutTreeNodeProps {
     item: LayoutTreePresenter.ItemViewModel;
     depth: number;
@@ -119,6 +151,7 @@ export const LayoutTreeNode = ({ item, depth, onToggle, onSelect }: LayoutTreeNo
                         </Text>
                     ) : null}
                 </div>
+                <ChangeMarker item={item} />
             </div>
             {item.open ? (
                 <ul role={"group"}>
