@@ -253,7 +253,8 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
     }
 
     cancelSegmentItem(): void {
-        this.segmentItems.cancel(this.editableDraft(), this.selectedScopeId);
+        const changed = this.segmentItems.cancel(this.editableDraft(), this.selectedScopeId);
+        changed.forEach(key => this.clearRowNotes(this.selectedScopeId, key));
     }
 
     useDefaultsForSegmentItem(): void {
