@@ -586,6 +586,36 @@ describe("MenuListView", () => {
         expect(duplicating.parentElement?.querySelector("circle")).toBeNull();
     });
 
+    it("explains why a menu is not built in a tooltip", async () => {
+        await renderView({ summaries: [footer] });
+
+        const text = within(rowOf("Footer")).getByText("Not built");
+        fireEvent.pointerMove(text);
+        const tooltip = await screen.findByRole("tooltip", {}, { timeout: 2000 });
+        expect(tooltip.textContent).toContain("Only published menus are built. Publish this menu.");
+    });
+
+    it("shows no tooltip on a built menu", async () => {
+        await renderView({
+            summaries: [
+                createSummary({
+                    menuId: "built",
+                    title: "Built menu",
+                    slug: "built",
+                    build: {
+                        building: false,
+                        builtAt: "2026-12-01T10:00:00.000Z",
+                        error: null,
+                        failedLanguages: 0,
+                        languages: 1
+                    }
+                })
+            ]
+        });
+
+        expect(within(rowOf("Built menu")).queryByText("Not built")).toBeNull();
+    });
+
     it("shows a stopped duplicate as Duplication incomplete", async () => {
         await renderView({
             summaries: [

@@ -48,7 +48,16 @@ const LanguageLineText = ({ line }: LanguageLineTextProps) => {
             </>
         );
     }
-    return <>{TAGS.notBuilt}</>;
+    return (
+        <>
+            {TAGS.notBuilt}
+            {line.reason ? (
+                <Text as={"div"} size={"sm"}>
+                    {line.reason}
+                </Text>
+            ) : null}
+        </>
+    );
 };
 
 /**

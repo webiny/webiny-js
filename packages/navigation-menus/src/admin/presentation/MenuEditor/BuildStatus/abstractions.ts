@@ -20,10 +20,14 @@ export interface BuildLanguageLine {
     state: BuildLanguageState;
     builtAt: string | null;
     errorMessage: string | null;
+    /** Why a not-built line is not built; null for other states and unknown members. */
+    reason: string | null;
 }
 
 export interface BuildStatusVm {
     kind: BuildStatusKind;
+    /** Why the open menu is not built; set only while `kind` is "notBuilt". */
+    notBuiltReason: string | null;
     /** Null while building (the view shows the loader) and before `start`. */
     tag: TextWithTime | null;
     building: boolean;

@@ -13,6 +13,7 @@ import type { BuildStatusStartInput } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatusPresenter.js";
 import { buildStatusState } from "./buildStatusState.js";
 import type { EditorHost } from "../EditorHost.js";
+import type { NotBuiltMember } from "../../NotBuiltReason.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
 
 interface IDeferred<T> {
@@ -110,7 +111,18 @@ describe("buildStatusState", () => {
     });
 });
 
+const member = (overrides: Partial<NotBuiltMember> = {}): NotBuiltMember => ({
+    hasPublished: false,
+    status: "draft",
+    isCopy: false,
+    syncMode: null,
+    flagged: 0,
+    duplicating: false,
+    ...overrides
+});
+
 describe("BuildStatusPresenter", () => {
+    let members: Record<string, NotBuiltMember>;
     let presenter: Abstraction.Interface;
     let getMenuBuildStatus: Mock;
     let rebuildMenu: Mock;
@@ -143,7 +155,13 @@ describe("BuildStatusPresenter", () => {
             infoWithAction: vi.fn(),
             copyText: vi.fn(async () => undefined)
         };
-        presenter.attach({ vm: null, notifier, updateNode: vi.fn() } as unknown as EditorHost);
+        members = {};
+        presenter.attach({
+            vm: null,
+            notifier,
+            updateNode: vi.fn(),
+            notBuiltMember: (menuId: string) => members[menuId] ?? null
+        } as unknown as EditorHost);
     };
 
     beforeEach(() => {
@@ -246,30 +264,105 @@ describe("BuildStatusPresenter", () => {
                     label: "English (US)",
                     state: "live",
                     builtAt: BUILT_AT,
-                    errorMessage: null
+                    errorMessage: null,
+                    reason: null
                 },
                 {
                     menuId: "main-de",
                     label: "Deutsch",
                     state: "live",
                     builtAt: BUILT_AT,
-                    errorMessage: null
+                    errorMessage: null,
+                    reason: null
                 },
                 {
                     menuId: "main-fr",
                     label: "Français",
                     state: "failed",
                     builtAt: BUILT_AT,
-                    errorMessage: "Timed out."
+                    errorMessage: "Timed out.",
+                    reason: null
                 },
                 {
                     menuId: "main-it",
                     label: "it-IT",
                     state: "notBuilt",
                     builtAt: null,
-                    errorMessage: null
+                    errorMessage: null,
+                    reason: null
                 }
             ]);
+        });
+
+        it("gives the own menu and each not-built line the reason of its member", () => {
+            setup();
+            members = {
+                main: member(),
+                "main-de": member({ isCopy: true, syncMode: "draft" })
+            };
+            const status = createStatus({
+                languages: [
+                    language("main", "en-US"),
+                    language("main-de", "de-DE"),
+                    language("main-fr", "fr-FR", { builtAt: BUILT_AT })
+                ]
+            });
+            presenter.start(startInput(status));
+
+            const vm = presenter.vm;
+            expect(vm.kind).toBe("notBuilt");
+            expect(vm.notBuiltReason).toBe("Only published menus are built. Publish this menu.");
+            expect(vm.languages.map(line => line.reason)).toEqual([
+                "Only published menus are built. Publish this menu.",
+                "Only published menus are built. Publish this copy, or switch it to a publishing sync mode.",
+                null
+            ]);
+        });
+
+        it("has no reason for a member the host does not know or when the menu is live", () => {
+            setup();
+            presenter.start(startInput(createStatus({ languages: [language("main", "en-US")] })));
+
+            expect(presenter.vm.notBuiltReason).toBeNull();
+            expect(presenter.vm.languages[0].reason).toBeNull();
+
+            members = { main: member() };
+            presenter.start(startInput(createStatus()));
+            expect(presenter.vm.kind).toBe("live");
+            expect(presenter.vm.notBuiltReason).toBeNull();
+            expect(presenter.vm.languages[0].reason).toBeNull();
+        });
+
+        it("follows a refreshed status: stopped, then an identifier in use", async () => {
+            const stopped = createStatus({
+                outdated: true,
+                languages: [language("main", "en-US")]
+            });
+            setup(stopped);
+            members = { main: member({ hasPublished: true }) };
+            presenter.start(startInput(createStatus({ languages: [language("main", "en-US")] })));
+            expect(presenter.vm.languages[0].reason).toBe(
+                "Waiting for the first build. Rebuild if this stays."
+            );
+
+            await presenter.refresh();
+
+            expect(presenter.vm.kind).toBe("stopped");
+            expect(presenter.vm.notBuiltReason).toBeNull();
+            expect(presenter.vm.languages[0].reason).toBe(
+                "The last build stopped before this menu was built. Rebuild it."
+            );
+
+            getMenuBuildStatus.mockResolvedValueOnce(
+                Result.ok(
+                    createStatus({ slugConflict: true, languages: [language("main", "en-US")] })
+                )
+            );
+            await presenter.refresh();
+
+            expect(presenter.vm.languages[0].reason).toBe(
+                "The identifier is in use by another menu, so nothing is built. Change the identifier."
+            );
         });
 
         it("is empty after reset", () => {
