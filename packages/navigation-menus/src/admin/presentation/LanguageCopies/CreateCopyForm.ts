@@ -9,6 +9,15 @@ import { SHARED_REASONS } from "../sharedReasons.js";
 import type { CreateCopyVm } from "./abstractions.js";
 
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
+// Placeholder: the languages read failed (final review M5).
+const LANGUAGES_FAILED = "Languages could not load.";
+
+/** The languages a copy can be created in, as the drawer has read them. */
+export interface CreateCopyLanguages {
+    options: MenuLanguageOption[];
+    loading: boolean;
+    failed: boolean;
+}
 
 export interface CreateCopyFormInput {
     rootMenuId: string;
@@ -49,14 +58,16 @@ export class CreateCopyForm {
         });
     }
 
-    toVm(languageOptions: MenuLanguageOption[], languagesLoading: boolean): CreateCopyVm {
+    toVm(languages: CreateCopyLanguages): CreateCopyVm {
         const canPublish = this.input.canPublish;
+        const languageOptions = languages.options;
         const label = this.languageLabel(languageOptions);
         return {
             languageOptions,
             language: this.language,
-            noLanguages: !languagesLoading && languageOptions.length === 0,
-            languagesLoading,
+            noLanguages: !languages.loading && !languages.failed && languageOptions.length === 0,
+            languagesLoading: languages.loading,
+            languagesError: languages.failed ? LANGUAGES_FAILED : null,
             syncMode: this.syncMode,
             syncModeOptions: SYNC_MODE_OPTIONS.map(option => ({
                 value: option.value,

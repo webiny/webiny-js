@@ -25,6 +25,7 @@ import type {
 import { CopyLine } from "./CopyLine.js";
 import type { CopyLineAction, SourceChangesState } from "./CopyLine.js";
 import { CreateCopyForm } from "./CreateCopyForm.js";
+import type { CreateCopyLanguages } from "./CreateCopyForm.js";
 
 const ANY_LANGUAGE_LABEL = "Any language";
 
@@ -65,6 +66,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
     private answerSeq = 0;
     private languagesRequested = false;
     private languagesLoading = false;
+    private languagesFailed = false;
     private patches: Record<string, CopyWritePatch> = {};
     private unsubscribe: (() => void) | null = null;
 
@@ -133,7 +135,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             createDisabledReason: this.permissions.canCreate("menu")
                 ? null
                 : SHARED_REASONS.notAllowedToCreate,
-            create: form ? form.toVm(this.createLanguageOptions(), this.languagesLoading) : null
+            create: form ? form.toVm(this.createLanguages()) : null
         };
     }
 
@@ -230,6 +232,8 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             rootMenuId: data.rootMenuId,
             canPublish: this.permissions.canPublish("menu")
         });
+        // After a failed read the dialog tries again; a read that loaded runs no second time.
+        void this.loadLanguages();
     }
 
     closeCreate(): void {
@@ -307,6 +311,14 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             }).toVm()
         );
         return lines.sort((a, b) => a.languageLabel.localeCompare(b.languageLabel));
+    }
+
+    private createLanguages(): CreateCopyLanguages {
+        return {
+            options: this.createLanguageOptions(),
+            loading: this.languagesLoading,
+            failed: this.languagesFailed
+        };
     }
 
     /** The languages without the original's and every copy's (Decision 7). */
@@ -389,13 +401,17 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         }
         this.languagesRequested = true;
         this.languagesLoading = true;
+        this.languagesFailed = false;
         const result = await this.listLanguages.execute();
         runInAction(() => {
             this.languagesLoading = false;
-            // A failed read leaves the codes as labels and no language to create a copy in.
-            if (result.isOk()) {
-                this.languages = result.value;
+            // A failed read leaves the codes as labels; the next create dialog reads again.
+            if (result.isFail()) {
+                this.languagesRequested = false;
+                this.languagesFailed = true;
+                return;
             }
+            this.languages = result.value;
         });
     }
 

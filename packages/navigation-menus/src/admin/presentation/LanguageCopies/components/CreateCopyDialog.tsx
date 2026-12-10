@@ -53,6 +53,11 @@ export const CreateCopyDialog = observer(({ presenter }: CreateCopyDialogProps) 
                 </>
             }
         >
+            {create.languagesError ? (
+                <Alert type={"danger"} variant={"subtle"}>
+                    {create.languagesError}
+                </Alert>
+            ) : null}
             {create.noLanguages ? (
                 <Alert type={"info"} variant={"subtle"}>
                     {NO_LANGUAGES}
