@@ -46,6 +46,8 @@ import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstraction
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
+import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
 import type { CopyLineVm } from "../LanguageCopies/abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
@@ -312,6 +314,8 @@ describe("MenuEditorPresenter language copies", () => {
         container.register(ListPreviewPresenter);
         container.register(MenuSettingsPresenter);
         container.register(LanguageCopiesPresenter);
+        registerIdentifierFakes(container);
+        container.register(DuplicateMenuPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);
