@@ -77,12 +77,16 @@ export const BuildStatusControl = observer(({ presenter }: BuildStatusControlPro
     }
 
     const rebuildVariant = REBUILD_VARIANTS[vm.kind];
-    const tag = vm.tag ? (
-        <Tag variant={TAG_VARIANTS[vm.kind]} content={<TextWithTimeView value={vm.tag} />} />
-    ) : null;
+    let tag: React.ReactNode = null;
+    if (vm.tag) {
+        tag = <Tag variant={TAG_VARIANTS[vm.kind]} content={<TextWithTimeView value={vm.tag} />} />;
+        if (vm.notBuiltReason) {
+            tag = <Tooltip content={vm.notBuiltReason} trigger={tag} />;
+        }
+    }
     return (
         <>
-            {tag && vm.notBuiltReason ? <Tooltip content={vm.notBuiltReason} trigger={tag} /> : tag}
+            {tag}
             {vm.kind === "failed" ? (
                 <Link
                     to={""}

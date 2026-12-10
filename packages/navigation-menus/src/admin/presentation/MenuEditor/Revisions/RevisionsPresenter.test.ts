@@ -11,6 +11,7 @@ import type { GeneratedRowsPresenter } from "../GeneratedRows/abstractions.js";
 import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
 import { MenuDraft } from "../MenuDraft.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
+import type { NotBuiltMembers } from "../NotBuiltMembers.js";
 import { RevisionsPresenter as Abstraction } from "./abstractions.js";
 import type { RevisionRow } from "./abstractions.js";
 import { RevisionsPresenter } from "./RevisionsPresenter.js";
@@ -90,7 +91,7 @@ describe("RevisionsPresenter", () => {
             identifierChanged: vi.fn(),
             identifierLocked: vi.fn(),
             openDuplicate: vi.fn(),
-            notBuiltMember: vi.fn(() => null)
+            notBuiltMembers: { member: vi.fn(() => null) } as unknown as NotBuiltMembers
         };
         presenter.attach(host);
         await presenter.show();

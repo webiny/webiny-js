@@ -87,4 +87,10 @@ describe("NotBuiltReason", () => {
             "unpublished"
         );
     });
+
+    it("sums the nodes needing or missing a translation", () => {
+        expect(NotBuiltReason.flagged({ needsTranslation: 2, missingTranslation: 3 })).toBe(5);
+        expect(NotBuiltReason.flagged(null)).toBe(0);
+        expect(NotBuiltReason.flagged(undefined)).toBe(0);
+    });
 });

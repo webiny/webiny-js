@@ -160,7 +160,7 @@ describe("BuildStatusPresenter", () => {
             vm: null,
             notifier,
             updateNode: vi.fn(),
-            notBuiltMember: (menuId: string) => members[menuId] ?? null
+            notBuiltMembers: { member: (menuId: string) => members[menuId] ?? null }
         } as unknown as EditorHost);
     };
 

@@ -18,6 +18,7 @@ import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
 import type { CopyEditorPresenter, FlaggedPositionVm } from "../CopyEditor/abstractions.js";
 import { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
 import type { EditorHost } from "../EditorHost.js";
+import type { NotBuiltMembers } from "../NotBuiltMembers.js";
 import { MenuSettingsPresenter as MenuSettingsAbstraction } from "../MenuSettings/abstractions.js";
 import { MenuSettingsPresenter } from "../MenuSettings/MenuSettingsPresenter.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
@@ -260,9 +261,7 @@ class FakeEditorHost implements EditorHost {
         // Not used here.
     }
 
-    notBuiltMember(): null {
-        return null;
-    }
+    readonly notBuiltMembers = { member: () => null } as unknown as NotBuiltMembers;
 
     get vm(): MenuEditorVm {
         return {

@@ -75,6 +75,8 @@ interface ISetupOptions {
     rootInBuild?: boolean;
     /** The open menu has a published revision; defaults to `copy`. */
     published?: boolean;
+    /** The copy's status in the copies answer (the latest revision's); defaults to published. */
+    copyStatus?: string;
     /** The copy's flagged node counts of the saved revision. */
     flags?: MenuCopyFlags;
     /** The group is being duplicated. */
@@ -271,6 +273,9 @@ describe("MenuEditorPresenter language copies", () => {
         const container = new Container();
         const details = createDetails(options);
         copies = createCopies(options.syncMode ?? "publish");
+        if (options.copyStatus) {
+            copies.copies[0].status = options.copyStatus;
+        }
         if (options.flags) {
             copies.copies[0].flags = options.flags;
         }
@@ -858,10 +863,27 @@ describe("MenuEditorPresenter language copies", () => {
             expect(presenter.build.vm.notBuiltReason).toBe(text);
         });
 
+        it("takes the own status from the latest revision in a revision view", async () => {
+            await setup({
+                copy: true,
+                published: false,
+                syncMode: "draft",
+                copyStatus: "unpublished"
+            });
+            expect(presenter.build.vm.notBuiltReason).toContain("Publish this copy");
+
+            await presenter.load({ menuId: "main-de", revision: "main-de#0001" });
+
+            expect(presenter.vm.viewingRevision).not.toBeNull();
+            expect(presenter.build.vm.notBuiltReason).toBe(
+                "This menu is unpublished, so the website no longer gets it."
+            );
+        });
+
         it("knows no member that is not in the group", async () => {
             await setup({ copy: true });
 
-            expect(presenter.notBuiltMember("unknown")).toBeNull();
+            expect(presenter.notBuiltMembers.member("unknown")).toBeNull();
         });
 
         it("reads the editor view model with an open build status without a computed cycle", async () => {

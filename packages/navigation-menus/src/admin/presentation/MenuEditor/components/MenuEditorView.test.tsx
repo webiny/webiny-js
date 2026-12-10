@@ -1091,7 +1091,7 @@ describe("MenuEditorView", () => {
             await renderView({ menuId: "main-de" });
 
             expect(syncNowButton().disabled).toBe(false);
-            expect(screen.getByRole("button", { name: /Next flagged/ })).toBeTruthy();
+            expect(screen.getByRole("button", { name: "Next flaggedJ" })).toBeTruthy();
             expect(screen.getByText(/nodes translated/)).toBeTruthy();
         });
 
@@ -1099,7 +1099,7 @@ describe("MenuEditorView", () => {
             await renderView();
 
             expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
-            expect(screen.queryByRole("button", { name: /Next flagged/ })).toBeNull();
+            expect(screen.queryByRole("button", { name: "Next flaggedJ" })).toBeNull();
             expect(screen.queryByText(/nodes translated/)).toBeNull();
         });
 
@@ -1111,7 +1111,7 @@ describe("MenuEditorView", () => {
 
             expect(presenter().vm.viewingRevision).not.toBeNull();
             expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
-            expect(screen.queryByRole("button", { name: /Next flagged/ })).toBeNull();
+            expect(screen.queryByRole("button", { name: "Next flaggedJ" })).toBeNull();
             expect(screen.queryByText(/nodes translated/)).toBeNull();
         });
 

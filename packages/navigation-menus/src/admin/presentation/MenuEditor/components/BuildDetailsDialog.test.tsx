@@ -99,5 +99,8 @@ describe("BuildDetailsDialog", () => {
         );
 
         expect(screen.queryByText(/Only published menus/)).toBeNull();
+        expect(within(screen.getByRole("dialog")).getAllByText("Not built").length).toBeGreaterThan(
+            0
+        );
     });
 });
