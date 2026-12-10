@@ -1,5 +1,6 @@
 import { createFeature } from "@webiny/feature/api";
 import { WcpContext } from "@webiny/api-core/features/wcp/WcpContext/index.js";
+import { DiffEntryFeature } from "./features/diffEntry/feature.js";
 
 export const Extension = createFeature({
     name: "ActivityLog",
@@ -12,5 +13,7 @@ export const Extension = createFeature({
         if (!container.resolve(WcpContext).canUseActivityLog()) {
             return;
         }
+
+        DiffEntryFeature.register(container);
     }
 });
