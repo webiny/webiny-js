@@ -77,6 +77,7 @@ describe("SettingRow", () => {
         expect(vm.actionText).toBe("Reset");
         expect(vm.fallbackText).toBe("Site-wide: /g");
         expect(vm.label).toBe("Entry URL template");
+        expect(vm.fieldLabel).toBe("Entry URL template");
         expect(vm.description).toBe("Hint");
     });
 
