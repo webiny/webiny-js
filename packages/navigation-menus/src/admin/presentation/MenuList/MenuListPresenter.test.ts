@@ -1287,20 +1287,26 @@ describe("MenuListPresenter", () => {
         });
     });
     describe("language copies", () => {
-        it("opens the drawer without a list read and ignores the build-end re-read", async () => {
-            await setup();
+        it("opens the drawer without a list read; a build end re-reads the list once, the drawer adds none", async () => {
+            // Real data: the group id is the root's menu id (spec 5.3).
+            const root = { ...main, groupId: "main" };
+            const copy = { ...mainDe, groupId: "main" };
+            await setup({ summaries: [root, copy] });
             expect(listMenuSummaries).toHaveBeenCalledTimes(1);
 
             presenter.openLanguageCopies("main");
             await vi.waitFor(() => expect(getMenuCopies).toHaveBeenCalledTimes(1));
             expect(presenter.languageCopies.vm.open).toBe(true);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
 
-            // The group id is the root's menu id: only the drawer listens to this one.
+            // The list and the drawer both listen to this group: one read each.
             buildMessages.received("main");
             await vi.waitFor(() => expect(getMenuCopies).toHaveBeenCalledTimes(2));
+            await vi.waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
             await settle();
 
-            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+            expect(getMenuCopies).toHaveBeenCalledTimes(2);
         });
 
         it("re-reads the list once after a mode change", async () => {
