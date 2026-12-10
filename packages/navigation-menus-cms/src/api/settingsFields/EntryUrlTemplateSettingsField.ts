@@ -22,7 +22,7 @@ import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels
 class EntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Interface {
     public readonly key = "cms.entryUrlTemplate";
     public readonly label = "Default entry URL template";
-    public readonly group = "Headless CMS";
+    public readonly group = "CMS URL patterns";
     public readonly schema = cmsUrlTemplateSchema;
 
     public constructor(

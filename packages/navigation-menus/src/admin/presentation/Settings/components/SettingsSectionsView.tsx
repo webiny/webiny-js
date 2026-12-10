@@ -1,5 +1,5 @@
 import React from "react";
-import { Accordion, Alert, Heading } from "@webiny/admin-ui";
+import { Accordion, Alert, Heading, Separator } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
@@ -19,6 +19,9 @@ export interface SettingsSectionsViewProps {
     notes?: Record<string, string>;
 }
 
+// The two default patterns sit side by side.
+const PAIRED_KEYS = ["cms.entryUrlTemplate", "cms.modelUrlTemplate"];
+
 /** The sections of a settings scope: plain rows, then one accordion per wildcard field. */
 export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
     const renderRow = (row: SettingRowVm) => (
@@ -37,9 +40,16 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
     return (
         <div className={"flex flex-col gap-lg"}>
             {props.sections.map(section => (
-                <div key={section.title} className={"flex flex-col gap-md"}>
-                    <Heading level={5}>{section.title}</Heading>
-                    {section.rows.map(renderRow)}
+                <div key={section.title} className={"flex flex-col gap-lg"}>
+                    <Separator labelPosition={"start"}>{section.title}</Separator>
+                    {section.rows.filter(row => !PAIRED_KEYS.includes(row.key)).map(renderRow)}
+                    {section.rows.some(row => PAIRED_KEYS.includes(row.key)) && (
+                        <div className={"grid grid-cols-1 md:grid-cols-2 gap-lg"}>
+                            {section.rows
+                                .filter(row => PAIRED_KEYS.includes(row.key))
+                                .map(renderRow)}
+                        </div>
+                    )}
                     {section.segmentGroups.map(group => (
                         <div key={group.prefix} className={"flex flex-col gap-sm"}>
                             <Heading level={6}>{group.label}</Heading>
