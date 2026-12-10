@@ -3,6 +3,10 @@
 # The Admin app calls the API at /api on its own domain. This server sends /api/* to the api with the
 # /api prefix removed, and tells the api about the prefix in X-Forwarded-Prefix, so the URLs the api
 # builds (file links, upload URLs) point back through here. Everything else is the Admin app.
+#
+# `webiny watch` and `webiny serve` route requests the same way through their dev proxy
+# (DevProxy.ts and devProxy/constants.ts in @webiny/project-standalone). When the /api prefix or the
+# root-level api paths change there, change them here too.
 
 map $http_upgrade $connection_upgrade {
     default upgrade;
@@ -25,6 +29,12 @@ server {
     client_max_body_size 0;
 
     location /api/ {
+        proxy_pass ${WEBINY_API_UPSTREAM}/;
+        include /etc/nginx/webiny/api-proxy.conf;
+    }
+
+    # /api itself, with or without a query string, is the api's root.
+    location = /api {
         proxy_pass ${WEBINY_API_UPSTREAM}/;
         include /etc/nginx/webiny/api-proxy.conf;
     }
