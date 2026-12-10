@@ -1,95 +1,53 @@
 import { makeAutoObservable, computed, runInAction } from "mobx";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
-import { MAX_SLUG_LENGTH, MIN_SLUG_LENGTH, SLUG_PATTERN } from "~/shared/menuSlug.js";
-import { slugFromTitle } from "~/admin/domain/slugFromTitle.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
 import type { MenuLanguageOption } from "../MenuList/abstractions.js";
+import { IdentifierCheck } from "../IdentifierCheck/IdentifierCheck.js";
 import { NewMenuPresenter as Abstraction } from "./abstractions.js";
-import type {
-    INewMenuPresenter,
-    NewMenuIdentifierState,
-    NewMenuViewModel
-} from "./abstractions.js";
-
-const CHECK_DEBOUNCE_MS = 300;
-const SLUG_REGEX = new RegExp(SLUG_PATTERN);
-
-/** No check answer yet for the current identifier. */
-interface SlugCheckPending {
-    kind: "pending";
-}
-
-/** The outcome of the check for the current identifier; "pending" until it answers. */
-type SlugCheckState = NewMenuIdentifierState | SlugCheckPending;
-
-const isValidSlug = (identifier: string): boolean => {
-    return (
-        identifier.length >= MIN_SLUG_LENGTH &&
-        identifier.length <= MAX_SLUG_LENGTH &&
-        SLUG_REGEX.test(identifier)
-    );
-};
+import type { INewMenuPresenter, NewMenuViewModel } from "./abstractions.js";
 
 class NewMenuPresenterImpl implements INewMenuPresenter {
     private isOpen = false;
     private title = "";
-    private identifier = "";
-    private identifierEdited = false;
     private language: string | null = null;
     private languageOptions: MenuLanguageOption[] = [];
     private creating = false;
     private error: string | null = null;
-    private checkState: SlugCheckState = { kind: "pending" };
-    private timer: ReturnType<typeof setTimeout> | null = null;
-    /** Bumped on every identifier change and on close: an older response is ignored. */
-    private checkSequence = 0;
+    private readonly identifierCheck: IdentifierCheck;
 
     constructor(
         private readonly checkMenuSlug: CheckMenuSlugUseCase.Interface,
         private readonly createMenu: CreateMenuUseCase.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
+        this.identifierCheck = new IdentifierCheck(checkMenuSlug);
         makeAutoObservable<
             NewMenuPresenterImpl,
-            "checkMenuSlug" | "createMenu" | "listLanguages" | "timer" | "checkSequence"
+            "checkMenuSlug" | "createMenu" | "listLanguages" | "identifierCheck"
         >(this, {
             vm: computed,
             checkMenuSlug: false,
             createMenu: false,
             listLanguages: false,
-            timer: false,
-            checkSequence: false
+            identifierCheck: false
         });
     }
 
     get vm(): NewMenuViewModel {
-        const identifierState = this.identifierState;
+        const identifierCheck = this.identifierCheck;
         return {
             open: this.isOpen,
             title: this.title,
-            identifier: this.identifier,
-            identifierEdited: this.identifierEdited,
-            identifierState,
+            identifier: identifierCheck.value,
+            identifierEdited: identifierCheck.edited,
+            identifierState: identifierCheck.state,
             language: this.language,
             languageOptions: this.languageOptions,
             creating: this.creating,
             error: this.error,
-            canSubmit:
-                identifierState.kind === "available" &&
-                this.title.trim().length > 0 &&
-                !this.creating
+            canSubmit: identifierCheck.available && this.title.trim().length > 0 && !this.creating
         };
-    }
-
-    private get identifierState(): NewMenuIdentifierState {
-        if (!this.identifier) {
-            return { kind: "missing" };
-        }
-        if (!isValidSlug(this.identifier)) {
-            return { kind: "invalid" };
-        }
-        return this.checkState.kind === "pending" ? { kind: "checking" } : this.checkState;
     }
 
     open(): void {
@@ -109,14 +67,11 @@ class NewMenuPresenterImpl implements INewMenuPresenter {
 
     setTitle(title: string): void {
         this.title = title;
-        if (!this.identifierEdited) {
-            this.changeIdentifier(slugFromTitle(title));
-        }
+        this.identifierCheck.followTitle(title);
     }
 
     setIdentifier(identifier: string): void {
-        this.identifierEdited = true;
-        this.changeIdentifier(identifier);
+        this.identifierCheck.set(identifier);
     }
 
     setLanguage(language: string | null): void {
@@ -127,7 +82,7 @@ class NewMenuPresenterImpl implements INewMenuPresenter {
         if (!this.vm.canSubmit) {
             return null;
         }
-        const slug = this.identifier;
+        const slug = this.identifierCheck.value;
         this.creating = true;
         this.error = null;
 
@@ -141,9 +96,7 @@ class NewMenuPresenterImpl implements INewMenuPresenter {
             runInAction(() => {
                 this.creating = false;
                 if (error.is("NavigationMenus/MenuGroup/SlugTaken")) {
-                    this.clearTimer();
-                    this.checkState = { kind: "pending" };
-                    void this.runCheck(slug, ++this.checkSequence);
+                    this.identifierCheck.recheck();
                     return;
                 }
                 this.error = error.message;
@@ -155,39 +108,6 @@ class NewMenuPresenterImpl implements INewMenuPresenter {
             this.close();
         });
         return result.value;
-    }
-
-    private changeIdentifier(identifier: string): void {
-        this.identifier = identifier;
-        this.clearTimer();
-        this.checkState = { kind: "pending" };
-        const sequence = ++this.checkSequence;
-        if (!isValidSlug(identifier)) {
-            return;
-        }
-        this.timer = setTimeout(() => {
-            this.timer = null;
-            void this.runCheck(identifier, sequence);
-        }, CHECK_DEBOUNCE_MS);
-    }
-
-    private async runCheck(slug: string, sequence: number): Promise<void> {
-        const result = await this.checkMenuSlug.execute(slug);
-        let next: SlugCheckState;
-        if (result.isFail()) {
-            next = { kind: "error", message: result.error.message };
-        } else {
-            const check = result.value;
-            next = check.available
-                ? { kind: "available" }
-                : { kind: "taken", takenByTitle: check.takenByTitle ?? slug };
-        }
-        if (sequence !== this.checkSequence) {
-            return;
-        }
-        runInAction(() => {
-            this.checkState = next;
-        });
     }
 
     private async loadLanguages(): Promise<void> {
@@ -208,23 +128,12 @@ class NewMenuPresenterImpl implements INewMenuPresenter {
         });
     }
 
-    private clearTimer(): void {
-        if (this.timer) {
-            clearTimeout(this.timer);
-            this.timer = null;
-        }
-    }
-
     private reset(): void {
-        this.clearTimer();
-        this.checkSequence++;
+        this.identifierCheck.reset("", null, null);
         this.title = "";
-        this.identifier = "";
-        this.identifierEdited = false;
         this.language = null;
         this.creating = false;
         this.error = null;
-        this.checkState = { kind: "pending" };
     }
 }
 

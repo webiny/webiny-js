@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
@@ -83,5 +83,41 @@ describe("CheckMenuSlugUseCase", () => {
         expect(result.isFail()).toBe(true);
         expect(result.error.code).toBe(DomainError.DEFAULT_CODE);
         expect(result.error.message).toBe("Network down");
+    });
+
+    describe("group id", () => {
+        const respond = () => ({
+            navigationMenus: {
+                checkMenuSlug: { data: { available: true, takenBy: null }, error: null }
+            }
+        });
+
+        const setup = () => {
+            const client = vi.fn(async (_input: { variables?: Record<string, unknown> }) =>
+                respond()
+            );
+            const container = new Container();
+            container.registerInstance(MainGraphQLClient, {
+                execute: client
+            } as unknown as MainGraphQLClient.Interface);
+            CheckMenuSlugFeature.register(container);
+            return { client, useCase: CheckMenuSlugFeature.resolve(container).useCase };
+        };
+
+        it("is sent in the query variables when given", async () => {
+            const { client, useCase } = setup();
+
+            await useCase.execute("main", "group-1");
+
+            expect(client.mock.calls[0][0].variables).toEqual({ slug: "main", groupId: "group-1" });
+        });
+
+        it("is absent from the query variables when not given", async () => {
+            const { client, useCase } = setup();
+
+            await useCase.execute("main");
+
+            expect(client.mock.calls[0][0].variables).toEqual({ slug: "main" });
+        });
     });
 });
