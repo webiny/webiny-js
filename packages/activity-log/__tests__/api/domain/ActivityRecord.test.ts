@@ -100,4 +100,32 @@ describe("ActivityRecord", () => {
             ).toBe(false);
         });
     });
+
+    describe("holding values written before an instant", () => {
+        const BEFORE = "2026-09-10T09:00:00.000Z";
+
+        it("holds values written earlier", () => {
+            const subject = pending({ values, valuesWrittenOn: WRITTEN_ON });
+
+            expect(subject.holdsValuesWrittenBefore(BEFORE)).toBe(true);
+        });
+
+        it("does not hold values written at or after the instant", () => {
+            const subject = pending({ values, valuesWrittenOn: BEFORE });
+
+            expect(subject.holdsValuesWrittenBefore(BEFORE)).toBe(false);
+        });
+
+        it("holds nothing once the values are cleared, even with their timestamp left", () => {
+            const subject = pending({ values: [], valuesWrittenOn: WRITTEN_ON });
+
+            expect(subject.holdsValuesWrittenBefore(BEFORE)).toBe(false);
+        });
+
+        it("cannot age values that carry no timestamp", () => {
+            const subject = pending({ values });
+
+            expect(subject.holdsValuesWrittenBefore(BEFORE)).toBe(false);
+        });
+    });
 });

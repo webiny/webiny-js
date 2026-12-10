@@ -1,5 +1,7 @@
 import { createFeature } from "@webiny/feature/api";
 import { WcpContext } from "@webiny/api-core/features/wcp/WcpContext/index.js";
+import { ActivityRecordModel } from "./domain/ActivityRecordModel.js";
+import { ActivityRecordsFeature } from "./features/activityRecords/feature.js";
 import { DiffEntryFeature } from "./features/diffEntry/feature.js";
 
 export const Extension = createFeature({
@@ -14,6 +16,9 @@ export const Extension = createFeature({
             return;
         }
 
+        container.register(ActivityRecordModel);
+
+        ActivityRecordsFeature.register(container);
         DiffEntryFeature.register(container);
     }
 });

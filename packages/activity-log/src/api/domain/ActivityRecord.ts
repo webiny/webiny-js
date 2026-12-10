@@ -121,6 +121,23 @@ export class ActivityRecord {
         return Number.isFinite(age) && age <= options.graceMs;
     }
 
+    /**
+     * Whether the record still carries content values written before `instant`: what the sweep
+     * clears when a summary job never ran. Values without a timestamp cannot be aged, so they are
+     * never swept by age.
+     */
+    holdsValuesWrittenBefore(instant: string): boolean {
+        const state = this.dto.summaryState;
+        const hasValues = (state?.values?.length ?? 0) > 0;
+        const writtenOn = state?.valuesWrittenOn;
+
+        if (!hasValues || !writtenOn) {
+            return false;
+        }
+
+        return writtenOn < instant;
+    }
+
     toDto(): ActivityRecordDto {
         return this.dto;
     }
