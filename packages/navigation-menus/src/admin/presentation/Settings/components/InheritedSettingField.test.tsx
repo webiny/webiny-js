@@ -16,7 +16,16 @@ vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
 
-const FakeInput = ({ value, readOnly, label, error, onChange, settingKey }: SettingInputProps) => (
+const FakeInput = ({
+    value,
+    readOnly,
+    inherited,
+    note,
+    label,
+    error,
+    onChange,
+    settingKey
+}: SettingInputProps) => (
     <div>
         <span>{label}</span>
         {error && <span>{error}</span>}
@@ -24,8 +33,10 @@ const FakeInput = ({ value, readOnly, label, error, onChange, settingKey }: Sett
             aria-label={`input ${settingKey}`}
             value={String(value)}
             disabled={readOnly}
+            readOnly={inherited}
             onChange={event => onChange(event.target.value)}
         />
+        <div data-testid={"note"}>{note}</div>
     </div>
 );
 
@@ -47,6 +58,11 @@ const chain: SettingChainEntry[] = [
     { level: level("global"), key: "baseUrl", value: "https://a.b", used: true }
 ];
 
+const threeLevelChain: SettingChainEntry[] = [
+    { level: level("node"), key: null, value: undefined, used: false },
+    ...chain
+];
+
 const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     key: "baseUrl",
     label: "Base URL",
@@ -56,6 +72,7 @@ const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     inheritedValue: "https://a.b",
     source: { text: "From site-wide", variant: "neutral-base-outline" },
     actionText: "Override for this menu",
+    fallbackText: null,
     chain,
     error: null,
     warnings: [],
@@ -88,7 +105,9 @@ describe("InheritedSettingField", () => {
         const props = setup(createRow());
         expect(screen.getByText("From site-wide")).toBeTruthy();
         const input = screen.getByDisplayValue("https://a.b") as HTMLInputElement;
-        expect(input.readOnly || input.disabled).toBe(true);
+        expect(input.readOnly).toBe(true);
+        expect(input.disabled).toBe(false);
+        expect(screen.getByTestId("note").textContent).toBe("Override for this menu");
         fireEvent.click(screen.getByRole("button", { name: "Override for this menu" }));
         expect(props.onSet).toHaveBeenCalledWith("baseUrl");
     });
@@ -108,10 +127,12 @@ describe("InheritedSettingField", () => {
                 set: true,
                 value: "https://x.y",
                 source: { text: "Set for this menu", variant: "accent-light" },
-                actionText: "Reset"
+                actionText: "Reset",
+                fallbackText: "Site-wide: https://a.b"
             })
         );
         expect(screen.getByText("Set for this menu")).toBeTruthy();
+        expect(screen.getByTestId("note").textContent).toBe("Site-wide: https://a.b \u00b7Reset");
         fireEvent.change(screen.getByLabelText("input baseUrl"), { target: { value: "z" } });
         expect(props.onChange).toHaveBeenCalledWith("baseUrl", "z");
         fireEvent.click(screen.getByRole("button", { name: "Reset" }));
@@ -122,20 +143,26 @@ describe("InheritedSettingField", () => {
         setup(createRow({ set: true, value: "v", source: null, actionText: null }));
         expect(screen.queryByRole("button", { name: "Override for this menu" })).toBeNull();
         expect(screen.getByLabelText("input baseUrl")).toBeTruthy();
+        expect(screen.getByTestId("note").textContent).toBe("");
+    });
+
+    it("hides Why this value? on a two-level chain", () => {
+        setup(createRow());
+        expect(screen.queryByRole("button", { name: "Why this value?" })).toBeNull();
     });
 
     it("lists the chain levels with Used on the winner", () => {
-        setup(createRow());
+        setup(createRow({ chain: threeLevelChain }));
         fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
-        expect(screen.getByText("This menu")).toBeTruthy();
         expect(screen.getByText("Site-wide")).toBeTruthy();
-        expect(screen.getByText("Not set")).toBeTruthy();
+        expect(screen.getAllByText("Not set")).toHaveLength(2);
         expect(screen.getByText("https://a.b")).toBeTruthy();
         expect(screen.getAllByText("Used")).toHaveLength(1);
     });
 
     it("disables the input and the action when read only", () => {
         setup(createRow({ readOnly: true }));
+        expect((screen.getByLabelText("input baseUrl") as HTMLInputElement).disabled).toBe(true);
         expect(
             (screen.getByRole("button", { name: "Override for this menu" }) as HTMLButtonElement)
                 .disabled
