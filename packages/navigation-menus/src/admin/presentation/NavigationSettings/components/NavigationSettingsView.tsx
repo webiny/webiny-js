@@ -64,6 +64,7 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
     return (
         <SimpleForm size={"lg"}>
             <SimpleFormHeader
+                className={"bg-neutral-base"}
                 title={
                     <div className={"flex items-center gap-sm"}>
                         <Icon label={SETTINGS_ICON_LABEL} icon={<SettingsIcon />} />
@@ -71,7 +72,7 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
                     </div>
                 }
             />
-            <SimpleFormContent className={"flex flex-col gap-lg"}>
+            <SimpleFormContent className={"flex flex-col gap-lg bg-neutral-base"}>
                 <Text size={"sm"} className={"text-neutral-strong"}>
                     {FORM_DESCRIPTION}
                 </Text>
@@ -88,7 +89,7 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
                     onRetrySegments={prefix => void presenter.retrySegments(prefix)}
                 />
             </SimpleFormContent>
-            <SimpleFormFooter>
+            <SimpleFormFooter className={"bg-neutral-base"}>
                 <Button
                     variant={"secondary"}
                     text={CANCEL_TEXT}
@@ -145,7 +146,7 @@ const NavigationSettingsContent = observer(() => {
                 <LeftPanel span={4} maxSize={LEFT_PANEL_MAX_SIZE}>
                     <SettingsScopeList presenter={presenter} />
                 </LeftPanel>
-                <RightPanel span={8} className={"bg-neutral-light"}>
+                <RightPanel span={8} className={"bg-neutral-subtle"}>
                     <ScopeForm presenter={presenter} />
                 </RightPanel>
             </SplitView>
