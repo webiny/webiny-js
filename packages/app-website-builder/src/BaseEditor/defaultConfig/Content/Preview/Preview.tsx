@@ -14,6 +14,7 @@ import { useSelectFromEditor } from "~/BaseEditor/hooks/useSelectFromEditor.js";
 import { AwaitIframeUrl } from "~/BaseEditor/defaultConfig/Content/Preview/AwaitIframeUrl.js";
 import { PreviewEvents } from "~/BaseEditor/defaultConfig/Content/Preview/PreviewEvents.js";
 import { ApplyTheme } from "./ApplyTheme.js";
+import { RefreshPreviewOnDomainChange } from "./RefreshPreviewOnDomainChange.js";
 import DragPreview from "~/BaseEditor/components/DragPreview/index.js";
 
 export const Preview = () => {
@@ -103,6 +104,7 @@ export const Preview = () => {
     return (
         <>
             <ApplyTheme />
+            <RefreshPreviewOnDomainChange />
             <DropZoneManagerProvider dropzoneManager={dropzoneManager}>
                 <AwaitIframeUrl>
                     {({ url }) => (

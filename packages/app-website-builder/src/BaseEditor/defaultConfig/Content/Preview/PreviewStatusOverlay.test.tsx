@@ -3,15 +3,27 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { makeAutoObservable } from "mobx";
 import type { PreviewConnectionPresenter } from "@webiny/frontend-settings/exports/admin.js";
+import { FakePreviewDomain } from "../__tests__/FakePreviewDomain.js";
+import { createSampleFrontendWrapper } from "../__tests__/SampleFrontendProvider.js";
 import { PreviewStatusOverlay } from "./PreviewStatusOverlay.js";
 
+const current = vi.hoisted(() => ({ domain: undefined as unknown as FakePreviewDomain }));
 // The real button checks permissions and opens a dialog; both belong to `frontend-settings`.
-vi.mock("@webiny/frontend-settings/exports/admin.js", () => ({
-    ConfigureFrontendButton: () => <button>Configure Frontend</button>
+vi.mock("@webiny/frontend-settings/exports/admin.js", async () => ({
+    // The real token: the presenter injects it, and the test registers the fake preview domain for it.
+    PreviewDomainRepository: (
+        await import("@webiny/frontend-settings/admin/features/previewDomain/abstractions.js")
+    ).PreviewDomainRepository,
+    PreviewDomain: (await import("@webiny/frontend-settings/admin/domain/PreviewDomain.js"))
+        .PreviewDomain,
+    ConfigureFrontendButton: () => <button>Configure Frontend</button>,
+    usePreviewDomain: () => current.domain.use(),
+    FRONTEND_SETUP_DOCS_URL: "https://webiny.link/wb-frontend"
 }));
 // Vitest doesn't turn SVGs into components.
 vi.mock("@webiny/icons/menu_book.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/refresh.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/rocket_launch.svg", () => ({ ReactComponent: () => null }));
 
 const ORIGIN = "http://localhost:3000";
 
@@ -56,16 +68,19 @@ class FakeConnection implements PreviewConnectionPresenter.Interface {
 }
 
 const renderOverlay = (vm: Partial<PreviewConnectionPresenter.ViewModel>, showLoading = true) => {
+    current.domain ??= new FakePreviewDomain(ORIGIN);
     const connection = new FakeConnection();
     connection.set(vm);
     const result = render(
-        <PreviewStatusOverlay connection={connection} showLoading={showLoading} />
+        <PreviewStatusOverlay connection={connection} showLoading={showLoading} />,
+        { wrapper: createSampleFrontendWrapper(current.domain) }
     );
     return { connection, ...result };
 };
 
 afterEach(() => {
     cleanup();
+    current.domain = undefined as unknown as FakePreviewDomain;
 });
 
 describe("PreviewStatusOverlay", () => {
@@ -101,6 +116,7 @@ describe("PreviewStatusOverlay", () => {
         expect(docs.getAttribute("target")).toBe("_blank");
         expect(screen.getByRole("button", { name: "Configure Frontend" })).toBeTruthy();
         expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Load sample frontend" })).toBeTruthy();
         // The message replaces the loader, even while the editor still waits for the preview.
         expect(screen.queryByText("Loading preview...")).toBeNull();
     });
@@ -122,5 +138,21 @@ describe("PreviewStatusOverlay", () => {
         });
 
         expect(screen.queryByRole("status")).toBeNull();
+    });
+
+    it("doesn't offer the sample frontend when the sample is the frontend that failed", () => {
+        current.domain = new FakePreviewDomain(ORIGIN);
+        current.domain.setPreviewDomain("https://wb-demo.webiny.com");
+        renderOverlay({ status: "unreachable", message: MESSAGE });
+
+        expect(screen.getByRole("status")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Load sample frontend" })).toBeNull();
+        expect(screen.queryByText(/The sample frontend lets you/)).toBeNull();
+    });
+
+    it("explains what the sample frontend can't do next to the offer", () => {
+        renderOverlay({ status: "unreachable", message: MESSAGE });
+
+        expect(screen.getByText(/The sample frontend lets you/)).toBeTruthy();
     });
 });

@@ -1,14 +1,12 @@
 import type { PreviewConnectionStatus } from "~/admin/presentation/PreviewConnection/abstractions.js";
 import type { IPreviewConnectionMessageVm } from "~/admin/presentation/PreviewConnection/abstractions.js";
+import { FRONTEND_SETUP_DOCS_URL } from "./FrontendSetupDocs.js";
 
 /**
  * What the editor tells the user when its preview has no frontend to talk to. The description names
  * the origin, so it comes in two parts around it. `afterOrigin` starts with its own punctuation.
  */
 export class PreviewConnectionMessage {
-    // Where to read how to set up a frontend. A short link, so the docs can move without a release.
-    static readonly SETUP_DOCS_URL = "https://webiny.link/wb-frontend";
-
     private constructor(
         readonly title: string,
         readonly beforeOrigin: string,
@@ -55,7 +53,7 @@ export class PreviewConnectionMessage {
             beforeOrigin: this.beforeOrigin,
             origin: this.origin,
             afterOrigin: this.afterOrigin,
-            docsUrl: PreviewConnectionMessage.SETUP_DOCS_URL
+            docsUrl: FRONTEND_SETUP_DOCS_URL
         };
     }
 }
