@@ -38,6 +38,8 @@ const isRunning = (summary: MenuSummary): boolean =>
 
 class MenuListPresenterImpl implements IMenuListPresenter {
     private dataSource: MenuSummaryDataSource | null = null;
+    /** Groups with a retry in flight: a second click sends nothing. */
+    private retrying = new Set<string>();
     private deleteDialog: MenuDeleteDialogState | null = null;
     private userExpanded: Record<string, boolean> = {};
     /** Context groups the user collapsed; they stay collapsed until expanded again. */
@@ -77,6 +79,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             | "detach"
             | "duplicate"
             | "refreshTimer"
+            | "retrying"
             | "unsubscribe"
             | "disposed"
         >(this, {
@@ -94,6 +97,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             detach: false,
             duplicate: false,
             refreshTimer: false,
+            retrying: false,
             unsubscribe: false,
             disposed: false
         });
@@ -327,7 +331,13 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         if (!row || !row.canRetryDuplicate) {
             return { error: row?.retryDisabledReason ?? null };
         }
-        const result = await this.retryMenuGroupDuplicate.execute(row.summary.groupId);
+        const groupId = row.summary.groupId;
+        if (this.retrying.has(groupId)) {
+            return { error: null };
+        }
+        this.retrying.add(groupId);
+        const result = await this.retryMenuGroupDuplicate.execute(groupId);
+        this.retrying.delete(groupId);
         if (result.isFail()) {
             return { error: result.error.message };
         }
@@ -474,9 +484,10 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         };
         const copies = visibleIds.map(menuId => {
             const summary = dataSource?.summaries.find(item => item.menuId === menuId);
-            const languageLabel = summary
-                ? (dataSource?.languageLabel(summary.language) ?? "")
-                : "";
+            let languageLabel = "";
+            if (summary && dataSource) {
+                languageLabel = dataSource.languageLabel(summary.language);
+            }
             return menuBlockedCopy(menuId, summary, languageLabel, permissions);
         });
         return copies.sort((a, b) => a.languageLabel.localeCompare(b.languageLabel));

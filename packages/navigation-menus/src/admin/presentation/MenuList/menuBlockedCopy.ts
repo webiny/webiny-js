@@ -6,6 +6,7 @@ import { menuActionState } from "./menuActionState.js";
 import { menuStatusState } from "./menuStatusState.js";
 
 const NOT_ALLOWED_TO_DELETE = "You are not allowed to delete menus.";
+const BEING_DUPLICATED = "This menu is being duplicated.";
 
 export interface MenuBlockedCopyPermissions {
     canCreate: boolean;
@@ -23,7 +24,12 @@ export const menuBlockedCopy = (
     languageLabel: string,
     permissions: MenuBlockedCopyPermissions
 ): MenuDeleteBlockedCopy => {
-    const deleteDisabledReason = permissions.canDelete ? null : NOT_ALLOWED_TO_DELETE;
+    let deleteDisabledReason: string | null = null;
+    if (!permissions.canDelete) {
+        deleteDisabledReason = NOT_ALLOWED_TO_DELETE;
+    } else if (summary?.duplicating && summary.duplicate?.running !== false) {
+        deleteDisabledReason = BEING_DUPLICATED;
+    }
     if (!summary) {
         return {
             menuId,
@@ -32,7 +38,7 @@ export const menuBlockedCopy = (
             statusLine: "",
             canDetach: false,
             detachDisabledReason: null,
-            canDelete: permissions.canDelete,
+            canDelete: deleteDisabledReason === null,
             deleteDisabledReason
         };
     }
@@ -51,7 +57,7 @@ export const menuBlockedCopy = (
         statusLine: parts.join(" · "),
         canDetach: actions.canDetach,
         detachDisabledReason: actions.detachDisabledReason,
-        canDelete: permissions.canDelete,
+        canDelete: deleteDisabledReason === null,
         deleteDisabledReason
     };
 };

@@ -1466,6 +1466,18 @@ describe("MenuListPresenter", () => {
                 expect(listMenuSummaries).toHaveBeenCalledTimes(2);
             });
 
+            it("sends one retry for a double click", async () => {
+                await setup({ summaries: [stopped] });
+
+                const results = await Promise.all([
+                    presenter.retryDuplicate("stopped"),
+                    presenter.retryDuplicate("stopped")
+                ]);
+
+                expect(retryDuplicate).toHaveBeenCalledTimes(1);
+                expect(results).toEqual([{ error: null }, { error: null }]);
+            });
+
             it("returns the failure text and leaves the row stopped", async () => {
                 await setup({ summaries: [stopped] });
                 retryDuplicate.mockResolvedValueOnce(
@@ -1735,6 +1747,93 @@ describe("MenuListPresenter", () => {
             });
         });
 
+        describe("stopped duplicate and running copies", () => {
+            const stoppedRoot = createSummary({
+                menuId: "stopped",
+                title: "Stopped",
+                slug: "stopped",
+                groupId: "group-stopped",
+                rootMenuId: "stopped",
+                copyCount: 1,
+                duplicating: true,
+                duplicate: { created: 1, total: 3, running: false }
+            });
+            const stoppedCopy = createSummary({
+                menuId: "stopped-de",
+                title: "Stopped DE",
+                slug: "stopped",
+                language: "de-DE",
+                groupId: "group-stopped",
+                isRoot: false,
+                rootMenuId: "stopped",
+                duplicating: true,
+                duplicate: { created: 1, total: 3, running: false }
+            });
+
+            it("offers no Detach in the blocked dialog of a stopped duplicate", async () => {
+                await setup({ summaries: [stoppedRoot, stoppedCopy] });
+                presenter.requestDelete("stopped");
+
+                const dialog = presenter.vm.deleteDialog;
+                if (dialog?.kind !== "blocked") {
+                    throw new Error("The blocked dialog is not open.");
+                }
+                expect(dialog.copies[0].canDetach).toBe(false);
+                expect(dialog.copies[0].detachDisabledReason).toBe(
+                    "Retry or delete this duplicate first."
+                );
+                expect(dialog.copies[0].canDelete).toBe(true);
+                presenter.openDetach("stopped-de");
+                expect(presenter.detach.vm.open).toBe(false);
+                presenter.openDuplicate("stopped");
+                expect(presenter.duplicate.vm.open).toBe(false);
+            });
+
+            it("disables a copy's Delete in the blocked dialog while its duplicate runs", async () => {
+                const copy = { ...stoppedCopy, duplicate: { created: 1, total: 3, running: true } };
+                const root = { ...stoppedRoot, duplicating: false, duplicate: null };
+                await setup({ summaries: [root, copy] });
+                presenter.requestDelete("stopped");
+
+                const dialog = presenter.vm.deleteDialog;
+                if (dialog?.kind !== "blocked") {
+                    throw new Error("The blocked dialog is not open.");
+                }
+                expect(dialog.copies[0].canDelete).toBe(false);
+                expect(dialog.copies[0].deleteDisabledReason).toBe(
+                    "This menu is being duplicated."
+                );
+                presenter.requestCopyDelete("stopped-de");
+                expect(presenter.vm.deleteDialog?.kind).toBe("blocked");
+            });
+        });
+
+        describe("review focus 5", () => {
+            it("detaches one copy, deletes the other, then deletes the original", async () => {
+                await setup({ summaries: [main, mainDe, mainFr] });
+                presenter.requestDelete("main");
+                presenter.openDetach("main-de");
+                presenter.detach.setIdentifier("main-de-own");
+                await vi.waitFor(() => expect(presenter.detach.vm.canSubmit).toBe(true));
+                await presenter.detach.submit();
+                presenter.requestCopyDelete("main-fr");
+                await presenter.confirmDelete();
+
+                expect(presenter.vm.deleteDialog).toEqual({
+                    kind: "blocked",
+                    menuId: "main",
+                    title: "Main menu",
+                    canDeleteMenu: true,
+                    copies: []
+                });
+                presenter.requestRootDelete();
+                await presenter.confirmDelete();
+
+                expect(deleteMenu).toHaveBeenLastCalledWith("main");
+                expect(presenter.vm.deleteDialog).toBeNull();
+            });
+        });
+
         describe("dispose", () => {
             it("disposes the detach and duplicate presenters", async () => {
                 await setup();
@@ -1753,8 +1852,11 @@ describe("MenuListPresenter", () => {
                 presenter.openDetach("main-de");
 
                 presenter.dispose();
+                presenter.detach.close();
 
                 expect(presenter.vm.deleteDialog).toBeNull();
+                await settle();
+                expect(listMenuSummaries).toHaveBeenCalledTimes(1);
             });
         });
     });
