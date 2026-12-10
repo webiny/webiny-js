@@ -37,6 +37,10 @@ const Host = ({ presenter }: IHostProps) => {
             <div role={"menu"}>
                 <button data-testid={"in-menu"} />
             </div>
+            <button data-testid={"combobox"} role={"combobox"} />
+            <div role={"listbox"}>
+                <div data-testid={"option"} role={"option"} />
+            </div>
             <button data-testid={"plain"} />
         </div>
     );
@@ -103,6 +107,15 @@ describe("useEditorHotkeys: J", () => {
 
         press(target("in-dialog"), "j");
         press(target("in-menu"), "j");
+
+        expect(selectFlagged).not.toHaveBeenCalled();
+    });
+
+    it("ignores a key on a combobox or inside a listbox", () => {
+        const { selectFlagged, target } = setup();
+
+        press(target("combobox"), "j");
+        press(target("option"), "j");
 
         expect(selectFlagged).not.toHaveBeenCalled();
     });

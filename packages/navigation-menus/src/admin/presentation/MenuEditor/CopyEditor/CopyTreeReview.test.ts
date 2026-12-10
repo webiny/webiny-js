@@ -49,7 +49,7 @@ describe("CopyTreeReview", () => {
     it("counts progress by the API rule", () => {
         const review = CopyTreeReview.from(input(small()));
 
-        expect(review.progress()).toEqual({ nodes: 7, translated: 5 });
+        expect(review.progress()).toEqual({ nodes: 7, translated: 5, percent: 71 });
     });
 
     it("counts flags in order, once per node and kind", () => {
