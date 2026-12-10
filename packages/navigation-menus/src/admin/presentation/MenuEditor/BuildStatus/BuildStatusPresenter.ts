@@ -277,7 +277,7 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
 
     /** The group-level `slugConflict` and `outdated` of the refreshed status apply to every line. */
     private reason(menuId: string, status: MenuBuildStatus): string | null {
-        const member = this.host?.notBuiltMember(menuId);
+        const member = this.host?.notBuiltMembers.member(menuId);
         if (!member) {
             return null;
         }

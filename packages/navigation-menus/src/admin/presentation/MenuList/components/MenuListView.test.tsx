@@ -613,7 +613,11 @@ describe("MenuListView", () => {
             ]
         });
 
-        expect(within(rowOf("Built menu")).queryByText("Not built")).toBeNull();
+        const built = within(rowOf("Built menu"));
+        expect(built.queryByText("Not built")).toBeNull();
+        fireEvent.pointerMove(built.getByText(/^Built /));
+        await new Promise(resolve => setTimeout(resolve, 700));
+        expect(screen.queryByRole("tooltip")).toBeNull();
     });
 
     it("shows a stopped duplicate as Duplication incomplete", async () => {

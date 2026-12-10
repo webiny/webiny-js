@@ -12,6 +12,12 @@ export interface NotBuiltMember {
     duplicating: boolean;
 }
 
+/** The counts `flagged` sums. */
+export interface NotBuiltFlags {
+    needsTranslation: number;
+    missingTranslation: number;
+}
+
 export interface NotBuiltReasonInput extends NotBuiltMember {
     slugConflict: boolean;
     stopped: boolean;
@@ -34,6 +40,11 @@ export class NotBuiltReason {
 
     static from(input: NotBuiltReasonInput): NotBuiltReason {
         return new NotBuiltReason(input);
+    }
+
+    /** The nodes needing or missing a translation; 0 without counts (an original). */
+    static flagged(flags: NotBuiltFlags | null | undefined): number {
+        return (flags?.needsTranslation ?? 0) + (flags?.missingTranslation ?? 0);
     }
 
     toString(): string | null {
