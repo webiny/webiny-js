@@ -166,6 +166,18 @@ describe("CopyLine", () => {
         expect(unknown.syncModeDescription).toBeNull();
     });
 
+    it("gives the select the four modes, or only an unknown mode as it is", () => {
+        expect(line({ canPublish: false }).syncModeSelectOptions).toEqual([
+            { label: "Manual", value: "manual", disabled: false },
+            { label: "Draft", value: "draft", disabled: false },
+            { label: "Publish (with original)", value: "publish", disabled: true },
+            { label: "Publish when translated", value: "publishWhenTranslated", disabled: true }
+        ]);
+        expect(line({ copy: { syncMode: "somethingNew" } }).syncModeSelectOptions).toEqual([
+            { label: "somethingNew", value: "somethingNew", disabled: false }
+        ]);
+    });
+
     it("on a dirty line disables Sync now and the publishing modes, manual and draft stay", () => {
         const vm = line({ dirty: true });
 
