@@ -44,6 +44,7 @@ export const DetachCopyDialog = observer(({ presenter }: DetachCopyDialogProps) 
                 state={vm.identifierState}
                 disabled={vm.detaching}
                 onChange={value => presenter.setIdentifier(value)}
+                onEnter={() => void presenter.submit()}
             />
             {alert ? (
                 <Alert type={"danger"} variant={"subtle"}>

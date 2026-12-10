@@ -10,6 +10,7 @@ export interface IdentifierFieldProps {
     state: IdentifierState;
     disabled: boolean;
     onChange(value: string): void;
+    onEnter?(): void;
 }
 
 interface IdentifierFeedback {
@@ -38,7 +39,8 @@ export const IdentifierField = ({
     value,
     state,
     disabled,
-    onChange
+    onChange,
+    onEnter
 }: IdentifierFieldProps) => {
     const feedback = identifierFeedback(state);
     return (
@@ -48,6 +50,7 @@ export const IdentifierField = ({
             value={value}
             disabled={disabled}
             onChange={onChange}
+            onEnter={onEnter}
             note={feedback.note}
             validation={
                 feedback.message ? { isValid: false, message: feedback.message } : undefined
