@@ -36,7 +36,9 @@ export const CompareHighlightProvider = ({ changes, children }: CompareHighlight
     }, [changes, container]);
 
     return (
-        <CompareHighlightContext.Provider value={value}>{children}</CompareHighlightContext.Provider>
+        <CompareHighlightContext.Provider value={value}>
+            {children}
+        </CompareHighlightContext.Provider>
     );
 };
 
@@ -63,7 +65,9 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
             <div className={"relative"} data-compare-change={change}>
                 <div
                     aria-hidden={true}
-                    className={"absolute top-0 bottom-0 left-[-12px] w-[3px] rounded-full bg-warning"}
+                    className={
+                        "absolute top-0 bottom-0 left-[-12px] w-[3px] rounded-full bg-warning"
+                    }
                 />
                 <Original {...props} />
             </div>
