@@ -39,6 +39,8 @@ interface ISetupOptions {
     canCreate?: boolean;
     /** `null` registers no languages use case. */
     languages?: LanguageDto[] | null;
+    /** Replaces the languages use case's `execute`. */
+    listLanguages?: Mock;
 }
 
 interface IListenerOptions {
@@ -161,7 +163,11 @@ const setup = (options: ISetupOptions = {}) => {
     } as unknown as NavigationMenuPermissions.Interface);
     container.register(MenuBuildMessages).inSingletonScope();
     const languages = options.languages === undefined ? LANGUAGES : options.languages;
-    if (languages) {
+    if (options.listLanguages) {
+        container.registerInstance(ListLanguagesUseCase, {
+            execute: options.listLanguages
+        } as unknown as ListLanguagesUseCase.Interface);
+    } else if (languages) {
         container.registerInstance(ListLanguagesUseCase, {
             execute: vi.fn(async () => Result.ok(languages))
         } as unknown as ListLanguagesUseCase.Interface);
@@ -409,6 +415,14 @@ describe("LanguageCopiesPresenter", () => {
             expect(dirtyLine.syncNowDisabledReason).toBe("Save or discard your changes first.");
             expect(dirtyLine.syncModeNote).toBe("Save or discard your changes first.");
             expect(lineOf(presenter, "copy-fr").syncNowDisabledReason).toBeNull();
+            expect(
+                dirtyLine.syncModeOptions.map(option => [option.value, option.disabled])
+            ).toEqual([
+                ["manual", false],
+                ["draft", false],
+                ["publish", true],
+                ["publishWhenTranslated", true]
+            ]);
 
             await presenter.setSyncMode("copy-de", "publish");
             expect(changeMode).not.toHaveBeenCalled();
@@ -431,6 +445,54 @@ describe("LanguageCopiesPresenter", () => {
 
             expect(listener.copiesChanged).not.toHaveBeenCalled();
             expect(presenter.vm.copies).toEqual([]);
+        });
+    });
+
+    describe("writes over an in-flight re-read", () => {
+        const withInFlightReRead = async () => {
+            const reRead = deferred<Result<MenuCopiesData, DomainError>>();
+            const copies = vi
+                .fn()
+                .mockResolvedValueOnce(Result.ok(DATA))
+                .mockReturnValueOnce(reRead.promise)
+                .mockResolvedValue(Result.ok(DATA));
+            const context = setup({ copies });
+            const listener = listenerFor();
+            context.presenter.open({ menuId: "menu-1", listener });
+            await settle();
+            context.buildMessages.received("menu-1");
+            return { ...context, listener, reRead };
+        };
+
+        it("keeps a mode change when an older re-read answers after it", async () => {
+            const { presenter, buildMessages, listener, reRead } = await withInFlightReRead();
+
+            await presenter.setSyncMode("copy-de", "manual");
+            reRead.resolve(Result.ok(DATA));
+            await settle();
+
+            expect(lineOf(presenter, "copy-de").syncMode).toBe("manual");
+            const read: MenuCopiesData = listener.copiesRead.mock.calls[1][0];
+            expect(read.copies.find(copy => copy.menuId === "copy-de")?.syncMode).toBe("manual");
+
+            // A read started after the write is the server's truth again.
+            buildMessages.received("menu-1");
+            await settle();
+            expect(lineOf(presenter, "copy-de").syncMode).toBe("draft");
+        });
+
+        it("keeps a requested sync when an older re-read answers after it", async () => {
+            const { presenter, sync, reRead } = await withInFlightReRead();
+
+            await presenter.syncNow("copy-de");
+            reRead.resolve(Result.ok(DATA));
+            await settle();
+
+            expect(lineOf(presenter, "copy-de").syncNowDisabledReason).toBe(
+                "A sync is already requested."
+            );
+            await presenter.syncNow("copy-de");
+            expect(sync).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -564,6 +626,42 @@ describe("LanguageCopiesPresenter", () => {
                 error: null,
                 items: []
             });
+        });
+
+        it("drops a changes answer requested before a re-read answered", async () => {
+            const reRead = deferred<Result<MenuCopiesData, DomainError>>();
+            const copies = vi
+                .fn()
+                .mockResolvedValueOnce(Result.ok(DATA))
+                .mockReturnValueOnce(reRead.promise);
+            const first = deferred<Result<MenuSourceChange[], DomainError>>();
+            const second = deferred<Result<MenuSourceChange[], DomainError>>();
+            const sourceChanges = vi
+                .fn()
+                .mockReturnValueOnce(first.promise)
+                .mockReturnValueOnce(second.promise);
+            const { presenter, buildMessages } = setup({ copies, sourceChanges });
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+
+            buildMessages.received("menu-1");
+            presenter.toggleChanges("copy-de", true);
+            reRead.resolve(Result.ok(DATA));
+            await settle();
+            presenter.toggleChanges("copy-de", true);
+            first.resolve(Result.ok(CHANGES));
+            await settle();
+
+            expect(lineOf(presenter, "copy-de").changes?.loading).toBe(true);
+            expect(lineOf(presenter, "copy-de").changes?.items).toEqual([]);
+
+            second.resolve(
+                Result.ok([{ kind: "removed", sourceNodeId: "n9", nodeId: "c9", title: "Old" }])
+            );
+            await settle();
+            expect(lineOf(presenter, "copy-de").changes?.items).toEqual([
+                { kindText: "Removed", variant: "destructive-light", title: "Old" }
+            ]);
         });
 
         it("a re-read closes the items and drops the loaded changes", async () => {
@@ -748,6 +846,56 @@ describe("LanguageCopiesPresenter", () => {
 
             expect(presenter.vm.createDisabledReason).toBe("You are not allowed to create menus.");
             expect(presenter.vm.create).toBeNull();
+        });
+
+        it("shows a failed re-read after a create", async () => {
+            const copies = vi
+                .fn()
+                .mockResolvedValueOnce(Result.ok(DATA))
+                .mockResolvedValueOnce(Result.fail(new DomainError({ message: "Read failed." })));
+            const { presenter } = await openCreate({ copies });
+            presenter.setCreateLanguage("it");
+            await settle();
+
+            await presenter.createCopy();
+
+            expect(presenter.vm.loadError).toBe("Read failed.");
+            expect(presenter.vm.loading).toBe(false);
+        });
+
+        it("a finished create does not close a newer dialog", async () => {
+            const write = deferred<Result<MenuWriteResult, DomainError>>();
+            const { presenter } = await openCreate({ create: vi.fn(() => write.promise) });
+            presenter.setCreateLanguage("it");
+            await settle();
+
+            const pending = presenter.createCopy();
+            presenter.closeCreate();
+            presenter.openCreate();
+            write.resolve(Result.ok(writeResult("copy-it")));
+            await pending;
+
+            expect(presenter.vm.create).not.toBeNull();
+            expect(presenter.vm.create?.language).toBeNull();
+        });
+
+        it("does not report no languages while the languages still load", async () => {
+            const languages = deferred<Result<LanguageDto[], DomainError>>();
+            const { presenter } = await openCreate({
+                listLanguages: vi.fn(() => languages.promise)
+            });
+
+            expect(presenter.vm.create?.noLanguages).toBe(false);
+            expect(presenter.vm.create?.languagesLoading).toBe(true);
+            expect(presenter.vm.create?.canSubmit).toBe(false);
+
+            languages.resolve(Result.ok(LANGUAGES));
+            await settle();
+
+            expect(presenter.vm.create?.languagesLoading).toBe(false);
+            expect(presenter.vm.create?.languageOptions).toEqual([
+                { code: "it", label: "Italian" }
+            ]);
         });
 
         it("closes the dialog with closeCreate", async () => {
