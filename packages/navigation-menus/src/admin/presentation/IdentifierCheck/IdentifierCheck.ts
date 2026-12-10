@@ -1,0 +1,139 @@
+import { makeAutoObservable, runInAction } from "mobx";
+import { MAX_SLUG_LENGTH, MIN_SLUG_LENGTH, SLUG_PATTERN } from "~/shared/menuSlug.js";
+import { slugFromTitle } from "~/admin/domain/slugFromTitle.js";
+import type { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import type { IdentifierState } from "./IdentifierState.js";
+
+const CHECK_DEBOUNCE_MS = 300;
+const SLUG_REGEX = new RegExp(SLUG_PATTERN);
+
+/** No check answer yet for the current value. */
+interface CheckPending {
+    kind: "pending";
+}
+
+type CheckState = IdentifierState | CheckPending;
+
+const isValidSlug = (value: string): boolean => {
+    return (
+        value.length >= MIN_SLUG_LENGTH && value.length <= MAX_SLUG_LENGTH && SLUG_REGEX.test(value)
+    );
+};
+
+/**
+ * Checks a menu identifier as the user types: a 300 ms debounce, one request per settled
+ * value, an older answer dropped. Also follows a title as a slug until the value is edited.
+ */
+export class IdentifierCheck {
+    value = "";
+    edited = false;
+    private current: string | null = null;
+    private groupId: string | null = null;
+    private checkState: CheckState = { kind: "pending" };
+    private timer: ReturnType<typeof setTimeout> | null = null;
+    /** Bumped on every change, reset and dispose: an older response is ignored. */
+    private sequence = 0;
+
+    constructor(private readonly checkMenuSlug: CheckMenuSlugUseCase.Interface) {
+        makeAutoObservable<IdentifierCheck, "checkMenuSlug" | "timer" | "sequence">(this, {
+            checkMenuSlug: false,
+            timer: false,
+            sequence: false
+        });
+    }
+
+    get state(): IdentifierState {
+        if (!this.value) {
+            return { kind: "missing" };
+        }
+        if (!isValidSlug(this.value)) {
+            return { kind: "invalid" };
+        }
+        if (this.value === this.current) {
+            return { kind: "current" };
+        }
+        return this.checkState.kind === "pending" ? { kind: "checking" } : this.checkState;
+    }
+
+    get available(): boolean {
+        return this.state.kind === "available";
+    }
+
+    /** `current` is the group's own identifier; `groupId` goes to every check until the next reset. */
+    reset(value: string, current: string | null, groupId: string | null): void {
+        this.edited = false;
+        this.current = current;
+        this.groupId = groupId;
+        this.change(value);
+    }
+
+    set(value: string): void {
+        this.edited = true;
+        this.change(value);
+    }
+
+    /** Follows the title as a slug, until `set` was called. */
+    followTitle(title: string): void {
+        if (!this.edited) {
+            this.change(slugFromTitle(title));
+        }
+    }
+
+    /** Checks the current value at once, e.g. after a write answered `SlugTaken`. */
+    recheck(): void {
+        this.clearTimer();
+        this.checkState = { kind: "pending" };
+        const sequence = ++this.sequence;
+        if (!isValidSlug(this.value) || this.value === this.current) {
+            return;
+        }
+        void this.runCheck(this.value, sequence);
+    }
+
+    dispose(): void {
+        this.clearTimer();
+        this.sequence++;
+    }
+
+    private change(value: string): void {
+        this.value = value;
+        this.clearTimer();
+        this.checkState = { kind: "pending" };
+        const sequence = ++this.sequence;
+        if (!isValidSlug(value) || value === this.current) {
+            return;
+        }
+        this.timer = setTimeout(() => {
+            this.timer = null;
+            void this.runCheck(value, sequence);
+        }, CHECK_DEBOUNCE_MS);
+    }
+
+    private async runCheck(slug: string, sequence: number): Promise<void> {
+        const result = this.groupId
+            ? await this.checkMenuSlug.execute(slug, this.groupId)
+            : await this.checkMenuSlug.execute(slug);
+        let next: CheckState;
+        if (result.isFail()) {
+            next = { kind: "error", message: result.error.message };
+        } else {
+            const check = result.value;
+            next = check.available
+                ? { kind: "available" }
+                : { kind: "taken", takenByTitle: check.takenByTitle ?? slug };
+        }
+        if (sequence !== this.sequence) {
+            return;
+        }
+        runInAction(() => {
+            this.checkState = next;
+        });
+    }
+
+    private clearTimer(): void {
+        if (this.timer) {
+            clearTimeout(this.timer);
+            this.timer = null;
+        }
+    }
+}
