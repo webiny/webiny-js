@@ -262,8 +262,8 @@ describe("UrlTemplateSettingInput", () => {
         expect(textbox().disabled).toBe(true);
     });
 
-    it("set, then inherited, then set again shows no old preview", async () => {
-        const { rerender } = setup();
+    it("set, then inherited, then set again shows no old preview until the next focus", async () => {
+        const { preview, rerender } = setup();
         await focusInput();
         expect(await screen.findByText("Preview: https://a.b/blog")).toBeTruthy();
 
@@ -273,6 +273,43 @@ describe("UrlTemplateSettingInput", () => {
         rerender({});
         expect(screen.queryByText("Preview: https://a.b/blog")).toBeNull();
         expect(screen.queryByText("Careful.")).toBeNull();
+
+        await act(async () => {
+            textbox().blur();
+        });
+        await focusInput();
+        expect(preview).toHaveBeenCalledTimes(2);
+        expect(await screen.findByText("Preview: https://a.b/blog")).toBeTruthy();
+    });
+
+    it("after Override from the note, focusing the input loads the placeholders and previews", async () => {
+        const { list, preview, rerender } = setup({
+            inherited: true,
+            readOnly: true,
+            note: <button type={"button"}>{"Override"}</button>
+        });
+        await act(async () => {
+            screen.getByRole("button", { name: "Override" }).focus();
+        });
+        rerender({ inherited: false, readOnly: false });
+
+        await focusInput();
+        expect(list).toHaveBeenCalledTimes(1);
+        expect(preview).toHaveBeenCalledTimes(1);
+        expect(await screen.findByRole("button", { name: "{slug}" })).toBeTruthy();
+    });
+
+    it("focusing the note's action is not a focus visit", async () => {
+        const { list, preview } = setup({
+            note: <button type={"button"}>{"Reset"}</button>
+        });
+        await act(async () => {
+            screen.getByRole("button", { name: "Reset" }).focus();
+        });
+        await wait(50);
+        expect(list).not.toHaveBeenCalled();
+        expect(preview).not.toHaveBeenCalled();
+        expect(screen.queryByText("Insert")).toBeNull();
     });
 
     it("reports typed text", () => {
