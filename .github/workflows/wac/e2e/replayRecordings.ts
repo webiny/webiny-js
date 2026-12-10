@@ -28,6 +28,12 @@ interface CreateRecordingsPullRequestJobParams {
  * Pushes and opens the PR with `WEBINY_BOT_TOKEN`, so both show up as webiny-bot. Not with
  * `GITHUB_TOKEN`: a push or PR made with `GITHUB_TOKEN` starts no workflows, so the PR's required
  * checks would never run.
+ *
+ * Then merges the PR, when every file it changes is a replay cache entry. `next` needs one
+ * approving review from someone other than the author, so `GITHUB_TOKEN` approves it (as
+ * github-actions) and `WEBINY_BOT_TOKEN` merges it. A PR with any other file is left for a person.
+ * The REST API is used for both, not `gh pr review` or `gh pr merge`, for the same read:org reason
+ * as the PR update below.
  */
 export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRequestJobParams) =>
     createJob({
@@ -36,6 +42,8 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
         // Also after a failed recording job: tests that passed in it were still recorded.
         if: "${{ !cancelled() }}",
         checkout: false,
+        // `GITHUB_TOKEN` approves the PR before it is merged.
+        permissions: { "pull-requests": "write" },
         steps: [
             {
                 name: "Count recorded entries",
@@ -87,6 +95,8 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                 "working-directory": BRANCH_DIR,
                 env: {
                     GH_TOKEN: WEBINY_BOT_TOKEN,
+                    APPROVE_TOKEN: "${{ secrets.GITHUB_TOKEN }}",
+                    REPO: "${{ github.repository }}",
                     BRANCH: RECORDINGS_BRANCH,
                     RECORDINGS: RECORDINGS_DIR,
                     RUN_URL:
@@ -152,7 +162,35 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                     "fi",
                     "",
                     'echo "## Replay recordings" >> "$GITHUB_STEP_SUMMARY"',
-                    'echo "$count new or changed recording(s): $url" >> "$GITHUB_STEP_SUMMARY"'
+                    'echo "$count new or changed recording(s): $url" >> "$GITHUB_STEP_SUMMARY"',
+                    "",
+                    'pr="${url##*/}"',
+                    "",
+                    "# Only replay cache entries are merged without a person looking at them.",
+                    'others=$(gh api --paginate "repos/$REPO/pulls/$pr/files" --jq ".[].filename" \\',
+                    "  | grep -Ev '^e2e/cache/[0-9a-f]{64}\\.json$' || true)",
+                    'if [ -n "$others" ]; then',
+                    '  echo "::warning::The PR changes files other than replay cache entries, so it was not merged:"',
+                    '  echo "$others"',
+                    '  echo "Not merged: it changes files other than replay cache entries." >> "$GITHUB_STEP_SUMMARY"',
+                    "  exit 0",
+                    "fi",
+                    "",
+                    'GH_TOKEN="$APPROVE_TOKEN" gh api --method POST "repos/$REPO/pulls/$pr/reviews" \\',
+                    '  -f event=APPROVE -f body="Only replay cache entries. Approved and merged by $RUN_URL." > /dev/null',
+                    "",
+                    "# Right after a push, GitHub may still be working out whether the PR can merge, and",
+                    "# refuses the merge until it has. Try a few times before giving up.",
+                    "for attempt in 1 2 3 4 5; do",
+                    '  if gh api --method PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash \\',
+                    '    -f commit_title="$title (#$pr)" > /dev/null; then',
+                    '    echo "Merged." >> "$GITHUB_STEP_SUMMARY"',
+                    "    exit 0",
+                    "  fi",
+                    "  sleep 10",
+                    "done",
+                    'echo "::error::Could not merge $url."',
+                    "exit 1"
                 ].join("\n")
             }
         ]

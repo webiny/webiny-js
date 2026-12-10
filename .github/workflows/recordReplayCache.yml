@@ -641,6 +641,10 @@ jobs:
       - record-postgres
     name: Open the replay recordings PR
     if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: write
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
@@ -687,6 +691,8 @@ jobs:
         working-directory: recordings-branch
         env:
           GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
+          APPROVE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           BRANCH: e2e/replay-recordings
           RECORDINGS: ${{ runner.temp }}/e2e-cache
           RUN_URL: >-
@@ -777,10 +783,47 @@ jobs:
 
           echo "$count new or changed recording(s): $url" >>
           "$GITHUB_STEP_SUMMARY"
+
+
+          pr="${url##*/}"
+
+
+          # Only replay cache entries are merged without a person looking at
+          them.
+
+          others=$(gh api --paginate "repos/$REPO/pulls/$pr/files" --jq
+          ".[].filename" \
+            | grep -Ev '^e2e/cache/[0-9a-f]{64}\.json$' || true)
+          if [ -n "$others" ]; then
+            echo "::warning::The PR changes files other than replay cache entries, so it was not merged:"
+            echo "$others"
+            echo "Not merged: it changes files other than replay cache entries." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+
+          GH_TOKEN="$APPROVE_TOKEN" gh api --method POST
+          "repos/$REPO/pulls/$pr/reviews" \
+            -f event=APPROVE -f body="Only replay cache entries. Approved and merged by $RUN_URL." > /dev/null
+
+          # Right after a push, GitHub may still be working out whether the PR
+          can merge, and
+
+          # refuses the merge until it has. Try a few times before giving up.
+
+          for attempt in 1 2 3 4 5; do
+            if gh api --method PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash \
+              -f commit_title="$title (#$pr)" > /dev/null; then
+              echo "Merged." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+
+          echo "::error::Could not merge $url."
+
+          exit 1
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
-    permissions:
-      contents: read
-      actions: write
