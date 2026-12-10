@@ -1048,6 +1048,21 @@ describe("NodeFormPanel", () => {
             expect(select).toHaveBeenCalledWith("next");
         });
 
+        it("keeps the flagged walk in a read-only editor, without marks or actions", async () => {
+            const { presenter } = await renderPanels({ ...COPY, canEdit: false });
+            const select = vi.spyOn(presenter.copyEditor, "selectFlagged");
+            selectNode(presenter, "contact");
+
+            expect(form().getByText("Node 2 of 2 flagged")).toBeTruthy();
+            fireEvent.click(form().getByRole("button", { name: "Previous flagged node" }));
+            expect(select).toHaveBeenCalledWith("previous");
+            fireEvent.click(form().getByRole("button", { name: "Next flagged node" }));
+            expect(select).toHaveBeenCalledWith("next");
+            expect(form().queryByRole("button", { name: "Mark as translated" })).toBeNull();
+            expect(form().queryByRole("button", { name: "Add child" })).toBeNull();
+            expect(form().queryByRole("button", { name: "Node actions" })).toBeNull();
+        });
+
         it("keeps the marks out of the header node actions, and in the row's", async () => {
             const { presenter } = await renderPanels(COPY);
             selectNode(presenter, "contact");
