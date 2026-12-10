@@ -35,6 +35,7 @@ describe("CmsSettingsFields", () => {
         for (const field of fields) {
             expect(field.input).toBe(UrlTemplateSettingInput);
         }
+        expect(fields.map(f => f.columns)).toEqual(["half", "half", undefined, undefined]);
         const perModel = fields[2];
         const input = {
             settingKey: "cms.models.article.entryUrlTemplate",

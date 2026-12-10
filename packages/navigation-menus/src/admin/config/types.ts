@@ -35,6 +35,8 @@ export interface SettingsFieldConfig {
     previewContext?: (input: SettingContextInput) => Record<string, unknown> | null;
     /** The keys a row checks at each level, most specific first (default `[settingKey]`). */
     cascadeKeys?: (input: SettingContextInput) => string[];
+    /** `half`: with the next `half` fields it sits side by side on the settings page. */
+    columns?: "half";
 }
 
 export interface NodeTypeProps {
@@ -64,6 +66,7 @@ export interface SettingsFieldProps {
     emptyValue?: unknown;
     previewContext?: (input: SettingContextInput) => Record<string, unknown> | null;
     cascadeKeys?: (input: SettingContextInput) => string[];
+    columns?: "half";
     remove?: boolean;
 }
 

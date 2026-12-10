@@ -87,31 +87,36 @@ describe("SettingsSectionsView", () => {
         expect(screen.getByLabelText("input baseUrl")).toBeTruthy();
     });
 
-    it("puts the two default patterns side by side in a grid", () => {
-        const props: SettingsSectionsViewProps = {
-            sections: [
-                {
-                    title: "CMS URL patterns",
-                    rows: [row("cms.entryUrlTemplate"), row("cms.modelUrlTemplate")],
-                    segmentGroups: []
-                }
-            ],
-            inputFor: () => FakeInput,
-            contextFor: () => null,
-            levelLabel: () => "site-wide",
-            onChange: vi.fn(),
-            onSet: vi.fn(),
-            onReset: vi.fn(),
-            onRetrySegments: vi.fn()
-        };
+    const renderRows = (keys: string[], half: string[]) => {
         baseRender(
             <AdminUiProvider>
-                <SettingsSectionsView {...props} />
+                <SettingsSectionsView
+                    sections={[{ title: "S", rows: keys.map(key => row(key)), segmentGroups: [] }]}
+                    inputFor={() => FakeInput}
+                    contextFor={() => null}
+                    levelLabel={() => "site-wide"}
+                    onChange={vi.fn()}
+                    onSet={vi.fn()}
+                    onReset={vi.fn()}
+                    onRetrySegments={vi.fn()}
+                    columnsFor={key => (half.includes(key) ? "half" : null)}
+                />
             </AdminUiProvider>
         );
-        const grid = screen.getByLabelText("input cms.entryUrlTemplate").closest(".grid");
+    };
+    const gridOf = (key: string) => screen.getByLabelText(`input ${key}`).closest(".grid");
+
+    it("puts consecutive half rows side by side in a grid, in order", () => {
+        renderRows(["a", "b", "c"], ["b", "c"]);
+        const grid = gridOf("b");
         expect(grid?.className).toContain("md:grid-cols-2");
-        expect(grid?.contains(screen.getByLabelText("input cms.modelUrlTemplate"))).toBe(true);
+        expect(grid?.contains(screen.getByLabelText("input c"))).toBe(true);
+        expect(gridOf("a")).toBeNull();
+    });
+
+    it("renders a single half row at full width", () => {
+        renderRows(["a", "b"], ["b"]);
+        expect(gridOf("b")).toBeNull();
     });
 
     it("renders the segment group label as a heading", () => {
