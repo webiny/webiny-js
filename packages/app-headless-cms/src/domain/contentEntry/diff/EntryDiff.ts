@@ -15,19 +15,72 @@ export type EntryDiffKind = "changed" | "added" | "removed" | "moved";
 /** `current` is the revision being looked at, `baseline` the one it is compared with. */
 export type EntryDiffSide = "current" | "baseline";
 
+/**
+ * One change, as the changes panel lists it: a field whose value changed, or a list item that was
+ * added, removed or moved. The fields inside an added or removed item are not listed again.
+ */
+export interface IEntryChange {
+    /** Unique in one diff: the kind and the path the change is at. */
+    id: string;
+    kind: EntryDiffKind;
+    /** The field that changed. For a list item, the list field. */
+    field: CmsModelField;
+    /** For a dynamic zone item, its template. */
+    template: CmsDynamicZoneTemplate | null;
+    /**
+     * Where the change is, outermost first, without the top level field: for `content.0.title`,
+     * the item's name (`Hero`). Empty for a top level field.
+     */
+    trail: string[];
+    /** The changed field's label, or the item's name: its template, or `Item` in an object list. */
+    label: string;
+    /** The top level field the change is in, when it is inside one. `null` for a top level field. */
+    group: CmsModelField | null;
+    /** The path on each side. `null` on the side the value is not on. */
+    baselinePath: string | null;
+    currentPath: string | null;
+    baselineValue: unknown;
+    currentValue: unknown;
+    /** For a list item: the path of its list, and its index on each side. */
+    item: IEntryChangeItem | null;
+}
+
+export interface IEntryChangeItem {
+    listPath: IPaths;
+    baselineIndex: number | null;
+    currentIndex: number | null;
+}
+
 type Values = Record<string, unknown>;
 
 interface IChanges {
     current: Map<string, EntryDiffKind>;
     baseline: Map<string, EntryDiffKind>;
+    list: IEntryChange[];
 }
 
-interface IPaths {
+export interface IPaths {
     baseline: string;
     current: string;
 }
 
-type ItemComparer = (changes: IChanges, baseline: Values, current: Values, paths: IPaths) => void;
+/** Where a field is: the names above it, and the top level field it is in. */
+interface IContext {
+    trail: string[];
+    group: CmsModelField | null;
+    template: CmsDynamicZoneTemplate | null;
+}
+
+type ItemComparer = (
+    changes: IChanges,
+    baseline: Values,
+    current: Values,
+    paths: IPaths,
+    context: IContext
+) => void;
+
+/** The name of a list item, from its values. */
+type ItemNamer = (item: Values) => { label: string; template: CmsDynamicZoneTemplate | null };
 
 const TEMPLATE_ID = "_templateId";
 
@@ -45,7 +98,9 @@ export class EntryDiff {
         /** Changed paths in the current values. */
         public readonly current: ReadonlyMap<string, EntryDiffKind>,
         /** Changed paths in the baseline values. */
-        public readonly baseline: ReadonlyMap<string, EntryDiffKind>
+        public readonly baseline: ReadonlyMap<string, EntryDiffKind>,
+        /** Every change, in the order of the current values. Removed items follow their list. */
+        public readonly changes: readonly IEntryChange[]
     ) {}
 
     static compare(
@@ -53,14 +108,29 @@ export class EntryDiff {
         baseline: Values | null | undefined,
         current: Values | null | undefined
     ): EntryDiff {
-        const changes: IChanges = { current: new Map(), baseline: new Map() };
+        const changes: IChanges = { current: new Map(), baseline: new Map(), list: [] };
         const paths: IPaths = { baseline: "", current: "" };
-        EntryDiff.compareFields(changes, fields, baseline ?? {}, current ?? {}, paths);
-        return new EntryDiff(changes.current, changes.baseline);
+        const context: IContext = { trail: [], group: null, template: null };
+        EntryDiff.compareFields(changes, fields, baseline ?? {}, current ?? {}, paths, context);
+        return new EntryDiff(changes.current, changes.baseline, changes.list);
     }
 
     get hasChanges(): boolean {
         return this.current.size > 0 || this.baseline.size > 0;
+    }
+
+    /** The number of changes of each kind. */
+    get counts(): Record<EntryDiffKind, number> {
+        const counts: Record<EntryDiffKind, number> = {
+            changed: 0,
+            added: 0,
+            removed: 0,
+            moved: 0
+        };
+        for (const change of this.changes) {
+            counts[change.kind]++;
+        }
+        return counts;
     }
 
     /**
@@ -86,12 +156,28 @@ export class EntryDiff {
         return undefined;
     }
 
+    /** The changed fields inside the value at `path` on the current side, like a list item. */
+    changesInside(path: string): IEntryChange[] {
+        const prefix = `${path}.`;
+        return this.changes.filter(change => {
+            return change.kind === "changed" && !!change.currentPath?.startsWith(prefix);
+        });
+    }
+
+    /** The items removed from the list at `path` on the current side. */
+    removedFrom(path: string): IEntryChange[] {
+        return this.changes.filter(change => {
+            return change.kind === "removed" && change.item?.listPath.current === path;
+        });
+    }
+
     private static compareFields(
         changes: IChanges,
         fields: CmsModelField[],
         baseline: Values,
         current: Values,
-        prefix: IPaths
+        prefix: IPaths,
+        context: IContext
     ): void {
         for (const field of fields) {
             const paths: IPaths = {
@@ -103,7 +189,8 @@ export class EntryDiff {
                 field,
                 baseline[field.fieldId],
                 current[field.fieldId],
-                paths
+                paths,
+                context
             );
         }
     }
@@ -113,39 +200,60 @@ export class EntryDiff {
         field: CmsModelField,
         baseline: unknown,
         current: unknown,
-        paths: IPaths
+        paths: IPaths,
+        context: IContext
     ): void {
+        // Fields inside this one are in its group, or in this field's own when it is top level.
+        const group = context.group ?? field;
+        const inner = (trail: string[]): IContext => ({ trail, group, template: null });
+
         const childFields = field.settings?.fields ?? [];
         if (field.type === "object" && childFields.length > 0) {
-            const compareItem: ItemComparer = (itemChanges, b, c, itemPaths) => {
+            const compareItem: ItemComparer = (itemChanges, b, c, itemPaths, itemContext) => {
                 const childPrefix = EntryDiff.childPrefix(itemPaths);
-                EntryDiff.compareFields(itemChanges, childFields, b, c, childPrefix);
+                EntryDiff.compareFields(itemChanges, childFields, b, c, childPrefix, itemContext);
             };
             if (field.list) {
-                EntryDiff.compareList(changes, baseline, current, paths, compareItem);
+                const nameItem: ItemNamer = () => ({ label: "Item", template: null });
+                EntryDiff.compareList(changes, field, baseline, current, paths, context, {
+                    compareItem,
+                    nameItem
+                });
                 return;
             }
+            // A nested object adds its label to the trail. A top level one is the group itself.
+            const trail = context.group ? [...context.trail, field.label] : context.trail;
             const baselineValues = EntryDiff.asValues(baseline);
             const currentValues = EntryDiff.asValues(current);
-            compareItem(changes, baselineValues, currentValues, paths);
+            compareItem(changes, baselineValues, currentValues, paths, inner(trail));
             return;
         }
 
         if (field.type === "dynamicZone") {
             const templates = field.settings?.templates ?? [];
-            const compareItem: ItemComparer = (itemChanges, b, c, itemPaths) => {
-                EntryDiff.compareTemplated(itemChanges, templates, b, c, itemPaths);
+            const compareItem: ItemComparer = (itemChanges, b, c, itemPaths, itemContext) => {
+                EntryDiff.compareTemplated(itemChanges, field, templates, b, c, itemPaths, {
+                    ...itemContext
+                });
             };
             if (field.list) {
-                EntryDiff.compareList(changes, baseline, current, paths, compareItem);
+                const nameItem: ItemNamer = item => {
+                    const template = templates.find(t => t.id === item[TEMPLATE_ID]) ?? null;
+                    return { label: template?.name ?? "Item", template };
+                };
+                EntryDiff.compareList(changes, field, baseline, current, paths, context, {
+                    compareItem,
+                    nameItem
+                });
                 return;
             }
             if (EntryDiff.isEmpty(baseline) && EntryDiff.isEmpty(current)) {
                 return;
             }
+            const trail = context.group ? [...context.trail, field.label] : context.trail;
             const baselineValues = EntryDiff.asValues(baseline);
             const currentValues = EntryDiff.asValues(current);
-            compareItem(changes, baselineValues, currentValues, paths);
+            compareItem(changes, baselineValues, currentValues, paths, inner(trail));
             return;
         }
 
@@ -153,49 +261,98 @@ export class EntryDiff {
             const baselineRefs = EntryDiff.normalizeRefs(baseline);
             const currentRefs = EntryDiff.normalizeRefs(current);
             if (!isEqual(baselineRefs, currentRefs)) {
-                EntryDiff.markChanged(changes, paths);
+                EntryDiff.markChanged(changes, field, paths, context, baseline, current);
             }
             return;
         }
 
         if (!EntryDiff.isSameValue(baseline, current)) {
-            EntryDiff.markChanged(changes, paths);
+            EntryDiff.markChanged(changes, field, paths, context, baseline, current);
         }
     }
 
     /** A dynamic zone value: another template is another value; the same one compares its fields. */
     private static compareTemplated(
         changes: IChanges,
+        field: CmsModelField,
         templates: CmsDynamicZoneTemplate[],
         baseline: Values,
         current: Values,
-        paths: IPaths
+        paths: IPaths,
+        context: IContext
     ): void {
         const templateId = current[TEMPLATE_ID];
-        if (baseline[TEMPLATE_ID] !== templateId) {
-            EntryDiff.markChanged(changes, paths);
-            return;
-        }
-        const template = templates.find(t => t.id === templateId);
-        if (!template) {
+        const template = templates.find(t => t.id === templateId) ?? null;
+        if (baseline[TEMPLATE_ID] !== templateId || !template) {
             if (!isEqual(baseline, current)) {
-                EntryDiff.markChanged(changes, paths);
+                EntryDiff.markChanged(
+                    changes,
+                    field,
+                    paths,
+                    { ...context, template },
+                    baseline,
+                    current
+                );
             }
             return;
         }
         const childPrefix = EntryDiff.childPrefix(paths);
-        EntryDiff.compareFields(changes, template.fields ?? [], baseline, current, childPrefix);
+        const itemContext = { ...context, template };
+        EntryDiff.compareFields(
+            changes,
+            template.fields ?? [],
+            baseline,
+            current,
+            childPrefix,
+            itemContext
+        );
     }
 
     private static compareList(
         changes: IChanges,
+        field: CmsModelField,
         baseline: unknown,
         current: unknown,
         paths: IPaths,
-        compareItem: ItemComparer
+        context: IContext,
+        items: { compareItem: ItemComparer; nameItem: ItemNamer }
     ): void {
         const baselineItems = EntryDiff.asList(baseline);
         const currentItems = EntryDiff.asList(current);
+        const group = context.group ?? field;
+        // A nested list adds its label to the trail. A top level one is the group itself.
+        const trail = context.group ? [...context.trail, field.label] : context.trail;
+
+        const itemChange = (
+            kind: EntryDiffKind,
+            item: Values,
+            indexes: { baseline: number | null; current: number | null },
+            values: { baseline: unknown; current: unknown }
+        ): IEntryChange => {
+            const name = items.nameItem(item);
+            const baselinePath =
+                indexes.baseline === null ? null : `${paths.baseline}.${indexes.baseline}`;
+            const currentPath =
+                indexes.current === null ? null : `${paths.current}.${indexes.current}`;
+            return {
+                id: `${kind}:${currentPath ?? `${baselinePath}@baseline`}`,
+                kind,
+                field,
+                template: name.template,
+                trail,
+                label: name.label,
+                group,
+                baselinePath,
+                currentPath,
+                baselineValue: values.baseline,
+                currentValue: values.current,
+                item: {
+                    listPath: paths,
+                    baselineIndex: indexes.baseline,
+                    currentIndex: indexes.current
+                }
+            };
+        };
 
         const baselineIndexByKey = new Map<string, number>();
         baselineItems.forEach((item, index) => {
@@ -206,32 +363,41 @@ export class EntryDiff {
         // Pairs of [baseline index, current index], in current order.
         const matched: [number, number][] = [];
         const matchedBaseline = new Set<number>();
+        const added = new Set<number>();
 
         currentItems.forEach((item, index) => {
             const key = EntryDiff.itemKey(item, index);
             const baselineIndex = baselineIndexByKey.get(key);
             if (baselineIndex === undefined || matchedBaseline.has(baselineIndex)) {
                 changes.current.set(`${paths.current}.${index}`, "added");
+                added.add(index);
                 return;
             }
             matchedBaseline.add(baselineIndex);
             matched.push([baselineIndex, index]);
         });
 
-        let removed = false;
-        baselineItems.forEach((_, index) => {
-            if (!matchedBaseline.has(index)) {
-                changes.baseline.set(`${paths.baseline}.${index}`, "removed");
-                removed = true;
-            }
-        });
-        if (removed) {
-            changes.current.set(paths.current, "removed");
-        }
-
         const baselineOrder = matched.map(([baselineIndex]) => baselineIndex);
         const inPlace = EntryDiff.longestIncreasingRun(baselineOrder);
+        const matchedByCurrent = new Map<number, { baselineIndex: number; position: number }>();
         matched.forEach(([baselineIndex, currentIndex], position) => {
+            matchedByCurrent.set(currentIndex, { baselineIndex, position });
+        });
+
+        // Walk the current list in order, so the changes come in the order the form shows them.
+        currentItems.forEach((item, currentIndex) => {
+            if (added.has(currentIndex)) {
+                const indexes = { baseline: null, current: currentIndex };
+                const values = { baseline: undefined, current: item };
+                changes.list.push(itemChange("added", item, indexes, values));
+                return;
+            }
+            const match = matchedByCurrent.get(currentIndex);
+            if (!match) {
+                return;
+            }
+            const { baselineIndex, position } = match;
+            const baselineItem = baselineItems[baselineIndex];
             const itemPaths: IPaths = {
                 baseline: `${paths.baseline}.${baselineIndex}`,
                 current: `${paths.current}.${currentIndex}`
@@ -239,14 +405,33 @@ export class EntryDiff {
             if (!inPlace.has(position)) {
                 changes.baseline.set(itemPaths.baseline, "moved");
                 changes.current.set(itemPaths.current, "moved");
+                const indexes = { baseline: baselineIndex, current: currentIndex };
+                const values = { baseline: baselineItem, current: item };
+                changes.list.push(itemChange("moved", item, indexes, values));
             }
-            compareItem(
-                changes,
-                baselineItems[baselineIndex],
-                currentItems[currentIndex],
-                itemPaths
-            );
+            const name = items.nameItem(item);
+            const itemContext: IContext = {
+                trail: [...trail, name.label],
+                group,
+                template: name.template
+            };
+            items.compareItem(changes, baselineItem, item, itemPaths, itemContext);
         });
+
+        let removed = false;
+        baselineItems.forEach((item, index) => {
+            if (matchedBaseline.has(index)) {
+                return;
+            }
+            changes.baseline.set(`${paths.baseline}.${index}`, "removed");
+            const indexes = { baseline: index, current: null };
+            const values = { baseline: item, current: undefined };
+            changes.list.push(itemChange("removed", item, indexes, values));
+            removed = true;
+        });
+        if (removed) {
+            changes.current.set(paths.current, "removed");
+        }
     }
 
     /**
@@ -327,9 +512,30 @@ export class EntryDiff {
         return Array.isArray(value) && value.length === 0;
     }
 
-    private static markChanged(changes: IChanges, paths: IPaths): void {
+    private static markChanged(
+        changes: IChanges,
+        field: CmsModelField,
+        paths: IPaths,
+        context: IContext,
+        baseline: unknown,
+        current: unknown
+    ): void {
         changes.baseline.set(paths.baseline, "changed");
         changes.current.set(paths.current, "changed");
+        changes.list.push({
+            id: `changed:${paths.current}`,
+            kind: "changed",
+            field,
+            template: context.template,
+            trail: context.trail,
+            label: field.label,
+            group: context.group,
+            baselinePath: paths.baseline,
+            currentPath: paths.current,
+            baselineValue: baseline,
+            currentValue: current,
+            item: null
+        });
     }
 
     private static childPrefix(paths: IPaths): IPaths {

@@ -348,3 +348,123 @@ describe("EntryDiff.changeAt", () => {
         expect(diff.changeAt("current", "variants.10.sku")).toBeUndefined();
     });
 });
+
+describe("EntryDiff.changes", () => {
+    const zone = field("blocks", "dynamicZone", {
+        label: "Content",
+        list: true,
+        settings: {
+            templates: [
+                {
+                    id: "hero",
+                    name: "Hero",
+                    fields: [field("title", "text", { label: "Title" })]
+                },
+                {
+                    id: "banner",
+                    name: "Banner",
+                    fields: [field("title", "text", { label: "Title" })]
+                }
+            ] as any
+        }
+    });
+    const model = [field("title", "text", { label: "Title" }), zone];
+
+    const baseline = {
+        title: "Old",
+        blocks: [
+            { _id: "1", _templateId: "hero", title: "Hi" },
+            { _id: "2", _templateId: "banner", title: "Gone" },
+            { _id: "3", _templateId: "banner", title: "Stays" }
+        ]
+    };
+    const current = {
+        title: "New",
+        blocks: [
+            { _id: "1", _templateId: "hero", title: "Hello" },
+            { _id: "3", _templateId: "banner", title: "Stays" },
+            { _id: "4", _templateId: "banner", title: "Fresh" }
+        ]
+    };
+    const diff = EntryDiff.compare(model, baseline, current);
+    const summary = diff.changes.map(change => ({
+        kind: change.kind,
+        group: change.group?.label ?? null,
+        trail: change.trail,
+        label: change.label,
+        baselinePath: change.baselinePath,
+        currentPath: change.currentPath
+    }));
+
+    it("lists each change once, in the order of the current values", () => {
+        expect(summary).toEqual([
+            {
+                kind: "changed",
+                group: null,
+                trail: [],
+                label: "Title",
+                baselinePath: "title",
+                currentPath: "title"
+            },
+            {
+                kind: "changed",
+                group: "Content",
+                trail: ["Hero"],
+                label: "Title",
+                baselinePath: "blocks.0.title",
+                currentPath: "blocks.0.title"
+            },
+            {
+                kind: "added",
+                group: "Content",
+                trail: [],
+                label: "Banner",
+                baselinePath: null,
+                currentPath: "blocks.2"
+            },
+            {
+                kind: "removed",
+                group: "Content",
+                trail: [],
+                label: "Banner",
+                baselinePath: "blocks.1",
+                currentPath: null
+            }
+        ]);
+    });
+
+    it("keeps the values on each side", () => {
+        expect(diff.changes[0].baselineValue).toBe("Old");
+        expect(diff.changes[0].currentValue).toBe("New");
+        expect(diff.changes[2].currentValue).toEqual(current.blocks[2]);
+        expect(diff.changes[3].baselineValue).toEqual(baseline.blocks[1]);
+        expect(diff.changes[3].item).toEqual({
+            listPath: { baseline: "blocks", current: "blocks" },
+            baselineIndex: 1,
+            currentIndex: null
+        });
+    });
+
+    it("counts the changes by kind", () => {
+        expect(diff.counts).toEqual({ changed: 2, added: 1, removed: 1, moved: 0 });
+    });
+
+    it("finds the edits inside an item and the items removed from a list", () => {
+        expect(diff.changesInside("blocks.0").map(change => change.currentPath)).toEqual([
+            "blocks.0.title"
+        ]);
+        expect(diff.changesInside("blocks.2")).toEqual([]);
+        expect(diff.removedFrom("blocks").map(change => change.baselinePath)).toEqual(["blocks.1"]);
+    });
+
+    it("lists a moved item", () => {
+        const moved = EntryDiff.compare(
+            model,
+            { blocks: [baseline.blocks[0], baseline.blocks[2]] },
+            { blocks: [baseline.blocks[2], baseline.blocks[0]] }
+        );
+        expect(moved.changes.map(change => [change.kind, change.currentPath])).toEqual([
+            ["moved", "blocks.1"]
+        ]);
+    });
+});
