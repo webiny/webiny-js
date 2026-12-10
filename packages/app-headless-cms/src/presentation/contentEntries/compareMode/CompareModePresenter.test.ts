@@ -34,7 +34,11 @@ const createForm = () => {
         getData: () => data.get(),
         reset: () => undefined,
         get vm() {
-            return { getData: () => data.get(), focusField };
+            return {
+                getData: () => data.get(),
+                setData: (values: Record<string, unknown>) => runInAction(() => data.set(values)),
+                focusField
+            };
         }
     };
 };
@@ -336,6 +340,41 @@ describe("CompareModePresenter", () => {
 
             presenter.setFilter("changed");
             expect(presenter.vm.changes).toHaveLength(2);
+        });
+    });
+
+    describe("restoring a change", () => {
+        const open = async (
+            baselineValues: Record<string, unknown>,
+            currentValues: Record<string, unknown>
+        ) => {
+            const result = setup({
+                revisions: [revision(2, "draft"), revision(1, "published")],
+                openVersion: 2,
+                values: { "e1#0001": baselineValues, "e1#0002": currentValues }
+            });
+            result.presenter.enable();
+            await result.loaded();
+            return result;
+        };
+
+        it("gives an edited field its old value back", async () => {
+            const { presenter, currentForm } = await open(
+                { title: "One", body: "Body" },
+                { title: "Two", body: "Body" }
+            );
+            const [change] = presenter.vm.changes;
+
+            presenter.restore(change.id);
+
+            expect(currentForm.getData()).toEqual({ title: "One", body: "Body" });
+            expect(presenter.vm.changes).toEqual([]);
+        });
+
+        it("cannot restore a moved item", async () => {
+            const { presenter } = await open({}, {});
+            const moved = { kind: "moved" } as Parameters<typeof presenter.canRestore>[0];
+            expect(presenter.canRestore(moved)).toBe(false);
         });
     });
 });

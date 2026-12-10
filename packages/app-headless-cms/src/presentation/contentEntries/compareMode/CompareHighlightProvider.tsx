@@ -10,6 +10,7 @@ interface CompareHighlightProviderProps {
     diff: EntryDiff | null;
     side: EntryDiffSide;
     activePath?: string | null;
+    baselineLabel?: string;
     children: React.ReactNode;
 }
 
@@ -22,6 +23,7 @@ export const CompareHighlightProvider = ({
     diff,
     side,
     activePath = null,
+    baselineLabel = "",
     children
 }: CompareHighlightProviderProps) => {
     const container = useContainer();
@@ -29,8 +31,8 @@ export const CompareHighlightProvider = ({
         if (!diff || !diff.hasChanges) {
             return null;
         }
-        return { diff, side, container, activePath };
-    }, [diff, side, container, activePath]);
+        return { diff, side, container, activePath, baselineLabel };
+    }, [diff, side, container, activePath, baselineLabel]);
 
     return (
         <CompareHighlightContext.Provider value={value}>

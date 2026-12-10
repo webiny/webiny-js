@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
 import { Kbd } from "@webiny/admin-ui";
 import { Loader } from "@webiny/admin-ui";
@@ -11,6 +12,8 @@ import { Select } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { ReactComponent as UpIcon } from "@webiny/icons/arrow_upward.svg";
 import { ReactComponent as DownIcon } from "@webiny/icons/arrow_downward.svg";
+import { ReactComponent as RestoreIcon } from "@webiny/icons/history.svg";
+import { ReactComponent as DeleteIcon } from "@webiny/icons/delete_outline.svg";
 import { statuses } from "~/admin/constants.js";
 import type { CmsContentEntryRevision } from "~/types.js";
 import type { IEntryChange } from "~/domain/contentEntry/diff/index.js";
@@ -77,6 +80,32 @@ const useChangeShortcuts = (presenter: CompareModePresenter.Interface) => {
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
     }, [presenter]);
+};
+
+interface RestoreButtonProps {
+    presenter: CompareModePresenter.Interface;
+    change: IEntryChange;
+}
+
+/** Undoes a change: "Remove" for an added item, "Restore" for anything else that can be undone. */
+const RestoreButton = ({ presenter, change }: RestoreButtonProps) => {
+    if (!presenter.canRestore(change)) {
+        return null;
+    }
+    const added = change.kind === "added";
+    return (
+        <Button
+            variant={"ghost"}
+            size={"sm"}
+            icon={added ? <DeleteIcon /> : <RestoreIcon />}
+            text={added ? "Remove" : "Restore"}
+            onClick={event => {
+                event.stopPropagation();
+                presenter.restore(change.id);
+            }}
+            data-testid={"cms.changes-panel.restore"}
+        />
+    );
 };
 
 interface ChangesViewProps {
@@ -190,6 +219,7 @@ export const ChangesView = createReactiveComponent(({ header }: ChangesViewProps
                         change={change}
                         active={change.id === vm.activeChangeId}
                         onSelect={() => presenter.goTo(change.id)}
+                        actions={<RestoreButton presenter={presenter} change={change} />}
                     />
                 ))}
             </section>

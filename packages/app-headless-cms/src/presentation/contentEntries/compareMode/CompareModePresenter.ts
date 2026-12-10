@@ -1,3 +1,6 @@
+import cloneDeep from "lodash/cloneDeep.js";
+import get from "lodash/get.js";
+import set from "lodash/set.js";
 import { computed } from "mobx";
 import { makeAutoObservable } from "mobx";
 import { reaction } from "mobx";
@@ -133,6 +136,36 @@ class CompareModePresenterImpl implements Abstraction.Interface {
 
     next(): void {
         this.step(1);
+    }
+
+    canRestore(change: IEntryChange): boolean {
+        return change.kind !== "moved" && !!this.formPresenter.vm.form;
+    }
+
+    restore(changeId: string): void {
+        const change = this.diff?.changes.find(item => item.id === changeId);
+        const form = this.formPresenter.vm.form;
+        if (!change || !form || !this.canRestore(change)) {
+            return;
+        }
+        const data = cloneDeep(form.getData());
+        if (change.kind === "changed" && change.currentPath) {
+            set(data, change.currentPath, cloneDeep(change.baselineValue));
+        } else if (change.item) {
+            const listPath = change.item.listPath.current;
+            const list = [...((get(data, listPath) as unknown[] | undefined) ?? [])];
+            if (change.kind === "removed" && change.item.baselineIndex !== null) {
+                const index = Math.min(change.item.baselineIndex, list.length);
+                list.splice(index, 0, cloneDeep(change.baselineValue));
+            } else if (change.kind === "added" && change.item.currentIndex !== null) {
+                list.splice(change.item.currentIndex, 1);
+            }
+            set(data, listPath, list);
+        }
+        form.setData(data, { dirty: true });
+        if (this.activeChangeId === changeId) {
+            this.activeChangeId = null;
+        }
     }
 
     previous(): void {

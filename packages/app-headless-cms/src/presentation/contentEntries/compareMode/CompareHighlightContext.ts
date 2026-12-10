@@ -1,4 +1,6 @@
 import { createContext } from "react";
+import { useContext } from "react";
+import { useContainer } from "@webiny/app";
 import type { Container } from "@webiny/di";
 import type { EntryDiff } from "~/domain/contentEntry/diff/index.js";
 import type { EntryDiffSide } from "~/domain/contentEntry/diff/index.js";
@@ -11,6 +13,21 @@ export interface ICompareHighlightContext {
     container: Container;
     /** The field the changes panel last went to. It gets an outline. */
     activePath: string | null;
+    /** The baseline revision, as "v1". */
+    baselineLabel: string;
 }
 
 export const CompareHighlightContext = createContext<ICompareHighlightContext | null>(null);
+
+/**
+ * The changes to mark in the form being rendered, or `null` when there are none to mark there:
+ * compare mode is off, or the form is in another DI container, like a referenced entry's drawer.
+ */
+export const useCompareHighlight = (): ICompareHighlightContext | null => {
+    const context = useContext(CompareHighlightContext);
+    const container = useContainer();
+    if (!context || context.container !== container) {
+        return null;
+    }
+    return context;
+};

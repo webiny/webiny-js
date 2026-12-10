@@ -29,7 +29,7 @@ export const ChangeKindTag = ({ kind, text, className }: ChangeKindTagProps) => 
         <span
             data-change-tag={kind}
             className={cn(
-                "inline-flex shrink-0 items-center rounded-sm px-xs text-xs leading-5 text-neutral-primary",
+                "inline-flex shrink-0 items-center rounded-sm px-xs text-xs font-normal leading-5 text-neutral-primary",
                 KIND_CLASSES[kind],
                 className
             )}

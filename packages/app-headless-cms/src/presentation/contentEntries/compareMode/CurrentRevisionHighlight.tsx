@@ -8,11 +8,15 @@ import { CompareHighlightProvider } from "./CompareHighlightProvider.js";
 export const CurrentRevisionHighlight = createReactiveComponent(
     ({ children }: { children: React.ReactNode }) => {
         const { presenter } = useFeature(CompareModeFeature);
+        const { vm } = presenter;
+        const baseline = vm.baselineOptions.find(revision => revision.id === vm.baselineRevisionId);
+        const baselineLabel = baseline ? `v${baseline.meta.version}` : "";
         return (
             <CompareHighlightProvider
                 diff={presenter.vm.diff}
                 side={"current"}
                 activePath={presenter.vm.activePath}
+                baselineLabel={baselineLabel}
             >
                 {children}
             </CompareHighlightProvider>

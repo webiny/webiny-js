@@ -11,6 +11,8 @@ import { FieldValueFormatter, hasSubtreeFocusRequest } from "~/features/formMode
 import { LayoutNodeRenderer } from "~/features/formModel/FormView.js";
 import { resolveItemTitle, resolveItemDescription } from "./resolveItemTitle.js";
 import type { ISortableItemProps } from "~/presentation/sortable/index.js";
+import type { IObjectFieldVM } from "~/features/formModel/index.js";
+import { ListItemMeta } from "~/features/formModel/ListSlots.js";
 
 export const NestedLayout = observer(({ layout }: { layout: LayoutNodeVM[] }) => {
     return (
@@ -28,6 +30,8 @@ export function useFieldValueFormatters(): FieldValueFormatter.Interface[] {
 }
 
 export interface ListItemRendererProps {
+    /** The list field the item is in. */
+    field?: IObjectFieldVM;
     item: IObjectFieldItemVM;
     index: number;
     total: number;
@@ -40,6 +44,7 @@ export interface ListItemRendererProps {
 
 export const ListItemRenderer = observer(
     ({
+        field,
         item,
         index,
         total,
@@ -98,13 +103,18 @@ export const ListItemRenderer = observer(
                 openClosedIndicatorPosition={"left"}
             >
                 <Accordion.Item
-                    title={resolveItemTitle(
-                        item.fields,
-                        index,
-                        `${label || "Item"} #${index + 1}`,
-                        itemTitle,
-                        formatters
-                    )}
+                    title={
+                        <span className={"flex items-center gap-sm"}>
+                            {resolveItemTitle(
+                                item.fields,
+                                index,
+                                `${label || "Item"} #${index + 1}`,
+                                itemTitle,
+                                formatters
+                            )}
+                            {field ? <ListItemMeta field={field} index={index} /> : null}
+                        </span>
+                    }
                     description={resolveItemDescription(
                         item.fields,
                         index,

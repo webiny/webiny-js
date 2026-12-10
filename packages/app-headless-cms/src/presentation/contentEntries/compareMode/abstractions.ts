@@ -42,6 +42,16 @@ export interface ICompareModePresenter {
     setFilter(filter: CompareModeFilter): void;
     /** Makes the change the active one and moves the form to the field it is at. */
     goTo(changeId: string): void;
+    /**
+     * True when `restore()` can undo the change. A moved item cannot be put back on its own: its
+     * old place depends on the items around it.
+     */
+    canRestore(change: IEntryChange): boolean;
+    /**
+     * Undoes a change in the form, as an unsaved edit: an edited field gets its old value back, a
+     * removed item goes back to its old place, and an added item is removed.
+     */
+    restore(changeId: string): void;
     /** Goes to the next change in `changes`, or the first one after the last. */
     next(): void;
     /** Goes to the previous change in `changes`, or the last one before the first. */

@@ -393,7 +393,14 @@ const setup = (options: SetupOptions) => {
         dispose: revisionsDispose
     } as unknown as RevisionsListPresenter.Interface);
     container.registerInstance(CompareModePresenter, {
-        vm: { available: false, enabled: false, diff: null },
+        vm: {
+            available: false,
+            enabled: false,
+            diff: null,
+            baselineOptions: [],
+            baselineRevisionId: null,
+            activePath: null
+        },
         dispose: () => undefined
     } as unknown as CompareModePresenter.Interface);
     container.registerInstance(
