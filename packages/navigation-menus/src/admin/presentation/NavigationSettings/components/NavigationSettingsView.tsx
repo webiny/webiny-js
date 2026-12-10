@@ -145,7 +145,7 @@ const NavigationSettingsContent = observer(() => {
                 <LeftPanel span={4} maxSize={LEFT_PANEL_MAX_SIZE}>
                     <SettingsScopeList presenter={presenter} />
                 </LeftPanel>
-                <RightPanel span={8} className={"bg-neutral-subtle"}>
+                <RightPanel span={8} className={"bg-neutral-light"}>
                     <ScopeForm presenter={presenter} />
                 </RightPanel>
             </SplitView>

@@ -57,53 +57,55 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
                 variant={inherited ? "secondary" : "primary"}
                 note={note}
             />
-            <div className={"flex gap-sm"}>
-                <DropdownMenu
-                    onOpenChange={open => {
-                        if (open) {
-                            presenter.openPlaceholders();
-                        }
-                    }}
-                    trigger={
-                        <Button
-                            variant={"secondary"}
-                            size={"sm"}
-                            text={INSERT_TEXT}
-                            disabled={vm.readOnly}
-                        />
-                    }
-                >
-                    {vm.placeholdersLoading ? <Loader size={"sm"} /> : null}
-                    {vm.placeholdersError ? (
-                        <DropdownMenu.Label text={vm.placeholdersError} />
-                    ) : null}
-                    {vm.placeholders.map(placeholder => (
-                        <DropdownMenu.Item
-                            key={placeholder.key}
-                            onClick={() => presenter.insert(placeholder.key)}
-                            text={
-                                <>
-                                    <Text>{`${placeholder.label} {${placeholder.key}}`}</Text>
-                                    {placeholder.warning ? (
-                                        <Text size={"sm"} as={"div"}>
-                                            {placeholder.warning.message}
-                                        </Text>
-                                    ) : null}
-                                </>
+            {inherited ? null : (
+                <div className={"flex gap-sm"}>
+                    <DropdownMenu
+                        onOpenChange={open => {
+                            if (open) {
+                                presenter.openPlaceholders();
                             }
+                        }}
+                        trigger={
+                            <Button
+                                variant={"secondary"}
+                                size={"sm"}
+                                text={INSERT_TEXT}
+                                disabled={vm.readOnly}
+                            />
+                        }
+                    >
+                        {vm.placeholdersLoading ? <Loader size={"sm"} /> : null}
+                        {vm.placeholdersError ? (
+                            <DropdownMenu.Label text={vm.placeholdersError} />
+                        ) : null}
+                        {vm.placeholders.map(placeholder => (
+                            <DropdownMenu.Item
+                                key={placeholder.key}
+                                onClick={() => presenter.insert(placeholder.key)}
+                                text={
+                                    <>
+                                        <Text>{`${placeholder.label} {${placeholder.key}}`}</Text>
+                                        {placeholder.warning ? (
+                                            <Text size={"sm"} as={"div"}>
+                                                {placeholder.warning.message}
+                                            </Text>
+                                        ) : null}
+                                    </>
+                                }
+                            />
+                        ))}
+                    </DropdownMenu>
+                    {vm.canPreview ? (
+                        <Button
+                            variant={"ghost"}
+                            size={"sm"}
+                            text={PREVIEW_TEXT}
+                            disabled={vm.previewLoading}
+                            onClick={() => presenter.preview()}
                         />
-                    ))}
-                </DropdownMenu>
-                {vm.canPreview ? (
-                    <Button
-                        variant={"ghost"}
-                        size={"sm"}
-                        text={PREVIEW_TEXT}
-                        disabled={vm.previewLoading}
-                        onClick={() => presenter.preview()}
-                    />
-                ) : null}
-            </div>
+                    ) : null}
+                </div>
+            )}
             {vm.previewUrl ? <Code>{vm.previewUrl}</Code> : null}
             {vm.previewMessage ? <Text>{vm.previewMessage}</Text> : null}
             {vm.previewWarnings.length > 0 ? (
