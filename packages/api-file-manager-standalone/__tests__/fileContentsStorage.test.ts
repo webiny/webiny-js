@@ -159,3 +159,45 @@ describe("delete file contents", () => {
         expect(result.isOk()).toBe(true);
     });
 });
+
+describe("delete a folder of file contents", () => {
+    it("should delete everything under the folder and nothing else", async () => {
+        await writeTestFile(
+            `tenants/${TENANT_ID}/files/tmp/2026-12-01/o/1/a.txt`,
+            Buffer.from("a")
+        );
+        await writeTestFile(
+            `tenants/${TENANT_ID}/files/tmp/2026-12-01/o/2/b.txt`,
+            Buffer.from("b")
+        );
+        await writeTestFile(
+            `tenants/${TENANT_ID}/files/tmp/2026-12-02/o/3/c.txt`,
+            Buffer.from("c")
+        );
+        await writeTestFile(`tenants/${TENANT_ID}/files/abc/report.txt`, Buffer.from("d"));
+
+        const result = await createStorage().deletePrefix("tmp/2026-12-01/");
+
+        expect(result.isOk()).toBe(true);
+        expect(existsSync(path.join(filesPath(), "tmp", "2026-12-01"))).toBe(false);
+        expect(existsSync(path.join(filesPath(), "tmp", "2026-12-02", "o", "3", "c.txt"))).toBe(
+            true
+        );
+        expect(existsSync(path.join(filesPath(), "abc", "report.txt"))).toBe(true);
+    });
+
+    it("should not fail for a folder with nothing in it", async () => {
+        const result = await createStorage().deletePrefix("tmp/2026-12-01/");
+
+        expect(result.isOk()).toBe(true);
+    });
+
+    it.each(["", "/", "tmp", "../tmp/"])("should refuse the prefix %j", async prefix => {
+        await writeTestFile(`tenants/${TENANT_ID}/files/abc/report.txt`, Buffer.from("d"));
+
+        const result = await createStorage().deletePrefix(prefix);
+
+        expect(result.isFail()).toBe(true);
+        expect(existsSync(path.join(filesPath(), "abc", "report.txt"))).toBe(true);
+    });
+});

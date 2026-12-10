@@ -5,7 +5,7 @@ import {
 } from "@webiny/api-kernel-aws/abstractions/handlers/EventBridgeInputHandler.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { TaskService } from "@webiny/api-core/features/task/TaskService/abstractions.js";
-import type { InputContext } from "@webiny/api-kernel-core";
+import type { InputContext, NextFunction } from "@webiny/api-kernel-core";
 
 const DETAIL_TYPE = "WebinyEmptyTrashBin";
 
@@ -13,13 +13,12 @@ class BulkActionsEventBridgeLambdaHandlerImpl implements EventBridgeInputHandler
     public constructor(private readonly tenantScopes: TenantScopes.Interface) {}
 
     public async execute(
-        inputCtx: InputContext<EventBridgeEvent<string, any>>
+        inputCtx: InputContext<EventBridgeEvent<string, any>>,
+        next: NextFunction
     ): Promise<EventBridgeResult> {
+        // Not a bulk action event: the next handler may own it.
         if (inputCtx.input["detail-type"] !== DETAIL_TYPE) {
-            return {
-                success: true,
-                message: "Not a bulk action event."
-            };
+            return next();
         }
 
         const result = await this.tenantScopes.withRootTenant(async scope => {

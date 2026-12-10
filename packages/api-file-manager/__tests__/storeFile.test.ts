@@ -48,6 +48,16 @@ const createStorage = () => {
                 return Result.ok();
             }
 
+            async deletePrefix(prefix: string) {
+                const objectPrefix = this.toObjectKey(prefix);
+                for (const key of objects.keys()) {
+                    if (key.startsWith(objectPrefix)) {
+                        objects.delete(key);
+                    }
+                }
+                return Result.ok();
+            }
+
             async stat(key: string) {
                 const object = objects.get(this.toObjectKey(key));
                 if (!object) {

@@ -1,6 +1,9 @@
 import { Result } from "@webiny/feature/api";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
-import { FileContentsStorage } from "@webiny/api-file-manager/features/file/FileContentsStorage/index.js";
+import {
+    FileContentsStorage,
+    isFolderPrefix
+} from "@webiny/api-file-manager/features/file/FileContentsStorage/index.js";
 import { FileAlreadyExistsError } from "@webiny/api-file-manager/domain/file/errors.js";
 import { FilePersistenceError } from "@webiny/api-file-manager/domain/file/errors.js";
 import { ObjectStorage } from "@webiny/api-object-storage";
@@ -41,6 +44,21 @@ class ObjectFileContentsStorageImpl implements FileContentsStorage.Interface {
         try {
             const objectKey = this.toObjectKey(key);
             await this.objectStorage.delete(objectKey);
+            return Result.ok();
+        } catch (error) {
+            const persistenceError = toPersistenceError(error);
+            return Result.fail(persistenceError);
+        }
+    }
+
+    async deletePrefix(prefix: string): Promise<Result<void, FileContentsStorage.DeleteError>> {
+        try {
+            if (!isFolderPrefix(prefix)) {
+                throw new Error(`Not a folder prefix: "${prefix}".`);
+            }
+            // The folder is checked as a key without its `/`: a key never ends in one.
+            const folderKey = this.toObjectKey(prefix.slice(0, -1));
+            await this.objectStorage.deletePrefix(`${folderKey}/`);
             return Result.ok();
         } catch (error) {
             const persistenceError = toPersistenceError(error);

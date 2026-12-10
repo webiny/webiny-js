@@ -47,6 +47,16 @@ export const createMemoryStorage = () => {
                 return Result.ok();
             }
 
+            async deletePrefix(prefix: string) {
+                const objectPrefix = objectKey(this.tenantContext.getTenant().id, prefix);
+                for (const key of objects.keys()) {
+                    if (key.startsWith(objectPrefix)) {
+                        objects.delete(key);
+                    }
+                }
+                return Result.ok();
+            }
+
             async stat(key: string) {
                 const object = objects.get(objectKey(this.tenantContext.getTenant().id, key));
                 if (!object) {

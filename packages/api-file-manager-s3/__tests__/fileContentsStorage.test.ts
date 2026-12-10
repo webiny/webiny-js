@@ -8,7 +8,9 @@ import { S3Bucket, S3Client } from "~/assetDelivery/abstractions.js";
 
 const s3 = {
     putObject: vi.fn(),
-    deleteObject: vi.fn()
+    deleteObject: vi.fn(),
+    listObjectsV2: vi.fn(),
+    deleteObjects: vi.fn()
 };
 
 const createStorage = () => {
@@ -30,6 +32,8 @@ describe("S3 file contents storage", () => {
     beforeEach(() => {
         s3.putObject.mockReset().mockResolvedValue({});
         s3.deleteObject.mockReset().mockResolvedValue({});
+        s3.listObjectsV2.mockReset().mockResolvedValue({});
+        s3.deleteObjects.mockReset().mockResolvedValue({});
     });
 
     it("should put the object where File Manager keeps the tenant's files, never overwriting", async () => {
@@ -90,4 +94,88 @@ describe("S3 file contents storage", () => {
             Key: "tenants/t1/files/abc/a.txt"
         });
     });
+
+    it("should delete every page of objects under the folder", async () => {
+        s3.listObjectsV2
+            .mockResolvedValueOnce({
+                Contents: [{ Key: "tenants/t1/files/tmp/2026-12-01/o/1/a.txt" }],
+                IsTruncated: true,
+                NextContinuationToken: "page-2"
+            })
+            .mockResolvedValueOnce({
+                Contents: [{ Key: "tenants/t1/files/tmp/2026-12-01/o/2/b.txt" }],
+                IsTruncated: false
+            });
+
+        const result = await createStorage().deletePrefix("tmp/2026-12-01/");
+
+        expect(result.isOk()).toBe(true);
+        expect(s3.listObjectsV2.mock.calls).toEqual([
+            [
+                {
+                    Bucket: "fm-bucket",
+                    Prefix: "tenants/t1/files/tmp/2026-12-01/",
+                    ContinuationToken: undefined
+                }
+            ],
+            [
+                {
+                    Bucket: "fm-bucket",
+                    Prefix: "tenants/t1/files/tmp/2026-12-01/",
+                    ContinuationToken: "page-2"
+                }
+            ]
+        ]);
+        expect(s3.deleteObjects.mock.calls).toEqual([
+            [
+                {
+                    Bucket: "fm-bucket",
+                    Delete: {
+                        Objects: [{ Key: "tenants/t1/files/tmp/2026-12-01/o/1/a.txt" }],
+                        Quiet: true
+                    }
+                }
+            ],
+            [
+                {
+                    Bucket: "fm-bucket",
+                    Delete: {
+                        Objects: [{ Key: "tenants/t1/files/tmp/2026-12-01/o/2/b.txt" }],
+                        Quiet: true
+                    }
+                }
+            ]
+        ]);
+    });
+
+    it("should send no delete for an empty folder", async () => {
+        const result = await createStorage().deletePrefix("tmp/2026-12-01/");
+
+        expect(result.isOk()).toBe(true);
+        expect(s3.deleteObjects).not.toHaveBeenCalled();
+    });
+
+    it("should fail when S3 could not delete one of the objects", async () => {
+        s3.listObjectsV2.mockResolvedValue({
+            Contents: [{ Key: "tenants/t1/files/tmp/2026-12-01/o/1/a.txt" }]
+        });
+        s3.deleteObjects.mockResolvedValue({
+            Errors: [{ Key: "tenants/t1/files/tmp/2026-12-01/o/1/a.txt", Message: "Denied" }]
+        });
+
+        const result = await createStorage().deletePrefix("tmp/2026-12-01/");
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error.code).toBe("FileManager/File/PersistenceError");
+    });
+
+    it.each(["", "/", "tmp", "../tmp/"])(
+        "should refuse the prefix %j without touching the bucket",
+        async prefix => {
+            const result = await createStorage().deletePrefix(prefix);
+
+            expect(result.isFail()).toBe(true);
+            expect(s3.listObjectsV2).not.toHaveBeenCalled();
+        }
+    );
 });

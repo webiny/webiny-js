@@ -3,6 +3,9 @@ import type { UserUploadOwner } from "./UserUploadOwner.js";
 const PERMANENT_ROOT = "uploads";
 const TEMPORARY_ROOT = "tmp";
 
+// `yyyy-mm-dd`, in UTC.
+const toDay = (date: Date): string => date.toISOString().slice(0, 10);
+
 interface UserUploadFolderParams {
     owner: UserUploadOwner;
     purpose: { name: string; temporary: boolean };
@@ -25,10 +28,17 @@ export class UserUploadFolder {
     static for(params: UserUploadFolderParams): UserUploadFolder {
         const owner = params.owner.toString();
         if (params.purpose.temporary) {
-            const day = params.now.toISOString().slice(0, 10);
-            return new UserUploadFolder(`${TEMPORARY_ROOT}/${day}/${owner}`);
+            return new UserUploadFolder(`${TEMPORARY_ROOT}/${toDay(params.now)}/${owner}`);
         }
         return new UserUploadFolder(`${PERMANENT_ROOT}/${owner}/${params.purpose.name}`);
+    }
+
+    /**
+     * The folder that holds every temporary file uploaded on a day (UTC), ending in `/`. Deleting
+     * it deletes all of that day's temporary files, of every user.
+     */
+    static temporaryDayPrefix(day: Date): string {
+        return `${TEMPORARY_ROOT}/${toDay(day)}/`;
     }
 
     /**

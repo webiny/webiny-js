@@ -1,7 +1,10 @@
 import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
 import { Result } from "@webiny/feature/api";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
-import { FileContentsStorage } from "@webiny/api-file-manager/features/file/FileContentsStorage/index.js";
+import {
+    FileContentsStorage,
+    isFolderPrefix
+} from "@webiny/api-file-manager/features/file/FileContentsStorage/index.js";
 import {
     FileAlreadyExistsError,
     FilePersistenceError
@@ -65,6 +68,45 @@ class S3FileContentsStorageImpl implements FileContentsStorage.Interface {
                 Bucket: this.bucket,
                 Key: this.toObjectKey(key)
             });
+            return Result.ok();
+        } catch (error) {
+            return Result.fail(toPersistenceError(error));
+        }
+    }
+
+    async deletePrefix(prefix: string): Promise<Result<void, FileContentsStorage.DeleteError>> {
+        if (!isFolderPrefix(prefix)) {
+            return Result.fail(toPersistenceError(new Error(`Not a folder prefix: "${prefix}".`)));
+        }
+        try {
+            const objectPrefix = this.toObjectKey(prefix);
+            let continuationToken: string | undefined;
+            do {
+                // oxlint-disable-next-line no-await-in-loop -- one page at a time.
+                const page = await this.s3.listObjectsV2({
+                    Bucket: this.bucket,
+                    Prefix: objectPrefix,
+                    ContinuationToken: continuationToken
+                });
+                const objects = (page.Contents ?? []).map(object => ({ Key: object.Key }));
+                // A page holds at most 1000 keys, which is also what DeleteObjects takes.
+                if (objects.length > 0) {
+                    // oxlint-disable-next-line no-await-in-loop -- one page at a time.
+                    const deleted = await this.s3.deleteObjects({
+                        Bucket: this.bucket,
+                        Delete: { Objects: objects, Quiet: true }
+                    });
+                    const failed = deleted.Errors?.[0];
+                    if (failed) {
+                        return Result.fail(
+                            toPersistenceError(
+                                new Error(`Could not delete "${failed.Key}": ${failed.Message}`)
+                            )
+                        );
+                    }
+                }
+                continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+            } while (continuationToken);
             return Result.ok();
         } catch (error) {
             return Result.fail(toPersistenceError(error));
