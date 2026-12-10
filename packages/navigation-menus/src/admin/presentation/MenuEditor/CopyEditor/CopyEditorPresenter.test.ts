@@ -500,6 +500,15 @@ describe("CopyEditorPresenter", () => {
             expect(presenter.vm.originalTitles.titleOf("o1")).toBeNull();
         });
 
+        it("empties the titles when a read after a tree reload fails", async () => {
+            presenter.start();
+            await flush();
+            getMenu.mockResolvedValueOnce(Result.fail(DomainError.from(new Error("nope"))));
+            presenter.treeReloaded();
+            await flush();
+            expect(presenter.vm.originalTitles.titleOf("o1")).toBeNull();
+        });
+
         it("drops a late answer after reset", async () => {
             presenter.start();
             presenter.reset();
@@ -700,6 +709,42 @@ describe("CopyEditorPresenter", () => {
             expect(host.refresh).toHaveBeenCalledTimes(1);
             expect(host.adoptPublish).not.toHaveBeenCalled();
             expect(host.error).not.toHaveBeenCalled();
+        });
+
+        it("handles a Stale answer before the refresh, and never after a reset", async () => {
+            const error = new NavigationMenuStaleError({ cause: "editor" });
+            restoreMenuNodes.mockResolvedValueOnce(Result.fail(error));
+            let release: () => void = () => undefined;
+            host.refresh.mockImplementationOnce(
+                () =>
+                    new Promise<undefined>(done => {
+                        release = () => done(undefined);
+                    })
+            );
+            const pending = presenter.restore(["t1"]);
+            await flush();
+            expect(host.showWriteError).toHaveBeenCalledTimes(1);
+            presenter.reset();
+            release();
+            await pending;
+            expect(host.showWriteError).toHaveBeenCalledTimes(1);
+            expect(host.error).not.toHaveBeenCalled();
+        });
+
+        it("drops a failed answer that arrives after reset", async () => {
+            let resolve: (value: unknown) => void = () => undefined;
+            restoreMenuNodes.mockImplementationOnce(
+                () =>
+                    new Promise(done => {
+                        resolve = done;
+                    })
+            );
+            const pending = presenter.restore(["t1"]);
+            presenter.reset();
+            resolve(Result.fail(new NavigationMenuStaleError({ cause: "editor" })));
+            await pending;
+            expect(host.showWriteError).not.toHaveBeenCalled();
+            expect(host.refresh).not.toHaveBeenCalled();
         });
 
         it("toasts the message of a validation error", async () => {
