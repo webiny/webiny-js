@@ -99,12 +99,19 @@ jobs:
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
-      GH_TOKEN: ${{ secrets.GH_TOKEN }}
+      GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
       SLACK_RELEASE_CHANNEL_WEBHOOK: ${{ secrets.SLACK_RELEASE_CHANNEL_WEBHOOK }}
     steps:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: 24
+      - name: Check webiny-bot token
+        env:
+          WEBINY_BOT_GITHUB_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN }}
+        run: |-
+          if [ -z "$WEBINY_BOT_GITHUB_TOKEN" ]; then
+            echo "::warning::WEBINY_BOT_GITHUB_TOKEN is not set. The release PR will be opened with GH_TOKEN, as its owner."
+          fi
       - name: Set git email
         run: git config --global user.email "webiny-bot@webiny.com"
       - name: Set git username
@@ -114,7 +121,7 @@ jobs:
         with:
           ref: ${{ needs.resolveSource.outputs.source-ref }}
           fetch-depth: 0
-          token: ${{ secrets.GH_TOKEN }}
+          token: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
       - name: Create and push release branch
         id: branch
         env:
@@ -146,7 +153,7 @@ jobs:
       - name: Open pull request
         id: pr
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           BASE_BRANCH: ${{ needs.resolveSource.outputs.base-branch }}
         run: >-
           set -euo pipefail

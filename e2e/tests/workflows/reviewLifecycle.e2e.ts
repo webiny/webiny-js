@@ -127,7 +127,7 @@ describe(
             await expect(bar.getByRole("button", "Request review")).toBeHidden();
             await expect(bar.getByRole("button", "Start")).toBeHidden();
 
-            const second = await requestReview(author, model!, entry!, entryTitle);
+            const second = await requestReview(author, model!, entry!);
             expect(second.errorCode).toBe("Workflows/Review/AlreadyActive");
             const start = await startStep(author, { reviewId, stepId: workflow!.first.id });
             expect(start.errorCode).toBe("Workflows/Review/RequesterCannotReview");

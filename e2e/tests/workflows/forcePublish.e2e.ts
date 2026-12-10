@@ -96,7 +96,7 @@ describe(
             listed = true;
 
             const author = await signInAs({ app, screen, browser }, cast.author);
-            const requested = await requestReview(author, model, entry, entryTitle);
+            const requested = await requestReview(author, model, entry);
             expect(requested.errorCode).toBeNull();
 
             await openEntryForm(app, model, entry);
