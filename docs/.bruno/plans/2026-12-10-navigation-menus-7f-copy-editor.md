@@ -232,25 +232,36 @@ All paths are under `packages/navigation-menus/` unless a package is named.
 
 ### Task 6b: Why a menu is not built (user request 2026-12-10)
 
-The admin shows "Not built" without a reason (menu list Build cell `presentation/MenuList/components/MenuBuildCell.tsx:48,99`, editor toolbar `presentation/MenuEditor/BuildStatus/BuildStatusPresenter.ts:27,312`, build details `presentation/MenuEditor/components/BuildDetailsDialog.tsx:17`). A build only uses the published revision (spec 5.10), so an unpublished menu, or a copy in `draft` / `manual` mode that was never published, stays "Not built" with no hint. No API change: the list has `MenuSummary.status` and `syncMode`; the editor has its own status and `record.syncMode`, and the copies (status, syncMode) for the other languages of its group.
+Review 1 applied (2026-12-10, Fable, "Not ready" → rewritten): I1–I4, M1–M3.
+
+The admin shows "Not built" without a reason: the menu list Build cell (`presentation/MenuList/menuBuildState.ts:33-51`, rendered by `components/MenuBuildCell.tsx`), the editor toolbar tag (`MenuEditor/BuildStatus/buildStatusState.ts:5-23`, `BuildStatusPresenter.ts:27,312`) and the build details lines (`components/BuildDetailsDialog.tsx`, one line per group member, `BuildStatusPresenter.ts:31-36`). A build uses only the published revision (`api/features/BuildGroupTask/BuildGroupTask.ts:373-385`; spec 5.10); unpublishing deletes the build in the cleanup (`BuildGroupTask.ts:540`, spec 5.11 step 4). `status` is the latest revision's status, not "is published" (`api/features/ListMenuSummaries/ListMenuSummariesUseCase.ts:167,177-178`), so the rules key on `hasPublished`. No API change.
 
 **Files:**
-- Create: `src/admin/domain/NotBuiltReason.ts` (value object) + `NotBuiltReason.test.ts`
-- Modify: `MenuBuildCell.tsx` (+ its test), `BuildStatus/BuildStatusPresenter.ts` (+ `BuildStatusPresenter.test.ts`), `BuildDetailsDialog.tsx` (+ test if one exists), their VMs
+- Create: `src/admin/presentation/NotBuiltReason.ts` (value object; text value objects live in presentation, like `CopyLine`) + `NotBuiltReason.test.ts`
+- Modify: `src/admin/presentation/MenuList/menuBuildState.ts` (+ `menuRowState.test.ts` or the existing state test), `MenuList/MenuSummaryDataSource.ts` (the row VM carries the reason, `:320`), `MenuList/components/MenuBuildCell.tsx` (+ `MenuListView.test.tsx`), `MenuEditor/EditorHost.ts` (`notBuiltInput(menuId)`), `MenuEditor/MenuEditorPresenter.ts` (implements it; about 25 lines, within Review Focus 5), `MenuEditor/BuildStatus/{abstractions.ts,BuildStatusPresenter.ts}` (+ `BuildStatusPresenter.test.ts`), `MenuEditor/components/{BuildStatusControl.tsx,BuildDetailsDialog.tsx}` (+ new `BuildDetailsDialog.test.tsx`)
 
 **Interfaces:**
-- Produces: `NotBuiltReasonInput { status: string; syncMode: string | null; isCopy: boolean }`; `NotBuiltReason.from(input).text(): string | null`.
+- Produces: `NotBuiltReasonInput { hasPublished: boolean; status: string; isCopy: boolean; syncMode: string | null; flagged: number; slugConflict: boolean; stopped: boolean; duplicating: boolean }`; `NotBuiltReason.from(input).toString(): string | null`; `MenuBuildNotBuilt.reason: string | null`; `BuildStatusVm.notBuiltReason: string | null`; `BuildLanguageLine.reason: string | null`; `EditorHost.notBuiltInput(menuId: string): NotBuiltReasonInput | null`.
 
-Texts (placeholders, designer list):
-- status `unpublished`: "Unpublished, so the website no longer gets this menu."
-- a copy with `syncMode` `draft` or `manual` (status `draft`): "Only published menus are built. Publish this copy, or switch it to a publishing sync mode."
-- any other unpublished-never menu (status `draft`): "Only published menus are built. Publish this menu."
-- a copy in `publish` / `publishWhenTranslated` mode with status `draft`: "Only published menus are built. This copy publishes by itself per its sync mode." 
-- `published` (a build is expected): null.
+**Rules, first match wins (texts are placeholders, designer list):**
+1. `duplicating`: `SHARED_REASONS.duplicating`.
+2. not `hasPublished`, status `unpublished`: "This menu is unpublished, so the website no longer gets it."
+3. not `hasPublished`, copy, `publishWhenTranslated`, `flagged > 0`: "Only published menus are built. This copy publishes by itself once every node is translated (<flagged> left)."
+4. not `hasPublished`, copy, `publish` or `publishWhenTranslated`: "Only published menus are built. This copy publishes by itself after its next sync. Publish it to build it now."
+5. not `hasPublished`, copy, `draft` or `manual`: "Only published menus are built. Publish this copy, or switch it to a publishing sync mode."
+6. not `hasPublished`, other: "Only published menus are built. Publish this menu."
+7. `hasPublished`, `slugConflict`: "The identifier is in use by another menu, so nothing is built. Change the identifier."
+8. `hasPublished`, `stopped`: "The last build stopped before this menu was built. Rebuild it."
+9. `hasPublished`, other: "Waiting for the first build. Rebuild if this stays."
+A failed build, a deleted menu and a copy whose original is unpublished never reach "Not built" (the error wins; not listed; a copy builds from its own published revision).
 
-Where: the list's "Not built" text gets a `Tooltip` with the reason (admin-ui `Tooltip`, existing pattern `DisabledWithReason`); the editor toolbar's "Not built" tag gets the same tooltip; the build details dialog shows the reason as the line under a "Not built" language (per language, from that member's status and sync mode: the editor's own menu, the original from the copy root, the copies from the copies list).
+**Data:**
+- List: `hasPublished = publishedRevisionId !== null` (`admin/domain/MenuSummary.ts:55`), `isCopy = !isRoot`, `flagged` = `translation.needsTranslation + translation.missingTranslation`, `slugConflict` from the row's build data where present, `stopped: false` (the summary has no `outdated`), `duplicating` from the row. `menuBuildState` sets `reason` on the not-built state.
+- Editor: `notBuiltInput(menuId)` — the own menu: `hasPublished` (as `BuildStatusStartInput.hasPublished`, `BuildStatus/abstractions.ts:53`), `record.syncMode`, `vm.duplicating`, the build status `slugConflict` / `outdated`, flags from the working tree's review when it is a copy (`copyEditor.vm.progress`) else 0; other group members from the copy root and the copies list (`hasPublished = status === "published"`, `flags` from `MenuCopyItem.flags`); an unknown member → null. Known limit: another member with a published revision and a newer draft reads as not published.
 
-- [ ] **Step 1: Failing tests:** `NotBuiltReason` for each row above; `MenuBuildCell` renders the tooltip trigger with the reason for a draft copy in Draft mode and none for a built menu; `BuildStatusPresenter` exposes the reason for "Not built"; the details dialog lists the reason under a not-built language.
+**Where:** admin-ui `Tooltip content={reason} trigger={…}` as `LanguageCopies/components/CopyTag.tsx:10-16` does (not `DisabledWithReason`, which is for disabled actions), on the list's "Not built" text (both branches of `MenuBuildCell`) and on the toolbar's "Not built" tag; the build details dialog shows the reason as the line's description under a not-built language.
+
+- [ ] **Step 1: Failing tests:** `NotBuiltReason.test.ts` one test per rule (and the first-match order: duplicating over everything, slug conflict over waiting); the list row state carries the reason for a draft copy in Draft mode and none for a built menu; `MenuListView` shows the tooltip trigger; `BuildStatusPresenter` exposes `notBuiltReason` and per-line `reason` (own menu and a copy line); `BuildDetailsDialog` renders the reason under a not-built line.
 - [ ] **Step 2–3:** FAIL → implement → PASS (each file by path); type gate; `yarn build -p @webiny/navigation-menus` (binding gate for tests).
 - [ ] **Step 4: Commit** — `feat(navigation-menus): say why a menu is not built`
 
