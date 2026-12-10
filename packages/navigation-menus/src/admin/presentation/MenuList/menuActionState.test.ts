@@ -36,6 +36,7 @@ const createSummary = (overrides: ISummaryOverrides = {}): MenuSummary => ({
 const ALLOWED: MenuActionPermissions = { canCreate: true, canEdit: true };
 const STILL_DUPLICATING = "This menu is still being duplicated.";
 const NOT_CREATE = "You are not allowed to create menus.";
+const STOPPED = "Retry or delete this duplicate first.";
 const NOT_EDIT = "You are not allowed to edit menus.";
 
 describe("menuActionState", () => {
@@ -123,5 +124,20 @@ describe("menuActionState", () => {
 
         expect(state.canRetryDuplicate).toBe(false);
         expect(state.retryDisabledReason).toBe(NOT_CREATE);
+    });
+
+    it("disables Duplicate and Detach on a stopped duplicate until it is retried or deleted", () => {
+        const duplicate = { created: 1, total: 3, running: false };
+        const root = menuActionState(createSummary({ duplicating: true, duplicate }), ALLOWED);
+        const copy = menuActionState(
+            createSummary({ isRoot: false, duplicating: true, duplicate }),
+            ALLOWED
+        );
+
+        expect(root.canDuplicate).toBe(false);
+        expect(root.duplicateDisabledReason).toBe(STOPPED);
+        expect(copy.canDetach).toBe(false);
+        expect(copy.detachDisabledReason).toBe(STOPPED);
+        expect(copy.duplicatingDisabledReason).toBeNull();
     });
 });
