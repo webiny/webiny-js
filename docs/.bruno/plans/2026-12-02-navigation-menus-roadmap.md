@@ -645,7 +645,7 @@ Dev data left behind: `seed7e-main` (published, node "Contact us"; its German co
 
 - Show `changedBySync` and `sourceTitleBefore` in the copy editor (for example "changed by sync", and the title before).
 - Everything in "For 7f" under "Notes from plan 7b into 7c–7e".
-- Detach from the copy's editor or from the drawer is not in answer 1 (row menu only); designer question 7e-17 below.
+- Detach from the copy's editor or from the drawer is not in answer 1 (row menu only); designer question 63 below.
 
 ### Deferred minors (ledger of plan 7e, final wave candidates and leave)
 
@@ -758,4 +758,4 @@ The input is used for the entry and model URL templates (site-wide, per language
 66. The blocked delete dialog lines each copy with the language as title and the status line "<status> · <sync mode label>", with "Detach" (secondary) and "Delete" (ghost destructive; admin-ui has no such Button variant, the code uses what exists). Right wording and variant? The per-copy Delete confirm title is "Delete <title> (<language>)?". With no copies left the zero-copies wording and "Delete menu" is enabled.
 67. The identifier in the menu settings drawer: "Change identifier" button, the toast "Identifier changed. The website loads this menu as <slug>.", the locked note "Locked since the first build, so website code that loads this menu keeps working." with the link "Duplicate as new menu", and the copy note "Copies use the original's identifier." Right wording? Should the 7d description "The website loads this menu by its identifier." return?
 68. The Revisions drawer shows "Sync · <time>" for a revision written by sync. Right wording?
-69. "Starting the rebuild…" and "A rebuild was started." for "Rebuild all" and the row's rebuild: right wording, and should the button show a loading state?
+69. "Rebuild all menus" shows "Starting the rebuild…" while it starts and "A rebuild was started." afterwards. Right wording, and should the button show a loading state?
