@@ -2,6 +2,8 @@ import type { SettingPreview } from "~/admin/domain/settings/SettingPreview.js";
 
 export const PREVIEW_FAILED_TEXT = "The preview could not load.";
 export const PLACEHOLDERS_FAILED_TEXT = "The placeholders could not load.";
+// Decision 7 (placeholder).
+export const PREVIEW_LINE_PREFIX = "Preview: ";
 
 const REASON_TEXTS: Record<string, string> = {
     noLanguage: "This template uses {language}, and this level has no language.",

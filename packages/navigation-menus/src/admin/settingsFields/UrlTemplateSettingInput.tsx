@@ -1,13 +1,13 @@
 import React, { useEffect, useLayoutEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
-import { Alert, Button, Code, DropdownMenu, Input, Loader, Text } from "@webiny/admin-ui";
+import { Alert, Button, DropdownMenu, Input, Loader, Text } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import { UrlTemplateInputPresenterFeature } from "~/admin/presentation/UrlTemplateInput/feature.js";
 
 // Decision 7 (placeholders).
-const INSERT_TEXT = "Insert placeholder";
-const PREVIEW_TEXT = "Preview URL";
+const INSERT_TEXT = "Insert";
+const ALL_TEXT = "All";
 
 /**
  * The URL template input. Resolve it only inside the settings screen's or the menu editor's scoped
@@ -46,8 +46,33 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
     // An inherited row shows no preview: a result from before a reset would describe another value.
     const showPreview = !inherited;
 
+    // Focus moving between the input and its placeholder row stays one focus visit.
+    const onBlur = (event: React.FocusEvent<HTMLDivElement>): void => {
+        const next = event.relatedTarget;
+        if (next instanceof Node && event.currentTarget.contains(next)) {
+            return;
+        }
+        presenter.blur();
+    };
+
+    // A click on a placeholder button keeps the focus (and the caret) in the input.
+    const keepFocus = (event: React.MouseEvent<HTMLDivElement>): void => {
+        event.preventDefault();
+    };
+
+    // The preview line sits above the incoming note, which carries the inherited row's action.
+    let fieldNote: React.ReactNode = note;
+    if (showPreview && vm.previewLine) {
+        fieldNote = (
+            <div className={"flex flex-col gap-xs"}>
+                <div>{vm.previewLine}</div>
+                {note}
+            </div>
+        );
+    }
+
     return (
-        <div className={"flex flex-col gap-sm"}>
+        <div className={"flex flex-col gap-sm"} onFocus={() => presenter.focus()} onBlur={onBlur}>
             <Input
                 label={label}
                 description={description ?? undefined}
@@ -57,62 +82,59 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
                 disabled={readOnly && !inherited}
                 readOnly={inherited}
                 variant={inherited ? "secondary" : "primary"}
-                note={note}
+                note={fieldNote}
             />
-            {inherited ? null : (
-                <div className={"flex gap-sm"}>
-                    <DropdownMenu
-                        onOpenChange={open => {
-                            if (open) {
-                                presenter.openPlaceholders();
-                            }
-                        }}
-                        trigger={
-                            <Button
-                                variant={"secondary"}
-                                size={"sm"}
-                                text={INSERT_TEXT}
-                                disabled={vm.readOnly}
-                            />
-                        }
-                    >
-                        {vm.placeholdersLoading ? <Loader size={"sm"} /> : null}
-                        {vm.placeholdersError ? (
-                            <DropdownMenu.Label text={vm.placeholdersError} />
-                        ) : null}
-                        {vm.placeholders.map(placeholder => (
-                            <DropdownMenu.Item
-                                key={placeholder.key}
-                                onClick={() => presenter.insert(placeholder.key)}
-                                text={
-                                    <>
-                                        <Text>{`${placeholder.label} {${placeholder.key}}`}</Text>
-                                        {placeholder.warning ? (
-                                            <Text size={"sm"} as={"div"}>
-                                                {placeholder.warning.message}
-                                            </Text>
-                                        ) : null}
-                                    </>
-                                }
-                            />
-                        ))}
-                    </DropdownMenu>
-                    {vm.canPreview ? (
+            {vm.showPlaceholders && (
+                <div className={"flex flex-wrap items-center gap-xs-plus"} onMouseDown={keepFocus}>
+                    <Text size={"sm"}>{INSERT_TEXT}</Text>
+                    {vm.placeholdersLoading && <Loader size={"sm"} />}
+                    {vm.placeholdersError && <Text size={"sm"}>{vm.placeholdersError}</Text>}
+                    {vm.quickPlaceholders.map(placeholder => (
                         <Button
-                            variant={"ghost"}
+                            key={placeholder.key}
+                            variant={"secondary"}
                             size={"sm"}
-                            text={PREVIEW_TEXT}
-                            disabled={vm.previewLoading}
-                            onClick={() => presenter.preview()}
+                            text={`{${placeholder.key}}`}
+                            onClick={() => presenter.insert(placeholder.key)}
                         />
-                    ) : null}
+                    ))}
+                    {vm.placeholders.length > 0 && (
+                        <DropdownMenu
+                            open={vm.menuOpen}
+                            onOpenChange={open => presenter.setMenuOpen(open)}
+                            trigger={
+                                <Button
+                                    variant={"link"}
+                                    size={"sm"}
+                                    text={`${ALL_TEXT} ${vm.placeholders.length}`}
+                                />
+                            }
+                        >
+                            {vm.placeholders.map(placeholder => (
+                                <DropdownMenu.Item
+                                    key={placeholder.key}
+                                    onClick={() => presenter.insert(placeholder.key)}
+                                    text={
+                                        <>
+                                            <Text>{`${placeholder.label} {${placeholder.key}}`}</Text>
+                                            {placeholder.warning && (
+                                                <Text size={"sm"} as={"div"}>
+                                                    {placeholder.warning.message}
+                                                </Text>
+                                            )}
+                                        </>
+                                    }
+                                />
+                            ))}
+                        </DropdownMenu>
+                    )}
                 </div>
             )}
-            {showPreview && vm.previewUrl ? <Code>{vm.previewUrl}</Code> : null}
-            {showPreview && vm.previewMessage ? <Text>{vm.previewMessage}</Text> : null}
-            {showPreview && vm.previewWarnings.length > 0 ? (
-                <Alert type={"warning"}>{vm.previewWarnings.join(" ")}</Alert>
-            ) : null}
+            {showPreview && vm.previewWarnings.length > 0 && (
+                <Alert type={"warning"} variant={"subtle"} size={"sm"}>
+                    {vm.previewWarnings.join(" ")}
+                </Alert>
+            )}
         </div>
     );
 });

@@ -31,6 +31,35 @@ afterEach(() => {
     cleanup();
 });
 
+const EXTRA_PLACEHOLDERS = ["year", "month", "day", "id", "language"].map(key => ({
+    key,
+    label: key,
+    kind: "field",
+    uniquePerEntry: false,
+    warning: null
+}));
+
+// Hidden too: an open modal menu hides the rest of the page from the accessibility tree.
+const textbox = (): HTMLInputElement => screen.getByRole("textbox", { hidden: true });
+
+const focusInput = async (): Promise<void> => {
+    await act(async () => {
+        textbox().focus();
+    });
+};
+
+const blurInput = async (relatedTarget: Element | null): Promise<void> => {
+    await act(async () => {
+        fireEvent.focusOut(textbox(), { relatedTarget });
+    });
+};
+
+const wait = async (ms: number): Promise<void> => {
+    await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, ms));
+    });
+};
+
 const setup = (props: Partial<SettingInputProps> = {}) => {
     const list = vi.fn(async () =>
         Result.ok([
@@ -41,7 +70,8 @@ const setup = (props: Partial<SettingInputProps> = {}) => {
                 kind: "field",
                 uniquePerEntry: false,
                 warning: { code: "w", message: "Titles can repeat." }
-            }
+            },
+            ...EXTRA_PLACEHOLDERS
         ])
     );
     const preview = vi.fn(async () =>
@@ -93,20 +123,56 @@ const setup = (props: Partial<SettingInputProps> = {}) => {
 describe("UrlTemplateSettingInput", () => {
     it("renders the value and makes no request on its own", async () => {
         const { list, preview } = setup();
-        expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("/blog");
+        expect(textbox().value).toBe("/blog");
         await act(async () => undefined);
         expect(list).not.toHaveBeenCalled();
         expect(preview).not.toHaveBeenCalled();
     });
 
-    it("loads the placeholders when the menu opens and inserts the picked one", async () => {
-        const { list, onChange } = setup();
-        const trigger = screen.getByRole("button", { name: "Insert placeholder" });
+    it("has no Insert placeholder or Preview URL button and no row before focus", () => {
+        setup();
+        expect(screen.queryByRole("button", { name: "Insert placeholder" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Preview URL" })).toBeNull();
+        expect(screen.queryByText("Insert")).toBeNull();
+    });
+
+    it("on focus shows Insert, the first five placeholders and All <n>", async () => {
+        const { list } = setup();
+        await focusInput();
+
+        expect(list).toHaveBeenCalledTimes(1);
+        expect(list).toHaveBeenCalledWith("cms.entryUrlTemplate", { modelId: "article" });
+        expect(await screen.findByText("Insert")).toBeTruthy();
+        for (const key of ["slug", "title", "year", "month", "day"]) {
+            expect(screen.getByRole("button", { name: `{${key}}` })).toBeTruthy();
+        }
+        expect(screen.queryByRole("button", { name: "{id}" })).toBeNull();
+        expect(screen.getByRole("button", { name: "All 7" })).toBeTruthy();
+    });
+
+    it("keeps the row when focus moves to a placeholder button and appends {name} on click", async () => {
+        const { onChange } = setup();
+        await focusInput();
+        const button = await screen.findByRole("button", { name: "{slug}" });
+
+        await blurInput(button);
+        expect(screen.getByText("Insert")).toBeTruthy();
+        await act(async () => {
+            fireEvent.click(button);
+        });
+        expect(onChange).toHaveBeenCalledWith("/blog{slug}");
+    });
+
+    it("keeps the row while the All menu is open and inserts the picked one", async () => {
+        const { onChange } = setup();
+        await focusInput();
+        const trigger = await screen.findByRole("button", { name: "All 7" });
         await act(async () => {
             fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
         });
+        await blurInput(null);
 
-        expect(list).toHaveBeenCalledWith("cms.entryUrlTemplate", { modelId: "article" });
+        expect(screen.getByText("Insert")).toBeTruthy();
         expect(await screen.findByText("Titles can repeat.")).toBeTruthy();
         await act(async () => {
             fireEvent.click(await screen.findByText("Slug {slug}"));
@@ -114,58 +180,104 @@ describe("UrlTemplateSettingInput", () => {
         expect(onChange).toHaveBeenCalledWith("/blog{slug}");
     });
 
-    it("runs the preview only when asked and shows the URL and warnings", async () => {
+    it("hides the row when focus leaves", async () => {
+        setup();
+        await focusInput();
+        expect(await screen.findByText("Insert")).toBeTruthy();
+        await blurInput(document.body);
+        expect(screen.queryByText("Insert")).toBeNull();
+    });
+
+    it("loads the placeholders once across focus visits", async () => {
+        const { list } = setup();
+        await focusInput();
+        await blurInput(document.body);
+        await focusInput();
+        expect(list).toHaveBeenCalledTimes(1);
+    });
+
+    it("previews on focus and shows the URL line and a subtle warning", async () => {
         const { preview } = setup();
-        await act(async () => {
-            fireEvent.click(screen.getByRole("button", { name: "Preview URL" }));
-        });
+        await focusInput();
         expect(preview).toHaveBeenCalledWith("cms.entryUrlTemplate", "/blog", {
             modelId: "article"
         });
-        expect(await screen.findByText("https://a.b/blog")).toBeTruthy();
+        expect(await screen.findByText("Preview: https://a.b/blog")).toBeTruthy();
         expect(screen.getByText("Careful.")).toBeTruthy();
     });
 
-    it("drops the preview result when the row becomes inherited", async () => {
-        const { rerender } = setup();
-        await act(async () => {
-            fireEvent.click(screen.getByRole("button", { name: "Preview URL" }));
+    it("makes no preview without context", async () => {
+        const { preview } = setup({ context: null });
+        await focusInput();
+        await wait(700);
+        expect(preview).not.toHaveBeenCalled();
+    });
+
+    it("a re-focus with the same value makes no second preview", async () => {
+        const { preview } = setup();
+        await focusInput();
+        await blurInput(document.body);
+        await focusInput();
+        expect(preview).toHaveBeenCalledTimes(1);
+    });
+
+    it("re-runs the preview 600 ms after an edit", async () => {
+        const { preview, rerender } = setup();
+        await focusInput();
+        fireEvent.change(textbox(), { target: { value: "/news" } });
+        rerender({ value: "/news" });
+        expect(preview).toHaveBeenCalledTimes(1);
+        await wait(700);
+        expect(preview).toHaveBeenCalledTimes(2);
+        expect(preview).toHaveBeenLastCalledWith("cms.entryUrlTemplate", "/news", {
+            modelId: "article"
         });
-        expect(await screen.findByText("https://a.b/blog")).toBeTruthy();
+    });
+
+    it("puts the preview line above the incoming note", async () => {
+        setup({ note: <span>{"Inherited note"}</span> });
+        await focusInput();
+        const line = await screen.findByText("Preview: https://a.b/blog");
+        const note = screen.getByText("Inherited note");
+        expect(line.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it.each([
+        ["inherited", { inherited: true, readOnly: true }],
+        ["read-only", { readOnly: true }]
+    ])("an %s row shows no row and runs no preview", async (_name, props) => {
+        const { list, preview } = setup(props);
+        await focusInput();
+        await wait(700);
+        expect(screen.queryByText("Insert")).toBeNull();
+        expect(list).not.toHaveBeenCalled();
+        expect(preview).not.toHaveBeenCalled();
+    });
+
+    it("an inherited row is read only with the secondary look, a read-only one disabled", () => {
+        setup({ inherited: true, readOnly: true });
+        expect(textbox().readOnly).toBe(true);
+        cleanup();
+        setup({ readOnly: true });
+        expect(textbox().disabled).toBe(true);
+    });
+
+    it("set, then inherited, then set again shows no old preview", async () => {
+        const { rerender } = setup();
+        await focusInput();
+        expect(await screen.findByText("Preview: https://a.b/blog")).toBeTruthy();
 
         rerender({ inherited: true, readOnly: true });
+        expect(screen.queryByText("Preview: https://a.b/blog")).toBeNull();
 
-        expect(screen.queryByText("https://a.b/blog")).toBeNull();
+        rerender({});
+        expect(screen.queryByText("Preview: https://a.b/blog")).toBeNull();
         expect(screen.queryByText("Careful.")).toBeNull();
-    });
-
-    it("hides Preview URL without context", () => {
-        setup({ context: null });
-        expect(screen.queryByRole("button", { name: "Preview URL" })).toBeNull();
-    });
-
-    it("read-only disables the input and Insert placeholder, Preview URL stays", () => {
-        setup({ readOnly: true });
-        expect((screen.getByRole("textbox") as HTMLInputElement).disabled).toBe(true);
-        expect(
-            (screen.getByRole("button", { name: "Insert placeholder" }) as HTMLButtonElement)
-                .disabled
-        ).toBe(true);
-        expect(
-            (screen.getByRole("button", { name: "Preview URL" }) as HTMLButtonElement).disabled
-        ).toBe(false);
-    });
-
-    it("shows neither Insert placeholder nor Preview URL on an inherited row", () => {
-        setup({ inherited: true });
-        expect(screen.queryByRole("button", { name: "Insert placeholder" })).toBeNull();
-        expect(screen.queryByRole("button", { name: "Preview URL" })).toBeNull();
-        expect((screen.getByRole("textbox") as HTMLInputElement).readOnly).toBe(true);
     });
 
     it("reports typed text", () => {
         const { onChange } = setup();
-        fireEvent.change(screen.getByRole("textbox"), { target: { value: "/news" } });
+        fireEvent.change(textbox(), { target: { value: "/news" } });
         expect(onChange).toHaveBeenCalledWith("/news");
     });
 });
