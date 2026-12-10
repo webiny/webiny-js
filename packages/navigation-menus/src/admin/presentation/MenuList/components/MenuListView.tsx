@@ -12,6 +12,7 @@ import { MenuListPresenterFeature } from "../feature.js";
 import { NewMenuPresenterFeature } from "../../NewMenu/feature.js";
 import { NewMenuDialog } from "../../NewMenu/components/NewMenuDialog.js";
 import type { IMenuListPresenter } from "../abstractions.js";
+import { LanguageCopiesDrawer } from "../../LanguageCopies/components/LanguageCopiesDrawer.js";
 import { MenuListFilters } from "./MenuListFilters.js";
 import { MenuListTable } from "./MenuListTable.js";
 import { MenuListEmpty } from "./MenuListEmpty.js";
@@ -139,6 +140,10 @@ const MenuListViewInner = observer(() => {
                 }
             />
             <DeleteDialogs presenter={presenter} />
+            <LanguageCopiesDrawer
+                presenter={presenter.languageCopies}
+                onOpenMenu={menuId => goToRoute(Routes.Editor, { menuId })}
+            />
             <NewMenuDialog
                 presenter={newMenu}
                 onCreated={menuId => goToRoute(Routes.Editor, { menuId })}

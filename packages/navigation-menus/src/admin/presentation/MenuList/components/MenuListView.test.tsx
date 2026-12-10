@@ -19,6 +19,12 @@ import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.
 import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
+import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
+import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
+import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
+import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
+import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
 import { MenuListView } from "./MenuListView.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 
@@ -30,6 +36,7 @@ vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/edit.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/delete.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/refresh.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/language.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
@@ -57,6 +64,7 @@ interface IRenderResult {
     checkMenuSlug: ReturnType<typeof vi.fn>;
     rebuildMenu: ReturnType<typeof vi.fn>;
     listMenuSummaries: ReturnType<typeof vi.fn>;
+    getMenuCopies: ReturnType<typeof vi.fn>;
 }
 
 const createSummary = (overrides: ISummaryOverrides = {}): MenuSummary => ({
@@ -186,7 +194,8 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
         canRead: vi.fn(() => true),
         canCreate: vi.fn(() => canCreate),
         canEdit: vi.fn(() => options.canEdit ?? true),
-        canDelete: vi.fn(() => canDelete)
+        canDelete: vi.fn(() => canDelete),
+        canPublish: vi.fn(() => true)
     } as unknown as NavigationMenuPermissions.Interface);
     container.registerInstance(RouterPresenter, {
         goToRoute,
@@ -202,6 +211,31 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
     container.registerInstance(RouteElementRegistry, {
         register: vi.fn()
     } as unknown as RouteElementRegistry.Interface);
+    const getMenuCopies = vi.fn(async () =>
+        Result.ok({
+            rootMenuId: "main",
+            root: { menuId: "main", title: "Main menu", language: "en-US", status: "published" },
+            copies: []
+        })
+    );
+    container.registerInstance(GetMenuCopiesUseCase, {
+        execute: getMenuCopies
+    } as unknown as GetMenuCopiesUseCase.Interface);
+    container.registerInstance(CreateMenuCopyUseCase, {
+        execute: vi.fn()
+    } as unknown as CreateMenuCopyUseCase.Interface);
+    container.registerInstance(PreviewMenuCopyUseCase, {
+        execute: vi.fn()
+    } as unknown as PreviewMenuCopyUseCase.Interface);
+    container.registerInstance(ChangeMenuSyncModeUseCase, {
+        execute: vi.fn()
+    } as unknown as ChangeMenuSyncModeUseCase.Interface);
+    container.registerInstance(SyncMenuCopyUseCase, {
+        execute: vi.fn()
+    } as unknown as SyncMenuCopyUseCase.Interface);
+    container.registerInstance(GetMenuSourceChangesUseCase, {
+        execute: vi.fn()
+    } as unknown as GetMenuSourceChangesUseCase.Interface);
     container.register(MenuBuildMessages).inSingletonScope();
     container.register(AssistantPageContext).inSingletonScope();
     container.register(ListPresenter);
@@ -216,7 +250,7 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
 
     await screen.findAllByRole("row");
     await waitFor(() => expect(screen.queryByText(options.summaries[0].title)).not.toBeNull());
-    return { goToRoute, createMenu, checkMenuSlug, rebuildMenu, listMenuSummaries };
+    return { goToRoute, createMenu, checkMenuSlug, rebuildMenu, listMenuSummaries, getMenuCopies };
 };
 
 const rowOf = (title: string): HTMLElement => {
@@ -285,7 +319,7 @@ describe("MenuListView", () => {
         expect(within(rowOf("Menu principal")).getByText("Draft")).toBeTruthy();
     });
 
-    it("lists Open, Menu settings, Rebuild, then Delete in the row menu", async () => {
+    it("lists Open, Menu settings, Language copies, Rebuild, then Delete in an original's row menu", async () => {
         await renderView({ summaries: [footer] });
 
         const items = await openRowMenu("Footer");
@@ -293,9 +327,32 @@ describe("MenuListView", () => {
         expect(items.map(item => item.textContent)).toEqual([
             "Open",
             "Menu settings",
+            "Language copies",
             "Rebuild",
             "Delete"
         ]);
+    });
+
+    it("has no Language copies item in a copy's row menu", async () => {
+        await renderView({ summaries: [main, mainDe] });
+        act(() => {
+            screen.getByRole("button", { name: "Expand row" }).click();
+        });
+
+        const items = await openRowMenu("Hauptmenü");
+
+        expect(items.map(item => item.textContent)).not.toContain("Language copies");
+    });
+
+    it("opens the language copies drawer from the row menu without reading the list again", async () => {
+        const { listMenuSummaries, getMenuCopies } = await renderView({ summaries: [main] });
+
+        const items = await openRowMenu("Main menu");
+        fireEvent.click(within(items[2]).getByText("Language copies"));
+
+        expect(await screen.findByText("en-US · original")).toBeTruthy();
+        expect(getMenuCopies).toHaveBeenCalledTimes(1);
+        expect(listMenuSummaries).toHaveBeenCalledTimes(1);
     });
 
     it("opens the editor with the settings drawer from the row menu", async () => {
@@ -312,7 +369,7 @@ describe("MenuListView", () => {
         const { rebuildMenu } = await renderView({ summaries: [publishedFooter] });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[2]).getByText("Rebuild"));
+        fireEvent.click(within(items[3]).getByText("Rebuild"));
 
         await waitFor(() => expect(rebuildMenu).toHaveBeenCalledWith("footer"));
         expect(await screen.findByText("Rebuild started.")).toBeTruthy();
@@ -324,7 +381,7 @@ describe("MenuListView", () => {
         });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[2]).getByText("Rebuild"));
+        fireEvent.click(within(items[3]).getByText("Rebuild"));
 
         await waitFor(() => expect(within(rowOf("Footer")).getByText("Building…")).toBeTruthy());
         expect(listMenuSummaries).toHaveBeenCalledTimes(1);
@@ -337,7 +394,7 @@ describe("MenuListView", () => {
         });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[2]).getByText("Rebuild"));
+        fireEvent.click(within(items[3]).getByText("Rebuild"));
 
         expect(await screen.findByText("Build queue is down.")).toBeTruthy();
     });
@@ -347,9 +404,9 @@ describe("MenuListView", () => {
 
         const items = await openRowMenu("Footer");
 
-        expect(items[2].getAttribute("aria-disabled")).toBe("true");
-        expect(describedReason(items[2])).toBe("Publish the menu first.");
-        fireEvent.click(items[2]);
+        expect(items[3].getAttribute("aria-disabled")).toBe("true");
+        expect(describedReason(items[3])).toBe("Publish the menu first.");
+        fireEvent.click(items[3]);
         expect(rebuildMenu).not.toHaveBeenCalled();
     });
 
@@ -358,9 +415,9 @@ describe("MenuListView", () => {
 
         const items = await openRowMenu("Footer");
 
-        expect(items[2].getAttribute("aria-disabled")).toBe("true");
-        expect(describedReason(items[2])).toBe("You are not allowed to rebuild menus.");
-        fireEvent.click(items[2]);
+        expect(items[3].getAttribute("aria-disabled")).toBe("true");
+        expect(describedReason(items[3])).toBe("You are not allowed to rebuild menus.");
+        fireEvent.click(items[3]);
         expect(rebuildMenu).not.toHaveBeenCalled();
     });
 
@@ -368,7 +425,7 @@ describe("MenuListView", () => {
         await renderView({ summaries: [footer], canDelete: false });
 
         const items = await openRowMenu("Footer");
-        const deleteItem = items[3];
+        const deleteItem = items[4];
         expect(deleteItem.getAttribute("aria-disabled")).toBe("true");
 
         expect(describedReason(deleteItem)).toBe("You are not allowed to delete menus.");
@@ -378,7 +435,7 @@ describe("MenuListView", () => {
         await renderView({ summaries: [footer] });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[3]).getByText("Delete"));
+        fireEvent.click(within(items[4]).getByText("Delete"));
 
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByText("Delete Footer?")).toBeTruthy();
@@ -393,7 +450,7 @@ describe("MenuListView", () => {
         await renderView({ summaries: [main, mainDe, mainFr] });
 
         const items = await openRowMenu("Main menu");
-        fireEvent.click(within(items[3]).getByText("Delete"));
+        fireEvent.click(within(items[4]).getByText("Delete"));
 
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByText("Main menu can't be deleted yet")).toBeTruthy();
@@ -417,7 +474,7 @@ describe("MenuListView", () => {
         });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[3]).getByText("Delete"));
+        fireEvent.click(within(items[4]).getByText("Delete"));
         const confirm = await screen.findByRole("dialog");
         fireEvent.click(within(confirm).getByRole("button", { name: "Delete menu" }));
 
