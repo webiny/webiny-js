@@ -1,0 +1,229 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { MenuCopiesData, MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuRecordData } from "~/admin/domain/MenuDetails.js";
+import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
+import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
+import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
+import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
+import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
+import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
+import { LanguageCopiesPresenter as Abstraction } from "../abstractions.js";
+import { LanguageCopiesPresenter } from "../LanguageCopiesPresenter.js";
+import { LanguageCopiesDrawer } from "./LanguageCopiesDrawer.js";
+
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/sync.svg", () => ({ ReactComponent: () => null }));
+
+interface IRenderOptions {
+    copies: MenuCopyItem[];
+    canEdit?: boolean;
+    canCreate?: boolean;
+    canPublish?: boolean;
+    changeMode?: ReturnType<typeof vi.fn>;
+    sync?: ReturnType<typeof vi.fn>;
+}
+
+const copyItem = (patch: Partial<MenuCopyItem> = {}): MenuCopyItem => ({
+    menuId: "copy-de",
+    title: "Hauptmenü",
+    language: "de",
+    status: "draft",
+    syncMode: "draft",
+    sourceHasChanges: false,
+    syncPending: false,
+    syncRecommended: false,
+    publishPending: false,
+    flags: { nodes: 0, translated: 0, needsTranslation: 0, missingTranslation: 0 },
+    syncError: null,
+    ...patch
+});
+
+const dataOf = (copies: MenuCopyItem[]): MenuCopiesData => ({
+    rootMenuId: "menu-1",
+    root: { menuId: "menu-1", title: "Main menu", language: "en", status: "published" },
+    copies
+});
+
+beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+    Element.prototype.scrollIntoView ??= () => undefined;
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.releasePointerCapture ??= () => undefined;
+});
+
+afterEach(() => {
+    cleanup();
+});
+
+const renderDrawer = async (options: IRenderOptions) => {
+    const container = new Container();
+    const data = dataOf(options.copies);
+    const sourceChanges = vi.fn(async () =>
+        Result.ok([{ kind: "added", sourceNodeId: "n1", nodeId: null, title: "Blog" }])
+    );
+    const changeMode =
+        options.changeMode ??
+        vi.fn(async (_id: string, syncMode: string) =>
+            Result.ok({
+                menuId: "copy-de",
+                groupId: "menu-1",
+                source: "menu-1",
+                syncMode
+            } as MenuRecordData)
+        );
+    const sync = options.sync ?? vi.fn(async () => Result.ok(undefined));
+    container.registerInstance(GetMenuCopiesUseCase, {
+        execute: vi.fn(async () => Result.ok(data))
+    } as unknown as GetMenuCopiesUseCase.Interface);
+    container.registerInstance(CreateMenuCopyUseCase, {
+        execute: vi.fn()
+    } as unknown as CreateMenuCopyUseCase.Interface);
+    container.registerInstance(PreviewMenuCopyUseCase, {
+        execute: vi.fn()
+    } as unknown as PreviewMenuCopyUseCase.Interface);
+    container.registerInstance(ChangeMenuSyncModeUseCase, {
+        execute: changeMode
+    } as unknown as ChangeMenuSyncModeUseCase.Interface);
+    container.registerInstance(SyncMenuCopyUseCase, {
+        execute: sync
+    } as unknown as SyncMenuCopyUseCase.Interface);
+    container.registerInstance(GetMenuSourceChangesUseCase, {
+        execute: sourceChanges
+    } as unknown as GetMenuSourceChangesUseCase.Interface);
+    container.registerInstance(NavigationMenuPermissions, {
+        canRead: vi.fn(() => true),
+        canEdit: vi.fn(() => options.canEdit ?? true),
+        canCreate: vi.fn(() => options.canCreate ?? true),
+        canDelete: vi.fn(() => true),
+        canPublish: vi.fn(() => options.canPublish ?? true)
+    } as unknown as NavigationMenuPermissions.Interface);
+    container.register(MenuBuildMessages).inSingletonScope();
+    container.registerInstance(ListLanguagesUseCase, {
+        execute: vi.fn(async () =>
+            Result.ok([
+                { id: "en", code: "en", name: "English" },
+                { id: "de", code: "de", name: "German" },
+                { id: "fr", code: "fr", name: "French" }
+            ])
+        )
+    } as unknown as ListLanguagesUseCase.Interface);
+    container.register(LanguageCopiesPresenter);
+    const presenter = container.resolve(Abstraction);
+    const onOpenMenu = vi.fn();
+
+    render(
+        <AdminUiProvider>
+            <LanguageCopiesDrawer presenter={presenter} onOpenMenu={onOpenMenu} />
+        </AdminUiProvider>
+    );
+    presenter.open({ menuId: "menu-1", listener: null });
+    await screen.findByText("English · original");
+    return { presenter, onOpenMenu, changeMode, sync, sourceChanges };
+};
+
+describe("LanguageCopiesDrawer", () => {
+    it("shows the title, the original and a section per copy with its tags and progress", async () => {
+        await renderDrawer({
+            copies: [
+                copyItem({
+                    sourceHasChanges: true,
+                    syncMode: "manual",
+                    flags: { nodes: 10, translated: 4, needsTranslation: 0, missingTranslation: 0 }
+                })
+            ]
+        });
+
+        expect(screen.getByText("Language copies")).toBeTruthy();
+        expect(screen.getByText("Main menu")).toBeTruthy();
+        expect(screen.getByText("German")).toBeTruthy();
+        expect(screen.getByText("Original has changes")).toBeTruthy();
+        expect(screen.getByText("4 of 10 nodes translated")).toBeTruthy();
+    });
+
+    it("shows the mode select with the selected description", async () => {
+        await renderDrawer({ copies: [copyItem()] });
+
+        expect(
+            screen.getByText("Changes from the original arrive as a draft. You publish.")
+        ).toBeTruthy();
+        expect(screen.getByRole("combobox", { name: /Sync mode/ })).toBeTruthy();
+    });
+
+    it("shows the publishing note without canPublish", async () => {
+        await renderDrawer({ copies: [copyItem()], canPublish: false });
+
+        expect(screen.getByText("You are not allowed to publish menus.")).toBeTruthy();
+    });
+
+    it("syncs the copy with Sync now and opens it with Open", async () => {
+        const { sync, onOpenMenu } = await renderDrawer({ copies: [copyItem()] });
+
+        fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+        await waitFor(() => expect(sync).toHaveBeenCalledTimes(1));
+
+        fireEvent.click(screen.getByRole("button", { name: "Open" }));
+        expect(onOpenMenu).toHaveBeenCalledWith("copy-de");
+    });
+
+    it("shows the sync error", async () => {
+        await renderDrawer({
+            copies: [copyItem({ syncError: { message: "Boom", at: "2026-12-10T10:00:00.000Z" } })]
+        });
+
+        expect(screen.getByText("Sync failed: Boom")).toBeTruthy();
+    });
+
+    it("shows the changes accordion only with sourceHasChanges and loads on open", async () => {
+        const { sourceChanges } = await renderDrawer({
+            copies: [
+                copyItem({ menuId: "copy-de", sourceHasChanges: true }),
+                copyItem({ menuId: "copy-fr", language: "fr", title: "Menu principal" })
+            ]
+        });
+
+        const title = "What changed in English since the last sync";
+        expect(screen.getAllByText(title)).toHaveLength(1);
+        expect(sourceChanges).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByText(title));
+        await waitFor(() => expect(sourceChanges).toHaveBeenCalledTimes(1));
+        expect(await screen.findByText("Blog")).toBeTruthy();
+        expect(screen.getByText("Added")).toBeTruthy();
+    });
+
+    it("disables the footer button with its reason without canCreate", async () => {
+        await renderDrawer({ copies: [], canCreate: false });
+
+        const button = screen.getByRole("button", { name: "Create language copy" });
+        expect((button as HTMLButtonElement).disabled).toBe(true);
+        expect(within(document.body).getAllByText(/not allowed to create/i).length).toBeGreaterThan(
+            0
+        );
+    });
+
+    it("opens the create dialog from the footer button", async () => {
+        const { presenter } = await renderDrawer({ copies: [] });
+
+        fireEvent.click(screen.getByRole("button", { name: "Create language copy" }));
+
+        await waitFor(() => expect(presenter.vm.create).not.toBeNull());
+    });
+});

@@ -5,6 +5,7 @@ import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import type { MenuStatusKind } from "./menuStatusState.js";
 import type { MenuBuildState, MenuGroupBuildFailures } from "./menuBuildState.js";
 import type { MenuTranslationState } from "./menuTranslationState.js";
+import type { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 
 export type MenuStatusFilter = "all" | "draft" | "published" | "changesPending" | "needsAttention";
 
@@ -121,6 +122,10 @@ export interface IMenuListPresenter {
      */
     rebuild(menuId: string): Promise<MenuRebuildResult>;
     setExpanded(expanded: MenuListExpanded): void;
+    /** The language copies drawer's presenter; the list is its host (Decision 5). */
+    languageCopies: LanguageCopiesPresenter.Interface;
+    /** Opens the drawer on the original's group; no list read (Decision 5). */
+    openLanguageCopies(menuId: string): void;
 }
 
 export const MenuListPresenter = createAbstraction<IMenuListPresenter>(

@@ -1,0 +1,187 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
+import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
+import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
+import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
+import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
+import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
+import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
+import { LanguageCopiesPresenter as Abstraction } from "../abstractions.js";
+import { LanguageCopiesPresenter } from "../LanguageCopiesPresenter.js";
+import { CreateCopyDialog } from "./CreateCopyDialog.js";
+
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+
+const LANGUAGES: LanguageDto[] = [
+    { id: "en", code: "en", name: "English" },
+    { id: "de", code: "de", name: "German" },
+    { id: "it", code: "it", name: "Italian" }
+];
+
+const DATA: MenuCopiesData = {
+    rootMenuId: "menu-1",
+    root: { menuId: "menu-1", title: "Main", language: "en", status: "published" },
+    copies: []
+};
+
+beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+    Element.prototype.scrollIntoView ??= () => undefined;
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.releasePointerCapture ??= () => undefined;
+});
+
+afterEach(() => {
+    cleanup();
+});
+
+interface IRenderOptions {
+    languages?: LanguageDto[];
+    canPublish?: boolean;
+    create?: ReturnType<typeof vi.fn>;
+}
+
+const renderDialog = async (options: IRenderOptions = {}) => {
+    const container = new Container();
+    const create =
+        options.create ??
+        vi.fn(async () => Result.ok({ menu: { menuId: "copy-it" }, token: {}, warnings: [] }));
+    const preview = vi.fn(async () =>
+        Result.ok({
+            nodes: 40,
+            mapped: 31,
+            missingTranslation: 9,
+            needsTranslation: 40,
+            languageTaken: false
+        })
+    );
+    container.registerInstance(GetMenuCopiesUseCase, {
+        execute: vi.fn(async () => Result.ok(DATA))
+    } as unknown as GetMenuCopiesUseCase.Interface);
+    container.registerInstance(CreateMenuCopyUseCase, {
+        execute: create
+    } as unknown as CreateMenuCopyUseCase.Interface);
+    container.registerInstance(PreviewMenuCopyUseCase, {
+        execute: preview
+    } as unknown as PreviewMenuCopyUseCase.Interface);
+    container.registerInstance(ChangeMenuSyncModeUseCase, {
+        execute: vi.fn()
+    } as unknown as ChangeMenuSyncModeUseCase.Interface);
+    container.registerInstance(SyncMenuCopyUseCase, {
+        execute: vi.fn()
+    } as unknown as SyncMenuCopyUseCase.Interface);
+    container.registerInstance(GetMenuSourceChangesUseCase, {
+        execute: vi.fn()
+    } as unknown as GetMenuSourceChangesUseCase.Interface);
+    container.registerInstance(NavigationMenuPermissions, {
+        canRead: vi.fn(() => true),
+        canEdit: vi.fn(() => true),
+        canCreate: vi.fn(() => true),
+        canDelete: vi.fn(() => true),
+        canPublish: vi.fn(() => options.canPublish ?? true)
+    } as unknown as NavigationMenuPermissions.Interface);
+    container.register(MenuBuildMessages).inSingletonScope();
+    container.registerInstance(ListLanguagesUseCase, {
+        execute: vi.fn(async () => Result.ok(options.languages ?? LANGUAGES))
+    } as unknown as ListLanguagesUseCase.Interface);
+    container.register(LanguageCopiesPresenter);
+    const presenter = container.resolve(Abstraction);
+
+    render(
+        <AdminUiProvider>
+            <CreateCopyDialog presenter={presenter} />
+        </AdminUiProvider>
+    );
+    presenter.open({ menuId: "menu-1", listener: null });
+    await waitFor(() => expect(presenter.vm.root).not.toBeNull());
+    presenter.openCreate();
+    await screen.findByText("Create language copy");
+    return { presenter, create, preview };
+};
+
+const pickLanguage = async (name: string) => {
+    fireEvent.keyDown(screen.getByRole("combobox", { name: /Language/ }), { key: "Enter" });
+    const option = await screen.findByRole("option", { name });
+    fireEvent.keyDown(option, { key: "Enter" });
+};
+
+describe("CreateCopyDialog", () => {
+    it("offers the languages minus the original's, with Create disabled until one is picked", async () => {
+        await renderDialog();
+        const create = screen.getByRole("button", { name: "Create copy" }) as HTMLButtonElement;
+        expect(create.disabled).toBe(true);
+
+        fireEvent.keyDown(screen.getByRole("combobox", { name: /Language/ }), { key: "Enter" });
+        expect(await screen.findByRole("option", { name: "German" })).toBeTruthy();
+        expect(screen.getByRole("option", { name: "Italian" })).toBeTruthy();
+        expect(screen.queryByRole("option", { name: "English" })).toBeNull();
+    });
+
+    it("shows the preflight note and enables Create after a pick", async () => {
+        const { preview } = await renderDialog();
+
+        await pickLanguage("Italian");
+
+        await waitFor(() => expect(preview).toHaveBeenCalledTimes(1));
+        expect(await screen.findByText(/31 of 40 nodes have a target in Italian/)).toBeTruthy();
+        await waitFor(() =>
+            expect(
+                (screen.getByRole("button", { name: "Create copy" }) as HTMLButtonElement).disabled
+            ).toBe(false)
+        );
+    });
+
+    it("lists the four modes with descriptions and disables publishing options without canPublish", async () => {
+        await renderDialog({ canPublish: false });
+
+        expect(screen.getByText("Nothing happens automatically. Use Sync now.")).toBeTruthy();
+        expect(screen.getByText("Publishes together with the original.")).toBeTruthy();
+        expect(screen.getByText("You are not allowed to publish menus.")).toBeTruthy();
+        const radios = screen.getAllByRole("radio") as HTMLButtonElement[];
+        expect(radios).toHaveLength(4);
+        expect(radios.map(radio => radio.disabled)).toEqual([false, false, true, true]);
+    });
+
+    it("shows the no-languages alert and keeps Create disabled", async () => {
+        await renderDialog({ languages: [{ id: "en", code: "en", name: "English" }] });
+
+        expect(await screen.findByText("There are no other languages to copy into.")).toBeTruthy();
+        expect(
+            (screen.getByRole("button", { name: "Create copy" }) as HTMLButtonElement).disabled
+        ).toBe(true);
+    });
+
+    it("creates the copy, closes the dialog and shows the toast", async () => {
+        const { create, presenter } = await renderDialog();
+        await pickLanguage("Italian");
+        await waitFor(() =>
+            expect(
+                (screen.getByRole("button", { name: "Create copy" }) as HTMLButtonElement).disabled
+            ).toBe(false)
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Create copy" }));
+
+        await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+        expect(create.mock.calls[0][0]).toMatchObject({ menuId: "menu-1", language: "it" });
+        expect(await screen.findByText("Italian copy created.")).toBeTruthy();
+        expect(presenter.vm.create).toBeNull();
+    });
+});
