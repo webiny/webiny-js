@@ -6,13 +6,16 @@ import { FormComponentNote } from "@webiny/admin-ui";
 import { SegmentedControl } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import type { SegmentedControlItemParams } from "@webiny/admin-ui";
+import { useFeature } from "@webiny/app";
 import { usePermissionValue } from "@webiny/app-admin";
 import { changeWorkflowsAccessLevel } from "~/domain/permissions/changeWorkflowsAccessLevel.js";
 import { getWorkflowsAccessNote } from "~/domain/permissions/getWorkflowsAccessNote.js";
 import { readWorkflowsAccess } from "~/domain/permissions/readWorkflowsAccess.js";
 import { writeWorkflowsAccess } from "~/domain/permissions/writeWorkflowsAccess.js";
+import { ForcePublishAppsFeature } from "~/settings/apps/feature.js";
 import { WORKFLOWS_ACCESS_COPY } from "~/domain/permissions/workflowsAccessCopy.js";
 import type { WorkflowsAccess } from "~/domain/permissions/WorkflowsAccess.js";
+import type { WorkflowsForcePublishScopeData } from "~/types.js";
 import type { WorkflowsAccessLevel } from "~/domain/permissions/WorkflowsAccessLevel.js";
 
 const LEVEL_ITEMS: SegmentedControlItemParams[] = [
@@ -44,6 +47,9 @@ export const WorkflowsRolePermissions = () => {
     const editorDescriptionId = `${baseId}-editor-description`;
     const reassignId = `${baseId}-reassign`;
     const reassignDescriptionId = `${baseId}-reassign-description`;
+    const forcePublishId = `${baseId}-force-publish`;
+    const forcePublishDescriptionId = `${baseId}-force-publish-description`;
+    const { apps } = useFeature(ForcePublishAppsFeature);
     const { value, onChange } = usePermissionValue();
     const access = readWorkflowsAccess(value);
     const note = getWorkflowsAccessNote(access);
@@ -74,6 +80,37 @@ export const WorkflowsRolePermissions = () => {
         const next: WorkflowsAccess = { ...access, reassign: checked };
         const permissions = writeWorkflowsAccess(value, next);
         onChange(permissions);
+    };
+
+    // Ticking gives every registered app all of its targets; unticking removes the scopes.
+    const changeForcePublish = (checked: boolean): void => {
+        if (access.locked) {
+            return;
+        }
+        let forcePublish: WorkflowsForcePublishScopeData[] | null = null;
+        if (checked) {
+            forcePublish = apps.map(app => ({ app: app.id, targets: ["*"] }));
+        }
+        const next: WorkflowsAccess = { ...access, forcePublish };
+        const permissions = writeWorkflowsAccess(value, next);
+        onChange(permissions);
+    };
+
+    // Replaces one app's targets and keeps the scopes of the other apps as they are.
+    const changeTargets = (appId: string, targets: string[]): void => {
+        if (access.locked || access.forcePublish === null) {
+            return;
+        }
+        const forcePublish = access.forcePublish.filter(scope => scope.app !== appId);
+        forcePublish.push({ app: appId, targets });
+        const next: WorkflowsAccess = { ...access, forcePublish };
+        const permissions = writeWorkflowsAccess(value, next);
+        onChange(permissions);
+    };
+
+    const getTargets = (appId: string): string[] => {
+        const scope = access.forcePublish?.find(item => item.app === appId);
+        return scope ? scope.targets : [];
     };
 
     return (
@@ -122,6 +159,39 @@ export const WorkflowsRolePermissions = () => {
                                 </Text>
                             }
                         />
+                    </div>
+                    <div className={"flex flex-col gap-xxs"}>
+                        <Checkbox
+                            id={forcePublishId}
+                            label={WORKFLOWS_ACCESS_COPY.forcePublishLabel}
+                            checked={access.forcePublish !== null}
+                            disabled={access.locked}
+                            onChange={changeForcePublish}
+                            aria-describedby={forcePublishDescriptionId}
+                        />
+                        <FormComponentNote
+                            className={"pl-lg mt-0"}
+                            text={
+                                <Text id={forcePublishDescriptionId} size={"sm"}>
+                                    {WORKFLOWS_ACCESS_COPY.forcePublishDescription}
+                                </Text>
+                            }
+                        />
+                        {access.forcePublish !== null && (
+                            <div className={"flex flex-col gap-sm pl-lg"}>
+                                {apps.map(app => (
+                                    <div key={app.id} className={"flex flex-col gap-xs"}>
+                                        <Text size={"sm"} className={"font-semibold"}>
+                                            {app.label}
+                                        </Text>
+                                        <app.TargetsRenderer
+                                            value={getTargets(app.id)}
+                                            onChange={targets => changeTargets(app.id, targets)}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

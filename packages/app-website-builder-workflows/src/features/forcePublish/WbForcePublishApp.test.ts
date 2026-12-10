@@ -15,24 +15,23 @@ const createApp = (): ForcePublishApp.Interface => {
 };
 
 describe("WbForcePublishApp", () => {
-    it("wb: id 'wb', label 'Website Builder', no picker, writes ['page']", () => {
+    it("wb: id 'wb', label 'Website Builder', no picker, never writes the value", () => {
         const app = createApp();
         const onChange = vi.fn();
 
-        const view = render(React.createElement(app.TargetsRenderer, { value: [], onChange }));
+        const view = render(React.createElement(app.TargetsRenderer, { value: ["*"], onChange }));
 
         expect(app.id).toBe("wb");
         expect(app.label).toBe("Website Builder");
         expect(view.container.innerHTML).toBe("");
-        expect(onChange).toHaveBeenCalledTimes(1);
-        expect(onChange).toHaveBeenCalledWith(["page"]);
+        expect(onChange).not.toHaveBeenCalled();
     });
 
-    it("leaves a value that is already ['page'] alone", () => {
+    it("leaves any other value alone on mount", () => {
         const app = createApp();
         const onChange = vi.fn();
 
-        render(React.createElement(app.TargetsRenderer, { value: ["page"], onChange }));
+        render(React.createElement(app.TargetsRenderer, { value: [], onChange }));
 
         expect(onChange).not.toHaveBeenCalled();
     });

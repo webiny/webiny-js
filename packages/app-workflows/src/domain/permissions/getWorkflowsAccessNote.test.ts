@@ -6,7 +6,14 @@ import { getWorkflowsAccessNote } from "./getWorkflowsAccessNote.js";
 import { WORKFLOWS_ACCESS_COPY } from "./workflowsAccessCopy.js";
 
 const createAccess = (overrides: Partial<WorkflowsAccess>): WorkflowsAccess => {
-    return { level: "custom", editor: false, reassign: false, locked: false, ...overrides };
+    return {
+        level: "custom",
+        editor: false,
+        reassign: false,
+        forcePublish: null,
+        locked: false,
+        ...overrides
+    };
 };
 
 describe("getWorkflowsAccessNote (R333, QBZ-77)", () => {
@@ -68,6 +75,9 @@ describe("getWorkflowsAccessNote (R333, QBZ-77)", () => {
             reassignLabel: "Reassign and operate",
             reassignDescription:
                 "Reassign reviewers, restart failed automated steps, and cancel reviews requested by others.",
+            forcePublishLabel: "Force publish",
+            forcePublishDescription:
+                "Publish without an approved review. Admins confirm in the Publish dialog; API keys publish directly.",
             noAccessNote: "People with this role can’t manage workflows or operate reviews.",
             fullAccessNote:
                 "People with this role can manage workflows, reassign reviewers and operate reviews.",

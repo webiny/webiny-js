@@ -1,5 +1,6 @@
 import type { ApiSession } from "../../../support/apiSession.ts";
 import { callGraphql, requireData } from "../../../support/callGraphql.ts";
+import type { RolePermission } from "../../../support/role.ts";
 import type { TestModel } from "../../../support/contentModel.ts";
 import type { TestTeam } from "../../../support/team.ts";
 
@@ -187,46 +188,10 @@ export const deleteTestWorkflow = async (
     );
 };
 
-/** One row of the Force publish list: a user and the targets they may force publish in an app. */
-export interface PublishingOverrideRow {
-    userId: string;
-    app: string;
-    targets: string[];
-}
-
-interface UpdateSettingsData {
-    workflows: {
-        updateSettings: {
-            error: WorkflowsError | null;
-        };
-    };
-}
-
-const UPDATE_SETTINGS = /* GraphQL */ `
-    mutation UpdateSettings($data: WorkflowsSettingsInput!) {
-        workflows {
-            updateSettings(data: $data) {
-                error {
-                    code
-                    message
-                }
-            }
-        }
-    }
-`;
-
 /**
- * Replaces the tenant's Force publish list with `rows` (an empty list clears it). Returns the
- * error message, or null when saved.
+ * The `workflows` permission that lets a role force publish `targets` of `app` (`["*"]` for every
+ * target of the app), to pass as an extra permission of a role.
  */
-export const savePublishingOverrides = async (
-    session: ApiSession,
-    rows: PublishingOverrideRow[]
-): Promise<string | null> => {
-    const result = await callGraphql<UpdateSettingsData>(session, "graphql", UPDATE_SETTINGS, {
-        data: { publishingOverrides: rows }
-    });
-    return (
-        result.errors?.[0]?.message ?? result.data?.workflows.updateSettings.error?.message ?? null
-    );
+export const createForcePublishPermission = (app: string, targets: string[]): RolePermission => {
+    return { name: "workflows", forcePublish: [{ app, targets }] };
 };
