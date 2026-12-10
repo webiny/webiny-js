@@ -12,6 +12,7 @@ import { Routes } from "~/admin/routes.js";
 import { MenuEditorPresenterFeature } from "../feature.js";
 import { LanguageCopiesDrawer } from "../../LanguageCopies/components/LanguageCopiesDrawer.js";
 import { DuplicateMenuDialog } from "../../Lifecycle/components/DuplicateMenuDialog.js";
+import { SHARED_REASONS } from "../../sharedReasons.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { EditorDialogs } from "./EditorDialogs.js";
 import { EditorToolbar } from "./EditorToolbar.js";
@@ -27,8 +28,6 @@ import { useEditorNotifier } from "./useEditorNotifier.js";
 const LOAD_ERROR_TITLE = "This menu couldn't be loaded.";
 const BACK_TEXT = "Back to menus";
 const OPEN_LATEST_TEXT = "Open latest";
-const DUPLICATING_TEXT =
-    "This menu is being duplicated. You can edit it when duplication finishes.";
 const SPLIT_VIEW_NAMESPACE = "navigationMenus.editor";
 // Placeholder (7e Decision 11): the list shows the new menu once it is ready.
 const duplicatedText = (title: string): string =>
@@ -69,7 +68,9 @@ const ReadOnlyAlerts = observer(({ presenter }: EditorProps) => {
                     {revisionText(vm.viewingRevision.version)}
                 </Alert>
             ) : null}
-            {vm.duplicating ? <Alert type={"info"}>{DUPLICATING_TEXT}</Alert> : null}
+            {vm.duplicating ? (
+                <Alert type={"info"}>{SHARED_REASONS.duplicatingReadOnly}</Alert>
+            ) : null}
         </>
     );
 });

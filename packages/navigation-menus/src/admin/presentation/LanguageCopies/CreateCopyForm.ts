@@ -5,9 +5,8 @@ import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
 import type { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
 import type { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
 import type { MenuLanguageOption } from "../MenuList/abstractions.js";
+import { SHARED_REASONS } from "../sharedReasons.js";
 import type { CreateCopyVm } from "./abstractions.js";
-
-const PUBLISH_PERMISSION_REASON = "You are not allowed to publish menus.";
 
 export interface CreateCopyFormInput {
     rootMenuId: string;
@@ -63,7 +62,7 @@ export class CreateCopyForm {
                 description: option.description,
                 disabled: option.publishing && !canPublish
             })),
-            syncModeNote: canPublish ? null : PUBLISH_PERMISSION_REASON,
+            syncModeNote: canPublish ? null : SHARED_REASONS.notAllowedToPublish,
             preflight: this.preflight(label),
             preflightLoading: this.previewLoading,
             languageError: this.languageTaken ? `${label} already has a copy.` : null,

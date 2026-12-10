@@ -1,0 +1,23 @@
+export interface SharedReasons {
+    notAllowedToCreate: string;
+    notAllowedToEdit: string;
+    notAllowedToPublish: string;
+    notAllowedToDelete: string;
+    notAllowedToRebuild: string;
+    /** A list action, a drawer action or a write answered `NavigationMenus/Menu/Duplicating`. */
+    duplicating: string;
+    /** Why the editor of a duplicating group is read-only (Decision 17). */
+    duplicatingReadOnly: string;
+}
+
+/** The texts the menu list, the editor and the drawers share; one text per rule. */
+export const SHARED_REASONS: SharedReasons = {
+    notAllowedToCreate: "You are not allowed to create menus.",
+    notAllowedToEdit: "You are not allowed to edit menus.",
+    notAllowedToPublish: "You are not allowed to publish menus.",
+    notAllowedToDelete: "You are not allowed to delete menus.",
+    notAllowedToRebuild: "You are not allowed to rebuild menus.",
+    // Placeholder (7e Decision 12).
+    duplicating: "This menu is still being duplicated.",
+    duplicatingReadOnly: "This menu is being duplicated. You can edit it when duplication finishes."
+};

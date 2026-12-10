@@ -929,7 +929,7 @@ describe("MenuListPresenter", () => {
             const row = rowById("copying");
             expect(row.canOpen).toBe(false);
             expect(row.canDelete).toBe(false);
-            expect(row.deleteDisabledReason).toBe("This menu is being duplicated.");
+            expect(row.deleteDisabledReason).toBe("This menu is still being duplicated.");
 
             presenter.requestDelete("copying");
             expect(presenter.vm.deleteDialog).toBeNull();
@@ -1088,7 +1088,7 @@ describe("MenuListPresenter", () => {
 
             const row = rowById("dup");
             expect(row.canRebuild).toBe(false);
-            expect(row.rebuildDisabledReason).toBe("This menu is being duplicated.");
+            expect(row.rebuildDisabledReason).toBe("This menu is still being duplicated.");
         });
 
         it("explains why a row with nothing published cannot be rebuilt", async () => {
@@ -1801,7 +1801,7 @@ describe("MenuListPresenter", () => {
                 }
                 expect(dialog.copies[0].canDelete).toBe(false);
                 expect(dialog.copies[0].deleteDisabledReason).toBe(
-                    "This menu is being duplicated."
+                    "This menu is still being duplicated."
                 );
                 presenter.requestCopyDelete("stopped-de");
                 expect(presenter.vm.deleteDialog?.kind).toBe("blocked");

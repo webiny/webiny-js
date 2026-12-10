@@ -72,6 +72,7 @@ vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/error_outline.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/settings.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/notifications_active.svg", () => ({ ReactComponent: () => null }));
 
 interface ISetupOptions {
     menuId?: string;
@@ -87,6 +88,8 @@ interface ISetupOptions {
     published?: boolean;
     /** The route's `drawer` param. */
     drawer?: "settings" | null;
+    /** The group is being duplicated. */
+    duplicating?: boolean;
 }
 
 interface ITestDialog {
@@ -367,6 +370,9 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     };
     const getMenu = vi.fn(async (menuId: string, revision: string) => {
         const details = readDetails(menuId, revision);
+        if (options.duplicating) {
+            details.group = { ...details.group, duplicating: true };
+        }
         return Result.ok(options.published ? withLatestPublished(details) : details);
     });
     container.registerInstance(GetMenuUseCase, {
@@ -1000,6 +1006,16 @@ describe("MenuEditorView", () => {
         const drawer = await screen.findByRole("dialog");
         expect(await within(drawer).findByText("English (US) · original")).toBeTruthy();
         expect(within(drawer).getByText("Deutsch")).toBeTruthy();
+    });
+
+    it("disables Language copies with the reason while the group is being duplicated", async () => {
+        await renderView({ duplicating: true });
+
+        const copies = screen.getByRole("button", { name: "Language copies" });
+        expect((copies as HTMLButtonElement).disabled).toBe(true);
+        expect(describedReason(copies)).toBe("This menu is still being duplicated.");
+        fireEvent.click(copies);
+        expect(screen.queryByRole("dialog")).toBeNull();
     });
 
     it("asks before opening a copy from the language copies drawer while dirty; Stay keeps the route", async () => {

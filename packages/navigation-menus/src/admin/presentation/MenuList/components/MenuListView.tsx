@@ -16,6 +16,7 @@ import type { IMenuListPresenter } from "../abstractions.js";
 import { DetachCopyDialog } from "../../Lifecycle/components/DetachCopyDialog.js";
 import { DuplicateMenuDialog } from "../../Lifecycle/components/DuplicateMenuDialog.js";
 import { LanguageCopiesDrawer } from "../../LanguageCopies/components/LanguageCopiesDrawer.js";
+import { SHARED_REASONS } from "../../sharedReasons.js";
 import { MenuListFilters } from "./MenuListFilters.js";
 import { MenuListTable } from "./MenuListTable.js";
 import { MenuListEmpty } from "./MenuListEmpty.js";
@@ -23,7 +24,6 @@ import { DeleteMenuDialog } from "./DeleteMenuDialog.js";
 import { DeleteMenuBlockedDialog } from "./DeleteMenuBlockedDialog.js";
 import { DisabledWithReason } from "./DisabledWithReason.js";
 
-const NOT_ALLOWED_TO_CREATE = "You are not allowed to create menus.";
 const TRUNCATED = "Showing the first 1,000 menus. Search or filter to find the others.";
 
 interface PresenterProps {
@@ -48,7 +48,9 @@ const NewMenuButton = observer(({ presenter, onNewMenu }: NewMenuButtonProps) =>
     if (presenter.vm.permissions.canCreate) {
         return button;
     }
-    return <DisabledWithReason reason={NOT_ALLOWED_TO_CREATE}>{button}</DisabledWithReason>;
+    return (
+        <DisabledWithReason reason={SHARED_REASONS.notAllowedToCreate}>{button}</DisabledWithReason>
+    );
 });
 
 const HeaderActions = observer(({ presenter, onNewMenu }: NewMenuButtonProps) => {

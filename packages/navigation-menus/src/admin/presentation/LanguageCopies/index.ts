@@ -4,4 +4,3 @@ export type {
     LanguageCopiesOpenInput,
     LanguageCopiesVm
 } from "./abstractions.js";
-export { LanguageCopiesPresenterFeature } from "./feature.js";
