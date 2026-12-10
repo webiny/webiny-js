@@ -23,9 +23,15 @@ import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstrac
 import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
 import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
+import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions.js";
+import { RetryMenuGroupDuplicateUseCase } from "~/admin/features/RetryMenuGroupDuplicate/abstractions.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
+import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/DetachCopyPresenter.js";
+import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
 import { MenuListPresenter as Abstraction, NO_LANGUAGE_FILTER } from "./abstractions.js";
-import type { MenuListRow } from "./abstractions.js";
+import type { MenuDeleteBlockedCopy, MenuListRow } from "./abstractions.js";
 import { MenuListPresenter } from "./MenuListPresenter.js";
 
 interface ISummaryOverrides extends Partial<MenuSummary> {}
@@ -36,6 +42,7 @@ interface ISetupOptions {
     languages?: LanguageDto[] | Error | null;
     canDelete?: boolean;
     canEdit?: boolean;
+    canCreate?: boolean;
 }
 
 interface IRowShape {
@@ -107,7 +114,8 @@ const mainDe = createSummary({
     groupId: "group-main",
     isRoot: false,
     rootMenuId: "main",
-    modifiedBySync: true
+    modifiedBySync: true,
+    syncMode: "manual"
 });
 const mainFr = createSummary({
     menuId: "main-fr",
@@ -118,7 +126,8 @@ const mainFr = createSummary({
     groupId: "group-main",
     isRoot: false,
     rootMenuId: "main",
-    needsAttention: true
+    needsAttention: true,
+    syncMode: "publish"
 });
 const sidebar = createSummary({
     menuId: "sidebar",
@@ -159,6 +168,30 @@ const COPIES: MenuCopiesData = {
     ]
 };
 
+const blockedCopy = (
+    menuId: string,
+    title: string,
+    languageLabel: string,
+    statusLine: string
+): MenuDeleteBlockedCopy => ({
+    menuId,
+    title,
+    languageLabel,
+    statusLine,
+    canDetach: true,
+    detachDisabledReason: null,
+    canDelete: true,
+    deleteDisabledReason: null
+});
+
+const FRENCH = blockedCopy(
+    "main-fr",
+    "Menu principal",
+    "French",
+    "Draft · Publish (with original)"
+);
+const GERMAN = blockedCopy("main-de", "Hauptmenü", "German", "Changes pending · Manual");
+
 const shape = (rows: MenuListRow[]): IRowShape[] =>
     rows.map(row => ({
         id: row.id,
@@ -173,6 +206,8 @@ describe("MenuListPresenter", () => {
     let listLanguages: Mock;
     let deleteMenu: Mock;
     let rebuildMenu: Mock;
+    let retryDuplicate: Mock;
+    let detachMenuCopy: Mock;
     let getMenuCopies: Mock;
     let buildMessages: MenuBuildMessagesAbstraction.Interface;
 
@@ -196,6 +231,21 @@ describe("MenuListPresenter", () => {
         container.registerInstance(RebuildMenuUseCase, {
             execute: rebuildMenu
         } as unknown as RebuildMenuUseCase.Interface);
+
+        retryDuplicate = vi.fn(async () => Result.ok(undefined));
+        container.registerInstance(RetryMenuGroupDuplicateUseCase, {
+            execute: retryDuplicate
+        } as unknown as RetryMenuGroupDuplicateUseCase.Interface);
+        detachMenuCopy = vi.fn(async () => Result.ok({}));
+        container.registerInstance(DetachMenuCopyUseCase, {
+            execute: detachMenuCopy
+        } as unknown as DetachMenuCopyUseCase.Interface);
+        container.registerInstance(DuplicateMenuGroupUseCase, {
+            execute: vi.fn(async () => Result.ok({}))
+        } as unknown as DuplicateMenuGroupUseCase.Interface);
+        container.registerInstance(CheckMenuSlugUseCase, {
+            execute: vi.fn(async () => Result.ok({ available: true, takenByTitle: null }))
+        } as unknown as CheckMenuSlugUseCase.Interface);
 
         getMenuCopies = vi.fn(async () => Result.ok(COPIES));
         container.registerInstance(GetMenuCopiesUseCase, {
@@ -245,13 +295,15 @@ describe("MenuListPresenter", () => {
         const canDelete = options.canDelete ?? true;
         container.registerInstance(NavigationMenuPermissions, {
             canRead: vi.fn(() => true),
-            canCreate: vi.fn(() => true),
+            canCreate: vi.fn(() => options.canCreate ?? true),
             canEdit: vi.fn(() => options.canEdit ?? true),
             canDelete: vi.fn(() => canDelete),
             canPublish: vi.fn(() => true)
         } as unknown as NavigationMenuPermissions.Interface);
 
         container.register(LanguageCopiesPresenter);
+        container.register(DetachCopyPresenter);
+        container.register(DuplicateMenuPresenter);
         container.register(MenuBuildMessages).inSingletonScope();
         container.register(AssistantPageContextImpl).inSingletonScope();
         container.register(ListPresenter);
@@ -724,6 +776,8 @@ describe("MenuListPresenter", () => {
                 menuId: "footer",
                 title: "Footer",
                 slug: "footer",
+                languageLabel: null,
+                returnTo: null,
                 deleting: false,
                 error: null
             });
@@ -748,10 +802,8 @@ describe("MenuListPresenter", () => {
                 kind: "blocked",
                 menuId: "main",
                 title: "Main menu",
-                copies: [
-                    { menuId: "main-fr", title: "Menu principal", languageLabel: "French" },
-                    { menuId: "main-de", title: "Hauptmenü", languageLabel: "German" }
-                ]
+                canDeleteMenu: false,
+                copies: [FRENCH, GERMAN]
             });
             await presenter.confirmDelete();
             expect(deleteMenu).not.toHaveBeenCalled();
@@ -765,7 +817,8 @@ describe("MenuListPresenter", () => {
                 kind: "blocked",
                 menuId: "main",
                 title: "Main menu",
-                copies: [{ menuId: "main-de", title: "Hauptmenü", languageLabel: "German" }]
+                canDeleteMenu: false,
+                copies: [GERMAN]
             });
         });
 
@@ -786,6 +839,8 @@ describe("MenuListPresenter", () => {
                 menuId: "main",
                 title: "Main menu",
                 slug: "main",
+                languageLabel: null,
+                returnTo: null,
                 deleting: false,
                 error: null
             });
@@ -803,9 +858,19 @@ describe("MenuListPresenter", () => {
                 kind: "blocked",
                 menuId: "footer",
                 title: "Footer",
+                canDeleteMenu: false,
                 copies: [
-                    { menuId: "copy-new", title: "copy-new", languageLabel: "" },
-                    { menuId: "main-de", title: "Hauptmenü", languageLabel: "German" }
+                    {
+                        menuId: "copy-new",
+                        title: "copy-new",
+                        languageLabel: "",
+                        statusLine: "",
+                        canDetach: false,
+                        detachDisabledReason: null,
+                        canDelete: true,
+                        deleteDisabledReason: null
+                    },
+                    GERMAN
                 ]
             });
             expect(listMenuSummaries).toHaveBeenCalledTimes(1);
@@ -824,6 +889,8 @@ describe("MenuListPresenter", () => {
                 menuId: "footer",
                 title: "Footer",
                 slug: "footer",
+                languageLabel: null,
+                returnTo: null,
                 deleting: false,
                 error: "Network down."
             });
@@ -897,7 +964,8 @@ describe("MenuListPresenter", () => {
                 kind: "blocked",
                 menuId: "main",
                 title: "Main menu",
-                copies: [{ menuId: "main-fr", title: "Menu principal", languageLabel: "French" }]
+                canDeleteMenu: false,
+                copies: [FRENCH]
             });
         });
 
@@ -1282,6 +1350,412 @@ describe("MenuListPresenter", () => {
 
             expect(presenter.languageCopies.vm.open).toBe(false);
             expect(presenter.languageCopies.vm.root).toBeNull();
+        });
+    });
+    describe("lifecycle", () => {
+        const STILL_DUPLICATING = "This menu is still being duplicated.";
+        const runningRoot = createSummary({
+            menuId: "dup",
+            title: "Dup",
+            slug: "dup",
+            groupId: "group-dup",
+            rootMenuId: "dup",
+            copyCount: 1,
+            duplicating: true,
+            duplicate: { created: 1, total: 2, running: true }
+        });
+        const runningCopy = createSummary({
+            menuId: "dup-de",
+            title: "Dup DE",
+            slug: "dup",
+            language: "de-DE",
+            groupId: "group-dup",
+            isRoot: false,
+            rootMenuId: "dup",
+            duplicating: true,
+            duplicate: { created: 1, total: 2, running: true }
+        });
+        const stopped = createSummary({
+            menuId: "stopped",
+            title: "Stopped",
+            slug: "stopped",
+            groupId: "group-stopped",
+            rootMenuId: "stopped",
+            duplicating: true,
+            duplicate: { created: 1, total: 3, running: false }
+        });
+
+        describe("row flags", () => {
+            it("lets a root duplicate and a copy detach", async () => {
+                await setup();
+
+                expect(rowById("main").canDuplicate).toBe(true);
+                expect(rowById("main").canDetach).toBe(false);
+                expect(rowById("main-de").canDetach).toBe(true);
+                expect(rowById("main-de").canDuplicate).toBe(true);
+                expect(rowById("main").stoppedDuplicate).toBe(false);
+                expect(rowById("main").canRetryDuplicate).toBe(false);
+            });
+
+            it("flags a stopped duplicate and lets it retry", async () => {
+                await setup({ summaries: [stopped] });
+
+                const row = rowById("stopped");
+                expect(row.stoppedDuplicate).toBe(true);
+                expect(row.canRetryDuplicate).toBe(true);
+                expect(row.retryDisabledReason).toBeNull();
+            });
+
+            it("disables Menu settings, Duplicate and Detach on every row of a running duplicate", async () => {
+                await setup({ summaries: [runningRoot, runningCopy] });
+
+                const root = rowById("dup");
+                const copy = rowById("dup-de");
+                expect(root.stoppedDuplicate).toBe(false);
+                expect(root.duplicatingDisabledReason).toBe(STILL_DUPLICATING);
+                expect(root.canDuplicate).toBe(false);
+                expect(root.duplicateDisabledReason).toBe(STILL_DUPLICATING);
+                expect(copy.duplicatingDisabledReason).toBe(STILL_DUPLICATING);
+                expect(copy.canDetach).toBe(false);
+                expect(copy.detachDisabledReason).toBe(STILL_DUPLICATING);
+                expect(copy.canRetryDuplicate).toBe(false);
+            });
+
+            it("gives the reasons without the create and edit permissions", async () => {
+                await setup({ canCreate: false, canEdit: false });
+
+                expect(rowById("main").duplicateDisabledReason).toBe(
+                    "You are not allowed to create menus."
+                );
+                expect(rowById("main-de").detachDisabledReason).toBe(
+                    "You are not allowed to edit menus."
+                );
+            });
+
+            it("gives the create reason to Retry without the create permission", async () => {
+                await setup({ summaries: [stopped], canCreate: false });
+
+                const row = rowById("stopped");
+                expect(row.canRetryDuplicate).toBe(false);
+                expect(row.retryDisabledReason).toBe("You are not allowed to create menus.");
+            });
+        });
+
+        describe("retry", () => {
+            beforeEach(() => {
+                vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+            });
+
+            afterEach(() => {
+                vi.useRealTimers();
+            });
+
+            it("retries once, shows the group as running and schedules the fallback read", async () => {
+                await setup({ summaries: [stopped] });
+
+                const result = await presenter.retryDuplicate("stopped");
+
+                expect(result).toEqual({ error: null });
+                expect(retryDuplicate).toHaveBeenCalledTimes(1);
+                expect(retryDuplicate).toHaveBeenCalledWith("group-stopped");
+                expect(rowById("stopped").status).toBe("duplicating");
+                expect(rowById("stopped").stoppedDuplicate).toBe(false);
+                expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+
+                await vi.advanceTimersByTimeAsync(60_000);
+                expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+            });
+
+            it("returns the failure text and leaves the row stopped", async () => {
+                await setup({ summaries: [stopped] });
+                retryDuplicate.mockResolvedValueOnce(
+                    Result.fail(new DomainError({ message: "Network down." }))
+                );
+
+                const result = await presenter.retryDuplicate("stopped");
+
+                expect(result).toEqual({ error: "Network down." });
+                expect(rowById("stopped").status).toBe("duplicationIncomplete");
+                await vi.advanceTimersByTimeAsync(120_000);
+                expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+            });
+
+            it("does not call the use case when Retry is disabled", async () => {
+                await setup({ summaries: [stopped], canCreate: false });
+
+                const result = await presenter.retryDuplicate("stopped");
+
+                expect(result).toEqual({ error: "You are not allowed to create menus." });
+                expect(retryDuplicate).not.toHaveBeenCalled();
+            });
+        });
+
+        describe("blocked dialog", () => {
+            const openBlocked = async (options: ISetupOptions = {}): Promise<void> => {
+                await setup(options);
+                presenter.requestDelete("main");
+            };
+
+            const blocked = () => {
+                const dialog = presenter.vm.deleteDialog;
+                if (dialog?.kind !== "blocked") {
+                    throw new Error("The blocked dialog is not open.");
+                }
+                return dialog;
+            };
+
+            it("carries per-copy permissions", async () => {
+                await openBlocked({ canEdit: false });
+
+                expect(blocked().copies.map(copy => copy.canDetach)).toEqual([false, false]);
+                expect(blocked().copies[0].detachDisabledReason).toBe(
+                    "You are not allowed to edit menus."
+                );
+                expect(blocked().copies.map(copy => copy.canDelete)).toEqual([true, true]);
+                expect(blocked().copies[0].deleteDisabledReason).toBeNull();
+            });
+
+            it("confirms a copy delete with the language and returns to the blocked dialog without the copy", async () => {
+                await openBlocked();
+
+                presenter.requestCopyDelete("main-de");
+
+                const confirm = presenter.vm.deleteDialog;
+                expect(confirm).toMatchObject({
+                    kind: "confirm",
+                    menuId: "main-de",
+                    title: "Hauptmenü",
+                    languageLabel: "German"
+                });
+                await presenter.confirmDelete();
+
+                expect(deleteMenu).toHaveBeenCalledWith("main-de");
+                expect(presenter.vm.deleteDialog).toEqual({
+                    kind: "blocked",
+                    menuId: "main",
+                    title: "Main menu",
+                    canDeleteMenu: false,
+                    copies: [FRENCH]
+                });
+            });
+
+            it("returns to the blocked dialog with the copy on cancel", async () => {
+                await openBlocked();
+                presenter.requestCopyDelete("main-de");
+
+                presenter.closeDeleteDialog();
+
+                expect(blocked().copies).toEqual([FRENCH, GERMAN]);
+            });
+
+            it("keeps the failed copy delete in the confirm", async () => {
+                await openBlocked();
+                deleteMenu.mockResolvedValueOnce(
+                    Result.fail(new DomainError({ message: "Network down." }))
+                );
+                presenter.requestCopyDelete("main-de");
+
+                await presenter.confirmDelete();
+
+                expect(presenter.vm.deleteDialog).toMatchObject({
+                    kind: "confirm",
+                    error: "Network down."
+                });
+                presenter.closeDeleteDialog();
+                expect(blocked().copies).toEqual([FRENCH, GERMAN]);
+            });
+
+            it("ignores a copy delete outside the blocked dialog", async () => {
+                await setup();
+                presenter.requestCopyDelete("main-de");
+
+                expect(presenter.vm.deleteDialog).toBeNull();
+            });
+
+            it("enables Delete menu once the last copy is deleted and confirms the original", async () => {
+                await openBlocked();
+                presenter.requestCopyDelete("main-de");
+                await presenter.confirmDelete();
+                presenter.requestCopyDelete("main-fr");
+                await presenter.confirmDelete();
+
+                expect(blocked().copies).toEqual([]);
+                expect(blocked().canDeleteMenu).toBe(true);
+
+                presenter.requestRootDelete();
+
+                expect(presenter.vm.deleteDialog).toEqual({
+                    kind: "confirm",
+                    menuId: "main",
+                    title: "Main menu",
+                    slug: "main",
+                    languageLabel: null,
+                    returnTo: null,
+                    deleting: false,
+                    error: null
+                });
+            });
+
+            it("does not open the original's confirm while copies are left", async () => {
+                await openBlocked();
+
+                presenter.requestRootDelete();
+
+                expect(presenter.vm.deleteDialog?.kind).toBe("blocked");
+            });
+
+            it("confirms a copy from its row menu with the language", async () => {
+                await setup();
+
+                presenter.requestDelete("main-fr");
+
+                expect(presenter.vm.deleteDialog).toMatchObject({
+                    kind: "confirm",
+                    menuId: "main-fr",
+                    title: "Menu principal",
+                    languageLabel: "French",
+                    returnTo: null
+                });
+            });
+
+            it("still switches to the blocked dialog on a HasCopies answer", async () => {
+                await setup({ summaries: [footer] });
+                deleteMenu.mockResolvedValueOnce(
+                    Result.fail(new NavigationMenuHasCopiesError("footer", ["ghost"]))
+                );
+                presenter.requestDelete("footer");
+
+                await presenter.confirmDelete();
+
+                expect(presenter.vm.deleteDialog).toMatchObject({
+                    kind: "blocked",
+                    canDeleteMenu: false
+                });
+            });
+        });
+
+        describe("detach", () => {
+            it("opens the Detach dialog for a copy", async () => {
+                await setup();
+
+                presenter.openDetach("main-de");
+
+                expect(presenter.detach.vm.open).toBe(true);
+                expect(presenter.detach.vm.title).toBe("Detach German copy?");
+            });
+
+            it("does not open it for an original or a disabled copy", async () => {
+                await setup({ canEdit: false });
+
+                presenter.openDetach("main");
+                presenter.openDetach("main-de");
+
+                expect(presenter.detach.vm.open).toBe(false);
+            });
+
+            it("returns to the blocked dialog with the copy after a cancel", async () => {
+                await setup();
+                presenter.requestDelete("main");
+
+                presenter.openDetach("main-de");
+                presenter.detach.close();
+
+                expect(presenter.vm.deleteDialog).toMatchObject({
+                    kind: "blocked",
+                    copies: [FRENCH, GERMAN]
+                });
+                expect(detachMenuCopy).not.toHaveBeenCalled();
+            });
+
+            it("returns to the blocked dialog without the copy, re-reads once and tells the host", async () => {
+                await setup();
+                presenter.requestDelete("main");
+                const onDetached = vi.fn();
+
+                presenter.openDetach("main-de", onDetached);
+                presenter.detach.setIdentifier("main-de-own");
+                await vi.waitFor(() => expect(presenter.detach.vm.canSubmit).toBe(true));
+                await presenter.detach.submit();
+
+                expect(detachMenuCopy).toHaveBeenCalledWith("main-de", "main-de-own");
+                expect(onDetached).toHaveBeenCalledWith("Hauptmenü", "German");
+                expect(presenter.vm.deleteDialog).toMatchObject({
+                    kind: "blocked",
+                    copies: [FRENCH]
+                });
+                await vi.waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
+                await settle();
+                expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+            });
+
+            it("detached removes the copy from the blocked dialog and enables Delete menu", async () => {
+                await setup({ summaries: [main, mainDe] });
+                presenter.requestDelete("main");
+
+                await presenter.detached("main-de");
+
+                expect(presenter.vm.deleteDialog).toEqual({
+                    kind: "blocked",
+                    menuId: "main",
+                    title: "Main menu",
+                    canDeleteMenu: true,
+                    copies: []
+                });
+                expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+            });
+
+            it("detached re-reads without a blocked dialog", async () => {
+                await setup();
+
+                await presenter.detached("main-de");
+
+                expect(presenter.vm.deleteDialog).toBeNull();
+                expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+            });
+        });
+
+        describe("duplicate", () => {
+            it("opens the Duplicate dialog for any row", async () => {
+                await setup();
+
+                presenter.openDuplicate("main-de");
+
+                expect(presenter.duplicate.vm.open).toBe(true);
+                expect(presenter.duplicate.vm.title).toBe("Hauptmenü copy");
+            });
+
+            it("does not open it while the group duplicates or without the permission", async () => {
+                await setup({ summaries: [runningRoot, runningCopy] });
+                presenter.openDuplicate("dup");
+                expect(presenter.duplicate.vm.open).toBe(false);
+
+                await setup({ canCreate: false });
+                presenter.openDuplicate("main");
+                expect(presenter.duplicate.vm.open).toBe(false);
+            });
+        });
+
+        describe("dispose", () => {
+            it("disposes the detach and duplicate presenters", async () => {
+                await setup();
+                const detachDispose = vi.spyOn(presenter.detach, "dispose");
+                const duplicateDispose = vi.spyOn(presenter.duplicate, "dispose");
+
+                presenter.dispose();
+
+                expect(detachDispose).toHaveBeenCalledTimes(1);
+                expect(duplicateDispose).toHaveBeenCalledTimes(1);
+            });
+
+            it("drops a Detach return to the blocked dialog after dispose", async () => {
+                await setup();
+                presenter.requestDelete("main");
+                presenter.openDetach("main-de");
+
+                presenter.dispose();
+
+                expect(presenter.vm.deleteDialog).toBeNull();
+            });
         });
     });
 });
