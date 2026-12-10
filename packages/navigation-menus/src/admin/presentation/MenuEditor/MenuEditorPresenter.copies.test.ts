@@ -34,6 +34,7 @@ import { ListNodeTypesUseCase } from "~/admin/features/ListNodeTypes/abstraction
 import { LoadMenuEditorUseCase } from "~/admin/features/LoadMenuEditor/abstractions.js";
 import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
+import { MenuBuildMessages as MenuBuildMessagesAbstraction } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
 import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
@@ -193,6 +194,7 @@ describe("MenuEditorPresenter language copies", () => {
     let listLanguages: Mock;
     let notifier: INotifierMocks;
     let copies: MenuCopiesData;
+    let buildMessages: MenuBuildMessagesAbstraction.Interface;
 
     const setup = async (options: ISetupOptions = {}): Promise<void> => {
         const container = new Container();
@@ -312,6 +314,7 @@ describe("MenuEditorPresenter language copies", () => {
         container.register(LanguageCopiesPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
+        buildMessages = container.resolve(MenuBuildMessagesAbstraction);
         notifier = {
             success: vi.fn(),
             error: vi.fn(),
@@ -410,14 +413,12 @@ describe("MenuEditorPresenter language copies", () => {
         expect(getMenu).toHaveBeenCalledTimes(getMenuCalls);
     });
 
-    it("labels the original in a copy's editor with the language from the copies data", async () => {
+    it("labels the original in a copy's editor with the language from the load's copies data", async () => {
         await setup({ copy: true, rootInBuild: false });
-        expect(presenter.vm.languageOptions[0].label).toBe("Any language · original");
-
-        await openDrawer();
 
         expect(presenter.vm.languageOptions[0].label).toBe("English (US) · original");
         expect(presenter.vm.sourceLanguageLabel).toBe("English (US)");
+        expect(getMenuCopies).toHaveBeenCalledTimes(1);
     });
 
     it("unpublishes without the mode switch dialog after a change to draft in the drawer", async () => {
@@ -473,12 +474,32 @@ describe("MenuEditorPresenter language copies", () => {
         expect(germanLine().syncNowDisabledReason).toBeNull();
     });
 
+    it("disables Sync now and the publishing modes while only the draft title is changed", async () => {
+        await setup({ copy: true, syncMode: "draft" });
+        await openDrawer();
+
+        runInAction(() => {
+            presenter.setTitle("Hauptmenü neu");
+        });
+
+        expect(presenter.vm.dirty).toBe(true);
+        expect(germanLine().syncNowDisabledReason).toBe("Save or discard your changes first.");
+        expect(publishingOptionsDisabled()).toEqual([true, true]);
+    });
+
     it("disposes the drawer presenter with the editor", async () => {
         await setup({ copy: true });
         await openDrawer();
 
+        const options = presenter.vm.languageOptions;
+        const reads = getMenuCopies.mock.calls.length;
+
         presenter.dispose();
+        buildMessages.received("main");
+        await new Promise(resolve => setTimeout(resolve, 0));
 
         expect(presenter.languageCopies.vm.open).toBe(false);
+        expect(getMenuCopies).toHaveBeenCalledTimes(reads);
+        expect(presenter.vm.languageOptions).toEqual(options);
     });
 });

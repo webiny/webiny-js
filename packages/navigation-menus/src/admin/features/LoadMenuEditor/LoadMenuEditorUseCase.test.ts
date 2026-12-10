@@ -6,6 +6,8 @@ import { GatewayError } from "@webiny/app/errors/index.js";
 import { LoadMenuEditorFeature } from "./feature.js";
 
 const DETAILS = { menu: { id: "menu-1#0001", menuId: "menu-1" }, publishedRevisionId: null };
+const ROOT = { menuId: "menu-1", title: "Main", language: "en-US", status: "published" };
+
 const COPY = {
     menuId: "menu-2",
     title: "Haupt",
@@ -31,7 +33,10 @@ const withFields = (fields: Record<string, unknown>): Container => {
     return withResponse(() => ({
         navigationMenus: {
             getMenu: { data: DETAILS, error: null },
-            getMenuCopies: { data: { rootMenuId: "menu-1", copies: [COPY] }, error: null },
+            getMenuCopies: {
+                data: { rootMenuId: "menu-1", root: ROOT, copies: [COPY] },
+                error: null
+            },
             getMenuBuildStatus: { data: BUILD, error: null },
             ...fields
         }
@@ -56,7 +61,12 @@ describe("LoadMenuEditorUseCase", () => {
         const result = await execute(withFields({}));
 
         expect(result.isOk()).toBe(true);
-        expect(result.value).toEqual({ menu: DETAILS, copies: [COPY], buildStatus: BUILD });
+        expect(result.value).toEqual({
+            menu: DETAILS,
+            copies: [COPY],
+            copyRoot: ROOT,
+            buildStatus: BUILD
+        });
     });
 
     it("fails with the API's code and keeps its data", async () => {
