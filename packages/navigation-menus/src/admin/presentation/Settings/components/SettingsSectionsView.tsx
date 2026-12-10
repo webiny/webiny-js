@@ -1,11 +1,21 @@
 import React from "react";
-import { Alert, Separator } from "@webiny/admin-ui";
+import { Alert, Separator, Text } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
 import type { SettingsSectionVm } from "../SettingsSectionVm.js";
 import { SettingRowGroups } from "../SettingRowGroups.js";
 import { InheritedSettingField } from "./InheritedSettingField.js";
+import type { SegmentListProps } from "./SegmentListProps.js";
+import { SegmentItemsList } from "./SegmentItemsList.js";
+import { SegmentToolbar } from "./SegmentToolbar.js";
+
+// Placeholders (settings CMS URL patterns plan, Decisions 2 and 8).
+const SEGMENT_HINT = "Items use the defaults unless they have their own pattern";
+// The toolbar shows above this many items.
+const TOOLBAR_THRESHOLD = 5;
+
+export type { SegmentListProps };
 
 export interface SettingsSectionsViewProps {
     sections: SettingsSectionVm[];
@@ -20,6 +30,8 @@ export interface SettingsSectionsViewProps {
     notes?: Record<string, string>;
     /** `half` for a row that shares a line with the next `half` rows; full width without it. */
     columnsFor?(key: string): "half" | null;
+    /** Renders the segment items as a list with one open item; flat rows without it. */
+    segmentList?: SegmentListProps;
 }
 
 /** The sections of a settings scope: plain rows, then each wildcard field's rows as plain fields. */
@@ -52,38 +64,60 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
                     group.rows.map(renderRow)
                 )
             );
-    return (
-        <div className={"flex flex-col gap-lg"}>
-            {props.sections.map(section => (
-                <div key={section.title} className={"flex flex-col gap-lg"}>
-                    <Separator variant={"accent"} labelPosition={"start"}>
-                        {section.title}
-                    </Separator>
-                    {renderRows(section.rows)}
-                    {section.segmentGroups.map(group => (
-                        <React.Fragment key={group.prefix}>
-                            {group.error && (
-                                <Alert
-                                    type={"danger"}
-                                    actions={
-                                        <Alert.Action
-                                            text={"Try again"}
-                                            onClick={() => props.onRetrySegments(group.prefix)}
-                                        />
-                                    }
-                                >
-                                    {group.error}
-                                </Alert>
-                            )}
-                            {group.items.map(item => (
+    const renderSection = (section: SettingsSectionVm) => {
+        const { segmentList } = props;
+        const asList = segmentList !== undefined && section.defaults !== null;
+        return (
+            <div key={section.title} className={"flex flex-col gap-lg"}>
+                <Separator labelPosition={"start"}>{section.title}</Separator>
+                {asList && (
+                    <Text size={"sm"} className={"text-neutral-strong"}>
+                        {SEGMENT_HINT}
+                    </Text>
+                )}
+                {!asList && renderRows(section.rows)}
+                {section.segmentGroups.map(group => (
+                    <React.Fragment key={group.prefix}>
+                        {group.error && (
+                            <Alert
+                                type={"danger"}
+                                actions={
+                                    <Alert.Action
+                                        text={"Try again"}
+                                        onClick={() => props.onRetrySegments(group.prefix)}
+                                    />
+                                }
+                            >
+                                {group.error}
+                            </Alert>
+                        )}
+                        {!asList &&
+                            group.items.map(item => (
                                 <React.Fragment key={item.value}>
                                     {renderRows(item.rows)}
                                 </React.Fragment>
                             ))}
-                        </React.Fragment>
-                    ))}
-                </div>
-            ))}
-        </div>
-    );
+                    </React.Fragment>
+                ))}
+                {asList && section.segmentTotal > TOOLBAR_THRESHOLD && (
+                    <SegmentToolbar
+                        total={section.segmentTotal}
+                        filter={segmentList.filter}
+                        search={segmentList.search}
+                        onFilter={segmentList.onFilter}
+                        onSearch={segmentList.onSearch}
+                    />
+                )}
+                {asList && (
+                    <SegmentItemsList
+                        section={section}
+                        segmentList={segmentList}
+                        renderRows={renderRows}
+                    />
+                )}
+            </div>
+        );
+    };
+
+    return <div className={"flex flex-col gap-lg"}>{props.sections.map(renderSection)}</div>;
 };

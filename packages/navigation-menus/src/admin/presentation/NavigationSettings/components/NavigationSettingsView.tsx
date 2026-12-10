@@ -85,6 +85,17 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
                     onSet={key => presenter.setOwn(key)}
                     onReset={key => presenter.reset(key)}
                     onRetrySegments={prefix => void presenter.retrySegments(prefix)}
+                    segmentList={{
+                        openKey: vm.openSegmentItem,
+                        filter: vm.segmentFilter,
+                        search: vm.segmentSearch,
+                        onOpen: key => presenter.openSegmentItem(key),
+                        onDone: () => presenter.doneSegmentItem(),
+                        onCancel: () => presenter.cancelSegmentItem(),
+                        onUseDefaults: () => presenter.useDefaultsForSegmentItem(),
+                        onFilter: filter => presenter.setSegmentFilter(filter),
+                        onSearch: search => presenter.setSegmentSearch(search)
+                    }}
                 />
             </SimpleFormContent>
             <SimpleFormFooter className={"bg-neutral-base"}>

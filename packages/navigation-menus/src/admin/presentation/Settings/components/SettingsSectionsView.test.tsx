@@ -5,9 +5,10 @@ import { cleanup, fireEvent, render as baseRender, screen } from "@testing-libra
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
-import type { SettingsSectionVm } from "../SettingsSectionVm.js";
+import type { SettingSegmentItemVm, SettingsSectionVm } from "../SettingsSectionVm.js";
 import { SettingsSectionsView } from "./SettingsSectionsView.js";
 import type { SettingsSectionsViewProps } from "./SettingsSectionsView.js";
+import type { SegmentListProps } from "./SegmentListProps.js";
 
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
@@ -97,6 +98,102 @@ const setup = () => {
         </AdminUiProvider>
     );
     return props;
+};
+
+const item = (
+    value: string,
+    label: string,
+    overrides: Partial<SettingSegmentItemVm> = {}
+): SettingSegmentItemVm => ({
+    key: `Lists:cms.models:${value}`,
+    value,
+    label,
+    setCount: 0,
+    summary: {
+        title: label,
+        description: "Uses defaults",
+        ownPattern: false,
+        hasError: false,
+        sourceTag: { text: "Uses defaults", variant: "neutral-muted" }
+    },
+    rows: [
+        row(`cms.models.${value}.entryUrlTemplate`, {
+            label: `${label} · Entry URL`,
+            fieldLabel: "Entry URL"
+        })
+    ],
+    ...overrides
+});
+
+const listSections = (items: SettingSegmentItemVm[], error: string | null = null) => {
+    const defaults = item("defaults", "Defaults", {
+        key: "Lists:defaults",
+        summary: {
+            title: "Defaults",
+            description: "Entry URL /default",
+            ownPattern: true,
+            hasError: false,
+            sourceTag: { text: "Set site-wide", variant: "accent-light" }
+        },
+        rows: [
+            row("cms.defaults.entryUrlTemplate", { label: "Entry URL", fieldLabel: "Entry URL" })
+        ]
+    });
+    const section: SettingsSectionVm = {
+        title: "Lists",
+        rows: defaults.rows,
+        segmentTotal: items.length,
+        defaults,
+        segmentGroups: [
+            {
+                prefix: "cms.models",
+                label: "Per model",
+                error,
+                total: items.length,
+                items
+            }
+        ]
+    };
+    return [section];
+};
+
+interface ListOptions {
+    items?: SettingSegmentItemVm[];
+    segmentList?: Partial<SegmentListProps>;
+    error?: string | null;
+}
+
+const setupList = (options: ListOptions = {}) => {
+    const segmentList: SegmentListProps = {
+        openKey: null,
+        filter: "all",
+        search: "",
+        onOpen: vi.fn(),
+        onDone: vi.fn(),
+        onCancel: vi.fn(),
+        onUseDefaults: vi.fn(),
+        onFilter: vi.fn(),
+        onSearch: vi.fn(),
+        ...options.segmentList
+    };
+    const items = options.items ?? [item("b", "Blog"), item("a", "Article")];
+    const props: SettingsSectionsViewProps = {
+        sections: listSections(items, options.error ?? null),
+        inputFor: () => FakeInput,
+        contextFor: () => null,
+        levelLabel: () => "site-wide",
+        onChange: vi.fn(),
+        onSet: vi.fn(),
+        onReset: vi.fn(),
+        onRetrySegments: vi.fn(),
+        segmentList
+    };
+    baseRender(
+        <AdminUiProvider>
+            <SettingsSectionsView {...props} />
+        </AdminUiProvider>
+    );
+    return segmentList;
 };
 
 describe("SettingsSectionsView", () => {
@@ -192,5 +289,175 @@ describe("SettingsSectionsView", () => {
         expect(screen.getByText("Could not load models.")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
         expect(props.onRetrySegments).toHaveBeenCalledWith("cms.models");
+    });
+
+    describe("with a segment list", () => {
+        it("lists Defaults first, then the items in the given order, all closed", () => {
+            setupList();
+            const titles = screen.getAllByRole("button").map(button => button.textContent ?? "");
+            const defaultsAt = titles.findIndex(text => text.includes("Defaults"));
+            const blogAt = titles.findIndex(text => text.includes("Blog"));
+            expect(defaultsAt).toBeGreaterThanOrEqual(0);
+            expect(defaultsAt).toBeLessThan(blogAt);
+            expect(screen.queryByLabelText("input cms.models.b.entryUrlTemplate")).toBeNull();
+            expect(screen.queryByLabelText("input cms.defaults.entryUrlTemplate")).toBeNull();
+        });
+
+        it("shows each summary and source tag", () => {
+            setupList();
+            expect(screen.getByText("Entry URL /default")).toBeTruthy();
+            expect(screen.getByText("Set site-wide")).toBeTruthy();
+            expect(screen.getAllByText("Uses defaults").length).toBeGreaterThanOrEqual(4);
+        });
+
+        it("shows the destructive tag on an item with an error", () => {
+            setupList({
+                items: [
+                    item("a", "Article", {
+                        summary: {
+                            title: "Article",
+                            description: "Not a valid URL",
+                            ownPattern: true,
+                            hasError: true,
+                            sourceTag: { text: "Set site-wide", variant: "accent-light" }
+                        }
+                    })
+                ]
+            });
+            expect(screen.getByText("Fix errors")).toBeTruthy();
+            expect(screen.getByText("Not a valid URL")).toBeTruthy();
+        });
+
+        it("opens an item through onOpen and calls onDone when its trigger is clicked open", () => {
+            const closed = setupList();
+            fireEvent.click(screen.getByText("Blog"));
+            expect(closed.onOpen).toHaveBeenCalledWith("Lists:cms.models:b");
+            cleanup();
+            const open = setupList({ segmentList: { openKey: "Lists:cms.models:b" } });
+            fireEvent.click(screen.getByText("Blog"));
+            expect(open.onDone).toHaveBeenCalled();
+        });
+
+        it("renders the open item's inputs with the plain field label, and no input for closed ones", () => {
+            setupList({ segmentList: { openKey: "Lists:cms.models:b" } });
+            expect(screen.getByLabelText("input cms.models.b.entryUrlTemplate")).toBeTruthy();
+            expect(screen.getByText("Entry URL")).toBeTruthy();
+            expect(screen.queryByText("Blog · Entry URL")).toBeNull();
+            expect(screen.queryByLabelText("input cms.models.a.entryUrlTemplate")).toBeNull();
+        });
+
+        it("shows Cancel and Done in the footer and calls them", () => {
+            const list = setupList({ segmentList: { openKey: "Lists:cms.models:b" } });
+            fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+            fireEvent.click(screen.getByRole("button", { name: "Done" }));
+            expect(list.onCancel).toHaveBeenCalled();
+            expect(list.onDone).toHaveBeenCalled();
+        });
+
+        it("shows 'Use defaults for <title>' only with own values", () => {
+            const list = setupList({
+                items: [item("b", "Blog", { setCount: 1 })],
+                segmentList: { openKey: "Lists:cms.models:b" }
+            });
+            fireEvent.click(screen.getByRole("button", { name: "Use defaults for Blog" }));
+            expect(list.onUseDefaults).toHaveBeenCalled();
+            cleanup();
+            setupList({ segmentList: { openKey: "Lists:cms.models:b" } });
+            expect(screen.queryByRole("button", { name: /Use defaults for/ })).toBeNull();
+        });
+
+        it("never shows 'Use defaults for' on Defaults", () => {
+            setupList({ segmentList: { openKey: "Lists:defaults" } });
+            expect(screen.getByLabelText("input cms.defaults.entryUrlTemplate")).toBeTruthy();
+            expect(screen.queryByRole("button", { name: /Use defaults for/ })).toBeNull();
+        });
+
+        const many = () =>
+            ["a", "b", "c", "d", "e", "f"].map(value => item(value, `Model ${value}`));
+
+        it("shows the toolbar only above five items", () => {
+            setupList({ items: many().slice(0, 5) });
+            expect(screen.queryByPlaceholderText("Filter 5 items")).toBeNull();
+            cleanup();
+            setupList({ items: many() });
+            expect(screen.getByPlaceholderText("Filter 6 items")).toBeTruthy();
+        });
+
+        it("keeps the toolbar when the shown items drop to five or fewer", () => {
+            const props: SettingsSectionsViewProps = {
+                sections: listSections(many().slice(0, 2)),
+                inputFor: () => FakeInput,
+                contextFor: () => null,
+                levelLabel: () => "site-wide",
+                onChange: vi.fn(),
+                onSet: vi.fn(),
+                onReset: vi.fn(),
+                onRetrySegments: vi.fn(),
+                segmentList: {
+                    openKey: null,
+                    filter: "own",
+                    search: "",
+                    onOpen: vi.fn(),
+                    onDone: vi.fn(),
+                    onCancel: vi.fn(),
+                    onUseDefaults: vi.fn(),
+                    onFilter: vi.fn(),
+                    onSearch: vi.fn()
+                }
+            };
+            props.sections[0].segmentTotal = 6;
+            baseRender(
+                <AdminUiProvider>
+                    <SettingsSectionsView {...props} />
+                </AdminUiProvider>
+            );
+            expect(screen.getByPlaceholderText("Filter 6 items")).toBeTruthy();
+        });
+
+        it("sends search and filter changes", () => {
+            const list = setupList({ items: many() });
+            fireEvent.change(screen.getByPlaceholderText("Filter 6 items"), {
+                target: { value: "bl" }
+            });
+            expect(list.onSearch).toHaveBeenCalledWith("bl");
+            fireEvent.click(screen.getByText("Own pattern"));
+            expect(list.onFilter).toHaveBeenCalledWith("own");
+        });
+
+        it("shows the group error above the toolbar", () => {
+            setupList({ items: many(), error: "Could not load models." });
+            const alert = screen.getByText("Could not load models.");
+            const toolbar = screen.getByPlaceholderText("Filter 6 items");
+            const position = alert.compareDocumentPosition(toolbar);
+            expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        });
+
+        it("renders a section without segment groups flat even with a segment list", () => {
+            const base = setupList();
+            expect(base).toBeTruthy();
+            cleanup();
+            baseRender(
+                <AdminUiProvider>
+                    <SettingsSectionsView
+                        sections={sections().slice(0, 1)}
+                        inputFor={() => FakeInput}
+                        contextFor={() => null}
+                        levelLabel={() => "site-wide"}
+                        onChange={vi.fn()}
+                        onSet={vi.fn()}
+                        onReset={vi.fn()}
+                        onRetrySegments={vi.fn()}
+                        segmentList={base}
+                    />
+                </AdminUiProvider>
+            );
+            expect(screen.getByLabelText("input baseUrl")).toBeTruthy();
+        });
+
+        it("renders the separators without the accent variant", () => {
+            setupList();
+            const separator = screen.getByText("Lists").parentElement;
+            expect(separator?.innerHTML).not.toContain("accent");
+        });
     });
 });
