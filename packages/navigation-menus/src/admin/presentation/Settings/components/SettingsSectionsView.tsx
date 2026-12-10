@@ -4,6 +4,7 @@ import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
 import type { SettingsSectionVm } from "../SettingsSectionVm.js";
+import { SettingRowGroups } from "../SettingRowGroups.js";
 import { InheritedSettingField } from "./InheritedSettingField.js";
 
 export interface SettingsSectionsViewProps {
@@ -17,10 +18,9 @@ export interface SettingsSectionsViewProps {
     onRetrySegments(prefix: string): void;
     /** A line under the row by row key (the drawer's downstream overrides); none without it. */
     notes?: Record<string, string>;
+    /** `half` for a row that shares a line with the next `half` rows; full width without it. */
+    columnsFor?(key: string): "half" | null;
 }
-
-// The two default patterns sit side by side.
-const PAIRED_KEYS = ["cms.entryUrlTemplate", "cms.modelUrlTemplate"];
 
 /** The sections of a settings scope: plain rows, then one accordion per wildcard field. */
 export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
@@ -42,14 +42,20 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
             {props.sections.map(section => (
                 <div key={section.title} className={"flex flex-col gap-lg"}>
                     <Separator labelPosition={"start"}>{section.title}</Separator>
-                    {section.rows.filter(row => !PAIRED_KEYS.includes(row.key)).map(renderRow)}
-                    {section.rows.some(row => PAIRED_KEYS.includes(row.key)) && (
-                        <div className={"grid grid-cols-1 md:grid-cols-2 gap-lg"}>
-                            {section.rows
-                                .filter(row => PAIRED_KEYS.includes(row.key))
-                                .map(renderRow)}
-                        </div>
-                    )}
+                    {SettingRowGroups.from(section.rows, key => props.columnsFor?.(key) === "half")
+                        .toList()
+                        .map(group =>
+                            group.half ? (
+                                <div
+                                    key={group.rows[0].key}
+                                    className={"grid grid-cols-1 md:grid-cols-2 gap-lg"}
+                                >
+                                    {group.rows.map(renderRow)}
+                                </div>
+                            ) : (
+                                group.rows.map(renderRow)
+                            )
+                        )}
                     {section.segmentGroups.map(group => (
                         <div key={group.prefix} className={"flex flex-col gap-sm"}>
                             <Heading level={6}>{group.label}</Heading>

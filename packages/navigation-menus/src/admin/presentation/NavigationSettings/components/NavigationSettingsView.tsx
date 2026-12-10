@@ -10,6 +10,7 @@ import {
     SimpleFormHeader
 } from "@webiny/app-admin/components/SimpleForm/index.js";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
+import { SettingsFieldRegistry } from "~/admin/config/SettingsFieldRegistry.js";
 import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.js";
 import { useNavigationMenusConfig } from "~/admin/config/useNavigationMenusConfig.js";
 import { useEditorLeaveGuard } from "../../MenuEditor/components/useEditorLeaveGuard.js";
@@ -56,6 +57,8 @@ const ScreenAlerts = observer(({ presenter }: ScreenProps) => {
 
 const ScopeForm = observer(({ presenter }: ScreenProps) => {
     const { vm } = presenter;
+    const { settingsFields } = useNavigationMenusConfig();
+    const registry = useMemo(() => SettingsFieldRegistry.from(settingsFields), [settingsFields]);
     return (
         <SimpleForm size={"full"}>
             <SimpleFormHeader title={vm.title} icon={<SettingsIcon />}>
@@ -69,6 +72,7 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
                 <ScreenAlerts presenter={presenter} />
                 <SettingsSectionsView
                     sections={vm.sections}
+                    columnsFor={key => registry.columnsFor(key)}
                     inputFor={key => presenter.inputFor(key)}
                     contextFor={key => presenter.contextFor(key)}
                     levelLabel={level => presenter.levelLabel(level)}

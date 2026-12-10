@@ -33,6 +33,10 @@ export class SettingsFieldRegistry {
         return this.find(input.settingKey)?.cascadeKeys?.(input) ?? [input.settingKey];
     }
 
+    columnsFor(key: string): "half" | null {
+        return this.find(key)?.columns ?? null;
+    }
+
     emptyValue(key: string): unknown {
         const config = this.find(key);
         return config && config.emptyValue !== undefined ? config.emptyValue : "";
