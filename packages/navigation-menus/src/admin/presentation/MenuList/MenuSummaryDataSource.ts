@@ -11,6 +11,7 @@ import type { MenuLanguageOption, MenuListFilters, MenuListRow } from "./abstrac
 import { menuStatusState } from "./menuStatusState.js";
 import { menuBuildState, menuGroupBuildFailures } from "./menuBuildState.js";
 import { menuTranslationState } from "./menuTranslationState.js";
+import { menuActionState } from "./menuActionState.js";
 
 const ANY_LANGUAGE_LABEL = "Any language";
 const NO_LANGUAGE_LABEL = "No language";
@@ -66,7 +67,8 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             truncated: computed,
             languageOptions: computed,
             hide: action,
-            markBuilding: action
+            markBuilding: action,
+            markDuplicateRunning: action
         });
     }
 
@@ -143,6 +145,19 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
                 ? { ...summary, build: { ...summary.build, building: true } }
                 : summary
         );
+    }
+
+    /** Shows every stopped menu of the group as duplicating again, until a read says otherwise. */
+    markDuplicateRunning(groupId: string): void {
+        // Reads already in flight predate the mark: drop them.
+        this._readSequence += 1;
+        this._appliedSequence = this._readSequence;
+        this._summaries = this._summaries.map(summary => {
+            if (summary.groupId !== groupId || !summary.duplicating || !summary.duplicate) {
+                return summary;
+            }
+            return { ...summary, duplicate: { ...summary.duplicate, running: true } };
+        });
     }
 
     /**
@@ -291,6 +306,11 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
                 ? NOT_PUBLISHED
                 : null;
 
+        const actions = menuActionState(summary, {
+            canCreate: this.permissions.canCreate("menu"),
+            canEdit: this.permissions.canEdit("menu")
+        });
+
         return {
             id: summary.menuId,
             title: summary.title,
@@ -314,6 +334,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             deleteDisabledReason,
             canRebuild: rebuildDisabledReason === null,
             rebuildDisabledReason,
+            ...actions,
             copies
         };
     }

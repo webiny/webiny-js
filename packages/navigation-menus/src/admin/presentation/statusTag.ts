@@ -15,6 +15,6 @@ export const STATUS_TAGS: Record<MenuStatusKind, StatusTag> = {
     changesPending: { text: "Changes pending", variant: "warning-light" },
     identifierInUse: { text: "Identifier in use", variant: "destructive-light" },
     duplicating: { text: "Duplicating…", variant: "neutral-muted" },
-    // Its "Retry" button lands in 7e (designer answer 12); the variant is a designer question.
+    // The list adds a "Retry" button beside it (designer answer 12); the variant is a designer question.
     duplicationIncomplete: { text: "Duplication incomplete", variant: "warning-light" }
 };

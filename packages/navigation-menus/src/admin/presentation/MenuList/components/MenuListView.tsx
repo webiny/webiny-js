@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { Alert, Button, IconButton, Tooltip } from "@webiny/admin-ui";
+import { Alert, Button, IconButton, Tooltip, useToast } from "@webiny/admin-ui";
 import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
 import { useRouter } from "@webiny/app/router.js";
 import { ListView } from "@webiny/app-admin/components/ListView/index.js";
@@ -11,7 +11,10 @@ import { Routes } from "~/admin/routes.js";
 import { MenuListPresenterFeature } from "../feature.js";
 import { NewMenuPresenterFeature } from "../../NewMenu/feature.js";
 import { NewMenuDialog } from "../../NewMenu/components/NewMenuDialog.js";
+import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import type { IMenuListPresenter } from "../abstractions.js";
+import { DetachCopyDialog } from "../../Lifecycle/components/DetachCopyDialog.js";
+import { DuplicateMenuDialog } from "../../Lifecycle/components/DuplicateMenuDialog.js";
 import { LanguageCopiesDrawer } from "../../LanguageCopies/components/LanguageCopiesDrawer.js";
 import { MenuListFilters } from "./MenuListFilters.js";
 import { MenuListTable } from "./MenuListTable.js";
@@ -86,7 +89,16 @@ const MenuListViewInner = observer(() => {
     const { presenter } = useFeature(MenuListPresenterFeature);
     const { presenter: newMenu } = useFeature(NewMenuPresenterFeature);
     const { goToRoute } = useRouter();
+    const toast = useToast();
     const onNewMenu = () => newMenu.open();
+
+    // Placeholder wording (Decision 11); the new group shows "Duplicating…" after the read.
+    const onDuplicated = (_group: MenuGroupData, title: string) => {
+        toast.showSuccessToast({
+            title: `${title} is being duplicated. It opens from the menu list once it's ready.`
+        });
+        void presenter.refresh();
+    };
 
     useEffect(() => {
         presenter.init();
@@ -144,6 +156,8 @@ const MenuListViewInner = observer(() => {
                 presenter={presenter.languageCopies}
                 onOpenMenu={menuId => goToRoute(Routes.Editor, { menuId })}
             />
+            <DetachCopyDialog presenter={presenter.detach} />
+            <DuplicateMenuDialog presenter={presenter.duplicate} onDuplicated={onDuplicated} />
             <NewMenuDialog
                 presenter={newMenu}
                 onCreated={menuId => goToRoute(Routes.Editor, { menuId })}

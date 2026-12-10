@@ -2,7 +2,8 @@ import React from "react";
 import { observer } from "mobx-react-lite";
 import { Button, Dialog, List, Text } from "@webiny/admin-ui";
 import type { IMenuListPresenter, MenuDeleteBlockedState } from "../abstractions.js";
-import { DisabledWithReason } from "./DisabledWithReason.js";
+import { OptionalDisabledReason } from "./OptionalDisabledReason.js";
+import { useDetachCopy } from "./useDetachCopy.js";
 
 /** The Lifecycle artboard's footer hint; also the disabled "Delete menu" reason. */
 const BLOCKED_HINT = "Delete stays off until no copies are left.";
@@ -17,11 +18,23 @@ export interface DeleteMenuBlockedDialogProps {
 }
 
 /**
- * An original with copies can't be deleted (Decision 11, Lifecycle artboard): its copies and
- * "Delete menu" disabled. Per-copy Detach / Delete in this dialog arrive in 7e.
+ * An original with copies can't be deleted (Decision 11, Lifecycle artboard): each copy has its
+ * language, status line, Detach and Delete (Decision 12); "Delete menu" stays off until none is
+ * left.
  */
 export const DeleteMenuBlockedDialog = observer(
     ({ presenter, dialog }: DeleteMenuBlockedDialogProps) => {
+        const detachCopy = useDetachCopy(presenter);
+        const deleteMenu = (
+            <Button
+                variant={"primary"}
+                text={"Delete menu"}
+                disabled={!dialog.canDeleteMenu}
+                onClick={() => presenter.requestRootDelete()}
+            />
+        );
+        const deleteMenuReason = dialog.canDeleteMenu ? null : BLOCKED_HINT;
+
         return (
             <Dialog
                 open={true}
@@ -31,13 +44,13 @@ export const DeleteMenuBlockedDialog = observer(
                     }
                 }}
                 title={`${dialog.title} can't be deleted yet`}
-                info={BLOCKED_HINT}
+                info={dialog.canDeleteMenu ? undefined : BLOCKED_HINT}
                 actions={
                     <>
                         <Dialog.CancelAction text={"Close"} />
-                        <DisabledWithReason reason={BLOCKED_HINT}>
-                            <Button variant={"primary"} text={"Delete menu"} disabled={true} />
-                        </DisabledWithReason>
+                        <OptionalDisabledReason reason={deleteMenuReason}>
+                            {deleteMenu}
+                        </OptionalDisabledReason>
                     </>
                 }
             >
@@ -48,9 +61,29 @@ export const DeleteMenuBlockedDialog = observer(
                     {dialog.copies.map(copy => (
                         <List.Item
                             key={copy.menuId}
-                            title={copy.title}
                             // A copy the list didn't load has no language label: its menu id instead.
-                            description={copy.languageLabel || copy.menuId}
+                            title={copy.languageLabel || copy.title}
+                            description={copy.statusLine}
+                            actions={
+                                <>
+                                    <OptionalDisabledReason reason={copy.detachDisabledReason}>
+                                        <Button
+                                            variant={"secondary"}
+                                            text={"Detach"}
+                                            disabled={!copy.canDetach}
+                                            onClick={() => detachCopy(copy.menuId)}
+                                        />
+                                    </OptionalDisabledReason>
+                                    <OptionalDisabledReason reason={copy.deleteDisabledReason}>
+                                        <Button
+                                            variant={"ghost"}
+                                            text={"Delete"}
+                                            disabled={!copy.canDelete}
+                                            onClick={() => presenter.requestCopyDelete(copy.menuId)}
+                                        />
+                                    </OptionalDisabledReason>
+                                </>
+                            }
                         />
                     ))}
                 </List>
