@@ -12,6 +12,7 @@ import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { STATUS_TAGS } from "../../statusTag.js";
 import { BuildStatusControl } from "./BuildStatusControl.js";
+import { CopySyncControls } from "./CopySyncControls.js";
 import { LanguageSwitcher } from "./LanguageSwitcher.js";
 
 const TOOLBAR_ACTIONS_LABEL = "Editor actions";
@@ -92,6 +93,8 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                     <Heading level={5}>{vm.title}</Heading>
                     <Tag variant={status.variant} content={status.text} />
                     {showLanguages ? <LanguageSwitcher presenter={presenter} /> : null}
+                    {/* The sync mode and "Sync now" of a copy (7f Decision 9). */}
+                    <CopySyncControls presenter={presenter.copyEditor} />
                 </div>
             }
             end={

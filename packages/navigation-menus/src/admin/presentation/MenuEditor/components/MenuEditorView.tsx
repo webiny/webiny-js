@@ -14,6 +14,7 @@ import { LanguageCopiesDrawer } from "../../LanguageCopies/components/LanguageCo
 import { DuplicateMenuDialog } from "../../Lifecycle/components/DuplicateMenuDialog.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
+import { CopyProgressStrip } from "./CopyProgressStrip.js";
 import { EditorDialogs } from "./EditorDialogs.js";
 import { EditorToolbar } from "./EditorToolbar.js";
 import { MenuSettingsDrawer } from "./MenuSettingsDrawer.js";
@@ -149,6 +150,8 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
             <Breadcrumb name="navigation.editor" label={vm.title} />
             <EditorToolbar presenter={presenter} />
             <ReadOnlyAlerts presenter={presenter} />
+            {/* A copy's progress and "Next flagged" (7f Decision 4). */}
+            <CopyProgressStrip presenter={presenter.copyEditor} />
             <SplitView namespace={SPLIT_VIEW_NAMESPACE}>
                 <LeftPanel span={5}>
                     <NodeTreePanel presenter={presenter} />
