@@ -2,6 +2,7 @@ import React from "react";
 import { useContext } from "react";
 import { useContainer } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
+import { cn } from "@webiny/admin-ui";
 import type { FormModel } from "@webiny/app-admin";
 import { FormFieldWrapper } from "@webiny/app-admin/features/formModel/createFieldRenderer.js";
 import { CompareHighlightContext } from "./CompareHighlightContext.js";
@@ -21,19 +22,30 @@ export const CompareFieldHighlight = FormFieldWrapper.createDecorator(Original =
             return <Original {...props} />;
         }
 
-        const change = context.diff.changeAt(context.side, props.field.scopedName);
-        if (!change) {
+        const path = props.field.scopedName;
+        const change = context.diff.changeAt(context.side, path);
+        const active = context.activePath === path;
+        if (!change && !active) {
             return <Original {...props} />;
         }
 
         return (
-            <div className={"relative"} data-compare-change={change}>
-                <div
-                    aria-hidden={true}
-                    className={
-                        "absolute top-0 bottom-0 left-[-12px] w-[3px] rounded-full bg-warning"
-                    }
-                />
+            <div
+                className={cn(
+                    "relative",
+                    active && "rounded-md outline-2 outline-offset-4 outline-warning outline-solid"
+                )}
+                data-compare-change={change ?? "none"}
+                data-compare-active={active || undefined}
+            >
+                {change ? (
+                    <div
+                        aria-hidden={true}
+                        className={
+                            "absolute top-0 bottom-0 left-[-12px] w-[3px] rounded-full bg-warning"
+                        }
+                    />
+                ) : null}
                 <Original {...props} />
             </div>
         );

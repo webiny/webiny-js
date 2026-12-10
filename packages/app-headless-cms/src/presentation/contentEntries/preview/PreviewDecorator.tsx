@@ -19,7 +19,7 @@ import { usePreviewDomain } from "@webiny/frontend-settings/exports/admin.js";
 import { ContentEntryFormContent } from "~/presentation/contentEntries/views/layout/ContentEntryFormContent.js";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { CompareModeFeature } from "~/presentation/contentEntries/compareMode/feature.js";
-import { CompareView } from "~/presentation/contentEntries/compareMode/CompareView.js";
+import { ChangesView } from "~/presentation/contentEntries/compareMode/changes/ChangesView.js";
 import { PreviewPane } from "./PreviewPane.js";
 import { PreviewDomainStatus } from "./PreviewDomainStatus.js";
 import { useLivePreviewPresenter } from "./useLivePreviewPresenter.js";
@@ -188,14 +188,14 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
             if (comparing) {
                 const header = (
                     <CollapsibleSidePanelHeader
-                        label={"Compare"}
+                        label={"Changes"}
                         side={"right"}
                         icon={<CompareIcon />}
                         onCollapse={() => compareMode.disable()}
                         className={"px-sm"}
                     />
                 );
-                compare = <CompareView header={header} />;
+                compare = <ChangesView header={header} />;
             }
 
             /*

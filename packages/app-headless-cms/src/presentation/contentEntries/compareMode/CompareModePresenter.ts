@@ -8,6 +8,7 @@ import type { CmsContentEntryRevision } from "~/types.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { GetRevisionUseCase } from "~/features/contentEntry/getRevision/abstractions.js";
 import { EntryDiff } from "~/domain/contentEntry/diff/index.js";
+import type { IEntryChange } from "~/domain/contentEntry/diff/index.js";
 import { ContentEntryFormFactory } from "~/presentation/contentEntries/form/abstractions.js";
 import { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/abstractions.js";
 import { RevisionsListPresenter } from "~/presentation/contentEntries/revisionsList/abstractions.js";
@@ -18,6 +19,8 @@ class CompareModePresenterImpl implements Abstraction.Interface {
     private selectedBaselineId: string | null = null;
     private loadingId: string | null = null;
     private error: string | null = null;
+    private filter: Abstraction.Filter = "all";
+    private activeChangeId: string | null = null;
     /** Revisions other than the latest draft never change, so a loaded one is kept. */
     private baselineForms = new Map<string, FormModel.Interface>();
 
@@ -68,10 +71,8 @@ class CompareModePresenterImpl implements Abstraction.Interface {
 
     get vm(): Abstraction.ViewModel {
         const baselineId = this.baselineId;
-        let baselineForm: FormModel.FormVM | null = null;
-        if (this.enabled && baselineId) {
-            baselineForm = this.baselineForms.get(baselineId)?.vm ?? null;
-        }
+        const changes = this.filteredChanges;
+        const activeIndex = changes.findIndex(change => change.id === this.activeChangeId);
 
         return {
             available: this.currentRevisionId !== null,
@@ -81,8 +82,12 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             currentRevisionId: this.currentRevisionId,
             baselineRevisionId: baselineId,
             baselineOptions: this.baselineOptions,
-            baselineForm,
-            diff: this.diff
+            diff: this.diff,
+            filter: this.filter,
+            changes,
+            activeChangeId: activeIndex === -1 ? null : this.activeChangeId,
+            activeIndex,
+            activePath: activeIndex === -1 ? null : this.focusPath(changes[activeIndex])
         };
     }
 
@@ -107,6 +112,31 @@ class CompareModePresenterImpl implements Abstraction.Interface {
 
     selectBaseline(revisionId: string): void {
         this.selectedBaselineId = revisionId;
+        this.activeChangeId = null;
+    }
+
+    setFilter(filter: Abstraction.Filter): void {
+        this.filter = filter;
+    }
+
+    goTo(changeId: string): void {
+        const change = this.diff?.changes.find(item => item.id === changeId);
+        if (!change) {
+            return;
+        }
+        this.activeChangeId = changeId;
+        const path = this.focusPath(change);
+        if (path) {
+            this.formPresenter.vm.form?.focusField(path);
+        }
+    }
+
+    next(): void {
+        this.step(1);
+    }
+
+    previous(): void {
+        this.step(-1);
     }
 
     dispose(): void {
@@ -114,7 +144,51 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         this.selectedBaselineId = null;
         this.loadingId = null;
         this.error = null;
+        this.filter = "all";
+        this.activeChangeId = null;
         this.baselineForms.clear();
+    }
+
+    private get filteredChanges(): IEntryChange[] {
+        const changes = this.diff?.changes ?? [];
+        if (this.filter === "all") {
+            return [...changes];
+        }
+        return changes.filter(change => change.kind === this.filter);
+    }
+
+    /** Moves to the next or the previous change in the list, and wraps around at the ends. */
+    private step(direction: 1 | -1): void {
+        const changes = this.filteredChanges;
+        if (changes.length === 0) {
+            return;
+        }
+        const index = changes.findIndex(change => change.id === this.activeChangeId);
+        let nextIndex = index + direction;
+        if (index === -1) {
+            nextIndex = direction === 1 ? 0 : changes.length - 1;
+        }
+        nextIndex = (nextIndex + changes.length) % changes.length;
+        this.goTo(changes[nextIndex].id);
+    }
+
+    /**
+     * The form field a change is shown at: the field itself, the first field of an added or moved
+     * item, and the list a removed item was in.
+     */
+    private focusPath(change: IEntryChange): string | null {
+        if (change.kind === "changed") {
+            return change.currentPath;
+        }
+        if (change.kind === "removed") {
+            return change.item?.listPath.current ?? null;
+        }
+        const fields = change.template?.fields ?? change.field.settings?.fields ?? [];
+        const first = fields[0];
+        if (!change.currentPath || !first) {
+            return change.currentPath;
+        }
+        return `${change.currentPath}.${first.fieldId}`;
     }
 
     private get currentRevisionId(): string | null {

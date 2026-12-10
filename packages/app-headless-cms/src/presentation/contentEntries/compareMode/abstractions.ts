@@ -1,7 +1,11 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { FormModel } from "@webiny/app-admin";
 import type { CmsContentEntryRevision } from "~/types.js";
 import type { EntryDiff } from "~/domain/contentEntry/diff/index.js";
+import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
+import type { IEntryChange } from "~/domain/contentEntry/diff/index.js";
+
+/** Which changes the panel lists: all of them, or one kind. */
+export type CompareModeFilter = "all" | EntryDiffKind;
 
 export interface ICompareModeViewModel {
     /** True when an existing entry is open. A new entry has nothing to compare with. */
@@ -16,10 +20,17 @@ export interface ICompareModeViewModel {
     baselineRevisionId: string | null;
     /** The revisions that can be the baseline: all but the open one, newest first. */
     baselineOptions: CmsContentEntryRevision[];
-    /** The baseline revision as a form, for the compare panel to render. */
-    baselineForm: FormModel.FormVM | null;
     /** `null` while compare mode is off or the baseline has not loaded. */
     diff: EntryDiff | null;
+    filter: CompareModeFilter;
+    /** The changes the filter lets through, in the order of the form. */
+    changes: IEntryChange[];
+    /** The change last gone to, when it is in `changes`. */
+    activeChangeId: string | null;
+    /** Its index in `changes`, or -1. */
+    activeIndex: number;
+    /** The form field the active change is shown at, or `null`. */
+    activePath: string | null;
 }
 
 export interface ICompareModePresenter {
@@ -28,6 +39,13 @@ export interface ICompareModePresenter {
     disable(): void;
     toggle(): void;
     selectBaseline(revisionId: string): void;
+    setFilter(filter: CompareModeFilter): void;
+    /** Makes the change the active one and moves the form to the field it is at. */
+    goTo(changeId: string): void;
+    /** Goes to the next change in `changes`, or the first one after the last. */
+    next(): void;
+    /** Goes to the previous change in `changes`, or the last one before the first. */
+    previous(): void;
     /** Turns compare mode off and forgets the loaded revisions. */
     dispose(): void;
 }
@@ -38,4 +56,5 @@ export const CompareModePresenter =
 export namespace CompareModePresenter {
     export type Interface = ICompareModePresenter;
     export type ViewModel = ICompareModeViewModel;
+    export type Filter = CompareModeFilter;
 }

@@ -14,6 +14,11 @@ export const ShowChangesButton = createReactiveComponent(() => {
         return null;
     }
 
+    let text = "Show changes";
+    if (vm.enabled && vm.diff) {
+        text = `Show changes · ${vm.diff.changes.length}`;
+    }
+
     return (
         <Button
             variant={vm.enabled ? "secondary" : "ghost"}
@@ -21,7 +26,7 @@ export const ShowChangesButton = createReactiveComponent(() => {
             onClick={() => presenter.toggle()}
             aria-pressed={vm.enabled}
             data-testid={"cms.content-form.header.show-changes"}
-            text={"Show changes"}
+            text={text}
         />
     );
 });

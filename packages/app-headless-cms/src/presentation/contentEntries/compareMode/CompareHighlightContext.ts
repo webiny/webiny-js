@@ -9,6 +9,8 @@ export interface ICompareHighlightContext {
     side: EntryDiffSide;
     /** The container of that form. */
     container: Container;
+    /** The field the changes panel last went to. It gets an outline. */
+    activePath: string | null;
 }
 
 export const CompareHighlightContext = createContext<ICompareHighlightContext | null>(null);

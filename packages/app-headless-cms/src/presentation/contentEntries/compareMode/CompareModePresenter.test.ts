@@ -27,12 +27,14 @@ const revision = (version: number, status: Status) => ({
 /** A form that keeps its data in an observable box, like the real one does. */
 const createForm = () => {
     const data = observable.box<Record<string, unknown>>({}, { deep: false });
+    const focusField = vi.fn();
     return {
+        focusField,
         setData: (values: Record<string, unknown>) => runInAction(() => data.set(values)),
         getData: () => data.get(),
         reset: () => undefined,
         get vm() {
-            return { getData: () => data.get() };
+            return { getData: () => data.get(), focusField };
         }
     };
 };
@@ -276,5 +278,64 @@ describe("CompareModePresenter", () => {
 
         presenter.disable();
         expect(treeChanges.at(-1)).toBeNull();
+    });
+
+    describe("the list of changes", () => {
+        const changedValues = {
+            "e1#0001": { title: "One", body: "Body" },
+            "e1#0002": { title: "Two", body: "Other" }
+        };
+
+        const open = async () => {
+            const result = setup({
+                revisions: [revision(2, "draft"), revision(1, "published")],
+                openVersion: 2,
+                values: changedValues
+            });
+            result.presenter.enable();
+            await result.loaded();
+            return result;
+        };
+
+        it("lists the changes, none of them active", async () => {
+            const { presenter } = await open();
+            expect(presenter.vm.changes.map(change => change.currentPath)).toEqual([
+                "title",
+                "body"
+            ]);
+            expect(presenter.vm.activeIndex).toBe(-1);
+        });
+
+        it("goes to the next change and focuses its field in the form", async () => {
+            const { presenter, currentForm } = await open();
+
+            presenter.next();
+            expect(presenter.vm.activeIndex).toBe(0);
+            expect(currentForm.focusField).toHaveBeenLastCalledWith("title");
+
+            presenter.next();
+            expect(presenter.vm.activeIndex).toBe(1);
+            expect(currentForm.focusField).toHaveBeenLastCalledWith("body");
+        });
+
+        it("wraps around at both ends", async () => {
+            const { presenter } = await open();
+
+            presenter.previous();
+            expect(presenter.vm.activeIndex).toBe(1);
+
+            presenter.next();
+            expect(presenter.vm.activeIndex).toBe(0);
+        });
+
+        it("lists only the changes of the picked kind", async () => {
+            const { presenter } = await open();
+
+            presenter.setFilter("added");
+            expect(presenter.vm.changes).toEqual([]);
+
+            presenter.setFilter("changed");
+            expect(presenter.vm.changes).toHaveLength(2);
+        });
     });
 });

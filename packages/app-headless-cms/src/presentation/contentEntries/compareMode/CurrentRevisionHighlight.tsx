@@ -9,7 +9,11 @@ export const CurrentRevisionHighlight = createReactiveComponent(
     ({ children }: { children: React.ReactNode }) => {
         const { presenter } = useFeature(CompareModeFeature);
         return (
-            <CompareHighlightProvider diff={presenter.vm.diff} side={"current"}>
+            <CompareHighlightProvider
+                diff={presenter.vm.diff}
+                side={"current"}
+                activePath={presenter.vm.activePath}
+            >
                 {children}
             </CompareHighlightProvider>
         );

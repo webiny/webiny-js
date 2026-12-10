@@ -8,9 +8,9 @@ import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form
 import { hasLivePreview } from "~/presentation/contentEntries/preview/hasLivePreview.js";
 import { usePanelOpen } from "../views/usePanelOpen.js";
 import { CompareModeFeature } from "./feature.js";
-import { CompareView } from "./CompareView.js";
+import { ChangesView } from "./changes/ChangesView.js";
 
-const WIDTH = 440;
+const WIDTH = 480;
 
 /**
  * The right panel of the entry editor in compare mode, for models without a live preview. With a
@@ -28,7 +28,7 @@ export const ComparePanel = createReactiveComponent(() => {
 
     const header = (
         <CollapsibleSidePanelHeader
-            label={"Compare"}
+            label={"Changes"}
             side={"right"}
             icon={<CompareIcon />}
             onCollapse={() => setOpen(false)}
@@ -39,7 +39,7 @@ export const ComparePanel = createReactiveComponent(() => {
     return (
         <CollapsibleSidePanel
             open={open}
-            label={"Compare"}
+            label={"Changes"}
             side={"right"}
             icon={<CompareIcon />}
             width={WIDTH}
@@ -47,8 +47,8 @@ export const ComparePanel = createReactiveComponent(() => {
             onExpand={() => setOpen(true)}
             className={"h-full bg-neutral-base"}
         >
-            <div className={"h-full w-[440px]"}>
-                <CompareView header={header} />
+            <div className={"h-full w-[480px]"}>
+                <ChangesView header={header} />
             </div>
         </CollapsibleSidePanel>
     );
