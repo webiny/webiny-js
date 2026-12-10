@@ -91,7 +91,7 @@ describe(
             entry = await createDraftEntry(admin, model, title);
 
             const author = await signInAs({ app, screen, browser }, cast.author);
-            const requested = await requestReview(author, model, entry, title);
+            const requested = await requestReview(author, model, entry);
             expect(requested.errorCode).toBeNull();
             reviewId = requested.review!.id;
 

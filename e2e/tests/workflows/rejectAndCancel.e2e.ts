@@ -94,7 +94,7 @@ describe(
             cancelled = await createDraftEntry(admin, model, `E2E cancelled ${runId}`);
 
             const author = await signInAs({ app, screen, browser }, cast.author);
-            const requested = await requestReview(author, model, rejected, `E2E rejected ${runId}`);
+            const requested = await requestReview(author, model, rejected);
             expect(requested.errorCode).toBeNull();
             const reviewer = await signInAs({ app, screen, browser }, cast.reviewerA1);
             const started = await startStep(reviewer, {
@@ -144,7 +144,7 @@ describe(
             await expect(bar.getByRole("button", "Request review")).toBeHidden();
             await expect(screen.getByRole("textbox", "Title")).toBeDisabled();
 
-            const again = await requestReview(author, model!, rejected!, `E2E again ${runId}`);
+            const again = await requestReview(author, model!, rejected!);
             expect(again.errorCode).toBe("Workflows/Review/AlreadyActive");
         });
 
@@ -154,12 +154,7 @@ describe(
             browser
         }) => {
             const author = await signInAs({ app, screen, browser }, cast!.author);
-            const requested = await requestReview(
-                author,
-                model!,
-                cancelled!,
-                `E2E cancelled ${runId}`
-            );
+            const requested = await requestReview(author, model!, cancelled!);
             expect(requested.errorCode).toBeNull();
 
             await openEntryForm(app, model!, cancelled!);
