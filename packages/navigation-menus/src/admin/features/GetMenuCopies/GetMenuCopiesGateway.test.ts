@@ -23,9 +23,34 @@ const createGateway = (client: IFakeClient): GatewayAbstraction.Interface => {
 
 const copies: MenuCopiesData = {
     rootMenuId: "menu-1",
+    root: { menuId: "menu-1", title: "Main", language: "en", status: "published" },
     copies: [
-        { menuId: "menu-1", title: "Main", language: "en", status: "published", syncMode: null },
-        { menuId: "copy-1", title: "Main de", language: "de", status: "draft", syncMode: "auto" }
+        {
+            menuId: "copy-1",
+            title: "Main de",
+            language: "de",
+            status: "draft",
+            syncMode: "publishWhenTranslated",
+            sourceHasChanges: true,
+            syncPending: false,
+            syncRecommended: true,
+            publishPending: false,
+            flags: { nodes: 5, translated: 3, needsTranslation: 1, missingTranslation: 1 },
+            syncError: { message: "Sync failed.", at: "2026-01-01T00:00:00.000Z" }
+        },
+        {
+            menuId: "copy-2",
+            title: "Main",
+            language: null,
+            status: "draft",
+            syncMode: "manual",
+            sourceHasChanges: false,
+            syncPending: false,
+            syncRecommended: false,
+            publishPending: false,
+            flags: { nodes: 0, translated: 0, needsTranslation: 0, missingTranslation: 0 },
+            syncError: null
+        }
     ]
 };
 
@@ -51,6 +76,32 @@ describe("GetMenuCopiesGateway", () => {
         const params = execute.mock.calls[0][0];
         expect(params.query).toContain("getMenuCopies(menuId: $menuId)");
         expect(params.variables).toEqual({ menuId: "copy-1" });
+    });
+
+    it("selects the root, the copy status fields and flags.translated", async () => {
+        const execute = vi.fn().mockResolvedValue({
+            navigationMenus: { getMenuCopies: { data: copies, error: null } }
+        });
+        const gateway = createGateway(createFakeClient(execute));
+
+        const data = await gateway.execute("copy-1");
+
+        const query = execute.mock.calls[0][0].query as string;
+        expect(query).toMatch(/root\s*{\s*menuId\s+title\s+language\s+status\s*}/);
+        for (const field of [
+            "sourceHasChanges",
+            "syncPending",
+            "syncRecommended",
+            "publishPending",
+            "translated",
+            "needsTranslation",
+            "missingTranslation",
+            "syncError"
+        ]) {
+            expect(query).toContain(field);
+        }
+        expect(data?.copies[1].language).toBeNull();
+        expect(data?.copies[1].syncError).toBeNull();
     });
 
     it("keeps the API error code and data", async () => {
