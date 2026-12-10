@@ -10807,6 +10807,8 @@ __metadata:
     "@webiny/error": "npm:0.0.0"
     "@webiny/feature": "npm:0.0.0"
     "@webiny/handler": "npm:0.0.0"
+    "@webiny/mcp-server": "npm:0.0.0"
+    "@webiny/oauth": "npm:0.0.0"
     "@webiny/plugins": "npm:0.0.0"
     "@webiny/utils": "npm:0.0.0"
     "@webiny/wcp": "npm:0.0.0"
@@ -12954,6 +12956,7 @@ __metadata:
     "@webiny/app": "npm:0.0.0"
     "@webiny/app-admin": "npm:0.0.0"
     "@webiny/app-websockets": "npm:0.0.0"
+    "@webiny/background-tasks": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/di": "npm:^2.0.0"
     "@webiny/feature": "npm:0.0.0"
@@ -13780,6 +13783,40 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@webiny/mcp-server@npm:0.0.0, @webiny/mcp-server@workspace:packages/mcp-server":
+  version: 0.0.0-use.local
+  resolution: "@webiny/mcp-server@workspace:packages/mcp-server"
+  dependencies:
+    "@modelcontextprotocol/sdk": "npm:^1.32.2"
+    "@types/react": "npm:19.3.0"
+    "@webiny/admin-ui": "npm:0.0.0"
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/api-core-testing": "npm:0.0.0"
+    "@webiny/api-file-manager": "npm:0.0.0"
+    "@webiny/api-graphql": "npm:0.0.0"
+    "@webiny/api-headless-cms": "npm:0.0.0"
+    "@webiny/api-headless-cms-testing": "npm:0.0.0"
+    "@webiny/api-kernel-core": "npm:0.0.0"
+    "@webiny/app": "npm:0.0.0"
+    "@webiny/app-admin": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/feature-flags": "npm:0.0.0"
+    "@webiny/oauth": "npm:0.0.0"
+    "@webiny/project": "npm:0.0.0"
+    "@webiny/sdk": "npm:0.0.0"
+    "@webiny/wcp": "npm:0.0.0"
+    ai: "npm:^7.0.184"
+    mobx: "npm:^7.1.8"
+    react: "npm:19.3.1"
+    rimraf: "npm:^6.1.4"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
+    zod: "npm:4.6.7"
+  languageName: unknown
+  linkType: soft
+
 "@webiny/mcp@npm:0.0.0, @webiny/mcp@workspace:packages/mcp":
   version: 0.0.0-use.local
   resolution: "@webiny/mcp@workspace:packages/mcp"
@@ -13803,6 +13840,7 @@ __metadata:
   resolution: "@webiny/notifications-integrations@workspace:packages/notifications-integrations"
   dependencies:
     "@types/react": "npm:19.3.0"
+    "@webiny/api-core": "npm:0.0.0"
     "@webiny/api-workflows": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"
     "@webiny/collaboration": "npm:0.0.0"
@@ -13837,6 +13875,36 @@ __metadata:
     react-dom: "npm:19.3.1"
     rimraf: "npm:^6.1.4"
     typescript: "npm:7.0.2"
+    vitest: "npm:^5.1.2"
+    zod: "npm:4.6.7"
+  languageName: unknown
+  linkType: soft
+
+"@webiny/oauth@npm:0.0.0, @webiny/oauth@workspace:packages/oauth":
+  version: 0.0.0-use.local
+  resolution: "@webiny/oauth@workspace:packages/oauth"
+  dependencies:
+    "@types/jsonwebtoken": "npm:9.0.10"
+    "@types/react": "npm:19.3.0"
+    "@webiny/admin-ui": "npm:0.0.0"
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/api-core-testing": "npm:0.0.0"
+    "@webiny/api-graphql": "npm:0.0.0"
+    "@webiny/api-headless-cms": "npm:0.0.0"
+    "@webiny/api-headless-cms-testing": "npm:0.0.0"
+    "@webiny/api-kernel-core": "npm:0.0.0"
+    "@webiny/app": "npm:0.0.0"
+    "@webiny/app-admin": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/di": "npm:^2.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/icons": "npm:0.0.0"
+    "@webiny/project": "npm:0.0.0"
+    jsonwebtoken: "npm:^9.0.3"
+    mobx: "npm:^7.1.8"
+    react: "npm:19.3.1"
+    rimraf: "npm:^6.1.4"
+    typescript: "npm:^7.0.2"
     vitest: "npm:^5.1.2"
     zod: "npm:4.6.7"
   languageName: unknown
@@ -14077,8 +14145,10 @@ __metadata:
     "@webiny/collaboration": "npm:0.0.0"
     "@webiny/frontend-settings": "npm:0.0.0"
     "@webiny/languages": "npm:0.0.0"
+    "@webiny/mcp-server": "npm:0.0.0"
     "@webiny/notifications": "npm:0.0.0"
     "@webiny/notifications-integrations": "npm:0.0.0"
+    "@webiny/oauth": "npm:0.0.0"
     "@webiny/tenant-manager": "npm:0.0.0"
     "@webiny/webhooks": "npm:0.0.0"
     react: "npm:19.3.1"
@@ -26406,6 +26476,7 @@ __metadata:
     "@webiny/frontend-settings": "npm:0.0.0"
     "@webiny/languages": "npm:0.0.0"
     "@webiny/lexical-editor": "npm:0.0.0"
+    "@webiny/oauth": "npm:0.0.0"
     "@webiny/project": "npm:0.0.0"
     "@webiny/project-aws": "npm:0.0.0"
     "@webiny/project-extensions": "npm:0.0.0"

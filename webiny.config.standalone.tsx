@@ -1,5 +1,5 @@
 import React from "react";
-import { Infra } from "webiny/extensions";
+import { Api, Infra } from "webiny/extensions";
 import { SelfHostedAuth } from "@webiny/self-hosted-auth";
 import { SelfHostedAuthSql } from "@webiny/self-hosted-auth-sql/project";
 import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project";
@@ -82,6 +82,10 @@ export const StandaloneExtensions = () => {
                 environment. */}
             <SelfHostedAuth />
             <SelfHostedAuthSql />
+
+            {/* MCP demo: the OAuth issuer is the ngrok tunnel's URL, so claude.ai can reach the
+                local app. Standalone only. */}
+            <Api.Extension src={"/extensions/mcpDemo/TunnelIssuer.ts"} />
         </>
     );
 };

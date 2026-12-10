@@ -84,9 +84,22 @@ export const describeObjectStorageContract = (backend: ObjectStorageTestBackend)
             const folderKey = "tenants/t1/files/abc";
             const contents = await storage.get(folderKey);
             const stream = await storage.getStream(folderKey);
+            const size = await storage.getSize(folderKey);
 
             expect(contents).toBeNull();
             expect(stream).toBeNull();
+            expect(size).toBeNull();
+        });
+
+        it("should give the size of what is stored under a key, or null when nothing is", async () => {
+            const storage = backend.storage();
+            await storage.put(KEY, Buffer.alloc(12345, "s"));
+            await storage.put("tenants/t1/files/empty/x.txt", Buffer.alloc(0));
+
+            expect(await storage.getSize(KEY)).toBe(12345);
+            expect(await storage.getSize("tenants/t1/files/empty/x.txt")).toBe(0);
+            expect(await storage.getSize("tenants/t1/files/missing/x.txt")).toBeNull();
+            expect(await storage.getSize(`${KEY}/below-a-file.txt`)).toBeNull();
         });
 
         it("should store with putIfAbsent only when the key is free", async () => {

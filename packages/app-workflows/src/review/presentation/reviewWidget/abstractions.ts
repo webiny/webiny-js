@@ -1,7 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { IReviewRowProvider } from "~/review/presentation/reviewList/abstractions.js";
 import type { TargetReviewTagVariant } from "~/review/presentation/targetReview/abstractions.js";
-import type { WorkflowAppKind } from "~/domain/WorkflowAppKind.js";
 
 export type ReviewWidgetKind = "forMe" | "myRequests";
 
@@ -9,12 +7,9 @@ export type ReviewWidgetTab = "assignedToMe" | "pool";
 
 export type ReviewWidgetStatus = "loading" | "ready" | "failed";
 
+// The widget lists the reviews of every app (D1); each app's `ReviewWidgetSource` binds its rows.
 export interface ReviewWidgetInitParams {
-    // The app whose reviews the widget shows; the list use case routes by it (R348).
-    app: WorkflowAppKind;
-    namespaces: string[];
     kind: ReviewWidgetKind;
-    rowProvider: IReviewRowProvider;
 }
 
 export interface ReviewWidgetRowVm {
@@ -24,7 +19,7 @@ export interface ReviewWidgetRowVm {
     stepTitle: string | null;
     stepColor: string | null;
     contentType: string | null;
-    // The label of the app the review belongs to, e.g. "Headless CMS".
+    // The label of the app the review belongs to, from the namespace prefix, e.g. "CMS".
     app: string;
     stateLabel: string;
     stateVariant: TargetReviewTagVariant;

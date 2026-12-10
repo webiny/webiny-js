@@ -158,7 +158,6 @@ class WbReviewGatewayImpl implements GatewayAbstraction.Interface {
             query: REQUEST_WEBSITE_BUILDER_PAGE_REVIEW,
             variables: {
                 revisionId: params.target.targetRevisionId,
-                title: params.title,
                 picks: params.picks
             }
         });

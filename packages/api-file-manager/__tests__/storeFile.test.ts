@@ -48,6 +48,17 @@ const createStorage = () => {
                 return Result.ok();
             }
 
+            async stat(key: string) {
+                const object = objects.get(this.toObjectKey(key));
+                if (!object) {
+                    return Result.ok(null);
+                }
+                return Result.ok({
+                    size: object.contents.byteLength,
+                    contentType: object.contentType
+                });
+            }
+
             private toObjectKey(key: string) {
                 return `tenants/${this.tenantContext.getTenant().id}/files/${key}`;
             }

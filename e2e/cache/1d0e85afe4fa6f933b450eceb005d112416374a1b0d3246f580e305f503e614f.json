@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-04T11:42:56.179Z",
+  "createdAt": "2026-12-10T02:16:16.715Z",
   "payload": {
     "actions": [
       {
@@ -61,9 +61,9 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The tenant entry \"E2E tenant 1796384556737\" was saved. The URL now has an entry id (?id=6b12a72e4eed1f33d9004367#0001) and the form heading shows the tenant name. I didn't see a confirmation toast, so the saved entry id is the evidence.",
+    "summary": "The tenant entry was saved. The URL now carries the new entry id (id=6b1a0b5e89965934a0dff180#0001) and the heading reads \"E2E tenant 1796868956095\". The form shows the name and description \"E2E tenant description\".",
     "startPath": "/cms/content-entries/wbyTenant",
-    "endPath": "/cms/content-entries/wbyTenant?id=6b12a72e4eed1f33d9004367%230001",
+    "endPath": "/cms/content-entries/wbyTenant?id=6b1a0b5e89965934a0dff180%230001",
     "endAnchors": [
       {
         "role": "heading",
@@ -78,21 +78,21 @@
         "testId": "cms-content-save-content-button"
       },
       {
-        "text": "Name"
+        "text": "Layout"
       },
       {
-        "text": "*"
-      },
-      {
-        "text": "Enter a tenant name"
+        "text": "Search fields"
       },
       {
         "role": "textbox",
-        "name": "Name *",
-        "value": "{{param:/name}}"
+        "name": "Search fields",
+        "placeholder": "Search fields..."
       },
       {
-        "text": "Logo"
+        "text": "field"
+      },
+      {
+        "text": "Name"
       }
     ],
     "goneAnchors": [
@@ -127,7 +127,7 @@
         "name": "New Entry"
       }
     ],
-    "endWaitMs": 10098,
+    "endWaitMs": 10115,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

@@ -29,6 +29,8 @@ export const getPresignedPostPayload = async (
          * The file id, when it was provided by the client (not generated on the server).
          */
         clientId?: string;
+        // Seconds; 60 by default.
+        expiresIn?: number;
     } = {}
 ): Promise<PresignedPostPayloadDataResponse> => {
     const uploadMinFileSize = sanitizeFileSizeValue(settings.uploadMinFileSize, 0);
@@ -50,7 +52,7 @@ export const getPresignedPostPayload = async (
 
     const params = {
         Key: storageKey,
-        Expires: 60,
+        Expires: options.expiresIn ?? 60,
         Bucket: S3_BUCKET as string,
         Conditions: [
             ["content-length-range", uploadMinFileSize, uploadMaxFileSize]

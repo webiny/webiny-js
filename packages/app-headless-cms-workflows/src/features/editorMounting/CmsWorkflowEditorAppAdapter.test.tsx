@@ -68,7 +68,7 @@ describe("CmsWorkflowEditorAppAdapter", () => {
 
         expect(adapter.appKind).toBe("cms");
         expect(adapter.panelLabel).toBe("Content models");
-        expect(adapter.appliesToLabel).toBe("Headless CMS");
+        expect(adapter.appliesToLabel).toBe("CMS");
         expect(adapter.contentAdapter).toBe(contentAdapter);
     });
 

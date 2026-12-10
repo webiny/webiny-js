@@ -28,6 +28,7 @@ export interface ILicense {
     canUseAiPageTranslation: () => boolean;
     canUseAiLexicalGeneration: () => boolean;
     canUseAiAdminAssistant: () => boolean;
+    canUseAiMcp: () => boolean;
     canUseAiEntryGeneration: () => boolean;
     canUseAiEntryComparison: () => boolean;
     canUseAiEntryTranslation: () => boolean;
@@ -123,6 +124,7 @@ export interface ProjectPackageFeatures {
             fileManager?: { imageEnrichment?: boolean };
             lexicalGeneration?: boolean;
             adminAssistant?: boolean;
+            mcp?: boolean;
             cms?: {
                 entryGeneration?: boolean;
                 entryComparison?: boolean;

@@ -16,7 +16,6 @@ const page = (status: ISelectedPage["status"]): ISelectedPage => ({
 describe("getPageReviewContext", () => {
     it("can request on an editable draft", () => {
         expect(getPageReviewContext(editor(false), page(WbPageStatus.Draft), true)).toEqual({
-            targetTitle: "Home",
             canRequest: true,
             isPublished: false,
             isUnpublished: false

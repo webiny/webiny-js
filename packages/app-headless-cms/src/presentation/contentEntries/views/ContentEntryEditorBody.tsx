@@ -32,7 +32,7 @@ export const ContentEntryEditorBody = createReactiveComponent(
     ({ entryId, modelName, onBack, fullScreen = true }: ContentEntryEditorBodyProps) => {
         const formPresenter = useContentEntryFormPresenter();
         const { presenter: revisionsPresenter } = useFeature(RevisionsListFeature);
-        const { newEntryWizard, width } = useContentEntryEditorConfig();
+        const { newEntryWizard, width, panels } = useContentEntryEditorConfig();
         const router = useRouter();
         const dialogs = useDialogs();
 
@@ -92,6 +92,14 @@ export const ContentEntryEditorBody = createReactiveComponent(
             );
         }
 
+        // The wizard takes the whole editor, so the panels beside the form wait for it.
+        let sidePanels: React.ReactNode = null;
+        if (!showWizard) {
+            sidePanels = panels.map(panel => (
+                <React.Fragment key={panel.name}>{panel.element}</React.Fragment>
+            ));
+        }
+
         return (
             <Container fullScreen={fullScreen}>
                 <Helmet title={vm.entry?.meta?.title || modelName} />
@@ -114,6 +122,7 @@ export const ContentEntryEditorBody = createReactiveComponent(
                         <OlderRevisionAlert />
                         {content}
                     </ScrollArea>
+                    {sidePanels}
                 </div>
                 <RevisionDrawer />
             </Container>

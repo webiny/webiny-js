@@ -313,18 +313,23 @@ describe("NotificationRecipientService.listPool (R183, R194)", () => {
 
 describe("NotificationRecipientService.listUsers (R194, A67)", () => {
     const USERS: FakeUser[] = [
-        { id: "user-anna", displayName: "Anna", teams: [] },
+        { id: "user-anna", displayName: "Anna", teams: ["team-folder"] },
         { id: "user-bob", displayName: "Bob", teams: [] }
     ];
 
-    it("returns the users it finds, omits the ids it does not, and looks up under withoutAuthorization", async () => {
+    it("returns the users it finds with their teams, omits the ids it does not, and looks up under withoutAuthorization", async () => {
         const { fake, identityContext, service } = await setupUsers(USERS);
 
         const result = await service.listUsers(["user-anna", "user-ghost", "user-bob"]);
 
         expect(result.value).toEqual([
-            { id: "user-anna", email: "user-anna@webiny.test", displayName: "Anna" },
-            { id: "user-bob", email: "user-bob@webiny.test", displayName: "Bob" }
+            {
+                id: "user-anna",
+                email: "user-anna@webiny.test",
+                displayName: "Anna",
+                teams: ["team-folder"]
+            },
+            { id: "user-bob", email: "user-bob@webiny.test", displayName: "Bob", teams: [] }
         ]);
         expect(fake.calls).toEqual([
             {

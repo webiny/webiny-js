@@ -65,7 +65,6 @@ const createDeferred = <T>(): Deferred<T> => {
 const createParams = (overrides: Partial<TargetReviewInitParams> = {}): TargetReviewInitParams => {
     return {
         target: TARGET,
-        targetTitle: "Spring campaign",
         canRequest: true,
         isPublished: false,
         isUnpublished: false,
@@ -468,7 +467,6 @@ describe("TargetReviewPresenter", () => {
         expect(setup.presenter.vm.message).toBe("Every step approved. Ready to publish.");
 
         setup.presenter.setContext({
-            targetTitle: "New title",
             canRequest: false,
             isPublished: false,
             isUnpublished: true
@@ -476,10 +474,8 @@ describe("TargetReviewPresenter", () => {
         expect(setup.presenter.vm.message).toBe(
             "Approved and unpublished. Publishing again needs no new review."
         );
-        expect(setup.presenter.vm.targetTitle).toBe("New title");
 
         setup.presenter.setContext({
-            targetTitle: "New title",
             canRequest: false,
             isPublished: true,
             isUnpublished: false
@@ -493,7 +489,6 @@ describe("TargetReviewPresenter", () => {
 
         expect(setup.presenter.vm.namespace).toBe(TARGET.namespace);
         expect(setup.presenter.vm.targetRevisionId).toBe(TARGET.targetRevisionId);
-        expect(setup.presenter.vm.targetTitle).toBe("Spring campaign");
     });
 
     it("resets everything on dispose (R212)", async () => {

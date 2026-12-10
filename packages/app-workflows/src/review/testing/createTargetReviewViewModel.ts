@@ -8,7 +8,6 @@ export const createTargetReviewViewModel = (
         status: "active",
         failureKind: null,
         reviewKind: "inProgress",
-        targetTitle: "Spring campaign",
         namespace: "cms.article",
         targetRevisionId: "entry-1#0001",
         message: "Luka Perić is reviewing this step.",

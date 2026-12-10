@@ -55,7 +55,7 @@ describe("SecurityPermissions (R333)", () => {
         const group = await screen.findByTestId("permission-renderer-workflows");
         expect(group.getAttribute("data-title")).toBe("Workflows");
         expect(group.getAttribute("data-description")).toBe(
-            "Publishing workflows for Headless CMS and Website Builder"
+            "Publishing workflows for CMS and Website Builder"
         );
         expect(group.getAttribute("data-has-schema")).toBe("false");
         expect(group.getAttribute("data-has-icon")).toBe("true");

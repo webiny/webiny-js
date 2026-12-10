@@ -217,6 +217,32 @@ export const apps: App[] = [
                 type: "TEXT",
                 displayName: "Text",
                 actions: [{ type: "GENERATE", displayName: "Generate", newEntryDelay: 600 }]
+            },
+            {
+                // A tool an MCP client ran through a connection, in the tenant the call ran in.
+                type: "MCP_TOOL",
+                displayName: "MCP tool",
+                actions: [{ type: "CALL", displayName: "Call" }]
+            }
+        ]
+    },
+    {
+        app: "OAUTH",
+        displayName: "Connected apps",
+        entities: [
+            {
+                // An app a user allowed to act for them (an OAuth grant).
+                type: "CONNECTION",
+                displayName: "Connection",
+                linkToEntity() {
+                    return `/access-management/connected-apps`;
+                },
+                actions: [
+                    { type: "APPROVE", displayName: "Approve" },
+                    { type: "REVOKE", displayName: "Revoke" },
+                    { type: "REMOVE_TENANT", displayName: "Remove tenant" },
+                    { type: "REFRESH_TOKEN_REUSE", displayName: "Refresh token reuse" }
+                ]
             }
         ]
     }

@@ -149,7 +149,8 @@ export interface IReviewRepository {
     create(review: ReviewData): Promise<Result<ReviewData, ReviewPersistenceError>>;
     /**
      * Stores a change to an existing review. A review deleted since it was read fails with
-     * `ReviewNotFoundError` and is never created again. Only `ReviewSaver` calls this.
+     * `ReviewNotFoundError` and is never created again. Only `ReviewSaver` calls this, except
+     * `SyncTargetFolderUseCase`, which writes the target's folder only.
      */
     update(
         review: ReviewData

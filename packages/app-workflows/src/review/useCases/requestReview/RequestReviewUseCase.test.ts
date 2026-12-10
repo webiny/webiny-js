@@ -15,7 +15,6 @@ import { RequestReviewUseCase } from "./RequestReviewUseCase.js";
 
 const params: UseCaseAbstraction.Params = {
     target: { namespace: "cms.article", targetRevisionId: "entry-1#0001" },
-    title: "Launch article",
     picks: [{ stepId: "step-1", userId: "user-9" }]
 };
 
@@ -32,7 +31,7 @@ describe("RequestReviewUseCase", () => {
         useCase = container.resolve(UseCaseAbstraction);
     });
 
-    it("starts a review of the target with the title and the picks and maps the review", async () => {
+    it("starts a review of the target with the picks and maps the review", async () => {
         const dto = createReviewDto({ id: "review-5" });
         gateway.requestReview.mockResolvedValue(dto);
 

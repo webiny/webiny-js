@@ -14,6 +14,11 @@ import { UpdateSettingsFeature } from "~/features/settings/UpdateSettings/featur
 import { ListImagesByTagToolFeature } from "~/features/file/ListImagesByTagTool/feature.js";
 import { FileUrlGeneratorFeature } from "~/features/file/FileUrlGenerator/feature.js";
 import { GetFileByUrlFeature } from "~/features/file/GetFileByUrl/feature.js";
+import { FileManagerAiToolsFeature } from "~/features/ai/feature.js";
+import { PendingUploadsFeature } from "~/features/pendingUpload/feature.js";
+import { CreateFileUploadFeature } from "~/features/fileUpload/CreateFileUpload/feature.js";
+import { CompleteFileUploadFeature } from "~/features/fileUpload/CompleteFileUpload/feature.js";
+import { FileImportFeature } from "~/features/fileImport/feature.js";
 import { FmGraphQLSchema } from "~/graphql/FmGraphQLSchema.js";
 
 export const FileManagerFeature = createFeature({
@@ -34,6 +39,13 @@ export const FileManagerFeature = createFeature({
         ListImagesByTagToolFeature.register(container);
         FileUrlGeneratorFeature.register(container);
         GetFileByUrlFeature.register(container);
+
+        // Uploads a client sends straight to storage, and URL imports, for AI agents.
+        PendingUploadsFeature.register(container);
+        CreateFileUploadFeature.register(container);
+        CompleteFileUploadFeature.register(container);
+        FileImportFeature.register(container);
+        FileManagerAiToolsFeature.register(container);
 
         /* GraphQL schema factory. */
         container.register(FmGraphQLSchema);
