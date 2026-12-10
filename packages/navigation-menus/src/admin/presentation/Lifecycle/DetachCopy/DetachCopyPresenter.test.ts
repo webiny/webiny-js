@@ -157,12 +157,16 @@ describe("DetachCopyPresenter", () => {
     });
 
     it("ignores close while detaching", async () => {
-        let release: (value: Result<MenuGroupData, DomainError>) => void = () => undefined;
+        let release: (
+            value: Result<MenuGroupData, DomainError | NavigationMenuSlugTakenError>
+        ) => void = () => undefined;
         const detach = vi.fn(
             () =>
-                new Promise<Result<MenuGroupData, DomainError>>(resolve => {
-                    release = resolve;
-                })
+                new Promise<Result<MenuGroupData, DomainError | NavigationMenuSlugTakenError>>(
+                    resolve => {
+                        release = resolve;
+                    }
+                )
         );
         const { presenter } = setup({ detach });
         const onClosed = vi.fn();
@@ -190,12 +194,16 @@ describe("DetachCopyPresenter", () => {
     });
 
     it("does not re-check after dispose when a late SlugTaken answer arrives", async () => {
-        let release: (value: Result<MenuGroupData, DomainError>) => void = () => undefined;
+        let release: (
+            value: Result<MenuGroupData, DomainError | NavigationMenuSlugTakenError>
+        ) => void = () => undefined;
         const detach = vi.fn(
             () =>
-                new Promise<Result<MenuGroupData, DomainError>>(resolve => {
-                    release = resolve;
-                })
+                new Promise<Result<MenuGroupData, DomainError | NavigationMenuSlugTakenError>>(
+                    resolve => {
+                        release = resolve;
+                    }
+                )
         );
         const { presenter, check } = setup({ detach });
         openIt(presenter);
