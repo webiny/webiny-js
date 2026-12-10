@@ -13,12 +13,7 @@ import type { CopyLineVm } from "../../LanguageCopies/abstractions.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import type { CopyEditorHost } from "../CopyEditorHost.js";
 import { CopyEditorPresenter as Abstraction } from "./abstractions.js";
-import type {
-    CopyEditorVm,
-    FlaggedDirection,
-    ICopyEditorPresenter,
-    TombstoneVm
-} from "./abstractions.js";
+import type { CopyEditorVm, FlaggedDirection, ICopyEditorPresenter } from "./abstractions.js";
 import { CopyControls } from "./CopyControls.js";
 import { CopyTombstones } from "./CopyTombstones.js";
 import { CopyTreeReview } from "./CopyTreeReview.js";
@@ -61,7 +56,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
             | "syncMenuCopy"
             | "restoreMenuNodes"
         >(this, {
-            host: false,
+            host: observableRef,
             originalTitles: observableRef,
             session: false,
             titlesSequence: false,
