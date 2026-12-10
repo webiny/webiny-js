@@ -32,6 +32,8 @@ import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstraction
 import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { LanguageCopiesPresenter } from "../../LanguageCopies/LanguageCopiesPresenter.js";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
 import { MenuEditorPresenter as Abstraction } from "../abstractions.js";
@@ -281,6 +283,8 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetup> => {
         execute: vi.fn(async () => Result.ok({ levels: [], fields: [] }))
     } as unknown as LoadMenuSettingsUseCase.Interface);
     container.register(MenuSettingsPresenter);
+    registerLanguageCopiesFakes(container);
+    container.register(LanguageCopiesPresenter);
     container.register(MenuEditorPresenter);
 
     const presenter = container.resolve(Abstraction);
@@ -288,6 +292,7 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetup> => {
         success: vi.fn(),
         error: vi.fn(),
         info: vi.fn(),
+        infoWithAction: vi.fn(),
         copyText: vi.fn(async () => undefined)
     };
     presenter.setNotifier(notifier);

@@ -3,6 +3,7 @@ import { observer } from "mobx-react-lite";
 import { Button, ButtonGroup, HeaderBar, Heading, IconButton, Tag } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as ChevronLeftIcon } from "@webiny/icons/chevron_left.svg";
+import { ReactComponent as LanguageIcon } from "@webiny/icons/language.svg";
 import { ReactComponent as ScheduleIcon } from "@webiny/icons/schedule.svg";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { Routes } from "~/admin/routes.js";
@@ -15,6 +16,8 @@ import { LanguageSwitcher } from "./LanguageSwitcher.js";
 const TOOLBAR_ACTIONS_LABEL = "Editor actions";
 const BACK_TEXT = "Back to menus";
 const MENU_SETTINGS_TEXT = "Menu settings";
+// Decision 5; its place in the toolbar is a designer question.
+const LANGUAGE_COPIES_TEXT = "Language copies";
 // Placeholder (Decision 9).
 const ERRORS_TEXT = "Errors";
 
@@ -41,10 +44,10 @@ const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
 
 /**
  * The editor's toolbar (`Main` artboard): back, title, status, language switcher; build status,
- * Revisions, Menu settings, Save and Publish. The title is the draft title, or the loaded one while
- * the draft title is blank (`vm.title`, 7d Decision 9); it is edited in the menu settings drawer,
- * whose button shows the Tag "Errors" while the title or a menu setting has a save issue. Read-only
- * has no Save (Decision 17).
+ * Revisions, Menu settings, Language copies (7e Decision 5), Save and Publish. The title is the
+ * draft title, or the loaded one while the draft title is blank (`vm.title`, 7d Decision 9); it is
+ * edited in the menu settings drawer, whose button shows the Tag "Errors" while the title or a menu
+ * setting has a save issue. Read-only has no Save (Decision 17).
  */
 export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     const { goToRoute } = useRouter();
@@ -90,6 +93,13 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                         onClick={() => presenter.menuSettings.open()}
                     />
                     {hasErrors ? <Tag variant={"destructive-light"} content={ERRORS_TEXT} /> : null}
+                    <Button
+                        variant={"ghost"}
+                        size={"sm"}
+                        icon={<LanguageIcon />}
+                        text={LANGUAGE_COPIES_TEXT}
+                        onClick={() => presenter.openLanguageCopies()}
+                    />
                     {vm.readOnly ? null : (
                         <Button
                             variant={"secondary"}

@@ -1,0 +1,33 @@
+import type { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
+import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
+import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
+import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
+import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
+
+const NOT_EXPECTED = "Not expected in this test.";
+
+/**
+ * The language copies drawer's write and preview use cases for editor tests that never open the
+ * drawer (7e Task 8): each answers a failed `Result`. The tests register `GetMenuCopiesUseCase`,
+ * `MenuBuildMessages` and `NavigationMenuPermissions` themselves.
+ */
+export const registerLanguageCopiesFakes = (container: Container): void => {
+    const fail = async () => Result.fail(new DomainError({ message: NOT_EXPECTED }));
+    container.registerInstance(CreateMenuCopyUseCase, {
+        execute: fail
+    } as unknown as CreateMenuCopyUseCase.Interface);
+    container.registerInstance(PreviewMenuCopyUseCase, {
+        execute: fail
+    } as unknown as PreviewMenuCopyUseCase.Interface);
+    container.registerInstance(ChangeMenuSyncModeUseCase, {
+        execute: fail
+    } as unknown as ChangeMenuSyncModeUseCase.Interface);
+    container.registerInstance(SyncMenuCopyUseCase, {
+        execute: fail
+    } as unknown as SyncMenuCopyUseCase.Interface);
+    container.registerInstance(GetMenuSourceChangesUseCase, {
+        execute: fail
+    } as unknown as GetMenuSourceChangesUseCase.Interface);
+};

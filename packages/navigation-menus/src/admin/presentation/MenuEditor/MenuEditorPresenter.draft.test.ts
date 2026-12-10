@@ -36,6 +36,8 @@ import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.js";
 import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
@@ -68,6 +70,7 @@ interface INotifierMocks extends EditorNotifier {
     success: Mock;
     error: Mock;
     info: Mock;
+    infoWithAction: Mock;
     copyText: Mock;
 }
 
@@ -274,6 +277,8 @@ describe("MenuEditorPresenter menu draft", () => {
             execute: vi.fn(async () => Result.ok({ levels: [], fields: SETTINGS_FIELDS }))
         } as unknown as LoadMenuSettingsUseCase.Interface);
         container.register(MenuSettingsPresenter);
+        registerLanguageCopiesFakes(container);
+        container.register(LanguageCopiesPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);
@@ -281,6 +286,7 @@ describe("MenuEditorPresenter menu draft", () => {
             success: vi.fn(),
             error: vi.fn(),
             info: vi.fn(),
+            infoWithAction: vi.fn(),
             copyText: vi.fn(async () => undefined)
         };
         presenter.setNotifier(notifier);

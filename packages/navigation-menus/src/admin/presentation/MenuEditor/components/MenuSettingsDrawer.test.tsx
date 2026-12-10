@@ -34,6 +34,8 @@ import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstraction
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { LanguageCopiesPresenter } from "../../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter as Abstraction } from "../abstractions.js";
 import { BuildStatusPresenter } from "../BuildStatus/BuildStatusPresenter.js";
 import { GeneratedRowsPresenter } from "../GeneratedRows/GeneratedRowsPresenter.js";
@@ -225,6 +227,8 @@ const renderDrawer = async (options: ISetupOptions = {}): Promise<ISetupResult> 
     container.register(NodeFormPresenter);
     container.register(ListPreviewPresenter);
     container.register(MenuSettingsPresenter);
+    registerLanguageCopiesFakes(container);
+    container.register(LanguageCopiesPresenter);
     container.register(MenuEditorPresenter);
     const presenter = container.resolve(Abstraction);
     await presenter.load({ menuId: "main", revision: null });
