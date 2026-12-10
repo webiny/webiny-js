@@ -32,6 +32,8 @@ const createProps = (overrides: Partial<SettingInputProps> = {}): SettingInputPr
     value: "leave",
     error: null,
     readOnly: false,
+    inherited: false,
+    note: null,
     context: null,
     onChange: vi.fn(),
     ...overrides

@@ -15,8 +15,11 @@ vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
 
-const FakeInput = ({ settingKey, value }: SettingInputProps) => (
-    <input aria-label={`input ${settingKey}`} value={String(value)} readOnly />
+const FakeInput = ({ settingKey, value, label }: SettingInputProps) => (
+    <div>
+        <span>{label}</span>
+        <input aria-label={`input ${settingKey}`} value={String(value)} readOnly />
+    </div>
 );
 
 const row = (key: string, overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
@@ -28,6 +31,7 @@ const row = (key: string, overrides: Partial<SettingRowVm> = {}): SettingRowVm =
     inheritedValue: undefined,
     source: null,
     actionText: null,
+    fallbackText: null,
     chain: [],
     error: null,
     warnings: [],
@@ -50,7 +54,7 @@ const sections = (): SettingsSectionVm[] => [
                         value: "a",
                         label: "Article",
                         setCount: 1,
-                        rows: [row("cms.models.a.entryUrlTemplate")]
+                        rows: [row("cms.models.a.entryUrlTemplate", { label: "Article" })]
                     }
                 ]
             }
@@ -124,15 +128,12 @@ describe("SettingsSectionsView", () => {
         expect(gridOf("b")).toBeNull();
     });
 
-    it("renders the segment group label as a heading", () => {
+    it("renders a model's rows as plain fields labelled by the model, without an accordion", () => {
         setup();
-        expect(screen.getByText("Per model")).toBeTruthy();
-    });
-
-    it("renders a segment item with its label and set count", () => {
-        setup();
+        expect(screen.getByLabelText("input cms.models.a.entryUrlTemplate")).toBeTruthy();
         expect(screen.getByText("Article")).toBeTruthy();
-        expect(screen.getByText("1 set")).toBeTruthy();
+        expect(screen.queryByText("Per model")).toBeNull();
+        expect(screen.queryByText("1 set")).toBeNull();
     });
 
     it("shows the group error with Try again", () => {
