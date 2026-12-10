@@ -89,7 +89,8 @@ describe("RevisionsPresenter", () => {
             languageLabel: vi.fn(() => "Any language"),
             identifierChanged: vi.fn(),
             identifierLocked: vi.fn(),
-            openDuplicate: vi.fn()
+            openDuplicate: vi.fn(),
+            notBuiltMember: vi.fn(() => null)
         };
         presenter.attach(host);
         await presenter.show();
