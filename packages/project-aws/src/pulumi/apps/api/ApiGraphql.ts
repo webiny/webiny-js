@@ -23,10 +23,6 @@ export interface AddRouteParams {
     method: "DELETE" | "GET" | "HEAD" | "PATCH" | "POST" | "PUT" | "OPTIONS" | "ANY";
 }
 
-const EMPTY_TRASH_BIN_EVENT_RULE_NAME = `empty-trash-bin-event-rule`;
-const EMPTY_TRASH_BIN_EVENT_PERMISSION_NAME = `empty-trash-bin-event-target-permission`;
-const EMPTY_TRASH_BIN_EVENT_RULE_TARGET = `empty-trash-bin-event-rule-target`;
-
 export type ApiGraphql = PulumiAppModule<typeof ApiGraphql>;
 
 export const ApiGraphql = createAppModule({
@@ -66,37 +62,60 @@ export const ApiGraphql = createAppModule({
             }
         });
 
-        // Create event rule.
-        const eventRule = app.addResource(aws.cloudwatch.EventRule, {
-            name: EMPTY_TRASH_BIN_EVENT_RULE_NAME,
-            config: {
-                description: "Enable us to empty the trash-bin ever day",
-                scheduleExpression: "cron(0 3 * * ? *)"
-            }
+        /*
+         * A daily EventBridge rule that invokes the GraphQL Lambda. The event needs a `detail`, or
+         * the Lambda's EventBridge input type does not recognise it.
+         */
+        const addDailyRule = (rule: {
+            name: string;
+            description: string;
+            scheduleExpression: string;
+            detailType: string;
+        }) => {
+            const eventRule = app.addResource(aws.cloudwatch.EventRule, {
+                name: `${rule.name}-event-rule`,
+                config: {
+                    description: rule.description,
+                    scheduleExpression: rule.scheduleExpression
+                }
+            });
+
+            app.addResource(aws.lambda.Permission, {
+                name: `${rule.name}-event-target-permission`,
+                config: {
+                    action: "lambda:InvokeFunction",
+                    function: graphql.output.arn,
+                    principal: "events.amazonaws.com",
+                    statementId: `allow-rule-invoke-${rule.name}-event-rule`
+                }
+            });
+
+            app.addResource(aws.cloudwatch.EventTarget, {
+                name: `${rule.name}-event-rule-target`,
+                config: {
+                    rule: eventRule.output.name,
+                    arn: graphql.output.arn,
+                    input: JSON.stringify({
+                        source: "webiny.events",
+                        "detail-type": rule.detailType,
+                        detail: {}
+                    })
+                }
+            });
+        };
+
+        addDailyRule({
+            name: "empty-trash-bin",
+            description: "Enable us to empty the trash-bin ever day",
+            scheduleExpression: "cron(0 3 * * ? *)",
+            detailType: "WebinyEmptyTrashBin"
         });
 
-        // Add required permission to the target lambda.
-        app.addResource(aws.lambda.Permission, {
-            name: EMPTY_TRASH_BIN_EVENT_PERMISSION_NAME,
-            config: {
-                action: "lambda:InvokeFunction",
-                function: graphql.output.arn,
-                principal: "events.amazonaws.com",
-                statementId: "allow-rule-invoke-" + EMPTY_TRASH_BIN_EVENT_RULE_NAME
-            }
-        });
-
-        // Target the main graphql lambda.
-        app.addResource(aws.cloudwatch.EventTarget, {
-            name: EMPTY_TRASH_BIN_EVENT_RULE_TARGET,
-            config: {
-                rule: eventRule.output.name,
-                arn: graphql.output.arn,
-                input: JSON.stringify({
-                    source: "webiny.events",
-                    "detail-type": "WebinyEmptyTrashBin"
-                })
-            }
+        addDailyRule({
+            name: "delete-temporary-uploads",
+            description: "Deletes the temporary files users uploaded before yesterday",
+            scheduleExpression: "cron(30 3 * * ? *)",
+            detailType: "WebinyDeleteTemporaryUploads"
         });
 
         return {
