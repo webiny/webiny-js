@@ -46,12 +46,7 @@ export const NoFrontendConnected = createReactiveComponent(
                     }
                     actions={
                         <>
-                            <Button
-                                asChild
-                                variant={docsVariant}
-                                size={"md"}
-                                icon={<BookIcon />}
-                            >
+                            <Button asChild variant={docsVariant} size={"md"} icon={<BookIcon />}>
                                 <a
                                     href={message.docsUrl}
                                     target={"_blank"}

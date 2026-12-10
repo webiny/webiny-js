@@ -8,7 +8,9 @@ const SAMPLE = PreviewDomain.parse("https://wb-demo.webiny.com");
 describe("PreviewDomain", () => {
     it("drops trailing slashes, so a domain typed with one is the same domain", () => {
         expect(PreviewDomain.parse("https://my-site.com//").equals(OWN)).toBe(true);
-        expect(PreviewDomain.parse(" https://my-site.com/ ").toString()).toBe("https://my-site.com");
+        expect(PreviewDomain.parse(" https://my-site.com/ ").toString()).toBe(
+            "https://my-site.com"
+        );
     });
 
     it("defaults to the local frontend", () => {
@@ -71,7 +73,10 @@ describe("PreviewDomains", () => {
         const domains = PreviewDomains.from({ setting: OWN, override: null });
         expect(
             domains.equals(
-                PreviewDomains.from({ setting: PreviewDomain.parse("https://my-site.com/"), override: null })
+                PreviewDomains.from({
+                    setting: PreviewDomain.parse("https://my-site.com/"),
+                    override: null
+                })
             )
         ).toBe(true);
         expect(domains.equals(PreviewDomains.from({ setting: OWN, override: SAMPLE }))).toBe(false);
