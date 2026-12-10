@@ -174,6 +174,20 @@ describe("syncCopyTree", () => {
         expect(synced.changedBySync).toBe(true);
     });
 
+    it("an untranslated title follows a cleared source title to no title and stays flagged", () => {
+        const source = [node({ id: "node-p1", type: "testPage", title: "About" })];
+        const copy = clone(source);
+
+        const newSource = [{ ...source[0], title: undefined }];
+        const result = sync(newSource, copy, { previousSourceTree: source });
+
+        const synced = get(result.tree, "node-p1");
+        expect(synced.title).toBeUndefined();
+        expect(synced.needsTranslation).toBe(true);
+        expect(synced.sourceTitleBefore).toBe("About");
+        expect(synced.changedBySync).toBe(true);
+    });
+
     it("keeps an untranslated title that differs from the source title before the change", () => {
         const source = [node({ id: "node-p1", type: "group", title: "About" })];
         const [copied] = clone(source);

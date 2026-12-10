@@ -57,6 +57,7 @@ class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
         if (previousGroupResult.isFail()) {
             return Result.fail(previousGroupResult.error);
         }
+        // A missing group cannot be duplicating: detach proceeds and rescues an orphan copy.
         if (previousGroupResult.value?.duplicating) {
             return Result.fail(new NavigationMenuDuplicatingError(previousGroupId));
         }
