@@ -2,7 +2,7 @@ import React from "react";
 import { observer } from "mobx-react-lite";
 import { Button, SegmentedControl } from "@webiny/admin-ui";
 import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
-import type { CopyTreeFilter } from "../CopyEditor/CopyTreeReview.js";
+import { CopyTreeReview } from "../CopyEditor/CopyTreeReview.js";
 
 // Placeholders (7f Decisions 6, 7, 15; brief: All / Flagged / Changed by sync).
 const FILTER_ITEMS = [
@@ -10,9 +10,6 @@ const FILTER_ITEMS = [
     { label: "Flagged", value: "flagged" },
     { label: "Changed by sync", value: "syncChanged" }
 ];
-
-const isFilter = (value: string): value is CopyTreeFilter =>
-    FILTER_ITEMS.some(item => item.value === value);
 
 export interface CopyTreeFilterBarProps {
     presenter: CopyEditorPresenter.Interface;
@@ -32,7 +29,7 @@ export const CopyTreeFilterBar = observer(({ presenter }: CopyTreeFilterBarProps
                 value={vm.filter}
                 variant={"ghost"}
                 onChange={(value: string) => {
-                    if (isFilter(value)) {
+                    if (CopyTreeReview.isFilter(value)) {
                         presenter.setFilter(value);
                     }
                 }}

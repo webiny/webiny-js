@@ -37,6 +37,12 @@ export interface TombstoneVm {
     titleIsTypeLabel: boolean;
 }
 
+/** The marks one node offers outside the node form; both false when the copy is not editable. */
+export interface NodeMarksVm {
+    canMarkTranslated: boolean;
+    canMarkReviewed: boolean;
+}
+
 export interface CopyEditorVm {
     /** The open menu is a copy's latest revision. */
     active: boolean;
@@ -80,6 +86,8 @@ export interface ICopyEditorPresenter {
     buildEnded(): void;
     /** The tree was reloaded quietly: reads the original's titles again. */
     treeReloaded(): void;
+    /** A restore request runs; reads no view model. The editor refuses edits and Save meanwhile. */
+    isRestoring(): boolean;
     /** The filter's result; reads the tree only, never a view model. */
     filter(): CopyFilterResult | null;
     setFilter(mode: CopyTreeFilter): void;
@@ -87,6 +95,8 @@ export interface ICopyEditorPresenter {
     toggleSelected(id: string): void;
     selectAllShown(): void;
     clearSelection(): void;
+    /** The marks the node offers now. */
+    marksFor(id: string): NodeMarksVm;
     markTranslated(ids: string[]): void;
     markReviewed(ids: string[]): void;
     setSyncMode(mode: SyncMode): Promise<void>;

@@ -8,6 +8,8 @@ import { useEditorHotkeys } from "./useEditorHotkeys.js";
 interface IPresenterOptions {
     active?: boolean;
     dialog?: boolean;
+    settingsOpen?: boolean;
+    copiesOpen?: boolean;
 }
 
 const createPresenter = (options: IPresenterOptions = {}) => {
@@ -16,6 +18,8 @@ const createPresenter = (options: IPresenterOptions = {}) => {
         vm: { dialog: options.dialog ? { type: "stale" } : null },
         build: { vm: { detailsOpen: false } },
         revisions: { vm: { open: false } },
+        menuSettings: { vm: { open: options.settingsOpen ?? false } },
+        languageCopies: { vm: { open: options.copiesOpen ?? false } },
         copyEditor: { vm: { active: options.active ?? true }, selectFlagged },
         save: vi.fn()
     };
@@ -130,6 +134,30 @@ describe("useEditorHotkeys: J", () => {
 
     it("ignores the key while the editor shows a dialog", () => {
         const { selectFlagged, target } = setup({ dialog: true });
+
+        press(target("plain"), "j");
+
+        expect(selectFlagged).not.toHaveBeenCalled();
+    });
+
+    it("selects the next flagged node from the J key of a non-Latin layout", () => {
+        const { selectFlagged, target } = setup();
+
+        press(target("plain"), "о", { code: "KeyJ" });
+
+        expect(selectFlagged).toHaveBeenCalledWith("next");
+    });
+
+    it("ignores the key while the menu settings drawer is open", () => {
+        const { selectFlagged, target } = setup({ settingsOpen: true });
+
+        press(target("plain"), "j");
+
+        expect(selectFlagged).not.toHaveBeenCalled();
+    });
+
+    it("ignores the key while the language copies drawer is open", () => {
+        const { selectFlagged, target } = setup({ copiesOpen: true });
 
         press(target("plain"), "j");
 

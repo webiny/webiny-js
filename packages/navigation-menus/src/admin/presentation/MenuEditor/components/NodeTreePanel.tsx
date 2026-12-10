@@ -158,8 +158,9 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
     );
 
     const hasActions = addNodeButton !== null;
-    const filterActive = copyEditor.vm.active && copyEditor.vm.filter !== "all";
-    const filterEmpty = filterActive && vm.filterIds !== null && vm.filterIds.length === 0;
+    // Only the copy filter's own empty result; a search that empties it shows like any search.
+    const filtered = copyEditor.vm.active ? copyEditor.filter() : null;
+    const filterEmpty = filtered !== null && filtered.ids.length === 0;
     const filterEmptyText =
         copyEditor.vm.filter === "flagged" ? EMPTY_FLAGGED_TEXT : EMPTY_SYNC_CHANGED_TEXT;
 
@@ -207,53 +208,55 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                     ))}
                 </Alert>
             ) : null}
-            {vm.tree.length === 0 ? (
-                <EmptyState
-                    size={"sm"}
-                    title={EMPTY_TITLE}
-                    description={EMPTY_DESCRIPTION}
-                    actions={addNodeButton}
-                />
-            ) : filterEmpty ? (
-                <Text size={"sm"} className={MUTED}>
-                    {filterEmptyText}
-                </Text>
-            ) : (
-                <NodeTreeFocusArea ref={focusRef} presenter={presenter}>
-                    <Tree<EditorTreeRowData>
-                        nodes={rows}
-                        rootId={TREE_ROOT_ID}
-                        sort={false}
-                        autoExpandOnDragOver={false}
-                        insertDroppableFirst={false}
-                        defaultOpenNodeIds={vm.expandedIds}
-                        defaultLockedOpenNodeIds={lockedIds}
-                        loadingNodeIds={loadingIds}
-                        canDrag={canDrag}
-                        canDrop={canDrop}
-                        onDrop={onDrop}
-                        onChangeOpen={onChangeOpen}
-                        onNodeClick={row => {
-                            if (row.kind !== "node") {
-                                return;
-                            }
-                            presenter.select(row.nodeId);
-                            focusRef.current?.focus();
-                        }}
-                        placeholderRender={(_, { depth }) => (
-                            <Tree.Item.Placeholder depth={depth} />
-                        )}
-                        renderer={row => (
-                            <NodeTreeRow
-                                presenter={presenter}
-                                row={row}
-                                node={nodesById.get(row.id) ?? null}
-                            />
-                        )}
+            <div className={"flex flex-col gap-md"}>
+                {vm.tree.length === 0 ? (
+                    <EmptyState
+                        size={"sm"}
+                        title={EMPTY_TITLE}
+                        description={EMPTY_DESCRIPTION}
+                        actions={addNodeButton}
                     />
-                </NodeTreeFocusArea>
-            )}
-            <DeletedInCopySection presenter={copyEditor} />
+                ) : filterEmpty ? (
+                    <Text size={"sm"} className={MUTED}>
+                        {filterEmptyText}
+                    </Text>
+                ) : (
+                    <NodeTreeFocusArea ref={focusRef} presenter={presenter}>
+                        <Tree<EditorTreeRowData>
+                            nodes={rows}
+                            rootId={TREE_ROOT_ID}
+                            sort={false}
+                            autoExpandOnDragOver={false}
+                            insertDroppableFirst={false}
+                            defaultOpenNodeIds={vm.expandedIds}
+                            defaultLockedOpenNodeIds={lockedIds}
+                            loadingNodeIds={loadingIds}
+                            canDrag={canDrag}
+                            canDrop={canDrop}
+                            onDrop={onDrop}
+                            onChangeOpen={onChangeOpen}
+                            onNodeClick={row => {
+                                if (row.kind !== "node") {
+                                    return;
+                                }
+                                presenter.select(row.nodeId);
+                                focusRef.current?.focus();
+                            }}
+                            placeholderRender={(_, { depth }) => (
+                                <Tree.Item.Placeholder depth={depth} />
+                            )}
+                            renderer={row => (
+                                <NodeTreeRow
+                                    presenter={presenter}
+                                    row={row}
+                                    node={nodesById.get(row.id) ?? null}
+                                />
+                            )}
+                        />
+                    </NodeTreeFocusArea>
+                )}
+                <DeletedInCopySection presenter={copyEditor} />
+            </div>
             {vm.listNodeCount > 0 ? (
                 // Below the tree (Decision 16): the note on preview rows and the list usage.
                 <div className={"flex flex-col gap-sm"}>

@@ -93,24 +93,28 @@ const customFieldsText = (count: number): string =>
 const HeaderActions = observer(({ presenter, node, vm }: NodeFormProps) => {
     // A read-only editor keeps only the flagged walk of a copy.
     if (presenter.vm.readOnly) {
-        return vm.copy ? (
+        if (!vm.copy) {
+            return null;
+        }
+        return (
             <NodeCopyHeader
                 copy={vm.copy}
                 nodeId={node.id}
                 copyEditor={presenter.copyEditor}
                 showMarks={false}
             />
-        ) : null;
+        );
     }
     const menu = <NodeActionsMenu presenter={presenter} nodeId={node.id} placement={"header"} />;
-    const actions = vm.copy ? (
-        <>
-            <NodeCopyHeader copy={vm.copy} nodeId={node.id} copyEditor={presenter.copyEditor} />
-            {menu}
-        </>
-    ) : (
-        menu
-    );
+    let actions = menu;
+    if (vm.copy) {
+        actions = (
+            <>
+                <NodeCopyHeader copy={vm.copy} nodeId={node.id} copyEditor={presenter.copyEditor} />
+                {menu}
+            </>
+        );
+    }
     if (!vm.showAddChild) {
         return actions;
     }
