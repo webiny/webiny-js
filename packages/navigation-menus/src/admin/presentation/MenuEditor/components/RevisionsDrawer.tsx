@@ -114,7 +114,7 @@ const RevisionItem = ({ presenter, row, onDelete }: ActionsProps) => {
     const status = STATUS_TAGS[row.status === "published" ? "published" : "draft"];
     const saved = (
         <>
-            {row.savedBy ? `${row.savedBy} · ` : null}
+            {row.bySync ? "Sync · " : row.savedBy ? `${row.savedBy} · ` : null}
             <TimeAgo datetime={row.savedOn} />
         </>
     );

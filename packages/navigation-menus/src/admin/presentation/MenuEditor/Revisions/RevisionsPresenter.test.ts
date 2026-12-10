@@ -118,6 +118,7 @@ describe("RevisionsPresenter", () => {
                 status: "draft",
                 statusText: "Draft",
                 savedBy: "Ana Horvat",
+                bySync: false,
                 savedOn: SAVED_ON,
                 isLatest: true,
                 isViewed: true,
@@ -133,6 +134,7 @@ describe("RevisionsPresenter", () => {
                 status: "published",
                 statusText: "Published",
                 savedBy: "Ana Horvat",
+                bySync: false,
                 savedOn: SAVED_ON,
                 isLatest: false,
                 isViewed: false,
@@ -148,6 +150,7 @@ describe("RevisionsPresenter", () => {
                 status: "unpublished",
                 statusText: "Unpublished",
                 savedBy: "Ana Horvat",
+                bySync: false,
                 savedOn: SAVED_ON,
                 isLatest: false,
                 isViewed: false,
@@ -158,6 +161,13 @@ describe("RevisionsPresenter", () => {
                 deleteDisabledReason: null
             }
         ]);
+    });
+
+    it("flags a revision written by sync", async () => {
+        await setup({}, [{ ...item(3, "draft"), bySync: true }, item(2, "published")]);
+
+        expect(row(3).bySync).toBe(true);
+        expect(row(2).bySync).toBe(false);
     });
 
     it("shows a missing savedBy as null", async () => {
