@@ -9,6 +9,8 @@ export interface RevisionRow {
     statusText: string;
     /** The display name as is: a sync-written revision carries the triggering user. */
     savedBy: string | null;
+    /** Written by a sync: the view shows "Sync" instead of the name. */
+    bySync: boolean;
     savedOn: string;
     isLatest: boolean;
     /** The revision the editor shows: the viewed one in a revision view, else the latest. */

@@ -27,6 +27,7 @@ interface ISetupOptions {
     host?: Partial<MenuEditorVm>;
     outcome?: RevisionDeleteOutcome;
     listError?: DomainError;
+    items?: MenuRevisionItem[];
     /** `deleteRevision` puts this error on the drawer and resolves "failed", as the editor does. */
     deleteError?: string;
 }
@@ -68,7 +69,7 @@ const setup = async (options: ISetupOptions = {}) => {
             if (options.listError) {
                 return Result.fail(options.listError);
             }
-            return Result.ok(ITEMS);
+            return Result.ok(options.items ?? ITEMS);
         })
     } as unknown as ListMenuRevisionsUseCase.Interface);
     container.register(RevisionsPresenter);
@@ -177,6 +178,26 @@ describe("RevisionsDrawer", () => {
                     /^Ana Horvat · /.test(element.textContent ?? "")
             )
         ).toHaveLength(2);
+    });
+
+    it("reads a sync-written revision as Sync instead of the editor name", async () => {
+        await setup({
+            items: [{ ...item(3, "draft", true), bySync: true }, item(2, "published", true)]
+        });
+
+        expect(
+            screen.getAllByText(
+                (_, element) =>
+                    element?.children.length === 1 && /^Sync · /.test(element.textContent ?? "")
+            )
+        ).toHaveLength(1);
+        expect(
+            screen.getAllByText(
+                (_, element) =>
+                    element?.children.length === 1 &&
+                    /^Ana Horvat · /.test(element.textContent ?? "")
+            )
+        ).toHaveLength(1);
     });
 
     it("offers Unpublish and a disabled Delete with its reason on the published row", async () => {
