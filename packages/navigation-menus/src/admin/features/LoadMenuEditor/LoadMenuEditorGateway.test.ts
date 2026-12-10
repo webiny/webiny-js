@@ -26,7 +26,22 @@ const details = {
 
 const copies: MenuCopiesData = {
     rootMenuId: "menu-1",
-    copies: [{ menuId: "menu-2", title: "Haupt", language: "de", status: "draft", syncMode: null }]
+    root: { menuId: "menu-1", title: "Main", language: "en", status: "published" },
+    copies: [
+        {
+            menuId: "menu-2",
+            title: "Haupt",
+            language: "de",
+            status: "draft",
+            syncMode: "manual",
+            sourceHasChanges: false,
+            syncPending: false,
+            syncRecommended: false,
+            publishPending: false,
+            flags: { nodes: 0, translated: 0, needsTranslation: 0, missingTranslation: 0 },
+            syncError: null
+        }
+    ]
 };
 
 const buildStatus: MenuBuildStatus = {

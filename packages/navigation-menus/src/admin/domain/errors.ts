@@ -81,6 +81,22 @@ export class NavigationMenuLanguageTakenError extends BaseError<NavigationMenuLa
     }
 }
 
+export class NavigationMenuNotACopyError extends BaseError {
+    override readonly code = "NavigationMenus/Menu/NotACopy" as const;
+
+    public constructor(id: string) {
+        super({ message: `Navigation menu "${id}" is not a language copy.` });
+    }
+}
+
+export class NavigationMenuDuplicatingError extends BaseError {
+    override readonly code = "NavigationMenus/Menu/Duplicating" as const;
+
+    public constructor(groupId: string) {
+        super({ message: `Navigation menu group "${groupId}" is being duplicated.` });
+    }
+}
+
 export type NavigationMenuStaleCause = "sync" | "editor" | "publish";
 
 export interface NavigationMenuStaleErrorData {
