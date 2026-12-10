@@ -7,7 +7,7 @@ import type { PresignedPostPayloadResponse } from "./fileManagerTypes.js";
 import type { UploadProgress } from "./fileManagerTypes.js";
 import { executeGraphQL } from "../executeGraphQL.js";
 import { getFileSize } from "./utils/fileTypeDetection.js";
-import { uploadToS3 } from "./utils/uploadToS3.js";
+import { uploadWithPostPayload } from "./utils/uploadWithPostPayload.js";
 
 export interface UploadUserFileParams {
     /** The upload purpose registered on the API, such as `avatar`. */
@@ -78,7 +78,7 @@ export async function uploadUserFile(
 
     const payload: PresignedPostPayloadResponse = response.data;
     try {
-        await uploadToS3(file, payload.data, { onProgress, signal });
+        await uploadWithPostPayload(file, payload.data, { onProgress, signal });
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         return Result.fail(new NetworkError(message));

@@ -8,6 +8,7 @@ import { AiSdkToolHandlerResolver } from "@webiny/api-core/features/ai/index.js"
 import useGqlHandler from "~tests/utils/useGqlHandler";
 import type { HandlerParams } from "~tests/utils/useGqlHandler";
 import { FileContentsStorage } from "~/features/file/FileContentsStorage/index.js";
+import type { FolderPrefix } from "~/domain/file/FolderPrefix.js";
 import { FileAlreadyExistsError } from "~/domain/file/errors.js";
 
 export interface StoredObject {
@@ -44,6 +45,17 @@ export const createMemoryStorage = () => {
 
             async delete(key: string) {
                 objects.delete(objectKey(this.tenantContext.getTenant().id, key));
+                return Result.ok();
+            }
+
+            async deletePrefix(prefix: FolderPrefix) {
+                const tenantId = this.tenantContext.getTenant().id;
+                const objectPrefix = objectKey(tenantId, prefix.toString());
+                for (const key of objects.keys()) {
+                    if (key.startsWith(objectPrefix)) {
+                        objects.delete(key);
+                    }
+                }
                 return Result.ok();
             }
 
