@@ -1,6 +1,7 @@
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuSourceChange, MenuSourceChangeKind } from "~/admin/domain/MenuSourceChange.js";
 import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
+import { SHARED_REASONS } from "../sharedReasons.js";
 import { STATUS_TAGS } from "../statusTag.js";
 import type { StatusTag } from "../statusTag.js";
 import type {
@@ -12,8 +13,6 @@ import type {
     SyncModeOptionVm
 } from "./abstractions.js";
 
-const EDIT_PERMISSION_REASON = "You are not allowed to edit menus.";
-const PUBLISH_PERMISSION_REASON = "You are not allowed to publish menus.";
 // Placeholder (Decision 6): the editor's next Save would fail as stale after a sync write.
 const DIRTY_REASON = "Save or discard your changes first.";
 const SYNC_PENDING_REASON = "A sync is already requested.";
@@ -145,7 +144,7 @@ export class CopyLine {
 
     private publishingDisabledReason(): string | null {
         if (!this.input.permissions.canPublish) {
-            return PUBLISH_PERMISSION_REASON;
+            return SHARED_REASONS.notAllowedToPublish;
         }
         if (this.input.dirty) {
             return DIRTY_REASON;
@@ -166,14 +165,14 @@ export class CopyLine {
     private syncModeNote(): string | null {
         if (!this.input.permissions.canEdit) {
             // Placeholder: the whole select is disabled.
-            return EDIT_PERMISSION_REASON;
+            return SHARED_REASONS.notAllowedToEdit;
         }
         return this.publishingDisabledReason();
     }
 
     private syncNowDisabledReason(): string | null {
         if (!this.input.permissions.canEdit) {
-            return EDIT_PERMISSION_REASON;
+            return SHARED_REASONS.notAllowedToEdit;
         }
         if (this.input.copy.syncPending) {
             return SYNC_PENDING_REASON;

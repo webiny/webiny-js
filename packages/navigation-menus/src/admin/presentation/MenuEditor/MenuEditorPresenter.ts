@@ -84,6 +84,7 @@ import { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
+import { SHARED_REASONS } from "../sharedReasons.js";
 import type {
     EditorDialog,
     EditorNodeType,
@@ -133,11 +134,8 @@ const MENU_WARNING_LEVEL = "menu";
 const NODE_WARNING_LEVEL = "node";
 const STALE_CAUSES: StaleCause[] = ["sync", "editor", "publish"];
 // Decision 6; the texts other than the permission one are placeholders.
-const PUBLISH_PERMISSION_REASON = "You are not allowed to publish menus.";
 const PUBLISH_BUILDING_REASON = "A build is running. Publish when it finishes.";
 const PUBLISH_REVISION_REASON = "Open the latest revision to publish.";
-const PUBLISH_DUPLICATING_REASON =
-    "This menu is being duplicated. You can edit it when duplication finishes.";
 const PUBLISH_SAVING_REASON = "Wait for the save to finish.";
 const NOTHING_TO_PUBLISH_REASON = "Nothing to publish: the latest revision is live.";
 // Placeholders (Decisions 7, 9).
@@ -973,10 +971,13 @@ class MenuEditorPresenterImpl
         }
     }
 
-    /** The duplicate copies the saved revisions: a dirty editor saves first (7e Decision 11). */
+    /**
+     * The duplicate copies the saved latest revisions: a dirty editor saves first and a revision
+     * view opens the latest first (7e Decisions 11, 13).
+     */
     openDuplicate(): void {
         const menu = this.menu;
-        if (!menu || this.isDirty()) {
+        if (!menu || this.isDirty() || this.viewingRevision) {
             return;
         }
         this.duplicate.open({ menuId: menu.menuId, title: menu.title });
@@ -1116,7 +1117,7 @@ class MenuEditorPresenterImpl
     /** Decision 6. */
     private publishDisabledReason(): string | null {
         if (!this.permissions.canPublish("menu")) {
-            return PUBLISH_PERMISSION_REASON;
+            return SHARED_REASONS.notAllowedToPublish;
         }
         if (this.build.vm.building) {
             return PUBLISH_BUILDING_REASON;
@@ -1125,7 +1126,7 @@ class MenuEditorPresenterImpl
             return PUBLISH_REVISION_REASON;
         }
         if (this.group?.duplicating) {
-            return PUBLISH_DUPLICATING_REASON;
+            return SHARED_REASONS.duplicatingReadOnly;
         }
         if (this.saving) {
             return PUBLISH_SAVING_REASON;

@@ -12,10 +12,11 @@ import type { EditorCopiesHost } from "./EditorCopiesHost.js";
 export class EditorCopies implements LanguageCopiesListener {
     constructor(private readonly host: EditorCopiesHost) {}
 
+    /** A duplicating group's drawer stays closed, as the list's row menu keeps it (Decision 12). */
     open(): void {
         const host = this.host;
         const menuId = host.vm.menuId;
-        if (!menuId || host.disposed) {
+        if (!menuId || host.disposed || host.vm.duplicating) {
             return;
         }
         host.languageCopies.open({ menuId, listener: this });

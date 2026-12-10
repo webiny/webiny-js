@@ -6,6 +6,7 @@ import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
+import { SHARED_REASONS } from "../../sharedReasons.js";
 import { BuildStatusPresenter as Abstraction } from "./abstractions.js";
 import type {
     BuildLanguageLine,
@@ -20,7 +21,6 @@ import { buildStatusState } from "./buildStatusState.js";
 /** The build message reads the status back; this read only covers a message that never came. */
 const FALLBACK_INTERVAL_MS = 60_000;
 // Decision 14; "Not built", the permission and the unpublished reasons are placeholders.
-const REBUILD_PERMISSION_REASON = "You are not allowed to rebuild menus.";
 const REBUILD_UNPUBLISHED_REASON = "Publish the menu first.";
 const IDENTIFIER_IN_USE_TEXT = "Identifier in use";
 const STOPPED_TEXT = "Stopped · live menu not updated";
@@ -263,7 +263,7 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
             return null;
         }
         if (!input.canEdit) {
-            return REBUILD_PERMISSION_REASON;
+            return SHARED_REASONS.notAllowedToRebuild;
         }
         return input.hasPublished ? null : REBUILD_UNPUBLISHED_REASON;
     }
