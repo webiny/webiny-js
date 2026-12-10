@@ -138,6 +138,13 @@ describe("UrlTemplateSettingInput", () => {
         ).toBe(false);
     });
 
+    it("shows neither Insert placeholder nor Preview URL on an inherited row", () => {
+        setup({ inherited: true });
+        expect(screen.queryByRole("button", { name: "Insert placeholder" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Preview URL" })).toBeNull();
+        expect((screen.getByRole("textbox") as HTMLInputElement).readOnly).toBe(true);
+    });
+
     it("reports typed text", () => {
         const { onChange } = setup();
         fireEvent.change(screen.getByRole("textbox"), { target: { value: "/news" } });
