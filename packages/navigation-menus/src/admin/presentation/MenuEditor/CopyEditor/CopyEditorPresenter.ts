@@ -8,28 +8,26 @@ import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
 import { RestoreMenuNodesUseCase } from "~/admin/features/RestoreMenuNodes/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
-import { CopyLine, DIRTY_REASON } from "../../LanguageCopies/CopyLine.js";
+import { CopyLine } from "../../LanguageCopies/CopyLine.js";
 import type { CopyLineVm } from "../../LanguageCopies/abstractions.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import type { CopyEditorHost } from "../CopyEditorHost.js";
 import { CopyEditorPresenter as Abstraction } from "./abstractions.js";
 import type {
     CopyEditorVm,
-    CopySyncModeVm,
     FlaggedDirection,
-    FlaggedPositionVm,
     ICopyEditorPresenter,
     TombstoneVm
 } from "./abstractions.js";
+import { CopyControls } from "./CopyControls.js";
+import { CopyTombstones } from "./CopyTombstones.js";
 import { CopyTreeReview } from "./CopyTreeReview.js";
 import type { CopyFilterResult, CopyTreeFilter } from "./CopyTreeReview.js";
+import { FlaggedWalk } from "./FlaggedWalk.js";
 import { OriginalTitles } from "./OriginalTitles.js";
 
 // Placeholders (7f Decisions 4, 13).
 const NO_FLAGGED_REASON = "No flagged nodes.";
-const RESTORED_ONE_SUFFIX = "is restored with the next sync.";
-const RESTORED_MANY_SUFFIX = "nodes are restored with the next sync.";
-const UNTITLED_NODE = "The node";
 
 class CopyEditorPresenterImpl implements ICopyEditorPresenter {
     private host: CopyEditorHost | null = null;
@@ -84,12 +82,6 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         const selectAllCount = this.selectAllIds.length;
         const selectedNodes = this.selectedNodes;
         const syncChanged = new Set(this.review?.syncChangedIds() ?? []);
-        const selectedId = host.vm.selectedId;
-        const flaggedIndex = selectedId === null ? -1 : shownFlagged.indexOf(selectedId);
-        const flaggedPosition: FlaggedPositionVm = {
-            index: flaggedIndex < 0 ? null : flaggedIndex + 1,
-            total: shownFlagged.length
-        };
         return {
             active: true,
             editable: this.editable,
@@ -99,16 +91,16 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
             flagCounts: this.review?.flagCounts() ?? [],
             publishesAtFull: host.copyItem()?.syncMode === "publishWhenTranslated",
             nextFlaggedDisabledReason: shownFlagged.length === 0 ? NO_FLAGGED_REASON : null,
-            flaggedPosition,
+            flaggedPosition: this.walkOver(shownFlagged).position(),
             selectedIds: this.selected,
             checkableIds: this.checkableIds,
             mutedIds: this.filter()?.mutedIds ?? [],
             canMarkTranslated: this.editable && selectedNodes.some(node => node.needsTranslation),
             canMarkReviewed: this.editable && selectedNodes.some(node => syncChanged.has(node.id)),
             selectAllCount: selectAllCount > 0 ? selectAllCount : null,
-            syncMode: this.syncModeVm(host),
-            tombstones: this.tombstoneVms,
-            restoreDisabledReason: this.restoreReason,
+            syncMode: this.controls(host).syncModeVm(),
+            tombstones: this.tombstones.toVms(),
+            restoreDisabledReason: this.controls(host).restoreDisabledReason(),
             restoring: this.restoring,
             originalTitles: this.originalTitles,
             sourceLanguageLabel: host.vm.sourceLanguageLabel ?? ""
@@ -167,26 +159,14 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
 
     selectFlagged(direction: FlaggedDirection): void {
         const host = this.host;
-        const review = this.review;
-        if (!host || !review || !this.isActive) {
+        if (!host || !this.isActive) {
             return;
         }
-        const flagged = this.shownFlaggedIds;
-        if (flagged.length === 0) {
-            return;
+        const walk = this.walkOver(this.shownFlaggedIds);
+        const id = direction === "next" ? walk.next() : walk.previous();
+        if (id !== null) {
+            host.select(id);
         }
-        const positions = new Map<string, number>();
-        review.orderedIds().forEach((id, index) => positions.set(id, index));
-        const selectedId = host.vm.selectedId;
-        const position = selectedId === null ? -1 : (positions.get(selectedId) ?? -1);
-        const before = (id: string): boolean => (positions.get(id) ?? 0) < position;
-        const after = (id: string): boolean => (positions.get(id) ?? 0) > position;
-        if (direction === "next") {
-            host.select(flagged.find(after) ?? flagged[0]);
-            return;
-        }
-        const reversed = [...flagged].reverse();
-        host.select(reversed.find(before) ?? reversed[0]);
     }
 
     toggleSelected(id: string): void {
@@ -284,11 +264,11 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         if (!host || !token || ids.length === 0 || !this.editable || this.restoring) {
             return;
         }
-        if (this.restoreReason !== null) {
+        if (this.controls(host).restoreDisabledReason() !== null) {
             return;
         }
         const session = this.session;
-        const text = this.restoredText(ids);
+        const text = this.tombstones.restoredText(ids);
         host.build.markBuilding();
         this.restoring = true;
         const result = await this.restoreMenuNodes.execute({
@@ -303,13 +283,13 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
             this.restoring = false;
         });
         if (result.isFail()) {
-            await host.build.refresh();
             const error = result.error;
             if (error.is("NavigationMenus/Menu/Stale")) {
                 host.showWriteError(error);
-                return;
+            } else {
+                host.notifier?.error(error.message);
             }
-            host.notifier?.error(error.message);
+            void host.build.refresh();
             return;
         }
         host.adoptPublish(result.value);
@@ -411,27 +391,29 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         return result.matchIds.filter(id => checkable.has(id) && (shown === null || shown.has(id)));
     }
 
-    private get tombstoneVms(): TombstoneVm[] {
+    private get tombstones(): CopyTombstones {
         const host = this.host;
         if (!host) {
-            return [];
+            return CopyTombstones.from([], type => type);
         }
-        return host.tombstones.map(node => {
-            const titleIsTypeLabel = !node.title;
-            const title = node.title ? node.title : host.typeLabel(node.type);
-            return { id: node.id, title, titleIsTypeLabel };
+        return CopyTombstones.from(host.tombstones, type => host.typeLabel(type));
+    }
+
+    private walkOver(candidates: string[]): FlaggedWalk {
+        return FlaggedWalk.from({
+            orderedIds: this.review?.orderedIds() ?? [],
+            candidates,
+            selectedId: this.host?.vm.selectedId ?? null
         });
     }
 
-    /** Null when Restore is enabled, and while saving or restoring (the view reads `editable`). */
-    private get restoreReason(): string | null {
-        if (!this.editable) {
-            return this.readOnlyReason;
-        }
-        if (this.host?.vm.dirty) {
-            return DIRTY_REASON;
-        }
-        return null;
+    private controls(host: CopyEditorHost): CopyControls {
+        return CopyControls.from({
+            line: this.copyLine(host),
+            readOnlyReason: this.readOnlyReason,
+            editable: this.editable,
+            dirty: host.vm.dirty
+        });
     }
 
     private inactiveVm(): CopyEditorVm {
@@ -485,32 +467,6 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         }).toVm();
     }
 
-    /** The read-only reason wins over the line's own reasons (7f Decision 2). */
-    private syncModeVm(host: CopyEditorHost): CopySyncModeVm | null {
-        const line = this.copyLine(host);
-        if (!line) {
-            return null;
-        }
-        const reason = this.readOnlyReason;
-        return {
-            value: line.syncMode,
-            options: line.syncModeSelectOptions,
-            disabled: line.syncModeDisabled || !this.editable,
-            note: reason ?? line.syncModeNote,
-            syncNowDisabledReason: reason ?? line.syncNowDisabledReason,
-            busy: line.busy
-        };
-    }
-
-    private restoredText(ids: string[]): string {
-        if (ids.length !== 1) {
-            return `${ids.length} ${RESTORED_MANY_SUFFIX}`;
-        }
-        const tombstone = this.tombstoneVms.find(item => item.id === ids[0]);
-        const title = tombstone ? tombstone.title : UNTITLED_NODE;
-        return `${title} ${RESTORED_ONE_SUFFIX}`;
-    }
-
     private mark(
         ids: string[],
         applies: (node: EditorNode) => boolean,
@@ -540,23 +496,17 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
      */
     private advanceSelection(): void {
         const host = this.host;
-        const review = this.review;
         const result = this.filter();
         const selectedId = host?.vm.selectedId ?? null;
-        if (!host || !review || !result || selectedId === null) {
+        if (!host || !result || selectedId === null) {
             return;
         }
         const shown = host.shownIds();
         if (shown === null || shown.has(selectedId)) {
             return;
         }
-        const positions = new Map<string, number>();
-        review.orderedIds().forEach((id, index) => positions.set(id, index));
-        const position = positions.get(selectedId) ?? -1;
-        const next = result.matchIds.find(id => {
-            return shown.has(id) && (positions.get(id) ?? -1) > position;
-        });
-        host.select(next ?? null);
+        const candidates = result.matchIds.filter(id => shown.has(id));
+        host.select(this.walkOver(candidates).nextAfter());
     }
 
     private async readOriginal(): Promise<void> {
@@ -575,10 +525,10 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         if (session !== this.session || sequence !== this.titlesSequence) {
             return;
         }
-        if (result.isFail()) {
-            return;
+        let titles = OriginalTitles.empty();
+        if (!result.isFail()) {
+            titles = OriginalTitles.from(result.value.menu.tree);
         }
-        const titles = OriginalTitles.from(result.value.menu.tree);
         runInAction(() => {
             this.originalTitles = titles;
         });
