@@ -8,6 +8,8 @@ export const TextSettingInput = ({
     value,
     error,
     readOnly,
+    inherited,
+    note,
     onChange
 }: SettingInputProps) => {
     return (
@@ -18,6 +20,9 @@ export const TextSettingInput = ({
             onChange={next => onChange(next)}
             validation={error ? { isValid: false, message: error } : undefined}
             disabled={readOnly}
+            readOnly={inherited}
+            variant={inherited ? "secondary" : "primary"}
+            note={note}
         />
     );
 };

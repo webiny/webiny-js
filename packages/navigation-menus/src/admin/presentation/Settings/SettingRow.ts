@@ -2,6 +2,7 @@ import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntr
 import type { SettingRowInput } from "./SettingRowInput.js";
 import type { SettingRowVm } from "./SettingRowVm.js";
 import type { SettingSourceVm } from "./SettingSourceVm.js";
+import { SettingValueText } from "~/admin/domain/settings/SettingValueText.js";
 import { SettingScopeTexts } from "./SettingScopeTexts.js";
 
 export class SettingRow {
@@ -28,11 +29,22 @@ export class SettingRow {
             inheritedValue,
             source,
             actionText: set ? texts.setAction : texts.inheritedAction,
+            fallbackText: set && !siteWide ? this.fallbackText() : null,
             chain: input.chain,
             error: input.error,
             warnings: input.warnings,
             readOnly: input.readOnly
         };
+    }
+
+    private fallbackText(): string | null {
+        const lower = this.input.chain.slice(1).find(entry => entry.key !== null);
+        if (!lower) {
+            return null;
+        }
+        const label = this.input.levelLabel(lower.level);
+        const value = SettingValueText.from(lower.value);
+        return `${label.charAt(0).toUpperCase()}${label.slice(1)}: ${value.toString()}`;
     }
 
     private inheritedSource(

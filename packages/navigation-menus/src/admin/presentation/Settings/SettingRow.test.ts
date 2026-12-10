@@ -75,6 +75,7 @@ describe("SettingRow", () => {
         expect(vm.value).toBe("/a");
         expect(vm.source).toEqual({ text: "Set for this menu", variant: "accent-light" });
         expect(vm.actionText).toBe("Reset");
+        expect(vm.fallbackText).toBe("Site-wide: /g");
         expect(vm.label).toBe("Entry URL template");
         expect(vm.description).toBe("Hint");
     });
@@ -87,6 +88,7 @@ describe("SettingRow", () => {
         expect(vm.inheritedValue).toBe("/g");
         expect(vm.source).toEqual({ text: "From site-wide", variant: "neutral-base-outline" });
         expect(vm.actionText).toBe("Override for this menu");
+        expect(vm.fallbackText).toBeNull();
     });
 
     it("reads From German when a German default beats a global per-model value", () => {

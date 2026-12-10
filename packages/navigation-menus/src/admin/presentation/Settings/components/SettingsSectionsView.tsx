@@ -1,5 +1,5 @@
 import React from "react";
-import { Accordion, Alert, Heading, Separator } from "@webiny/admin-ui";
+import { Alert, Separator } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
@@ -22,7 +22,7 @@ export interface SettingsSectionsViewProps {
     columnsFor?(key: string): "half" | null;
 }
 
-/** The sections of a settings scope: plain rows, then one accordion per wildcard field. */
+/** The sections of a settings scope: plain rows, then each wildcard field's rows as plain fields. */
 export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
     const renderRow = (row: SettingRowVm) => (
         <InheritedSettingField
@@ -37,6 +37,21 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
             onReset={props.onReset}
         />
     );
+    const renderRows = (rows: SettingRowVm[]) =>
+        SettingRowGroups.from(rows, key => props.columnsFor?.(key) === "half")
+            .toList()
+            .map(group =>
+                group.half ? (
+                    <div
+                        key={group.rows[0].key}
+                        className={"grid grid-cols-1 md:grid-cols-2 gap-lg"}
+                    >
+                        {group.rows.map(renderRow)}
+                    </div>
+                ) : (
+                    group.rows.map(renderRow)
+                )
+            );
     return (
         <div className={"flex flex-col gap-lg"}>
             {props.sections.map(section => (
@@ -44,23 +59,9 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
                     <Separator variant={"accent"} labelPosition={"start"}>
                         {section.title}
                     </Separator>
-                    {SettingRowGroups.from(section.rows, key => props.columnsFor?.(key) === "half")
-                        .toList()
-                        .map(group =>
-                            group.half ? (
-                                <div
-                                    key={group.rows[0].key}
-                                    className={"grid grid-cols-1 md:grid-cols-2 gap-lg"}
-                                >
-                                    {group.rows.map(renderRow)}
-                                </div>
-                            ) : (
-                                group.rows.map(renderRow)
-                            )
-                        )}
+                    {renderRows(section.rows)}
                     {section.segmentGroups.map(group => (
-                        <div key={group.prefix} className={"flex flex-col gap-sm"}>
-                            <Heading level={6}>{group.label}</Heading>
+                        <React.Fragment key={group.prefix}>
                             {group.error && (
                                 <Alert
                                     type={"danger"}
@@ -74,20 +75,12 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
                                     {group.error}
                                 </Alert>
                             )}
-                            <Accordion>
-                                {group.items.map(item => (
-                                    <Accordion.Item
-                                        key={item.value}
-                                        title={item.label}
-                                        description={`${item.setCount} set`}
-                                    >
-                                        <div className={"flex flex-col gap-md"}>
-                                            {item.rows.map(renderRow)}
-                                        </div>
-                                    </Accordion.Item>
-                                ))}
-                            </Accordion>
-                        </div>
+                            {group.items.map(item => (
+                                <React.Fragment key={item.value}>
+                                    {renderRows(item.rows)}
+                                </React.Fragment>
+                            ))}
+                        </React.Fragment>
                     ))}
                 </div>
             ))}

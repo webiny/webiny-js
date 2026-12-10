@@ -20,6 +20,8 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
     value,
     error,
     readOnly,
+    inherited,
+    note,
     context,
     onChange
 }: SettingInputProps) {
@@ -31,10 +33,10 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
             settingKey,
             value: text,
             context,
-            readOnly,
+            readOnly: readOnly || inherited,
             onChange: next => onChange(next)
         });
-    }, [presenter, settingKey, text, JSON.stringify(context), readOnly, onChange]);
+    }, [presenter, settingKey, text, JSON.stringify(context), readOnly, inherited, onChange]);
 
     useEffect(() => {
         return () => presenter.dispose();
@@ -50,7 +52,10 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
                 value={vm.value}
                 onChange={next => presenter.setValue(next)}
                 validation={error ? { isValid: false, message: error } : undefined}
-                disabled={vm.readOnly}
+                disabled={readOnly}
+                readOnly={inherited}
+                variant={inherited ? "secondary" : "primary"}
+                note={note}
             />
             <div className={"flex gap-sm"}>
                 <DropdownMenu
