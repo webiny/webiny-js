@@ -127,12 +127,16 @@ describe("DuplicateMenuPresenter", () => {
     });
 
     it("ignores close while duplicating", async () => {
-        let release: (value: Result<MenuGroupData, DomainError>) => void = () => undefined;
+        let release: (
+            value: Result<MenuGroupData, DomainError | NavigationMenuSlugTakenError>
+        ) => void = () => undefined;
         const duplicate = vi.fn(
             () =>
-                new Promise<Result<MenuGroupData, DomainError>>(resolve => {
-                    release = resolve;
-                })
+                new Promise<Result<MenuGroupData, DomainError | NavigationMenuSlugTakenError>>(
+                    resolve => {
+                        release = resolve;
+                    }
+                )
         );
         const { presenter } = setup({ duplicate });
         presenter.open({ menuId: "menu-1", title: "Main" });
@@ -164,12 +168,16 @@ describe("DuplicateMenuPresenter", () => {
     });
 
     it("does not re-check after dispose when a late SlugTaken answer arrives", async () => {
-        let release: (value: Result<MenuGroupData, DomainError>) => void = () => undefined;
+        let release: (
+            value: Result<MenuGroupData, DomainError | NavigationMenuSlugTakenError>
+        ) => void = () => undefined;
         const duplicate = vi.fn(
             () =>
-                new Promise<Result<MenuGroupData, DomainError>>(resolve => {
-                    release = resolve;
-                })
+                new Promise<Result<MenuGroupData, DomainError | NavigationMenuSlugTakenError>>(
+                    resolve => {
+                        release = resolve;
+                    }
+                )
         );
         const { presenter, check } = setup({ duplicate });
         presenter.open({ menuId: "menu-1", title: "Main" });
