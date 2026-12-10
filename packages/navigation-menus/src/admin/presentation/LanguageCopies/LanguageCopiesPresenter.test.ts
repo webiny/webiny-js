@@ -8,6 +8,7 @@ import type { MenuCopiesData, MenuCopyItem } from "~/admin/domain/MenuCopyItem.j
 import type { MenuCopyPreview } from "~/admin/domain/MenuCopyPreview.js";
 import type { MenuRecordData, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { MenuSourceChange } from "~/admin/domain/MenuSourceChange.js";
+import { NavigationMenuDuplicatingError } from "~/admin/domain/errors.js";
 import { NavigationMenuLanguageTakenError } from "~/admin/domain/errors.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
@@ -825,6 +826,18 @@ describe("LanguageCopiesPresenter", () => {
             expect(presenter.vm.create?.languageError).toBe("Italian already has a copy.");
             expect(presenter.vm.create?.creating).toBe(false);
             expect(listener.copiesChanged).not.toHaveBeenCalled();
+        });
+
+        it("shows the admin text when the create fails with Duplicating", async () => {
+            const { presenter } = await openCreate({
+                create: vi.fn(async () => Result.fail(new NavigationMenuDuplicatingError("menu-1")))
+            });
+            presenter.setCreateLanguage("it");
+            await settle();
+
+            await presenter.createCopy();
+
+            expect(presenter.vm.create?.error).toBe("This menu is still being duplicated.");
         });
 
         it("shows another failure's message", async () => {
