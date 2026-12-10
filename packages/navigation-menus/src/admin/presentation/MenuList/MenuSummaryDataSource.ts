@@ -6,6 +6,7 @@ import type { ListLanguagesUseCase } from "@webiny/languages/admin/features/list
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import type { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import type { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { SHARED_REASONS } from "../sharedReasons.js";
 import { NO_LANGUAGE_FILTER } from "./abstractions.js";
 import type { MenuLanguageOption, MenuListFilters, MenuListRow } from "./abstractions.js";
 import { menuStatusState } from "./menuStatusState.js";
@@ -15,9 +16,6 @@ import { menuActionState } from "./menuActionState.js";
 
 const ANY_LANGUAGE_LABEL = "Any language";
 const NO_LANGUAGE_LABEL = "No language";
-const NOT_ALLOWED_TO_DELETE = "You are not allowed to delete menus.";
-const NOT_ALLOWED_TO_REBUILD = "You are not allowed to rebuild menus.";
-const BEING_DUPLICATED = "This menu is being duplicated.";
 // Placeholder: a build only builds the published revision, so nothing published has nothing to build.
 const NOT_PUBLISHED = "Publish the menu first.";
 
@@ -293,15 +291,15 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     private toRow(summary: MenuSummary, copies: MenuListRow[]): MenuListRow {
         const groupBuildFailures = menuGroupBuildFailures(summary);
         const deleteDisabledReason = !this.permissions.canDelete("menu")
-            ? NOT_ALLOWED_TO_DELETE
+            ? SHARED_REASONS.notAllowedToDelete
             : summary.duplicating && summary.duplicate?.running !== false
-              ? BEING_DUPLICATED
+              ? SHARED_REASONS.duplicating
               : null;
 
         const rebuildDisabledReason = !this.permissions.canEdit("menu")
-            ? NOT_ALLOWED_TO_REBUILD
+            ? SHARED_REASONS.notAllowedToRebuild
             : summary.duplicating && summary.duplicate?.running !== false
-              ? BEING_DUPLICATED
+              ? SHARED_REASONS.duplicating
               : summary.publishedRevisionId === null
                 ? NOT_PUBLISHED
                 : null;

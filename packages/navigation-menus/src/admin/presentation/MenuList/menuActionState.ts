@@ -1,11 +1,8 @@
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
+import { SHARED_REASONS } from "../sharedReasons.js";
 
 /** Placeholder until the designer gives the wording (design-ask). */
-const STILL_BEING_DUPLICATED = "This menu is still being duplicated.";
-/** Placeholder until the designer gives the wording (design-ask). */
 const RETRY_OR_DELETE_FIRST = "Retry or delete this duplicate first.";
-const NOT_ALLOWED_TO_CREATE = "You are not allowed to create menus.";
-const NOT_ALLOWED_TO_EDIT = "You are not allowed to edit menus.";
 
 export interface MenuActionPermissions {
     canCreate: boolean;
@@ -34,7 +31,7 @@ export const menuActionState = (
     const stoppedDuplicate =
         summary.duplicating && !!summary.duplicate && !summary.duplicate.running;
     const runningDuplicate = summary.duplicating && !stoppedDuplicate;
-    const duplicatingDisabledReason = runningDuplicate ? STILL_BEING_DUPLICATED : null;
+    const duplicatingDisabledReason = runningDuplicate ? SHARED_REASONS.duplicating : null;
 
     // A stopped duplicate is an incomplete group: only Retry and Delete apply.
     let unavailableReason = duplicatingDisabledReason;
@@ -44,7 +41,7 @@ export const menuActionState = (
 
     let duplicateDisabledReason = unavailableReason;
     if (!permissions.canCreate) {
-        duplicateDisabledReason = NOT_ALLOWED_TO_CREATE;
+        duplicateDisabledReason = SHARED_REASONS.notAllowedToCreate;
     }
 
     const isCopy = !summary.isRoot;
@@ -52,12 +49,12 @@ export const menuActionState = (
     if (!isCopy) {
         detachDisabledReason = null;
     } else if (!permissions.canEdit) {
-        detachDisabledReason = NOT_ALLOWED_TO_EDIT;
+        detachDisabledReason = SHARED_REASONS.notAllowedToEdit;
     }
 
     let retryDisabledReason: string | null = null;
     if (stoppedDuplicate && !permissions.canCreate) {
-        retryDisabledReason = NOT_ALLOWED_TO_CREATE;
+        retryDisabledReason = SHARED_REASONS.notAllowedToCreate;
     }
 
     return {

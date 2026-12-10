@@ -29,6 +29,7 @@ import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
 import { SettingSegmentsLoader } from "../../Settings/SettingSegmentsLoader.js";
 import { SettingsLevelText } from "../../Settings/SettingsLevelText.js";
 import { SettingsSections } from "../../Settings/SettingsSections.js";
+import { SHARED_REASONS } from "../../sharedReasons.js";
 import type { SettingSegmentList } from "../../Settings/SettingsSectionsInput.js";
 import type { SettingsScope } from "../../Settings/SettingsScope.js";
 import type { SettingsSectionVm } from "../../Settings/SettingsSectionVm.js";
@@ -47,10 +48,9 @@ const THIS_MENU_TEXT = "this menu";
 const CURRENT_IDENTIFIER: IdentifierState = { kind: "current" };
 const SLUG_LOCKED_CODE = "NavigationMenus/MenuGroup/SlugLocked";
 const SLUG_TAKEN_CODE = "NavigationMenus/MenuGroup/SlugTaken";
-// Placeholders (7e Decisions 11, 13), except the permission text (Decision 11).
-const NOT_ALLOWED_TO_CREATE = "You are not allowed to create menus.";
-const STILL_DUPLICATING = "This menu is still being duplicated.";
+// Placeholders (7e Decisions 11, 13).
 const SAVE_FIRST = "Save your changes first.";
+const OPEN_LATEST_FIRST = "Open the latest revision to duplicate.";
 const identifierChangedText = (slug: string): string =>
     `Identifier changed. The website loads this menu as ${slug}.`;
 
@@ -405,14 +405,20 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         };
     }
 
-    /** The duplicate copies the saved revisions, so a dirty editor saves first (Decision 11). */
+    /**
+     * The duplicate copies the saved latest revisions: a revision view opens the latest first and
+     * a dirty editor saves first (Decisions 11, 13).
+     */
     private duplicateDisabledReason(): string | null {
         if (!this.permissions.canCreate("menu")) {
-            return NOT_ALLOWED_TO_CREATE;
+            return SHARED_REASONS.notAllowedToCreate;
         }
         const vm = this.host?.vm;
+        if (vm?.viewingRevision) {
+            return OPEN_LATEST_FIRST;
+        }
         if (vm?.duplicating) {
-            return STILL_DUPLICATING;
+            return SHARED_REASONS.duplicating;
         }
         if (vm?.dirty) {
             return SAVE_FIRST;

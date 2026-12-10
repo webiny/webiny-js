@@ -67,6 +67,8 @@ interface ISetupOptions {
     syncMode?: SyncMode;
     /** The build status lists the original; false leaves only the copy's entry. */
     rootInBuild?: boolean;
+    /** The group is being duplicated. */
+    duplicating?: boolean;
 }
 
 interface INotifierMocks extends EditorNotifier {
@@ -143,7 +145,7 @@ const createDetails = (options: ISetupOptions): MenuDetails => {
             groupId: "main",
             rootMenuId: "main",
             slug: "main",
-            duplicating: false,
+            duplicating: options.duplicating ?? false,
             slugLocked: false
         },
         record: {
@@ -373,6 +375,16 @@ describe("MenuEditorPresenter language copies", () => {
         expect(presenter.languageCopies.vm.open).toBe(true);
         expect(getMenuCopies).toHaveBeenCalledTimes(2);
         expect(getMenuCopies).toHaveBeenLastCalledWith("main-de");
+    });
+
+    it("does not open the drawer while the group is being duplicated", async () => {
+        await setup({ duplicating: true });
+        const reads = getMenuCopies.mock.calls.length;
+
+        presenter.openLanguageCopies();
+
+        expect(presenter.languageCopies.vm.open).toBe(false);
+        expect(getMenuCopies).toHaveBeenCalledTimes(reads);
     });
 
     it("offers Change mode on the Sync mode is now Draft toast, which opens the drawer", async () => {
