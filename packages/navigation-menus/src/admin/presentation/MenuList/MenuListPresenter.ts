@@ -7,6 +7,8 @@ import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
+import { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
+import type { LanguageCopiesListener } from "../LanguageCopies/abstractions.js";
 import { MenuListPresenter as Abstraction } from "./abstractions.js";
 import type {
     IMenuListPresenter,
@@ -46,6 +48,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         private readonly rebuildMenu: RebuildMenuUseCase.Interface,
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly buildMessages: MenuBuildMessages.Interface,
+        readonly languageCopies: LanguageCopiesPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
         makeAutoObservable<
@@ -58,6 +61,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             | "permissions"
             | "buildMessages"
             | "listLanguages"
+            | "languageCopies"
             | "refreshTimer"
             | "unsubscribe"
             | "disposed"
@@ -71,6 +75,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             permissions: false,
             buildMessages: false,
             listLanguages: false,
+            languageCopies: false,
             refreshTimer: false,
             unsubscribe: false,
             disposed: false
@@ -129,6 +134,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         this.clearRefreshTimer();
         this.unsubscribe?.();
         this.unsubscribe = null;
+        this.languageCopies.dispose();
         this.listPresenter.dispose();
         this.deleteDialog = null;
         this.userExpanded = {};
@@ -237,6 +243,20 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         return { error: null };
     }
 
+    openLanguageCopies(menuId: string): void {
+        const listener: LanguageCopiesListener = {
+            // The list needs nothing from a read; only a change re-reads it (Decision 5, I1).
+            copiesRead: () => undefined,
+            copiesChanged: () => {
+                if (!this.disposed) {
+                    void this.dataSource?.reloadQuietly();
+                }
+            },
+            hasUnsavedChanges: () => false
+        };
+        this.languageCopies.open({ menuId, listener });
+    }
+
     setExpanded(next: MenuListExpanded): void {
         const expanded = next === true ? this.allGroupsExpanded() : next;
         const current = this.expanded(this.listPresenter.vm.rows);
@@ -334,6 +354,7 @@ export const MenuListPresenter = Abstraction.createImplementation({
         RebuildMenuUseCase,
         NavigationMenuPermissions,
         MenuBuildMessages,
+        LanguageCopiesPresenter,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });
