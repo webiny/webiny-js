@@ -11,9 +11,10 @@ export interface DeleteMenuDialogProps {
 /** Delete a menu without copies (designer answer 11). */
 export const DeleteMenuDialog = observer(({ presenter, dialog }: DeleteMenuDialogProps) => {
     // A copy names its language: "Delete <title> (<language>)?" (Decision 12).
-    const subject = dialog.languageLabel
-        ? `${dialog.title} (${dialog.languageLabel})`
-        : dialog.title;
+    let subject = dialog.title;
+    if (dialog.languageLabel) {
+        subject = `${dialog.title} (${dialog.languageLabel})`;
+    }
 
     return (
         <Dialog

@@ -2,6 +2,8 @@ import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 
 /** Placeholder until the designer gives the wording (design-ask). */
 const STILL_BEING_DUPLICATED = "This menu is still being duplicated.";
+/** Placeholder until the designer gives the wording (design-ask). */
+const RETRY_OR_DELETE_FIRST = "Retry or delete this duplicate first.";
 const NOT_ALLOWED_TO_CREATE = "You are not allowed to create menus.";
 const NOT_ALLOWED_TO_EDIT = "You are not allowed to edit menus.";
 
@@ -34,13 +36,19 @@ export const menuActionState = (
     const runningDuplicate = summary.duplicating && !stoppedDuplicate;
     const duplicatingDisabledReason = runningDuplicate ? STILL_BEING_DUPLICATED : null;
 
-    let duplicateDisabledReason = duplicatingDisabledReason;
+    // A stopped duplicate is an incomplete group: only Retry and Delete apply.
+    let unavailableReason = duplicatingDisabledReason;
+    if (stoppedDuplicate) {
+        unavailableReason = RETRY_OR_DELETE_FIRST;
+    }
+
+    let duplicateDisabledReason = unavailableReason;
     if (!permissions.canCreate) {
         duplicateDisabledReason = NOT_ALLOWED_TO_CREATE;
     }
 
     const isCopy = !summary.isRoot;
-    let detachDisabledReason = duplicatingDisabledReason;
+    let detachDisabledReason = unavailableReason;
     if (!isCopy) {
         detachDisabledReason = null;
     } else if (!permissions.canEdit) {

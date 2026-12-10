@@ -869,6 +869,8 @@ describe("MenuListView", () => {
                     )
                 ).toBeTruthy();
                 await waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
+                await new Promise(resolve => setTimeout(resolve, 50));
+                expect(listMenuSummaries).toHaveBeenCalledTimes(2);
             });
         });
 
@@ -970,6 +972,24 @@ describe("MenuListView", () => {
                 ).toBeTruthy();
             });
 
+            it("words the dialog for an original with no copy left", async () => {
+                await renderView({ summaries: [main, mainDe] });
+                const blocked = await openBlocked();
+                fireEvent.click(within(blocked).getByRole("button", { name: "Delete" }));
+                const confirm = await screen.findByText("Delete Hauptmenü (de-DE)?");
+                fireEvent.click(
+                    within(confirm.closest("[role=dialog]") as HTMLElement).getByRole("button", {
+                        name: "Delete menu"
+                    })
+                );
+
+                const title = await screen.findByText("Main menu has no copies left");
+                const dialog = title.closest("[role=dialog]") as HTMLElement;
+                expect(dialog.textContent).toContain("You can delete Main menu now.");
+                expect(dialog.textContent).not.toContain("can't be deleted yet");
+                expect(dialog.textContent).not.toContain("0 language copies");
+            });
+
             it("enables Delete menu once no copy is left and confirms the original", async () => {
                 await renderView({ summaries: [main, mainDe] });
                 const blocked = await openBlocked();
@@ -983,7 +1003,7 @@ describe("MenuListView", () => {
                         name: "Delete menu"
                     })
                 );
-                const back = await screen.findByText("Main menu can't be deleted yet");
+                const back = await screen.findByText("Main menu has no copies left");
                 const backDialog = back.closest("[role=dialog]") as HTMLElement;
                 const enabled = within(backDialog).getByRole("button", { name: "Delete menu" });
                 expect(enabled.hasAttribute("disabled")).toBe(false);
