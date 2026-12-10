@@ -37,6 +37,7 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Plan 7c (List node editors and bridge admins): implemented and checked on dev on 2026-12-07, with two follow-up plans on 2026-12-07/09 (`2026-12-07-navigation-menus-7c-browser-check-fixes.md`, `2026-12-07-navigation-menus-preview-rows-on-expand.md`, `2026-12-07-navigation-menus-preview-on-request.md`). Public admin export, condition builder and raw editor, list preview, page and CMS node forms in the two bridge packages. See "Notes from plan 7c into 7d–7e" and the one "Designer questions (from plan 7c and its follow-ups)" list at the end of this file.
 - Plan 7d (Settings admin): implemented and checked on dev on 2026-12-09, commits `1d9dc36fc1`..`6608e2d9bf` on `bruno/feat/headless-cms/tree-structure-field` (plus the docs commit). The final Opus review said "ready with fixes". The fix wave `53de7ceba7`..`2bce7a5e55` passed its re-review. It fixed one important issue: "Set for <language>" and "Override for this menu" now copy the value the row shows. It also fixed nine minor issues and added a rollback test. Plan: `2026-12-09-navigation-menus-7d-settings.md`. Settings screen, main menu group, menu settings drawer, URL overrides in the node form, CMS URL template inputs, code-changed banner with "Rebuild all". **Open:** the deployed seed was not run on dev (see "Notes from plan 7d into 7e"); the 7d designer questions are at the end of this file. See "Notes from plan 7d into 7e".
 - Plan 7e (Language copies and lifecycle UI): implemented and checked on dev on 2026-12-10, commits `8ff95abe45`..`56472667dc` on `bruno/feat/headless-cms/tree-structure-field` (plus the docs commits). Plan: `2026-12-10-navigation-menus-7e-copies-and-lifecycle.md`. The final Opus review said "ready with fixes", with no Critical or Important findings. The fix wave `8305268a21`..`5b4f4b666b` passed its re-review, and the CI static chain passed. The API and admin were redeployed to dev on 2026-12-10. Language copies drawer, create copy, sync mode, "Sync now", what changed, duplicate, detach, retry and delete of a stopped duplicate, blocked dialog with per-copy actions, sync rows in Revisions, identifier editing, four small API additions. Done; the final review is pending. The copy editor is plan 7f (user decision 2026-12-10). See "Notes from plan 7e into 7f" and the 7e designer questions at the end of this file.
+- Plan 7f (Copy editor): implemented on 2026-12-10, commits `072f6472c4`..HEAD on `bruno/feat/headless-cms/tree-structure-field` (plus the docs commits). Plan: `2026-12-10-navigation-menus-7f-copy-editor.md`. No API change. The editor of a language copy now has: the sync mode `Select` and "Sync now" in the toolbar, a progress strip with flag counts, "Next flagged" and the J key, a tree filter All / Flagged / Changed by sync, bulk and per-node "Mark as translated" and "Mark as reviewed", dismissible "Moved by sync" and "Changed by sync" tags, "Added in this copy" rows, "Deleted in this copy" with Restore, and in the node form the original title, the "was ..." text, problem alerts and "Not translated" fields. It also says why a menu is "Not built" (list, toolbar tag, build details). Settings page layout work was done on user request (see "Notes from plan 7f"). **Open:** the final review is pending; the dev check (Task 9) is pending. See "Notes from plan 7f" and the 7f designer questions (70 to 95) at the end of this file.
 - Admin Result pattern (2026-12-07, after the rebase on `next` `7be2eefe73`): plan `2026-12-07-navigation-menus-admin-result-pattern.md`. Error codes follow `App/Entity/Error` on API and admin (`NavigationMenus/Menu/Stale`, …; `41f8a136b2`); the 17 admin features are gateway → repository → use case returning `Result` (`35e24e8900`); presenters check every result (`df2aa2ac44`); the editor opens with one `LoadMenuEditor` request (menu, copies, build status) and caches node types and fields for the session (`4f452d88f2`). Checked on dev: a reopen sends one request.
 - Contracts move (2026-12-06): the menu contracts (`NodeType`, `WatchTrigger`, `SettingsField`, `urlTemplate`, `isSafeMenuUrl`) moved from `api-core` into `@webiny/navigation-menus` (`api/contracts`); the bridges depend on it. Plan: `2026-12-06-navigation-menus-contracts-out-of-api-core.md`.
 
@@ -652,6 +653,75 @@ Dev data left behind: `seed7e-main` (published, node "Contact us"; its German co
 - Final wave candidates: restore the 7d identifier description (optional `IdentifierField` `description` prop); the revision view's duplicate link prefills the old title (disable with a reason or use the latest title); the Duplicating branch shows the raw API message with the group id (map to the duplicating text); tests for a typed identifier surviving a quiet reload or save, for the duplicating reason and for the reaction stop on dispose; `adoptQuietReload` can roll back a just-written slug (low); the build-end test relies on a fixture groupId mismatch; test name "has no unsaved changes of its own"; `CopyLineItem` fallback option and map belong in the view model; the Tag variant is typed `string` and cast `as never` (type the union); `cloneElement` for a key.
 - Leave: a write-only user selecting `slugLocked` gets a thrown non-null field (plan-mandated `canRead`); a comment on detach proceeding when the group is missing (orphan rescue); `localeCompare` for ISO strings; `syncStateReads.fail` reset without `finally`; the retry gateway throws on `data: false` (as sync does); partial per-feature error code passthrough tests; truthy `groupId` checks; no tests for late answers after dispose in `IdentifierCheck`; the unknown-mode note; the create re-read briefly shows loading; a patched `syncPending` can override a pre-write read that shows finished; `IdentifierCheck` `set()` and `followTitle()` schedule on a disposed instance until reset; no separator assertions, the blocked dialog status line not asserted in the view, a real 50 ms sleep in a view test (flaky risk); a nested ternary in `MenuRowActions.tsx` was fixed in Task 10.
 
+## Notes from plan 7f
+
+Plan: `2026-12-10-navigation-menus-7f-copy-editor.md`. Commits `072f6472c4`..HEAD. No API change. All text marked "placeholder" in the plan is on the designer list below (70 to 95).
+
+### Admin contracts
+
+All paths are under `packages/navigation-menus/src/admin/`.
+
+- `CopyEditorPresenter` (`presentation/MenuEditor/CopyEditor/`, transient) is injected into `MenuEditorPresenter` as `copyEditor` and attached in the constructor, like `menuSettings`. `copyEditor.vm.active` is true only in a copy that is not a revision view.
+- `CopyEditorHost` (`presentation/MenuEditor/CopyEditorHost.ts`) is what the editor offers the presenter: the tree, tombstones, token, build, `shownIds()`, `select`, `reveal`, `patchNodes`, `copyChanged`, `copiesRead`, `adoptPublish`, `showWriteError` and more. The editor calls `start()` after a load, `reset()` on reset and dispose, `buildEnded()` from the build-end reaction and `treeReloaded()` from an adopted quiet reload.
+- `CopyTreeReview` is the one place for flags. It gives progress, flag counts, the display order of all, flagged and sync-changed ids, and the filter result (`ids`, `matchIds`, `mutedIds`, `ancestorIds`). `filter()` never reads `host.vm` (no computed cycle).
+- `OriginalTitles` holds the titles and types of the original's published tree. A failed read gives an empty value, and the form shows no original row.
+- `FlaggedWalk` is the walk for "Next flagged" and "Previous flagged" over flagged ids that are shown. It wraps at the ends.
+- `CopyControls` builds the toolbar mode `Select` and "Sync now" state from `CopyLine`, the permissions and the read-only reason.
+- `CopyTombstones` builds the "Deleted in this copy" section.
+- `NodeCopy` (`NodeForm/NodeCopy.ts`) builds the copy part of the node form VM. It is `null` when the copy editor is not active.
+- `RestoreMenuNodes` is the one new feature (gateway, use case, error). The editor's `MenuWriteError` union includes its error.
+- `NotBuiltReason` (`presentation/NotBuiltReason.ts`) gives the reason text. `NotBuiltMembers` (`presentation/MenuEditor/NotBuiltMembers.ts`) is the editor's collaborator that reads the group's members for it; `EditorHost.notBuiltMember(menuId)` exposes it. `BuildStatusPresenter` adds `slugConflict` and `stopped` for every line.
+- `searchNodes` takes a fourth parameter `only` so the search and the filter combine.
+- `useEditorHotkeys` runs J. It is ignored in inputs, dialogs, menus and listboxes, with a modifier, and in an original.
+- `rowFlags.ts` exports the tag texts. `RowTag.dismiss` is `"reviewed" | null`.
+
+### Rulings
+
+- Failed read of the original's titles gives `empty()` and no error text (Decision 10, plan text wins).
+- `filter()` never reads `host.vm`. "Next flagged" walks `matchIds` that are also in `shownIds`.
+- Percent of the progress strip is in the view model, not computed in the view (value-object rule).
+- The J guard roles were widened after the Task 5a review (select controls, listboxes and menus).
+- Marks are working-tree edits saved with Save. They are not API calls.
+- Filter bar sits in its own row under the search (accepted for now; a designer point).
+- A header node actions menu omits the mark items, because the form header has the mark buttons.
+- A read-only editor keeps the strip, filter, "Next flagged" and original titles. The marks, Restore, the mode `Select` and "Sync now" are disabled with the read-only reason.
+- `yarn build` is the binding type gate for test files; `check:test:types` misses some.
+- `MenuEditorPresenter.ts` grew by about 98 lines for the copy editor and about 105 for the not-built reasons. Both are accepted.
+- Task 7 found one stale entry in the test file list (`RebuildAllButton.test.tsx`, deleted by a settings commit). `admin/permissions.test.ts` imports `~/api/permissions.js`; that is old (since `057eec6f80`) and accepted.
+
+### Known limits
+
+- An edit made after "Sync now" or a restore, before the sync's write lands, still goes stale. The quiet reload is dropped once the tree changed, and the stale dialog reads "This menu changed" (cause `sync`). The dirty guard only stops the action itself.
+- The not-built reason of another group member reads "not published" when that member has a published revision and a newer draft.
+- A failed, deleted or orphaned build never shows a not-built reason; the error wins.
+- The list has no `outdated` field, so the list never shows the "build stopped" reason (rule 8).
+- The strip, "Next flagged" and the Flagged filter are for copies only (User decision 3). An original's flags are not walkable.
+
+### Settings page work done on user request (2026-12-10)
+
+The user asked for the settings page to match the design screenshot. This was side work, outside the plan's tasks. Commits `6bcd3e73a1`, `13f93b5b6c`, `32792dabda`, `85d3d358e2`, `dd1b87661f`, `313ba00cc9`, `ed9d8af115`, `95b2fcd278`.
+
+- Layout as designed: the left panel is capped at 300px (`LeftPanel maxSize={300}`, which is pixels in this `react-resizable-panels`). The right panel has the `bg-neutral-subtle` surface and a centred white card (`SimpleForm size="lg"`, `bg-neutral-base` on the header, content and footer parts). The scope list has a compact "Applies to" header, a site-wide icon and "n set" tags on language items. Section titles are accent `Separator` labels.
+- Inheritance field: an inherited value is a read-only grey input (`variant="secondary"`). A note line under it reads "<Level>: <value> ·" plus a link "Use site-wide" or "Set for <language>". "Why this value?" shows in the note only when the chain has more than two levels. The source Tag is unchanged.
+- Half-width fields come from the registration: `columns: "half"` on `SettingsFieldConfig` and `SettingsFieldProps`, read by `SettingsFieldRegistry.columnsFor`, grouped by `SettingRowGroups`. The four CMS URL template fields register as half. Only the settings page uses it; the menu drawer stays full width.
+- Per-model settings are plain fields after the section's rows (no accordion, no group heading). The row label is "<model>" or "<model> · <setting>".
+- "Rebuild all menus" is only in the Code changed alert now. The header button is removed. This reverses the placement in 7d designer question 49.
+- `SimpleFormHeader` (app-admin) is untouched, as the user asked. The title is an inline row of icon and text in the title slot.
+- The Headless CMS settings group label is now "CMS URL patterns" (four label lines in `navigation-menus-cms`). The API deploy for that label is pending (Task 9).
+- No custom CSS and no style props: admin-ui classes and tokens only.
+- Gaps: see designer questions 93 to 95.
+
+### Deferred minors (ledger of plan 7f, final review candidates)
+
+- Task 1: `ISSUE_FLAG_TEXTS` is a plain-object lookup (use a `Map` or `hasOwn`), `CopyTreeReview.ts:97`; a local `add` closure at `:197`.
+- Task 2: the gateway test's `.catch` cast.
+- Task 3: `DIRTY_REASON` is exported from `CopyLine` (move to `sharedReasons`); the null disabled reasons while saving or restoring (views must gate on `editable` and `restoring`; consider booleans); `readCopies` has no sequence guard; the review is rebuilt two to four times per action; `toggleSelected` prunes the store; the view model builds `CopyControls` twice; the presenter is 557 lines; TDD order (tests after code).
+- Task 4: no negative quiet-reload test.
+- Task 5a: the title span truncation (check at Task 9); scroll in the originals; `Kbd` is not asserted; the strip percent test fixture equals the old math (use 40 for 3 of 6); `CopyLine.ts:146` has its own percent math (share with `CopyProgress`); the strip button's accessible name reads "Next flaggedJ" (the `Kbd` is inside the label).
+- Task 5b: an empty filter text when the search alone empties the tree; an `isFilter` module helper; marks are hidden (not disabled) when the editor is not editable in the node menu; the dismiss x is hidden while saving; no tombstone case in the panel test.
+- Task 6: the prev and next layout in the node form header (designer).
+- Task 6b: a real 700 ms sleep in the built-row tooltip test; the revision view status.
+
 ## Designer questions (from plan 7c and its follow-ups)
 
 One list, to send through design-ask. Every text is a placeholder until answered.
@@ -759,3 +829,53 @@ The input is used for the entry and model URL templates (site-wide, per language
 67. The identifier in the menu settings drawer: "Change identifier" button, the toast "Identifier changed. The website loads this menu as <slug>.", the locked note "Locked since the first build, so website code that loads this menu keeps working." with the link "Duplicate as new menu", and the copy note "Copies use the original's identifier." Right wording? Should the 7d description "The website loads this menu by its identifier." return?
 68. The Revisions drawer shows "Sync · <time>" for a revision written by sync. Right wording?
 69. "Rebuild all menus" shows "Starting the rebuild…" while it starts and "A rebuild was started." afterwards. Right wording, and should the button show a loading state?
+
+### Plan 7f: toolbar and progress strip
+
+70. In a copy's editor toolbar, after the language switcher, there is a ghost `Select` with the sync mode and a ghost `Button` "Sync now". The drawer shows the description of the mode below the `Select`, and the toolbar has no room for it. Right place, and where does the mode note go (a tooltip, a line, nowhere)?
+71. The toolbar controls are disabled with reasons: "Save or discard your changes first." (unsaved edits), "A sync is already requested." and the read-only reasons. Right wording, and should the reason show as a tooltip as it does now?
+72. The progress strip sits above the tree in a copy: a progress bar with "<translated> of <nodes> nodes translated", the flag count Tags, in "Publish when translated" mode the text "Publishes by itself at 100%", and the ghost `Button` "Next flagged" with the key hint "J". What should the strip look like, and where does each part go? The bar is left out when the copy has no nodes.
+73. The flag count Tags read "<label> · <n>", in this order: "Needs translation" (warning), "Missing translation" (accent), "Broken", "URL not built", "Query invalid", "Unknown type", "Fix errors" (destructive), "Moved by sync", "Changed by sync" (neutral). Right wording, variants and order? Should a count Tag filter the tree when clicked?
+74. "Next flagged" is disabled with "No flagged nodes." when no shown node is flagged. The key J walks forward and wraps at the end. There is no key for "previous". Should there be one (for example Shift+J or K)? The key hint is inside the button, so the accessible name reads "Next flaggedJ". Should the hint sit outside the label?
+
+### Plan 7f: tree filter and selection
+
+75. The filter `SegmentedControl` All / Flagged / Changed by sync sits in its own row under the search box, because the search is full width. Brief screen 6 shows it beside the search. Where should it go? It combines with the search: a node shows when it matches both. Ancestors of a match stay and are muted. Right behaviour?
+76. Empty and blocked texts: "No flagged nodes." and "No nodes changed by sync." in the tree, and "Show all nodes to move them." as the reason moves are off while a filter is on. Right wording? When the search alone empties the tree, the filter text is empty. What should show?
+77. A row of a copy shows a checkbox when the node needs translation or was changed or moved by sync. It sits before the type icon in the tree row. Is that the right place, and should the checkbox show on every row, or only on those nodes a bulk action can change?
+78. With one or more rows checked, a bar above the tree shows "<n> selected", "Mark as translated", "Mark as reviewed" and "Clear selection". With the Flagged or Changed by sync filter on, the filter row has a link "Select all (<n>)". Right wording, look and place?
+
+### Plan 7f: row markers
+
+79. A node that exists only in the copy shows the success Tag "Added in this copy" after the translation tags. Right wording and variant?
+80. A node that sync changed (title or fields, not moved) shows a neutral Tag "Changed by sync". "Moved by sync" stays neutral. Should the two have different variants, and is "Changed by sync" the right text?
+81. "Moved by sync" and "Changed by sync" can be dismissed with the x of the Tag. The dismiss means "Mark as reviewed". It is a working-tree edit saved with Save. Is a dismiss on a Tag the right control, and does the x need a tooltip? The x is hidden while saving and in a read-only editor.
+82. The row's node actions menu has "Mark as translated" and "Mark as reviewed", shown only when they apply. Right wording and order next to the other items?
+83. The unsaved-edit list in the stale dialog shows "Marked as translated" and "Marked as reviewed". Right wording?
+
+### Plan 7f: Deleted in this copy
+
+84. Tombstones are not tree rows, so they are listed in a section below the tree: the heading "Deleted in this copy (<n>)", per node the title (or the type label, muted, when empty), the neutral Tag "Deleted in this copy" and a ghost "Restore" button, and "Restore all" in the header when there are two or more. The brief shows struck-through rows in the tree. Is a section below the tree right, or should the rows be in the tree?
+85. Restore is disabled with "Save or discard your changes first." while the editor has unsaved edits, and while a restore runs. The toasts are "<title> is restored with the next sync." and "<n> nodes are restored with the next sync." Right wording? The node comes back only after the forced sync, so should the button show a pending state?
+
+### Plan 7f: node form in a copy
+
+86. Below Title, a read-only input (secondary look) "Original title (<language>)" shows the original's title. When the original's node has no title it reads "Uses the <type> title". The input is left out when the original was never published. Right wording and place?
+87. After a sync changed the source title of a node, the Title description reads `<language> changed in the last sync (was "<title>").` Right wording?
+88. The node form header has "Mark as translated" (secondary) and "Mark as reviewed" (ghost), "Previous flagged" and "Next flagged" icon buttons and the text "Node <i> of <n> flagged" (or "<n> flagged" when the selected node is not flagged). Right layout, icons, labels and wording?
+89. The problem alerts at the top of the form: warning "The target of this node is unpublished or deleted. Pick another one." and info "There is no <language> version of this target yet. It links to the <original language> one until there is." There is no action button, the picker is in the form below. Right wording and variants? Should the first have a "Pick a page" button as the brief shows?
+90. Fields that are not translatable are disabled with "Not translated: the next sync replaces it with the original's value." Right wording? Is a disabled field right, or a read-only look?
+
+### Plan 7f: why a menu is not built
+
+91. The reason for "Not built" shows as a tooltip on the "Not built" text in the menu list and on the toolbar tag, and as a line under a not-built language in the build details. Is a tooltip enough, or should the reason be written next to the text?
+92. The reasons, first match wins: duplicating ("This menu is still being duplicated."); unpublished ("This menu is unpublished, so the website no longer gets it."); a copy in "Publish when translated" mode with flagged nodes ("Only published menus are built. This copy publishes by itself once every node is translated (<n> left)."); a copy in a publishing mode ("Only published menus are built. This copy publishes by itself after its next sync. Publish it to build it now."); a copy in Draft or Manual mode ("Only published menus are built. Publish this copy, or switch it to a publishing sync mode."); any other unpublished menu ("Only published menus are built. Publish this menu."); a published menu with an identifier conflict ("The identifier is in use by another menu, so nothing is built. Change the identifier."); a stopped build ("The last build stopped before this menu was built. Rebuild it."); and a published menu with no build yet ("Waiting for the first build. Rebuild if this stays."). Right wording?
+
+### Plan 7f: scope
+
+93. Should an original's editor also get the strip (without the translation bar), "Next flagged" and the Flagged filter? An original has flags too: Broken, URL not built, Query invalid and Unknown type. Today only copies have them (user decision 3).
+
+### Plan 7f: settings page gaps
+
+94. The settings form's description sits as the first line of the form content, below the header, because `SimpleFormHeader` has no description prop. Should the description go in the header, which needs a change in the shared component?
+95. An inherited trailing slash value shows in a disabled `Select`, because admin-ui `Select` has no read-only look. It looks disabled and its label greys. The text inputs show a read-only grey input. Should `Select` get a read-only look? Also, "Why this value?" is hidden in the note when the chain has only two levels. Is that right?
