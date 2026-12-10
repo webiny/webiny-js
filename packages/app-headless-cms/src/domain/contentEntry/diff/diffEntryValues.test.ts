@@ -175,7 +175,7 @@ describe("diffEntryValues", () => {
                 { variants: [{ _id: "b", sku: "2" }] }
             );
             expect(entries(diff)).toEqual({
-                current: { variants: "changed" },
+                current: { variants: "removed" },
                 baseline: { "variants.0": "removed" }
             });
         });

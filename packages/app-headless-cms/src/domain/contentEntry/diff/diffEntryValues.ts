@@ -2,9 +2,10 @@ import isEqual from "lodash/isEqual.js";
 import type { CmsDynamicZoneTemplate, CmsModelField } from "~/types.js";
 
 /**
- * - `changed`: the value is different. On a list it also means an item was removed from it.
+ * - `changed`: the value is different.
  * - `added`: a list item that is only in the current values.
- * - `removed`: a list item that is only in the baseline values.
+ * - `removed`: a list item that is only in the baseline values. In the current values, the list
+ *   the item was removed from carries it, since the item itself is not there.
  * - `moved`: a list item that is in both, at a different place in the list.
  */
 export type EntryDiffKind = "changed" | "added" | "removed" | "moved";
@@ -190,8 +191,7 @@ function diffList(
         }
     });
     if (removed) {
-        // The removed item is not in the current values, so the list itself carries the mark.
-        diff.current.set(currentPath, "changed");
+        diff.current.set(currentPath, "removed");
     }
 
     const inPlace = longestIncreasingRun(matched.map(([baselineIndex]) => baselineIndex));
