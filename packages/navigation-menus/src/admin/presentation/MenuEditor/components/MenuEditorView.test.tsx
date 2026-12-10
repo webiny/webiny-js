@@ -201,13 +201,20 @@ const BUILD: MenuBuildStatus = {
 
 const COPIES: MenuCopiesData = {
     rootMenuId: "main",
+    root: { menuId: "main", title: "Main", language: "en-US", status: "published" },
     copies: [
         {
             menuId: "main-de",
             title: "Hauptmenü",
             language: "de-DE",
             status: "draft",
-            syncMode: "draft"
+            syncMode: "draft",
+            sourceHasChanges: false,
+            syncPending: false,
+            syncRecommended: false,
+            publishPending: false,
+            flags: { nodes: 0, translated: 0, needsTranslation: 0, missingTranslation: 0 },
+            syncError: null
         }
     ]
 };
@@ -587,7 +594,11 @@ describe("MenuEditorView", () => {
     });
 
     it("shows the language switcher only when the menu has a language or copies", async () => {
-        const noCopies: MenuCopiesData = { rootMenuId: "main", copies: [] };
+        const noCopies: MenuCopiesData = {
+            rootMenuId: "main",
+            root: { menuId: "main", title: "Main", language: "en-US", status: "published" },
+            copies: []
+        };
 
         await renderView({ copies: noCopies });
         expect(screen.queryByRole("combobox", LANGUAGE_SWITCHER)).not.toBeNull();
