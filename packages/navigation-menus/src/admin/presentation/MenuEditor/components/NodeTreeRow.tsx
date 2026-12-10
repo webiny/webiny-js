@@ -65,7 +65,9 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
                 ? countDescendants(node)
                 : null,
         previewLoaded:
-            expanded && listPreviewStates(generated.vm, iso => iso)[node.id]?.status === "loaded"
+            expanded && listPreviewStates(generated.vm, iso => iso)[node.id]?.status === "loaded",
+        isCopy: vm.isCopy,
+        dismissible: false
     });
     const typeLabel = nodeType?.label ?? node.type;
     const selected = vm.selectedId === node.id && !vm.readOnly;

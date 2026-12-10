@@ -7,6 +7,8 @@ import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 export interface RowTag {
     text: string;
     variant: TagProps["variant"];
+    /** "reviewed": the tag's dismiss marks the node as reviewed; null: not dismissible. */
+    dismiss: "reviewed" | null;
 }
 
 export interface RowFlagsInput {
@@ -22,12 +24,17 @@ export interface RowFlagsInput {
     collapsedDescendants: number | null;
     /** The node is expanded and its preview loaded. */
     previewLoaded: boolean;
+    /** The node is in a copy menu. */
+    isCopy: boolean;
+    /** The sync tags carry a dismiss that marks the node as reviewed. */
+    dismissible: boolean;
 }
 
 export const DESTRUCTIVE: TagProps["variant"] = "destructive-light";
 export const MUTED: TagProps["variant"] = "neutral-muted";
 export const WARNING: TagProps["variant"] = "warning-light";
 export const ACCENT: TagProps["variant"] = "accent-light";
+export const SUCCESS: TagProps["variant"] = "success-light";
 // Decisions 8, 9, 15, 16 ("Fix errors", "Hidden" and "<n> URLs not built" are placeholders).
 export const FIX_ERRORS_TEXT = "Fix errors";
 export const UNKNOWN_TYPE_TEXT = "Unknown type";
@@ -38,13 +45,14 @@ export const NEEDS_TRANSLATION_TEXT = "Needs translation";
 export const MISSING_TRANSLATION_TEXT = "Missing translation";
 export const MOVED_BY_SYNC_TEXT = "Moved by sync";
 export const CHANGED_BY_SYNC_TEXT = "Changed by sync";
+export const ADDED_IN_COPY_TEXT = "Added in this copy";
 const INLINE_LIST_TEXT = "List · in line";
 const HIDDEN_TEXT = "Hidden";
 // Placeholder (plan 7d Decision 8).
 const URL_OVERRIDE_TEXT = "URL override";
 
 /** The tag of a preview row (placeholder wording; the variant is a designer question). */
-export const PREVIEW_TAG: RowTag = { text: "Preview", variant: "neutral-light" };
+export const PREVIEW_TAG: RowTag = { text: "Preview", variant: "neutral-light", dismiss: null };
 
 /**
  * "Query invalid: <reason>"; a reason Decision 15 does not name shows "Query invalid" alone, and
@@ -82,14 +90,18 @@ const issueText = (issue: MenuNodeIssue): string | null => {
     }
 };
 
-/** The tags of one tree row, in display order (Decisions 8, 9, 14, 15, 16). */
+/** The tags of one tree row, in display order (Decisions 8, 9, 12, 14, 15, 16). */
 export const rowFlags = (input: RowFlagsInput): RowTag[] => {
     const { node } = input;
     const tags: RowTag[] = [];
     // The build and the preview can report the same query reason; it shows once.
-    const add = (text: string, variant: TagProps["variant"]): void => {
+    const add = (
+        text: string,
+        variant: TagProps["variant"],
+        dismiss: RowTag["dismiss"] = null
+    ): void => {
         if (!tags.some(tag => tag.text === text)) {
-            tags.push({ text, variant });
+            tags.push({ text, variant, dismiss });
         }
     };
 
@@ -115,8 +127,14 @@ export const rowFlags = (input: RowFlagsInput): RowTag[] => {
     if (node.missingTranslation) {
         add(MISSING_TRANSLATION_TEXT, ACCENT);
     }
+    if (input.isCopy && !node.sourceNodeId) {
+        add(ADDED_IN_COPY_TEXT, SUCCESS);
+    }
+    const dismiss = input.dismissible ? "reviewed" : null;
     if (node.movedBySync) {
-        add(MOVED_BY_SYNC_TEXT, MUTED);
+        add(MOVED_BY_SYNC_TEXT, MUTED, dismiss);
+    } else if (node.changedBySync) {
+        add(CHANGED_BY_SYNC_TEXT, MUTED, dismiss);
     }
     if (input.expands && node.expandPlacement === "inline") {
         add(INLINE_LIST_TEXT, MUTED);

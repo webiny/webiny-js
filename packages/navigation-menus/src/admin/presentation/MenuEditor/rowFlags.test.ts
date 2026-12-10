@@ -40,25 +40,82 @@ const input = (overrides: Partial<RowFlagsInput> = {}): RowFlagsInput => ({
     hasValidationIssues: false,
     collapsedDescendants: null,
     previewLoaded: false,
+    isCopy: false,
+    dismissible: false,
     ...overrides
 });
 
 const texts = (tags: RowTag[]): string[] => tags.map(tag => tag.text);
 
 describe("rowFlags", () => {
+    it("tags a copy node without a source as added in this copy, after the translation tags", () => {
+        const tags = rowFlags(
+            input({
+                isCopy: true,
+                node: node({ needsTranslation: true, missingTranslation: true })
+            })
+        );
+
+        expect(tags).toEqual([
+            { text: "Needs translation", variant: "warning-light", dismiss: null },
+            { text: "Missing translation", variant: "accent-light", dismiss: null },
+            { text: "Added in this copy", variant: "success-light", dismiss: null }
+        ]);
+    });
+
+    it("never tags a node with a source, or a node outside a copy, as added", () => {
+        expect(rowFlags(input({ isCopy: true, node: node({ sourceNodeId: "s" }) }))).toEqual([]);
+        expect(rowFlags(input({ isCopy: false }))).toEqual([]);
+    });
+
+    it("tags changedBySync without movedBySync as changed by sync", () => {
+        expect(rowFlags(input({ node: node({ changedBySync: true }) }))).toEqual([
+            { text: "Changed by sync", variant: "neutral-muted", dismiss: null }
+        ]);
+    });
+
+    it("tags both flags only as moved by sync", () => {
+        expect(rowFlags(input({ node: node({ changedBySync: true, movedBySync: true }) }))).toEqual(
+            [{ text: "Moved by sync", variant: "neutral-muted", dismiss: null }]
+        );
+    });
+
+    it("dismisses the sync tags only when dismissible", () => {
+        const moved = node({ movedBySync: true });
+        const changed = node({ changedBySync: true });
+
+        expect(rowFlags(input({ node: moved, dismissible: true }))[0].dismiss).toBe("reviewed");
+        expect(rowFlags(input({ node: changed, dismissible: true }))[0].dismiss).toBe("reviewed");
+        expect(rowFlags(input({ node: moved }))[0].dismiss).toBeNull();
+    });
+
+    it("gives every other tag dismiss null even when dismissible", () => {
+        const tags = rowFlags(
+            input({
+                dismissible: true,
+                isCopy: true,
+                hasValidationIssues: true,
+                node: node({ needsTranslation: true, hidden: true })
+            })
+        );
+
+        expect(tags.length).toBeGreaterThan(3);
+        expect(tags.every(tag => tag.dismiss === null)).toBe(true);
+    });
+
     it("has no tags for a plain node", () => {
         expect(rowFlags(input())).toEqual([]);
     });
 
     it("tags validation issues", () => {
         expect(rowFlags(input({ hasValidationIssues: true }))).toEqual([
-            { text: "Fix errors", variant: "destructive-light" }
+            { text: "Fix errors", variant: "destructive-light", dismiss: null }
         ]);
     });
 
     it("tags an unknown type", () => {
         expect(rowFlags(input({ known: false }))).toEqual([
-            { text: "Unknown type", variant: "destructive-light" }
+            { text: "Unknown type", variant: "destructive-light", dismiss: null }
         ]);
     });
 
@@ -75,10 +132,14 @@ describe("rowFlags", () => {
         );
 
         expect(tags).toEqual([
-            { text: "Broken", variant: "destructive-light" },
-            { text: "URL not built", variant: "destructive-light" },
-            { text: "3 URLs not built", variant: "destructive-light" },
-            { text: "Query invalid: field Date changed type", variant: "destructive-light" }
+            { text: "Broken", variant: "destructive-light", dismiss: null },
+            { text: "URL not built", variant: "destructive-light", dismiss: null },
+            { text: "3 URLs not built", variant: "destructive-light", dismiss: null },
+            {
+                text: "Query invalid: field Date changed type",
+                variant: "destructive-light",
+                dismiss: null
+            }
         ]);
     });
 
@@ -95,7 +156,13 @@ describe("rowFlags", () => {
                     queryError: { code: "fieldRemoved", field: "Region", message: "Removed." }
                 })
             )
-        ).toEqual([{ text: "Query invalid: field Region removed", variant: "destructive-light" }]);
+        ).toEqual([
+            {
+                text: "Query invalid: field Region removed",
+                variant: "destructive-light",
+                dismiss: null
+            }
+        ]);
         expect(
             texts(
                 rowFlags(
@@ -156,9 +223,9 @@ describe("rowFlags", () => {
         );
 
         expect(tags).toEqual([
-            { text: "Needs translation", variant: "warning-light" },
-            { text: "Missing translation", variant: "accent-light" },
-            { text: "Moved by sync", variant: "neutral-muted" }
+            { text: "Needs translation", variant: "warning-light", dismiss: null },
+            { text: "Missing translation", variant: "accent-light", dismiss: null },
+            { text: "Moved by sync", variant: "neutral-muted", dismiss: null }
         ]);
     });
 
@@ -170,7 +237,7 @@ describe("rowFlags", () => {
                     expands: true
                 })
             )
-        ).toEqual([{ text: "List · in line", variant: "neutral-muted" }]);
+        ).toEqual([{ text: "List · in line", variant: "neutral-muted", dismiss: null }]);
         expect(
             rowFlags(input({ node: node({ type: "testList", expandPlacement: "children" }) }))
         ).toEqual([]);
@@ -178,13 +245,13 @@ describe("rowFlags", () => {
 
     it("tags a hidden node", () => {
         expect(rowFlags(input({ node: node({ hidden: true }) }))).toEqual([
-            { text: "Hidden", variant: "neutral-muted" }
+            { text: "Hidden", variant: "neutral-muted", dismiss: null }
         ]);
     });
 
     it("tags a node with a URL override", () => {
         expect(rowFlags(input({ node: node({ overrides: { entryUrlTemplate: "/x" } }) }))).toEqual([
-            { text: "URL override", variant: "neutral-muted" }
+            { text: "URL override", variant: "neutral-muted", dismiss: null }
         ]);
     });
 
@@ -194,7 +261,7 @@ describe("rowFlags", () => {
 
     it("tags a collapsed group with its descendant count", () => {
         expect(rowFlags(input({ collapsedDescendants: 24 }))).toEqual([
-            { text: "24", variant: "neutral-muted" }
+            { text: "24", variant: "neutral-muted", dismiss: null }
         ]);
     });
 
@@ -264,7 +331,7 @@ describe("rowFlags", () => {
     });
 
     it("tags preview rows as preview", () => {
-        expect(PREVIEW_TAG).toEqual({ text: "Preview", variant: "neutral-light" });
+        expect(PREVIEW_TAG).toEqual({ text: "Preview", variant: "neutral-light", dismiss: null });
     });
 
     it("uses admin-ui Tag variants only", () => {
