@@ -12,11 +12,14 @@ import type {
 import {
     PLACEHOLDERS_FAILED_TEXT,
     PREVIEW_FAILED_TEXT,
+    PREVIEW_LINE_PREFIX,
     PreviewMessage
 } from "./previewMessages.js";
 
-/** After the last change of the value, once a preview was requested. */
+/** After the last change of the value, while focused. */
 const DEBOUNCE_MS = 600;
+/** Placeholders offered as buttons in the inline row; the rest are in the full menu. */
+const QUICK_PLACEHOLDERS = 5;
 
 type Context = Record<string, unknown> | null;
 
@@ -27,13 +30,16 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
     private readOnly = false;
     private onChange: (value: string) => void = () => undefined;
 
+    private focused = false;
+    private menuOpen = false;
+
     private placeholders: SettingPlaceholder[] = [];
     private placeholdersLoaded = false;
     private placeholdersLoading = false;
     private placeholdersError: string | null = null;
     private placeholdersRequest = 0;
 
-    private previewRequested = false;
+    private lastPreviewedValue: string | null = null;
     private previewLoading = false;
     private previewUrl: string | null = null;
     private previewMessage: string | null = null;
@@ -60,15 +66,25 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
         return {
             value: this.value,
             readOnly: this.readOnly,
+            showPlaceholders: (this.focused || this.menuOpen) && !this.readOnly,
+            menuOpen: this.menuOpen,
             placeholders: this.placeholders,
+            quickPlaceholders: this.placeholders.slice(0, QUICK_PLACEHOLDERS),
             placeholdersLoading: this.placeholdersLoading,
             placeholdersError: this.placeholdersError,
-            canPreview: this.context !== null,
             previewLoading: this.previewLoading,
             previewUrl: this.previewUrl,
             previewMessage: this.previewMessage,
+            previewLine: this.previewLine,
             previewWarnings: this.previewWarnings
         };
+    }
+
+    private get previewLine(): string | null {
+        if (this.previewUrl) {
+            return `${PREVIEW_LINE_PREFIX}${this.previewUrl}`;
+        }
+        return this.previewMessage;
     }
 
     init(input: UrlTemplateInputInit): void {
@@ -86,8 +102,40 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
 
         if (!sameScope) {
             this.resetPlaceholders();
+        }
+        // A read-only (or inherited) row shows no preview; a later editable row starts without one.
+        if (!sameScope || input.readOnly) {
             this.resetPreview();
         }
+    }
+
+    focus(): void {
+        if (this.focused) {
+            return;
+        }
+        this.focused = true;
+        if (this.readOnly) {
+            return;
+        }
+        this.openPlaceholders();
+        if (this.value !== this.lastPreviewedValue) {
+            this.clearTimer();
+            void this.runPreview();
+        }
+    }
+
+    blur(): void {
+        this.focused = false;
+    }
+
+    setMenuOpen(open: boolean): void {
+        this.menuOpen = open;
+        if (open) {
+            this.openPlaceholders();
+            return;
+        }
+        // The closing menu returns focus to its trigger in the row, so the row stays.
+        this.focused = true;
     }
 
     openPlaceholders(): void {
@@ -107,18 +155,9 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
     setValue(value: string): void {
         this.value = value;
         this.onChange(value);
-        if (this.previewRequested && this.context !== null) {
+        if ((this.focused || this.menuOpen) && !this.readOnly) {
             this.schedulePreview();
         }
-    }
-
-    preview(): void {
-        if (this.context === null) {
-            return;
-        }
-        this.previewRequested = true;
-        this.clearTimer();
-        void this.runPreview();
     }
 
     dispose(): void {
@@ -185,6 +224,12 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
             return;
         }
         const request = ++this.previewRequestId;
+        if (this.value === "") {
+            // Nothing to preview: a result of an earlier value would describe another URL.
+            this.clearPreviewResult();
+            return;
+        }
+        this.lastPreviewedValue = this.value;
         this.previewLoading = true;
         const result = await this.previewSetting.execute(this.settingKey, this.value, this.context);
         if (request !== this.previewRequestId) {
@@ -219,7 +264,11 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
     private resetPreview(): void {
         this.clearTimer();
         this.previewRequestId++;
-        this.previewRequested = false;
+        this.clearPreviewResult();
+    }
+
+    private clearPreviewResult(): void {
+        this.lastPreviewedValue = null;
         this.previewLoading = false;
         this.previewUrl = null;
         this.previewMessage = null;
