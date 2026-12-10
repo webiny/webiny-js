@@ -66,6 +66,7 @@ export const DuplicateMenuDialog = observer(
                     state={vm.identifierState}
                     disabled={vm.duplicating}
                     onChange={value => presenter.setIdentifier(value)}
+                    onEnter={() => void submit()}
                 />
                 <Alert type={"info"} variant={"subtle"}>
                     {INFO}
