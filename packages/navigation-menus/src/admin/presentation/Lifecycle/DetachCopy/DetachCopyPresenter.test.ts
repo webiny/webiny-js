@@ -143,7 +143,7 @@ describe("DetachCopyPresenter", () => {
         presenter.setIdentifier("footer-de");
         await settle();
         await presenter.submit();
-        expect(presenter.vm.error).toBe('Navigation menu group "group-1" is being duplicated.');
+        expect(presenter.vm.error).toBe("This menu is still being duplicated.");
     });
 
     it("shows another failure's message", async () => {

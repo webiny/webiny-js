@@ -2,10 +2,12 @@ import { makeAutoObservable, computed, runInAction } from "mobx";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
 import { IdentifierCheck } from "../../IdentifierCheck/IdentifierCheck.js";
+import { SHARED_REASONS } from "../../sharedReasons.js";
 import { DetachCopyPresenter as Abstraction } from "./abstractions.js";
 import type { DetachCopyOpenInput, DetachCopyVm, IDetachCopyPresenter } from "./abstractions.js";
 
 const NOT_A_COPY = "This menu is no longer a copy.";
+const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
 
 class DetachCopyPresenterImpl implements IDetachCopyPresenter {
     private isOpen = false;
@@ -84,6 +86,10 @@ class DetachCopyPresenterImpl implements IDetachCopyPresenter {
                 this.detaching = false;
                 if (error.is("NavigationMenus/MenuGroup/SlugTaken")) {
                     this.identifierCheck.recheck();
+                    return;
+                }
+                if (error.is(DUPLICATING_CODE)) {
+                    this.error = SHARED_REASONS.duplicating;
                     return;
                 }
                 this.error = error.is("NavigationMenus/Menu/NotACopy") ? NOT_A_COPY : error.message;

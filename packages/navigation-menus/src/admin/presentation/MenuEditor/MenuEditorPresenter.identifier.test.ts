@@ -399,9 +399,7 @@ describe("MenuEditorPresenter identifier", () => {
 
         await presenter.changeIdentifier();
 
-        expect(presenter.vm.identifier.error).toBe(
-            'Navigation menu group "group-main" is being duplicated.'
-        );
+        expect(presenter.vm.identifier.error).toBe("This menu is still being duplicated.");
         expect(presenter.vm.identifier.mode).toBe("editable");
         expect(editor.vm.identifier).toBe("main");
     });

@@ -48,6 +48,7 @@ const THIS_MENU_TEXT = "this menu";
 const CURRENT_IDENTIFIER: IdentifierState = { kind: "current" };
 const SLUG_LOCKED_CODE = "NavigationMenus/MenuGroup/SlugLocked";
 const SLUG_TAKEN_CODE = "NavigationMenus/MenuGroup/SlugTaken";
+const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
 // Placeholders (7e Decisions 11, 13).
 const SAVE_FIRST = "Save your changes first.";
 const OPEN_LATEST_FIRST = "Open the latest revision to duplicate.";
@@ -206,6 +207,10 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
                 }
                 if (error.is(SLUG_TAKEN_CODE)) {
                     this.identifierCheck.recheck();
+                    return;
+                }
+                if (error.is(DUPLICATING_CODE)) {
+                    this.identifierError = SHARED_REASONS.duplicating;
                     return;
                 }
                 this.identifierError = error.message;

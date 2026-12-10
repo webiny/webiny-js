@@ -178,7 +178,7 @@ describe("DuplicateMenuPresenter", () => {
         presenter.open({ menuId: "menu-1", title: "Main" });
         await settle();
         await presenter.submit();
-        expect(presenter.vm.error).toBe('Navigation menu group "group-1" is being duplicated.');
+        expect(presenter.vm.error).toBe("This menu is still being duplicated.");
     });
 
     it("does not re-check after dispose when a late SlugTaken answer arrives", async () => {
