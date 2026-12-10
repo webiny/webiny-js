@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { Alert, Button, EmptyState, OverlayLoader, Text } from "@webiny/admin-ui";
+import { Alert, Button, EmptyState, Icon, OverlayLoader, Text } from "@webiny/admin-ui";
 import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
 import { LeftPanel, RightPanel, SplitView } from "@webiny/app-admin/components/SplitView/index.js";
 import {
@@ -19,7 +19,6 @@ import { SettingsSectionsView } from "../../Settings/components/SettingsSections
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 import { NavigationSettingsPresenterFeature } from "../feature.js";
 import { CodeChangedAlert } from "./CodeChangedAlert.js";
-import { RebuildAllButton } from "./RebuildAllButton.js";
 import { SettingsScopeList } from "./SettingsScopeList.js";
 import { SettingsStaleDialog } from "./SettingsStaleDialog.js";
 
@@ -29,10 +28,13 @@ const BASE_URL_TEXT = "Base URL is not set, so menu URLs are relative.";
 const LEAVE_CONTENT = "Your changes to the navigation settings will be lost.";
 const FORM_DESCRIPTION =
     "Empty values come from site-wide. Menus and single nodes can override these.";
+const SETTINGS_ICON_LABEL = "Settings";
 const SAVING_TEXT = "Saving...";
 const SAVE_TEXT = "Save";
 const CANCEL_TEXT = "Cancel";
 const SPLIT_VIEW_NAMESPACE = "navigationMenus.settings";
+// A cap in pixels: the panel still shrinks on small screens.
+const LEFT_PANEL_MAX_SIZE = 300;
 
 interface ScreenProps {
     presenter: INavigationSettingsPresenter;
@@ -60,15 +62,19 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
     const { settingsFields } = useNavigationMenusConfig();
     const registry = useMemo(() => SettingsFieldRegistry.from(settingsFields), [settingsFields]);
     return (
-        <SimpleForm size={"full"}>
-            <SimpleFormHeader title={vm.title} icon={<SettingsIcon />}>
-                <RebuildAllButton presenter={presenter} />
-            </SimpleFormHeader>
+        <SimpleForm size={"lg"}>
+            <SimpleFormHeader
+                title={
+                    <div className={"flex items-center gap-sm"}>
+                        <Icon label={SETTINGS_ICON_LABEL} icon={<SettingsIcon />} />
+                        {vm.title}
+                    </div>
+                }
+            />
             <SimpleFormContent className={"flex flex-col gap-lg"}>
                 <Text size={"sm"} className={"text-neutral-strong"}>
                     {FORM_DESCRIPTION}
                 </Text>
-                <CodeChangedAlert presenter={presenter} />
                 <ScreenAlerts presenter={presenter} />
                 <SettingsSectionsView
                     sections={vm.sections}
@@ -133,19 +139,20 @@ const NavigationSettingsContent = observer(() => {
     }
 
     return (
-        <>
-            <SplitView namespace={SPLIT_VIEW_NAMESPACE}>
-                <LeftPanel span={4}>
+        <div className={"flex flex-col h-full"}>
+            <CodeChangedAlert presenter={presenter} />
+            <SplitView namespace={SPLIT_VIEW_NAMESPACE} className={"flex-1 min-h-0"}>
+                <LeftPanel span={4} maxSize={LEFT_PANEL_MAX_SIZE}>
                     <SettingsScopeList presenter={presenter} />
                 </LeftPanel>
-                <RightPanel span={8}>
+                <RightPanel span={8} className={"bg-neutral-subtle"}>
                     <ScopeForm presenter={presenter} />
                 </RightPanel>
             </SplitView>
             <SettingsStaleDialog presenter={presenter} />
             {/* A save blocks the screen until it returns. */}
             {vm.saving ? <OverlayLoader text={SAVING_TEXT} /> : null}
-        </>
+        </div>
     );
 });
 

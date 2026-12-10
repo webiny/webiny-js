@@ -41,7 +41,9 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
         <div className={"flex flex-col gap-lg"}>
             {props.sections.map(section => (
                 <div key={section.title} className={"flex flex-col gap-lg"}>
-                    <Separator labelPosition={"start"}>{section.title}</Separator>
+                    <Separator variant={"accent"} labelPosition={"start"}>
+                        {section.title}
+                    </Separator>
                     {SettingRowGroups.from(section.rows, key => props.columnsFor?.(key) === "half")
                         .toList()
                         .map(group =>
