@@ -440,6 +440,37 @@ describe("UrlTemplateInputPresenter", () => {
             expect(presenter.vm.previewLine).toBe("The preview could not load.");
         });
 
+        it("a re-focus retries a failed preview of the same value", async () => {
+            previewUseCase.mockResolvedValueOnce(Result.fail(new DomainError({ message: "boom" })));
+            presenter.focus();
+            await vi.advanceTimersByTimeAsync(0);
+            presenter.blur();
+            presenter.focus();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(previewUseCase).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.previewUrl).toBe("https://a.b/x");
+        });
+
+        it("a focus while read only does not stick: after an editable init, focus loads and previews", async () => {
+            presenter.init(input({ readOnly: true }));
+            presenter.focus();
+            presenter.init(input());
+            presenter.focus();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(list).toHaveBeenCalledTimes(1);
+            expect(previewUseCase).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.showPlaceholders).toBe(true);
+        });
+
+        it("an init with readOnly ends the focus visit and closes the menu", () => {
+            presenter.focus();
+            presenter.setMenuOpen(true);
+            presenter.init(input({ readOnly: true }));
+            presenter.init(input());
+            expect(presenter.vm.showPlaceholders).toBe(false);
+            expect(presenter.vm.menuOpen).toBe(false);
+        });
+
         describe.each([
             [
                 "invalidTemplate",

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect } from "react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
 import { Alert, Button, DropdownMenu, Input, Loader, Text } from "@webiny/admin-ui";
@@ -46,6 +46,16 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
     // An inherited row shows no preview: a result from before a reset would describe another value.
     const showPreview = !inherited;
 
+    const rowRef = useRef<HTMLDivElement>(null);
+
+    // Only the input and the placeholder row start a focus visit, not the note's actions.
+    const onFocus = (event: React.FocusEvent<HTMLDivElement>): void => {
+        const target = event.target;
+        if (target instanceof HTMLInputElement || rowRef.current?.contains(target)) {
+            presenter.focus();
+        }
+    };
+
     // Focus moving between the input and its placeholder row stays one focus visit.
     const onBlur = (event: React.FocusEvent<HTMLDivElement>): void => {
         const next = event.relatedTarget;
@@ -72,7 +82,7 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
     }
 
     return (
-        <div className={"flex flex-col gap-sm"} onFocus={() => presenter.focus()} onBlur={onBlur}>
+        <div className={"flex flex-col gap-sm"} onFocus={onFocus} onBlur={onBlur}>
             <Input
                 label={label}
                 description={description ?? undefined}
@@ -85,7 +95,11 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
                 note={fieldNote}
             />
             {vm.showPlaceholders && (
-                <div className={"flex flex-wrap items-center gap-xs-plus"} onMouseDown={keepFocus}>
+                <div
+                    ref={rowRef}
+                    className={"flex flex-wrap items-center gap-xs-plus"}
+                    onMouseDown={keepFocus}
+                >
                     <Text size={"sm"}>{INSERT_TEXT}</Text>
                     {vm.placeholdersLoading && <Loader size={"sm"} />}
                     {vm.placeholdersError && <Text size={"sm"}>{vm.placeholdersError}</Text>}
