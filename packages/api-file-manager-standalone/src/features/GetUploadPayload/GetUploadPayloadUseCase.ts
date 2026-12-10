@@ -12,6 +12,7 @@ import { ObjectStorage } from "@webiny/api-object-storage";
 import { ensureNewFileId } from "~/utils/ensureNewFileId.js";
 
 const UPLOAD_MAX_FILE_SIZE_DEFAULT = 1099511627776; /* 1TB */
+const DEFAULT_EXPIRES_IN = 60;
 
 const sanitizeFileSizeValue = (value: number, defaultValue: number): number => {
     try {
@@ -51,7 +52,8 @@ class GetUploadPayloadUseCaseImpl implements GetUploadPayloadUseCaseAbstraction.
 
         const storageKey = toTenantFileKey(tenant.id, file.key);
         const secret = this.config.uploadSecret;
-        const expiresAt = Date.now() + 60_000;
+        const expiresIn = options.expiresIn ?? DEFAULT_EXPIRES_IN;
+        const expiresAt = Date.now() + expiresIn * 1000;
 
         const token = createUploadToken(
             {

@@ -50,3 +50,7 @@ Keep it a private method when it genuinely reads or mutates instance state (it u
 dependency, like `PublishPageUseCase.publishErrorEvent` uses the `EventPublisher`), or when it exists
 to be overridden by a subclass. A `private static` is fine when the step only makes sense inside
 that class's own process (`BulkItem.runInSlot`).
+
+A rule about a domain concept (a grant's validity, a code's format, a scope's parsing) goes on that
+concept's value object or entity in `domain/`. See
+[domain-is-objects-not-helpers.md](./domain-is-objects-not-helpers.md).

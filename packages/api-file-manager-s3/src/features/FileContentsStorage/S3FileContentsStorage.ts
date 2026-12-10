@@ -21,6 +21,12 @@ const isKeyTakenError = (error: unknown): boolean => {
     );
 };
 
+// `HeadObject` has no body, so a missing key comes back as a bare 404.
+const isNotFoundError = (error: unknown): boolean => {
+    const s3Error = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+    return s3Error?.$metadata?.httpStatusCode === 404 || s3Error?.name === "NotFound";
+};
+
 const toPersistenceError = (error: unknown) => {
     return new FilePersistenceError(error instanceof Error ? error : new Error(String(error)));
 };
@@ -61,6 +67,26 @@ class S3FileContentsStorageImpl implements FileContentsStorage.Interface {
             });
             return Result.ok();
         } catch (error) {
+            return Result.fail(toPersistenceError(error));
+        }
+    }
+
+    async stat(
+        key: string
+    ): Promise<Result<FileContentsStorage.Stat | null, FileContentsStorage.StatError>> {
+        try {
+            const head = await this.s3.headObject({
+                Bucket: this.bucket,
+                Key: this.toObjectKey(key)
+            });
+            return Result.ok({
+                size: head.ContentLength ?? 0,
+                contentType: head.ContentType ?? null
+            });
+        } catch (error) {
+            if (isNotFoundError(error)) {
+                return Result.ok(null);
+            }
             return Result.fail(toPersistenceError(error));
         }
     }
