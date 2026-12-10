@@ -23,7 +23,10 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
     const isStandalone = process.env.WEBINY_HOSTING_TYPE === "standalone";
 
     // Configurable via WEBINY_INFRA_API_MAX_BUNDLE_SIZE (bytes).
-    // Only enforced during build — watch mode skips size checks.
+    // Only enforced during build — watch mode skips size checks. The limit is a Lambda budget, so a
+    // standalone build skips it too: a long-running server loads the bundle once, and it also bundles
+    // the AWS SDK that Lambda builds leave out.
+    const checkBundleSize = enforceMaxBundleSize && !isStandalone;
     const maxBundleSize =
         parseInt(process.env.WEBINY_INFRA_API_MAX_BUNDLE_SIZE) ||
         DEFAULT_WEBINY_INFRA_API_MAX_BUNDLE_SIZE;
@@ -99,7 +102,7 @@ export const createRsbuildConfig = async ({ cwd, enforceMaxBundleSize, web = fal
                     // export count back to one — silently, with a green build.
                     library: { type: "module" }
                 },
-                ...(enforceMaxBundleSize && {
+                ...(checkBundleSize && {
                     performance: {
                         hints: "error",
                         maxEntrypointSize: maxBundleSize,
