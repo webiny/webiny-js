@@ -23,6 +23,8 @@ export interface ICmsCompareEntryRevisionsPresenter {
     hideDrawer(): void;
     toggleRevision(revisionId: string): void;
     compare(modelId: string): Promise<void>;
+    /** Compares the given two revisions, without the drawer: A is the first, B the second. */
+    compareRevisions(modelId: string, revisionId1: string, revisionId2: string): Promise<void>;
     hideDialog(): void;
 }
 

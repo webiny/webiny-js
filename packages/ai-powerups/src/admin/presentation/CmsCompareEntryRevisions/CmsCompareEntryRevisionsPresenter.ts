@@ -84,6 +84,15 @@ class CmsCompareEntryRevisionsPresenterImpl implements CmsCompareEntryRevisionsP
         });
     }
 
+    async compareRevisions(
+        modelId: string,
+        revisionId1: string,
+        revisionId2: string
+    ): Promise<void> {
+        this.selectedIds = [revisionId1, revisionId2];
+        await this.compare(modelId);
+    }
+
     hideDialog(): void {
         this.dialogVisible = false;
         this.result = null;

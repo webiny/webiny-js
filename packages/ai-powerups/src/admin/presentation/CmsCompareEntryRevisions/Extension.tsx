@@ -5,6 +5,7 @@ import { IsModelPublishable } from "@webiny/app-headless-cms/exports/admin/cms.j
 import { CmsCompareEntryRevisionsPresentationFeature } from "./feature.js";
 import { CmsCompareEntryRevisionsMenuItem } from "./CmsCompareEntryRevisionsMenuItem.js";
 import { CmsCompareEntryRevisionsOverlays } from "./CmsCompareEntryRevisionsOverlays.js";
+import { CmsCompareModeSummaryButton } from "./CmsCompareModeSummaryButton.js";
 
 const { Actions } = InternalContentEntryEditorConfig;
 
@@ -22,6 +23,7 @@ export const CmsCompareEntryRevisions = () => {
                 </IsModelPublishable>
             </InternalContentEntryEditorConfig>
             <CmsCompareEntryRevisionsOverlays />
+            <CmsCompareModeSummaryButton />
         </>
     );
 };
