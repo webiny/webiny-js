@@ -44,6 +44,15 @@ export const CopyProgressStrip = observer(({ presenter }: CopyProgressStripProps
         );
     }
 
+    let nextFlaggedControl = nextFlagged;
+    if (vm.nextFlaggedDisabledReason) {
+        nextFlaggedControl = (
+            <DisabledWithReason reason={vm.nextFlaggedDisabledReason}>
+                {nextFlagged}
+            </DisabledWithReason>
+        );
+    }
+
     return (
         <div className={"flex flex-col gap-sm"}>
             {progressBar}
@@ -57,13 +66,7 @@ export const CopyProgressStrip = observer(({ presenter }: CopyProgressStripProps
                     />
                 ))}
                 {vm.publishesAtFull ? <Text>{PUBLISHES_AT_FULL_TEXT}</Text> : null}
-                {vm.nextFlaggedDisabledReason ? (
-                    <DisabledWithReason reason={vm.nextFlaggedDisabledReason}>
-                        {nextFlagged}
-                    </DisabledWithReason>
-                ) : (
-                    nextFlagged
-                )}
+                {nextFlaggedControl}
             </div>
         </div>
     );
