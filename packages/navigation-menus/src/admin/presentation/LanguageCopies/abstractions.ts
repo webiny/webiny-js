@@ -1,3 +1,4 @@
+import type { TagProps } from "@webiny/admin-ui";
 import { createAbstraction } from "@webiny/feature/admin";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
@@ -32,7 +33,7 @@ export interface CopyRootVm {
 
 export interface CopyTagVm {
     text: string;
-    variant: string;
+    variant: TagProps["variant"];
     tooltip: string | null;
 }
 
@@ -43,7 +44,7 @@ export interface CopyProgressVm {
 
 export interface SourceChangeVm {
     kindText: string;
-    variant: string;
+    variant: TagProps["variant"];
     title: string;
 }
 
@@ -62,6 +63,13 @@ export interface SyncModeOptionVm {
     disabled: boolean;
 }
 
+/** One option of the line's mode `Select`; an unknown mode is its only option, shown as it is. */
+export interface SyncModeSelectOptionVm {
+    label: string;
+    value: string;
+    disabled: boolean;
+}
+
 export interface CopyLineVm {
     menuId: string;
     languageLabel: string;
@@ -71,6 +79,8 @@ export interface CopyLineVm {
     /** The raw mode; an unknown one is shown as it is, with the `Select` disabled. */
     syncMode: string;
     syncModeOptions: SyncModeOptionVm[];
+    /** The `Select` options: the known modes, or the unknown mode alone. */
+    syncModeSelectOptions: SyncModeSelectOptionVm[];
     /** The selected mode's description (the `Select` `description` prop). */
     syncModeDescription: string | null;
     /** Why options are disabled (the `Select` `note` prop). */
