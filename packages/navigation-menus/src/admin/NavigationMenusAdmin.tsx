@@ -23,6 +23,7 @@ import { ListFolderOptionsFeature } from "./features/ListFolderOptions/index.js"
 import { GetMenuCopiesFeature } from "./features/GetMenuCopies/index.js";
 import { CreateMenuCopyFeature } from "./features/CreateMenuCopy/index.js";
 import { PreviewMenuCopyFeature } from "./features/PreviewMenuCopy/index.js";
+import { RestoreMenuNodesFeature } from "./features/RestoreMenuNodes/index.js";
 import { ChangeMenuSyncModeFeature } from "./features/ChangeMenuSyncMode/index.js";
 import { SyncMenuCopyFeature } from "./features/SyncMenuCopy/index.js";
 import { GetMenuSourceChangesFeature } from "./features/GetMenuSourceChanges/index.js";
@@ -76,6 +77,7 @@ export const NavigationMenusAdmin = () => {
             <RegisterFeature feature={PreviewMenuCopyFeature} />
             <RegisterFeature feature={ChangeMenuSyncModeFeature} />
             <RegisterFeature feature={SyncMenuCopyFeature} />
+            <RegisterFeature feature={RestoreMenuNodesFeature} />
             <RegisterFeature feature={GetMenuSourceChangesFeature} />
             <RegisterFeature feature={DetachMenuCopyFeature} />
             <RegisterFeature feature={DuplicateMenuGroupFeature} />
