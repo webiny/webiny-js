@@ -19,6 +19,9 @@ import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.
 import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { RetryMenuGroupDuplicateUseCase } from "~/admin/features/RetryMenuGroupDuplicate/abstractions.js";
+import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
+import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
 import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
@@ -36,6 +39,8 @@ vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/edit.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/delete.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/refresh.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/content_copy.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/link_off.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/language.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
@@ -56,6 +61,7 @@ interface IRenderOptions {
     deleteError?: DomainError | NavigationMenuHasCopiesError;
     canCreate?: boolean;
     slugCheck?: MenuSlugCheck;
+    retryError?: DomainError;
 }
 
 interface IRenderResult {
@@ -65,6 +71,9 @@ interface IRenderResult {
     rebuildMenu: ReturnType<typeof vi.fn>;
     listMenuSummaries: ReturnType<typeof vi.fn>;
     getMenuCopies: ReturnType<typeof vi.fn>;
+    retryDuplicate: ReturnType<typeof vi.fn>;
+    detachMenuCopy: ReturnType<typeof vi.fn>;
+    duplicateMenuGroup: ReturnType<typeof vi.fn>;
 }
 
 const createSummary = (overrides: ISummaryOverrides = {}): MenuSummary => ({
@@ -177,6 +186,31 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
     container.registerInstance(RebuildMenuUseCase, {
         execute: rebuildMenu
     } as unknown as RebuildMenuUseCase.Interface);
+    const retryDuplicate = vi.fn(async () => {
+        if (options.retryError) {
+            return Result.fail(options.retryError);
+        }
+        return Result.ok(undefined);
+    });
+    container.registerInstance(RetryMenuGroupDuplicateUseCase, {
+        execute: retryDuplicate
+    } as unknown as RetryMenuGroupDuplicateUseCase.Interface);
+    const detachMenuCopy = vi.fn(async () => Result.ok({}));
+    container.registerInstance(DetachMenuCopyUseCase, {
+        execute: detachMenuCopy
+    } as unknown as DetachMenuCopyUseCase.Interface);
+    const duplicateMenuGroup = vi.fn(async () =>
+        Result.ok({
+            groupId: "group-new",
+            rootMenuId: "new#0001",
+            slug: "footer-2",
+            duplicating: true,
+            slugLocked: false
+        })
+    );
+    container.registerInstance(DuplicateMenuGroupUseCase, {
+        execute: duplicateMenuGroup
+    } as unknown as DuplicateMenuGroupUseCase.Interface);
     const createMenu = vi.fn(async () => Result.ok("new-menu#0001"));
     container.registerInstance(CreateMenuUseCase, {
         execute: createMenu
@@ -250,7 +284,17 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
 
     await screen.findAllByRole("row");
     await waitFor(() => expect(screen.queryByText(options.summaries[0].title)).not.toBeNull());
-    return { goToRoute, createMenu, checkMenuSlug, rebuildMenu, listMenuSummaries, getMenuCopies };
+    return {
+        goToRoute,
+        createMenu,
+        checkMenuSlug,
+        rebuildMenu,
+        listMenuSummaries,
+        getMenuCopies,
+        retryDuplicate,
+        detachMenuCopy,
+        duplicateMenuGroup
+    };
 };
 
 const rowOf = (title: string): HTMLElement => {
@@ -319,7 +363,7 @@ describe("MenuListView", () => {
         expect(within(rowOf("Menu principal")).getByText("Draft")).toBeTruthy();
     });
 
-    it("lists Open, Menu settings, Language copies, Rebuild, then Delete in an original's row menu", async () => {
+    it("lists Open, Menu settings, Language copies, Rebuild, Duplicate as new menu, then Delete in an original's row menu", async () => {
         await renderView({ summaries: [footer] });
 
         const items = await openRowMenu("Footer");
@@ -329,11 +373,12 @@ describe("MenuListView", () => {
             "Menu settings",
             "Language copies",
             "Rebuild",
+            "Duplicate as new menu",
             "Delete"
         ]);
     });
 
-    it("has no Language copies item in a copy's row menu", async () => {
+    it("lists Detach and no Language copies in a copy's row menu", async () => {
         await renderView({ summaries: [main, mainDe] });
         act(() => {
             screen.getByRole("button", { name: "Expand row" }).click();
@@ -341,7 +386,14 @@ describe("MenuListView", () => {
 
         const items = await openRowMenu("Hauptmenü");
 
-        expect(items.map(item => item.textContent)).not.toContain("Language copies");
+        expect(items.map(item => item.textContent)).toEqual([
+            "Open",
+            "Menu settings",
+            "Rebuild",
+            "Duplicate as new menu",
+            "Detach",
+            "Delete"
+        ]);
     });
 
     it("opens the language copies drawer from the row menu without reading the list again", async () => {
@@ -425,7 +477,7 @@ describe("MenuListView", () => {
         await renderView({ summaries: [footer], canDelete: false });
 
         const items = await openRowMenu("Footer");
-        const deleteItem = items[4];
+        const deleteItem = items[5];
         expect(deleteItem.getAttribute("aria-disabled")).toBe("true");
 
         expect(describedReason(deleteItem)).toBe("You are not allowed to delete menus.");
@@ -435,7 +487,7 @@ describe("MenuListView", () => {
         await renderView({ summaries: [footer] });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[4]).getByText("Delete"));
+        fireEvent.click(within(items[5]).getByText("Delete"));
 
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByText("Delete Footer?")).toBeTruthy();
@@ -450,17 +502,20 @@ describe("MenuListView", () => {
         await renderView({ summaries: [main, mainDe, mainFr] });
 
         const items = await openRowMenu("Main menu");
-        fireEvent.click(within(items[4]).getByText("Delete"));
+        fireEvent.click(within(items[5]).getByText("Delete"));
 
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByText("Main menu can't be deleted yet")).toBeTruthy();
         expect(dialog.textContent).toContain(
             "It's the original of 2 language copies. Delete each copy, or detach it to keep it as its own menu. Then delete Main menu."
         );
-        expect(within(dialog).getByText("Hauptmenü")).toBeTruthy();
+        // The line's title is the language label; the status line follows.
         expect(within(dialog).getByText("de-DE")).toBeTruthy();
-        expect(within(dialog).getByText("Menu principal")).toBeTruthy();
+        expect(within(dialog).getByText("Published")).toBeTruthy();
         expect(within(dialog).getByText("fr-FR")).toBeTruthy();
+        expect(within(dialog).getByText("Draft")).toBeTruthy();
+        expect(within(dialog).getAllByRole("button", { name: "Detach" })).toHaveLength(2);
+        expect(within(dialog).getAllByRole("button", { name: "Delete" })).toHaveLength(2);
         expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();
         const button = within(dialog).getByRole("button", { name: "Delete menu" });
         expect(button.hasAttribute("disabled")).toBe(true);
@@ -474,14 +529,14 @@ describe("MenuListView", () => {
         });
 
         const items = await openRowMenu("Footer");
-        fireEvent.click(within(items[4]).getByText("Delete"));
+        fireEvent.click(within(items[5]).getByText("Delete"));
         const confirm = await screen.findByRole("dialog");
         fireEvent.click(within(confirm).getByRole("button", { name: "Delete menu" }));
 
         const dialog = await screen.findByText("Footer can't be deleted yet");
         const blocked = dialog.closest("[role=dialog]") as HTMLElement;
-        // Title and language label both fall back to the id: never an empty label.
-        expect(within(blocked).getAllByText("ghost-copy")).toHaveLength(2);
+        // The title falls back to the id: never an empty label.
+        expect(within(blocked).getAllByText("ghost-copy")).toHaveLength(1);
     });
 
     it("disables Menu settings while the row cannot open and describes why", async () => {
@@ -499,8 +554,10 @@ describe("MenuListView", () => {
 
         const items = await openRowMenu("Copy of main");
 
+        expect(items[0].getAttribute("aria-disabled")).toBe("true");
+        expect(describedReason(items[0])).toBe("This menu opens once its duplication finishes.");
         expect(items[1].getAttribute("aria-disabled")).toBe("true");
-        expect(describedReason(items[1])).toBe("This menu opens once its duplication finishes.");
+        expect(describedReason(items[1])).toBe("This menu is still being duplicated.");
     });
 
     it("shows building and duplicating as one-line text, without the stacked loader", async () => {
@@ -639,5 +696,302 @@ describe("MenuListView", () => {
 
         expect(button.hasAttribute("disabled")).toBe(true);
         expect(describedReason(button)).toBe("You are not allowed to create menus.");
+    });
+    describe("lifecycle", () => {
+        const stopped = createSummary({
+            menuId: "stopped",
+            title: "Stopped copy",
+            slug: "stopped-copy",
+            groupId: "group-stopped",
+            rootMenuId: "stopped",
+            duplicating: true,
+            duplicate: { created: 1, total: 3, running: false }
+        });
+        const running = createSummary({
+            menuId: "running",
+            title: "Running copy",
+            slug: "running-copy",
+            groupId: "group-running",
+            rootMenuId: "running",
+            copyCount: 1,
+            duplicating: true,
+            duplicate: { created: 1, total: 3, running: true }
+        });
+
+        const expandMain = () => {
+            act(() => {
+                screen.getByRole("button", { name: "Expand row" }).click();
+            });
+        };
+
+        const openBlocked = async (): Promise<HTMLElement> => {
+            const items = await openRowMenu("Main menu");
+            fireEvent.click(within(items[5]).getByText("Delete"));
+            return screen.findByRole("dialog");
+        };
+
+        describe("row menu", () => {
+            it("shows Retry duplicate then Delete on a stopped duplicate", async () => {
+                await renderView({ summaries: [stopped] });
+
+                const items = await openRowMenu("Stopped copy");
+
+                expect(items.map(item => item.textContent)).toEqual(["Retry duplicate", "Delete"]);
+            });
+
+            it("disables Menu settings, Language copies and Duplicate on a running duplicate", async () => {
+                await renderView({ summaries: [running] });
+
+                const items = await openRowMenu("Running copy");
+
+                expect(items.map(item => item.textContent)).toEqual([
+                    "Open",
+                    "Menu settings",
+                    "Language copies",
+                    "Rebuild",
+                    "Duplicate as new menu",
+                    "Delete"
+                ]);
+                const reason = "This menu is still being duplicated.";
+                expect(items[1].getAttribute("aria-disabled")).toBe("true");
+                expect(describedReason(items[1])).toBe(reason);
+                expect(items[2].getAttribute("aria-disabled")).toBe("true");
+                expect(describedReason(items[2])).toBe(reason);
+                expect(items[4].getAttribute("aria-disabled")).toBe("true");
+                expect(describedReason(items[4])).toBe(reason);
+            });
+
+            it("disables Detach on a copy of a running duplicate", async () => {
+                await renderView({
+                    summaries: [
+                        running,
+                        createSummary({
+                            menuId: "running-de",
+                            title: "Running DE",
+                            slug: "running-copy",
+                            language: "de-DE",
+                            groupId: "group-running",
+                            isRoot: false,
+                            rootMenuId: "running",
+                            duplicating: true,
+                            duplicate: { created: 1, total: 3, running: true }
+                        })
+                    ]
+                });
+                act(() => {
+                    screen.getByRole("button", { name: "Expand row" }).click();
+                });
+
+                const items = await openRowMenu("Running DE");
+
+                const detach = items.find(item => item.textContent === "Detach");
+                expect(detach?.getAttribute("aria-disabled")).toBe("true");
+                expect(describedReason(detach as HTMLElement)).toBe(
+                    "This menu is still being duplicated."
+                );
+            });
+
+            it("retries a stopped duplicate from the row menu and shows the group running", async () => {
+                const { retryDuplicate } = await renderView({ summaries: [stopped] });
+
+                const items = await openRowMenu("Stopped copy");
+                fireEvent.click(within(items[0]).getByText("Retry duplicate"));
+
+                await waitFor(() => expect(retryDuplicate).toHaveBeenCalledWith("group-stopped"));
+                expect(await within(rowOf("Stopped copy")).findByText("Duplicating…")).toBeTruthy();
+            });
+
+            it("disables Retry duplicate without the create permission and explains it", async () => {
+                await renderView({ summaries: [stopped], canCreate: false });
+
+                const items = await openRowMenu("Stopped copy");
+
+                expect(items[0].getAttribute("aria-disabled")).toBe("true");
+                expect(describedReason(items[0])).toBe("You are not allowed to create menus.");
+            });
+
+            it("titles the delete confirm of a copy with its language", async () => {
+                await renderView({ summaries: [main, mainDe] });
+                expandMain();
+
+                const items = await openRowMenu("Hauptmenü");
+                fireEvent.click(within(items[5]).getByText("Delete"));
+
+                const dialog = await screen.findByRole("dialog");
+                expect(within(dialog).getByText("Delete Hauptmenü (de-DE)?")).toBeTruthy();
+            });
+
+            it("opens the Detach dialog from a copy's row menu and toasts after a detach", async () => {
+                const { detachMenuCopy, listMenuSummaries } = await renderView({
+                    summaries: [main, mainDe]
+                });
+                expandMain();
+
+                const items = await openRowMenu("Hauptmenü");
+                fireEvent.click(within(items[4]).getByText("Detach"));
+
+                const dialog = await screen.findByRole("dialog");
+                expect(within(dialog).getByText("Detach de-DE copy?")).toBeTruthy();
+                fireEvent.change(within(dialog).getByRole("textbox", { name: /New identifier/ }), {
+                    target: { value: "main-de" }
+                });
+                await waitFor(() => expect(within(dialog).getByText("Available")).toBeTruthy());
+                fireEvent.click(within(dialog).getByRole("button", { name: "Detach" }));
+
+                await waitFor(() =>
+                    expect(detachMenuCopy).toHaveBeenCalledWith("main-de", "main-de")
+                );
+                expect(
+                    await screen.findByText("Hauptmenü (de-DE) is now its own menu.")
+                ).toBeTruthy();
+                await waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
+            });
+
+            it("duplicates from the row menu, toasts and reads the list once more", async () => {
+                const { duplicateMenuGroup, listMenuSummaries } = await renderView({
+                    summaries: [footer]
+                });
+
+                const items = await openRowMenu("Footer");
+                fireEvent.click(within(items[4]).getByText("Duplicate as new menu"));
+
+                const dialog = await screen.findByRole("dialog");
+                expect((within(dialog).getByLabelText(/Title/) as HTMLInputElement).value).toBe(
+                    "Footer copy"
+                );
+                await waitFor(() => expect(within(dialog).getByText("Available")).toBeTruthy());
+                fireEvent.click(within(dialog).getByRole("button", { name: "Duplicate" }));
+
+                await waitFor(() => expect(duplicateMenuGroup).toHaveBeenCalledTimes(1));
+                expect(
+                    await screen.findByText(
+                        "Footer copy is being duplicated. It opens from the menu list once it's ready."
+                    )
+                ).toBeTruthy();
+                await waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
+            });
+        });
+
+        describe("status cell", () => {
+            it("shows Retry beside Duplication incomplete and retries", async () => {
+                const { retryDuplicate } = await renderView({ summaries: [stopped] });
+
+                fireEvent.click(
+                    within(rowOf("Stopped copy")).getByRole("button", { name: "Retry" })
+                );
+
+                await waitFor(() => expect(retryDuplicate).toHaveBeenCalledWith("group-stopped"));
+            });
+
+            it("has no Retry without the create permission", async () => {
+                await renderView({ summaries: [stopped], canCreate: false });
+
+                expect(
+                    within(rowOf("Stopped copy")).queryByRole("button", { name: "Retry" })
+                ).toBeNull();
+            });
+
+            it("has no Retry on a running duplicate", async () => {
+                await renderView({ summaries: [running] });
+
+                expect(
+                    within(rowOf("Running copy")).queryByRole("button", { name: "Retry" })
+                ).toBeNull();
+            });
+
+            it("toasts a failed retry", async () => {
+                await renderView({
+                    summaries: [stopped],
+                    retryError: new DomainError({ message: "Retry refused." })
+                });
+
+                fireEvent.click(
+                    within(rowOf("Stopped copy")).getByRole("button", { name: "Retry" })
+                );
+
+                expect(await screen.findByText("Retry refused.")).toBeTruthy();
+            });
+        });
+
+        describe("blocked dialog", () => {
+            it("confirms a copy delete and returns to the dialog without the copy", async () => {
+                const { listMenuSummaries } = await renderView({
+                    summaries: [main, mainDe, mainFr]
+                });
+                const blocked = await openBlocked();
+
+                const lines = within(blocked).getAllByRole("button", { name: "Delete" });
+                fireEvent.click(lines[0]);
+
+                const confirm = await screen.findByText("Delete Hauptmenü (de-DE)?");
+                const dialog = confirm.closest("[role=dialog]") as HTMLElement;
+                fireEvent.click(within(dialog).getByRole("button", { name: "Delete menu" }));
+
+                const back = await screen.findByText("Main menu can't be deleted yet");
+                const backDialog = back.closest("[role=dialog]") as HTMLElement;
+                expect(within(backDialog).queryByText("de-DE")).toBeNull();
+                expect(within(backDialog).getByText("fr-FR")).toBeTruthy();
+                await waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
+            });
+
+            it("returns to the dialog with the copy after cancelling the confirm", async () => {
+                await renderView({ summaries: [main, mainDe, mainFr] });
+                const blocked = await openBlocked();
+                fireEvent.click(within(blocked).getAllByRole("button", { name: "Delete" })[0]);
+                const confirm = await screen.findByText("Delete Hauptmenü (de-DE)?");
+
+                fireEvent.click(
+                    within(confirm.closest("[role=dialog]") as HTMLElement).getByRole("button", {
+                        name: "Cancel"
+                    })
+                );
+
+                const back = await screen.findByText("Main menu can't be deleted yet");
+                expect(
+                    within(back.closest("[role=dialog]") as HTMLElement).getByText("de-DE")
+                ).toBeTruthy();
+            });
+
+            it("opens Detach from a copy line and returns to the dialog on cancel", async () => {
+                await renderView({ summaries: [main, mainDe, mainFr] });
+                const blocked = await openBlocked();
+
+                fireEvent.click(within(blocked).getAllByRole("button", { name: "Detach" })[0]);
+
+                const detach = await screen.findByText("Detach de-DE copy?");
+                fireEvent.click(
+                    within(detach.closest("[role=dialog]") as HTMLElement).getByRole("button", {
+                        name: "Cancel"
+                    })
+                );
+                const back = await screen.findByText("Main menu can't be deleted yet");
+                expect(
+                    within(back.closest("[role=dialog]") as HTMLElement).getByText("de-DE")
+                ).toBeTruthy();
+            });
+
+            it("enables Delete menu once no copy is left and confirms the original", async () => {
+                await renderView({ summaries: [main, mainDe] });
+                const blocked = await openBlocked();
+                const deleteMenu = within(blocked).getByRole("button", { name: "Delete menu" });
+                expect(deleteMenu.hasAttribute("disabled")).toBe(true);
+
+                fireEvent.click(within(blocked).getByRole("button", { name: "Delete" }));
+                const confirm = await screen.findByText("Delete Hauptmenü (de-DE)?");
+                fireEvent.click(
+                    within(confirm.closest("[role=dialog]") as HTMLElement).getByRole("button", {
+                        name: "Delete menu"
+                    })
+                );
+                const back = await screen.findByText("Main menu can't be deleted yet");
+                const backDialog = back.closest("[role=dialog]") as HTMLElement;
+                const enabled = within(backDialog).getByRole("button", { name: "Delete menu" });
+                expect(enabled.hasAttribute("disabled")).toBe(false);
+
+                fireEvent.click(enabled);
+
+                expect(await screen.findByText("Delete Main menu?")).toBeTruthy();
+            });
+        });
     });
 });
