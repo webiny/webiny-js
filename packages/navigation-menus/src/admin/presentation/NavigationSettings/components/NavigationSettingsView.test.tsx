@@ -114,7 +114,7 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
             </Properties>
         </CompositionProvider>
     );
-    await screen.findByRole("heading", { name: "Navigation settings · Site-wide" });
+    await screen.findByRole("heading", { name: /Navigation settings · Site-wide/ });
 
     return {
         presenter: () =>
@@ -170,7 +170,7 @@ describe("NavigationSettingsView", () => {
 
         fireEvent.click(screen.getByText("German"));
         expect(
-            screen.getByRole("heading", { name: "Navigation settings · German" })
+            screen.getByRole("heading", { name: /Navigation settings · German/ })
         ).not.toBeNull();
     });
 
@@ -235,27 +235,39 @@ describe("NavigationSettingsView", () => {
         await waitFor(() => expect(screen.queryByText("These settings changed")).toBeNull());
     });
 
-    it("shows the code-changed banner and rebuilds from either button", async () => {
+    it("shows the code-changed banner and rebuilds from its action", async () => {
         const { rebuildAll } = await setup({ outdatedMenus: 3 });
         expect(screen.getByText("Code changed since the last build")).not.toBeNull();
         expect(screen.getByText("3 of 5 menus were built with older code.")).not.toBeNull();
-
         fireEvent.click(button("Rebuild all 3 menus"));
         await waitFor(() => expect(rebuildAll).toHaveBeenCalledTimes(1));
         await screen.findByText("Rebuild started.");
         expect(button("Rebuild all 3 menus").disabled).toBe(true);
-        expect(button("Rebuild all menus").disabled).toBe(true);
     });
 
-    it("has no banner when nothing is outdated but keeps Rebuild all menus", async () => {
+    it("keeps the banner out of the form, above the split view", async () => {
+        await setup({ outdatedMenus: 3 });
+        const banner = screen.getByText("Code changed since the last build");
+        const heading = screen.getByRole("heading", { name: /Navigation settings · Site-wide/ });
+        expect(heading.closest(".webiny-data-list")?.contains(banner)).toBe(false);
+        expect(banner.closest(".webiny-split-view")).toBeNull();
+    });
+
+    it("has no banner and no rebuild button when nothing is outdated", async () => {
         await setup();
         expect(screen.queryByText("Code changed since the last build")).toBeNull();
-        expect(button("Rebuild all menus").disabled).toBe(false);
+        expect(screen.queryByRole("button", { name: "Rebuild all menus" })).toBeNull();
     });
 
-    it("has no rebuild buttons without edit permission", async () => {
+    it("has no rebuild button without edit permission", async () => {
         await setup({ canEdit: false, outdatedMenus: 3 });
-        expect(screen.queryByRole("button", { name: "Rebuild all menus" })).toBeNull();
         expect(screen.queryByRole("button", { name: "Rebuild all 3 menus" })).toBeNull();
+    });
+
+    it("shows the settings icon in the title row and Applies to as a level 5 heading", async () => {
+        await setup();
+        const heading = screen.getByRole("heading", { name: /Navigation settings · Site-wide/ });
+        expect(heading.querySelector(".flex.items-center.gap-sm")).not.toBeNull();
+        expect(screen.getByRole("heading", { level: 5, name: "Applies to" })).not.toBeNull();
     });
 });

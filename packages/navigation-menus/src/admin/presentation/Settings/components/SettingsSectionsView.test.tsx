@@ -87,6 +87,11 @@ describe("SettingsSectionsView", () => {
         expect(screen.getByLabelText("input baseUrl")).toBeTruthy();
     });
 
+    it("renders the section separators in the accent colour", () => {
+        setup();
+        expect(screen.getByText("General").className).toContain("text-accent-primary");
+    });
+
     const renderRows = (keys: string[], half: string[]) => {
         baseRender(
             <AdminUiProvider>
