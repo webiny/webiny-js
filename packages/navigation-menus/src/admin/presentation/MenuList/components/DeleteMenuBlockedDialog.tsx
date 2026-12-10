@@ -34,6 +34,13 @@ export const DeleteMenuBlockedDialog = observer(
             />
         );
         const deleteMenuReason = dialog.canDeleteMenu ? null : BLOCKED_HINT;
+        let title = `${dialog.title} can't be deleted yet`;
+        let text = `It's the original of ${copiesText(dialog.copies.length)}. Delete each copy, or detach it to keep it as its own menu. Then delete ${dialog.title}.`;
+        if (dialog.canDeleteMenu) {
+            // Placeholder wording until the designer gives the zero-copies state.
+            title = `${dialog.title} has no copies left`;
+            text = `Every language copy is deleted or detached. You can delete ${dialog.title} now.`;
+        }
 
         return (
             <Dialog
@@ -43,7 +50,7 @@ export const DeleteMenuBlockedDialog = observer(
                         presenter.closeDeleteDialog();
                     }
                 }}
-                title={`${dialog.title} can't be deleted yet`}
+                title={title}
                 info={dialog.canDeleteMenu ? undefined : BLOCKED_HINT}
                 actions={
                     <>
@@ -54,9 +61,7 @@ export const DeleteMenuBlockedDialog = observer(
                     </>
                 }
             >
-                <Text as={"div"}>
-                    {`It's the original of ${copiesText(dialog.copies.length)}. Delete each copy, or detach it to keep it as its own menu. Then delete ${dialog.title}.`}
-                </Text>
+                <Text as={"div"}>{text}</Text>
                 <List>
                     {dialog.copies.map(copy => (
                         <List.Item
