@@ -36,7 +36,7 @@ export const CopyProgressStrip = observer(({ presenter }: CopyProgressStripProps
         <div className={"flex items-center gap-sm"}>
             {progress ? (
                 <>
-                    <ProgressBar value={Math.round((progress.translated / progress.nodes) * 100)} />
+                    <ProgressBar value={progress.percent} />
                     <Text>{`${progress.translated} of ${progress.nodes} nodes translated`}</Text>
                 </>
             ) : null}

@@ -13,7 +13,8 @@ const isSaveKey = (event: KeyboardEvent): boolean =>
     (event.key.toLowerCase() === "s" || event.code === "KeyS");
 
 // Typing, and the popups that own their keys (a dialog, a drawer, an open menu).
-const KEY_OWNERS = "input, textarea, select, [contenteditable], [role='dialog'], [role='menu']";
+const KEY_OWNERS =
+    "input, textarea, select, [contenteditable], [role='dialog'], [role='menu'], [role='listbox'], [role='combobox'], [role='option'], [role='textbox']";
 
 const isNextFlaggedKey = (event: KeyboardEvent): boolean => {
     if (
@@ -42,13 +43,14 @@ const isNextFlaggedKey = (event: KeyboardEvent): boolean => {
  */
 export const useEditorHotkeys = ({ presenter }: EditorHotkeysInput): void => {
     useEffect(() => {
+        // A dialog, the build details or the revisions drawer is open.
+        const isBlocked = (): boolean =>
+            Boolean(
+                presenter.vm.dialog || presenter.build.vm.detailsOpen || presenter.revisions.vm.open
+            );
         const onKeyDown = (event: KeyboardEvent): void => {
             if (isNextFlaggedKey(event)) {
-                const open =
-                    presenter.vm.dialog ||
-                    presenter.build.vm.detailsOpen ||
-                    presenter.revisions.vm.open;
-                if (!open && presenter.copyEditor.vm.active) {
+                if (!isBlocked() && presenter.copyEditor.vm.active) {
                     presenter.copyEditor.selectFlagged("next");
                 }
                 return;
@@ -57,11 +59,7 @@ export const useEditorHotkeys = ({ presenter }: EditorHotkeysInput): void => {
                 return;
             }
             event.preventDefault();
-            if (
-                presenter.vm.dialog ||
-                presenter.build.vm.detailsOpen ||
-                presenter.revisions.vm.open
-            ) {
+            if (isBlocked()) {
                 return;
             }
             void presenter.save();

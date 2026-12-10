@@ -31,6 +31,8 @@ export interface CopyTreeReviewInput {
 export interface CopyProgress {
     nodes: number;
     translated: number;
+    /** Rounded, 0 to 100; 0 without nodes. */
+    percent: number;
 }
 
 export interface CopyFlagCount {
@@ -104,7 +106,9 @@ export class CopyTreeReview {
 
     progress(): CopyProgress {
         const translated = this.entries.filter(entry => entry.translated).length;
-        return { nodes: this.entries.length, translated };
+        const nodes = this.entries.length;
+        const percent = nodes === 0 ? 0 : Math.round((translated / nodes) * 100);
+        return { nodes, translated, percent };
     }
 
     flagCounts(): CopyFlagCount[] {
