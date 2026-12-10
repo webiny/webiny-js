@@ -1,0 +1,118 @@
+import { makeAutoObservable, computed, runInAction } from "mobx";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
+import { IdentifierCheck } from "../../IdentifierCheck/IdentifierCheck.js";
+import { DetachCopyPresenter as Abstraction } from "./abstractions.js";
+import type { DetachCopyOpenInput, DetachCopyVm, IDetachCopyPresenter } from "./abstractions.js";
+
+const NOT_A_COPY = "This menu is no longer a copy.";
+
+class DetachCopyPresenterImpl implements IDetachCopyPresenter {
+    private isOpen = false;
+    private menuId = "";
+    private menuTitle = "";
+    private languageLabel = "";
+    private detaching = false;
+    private error: string | null = null;
+    private onClosed: ((detached: boolean) => void) | null = null;
+    private readonly identifierCheck: IdentifierCheck;
+
+    constructor(
+        checkMenuSlug: CheckMenuSlugUseCase.Interface,
+        private readonly detachMenuCopy: DetachMenuCopyUseCase.Interface
+    ) {
+        this.identifierCheck = new IdentifierCheck(checkMenuSlug);
+        makeAutoObservable<
+            DetachCopyPresenterImpl,
+            "detachMenuCopy" | "identifierCheck" | "onClosed"
+        >(this, {
+            vm: computed,
+            detachMenuCopy: false,
+            identifierCheck: false,
+            onClosed: false
+        });
+    }
+
+    get vm(): DetachCopyVm {
+        const label = this.languageLabel;
+        return {
+            open: this.isOpen,
+            title: `Detach ${label} copy?`,
+            body: `${this.menuTitle} (${label}) becomes its own menu under the identifier below. It stops syncing with the original. This can't be undone.`,
+            identifier: this.identifierCheck.value,
+            identifierState: this.identifierCheck.state,
+            detaching: this.detaching,
+            error: this.error,
+            canSubmit: this.identifierCheck.available && !this.detaching
+        };
+    }
+
+    open(input: DetachCopyOpenInput): void {
+        this.identifierCheck.reset("", null, null);
+        this.menuId = input.menuId;
+        this.menuTitle = input.title;
+        this.languageLabel = input.languageLabel;
+        this.onClosed = input.onClosed ?? null;
+        this.detaching = false;
+        this.error = null;
+        this.isOpen = true;
+    }
+
+    close(): void {
+        // A close while detaching is ignored: the write is in flight.
+        if (this.detaching) {
+            return;
+        }
+        this.finish(false);
+    }
+
+    setIdentifier(value: string): void {
+        this.identifierCheck.set(value);
+    }
+
+    async submit(): Promise<boolean> {
+        if (!this.vm.canSubmit) {
+            return false;
+        }
+        this.detaching = true;
+        this.error = null;
+
+        const result = await this.detachMenuCopy.execute(this.menuId, this.identifierCheck.value);
+        if (result.isFail()) {
+            const error = result.error;
+            runInAction(() => {
+                this.detaching = false;
+                if (error.is("NavigationMenus/MenuGroup/SlugTaken")) {
+                    this.identifierCheck.recheck();
+                    return;
+                }
+                this.error = error.is("NavigationMenus/Menu/NotACopy") ? NOT_A_COPY : error.message;
+            });
+            return false;
+        }
+        runInAction(() => {
+            this.detaching = false;
+            this.finish(true);
+        });
+        return true;
+    }
+
+    dispose(): void {
+        this.identifierCheck.dispose();
+    }
+
+    private finish(detached: boolean): void {
+        const onClosed = this.onClosed;
+        this.onClosed = null;
+        this.identifierCheck.reset("", null, null);
+        this.identifierCheck.dispose();
+        this.error = null;
+        this.isOpen = false;
+        onClosed?.(detached);
+    }
+}
+
+export const DetachCopyPresenter = Abstraction.createImplementation({
+    implementation: DetachCopyPresenterImpl,
+    dependencies: [CheckMenuSlugUseCase, DetachMenuCopyUseCase]
+});

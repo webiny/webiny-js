@@ -1,0 +1,57 @@
+import React from "react";
+import { Input } from "@webiny/admin-ui";
+import type { IdentifierState } from "../IdentifierState.js";
+
+const INVALID_IDENTIFIER = "Use lowercase letters, numbers and hyphens.";
+
+export interface IdentifierFieldProps {
+    label: string;
+    value: string;
+    state: IdentifierState;
+    disabled: boolean;
+    onChange(value: string): void;
+}
+
+interface IdentifierFeedback {
+    note?: string;
+    message?: string;
+}
+
+const identifierFeedback = (state: IdentifierState): IdentifierFeedback => {
+    switch (state.kind) {
+        case "checking":
+            return { note: "Checking…" };
+        case "available":
+            return { note: "Available" };
+        case "taken":
+            return { message: `${state.takenByTitle} already uses this identifier.` };
+        case "invalid":
+            return { message: INVALID_IDENTIFIER };
+        default:
+            return {};
+    }
+};
+
+/** An identifier input with the live availability note or message. */
+export const IdentifierField = ({
+    label,
+    value,
+    state,
+    disabled,
+    onChange
+}: IdentifierFieldProps) => {
+    const feedback = identifierFeedback(state);
+    return (
+        <Input
+            label={label}
+            required={true}
+            value={value}
+            disabled={disabled}
+            onChange={onChange}
+            note={feedback.note}
+            validation={
+                feedback.message ? { isValid: false, message: feedback.message } : undefined
+            }
+        />
+    );
+};
