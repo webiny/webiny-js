@@ -63,7 +63,7 @@ const setup = (props: Partial<SettingInputProps> = {}) => {
     UrlTemplateInputPresenterFeature.register(container);
     const onChange = vi.fn();
 
-    render(
+    const element = (overrides: Partial<SettingInputProps>) => (
         <AdminUiProvider>
             <DiContainerProvider container={container}>
                 <UrlTemplateSettingInput
@@ -78,11 +78,16 @@ const setup = (props: Partial<SettingInputProps> = {}) => {
                     context={{ modelId: "article" }}
                     onChange={onChange}
                     {...props}
+                    {...overrides}
                 />
             </DiContainerProvider>
         </AdminUiProvider>
     );
-    return { list, preview, onChange };
+    const view = render(element({}));
+    const rerender = (overrides: Partial<SettingInputProps>): void => {
+        view.rerender(element(overrides));
+    };
+    return { list, preview, onChange, rerender };
 };
 
 describe("UrlTemplateSettingInput", () => {
@@ -119,6 +124,19 @@ describe("UrlTemplateSettingInput", () => {
         });
         expect(await screen.findByText("https://a.b/blog")).toBeTruthy();
         expect(screen.getByText("Careful.")).toBeTruthy();
+    });
+
+    it("drops the preview result when the row becomes inherited", async () => {
+        const { rerender } = setup();
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Preview URL" }));
+        });
+        expect(await screen.findByText("https://a.b/blog")).toBeTruthy();
+
+        rerender({ inherited: true, readOnly: true });
+
+        expect(screen.queryByText("https://a.b/blog")).toBeNull();
+        expect(screen.queryByText("Careful.")).toBeNull();
     });
 
     it("hides Preview URL without context", () => {

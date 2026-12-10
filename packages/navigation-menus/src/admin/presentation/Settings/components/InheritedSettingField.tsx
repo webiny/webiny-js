@@ -34,7 +34,6 @@ export const InheritedSettingField = ({
             {row.source && <Tag content={row.source.text} variant={row.source.variant} />}
         </span>
     );
-    // An inherited row shows the field's own input, read only, so a select shows its option label.
     const onAction = () => (row.set ? onReset(row.key) : onSet(row.key));
     const showChain = row.chain.length > 2;
     const hasNote = row.fallbackText !== null || row.actionText !== null || showChain;
@@ -53,6 +52,7 @@ export const InheritedSettingField = ({
             {showChain ? <SettingSourceChain chain={row.chain} levelLabel={levelLabel} /> : null}
         </span>
     ) : null;
+    // An inherited row shows the field's own input, read only, so a select shows its option label.
     const field = (
         <SettingInput
             settingKey={row.key}
@@ -60,7 +60,7 @@ export const InheritedSettingField = ({
             description={row.description}
             value={row.set ? row.value : row.inheritedValue}
             error={row.error}
-            readOnly={row.readOnly}
+            readOnly={row.readOnly || !row.set}
             inherited={!row.set}
             note={fieldNote}
             context={context}

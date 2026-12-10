@@ -19,7 +19,7 @@ export const TextSettingInput = ({
             value={typeof value === "string" ? value : ""}
             onChange={next => onChange(next)}
             validation={error ? { isValid: false, message: error } : undefined}
-            disabled={readOnly}
+            disabled={readOnly && !inherited}
             readOnly={inherited}
             variant={inherited ? "secondary" : "primary"}
             note={note}
