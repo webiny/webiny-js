@@ -1,7 +1,8 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Alert, Button, Dialog, Input, Select } from "@webiny/admin-ui";
-import type { INewMenuPresenter, NewMenuIdentifierState } from "../abstractions.js";
+import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
+import type { INewMenuPresenter } from "../abstractions.js";
 
 const ANY_LANGUAGE = "Any language";
 /** Radix Select has no empty item value, so "Any language" travels as this marker. */
@@ -19,7 +20,7 @@ interface IdentifierFeedback {
     message?: string;
 }
 
-const identifierFeedback = (state: NewMenuIdentifierState): IdentifierFeedback => {
+const identifierFeedback = (state: IdentifierState): IdentifierFeedback => {
     switch (state.kind) {
         case "checking":
             return { note: "Checking…" };

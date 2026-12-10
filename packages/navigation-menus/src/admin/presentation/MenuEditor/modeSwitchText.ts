@@ -1,3 +1,5 @@
+import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
+
 export type ModeSwitchAction = "unpublish" | "rollback";
 
 export interface ModeSwitchTextInput {
@@ -17,10 +19,12 @@ export interface ModeSwitchText {
 }
 
 // Decision 12; the rollback texts are placeholders.
-const MODE_LABELS: Record<string, string> = {
-    publish: "Publish (with original)",
-    publishWhenTranslated: "Publish when translated"
-};
+const MODE_LABELS: Record<string, string> = Object.fromEntries(
+    SYNC_MODE_OPTIONS.filter(option => option.publishing).map(option => [
+        option.value,
+        option.label
+    ])
+);
 
 /** The copies whose unpublish or rollback switches them to Draft mode. */
 export const switchesToDraft = (syncMode: string | null): boolean =>

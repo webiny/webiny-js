@@ -1,46 +1,13 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { IdentifierState } from "../IdentifierCheck/IdentifierState.js";
 import type { MenuLanguageOption } from "../MenuList/abstractions.js";
-
-export interface NewMenuIdentifierMissing {
-    kind: "missing";
-}
-
-export interface NewMenuIdentifierInvalid {
-    kind: "invalid";
-}
-
-export interface NewMenuIdentifierChecking {
-    kind: "checking";
-}
-
-export interface NewMenuIdentifierAvailable {
-    kind: "available";
-}
-
-export interface NewMenuIdentifierTaken {
-    kind: "taken";
-    takenByTitle: string;
-}
-
-export interface NewMenuIdentifierError {
-    kind: "error";
-    message: string;
-}
-
-export type NewMenuIdentifierState =
-    | NewMenuIdentifierMissing
-    | NewMenuIdentifierInvalid
-    | NewMenuIdentifierChecking
-    | NewMenuIdentifierAvailable
-    | NewMenuIdentifierTaken
-    | NewMenuIdentifierError;
 
 export interface NewMenuViewModel {
     open: boolean;
     title: string;
     identifier: string;
     identifierEdited: boolean;
-    identifierState: NewMenuIdentifierState;
+    identifierState: IdentifierState;
     /** `null` is "Any language". */
     language: string | null;
     /** The languages to pick from; "Any language" is the view's own first option. */
