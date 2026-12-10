@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import type { CopyEditorVm, ICopyEditorPresenter } from "../CopyEditor/abstractions.js";
+import { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
+
+import { DeletedInCopySection } from "./DeletedInCopySection.js";
+
+beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+});
+
+afterEach(cleanup);
+
+const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
+    active: true,
+    editable: true,
+    readOnlyReason: null,
+    filter: "all",
+    progress: null,
+    flagCounts: [],
+    publishesAtFull: false,
+    nextFlaggedDisabledReason: null,
+    flaggedPosition: null,
+    selectedIds: [],
+    checkableIds: [],
+    mutedIds: [],
+    canMarkTranslated: false,
+    canMarkReviewed: false,
+    selectAllCount: null,
+    syncMode: null,
+    tombstones: [],
+    restoreDisabledReason: null,
+    restoring: false,
+    originalTitles: OriginalTitles.empty(),
+    sourceLanguageLabel: "English",
+    ...overrides
+});
+
+const tombstone = (id: string, title: string, titleIsTypeLabel = false) => ({
+    id,
+    title,
+    titleIsTypeLabel
+});
+
+const renderSection = (vm: CopyEditorVm) => {
+    const presenter = { vm, restore: vi.fn(async () => undefined) };
+    render(
+        <AdminUiProvider>
+            <DeletedInCopySection presenter={presenter as unknown as ICopyEditorPresenter} />
+        </AdminUiProvider>
+    );
+    return presenter;
+};
+
+const button = (name: string): HTMLButtonElement =>
+    screen.getByRole("button", { name }) as HTMLButtonElement;
+
+describe("DeletedInCopySection", () => {
+    it("is hidden without tombstones", () => {
+        renderSection(vmOf());
+
+        expect(screen.queryByText(/Deleted in this copy/)).toBeNull();
+    });
+
+    it("is hidden when the copy editor is not active", () => {
+        renderSection(vmOf({ active: false, tombstones: [tombstone("a", "About")] }));
+
+        expect(screen.queryByText(/Deleted in this copy/)).toBeNull();
+    });
+
+    it("lists the tombstones and restores one", () => {
+        const presenter = renderSection(
+            vmOf({ tombstones: [tombstone("a", "About"), tombstone("b", "Group", true)] })
+        );
+
+        expect(screen.getByText("Deleted in this copy (2)")).toBeTruthy();
+        expect(screen.getByText("About")).toBeTruthy();
+        expect(screen.getByText("Group")).toBeTruthy();
+        expect(screen.getAllByText("Deleted in this copy")).toHaveLength(2);
+        fireEvent.click(screen.getAllByRole("button", { name: "Restore" })[1]);
+        expect(presenter.restore).toHaveBeenCalledWith(["b"]);
+    });
+
+    it("has Restore all from two tombstones", () => {
+        const presenter = renderSection(
+            vmOf({ tombstones: [tombstone("a", "About"), tombstone("b", "News")] })
+        );
+
+        fireEvent.click(button("Restore all"));
+
+        expect(presenter.restore).toHaveBeenCalledWith(["a", "b"]);
+    });
+
+    it("has no Restore all for one tombstone", () => {
+        renderSection(vmOf({ tombstones: [tombstone("a", "About")] }));
+
+        expect(screen.queryByRole("button", { name: "Restore all" })).toBeNull();
+    });
+
+    it("disables Restore with the reason", () => {
+        const presenter = renderSection(
+            vmOf({
+                tombstones: [tombstone("a", "About")],
+                restoreDisabledReason: "Save or discard your changes first."
+            })
+        );
+
+        expect(button("Restore").disabled).toBe(true);
+        expect(screen.getByText("Save or discard your changes first.")).toBeTruthy();
+        fireEvent.click(button("Restore"));
+        expect(presenter.restore).not.toHaveBeenCalled();
+    });
+
+    it("disables Restore without a reason while saving or restoring", () => {
+        renderSection(vmOf({ tombstones: [tombstone("a", "About")], editable: false }));
+        expect(button("Restore").disabled).toBe(true);
+        cleanup();
+
+        renderSection(vmOf({ tombstones: [tombstone("a", "About")], restoring: true }));
+        expect(button("Restore").disabled).toBe(true);
+    });
+});
