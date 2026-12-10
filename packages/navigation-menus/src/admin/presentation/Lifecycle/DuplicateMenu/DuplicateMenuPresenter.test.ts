@@ -1,0 +1,152 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import { NavigationMenuSlugTakenError } from "~/admin/domain/errors.js";
+import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions.js";
+import { DuplicateMenuPresenter as Abstraction } from "./abstractions.js";
+import { DuplicateMenuPresenter } from "./DuplicateMenuPresenter.js";
+
+const AVAILABLE: MenuSlugCheck = { available: true, takenByTitle: null };
+
+const GROUP: MenuGroupData = {
+    groupId: "group-2",
+    rootMenuId: "menu-2",
+    slug: "main-copy",
+    duplicating: true,
+    slugLocked: false
+};
+
+interface ISetupOptions {
+    duplicate?: ReturnType<typeof vi.fn>;
+}
+
+const setup = (options: ISetupOptions = {}) => {
+    const check = vi.fn(async () => Result.ok(AVAILABLE));
+    const duplicate = options.duplicate ?? vi.fn(async () => Result.ok(GROUP));
+    const container = new Container();
+    container.registerInstance(CheckMenuSlugUseCase, {
+        execute: check
+    } as unknown as CheckMenuSlugUseCase.Interface);
+    container.registerInstance(DuplicateMenuGroupUseCase, {
+        execute: duplicate
+    } as unknown as DuplicateMenuGroupUseCase.Interface);
+    container.register(DuplicateMenuPresenter);
+    const presenter = container.resolve(Abstraction);
+    return { presenter, check, duplicate };
+};
+
+const settle = async (ms = 300) => {
+    await vi.advanceTimersByTimeAsync(ms);
+};
+
+describe("DuplicateMenuPresenter", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it("prefills the title and the identifier follows it", async () => {
+        const { presenter } = setup();
+        expect(presenter.vm.open).toBe(false);
+        presenter.open({ menuId: "menu-1", title: "Main" });
+        expect(presenter.vm.open).toBe(true);
+        expect(presenter.vm.title).toBe("Main copy");
+        expect(presenter.vm.identifier).toBe("main-copy");
+        await settle();
+        expect(presenter.vm.identifierState.kind).toBe("available");
+        expect(presenter.vm.canSubmit).toBe(true);
+    });
+
+    it("follows the title until the identifier is edited", () => {
+        const { presenter } = setup();
+        presenter.open({ menuId: "menu-1", title: "Main" });
+        presenter.setTitle("Footer links");
+        expect(presenter.vm.identifier).toBe("footer-links");
+        presenter.setIdentifier("my-footer");
+        presenter.setTitle("Other");
+        expect(presenter.vm.identifier).toBe("my-footer");
+    });
+
+    it("sends the group input with the trimmed title and returns the group", async () => {
+        const { presenter, duplicate } = setup();
+        presenter.open({ menuId: "menu-1", title: "Main" });
+        presenter.setTitle("  Footer  ");
+        await settle();
+        const group = await presenter.submit();
+        expect(group).toEqual(GROUP);
+        expect(duplicate).toHaveBeenCalledWith({
+            menuId: "menu-1",
+            slug: "footer",
+            title: "Footer"
+        });
+        expect(presenter.vm.open).toBe(false);
+    });
+
+    it("disables submit for a blank title", async () => {
+        const { presenter } = setup();
+        presenter.open({ menuId: "menu-1", title: "Main" });
+        presenter.setTitle("   ");
+        presenter.setIdentifier("main-copy");
+        await settle();
+        expect(presenter.vm.canSubmit).toBe(false);
+    });
+
+    it("re-checks on SlugTaken and shows no error", async () => {
+        const duplicate = vi.fn(async () =>
+            Result.fail(new NavigationMenuSlugTakenError("main-copy"))
+        );
+        const { presenter, check } = setup({ duplicate });
+        presenter.open({ menuId: "menu-1", title: "Main" });
+        await settle();
+        expect(check).toHaveBeenCalledTimes(1);
+        const group = await presenter.submit();
+        expect(group).toBeNull();
+        expect(check).toHaveBeenCalledTimes(2);
+        expect(presenter.vm.error).toBeNull();
+        expect(presenter.vm.open).toBe(true);
+    });
+
+    it("shows another failure's message", async () => {
+        const duplicate = vi.fn(async () => Result.fail(new DomainError({ message: "Boom" })));
+        const { presenter } = setup({ duplicate });
+        presenter.open({ menuId: "menu-1", title: "Main" });
+        await settle();
+        const group = await presenter.submit();
+        expect(group).toBeNull();
+        expect(presenter.vm.error).toBe("Boom");
+        expect(presenter.vm.duplicating).toBe(false);
+    });
+
+    it("ignores close while duplicating", async () => {
+        let release: (value: Result<MenuGroupData, DomainError>) => void = () => undefined;
+        const duplicate = vi.fn(
+            () =>
+                new Promise<Result<MenuGroupData, DomainError>>(resolve => {
+                    release = resolve;
+                })
+        );
+        const { presenter } = setup({ duplicate });
+        presenter.open({ menuId: "menu-1", title: "Main" });
+        await settle();
+        const pending = presenter.submit();
+        presenter.close();
+        expect(presenter.vm.open).toBe(true);
+        release(Result.ok(GROUP));
+        await pending;
+        expect(presenter.vm.open).toBe(false);
+    });
+
+    it("dispose cancels the pending check", async () => {
+        const { presenter, check } = setup();
+        presenter.open({ menuId: "menu-1", title: "Main" });
+        presenter.dispose();
+        await settle();
+        expect(check).not.toHaveBeenCalled();
+    });
+});

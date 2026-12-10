@@ -1,0 +1,119 @@
+import { makeAutoObservable, computed, runInAction } from "mobx";
+import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions.js";
+import { IdentifierCheck } from "../../IdentifierCheck/IdentifierCheck.js";
+import { DuplicateMenuPresenter as Abstraction } from "./abstractions.js";
+import type {
+    DuplicateMenuOpenInput,
+    DuplicateMenuVm,
+    IDuplicateMenuPresenter
+} from "./abstractions.js";
+
+class DuplicateMenuPresenterImpl implements IDuplicateMenuPresenter {
+    private isOpen = false;
+    private menuId = "";
+    private title = "";
+    private duplicating = false;
+    private error: string | null = null;
+    private readonly identifierCheck: IdentifierCheck;
+
+    constructor(
+        checkMenuSlug: CheckMenuSlugUseCase.Interface,
+        private readonly duplicateMenuGroup: DuplicateMenuGroupUseCase.Interface
+    ) {
+        this.identifierCheck = new IdentifierCheck(checkMenuSlug);
+        makeAutoObservable<DuplicateMenuPresenterImpl, "duplicateMenuGroup" | "identifierCheck">(
+            this,
+            {
+                vm: computed,
+                duplicateMenuGroup: false,
+                identifierCheck: false
+            }
+        );
+    }
+
+    get vm(): DuplicateMenuVm {
+        return {
+            open: this.isOpen,
+            title: this.title,
+            identifier: this.identifierCheck.value,
+            identifierState: this.identifierCheck.state,
+            duplicating: this.duplicating,
+            error: this.error,
+            canSubmit:
+                this.identifierCheck.available && this.title.trim().length > 0 && !this.duplicating
+        };
+    }
+
+    open(input: DuplicateMenuOpenInput): void {
+        this.identifierCheck.reset("", null, null);
+        this.menuId = input.menuId;
+        this.duplicating = false;
+        this.error = null;
+        this.isOpen = true;
+        this.setTitle(`${input.title} copy`);
+    }
+
+    close(): void {
+        // A close while duplicating is ignored: the write is in flight.
+        if (this.duplicating) {
+            return;
+        }
+        this.identifierCheck.reset("", null, null);
+        this.identifierCheck.dispose();
+        this.title = "";
+        this.error = null;
+        this.isOpen = false;
+    }
+
+    setTitle(title: string): void {
+        this.title = title;
+        this.identifierCheck.followTitle(title);
+    }
+
+    setIdentifier(value: string): void {
+        this.identifierCheck.set(value);
+    }
+
+    async submit(): Promise<MenuGroupData | null> {
+        if (!this.vm.canSubmit) {
+            return null;
+        }
+        this.duplicating = true;
+        this.error = null;
+
+        const result = await this.duplicateMenuGroup.execute({
+            menuId: this.menuId,
+            slug: this.identifierCheck.value,
+            title: this.title.trim()
+        });
+        if (result.isFail()) {
+            const error = result.error;
+            runInAction(() => {
+                this.duplicating = false;
+                if (error.is("NavigationMenus/MenuGroup/SlugTaken")) {
+                    this.identifierCheck.recheck();
+                    return;
+                }
+                this.error = error.message;
+            });
+            return null;
+        }
+        const group = result.value;
+        runInAction(() => {
+            this.duplicating = false;
+            this.close();
+        });
+        return group;
+    }
+
+    dispose(): void {
+        this.identifierCheck.dispose();
+    }
+}
+
+export const DuplicateMenuPresenter = Abstraction.createImplementation({
+    implementation: DuplicateMenuPresenterImpl,
+    dependencies: [CheckMenuSlugUseCase, DuplicateMenuGroupUseCase]
+});
