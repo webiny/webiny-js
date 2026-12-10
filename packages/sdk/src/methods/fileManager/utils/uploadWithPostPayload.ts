@@ -2,23 +2,25 @@ import type { PresignedPostPayload, UploadProgress } from "../fileManagerTypes.j
 import { isBrowser } from "../../../utils/platform.js";
 import { isBuffer } from "./fileTypeDetection.js";
 
-export interface UploadToS3Options {
+export interface UploadWithPostPayloadOptions {
     onProgress?: (progress: UploadProgress) => void;
     signal?: AbortSignal;
 }
 
 /**
- * Uploads a file to S3 using a presigned POST payload.
+ * Uploads a file with the POST payload the API returned: a multipart POST of its `fields` and the
+ * file to its `url`. On AWS the URL is the S3 bucket and the fields are a presigned POST policy.
+ * On a standalone instance the URL is the API's own upload endpoint and the fields carry a token.
  *
  * @param file - The file to upload (Buffer, Blob, or File)
- * @param presignedPost - The presigned POST payload from S3
+ * @param presignedPost - The upload payload from the API
  * @param options - Upload options (progress callback, abort signal)
  * @returns Promise that resolves when upload is complete
  */
-export async function uploadToS3(
+export async function uploadWithPostPayload(
     file: Buffer | Blob | File,
     presignedPost: PresignedPostPayload,
-    options: UploadToS3Options = {}
+    options: UploadWithPostPayloadOptions = {}
 ): Promise<void> {
     const { onProgress, signal } = options;
 
