@@ -4,6 +4,8 @@ import type { SettingSourceVm } from "./SettingSourceVm.js";
 export interface SettingRowVm {
     key: string;
     label: string;
+    /** The plain field label; `label` may be prefixed by the segment. */
+    fieldLabel: string;
     description: string | null;
     set: boolean;
     value: unknown;

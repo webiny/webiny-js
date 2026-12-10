@@ -1,6 +1,7 @@
 import { SettingsLevelChain } from "~/admin/domain/settings/SettingsLevelChain.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import { matchesSettingsFieldKey } from "~/shared/settingsKeys.js";
+import { SegmentItemSummary } from "./SegmentItemSummary.js";
 import { SettingRow } from "./SettingRow.js";
 import type { SettingRowVm } from "./SettingRowVm.js";
 import type { SettingSegmentList, SettingsSectionsInput } from "./SettingsSectionsInput.js";
@@ -11,6 +12,7 @@ import type {
 } from "./SettingsSectionVm.js";
 
 const WILDCARD = ".*";
+const DEFAULTS_TITLE = "Defaults";
 
 interface SegmentEntry {
     value: string;
@@ -41,34 +43,82 @@ export class SettingsSections {
         const prefixes = Array.from(new Set(allPrefixes));
         const segmentGroups = prefixes.map(prefix => {
             const own = wildcard.filter(field => SettingsSections.prefixOf(field) === prefix);
-            return this.segmentGroup(prefix, own);
+            return this.segmentGroup(title, prefix, own);
         });
+        const rows = plain.map(field => this.row(field, field.key));
+        const segmentTotal = segmentGroups.reduce((sum, group) => sum + group.total, 0);
         return {
             title,
-            rows: plain.map(field => this.row(field, field.key)),
-            segmentGroups
+            rows,
+            segmentGroups,
+            segmentTotal,
+            defaults: segmentGroups.length > 0 ? this.defaultsItem(title, rows) : null
         };
     }
 
-    private segmentGroup(prefix: string, fields: SettingsFieldInfo[]): SettingSegmentGroupVm {
+    private defaultsItem(title: string, rows: SettingRowVm[]): SettingSegmentItemVm {
+        const setCount = rows.filter(row => Object.hasOwn(this.input.values, row.key)).length;
+        const summary = SegmentItemSummary.from({
+            title: DEFAULTS_TITLE,
+            rows,
+            setCount,
+            scope: this.input.scope,
+            levelLabel: level => this.input.levelLabel(level),
+            emptyText: "Not set"
+        }).toVm();
+        return {
+            key: `${title}:defaults`,
+            value: "",
+            label: DEFAULTS_TITLE,
+            setCount,
+            summary,
+            rows
+        };
+    }
+
+    private segmentGroup(
+        title: string,
+        prefix: string,
+        fields: SettingsFieldInfo[]
+    ): SettingSegmentGroupVm {
         const list = this.listFor(prefix);
         const entries = this.entries(prefix, fields, list);
         return {
             prefix,
             label: list.label,
             error: list.error,
-            items: entries.map(entry => this.item(entry, fields))
+            total: entries.length,
+            items: entries.map(entry => this.item(`${title}:${prefix}`, entry, fields))
         };
     }
 
-    private item(entry: SegmentEntry, fields: SettingsFieldInfo[]): SettingSegmentItemVm {
+    private item(
+        keyPrefix: string,
+        entry: SegmentEntry,
+        fields: SettingsFieldInfo[]
+    ): SettingSegmentItemVm {
         const rows = fields.map(field => {
             const row = this.row(field, field.key.replace("*", entry.value));
             const label = fields.length > 1 ? `${entry.label} · ${field.label}` : entry.label;
             return { ...row, label };
         });
         const owned = rows.filter(row => Object.hasOwn(this.input.values, row.key));
-        return { value: entry.value, label: entry.label, setCount: owned.length, rows };
+        const summary = SegmentItemSummary.from({
+            title: entry.label,
+            rows,
+            setCount: owned.length,
+            scope: this.input.scope,
+            levelLabel: level => this.input.levelLabel(level),
+            emptyText: "Uses defaults"
+        }).toVm();
+        return {
+            key: `${keyPrefix}:${entry.value}`,
+            value: entry.value,
+            label: entry.label,
+            setCount: owned.length,
+            summary,
+            rows
+        };
     }
 
     private entries(

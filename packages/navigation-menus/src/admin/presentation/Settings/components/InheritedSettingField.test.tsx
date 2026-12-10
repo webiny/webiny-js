@@ -66,6 +66,7 @@ const threeLevelChain: SettingChainEntry[] = [
 const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     key: "baseUrl",
     label: "Base URL",
+    fieldLabel: "Base URL",
     description: null,
     set: false,
     value: undefined,
