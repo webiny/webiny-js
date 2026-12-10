@@ -25,6 +25,9 @@ import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { createNodeKinds } from "../editorNodeKinds.js";
 import { listPreviewStates } from "../GeneratedRows/listPreviewStates.js";
+import { CopySelectionBar } from "./CopySelectionBar.js";
+import { CopyTreeFilterBar } from "./CopyTreeFilterBar.js";
+import { DeletedInCopySection } from "./DeletedInCopySection.js";
 import { NodeTreeFocusArea } from "./NodeTreeFocusArea.js";
 import { NodeTreeRow } from "./NodeTreeRow.js";
 import { canDropOnRow, handleTreeDrop, TREE_ROOT_ID } from "./treeDrop.js";
@@ -38,6 +41,9 @@ const EMPTY_DESCRIPTION = "Add the first node to build this menu.";
 // Placeholders (designer list, plan 7c Task 15; Decision 16).
 const PREVIEW_NOTE = "Preview rows show what a list returns now. They can't be dragged or edited.";
 const LIST_NODES_LABEL = "List nodes";
+// Placeholders (7f Decisions 6, 15).
+const EMPTY_FLAGGED_TEXT = "No flagged nodes.";
+const EMPTY_SYNC_CHANGED_TEXT = "No nodes changed by sync.";
 
 type Row = NodeDto<EditorTreeRowData>;
 
@@ -86,7 +92,7 @@ const indexNodes = (tree: EditorNode[]): Map<string, EditorNode> => {
  */
 export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
     const focusRef = useRef<HTMLDivElement>(null);
-    const { vm, generated } = presenter;
+    const { vm, generated, copyEditor } = presenter;
     const kinds = createNodeKinds(vm.nodeTypes);
     const previewStates = listPreviewStates(generated.vm, formatReadTime);
     const rows = toTreeNodes({
@@ -152,6 +158,10 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
     );
 
     const hasActions = addNodeButton !== null;
+    const filterActive = copyEditor.vm.active && copyEditor.vm.filter !== "all";
+    const filterEmpty = filterActive && vm.filterIds !== null && vm.filterIds.length === 0;
+    const filterEmptyText =
+        copyEditor.vm.filter === "flagged" ? EMPTY_FLAGGED_TEXT : EMPTY_SYNC_CHANGED_TEXT;
 
     // The `ListView.Header` layout (`Main` artboard): title, count, then search and actions.
     return (
@@ -182,6 +192,8 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                     </Grid.Column>
                 ) : null}
             </Grid>
+            <CopyTreeFilterBar presenter={copyEditor} />
+            <CopySelectionBar presenter={copyEditor} />
             {vm.moveDisabledReason ? (
                 <Text size={"sm"} className={MUTED}>
                     {vm.moveDisabledReason}
@@ -202,6 +214,10 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                     description={EMPTY_DESCRIPTION}
                     actions={addNodeButton}
                 />
+            ) : filterEmpty ? (
+                <Text size={"sm"} className={MUTED}>
+                    {filterEmptyText}
+                </Text>
             ) : (
                 <NodeTreeFocusArea ref={focusRef} presenter={presenter}>
                     <Tree<EditorTreeRowData>
@@ -237,6 +253,7 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                     />
                 </NodeTreeFocusArea>
             )}
+            <DeletedInCopySection presenter={copyEditor} />
             {vm.listNodeCount > 0 ? (
                 // Below the tree (Decision 16): the note on preview rows and the list usage.
                 <div className={"flex flex-col gap-sm"}>

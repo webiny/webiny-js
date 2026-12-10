@@ -3,6 +3,7 @@ import { observer } from "mobx-react-lite";
 import { DropdownMenu, IconButton, useToast } from "@webiny/admin-ui";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
+import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
 import { DisabledWithReason } from "~/admin/presentation/MenuList/components/DisabledWithReason.js";
 import type { IMenuEditorPresenter, MoveDirection } from "../abstractions.js";
 
@@ -34,6 +35,9 @@ interface ItemWithReasonProps {
 // Designer answer: the node form footer is gone; the id is copied from the node actions.
 const COPY_ID_TEXT = "Copy node id";
 const ID_COPIED_TEXT = "Node id copied";
+// Placeholders (7f Decisions 8, 15).
+const MARK_TRANSLATED_TEXT = "Mark as translated";
+const MARK_REVIEWED_TEXT = "Mark as reviewed";
 
 const ItemWithReason = ({ reason, children }: ItemWithReasonProps) =>
     reason ? <DisabledWithReason reason={reason}>{children}</DisabledWithReason> : children;
@@ -45,6 +49,12 @@ export const NodeActionsMenu = observer(
         const addChildReason = presenter.addChildDisabledReason(nodeId);
         const moveReason = vm.moveDisabledReason;
         const toast = useToast();
+        const { copyEditor } = presenter;
+        const target = findNode(vm.tree, nodeId);
+        const markEnabled = copyEditor.vm.active && copyEditor.vm.editable;
+        const canMarkTranslated = markEnabled && target?.needsTranslation === true;
+        const canMarkReviewed =
+            markEnabled && (target?.changedBySync === true || target?.movedBySync === true);
 
         const move = (direction: MoveDirection): void => {
             presenter.select(nodeId);
@@ -86,6 +96,18 @@ export const NodeActionsMenu = observer(
                         />
                     </ItemWithReason>
                 ))}
+                {canMarkTranslated ? (
+                    <DropdownMenu.Item
+                        text={MARK_TRANSLATED_TEXT}
+                        onClick={() => copyEditor.markTranslated([nodeId])}
+                    />
+                ) : null}
+                {canMarkReviewed ? (
+                    <DropdownMenu.Item
+                        text={MARK_REVIEWED_TEXT}
+                        onClick={() => copyEditor.markReviewed([nodeId])}
+                    />
+                ) : null}
                 <DropdownMenu.Item text={COPY_ID_TEXT} onClick={() => void copyId()} />
                 <DropdownMenu.Separator />
                 <DropdownMenu.Item
