@@ -2,6 +2,7 @@ export { usePreviewDomain } from "~/admin/usePreviewDomain.js";
 export { PreviewDomainMenu } from "~/admin/presentation/PreviewDomainMenu.js";
 export { PreviewConnectionFeature } from "~/admin/presentation/PreviewConnection/feature.js";
 export { PreviewConnectionPresenter } from "~/admin/presentation/PreviewConnection/abstractions.js";
+export { ConfigureFrontendButton } from "~/admin/presentation/StarterKitConfig/ConfigureFrontendButton.js";
 export { FrontendPermissions } from "~/admin/features/permissions/abstractions.js";
 export { GetFrontendSettingsUseCase } from "~/admin/features/getSettings/abstractions.js";
 export { GetFrontendSettingsGateway } from "~/admin/features/getSettings/abstractions.js";

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import type { Messenger } from "@webiny/website-builder-sdk";
-import { cn, OverlayLoader } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
 import type { ViewportManager } from "@webiny/website-builder-sdk";
+import type { PreviewConnectionPresenter } from "@webiny/frontend-settings/exports/admin.js";
 import { observer } from "mobx-react-lite";
 import { ElementOverlays } from "./Overlays/ElementOverlays.js";
 import { ConnectEditorToPreview } from "~/DocumentEditor/ConnectEditorToPreview.js";
@@ -9,6 +10,7 @@ import { useResponsiveContainer } from "~/BaseEditor/defaultConfig/Content/Previ
 import { usePreviewData } from "~/BaseEditor/hooks/usePreviewData.js";
 import { useSelectFromEditor } from "~/BaseEditor/hooks/useSelectFromEditor.js";
 import { PreviewContainer } from "./PreviewContainer.js";
+import { PreviewStatusOverlay } from "./PreviewStatusOverlay.js";
 
 interface IframeProps {
     url: string;
@@ -16,6 +18,7 @@ interface IframeProps {
     showLoading: boolean;
     viewportManager: ViewportManager;
     onConnected: (messenger: Messenger) => void;
+    connection: PreviewConnectionPresenter.Interface;
 }
 
 export const Iframe = observer(({ url, timestamp, ...props }: IframeProps) => {
@@ -46,17 +49,15 @@ export const Iframe = observer(({ url, timestamp, ...props }: IframeProps) => {
         return localUrl.toString();
     }, [url, timestamp]);
 
+    // Every load starts the connection over, whether it's a new page, a refresh or a retry.
+    useEffect(() => {
+        props.connection.load(iframeUrl);
+    }, [iframeUrl]);
+
     return (
         <PreviewContainer key={iframeUrl}>
             <ConnectEditorToPreview iframeRef={iframeRef} onConnected={props.onConnected} />
-            {props.showLoading ? (
-                <OverlayLoader
-                    size="lg"
-                    variant="accent"
-                    text="Loading preview..."
-                    className={"bg-neutral-base"}
-                />
-            ) : null}
+            <PreviewStatusOverlay connection={props.connection} showLoading={props.showLoading} />
             {/* Content wrapper - sized by iframe content */}
             <div
                 id={"preview-body"}

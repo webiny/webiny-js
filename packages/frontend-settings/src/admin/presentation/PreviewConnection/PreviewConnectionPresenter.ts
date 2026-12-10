@@ -6,6 +6,7 @@ import { PageVisibility } from "./abstractions.js";
 import { PreviewOrigin } from "~/admin/domain/PreviewOrigin.js";
 import { ReachabilityBackoff } from "~/admin/domain/ReachabilityBackoff.js";
 import { PreviewConnectionTimings } from "~/admin/domain/PreviewConnectionTimings.js";
+import { PreviewConnectionMessage } from "~/admin/domain/PreviewConnectionMessage.js";
 
 type Machinery =
     | "host"
@@ -70,10 +71,14 @@ class PreviewConnectionPresenterImpl implements PresenterAbstraction.Interface {
     }
 
     get vm(): PresenterAbstraction.ViewModel {
+        const origin = this.origin.toString();
+        const message = PreviewConnectionMessage.from(this.status, origin, this.lost);
+
         return {
             status: this.status,
-            origin: this.origin.toString(),
-            lost: this.lost
+            origin,
+            lost: this.lost,
+            message: message ? message.toVm() : null
         };
     }
 

@@ -18,6 +18,21 @@ export interface IPreviewConnectionVm {
      * lost rather than that there never was one. Cleared once it connects again.
      */
     lost: boolean;
+    // What to tell the user while there's no frontend to talk to. `null` while connecting or connected.
+    message: IPreviewConnectionMessageVm | null;
+}
+
+/**
+ * The description names the origin, so it comes in parts around it, for the view to set the origin
+ * apart. `afterOrigin` starts with its own punctuation.
+ */
+export interface IPreviewConnectionMessageVm {
+    title: string;
+    beforeOrigin: string;
+    origin: string;
+    afterOrigin: string;
+    // Where to read how to set up a frontend.
+    docsUrl: string;
 }
 
 export interface IPreviewConnectionHost {
@@ -44,6 +59,7 @@ export const PreviewConnectionPresenter = createAbstraction<IPreviewConnectionPr
 export namespace PreviewConnectionPresenter {
     export type Interface = IPreviewConnectionPresenter;
     export type ViewModel = IPreviewConnectionVm;
+    export type Message = IPreviewConnectionMessageVm;
     export type Status = PreviewConnectionStatus;
     export type Host = IPreviewConnectionHost;
 }

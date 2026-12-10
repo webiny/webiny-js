@@ -62,7 +62,11 @@ describe("PreviewConnectionPresenter", () => {
         it("starts out connecting, with the origin of the preview URL", () => {
             presenter.load(URL_A);
 
-            expect(presenter.vm).toEqual({ status: "connecting", origin: ORIGIN_A, lost: false });
+            expect(presenter.vm).toMatchObject({
+                status: "connecting",
+                origin: ORIGIN_A,
+                lost: false
+            });
             expect(probe.calls).toEqual([ORIGIN_A]);
         });
 
@@ -77,7 +81,11 @@ describe("PreviewConnectionPresenter", () => {
             probe.reachable = false;
             await load(URL_A);
 
-            expect(presenter.vm).toEqual({ status: "unreachable", origin: ORIGIN_A, lost: false });
+            expect(presenter.vm).toMatchObject({
+                status: "unreachable",
+                origin: ORIGIN_A,
+                lost: false
+            });
         });
 
         it("keeps waiting for the handshake when the origin answers", async () => {
@@ -294,7 +302,11 @@ describe("PreviewConnectionPresenter", () => {
             expect(scheduler.pendingDelays).toEqual([2000]);
 
             await scheduler.advance(2000);
-            expect(presenter.vm).toEqual({ status: "unreachable", origin: ORIGIN_A, lost: true });
+            expect(presenter.vm).toMatchObject({
+                status: "unreachable",
+                origin: ORIGIN_A,
+                lost: true
+            });
         });
 
         it("polls once the connection is lost, and reloads when the frontend is back", async () => {
@@ -332,7 +344,11 @@ describe("PreviewConnectionPresenter", () => {
             expect(scheduler.pendingCount).toBe(0);
 
             await scheduler.advance(120000);
-            expect(presenter.vm).toEqual({ status: "connected", origin: ORIGIN_A, lost: false });
+            expect(presenter.vm).toMatchObject({
+                status: "connected",
+                origin: ORIGIN_A,
+                lost: false
+            });
         });
 
         it("pauses the heartbeat while the page is hidden", async () => {
@@ -357,7 +373,11 @@ describe("PreviewConnectionPresenter", () => {
 
             presenter.retry();
             await load(URL_A_RELOADED);
-            expect(presenter.vm).toEqual({ status: "unreachable", origin: ORIGIN_A, lost: true });
+            expect(presenter.vm).toMatchObject({
+                status: "unreachable",
+                origin: ORIGIN_A,
+                lost: true
+            });
 
             presenter.markConnected();
             expect(presenter.vm.lost).toBe(false);
@@ -370,7 +390,7 @@ describe("PreviewConnectionPresenter", () => {
 
             await load(URL_B);
 
-            expect(presenter.vm).toEqual({
+            expect(presenter.vm).toMatchObject({
                 status: "unreachable",
                 origin: "https://wb-demo.webiny.com",
                 lost: false
@@ -386,7 +406,7 @@ describe("PreviewConnectionPresenter", () => {
 
             await load(URL_B);
 
-            expect(presenter.vm).toEqual({
+            expect(presenter.vm).toMatchObject({
                 status: "connecting",
                 origin: "https://wb-demo.webiny.com",
                 lost: false
@@ -427,6 +447,70 @@ describe("PreviewConnectionPresenter", () => {
         expect(reload).toHaveBeenCalledTimes(1);
     });
 
+    describe("the message", () => {
+        const DOCS_URL = "https://webiny.link/wb-frontend";
+
+        it("has nothing to say while connecting or connected", async () => {
+            await load(URL_A);
+            expect(presenter.vm.message).toBeNull();
+
+            presenter.markConnected();
+            expect(presenter.vm.message).toBeNull();
+        });
+
+        it("says no frontend was detected, and names the origin", async () => {
+            await becomeUnreachable();
+
+            expect(presenter.vm.message).toEqual({
+                title: "No frontend detected",
+                beforeOrigin:
+                    "The editor shows your pages through your own frontend, and nothing is running at",
+                origin: ORIGIN_A,
+                afterOrigin: ". Start it and the preview loads on its own.",
+                docsUrl: DOCS_URL
+            });
+        });
+
+        it("says the connection was lost when a connected frontend went away", async () => {
+            await connect();
+            probe.reachable = false;
+            await scheduler.advance(17000);
+
+            expect(presenter.vm.message).toEqual({
+                title: "Lost connection to the frontend",
+                beforeOrigin: "The frontend at",
+                origin: ORIGIN_A,
+                afterOrigin:
+                    " stopped answering. Start it again and the preview reloads on its own.",
+                docsUrl: DOCS_URL
+            });
+        });
+
+        it("says the frontend didn't connect when something answers without the handshake", async () => {
+            await load(URL_A);
+            await scheduler.advance(15000);
+
+            expect(presenter.vm.message).toEqual({
+                title: "Frontend didn't connect",
+                beforeOrigin: "Something is running at",
+                origin: ORIGIN_A,
+                afterOrigin:
+                    ", but it never connected to the editor. Make sure the Website Builder SDK is set up in that app.",
+                docsUrl: DOCS_URL
+            });
+        });
+
+        it("clears once the frontend connects late", async () => {
+            await load(URL_A);
+            await scheduler.advance(15000);
+            expect(presenter.vm.message).not.toBeNull();
+
+            presenter.markConnected();
+
+            expect(presenter.vm.message).toBeNull();
+        });
+    });
+
     it("leaves nothing running after dispose", async () => {
         await becomeUnreachable();
         probe.holding = true;
@@ -439,7 +523,7 @@ describe("PreviewConnectionPresenter", () => {
 
         expect(scheduler.pendingCount).toBe(0);
         expect(visibility.listenerCount).toBe(0);
-        expect(presenter.vm).toEqual({ status: "connecting", origin: "", lost: false });
+        expect(presenter.vm).toMatchObject({ status: "connecting", origin: "", lost: false });
 
         await scheduler.advance(120000);
         expect(reload).not.toHaveBeenCalled();

@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { Messenger } from "@webiny/website-builder-sdk";
 import { ViewportManager } from "@webiny/website-builder-sdk";
 import { mouseTracker } from "@webiny/website-builder-sdk";
+import { useFeature } from "@webiny/app";
+import { PreviewConnectionFeature } from "@webiny/frontend-settings/exports/admin.js";
 import { useDocumentEditor } from "~/DocumentEditor/index.js";
 import { Iframe } from "./Iframe.js";
 import { DropZoneManager } from "./DropZoneManager.js";
@@ -19,6 +21,7 @@ export const Preview = () => {
     const [iframeTimestamp, setIframeTimestamp] = useState(Date.now());
 
     const loadingPreview = useSelectFromEditor(state => state.loadingPreview);
+    const { presenter: connection } = useFeature(PreviewConnectionFeature);
 
     const viewportManager = useMemo(() => {
         return new ViewportManager();
@@ -56,6 +59,16 @@ export const Preview = () => {
         };
     }, []);
 
+    useEffect(() => {
+        connection.init({
+            reload: () => editor.executeCommand(Commands.RefreshPreview)
+        });
+
+        return () => {
+            connection.dispose();
+        };
+    }, [connection]);
+
     // Start various trackers
     useEffect(() => {
         mouseTracker.start();
@@ -83,6 +96,7 @@ export const Preview = () => {
     }, []);
 
     const onConnected = useCallback((messenger: Messenger) => {
+        connection.markConnected();
         previewEvents.onConnected(messenger);
     }, []);
 
@@ -98,6 +112,7 @@ export const Preview = () => {
                             viewportManager={viewportManager}
                             onConnected={onConnected}
                             showLoading={loadingPreview}
+                            connection={connection}
                         />
                     )}
                 </AwaitIframeUrl>
