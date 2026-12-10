@@ -17,11 +17,13 @@ import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermis
 import { RebuildAllMenusUseCase } from "~/admin/features/RebuildAllMenus/abstractions.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigationSettings/abstractions.js";
+import { SegmentItemList } from "../Settings/SegmentItemList.js";
+import type { SegmentFilter } from "../Settings/SegmentFilter.js";
 import { SettingSegmentsLoader } from "../Settings/SettingSegmentsLoader.js";
 import { SettingsLevelText } from "../Settings/SettingsLevelText.js";
 import { SettingsSections } from "../Settings/SettingsSections.js";
 import type { SettingsScope } from "../Settings/SettingsScope.js";
-import type { SettingsSectionVm } from "../Settings/SettingsSectionVm.js";
+import type { SettingSegmentItemVm, SettingsSectionVm } from "../Settings/SettingsSectionVm.js";
 import { NavigationSettingsPresenter as Abstraction } from "./abstractions.js";
 import type {
     INavigationSettingsPresenter,
@@ -31,6 +33,7 @@ import type {
 } from "./abstractions.js";
 import type { CodeChangedVm } from "./CodeChangedVm.js";
 import { CodeChangedText } from "./CodeChangedText.js";
+import { SegmentItemsState } from "./SegmentItemsState.js";
 import { SettingsDraft } from "./SettingsDraft.js";
 import { SettingsSaveIssues } from "./SettingsSaveIssues.js";
 import { SettingsSaveWarnings } from "./SettingsSaveWarnings.js";
@@ -56,6 +59,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
     private state: NavigationSettingsState | null = null;
     private draft: SettingsDraft | null = null;
     private readonly segments: SettingSegmentsLoader;
+    private readonly segmentItems = SegmentItemsState.create();
     private languages: LanguageDto[] | null = null;
     private codeChanges: CodeChanges | null = null;
     private loading = true;
@@ -87,6 +91,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             | "state"
             | "draft"
             | "segments"
+            | "segmentItems"
             | "languages"
             | "codeChanges"
             | "errors"
@@ -107,6 +112,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             draft: observableRef,
             // Observable itself.
             segments: false,
+            segmentItems: false,
             languages: observableRef,
             codeChanges: observableRef,
             errors: observableRef,
@@ -129,6 +135,9 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             selectedScopeId: this.selectedScopeId,
             title: `${TITLE_PREFIX} · ${this.scopeLabel(this.selectedScopeId)}`,
             sections: this.sections(),
+            openSegmentItem: this.segmentItems.openKey,
+            segmentFilter: this.segmentItems.filter,
+            segmentSearch: this.segmentItems.search,
             baseUrlMissing: this.baseUrlMissing(),
             generalErrors: this.generalErrors,
             dirty: this.draft?.dirty ?? false,
@@ -180,8 +189,9 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
     }
 
     selectScope(id: string): void {
-        if (this.scopeItems().some(scope => scope.id === id)) {
+        if (id !== this.selectedScopeId && this.scopeItems().some(scope => scope.id === id)) {
             this.selectedScopeId = id;
+            this.segmentItems.reset();
         }
     }
 
@@ -228,6 +238,45 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         this.clearRowNotes(this.selectedScopeId, key);
     }
 
+    openSegmentItem(key: string): void {
+        const item = this.findItem(key);
+        const draft = this.draft;
+        if (!item || !draft) {
+            return;
+        }
+        const keys = item.rows.map(row => row.key);
+        this.segmentItems.open(key, keys, draft.values(this.selectedScopeId));
+    }
+
+    doneSegmentItem(): void {
+        this.segmentItems.done();
+    }
+
+    cancelSegmentItem(): void {
+        this.segmentItems.cancel(this.editableDraft(), this.selectedScopeId);
+    }
+
+    useDefaultsForSegmentItem(): void {
+        const open = this.segmentItems.openKey;
+        const item = open === null ? null : this.findItem(open);
+        if (!item) {
+            return;
+        }
+        const keys = item.rows.map(row => row.key);
+        const draft = this.editableDraft();
+        if (this.segmentItems.useDefaults(draft, this.selectedScopeId, keys)) {
+            keys.forEach(key => this.clearRowNotes(this.selectedScopeId, key));
+        }
+    }
+
+    setSegmentFilter(filter: SegmentFilter): void {
+        this.segmentItems.setFilter(filter);
+    }
+
+    setSegmentSearch(search: string): void {
+        this.segmentItems.setSearch(search);
+    }
+
     async retrySegments(prefix: string): Promise<void> {
         await this.segments.retry(prefix);
     }
@@ -237,6 +286,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             return;
         }
         this.draft.reset();
+        this.segmentItems.reset();
         this.errors = {};
         this.generalErrors = [];
         this.warnings = {};
@@ -310,6 +360,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             const state = settingsResult.value;
             this.state = state;
             this.draft = SettingsDraft.from(state.settings);
+            this.segmentItems.reset();
             this.segments.adopt(segmentLists);
             this.codeChanges = codeChangesResult.isOk() ? codeChangesResult.value : null;
             // A failed language read leaves the codes as labels.
@@ -324,6 +375,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
 
     private adoptSaved(draft: SettingsDraft, saved: UpdateNavigationSettingsResult): void {
         draft.adopt(saved.settings);
+        this.segmentItems.reset();
         if (this.state) {
             this.state = { ...this.state, settings: saved.settings, hash: saved.hash };
         }
@@ -352,7 +404,12 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             this.errors = mapped.errors;
             this.generalErrors = mapped.general;
             this.warnings = {};
+            const keepOpen = this.openItemHasError();
             this.selectFirstScopeWithErrors();
+            if (!keepOpen) {
+                this.segmentItems.reset();
+                this.openFirstItemWithError();
+            }
             this.notifier?.error(FIX_ERRORS_TEXT);
             return;
         }
@@ -368,6 +425,34 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         if (first) {
             this.selectedScopeId = first.id;
         }
+    }
+
+    private openItemHasError(): boolean {
+        const open = this.segmentItems.openKey;
+        return open !== null && this.findItem(open)?.summary.hasError === true;
+    }
+
+    private openFirstItemWithError(): void {
+        const draft = this.draft;
+        const first = this.items().find(item => item.summary.hasError);
+        if (first && draft) {
+            const keys = first.rows.map(row => row.key);
+            this.segmentItems.open(first.key, keys, draft.values(this.selectedScopeId));
+        }
+    }
+
+    /** Every item of the selected scope, unfiltered: Defaults, then the segment items by label. */
+    private items(): SettingSegmentItemVm[] {
+        return this.allSections().flatMap(section => {
+            const sorted = SegmentItemList.from(section, "all", "", null).toList();
+            const defaults = sorted.defaults ? [sorted.defaults] : [];
+            const segmented = sorted.segmentGroups.flatMap(group => group.items);
+            return [...defaults, ...segmented];
+        });
+    }
+
+    private findItem(key: string): SettingSegmentItemVm | undefined {
+        return this.items().find(item => item.key === key);
     }
 
     private codeChangedVm(): CodeChangedVm | null {
@@ -464,6 +549,13 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
     }
 
     private sections(): SettingsSectionVm[] {
+        const { filter, search, openKey } = this.segmentItems;
+        return this.allSections().map(section =>
+            SegmentItemList.from(section, filter, search, openKey).toList()
+        );
+    }
+
+    private allSections(): SettingsSectionVm[] {
         const { draft, state } = this;
         if (!draft || !state) {
             return [];
