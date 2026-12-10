@@ -188,4 +188,23 @@ describe("DetachCopyPresenter", () => {
         await settle();
         expect(check).not.toHaveBeenCalled();
     });
+
+    it("does not re-check after dispose when a late SlugTaken answer arrives", async () => {
+        let release: (value: Result<MenuGroupData, DomainError>) => void = () => undefined;
+        const detach = vi.fn(
+            () =>
+                new Promise<Result<MenuGroupData, DomainError>>(resolve => {
+                    release = resolve;
+                })
+        );
+        const { presenter, check } = setup({ detach });
+        openIt(presenter);
+        presenter.setIdentifier("footer-de");
+        await settle();
+        const pending = presenter.submit();
+        presenter.dispose();
+        release(Result.fail(new NavigationMenuSlugTakenError("footer-de")));
+        await pending;
+        expect(check).toHaveBeenCalledTimes(1);
+    });
 });

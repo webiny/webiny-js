@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Container } from "@webiny/di";
 import { DomainError, Result } from "@webiny/feature/admin";
-import { NavigationMenuSlugTakenError } from "~/admin/domain/errors.js";
+import {
+    NavigationMenuDuplicatingError,
+    NavigationMenuSlugTakenError
+} from "~/admin/domain/errors.js";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.js";
@@ -148,5 +151,33 @@ describe("DuplicateMenuPresenter", () => {
         presenter.dispose();
         await settle();
         expect(check).not.toHaveBeenCalled();
+    });
+
+    it("shows the Duplicating message", async () => {
+        const error = new NavigationMenuDuplicatingError("group-1");
+        const duplicate = vi.fn(async () => Result.fail(error));
+        const { presenter } = setup({ duplicate });
+        presenter.open({ menuId: "menu-1", title: "Main" });
+        await settle();
+        await presenter.submit();
+        expect(presenter.vm.error).toBe('Navigation menu group "group-1" is being duplicated.');
+    });
+
+    it("does not re-check after dispose when a late SlugTaken answer arrives", async () => {
+        let release: (value: Result<MenuGroupData, DomainError>) => void = () => undefined;
+        const duplicate = vi.fn(
+            () =>
+                new Promise<Result<MenuGroupData, DomainError>>(resolve => {
+                    release = resolve;
+                })
+        );
+        const { presenter, check } = setup({ duplicate });
+        presenter.open({ menuId: "menu-1", title: "Main" });
+        await settle();
+        const pending = presenter.submit();
+        presenter.dispose();
+        release(Result.fail(new NavigationMenuSlugTakenError("main-copy")));
+        await pending;
+        expect(check).toHaveBeenCalledTimes(1);
     });
 });

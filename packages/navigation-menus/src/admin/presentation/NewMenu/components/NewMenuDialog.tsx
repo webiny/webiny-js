@@ -64,6 +64,7 @@ export const NewMenuDialog = observer(({ presenter, onCreated }: NewMenuDialogPr
                 state={vm.identifierState}
                 disabled={false}
                 onChange={value => presenter.setIdentifier(value)}
+                onEnter={() => void submit()}
             />
             <Select
                 label={"Language"}
