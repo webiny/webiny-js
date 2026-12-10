@@ -1,8 +1,6 @@
 import { TextExtractor } from "@webiny/api-core/features/ai/index.js";
 import { UserUploadPurpose } from "@webiny/api-file-manager/features/userUpload/UserUploadPurpose/index.js";
-
-/** The purpose name the admin asks an upload payload for. */
-export const CHAT_ATTACHMENT_PURPOSE = "ai-chat-attachment";
+import { CHAT_ATTACHMENT_PURPOSE } from "~/shared/chatAttachment.js";
 
 // 10 MB. The assistant reads an attachment as text, so a larger file would not fit its context.
 const MAX_FILE_SIZE = 10 * 1024 * 1024;

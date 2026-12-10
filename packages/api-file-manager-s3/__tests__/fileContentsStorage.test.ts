@@ -62,6 +62,14 @@ describe("S3 file contents storage", () => {
         expect(result.value).toBeNull();
     });
 
+    it("should fail a read when the bucket is missing, rather than read nothing", async () => {
+        s3.getObject.mockRejectedValue(s3Error("NoSuchBucket", 404));
+
+        const result = await createStorage().read("tmp/2026-12-10/o/1/a.txt");
+
+        expect(result.error?.code).toBe("FileManager/File/PersistenceError");
+    });
+
     it("should fail a read when S3 fails", async () => {
         s3.getObject.mockRejectedValue(s3Error("InternalError", 500));
 

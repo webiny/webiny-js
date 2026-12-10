@@ -52,6 +52,10 @@ class AssistantComposerControlsImpl implements Abstraction.Interface {
         }
         return values;
     }
+
+    pending(): boolean {
+        return this.list().some(control => control.pending?.() ?? false);
+    }
 }
 
 export const AssistantComposerControls = Abstraction.createImplementation({

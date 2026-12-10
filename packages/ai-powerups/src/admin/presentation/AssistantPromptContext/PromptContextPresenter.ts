@@ -4,10 +4,8 @@ import { UploadUserFileUseCase } from "@webiny/app-admin/features/userUpload/abs
 import { GetSettingsUseCase } from "~/admin/features/settings/getSettings/index.js";
 import type { IAiPowerUpsSettings } from "~/admin/features/settings/shared/abstractions.js";
 import type { IAiPowerUpsPersonaPreset } from "~/admin/features/settings/shared/abstractions.js";
+import { CHAT_ATTACHMENT_PURPOSE } from "~/shared/chatAttachment.js";
 import { PromptContextPresenter as Abstraction } from "./abstractions.js";
-
-/** The upload purpose the API registers for files uploaded into the assistant's chat. */
-const CHAT_ATTACHMENT_PURPOSE = "ai-chat-attachment";
 
 interface Upload {
     // Local to the composer, until the upload has a key.
@@ -18,7 +16,6 @@ interface Upload {
     progress: number;
     error?: string;
     key?: string;
-    controller: AbortController;
 }
 
 const toOption = (preset: { id: string; name: string; description?: string }) => {
@@ -45,14 +42,19 @@ class PromptContextPresenterImpl implements Abstraction.Interface {
     private files: Abstraction.File[] = [];
     private uploads: Upload[] = [];
     private nextUploadId = 1;
+    // Machinery, not state anything renders: one per running upload, by upload id.
+    private controllers = new Map<string, AbortController>();
 
     constructor(
         private getSettings: GetSettingsUseCase.Interface,
         private uploadUserFile: UploadUserFileUseCase.Interface
     ) {
-        makeAutoObservable<PromptContextPresenterImpl, "getSettings" | "uploadUserFile">(
+        makeAutoObservable<
+            PromptContextPresenterImpl,
+            "getSettings" | "uploadUserFile" | "controllers"
+        >(
             this,
-            { getSettings: false, uploadUserFile: false },
+            { getSettings: false, uploadUserFile: false, controllers: false },
             { autoBind: true }
         );
     }
@@ -130,16 +132,15 @@ class PromptContextPresenterImpl implements Abstraction.Interface {
     }
 
     async uploadFiles(files: File[]): Promise<void> {
-        await Promise.all(files.map(file => this.upload(file)));
+        const uploads = files.map(file => this.upload(file));
+        await Promise.all(uploads);
     }
 
     removeFile(id: string): void {
         this.files = this.files.filter(file => file.id !== id);
-        const upload = this.uploads.find(candidate => candidate.id === id);
-        if (upload) {
-            upload.controller.abort();
-            this.uploads = this.uploads.filter(candidate => candidate.id !== id);
-        }
+        this.controllers.get(id)?.abort();
+        this.controllers.delete(id);
+        this.uploads = this.uploads.filter(upload => upload.id !== id);
     }
 
     private async upload(file: File): Promise<void> {
@@ -148,24 +149,26 @@ class PromptContextPresenterImpl implements Abstraction.Interface {
             name: file.name,
             type: file.type,
             status: "uploading",
-            progress: 0,
-            controller: new AbortController()
+            progress: 0
         };
+        const controller = new AbortController();
+        this.controllers.set(upload.id, controller);
         this.uploads = [...this.uploads, upload];
 
         const result = await this.uploadUserFile.execute({
             purpose: CHAT_ATTACHMENT_PURPOSE,
             file,
-            signal: upload.controller.signal,
+            signal: controller.signal,
             onProgress: progress => {
                 this.updateUpload(upload.id, { progress: progress.percentage });
             }
         });
 
         // Removed while it uploaded: nothing is left to update.
-        if (upload.controller.signal.aborted) {
+        if (controller.signal.aborted) {
             return;
         }
+        this.controllers.delete(upload.id);
         if (result.isFail()) {
             this.updateUpload(upload.id, { status: "failed", error: result.error.message });
             return;

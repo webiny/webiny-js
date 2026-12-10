@@ -85,4 +85,28 @@ describe("AdminAssistantPresenter composer controls", () => {
 
         expect(requests[0].controls).toBeUndefined();
     });
+
+    it("takes no question while a control is pending, and takes it once the control is ready", async () => {
+        const { presenter, controls, requests } = setup([answered]);
+        let uploading = true;
+        controls.register([
+            {
+                name: "promptContext",
+                element: null,
+                value: () => ({ uploadedFiles: uploading ? [] : [{ key: "k" }] }),
+                pending: () => uploading
+            }
+        ]);
+
+        expect(presenter.vm.controlsPending).toBe(true);
+        presenter.ask("Summarize the file");
+        await settle(presenter);
+        expect(requests).toHaveLength(0);
+
+        uploading = false;
+        expect(presenter.vm.controlsPending).toBe(false);
+        presenter.ask("Summarize the file");
+        await settle(presenter);
+        expect(requests[0].controls).toEqual({ promptContext: { uploadedFiles: [{ key: "k" }] } });
+    });
 });

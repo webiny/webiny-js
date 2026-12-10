@@ -31,10 +31,16 @@ const isNotFoundError = (error: unknown): boolean => {
     return s3Error?.$metadata?.httpStatusCode === 404 || s3Error?.name === "NotFound";
 };
 
-// `GetObject` answers a missing key with `NoSuchKey` and a 404.
+/*
+ * `GetObject` answers a missing key with `NoSuchKey` and a 404. A missing bucket is a 404 as well,
+ * named `NoSuchBucket`, and is a storage error, so a bare 404 counts only when it has no name.
+ */
 const isNoSuchKeyError = (error: unknown): boolean => {
     const s3Error = error as { name?: string; $metadata?: { httpStatusCode?: number } };
-    return s3Error?.name === "NoSuchKey" || s3Error?.$metadata?.httpStatusCode === 404;
+    if (s3Error?.name) {
+        return s3Error.name === "NoSuchKey";
+    }
+    return s3Error?.$metadata?.httpStatusCode === 404;
 };
 
 const toPersistenceError = (error: unknown) => {
@@ -158,12 +164,14 @@ class S3FileContentsStorageImpl implements FileContentsStorage.Interface {
                 return Result.ok(null);
             }
             const bytes = await object.Body.transformToByteArray();
-            return Result.ok(Buffer.from(bytes));
+            const contents = Buffer.from(bytes);
+            return Result.ok(contents);
         } catch (error) {
             if (isNoSuchKeyError(error)) {
                 return Result.ok(null);
             }
-            return Result.fail(toPersistenceError(error));
+            const persistenceError = toPersistenceError(error);
+            return Result.fail(persistenceError);
         }
     }
 

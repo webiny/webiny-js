@@ -13,6 +13,11 @@ export interface AssistantComposerControl {
     element: React.ReactNode;
     /** What the control is set to now, small and JSON-safe. Undefined sends nothing. */
     value(): unknown;
+    /**
+     * True while the control is not ready to be sent, such as while a file it holds still uploads.
+     * The composer takes no question until it is false. Absent means always ready.
+     */
+    pending?(): boolean;
 }
 
 /** Identifies one `register`, so each screen removes only the controls it added. */
@@ -26,6 +31,8 @@ export interface IAssistantComposerControls {
     list(): AssistantComposerControl[];
     /** The values to send, by control name. Empty when no control is set. */
     values(): Record<string, unknown>;
+    /** Whether any control shown now is still pending. */
+    pending(): boolean;
 }
 
 /**

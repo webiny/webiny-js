@@ -10,9 +10,9 @@ import {
     type AiPromptContextParams,
     type ProjectFileContent,
     type ResolvedPersona,
-    type ResolvedProject,
-    type UploadedFileRef
+    type ResolvedProject
 } from "./abstractions.js";
+import type { UploadedFileRef } from "./abstractions.js";
 import type { IAiPowerUpsSettings } from "~/api/types.js";
 import type { ProjectPreset } from "~/api/features/Projects/types.js";
 import { WriterPersonaSection } from "./WriterPersonaSection.js";
@@ -85,6 +85,16 @@ function emptyContext(warnings: string[]): AiPromptContext {
             return "";
         }
     };
+}
+
+interface FileBytes {
+    id: string;
+    name: string;
+    /** "additional" or "uploaded", for the warnings. */
+    source: string;
+    bytes: Buffer;
+    type: string;
+    description?: string;
 }
 
 // What `read_project_file` returns for an uploaded file that was deleted.
@@ -179,46 +189,34 @@ class AiPromptContextBuilderImpl implements Abstraction.Interface {
             return [];
         }
 
-        const results = await Promise.all(
-            fileIds.map(async (fileId): Promise<ProjectFileContent | null> => {
-                const [contentsResult, damResult] = await Promise.all([
-                    this.getFileContents.execute(fileId),
-                    this.getFile.execute(fileId)
-                ]);
+        const fetches = fileIds.map(async (fileId): Promise<ProjectFileContent | null> => {
+            const [contentsResult, damResult] = await Promise.all([
+                this.getFileContents.execute(fileId),
+                this.getFile.execute(fileId)
+            ]);
 
-                if (contentsResult.isFail()) {
-                    warnings.push(
-                        `Failed to load additional file (${fileId}): ${contentsResult.error.message}`
-                    );
-                    return null;
-                }
-
-                const name = damResult.isOk() ? damResult.value.name : fileId;
-                const mimeType = damResult.isOk()
-                    ? damResult.value.type
-                    : "application/octet-stream";
-
-                if (!this.textExtractor.canExtract(mimeType)) {
-                    warnings.push(
-                        `Skipped additional file "${name}" (${fileId}): unsupported type "${mimeType}".`
-                    );
-                    return null;
-                }
-
-                const { text: content } = await this.textExtractor.extract(
-                    contentsResult.value.buffer,
-                    mimeType
+            if (contentsResult.isFail()) {
+                warnings.push(
+                    `Failed to load additional file (${fileId}): ${contentsResult.error.message}`
                 );
+                return null;
+            }
 
-                return {
-                    id: fileId,
-                    name,
-                    content,
-                    description: damResult.isOk() ? damResult.value.description : undefined,
-                    tokenCount: Math.ceil(content.length / 4)
-                };
-            })
-        );
+            const name = damResult.isOk() ? damResult.value.name : fileId;
+            const type = damResult.isOk() ? damResult.value.type : "application/octet-stream";
+            const file: FileBytes = {
+                id: fileId,
+                name,
+                source: "additional",
+                bytes: contentsResult.value.buffer,
+                type
+            };
+            if (damResult.isOk() && damResult.value.description) {
+                file.description = damResult.value.description;
+            }
+            return this.toFileContent(file, warnings);
+        });
+        const results = await Promise.all(fetches);
 
         return results.filter((r): r is ProjectFileContent => r !== null);
     }
@@ -236,44 +234,74 @@ class AiPromptContextBuilderImpl implements Abstraction.Interface {
             return [];
         }
 
-        const results = await Promise.all(
-            files.map(async (file): Promise<ProjectFileContent | null> => {
-                if (!this.textExtractor.canExtract(file.type)) {
+        const fetches = files.map(async (file): Promise<ProjectFileContent | null> => {
+            // The type is known before the read, so a file no extractor reads is never loaded.
+            if (!this.textExtractor.canExtract(file.type)) {
+                warnings.push(
+                    `Skipped uploaded file "${file.name}" (${file.key}): unsupported type "${file.type}".`
+                );
+                return null;
+            }
+
+            const result = await this.getUserUploadContents.execute({ key: file.key });
+            if (result.isFail()) {
+                if (result.error.code !== "FileManager/UserUpload/NotFound") {
                     warnings.push(
-                        `Skipped uploaded file "${file.name}": unsupported type "${file.type}".`
+                        `Failed to load uploaded file "${file.name}": ${result.error.message}`
                     );
                     return null;
                 }
+                const content = UPLOADED_FILE_GONE;
+                return { id: file.key, name: file.name, content, tokenCount: 0 };
+            }
 
-                const result = await this.getUserUploadContents.execute({ key: file.key });
-                if (result.isFail()) {
-                    if (result.error.code !== "FileManager/UserUpload/NotFound") {
-                        warnings.push(
-                            `Failed to load uploaded file "${file.name}": ${result.error.message}`
-                        );
-                        return null;
-                    }
-                    const content = UPLOADED_FILE_GONE;
-                    return { id: file.key, name: file.name, content, tokenCount: 0 };
-                }
-
-                try {
-                    const extracted = await this.textExtractor.extract(
-                        result.value.contents,
-                        file.type
-                    );
-                    const content = extracted.text;
-                    const tokenCount = Math.ceil(content.length / 4);
-                    return { id: file.key, name: file.name, content, tokenCount };
-                } catch (error) {
-                    const message = error instanceof Error ? error.message : String(error);
-                    warnings.push(`Could not read uploaded file "${file.name}": ${message}`);
-                    return null;
-                }
-            })
-        );
+            const bytes: FileBytes = {
+                id: file.key,
+                name: file.name,
+                source: "uploaded",
+                bytes: result.value.contents,
+                type: file.type
+            };
+            return this.toFileContent(bytes, warnings);
+        });
+        const results = await Promise.all(fetches);
 
         return results.filter((r): r is ProjectFileContent => r !== null);
+    }
+
+    /*
+     * One file's bytes as text the model can read. A type with no extractor, or bytes the extractor
+     * fails on, adds a warning and skips that file: one bad attachment must not fail the question.
+     */
+    private async toFileContent(
+        file: FileBytes,
+        warnings: string[]
+    ): Promise<ProjectFileContent | null> {
+        if (!this.textExtractor.canExtract(file.type)) {
+            warnings.push(
+                `Skipped ${file.source} file "${file.name}" (${file.id}): unsupported type "${file.type}".`
+            );
+            return null;
+        }
+
+        try {
+            const extracted = await this.textExtractor.extract(file.bytes, file.type);
+            const content = extracted.text;
+            const fileContent: ProjectFileContent = {
+                id: file.id,
+                name: file.name,
+                content,
+                tokenCount: Math.ceil(content.length / 4)
+            };
+            if (file.description) {
+                fileContent.description = file.description;
+            }
+            return fileContent;
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            warnings.push(`Could not read ${file.source} file "${file.name}": ${message}`);
+            return null;
+        }
     }
 }
 

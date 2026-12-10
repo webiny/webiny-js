@@ -21,7 +21,9 @@ export const usePromptContextControl = () => {
             {
                 name: PROMPT_CONTEXT_CONTROL,
                 element: <PromptContextChips />,
-                value: () => promptContext.value()
+                value: () => promptContext.value(),
+                // A file still uploading would be left out of the question, so the composer waits.
+                pending: () => promptContext.vm.uploading
             }
         ]);
         return () => composerControls.unregister(owner);

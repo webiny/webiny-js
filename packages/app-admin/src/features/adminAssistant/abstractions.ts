@@ -183,6 +183,11 @@ export interface IAdminAssistantViewModel {
      * succeeds, so the view can stop taking input.
      */
     setupRequired: boolean;
+    /**
+     * A control under the question box is not ready yet, such as a file still uploading. No
+     * question is taken until it is, so the question never goes without what the user attached.
+     */
+    controlsPending: boolean;
 }
 
 export interface IAdminAssistantPresenter {

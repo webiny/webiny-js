@@ -127,6 +127,7 @@ class AdminAssistantPresenterImpl implements Abstraction.Interface {
             storageError: this.storageError,
             saveFailure: this.saveFailure,
             setupRequired: this.setupRequired,
+            controlsPending: this.composerControls.pending(),
             turns: this.turns.map(turn => {
                 const view: AiTurnViewModel = {
                     question: turn.question,
@@ -164,7 +165,13 @@ class AdminAssistantPresenterImpl implements Abstraction.Interface {
          * While a saved chat loads, a question would land in a conversation about to be replaced.
          * With no model set up it would fail the same way, so only "Try again" asks.
          */
-        if (!trimmed || this.busy || this.opening || this.setupRequired) {
+        if (
+            !trimmed ||
+            this.busy ||
+            this.opening ||
+            this.setupRequired ||
+            this.composerControls.pending()
+        ) {
             return;
         }
 

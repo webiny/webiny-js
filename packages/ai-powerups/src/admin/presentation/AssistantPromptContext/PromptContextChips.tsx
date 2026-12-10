@@ -202,7 +202,8 @@ export const PromptContextChips = observer(() => {
                             text="From File Manager"
                             onClick={() =>
                                 showFileManager((items: FileManagerFileItem[]) => {
-                                    promptContext.attachFiles(items.map(toFile));
+                                    const files = items.map(toFile);
+                                    promptContext.attachFiles(files);
                                 })
                             }
                         />

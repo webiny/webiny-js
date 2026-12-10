@@ -27,7 +27,8 @@ const setup = (
             opening: false,
             storageError: null,
             saveFailure: null,
-            setupRequired: false
+            setupRequired: false,
+            controlsPending: false
         },
         ask: vi.fn(),
         decide: vi.fn(),
