@@ -640,6 +640,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         return NodeCopy.from({
             node,
             editable: copyEditor.vm.editable,
+            readOnlyReason: copyEditor.vm.readOnlyReason,
             originalTitles: copyEditor.vm.originalTitles,
             sourceLanguageLabel: copyEditor.vm.sourceLanguageLabel,
             languageLabel: host.languageLabel(host.vm.language),
