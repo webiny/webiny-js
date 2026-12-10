@@ -24,17 +24,20 @@ export interface RowFlagsInput {
     previewLoaded: boolean;
 }
 
-const DESTRUCTIVE: TagProps["variant"] = "destructive-light";
-const MUTED: TagProps["variant"] = "neutral-muted";
+export const DESTRUCTIVE: TagProps["variant"] = "destructive-light";
+export const MUTED: TagProps["variant"] = "neutral-muted";
+export const WARNING: TagProps["variant"] = "warning-light";
+export const ACCENT: TagProps["variant"] = "accent-light";
 // Decisions 8, 9, 15, 16 ("Fix errors", "Hidden" and "<n> URLs not built" are placeholders).
-const FIX_ERRORS_TEXT = "Fix errors";
-const UNKNOWN_TYPE_TEXT = "Unknown type";
-const BROKEN_TEXT = "Broken";
-const URL_NOT_BUILT_TEXT = "URL not built";
-const QUERY_INVALID_TEXT = "Query invalid";
-const NEEDS_TRANSLATION_TEXT = "Needs translation";
-const MISSING_TRANSLATION_TEXT = "Missing translation";
-const MOVED_BY_SYNC_TEXT = "Moved by sync";
+export const FIX_ERRORS_TEXT = "Fix errors";
+export const UNKNOWN_TYPE_TEXT = "Unknown type";
+export const BROKEN_TEXT = "Broken";
+export const URL_NOT_BUILT_TEXT = "URL not built";
+export const QUERY_INVALID_TEXT = "Query invalid";
+export const NEEDS_TRANSLATION_TEXT = "Needs translation";
+export const MISSING_TRANSLATION_TEXT = "Missing translation";
+export const MOVED_BY_SYNC_TEXT = "Moved by sync";
+export const CHANGED_BY_SYNC_TEXT = "Changed by sync";
 const INLINE_LIST_TEXT = "List · in line";
 const HIDDEN_TEXT = "Hidden";
 // Placeholder (plan 7d Decision 8).
@@ -107,10 +110,10 @@ export const rowFlags = (input: RowFlagsInput): RowTag[] => {
         add(queryInvalidText(input.queryError.code, input.queryError.field), DESTRUCTIVE);
     }
     if (node.needsTranslation) {
-        add(NEEDS_TRANSLATION_TEXT, "warning-light");
+        add(NEEDS_TRANSLATION_TEXT, WARNING);
     }
     if (node.missingTranslation) {
-        add(MISSING_TRANSLATION_TEXT, "accent-light");
+        add(MISSING_TRANSLATION_TEXT, ACCENT);
     }
     if (node.movedBySync) {
         add(MOVED_BY_SYNC_TEXT, MUTED);

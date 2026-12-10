@@ -1,0 +1,242 @@
+import type { TagProps } from "@webiny/admin-ui";
+import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
+import type { EditorNode, NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
+import {
+    ACCENT,
+    BROKEN_TEXT,
+    CHANGED_BY_SYNC_TEXT,
+    DESTRUCTIVE,
+    FIX_ERRORS_TEXT,
+    MISSING_TRANSLATION_TEXT,
+    MOVED_BY_SYNC_TEXT,
+    MUTED,
+    NEEDS_TRANSLATION_TEXT,
+    QUERY_INVALID_TEXT,
+    UNKNOWN_TYPE_TEXT,
+    URL_NOT_BUILT_TEXT,
+    WARNING
+} from "../rowFlags.js";
+
+export type CopyTreeFilter = "all" | "flagged" | "syncChanged";
+
+export interface CopyTreeReviewInput {
+    /** The working tree; it holds no tombstones. */
+    tree: EditorNode[];
+    kinds: NodeKindResolver;
+    /** The build issues of the latest revision. */
+    issuesOf: (nodeId: string) => MenuNodeIssue[];
+    validationIds: ReadonlySet<string>;
+}
+
+export interface CopyProgress {
+    nodes: number;
+    translated: number;
+}
+
+export interface CopyFlagCount {
+    text: string;
+    variant: TagProps["variant"];
+    count: number;
+}
+
+export interface CopyFilterResult {
+    /** The matching nodes plus their ancestors, in display order. */
+    ids: string[];
+    /** The nodes that match the mode themselves. */
+    matchIds: string[];
+    /** The ancestors that do not match themselves. */
+    mutedIds: string[];
+    /** Every node in `ids` with a matching descendant. */
+    ancestorIds: string[];
+}
+
+interface FlagKind {
+    text: string;
+    variant: TagProps["variant"];
+}
+
+interface ReviewEntry {
+    id: string;
+    parentIndex: number;
+    translated: boolean;
+    flagged: boolean;
+    syncChanged: boolean;
+    checkable: boolean;
+    flagTexts: string[];
+}
+
+/** The flag kinds in display order. */
+const FLAG_KINDS: FlagKind[] = [
+    { text: NEEDS_TRANSLATION_TEXT, variant: WARNING },
+    { text: MISSING_TRANSLATION_TEXT, variant: ACCENT },
+    { text: BROKEN_TEXT, variant: DESTRUCTIVE },
+    { text: URL_NOT_BUILT_TEXT, variant: DESTRUCTIVE },
+    { text: QUERY_INVALID_TEXT, variant: DESTRUCTIVE },
+    { text: UNKNOWN_TYPE_TEXT, variant: DESTRUCTIVE },
+    { text: FIX_ERRORS_TEXT, variant: DESTRUCTIVE },
+    { text: MOVED_BY_SYNC_TEXT, variant: MUTED },
+    { text: CHANGED_BY_SYNC_TEXT, variant: MUTED }
+];
+
+/** The build issue codes that flag a node, and the flag kind each one counts under. */
+const ISSUE_FLAG_TEXTS: Record<string, string> = {
+    notLive: BROKEN_TEXT,
+    urlNotBuilt: URL_NOT_BUILT_TEXT,
+    generatedUrlNotBuilt: URL_NOT_BUILT_TEXT,
+    queryInvalid: QUERY_INVALID_TEXT
+};
+
+/** What the copy editor shows about the translation and sync state of a copy's tree. */
+export class CopyTreeReview {
+    private readonly byId = new Map<string, ReviewEntry>();
+
+    private constructor(private readonly entries: ReviewEntry[]) {
+        for (const entry of entries) {
+            this.byId.set(entry.id, entry);
+        }
+    }
+
+    static from(input: CopyTreeReviewInput): CopyTreeReview {
+        const entries: ReviewEntry[] = [];
+        CopyTreeReview.collect(input, input.tree, -1, entries);
+        return new CopyTreeReview(entries);
+    }
+
+    progress(): CopyProgress {
+        const translated = this.entries.filter(entry => entry.translated).length;
+        return { nodes: this.entries.length, translated };
+    }
+
+    flagCounts(): CopyFlagCount[] {
+        const counts: CopyFlagCount[] = [];
+        for (const kind of FLAG_KINDS) {
+            const count = this.entries.filter(entry => entry.flagTexts.includes(kind.text)).length;
+            if (count > 0) {
+                counts.push({ text: kind.text, variant: kind.variant, count });
+            }
+        }
+        return counts;
+    }
+
+    orderedIds(): string[] {
+        return this.entries.map(entry => entry.id);
+    }
+
+    flaggedIds(): string[] {
+        return this.entries.filter(entry => entry.flagged).map(entry => entry.id);
+    }
+
+    syncChangedIds(): string[] {
+        return this.entries.filter(entry => entry.syncChanged).map(entry => entry.id);
+    }
+
+    isFlagged(id: string): boolean {
+        return this.byId.get(id)?.flagged === true;
+    }
+
+    isCheckable(id: string): boolean {
+        return this.byId.get(id)?.checkable === true;
+    }
+
+    filter(mode: CopyTreeFilter): CopyFilterResult | null {
+        if (mode === "all") {
+            return null;
+        }
+        const matches = this.entries.map(entry => this.matchesMode(entry, mode));
+        const hasMatchingDescendant = this.entries.map(() => false);
+        // Parents come before their children, so one backwards pass reaches every ancestor.
+        for (let index = this.entries.length - 1; index >= 0; index--) {
+            const parentIndex = this.entries[index].parentIndex;
+            if (parentIndex >= 0 && (matches[index] || hasMatchingDescendant[index])) {
+                hasMatchingDescendant[parentIndex] = true;
+            }
+        }
+        const result: CopyFilterResult = { ids: [], matchIds: [], mutedIds: [], ancestorIds: [] };
+        this.entries.forEach((entry, index) => {
+            if (!matches[index] && !hasMatchingDescendant[index]) {
+                return;
+            }
+            result.ids.push(entry.id);
+            if (matches[index]) {
+                result.matchIds.push(entry.id);
+            } else {
+                result.mutedIds.push(entry.id);
+            }
+            if (hasMatchingDescendant[index]) {
+                result.ancestorIds.push(entry.id);
+            }
+        });
+        return result;
+    }
+
+    private matchesMode(entry: ReviewEntry, mode: CopyTreeFilter): boolean {
+        if (mode === "flagged") {
+            return entry.flagged;
+        }
+        return entry.syncChanged;
+    }
+
+    private static collect(
+        input: CopyTreeReviewInput,
+        nodes: EditorNode[],
+        parentIndex: number,
+        entries: ReviewEntry[]
+    ): void {
+        for (const node of nodes) {
+            const index = entries.length;
+            entries.push(CopyTreeReview.entryOf(input, node, parentIndex));
+            CopyTreeReview.collect(input, node.children, index, entries);
+        }
+    }
+
+    private static entryOf(
+        input: CopyTreeReviewInput,
+        node: EditorNode,
+        parentIndex: number
+    ): ReviewEntry {
+        const flagTexts: string[] = [];
+        const add = (text: string): void => {
+            if (!flagTexts.includes(text)) {
+                flagTexts.push(text);
+            }
+        };
+
+        if (node.needsTranslation) {
+            add(NEEDS_TRANSLATION_TEXT);
+        }
+        if (node.missingTranslation) {
+            add(MISSING_TRANSLATION_TEXT);
+        }
+        const issues = input.issuesOf(node.id);
+        for (const issue of issues) {
+            const text = ISSUE_FLAG_TEXTS[issue.code];
+            if (text) {
+                add(text);
+            }
+        }
+        if (!input.kinds.isKnown(node.type)) {
+            add(UNKNOWN_TYPE_TEXT);
+        }
+        if (input.validationIds.has(node.id)) {
+            add(FIX_ERRORS_TEXT);
+        }
+        if (node.movedBySync) {
+            add(MOVED_BY_SYNC_TEXT);
+        } else if (node.changedBySync) {
+            add(CHANGED_BY_SYNC_TEXT);
+        }
+
+        const changedBySync = Boolean(node.changedBySync) || Boolean(node.movedBySync);
+        const flagged = flagTexts.some(text => text !== CHANGED_BY_SYNC_TEXT);
+
+        return {
+            id: node.id,
+            parentIndex,
+            translated: !node.needsTranslation && !node.missingTranslation,
+            flagged,
+            syncChanged: changedBySync,
+            checkable: Boolean(node.needsTranslation) || changedBySync,
+            flagTexts
+        };
+    }
+}
