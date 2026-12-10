@@ -3,7 +3,7 @@
 Spec: `docs/.bruno/specs/2026-12-02-navigation-menus-design.md`
 UI brief, answers, notes: `docs/.bruno/specs/2026-12-02-navigation-menus-ui-design-*.md`
 
-The spec is split into seven plans; plan 7 is split further into 7a–7e. Each plan ends with working, tested software. Later plans build on the interfaces of earlier ones; a plan is written in detail only when the plan before it is done or its interfaces are fixed.
+The spec is split into seven plans; plan 7 is split further into 7a–7f. Each plan ends with working, tested software. Later plans build on the interfaces of earlier ones; a plan is written in detail only when the plan before it is done or its interfaces are fixed.
 
 | # | Plan | Delivers | Spec sections | Depends on |
 |---|------|----------|---------------|------------|
@@ -18,8 +18,9 @@ The spec is split into seven plans; plan 7 is split further into 7a–7e. Each p
 | 7c | List node editors and bridge admins | List node forms, list preview UI, Website Builder and CMS bridge admin registrations | 5.5, 5.7, 5.12 | 7b |
 | 7d | Settings | Settings page, menu settings drawer, "Navigation → Settings" nav entry, code-changed banner | 5.8, 5.12 | 7b |
 | 7e | Language copies and lifecycle UI | Language copies drawer, duplicate, detach, retry and delete of a stopped duplicate, remaining row menu items | 5.9, 5.12 | 7b |
+| 7f | Copy editor | The editor of a language copy (UI brief screen 6): sync mode `Select` and "Sync now" in the toolbar, progress strip, flagged filter, "Mark as translated" (bulk and per node), "Deleted in this copy" with restore, "Moved by sync" dismiss, the flags `changedBySync` and `sourceTitleBefore` | 5.9, 5.12 | 7e |
 
-Order of work: 1 → 2 → 3 → (4 and 5 in either order) → 6 → 7. The branch is merged only when all seven plans are done. (The `navigationMenus` feature flag was removed on 2026-12-09, commit `4a6a8a2a1f`: menus are free for all, no WCP, no opt-in or opt-out.) Plan 7 (7a–7e) waits for the designer's second pass; its API needs feed back into plans 1–6 as small additions.
+Order of work: 1 → 2 → 3 → (4 and 5 in either order) → 6 → 7 (7a–7f). The branch is merged only when all seven plans are done. (The `navigationMenus` feature flag was removed on 2026-12-09, commit `4a6a8a2a1f`: menus are free for all, no WCP, no opt-in or opt-out.) Plan 7 (7a–7e) waits for the designer's second pass; its API needs feed back into plans 1–6 as small additions.
 
 Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 
@@ -35,6 +36,7 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Plan 7b (Menu editor): implemented on 2026-12-05 on `bruno/feat/headless-cms/tree-structure-field`, commits `035df40e8f`..HEAD (plus the docs commit). Final Fable review "ready with fixes", one fix wave, clean re-review. Dev deploy and browser check done on 2026-12-05, see "Dev check (7b)". **Open:** drag and drop is not verified on dev (it cannot be automated: the admin-ui `Tree` uses react-dnd HTML5 events); try it by hand. See "Notes from plan 7b into 7c–7e".
 - Plan 7c (List node editors and bridge admins): implemented and checked on dev on 2026-12-07, with two follow-up plans on 2026-12-07/09 (`2026-12-07-navigation-menus-7c-browser-check-fixes.md`, `2026-12-07-navigation-menus-preview-rows-on-expand.md`, `2026-12-07-navigation-menus-preview-on-request.md`). Public admin export, condition builder and raw editor, list preview, page and CMS node forms in the two bridge packages. See "Notes from plan 7c into 7d–7e" and the one "Designer questions (from plan 7c and its follow-ups)" list at the end of this file.
 - Plan 7d (Settings admin): implemented and checked on dev on 2026-12-09, commits `1d9dc36fc1`..`6608e2d9bf` on `bruno/feat/headless-cms/tree-structure-field` (plus the docs commit). The final Opus review said "ready with fixes". The fix wave `53de7ceba7`..`2bce7a5e55` passed its re-review. It fixed one important issue: "Set for <language>" and "Override for this menu" now copy the value the row shows. It also fixed nine minor issues and added a rollback test. Plan: `2026-12-09-navigation-menus-7d-settings.md`. Settings screen, main menu group, menu settings drawer, URL overrides in the node form, CMS URL template inputs, code-changed banner with "Rebuild all". **Open:** the deployed seed was not run on dev (see "Notes from plan 7d into 7e"); the 7d designer questions are at the end of this file. See "Notes from plan 7d into 7e".
+- Plan 7e (Language copies and lifecycle UI): implemented and checked on dev on 2026-12-10, commits `8ff95abe45`..HEAD on `bruno/feat/headless-cms/tree-structure-field` (plus the docs commit). Plan: `2026-12-10-navigation-menus-7e-copies-and-lifecycle.md`. Language copies drawer, create copy, sync mode, "Sync now", what changed, duplicate, detach, retry and delete of a stopped duplicate, blocked dialog with per-copy actions, sync rows in Revisions, identifier editing, four small API additions. Done; the final review is pending. The copy editor is plan 7f (user decision 2026-12-10). See "Notes from plan 7e into 7f" and the 7e designer questions at the end of this file.
 - Admin Result pattern (2026-12-07, after the rebase on `next` `7be2eefe73`): plan `2026-12-07-navigation-menus-admin-result-pattern.md`. Error codes follow `App/Entity/Error` on API and admin (`NavigationMenus/Menu/Stale`, …; `41f8a136b2`); the 17 admin features are gateway → repository → use case returning `Result` (`35e24e8900`); presenters check every result (`df2aa2ac44`); the editor opens with one `LoadMenuEditor` request (menu, copies, build status) and caches node types and fields for the session (`4f452d88f2`). Checked on dev: a reopen sends one request.
 - Contracts move (2026-12-06): the menu contracts (`NodeType`, `WatchTrigger`, `SettingsField`, `urlTemplate`, `isSafeMenuUrl`) moved from `api-core` into `@webiny/navigation-menus` (`api/contracts`); the bridges depend on it. Plan: `2026-12-06-navigation-menus-contracts-out-of-api-core.md`.
 
@@ -168,9 +170,12 @@ Answers file: `docs/.bruno/specs/2026-12-05-navigation-menus-7a-design-answers.m
 
 ### For 7e
 
-- The copy editor needs: the kept `tombstones` of the editor state for "Deleted in this copy" and restore; a source for sync-written revisions (above); the toolbar sync mode `Select` and "Sync now"; the progress strip, flagged filter, bulk and per-node "Mark as translated", and the "Moved by sync" dismiss. 7b shows the flags read-only.
 - The mode-switch toast has an action "Change mode" that lands with the copies drawer.
 - The "Rebuild" row action of the menu list is in place (7b), so 7e's items go around it as in answer 1.
+
+### For 7f
+
+- The copy editor needs: the kept `tombstones` of the editor state for "Deleted in this copy" and restore; a source for sync-written revisions (above); the toolbar sync mode `Select` and "Sync now"; the progress strip, flagged filter, bulk and per-node "Mark as translated", and the "Moved by sync" dismiss. 7b shows the flags read-only.
 
 ### Code size
 
@@ -589,6 +594,64 @@ Check on dev still open: `HasPermission any` for the "Navigation" group with a u
 - Code: `LoadNavigationSettingsGateway` builds a synthetic envelope for `unwrapGraphQLResponse` (needs a comment). The placeholders repository has a pending-map delete race and returns a shared cached array. `MenuDraft.reset()` is public (the drawer must not call it). `setSetting(key, undefined)` counts as a change; callers use `removeMenuSetting`. `MenuSettingsPresenter` builds sections twice per recompute. The view capitalises the level label. The admin registry accepts duplicate keys silently. Four CMS keys are hard-coded apart from the `parseCmsSettingKey` regexes. `ScreenAlerts` and `ScopeForm` sit in a view file. Validation errors on the settings screen do not clear on edit (the menu draft does).
 - Dispose leaves `previewLoading` true. An `invalidTemplate` result with no errors falls back to the generic preview failure text.
 
+## Notes from plan 7e into 7f
+
+Plan: `2026-12-10-navigation-menus-7e-copies-and-lifecycle.md`. Commits `8ff95abe45`..HEAD. The copy editor was moved out of 7e into plan 7f (user decision 2026-12-10).
+
+### API additions (all inside `packages/navigation-menus`)
+
+- `getMenuCopies` also returns `root { menuId title language status }` and `flags.translated` (Decision 3). A root without a latest revision fails the use case.
+- `NavigationMenuGroup.slugLocked: Boolean!` is a field resolver over `GetMenuGroupSlugLockUseCase` (`canRead("menu")`; a failed read counts as locked). It runs only when selected (Decision 4).
+- `NavigationMenuRevisionItem.bySync: Boolean!`, from the new sync state field `systemWrites` (revision id → `savedOn` of the system's last write, 50 newest). One extra `getMany([menuId])` per `listMenuRevisions`, no read in a loop (Decision 14).
+- `detachMenuCopy` and `createMenuCopy` return `NavigationMenus/Menu/Duplicating` for a duplicating group; the error message is generic now (Decision 16).
+- OpenSearch: `__tests__/records/syncStates.test.ts` passes with `yarn test:os` after the new field (6 of 6).
+
+### Admin contracts
+
+- `LanguageCopiesPresenter` (transient) is injected into `MenuListPresenter` and `MenuEditorPresenter`; both views render the same drawer. A host passes a `LanguageCopiesListener` with three members: `copiesRead(data)` after every read, `copiesChanged(data)` after a create or mode change only, `hasUnsavedChanges(menuId)`. In the editor the wiring is `EditorCopies.ts` (a plain class). The copy editor in 7f should use `EditorCopies` and the same listener. The editor takes the original's language from `data.root.language`, so a copy's editor shows "Any language · original" correctly.
+- `SYNC_MODE_OPTIONS` (`src/admin/domain/syncModeOptions.ts`) is the one source for mode labels, descriptions and the `publishing` flag. `modeSwitchText.ts` reads from it. Use it for the toolbar mode `Select` of 7f.
+- `IdentifierCheck` (`presentation/IdentifierCheck/IdentifierCheck.ts`) is a plain mobx class used by "New menu", Detach, Duplicate and the identifier field; states `missing`, `invalid`, `checking`, `available`, `taken`, `error`, `current`. `CheckMenuSlugUseCase.execute(slug, groupId?)` takes the group so the group's own slug is not "taken".
+- The identifier changes outside Save: `changeMenuSlug` runs at once, the group record is not part of the revision, so the save token, the draft and the dirty state stay as they are. It is also the way to resolve a slug conflict (a conflicting group is never built, so its slug stays unlocked). The conflict state could not be seeded on dev; tests cover the unlocked state.
+- "Sync now" and a switch into a publishing mode are disabled on the editor's own dirty copy ("Save or discard your changes first."): the build task would write a revision and the next Save would fail as stale (cause `sync`).
+- Rows written by sync show "Sync · <time>" in the Revisions drawer.
+
+### Rulings
+
+- Preflight F1 to F7 (accepted as written): they filled plan-text gaps without changing a Decision. F5: the identifier field takes no mode props, so the 7d identifier description was lost; restoring it through an optional `IdentifierField` `description` prop is a final-wave candidate.
+- `LoadMenuEditor` files outside the task's brief list were in scope for the fix in Task 8: the copy's editor needs the original's language at load, not only after the drawer opened.
+- Task 4 folded two Task 3 minors in: `PreviewMenuCopy` unions add validation, `SyncMenuCopy` unions drop duplicating.
+- Controller ruling 2026-12-10: detach and create refuse a duplicating group on the API (Decision 16).
+- Build must pass before every commit (Task 9 committed a broken build once, fixed in the next commit).
+
+### User decision (2026-12-10): untranslated copy titles follow the original
+
+When the copy's node title equals `sourceTitleBefore` (its last synced source title) and the node still needs translation, sync takes the new source title and the node stays flagged. A translated title is kept. Commit `b3fc84e60c`; spec 5.9 is updated. Found in the dev check: the original was renamed, but a publish-mode German copy kept the old title, which was the old rule.
+
+### Known limits
+
+- Decision 14: a rolled-back sync revision reads as an editor's; a revision beyond the 50 newest system writes reads as an editor's; states written before 7e have no map, so only the latest revision can read as sync.
+- The admin does not show the flags `changedBySync` and `sourceTitleBefore` yet (the API writes them). "What changed" is empty after an automatic sync by design. Both belong to the copy editor in 7f.
+- The drawer's "Live with n untranslated titles" is always plural and shows in any mode (answer 16 says "publish-mode copy"; designer list).
+- The drawer reads `getMenuCopies` once per open and one quiet re-read when the group's build ends; "What changed" loads when its item opens and is dropped by every copies read.
+- A copy of a duplicating group is read-only in the admin; the server refuses the writes.
+
+### Dev check (2026-12-10)
+
+API and admin deployed to dev at `3f589b82be`, checked through the admin UI in two browser parts (no API keys: agents cannot create them, the full-access token is not authorized for menus). Part A: 7 checks passed. Part B: checks 1 to 7 passed (dirty guard, language switcher, "Change mode" toast, identifier editable, taken and available, a change keeps unsaved edits, locked with the link disabled while dirty, copy note); check 8 passed in part (the pending reason of "Sync now" was not caught, "A rebuild was started." shows). Not seen: a visible pending state of "Sync now", the duplicate's progress (too fast), a "What changed" list after the rename. The rename not reaching the German copy looked like a bug, was investigated (opus): no bug, the old rule kept the copy's title, and the user decision above changed the rule (`b3fc84e60c`, API redeployed afterwards). The controller also saw: the copy lines have no visual separation and the button reads "Create language copy" (plan text said "Create copy").
+
+Dev data left behind: `seed7e-main` (published, node "Contact us"; its German copy was deleted and recreated, now unpublished, Draft mode), `seed7e-fresh` (identifier restored), `seed7e-main-copy` with its copies, `seed7e-fr` (a detached copy), the language `fr-fr` added. A rebuild-all was triggered.
+
+### For 7f
+
+- Show `changedBySync` and `sourceTitleBefore` in the copy editor (for example "changed by sync", and the title before).
+- Everything in "For 7f" under "Notes from plan 7b into 7c–7e".
+- Detach from the copy's editor or from the drawer is not in answer 1 (row menu only); designer question 7e-17 below.
+
+### Deferred minors (ledger of plan 7e, final wave candidates and leave)
+
+- Final wave candidates: restore the 7d identifier description (optional `IdentifierField` `description` prop); the revision view's duplicate link prefills the old title (disable with a reason or use the latest title); the Duplicating branch shows the raw API message with the group id (map to the duplicating text); tests for a typed identifier surviving a quiet reload or save, for the duplicating reason and for the reaction stop on dispose; `adoptQuietReload` can roll back a just-written slug (low); the build-end test relies on a fixture groupId mismatch; test name "has no unsaved changes of its own"; `CopyLineItem` fallback option and map belong in the view model; the Tag variant is typed `string` and cast `as never` (type the union); `cloneElement` for a key.
+- Leave: a write-only user selecting `slugLocked` gets a thrown non-null field (plan-mandated `canRead`); a comment on detach proceeding when the group is missing (orphan rescue); `localeCompare` for ISO strings; `syncStateReads.fail` reset without `finally`; the retry gateway throws on `data: false` (as sync does); partial per-feature error code passthrough tests; truthy `groupId` checks; no tests for late answers after dispose in `IdentifierCheck`; the unknown-mode note; the create re-read briefly shows loading; a patched `syncPending` can override a pre-write read that shows finished; `IdentifierCheck` `set()` and `followTitle()` schedule on a disposed instance until reset; no separator assertions, the blocked dialog status line not asserted in the view, a real 50 ms sleep in a view test (flaky risk); a nested ternary in `MenuRowActions.tsx` was fixed in Task 10.
+
 ## Designer questions (from plan 7c and its follow-ups)
 
 One list, to send through design-ask. Every text is a placeholder until answered.
@@ -674,3 +737,25 @@ The input is used for the entry and model URL templates (site-wide, per language
 48. The "Content the menus use" line shows the names of the content types and fields the menus read. Is that useful for an editor, or should it be dropped?
 49. The header button "Rebuild all menus" (secondary) is always there for users who can edit settings, even when no build is outdated, so a stopped dispatcher can be restarted. After a click both buttons are disabled for the rest of the visit, with the reason "A rebuild was started." and the toast "Rebuild started." In the header the button currently sits to the right. Right behaviour? Should the reason show as a tooltip, and should the button show a loading state while the call runs?
 50. The banner only shows on the settings screen, because it needs the settings read permission. Should it also show on the menu list and in the editor's build details? If yes, for which users?
+
+### Plan 7e: language copies drawer
+
+51. Where does the toolbar button "Language copies" go in the editor toolbar? It is a ghost `Button` with the `language` icon after "Menu settings". Is that the right place and label?
+52. The drawer title is "Language copies" and the first item is "<language> · original" with the menu title and a status Tag. Right wording and structure?
+53. The copy line shows tags: the status, "Live with n untranslated titles" (warning), "Original has changes" (manual mode), "Sync recommended" (tooltip "A revision of this copy was deleted, so synced changes may be missing."), "Sync requested" and "Publish pending". Right wording, variants and order? Where does each go in the line?
+54. The layout of a copy line: a Separator with the language name, then the tags, a progress bar with "<translated> of <nodes> nodes translated", the sync mode select, "Sync now" and "Open", and a failure Alert. The copy lines have no visual separation on dev. What should one copy look like?
+55. "Live with n untranslated titles" is always plural ("Live with 1 untranslated titles") and shows for any mode, because a live copy with flagged titles shows the flagged tree whatever the mode. Answer 16 says "publish-mode copy". Should the text be singular for one, and should it show in any mode?
+56. The progress text "<translated> of <nodes> nodes translated": right wording? It is not shown for a copy with no nodes.
+57. A sync failure shows a destructive Alert "Sync failed: <message>" with the API message. Right wording, and should it say when it failed?
+58. "What changed in <original language> since the last sync" is an accordion item per copy. Each row has a Tag per kind (Added, Moved, Renamed, Relinked, Removed) and the node title. Right title and Tag variants per kind? What is shown when nothing changed?
+59. The mode `Select` shows the description of the selected mode below it, and admin-ui has no description per option and no disabled reason per option. Draft: "Changes from the original arrive as a draft. You publish."; Manual: "Nothing happens automatically. Use Sync now."; Publish (with original): "Publishes together with the original."; Publish when translated: "Publishes by itself once every node is translated." Right wording? How should a disabled option explain itself ("You are not allowed to publish menus.")?
+60. "Save or discard your changes first." disables "Sync now" and a switch into a publishing mode on the copy that is open in the editor with unsaved changes. Right wording and place (a note under the control, a tooltip)?
+61. "Sync now" shows no visible pending state on dev (it sets "Sync requested" at once and the build ends quickly). Should the button show a loading state, and for how long?
+62. The create dialog "Create language copy": title, the language select, the preflight note "<mapped> of <nodes> nodes have a target in <language>. <missing> will be marked as missing a translation.", the info Alert "There are no other languages to copy into.", the text "<language> already has a copy.", the sync mode radio group with descriptions, the buttons Cancel and "Create copy" and the toast "<language> copy created." Right wording? The plan said "Create copy" for the drawer button, the build shows "Create language copy".
+63. Detach and the Detach dialog: is Detach also offered in the drawer or in the copy's editor? Answer 1 puts it in the row menu only. The dialog title "Detach <language> copy?", the body "<title> (<language>) becomes its own menu under the identifier below. It stops syncing with the original. This can't be undone.", the field "New identifier", the buttons Cancel and "Detach", "This menu is no longer a copy." and the toast "<title> (<language>) is now its own menu." Right wording?
+64. "Duplicate as new menu": the title prefill "<title> copy", the toast "<title> is being duplicated. It opens from the menu list once it's ready.", "Save your changes first." for the link in a dirty editor, and "This menu is still being duplicated." for disabled items. Right wording?
+65. The Retry button next to "Duplication incomplete" is ghost size `sm` (admin-ui has no xsmall). The row menu item is "Retry duplicate", the stopped duplicate's blocked text is "Retry or delete this duplicate first." Right size and wording?
+66. The blocked delete dialog lines each copy with the language as title and the status line "<status> · <sync mode label>", with "Detach" (secondary) and "Delete" (ghost destructive; admin-ui has no such Button variant, the code uses what exists). Right wording and variant? The per-copy Delete confirm title is "Delete <title> (<language>)?". With no copies left the zero-copies wording and "Delete menu" is enabled.
+67. The identifier in the menu settings drawer: "Change identifier" button, the toast "Identifier changed. The website loads this menu as <slug>.", the locked note "Locked since the first build, so website code that loads this menu keeps working." with the link "Duplicate as new menu", and the copy note "Copies use the original's identifier." Right wording? Should the 7d description "The website loads this menu by its identifier." return?
+68. The Revisions drawer shows "Sync · <time>" for a revision written by sync. Right wording?
+69. "Starting the rebuild…" and "A rebuild was started." for "Rebuild all" and the row's rebuild: right wording, and should the button show a loading state?
