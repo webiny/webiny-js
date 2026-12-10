@@ -8,6 +8,7 @@ import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
 import { LanguageCopiesPresenterFeature } from "../LanguageCopies/feature.js";
+import { DuplicateMenuPresenterFeature } from "../Lifecycle/DuplicateMenu/feature.js";
 import { DescribeNodeTypeRepository } from "~/admin/features/DescribeNodeType/DescribeNodeTypeRepository.js";
 import { ListSettingPlaceholdersRepository } from "~/admin/features/ListSettingPlaceholders/ListSettingPlaceholdersRepository.js";
 import { ListFolderOptionsRepository } from "~/admin/features/ListFolderOptions/ListFolderOptionsRepository.js";
@@ -25,6 +26,8 @@ export const MenuEditorPresenterFeature = createFeature({
         container.register(ListPreviewPresenter);
         container.register(MenuSettingsPresenter);
         LanguageCopiesPresenterFeature.register(container);
+        // The locked identifier's "Duplicate as new menu" (7e Decision 13).
+        DuplicateMenuPresenterFeature.register(container);
         container.register(MenuEditorPresenter);
         container.register(DescribeNodeTypeRepository).inSingletonScope();
         container.register(ListFolderOptionsRepository).inSingletonScope();

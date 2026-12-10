@@ -33,6 +33,8 @@ import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstraction
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
+import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import { LanguageCopiesPresenter } from "../../LanguageCopies/LanguageCopiesPresenter.js";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import type { EditorNotifier } from "../EditorNotifier.js";
@@ -285,6 +287,8 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetup> => {
     container.register(MenuSettingsPresenter);
     registerLanguageCopiesFakes(container);
     container.register(LanguageCopiesPresenter);
+    registerIdentifierFakes(container);
+    container.register(DuplicateMenuPresenter);
     container.register(MenuEditorPresenter);
 
     const presenter = container.resolve(Abstraction);

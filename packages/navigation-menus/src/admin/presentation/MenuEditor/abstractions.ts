@@ -13,6 +13,7 @@ import type { NodeFormPresenter } from "./NodeForm/abstractions.js";
 import type { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import type { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
 import type { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
+import type { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { ModeSwitchAction } from "./modeSwitchText.js";
@@ -130,10 +131,14 @@ export interface MenuEditorVm {
     loading: boolean;
     loadError: string | null;
     menuId: string;
+    /** The menu group's id; empty before the load. */
+    groupId: string;
     /** The draft title, or the loaded title while the draft title is blank (Decision 9). */
     title: string;
-    /** The menu group's identifier (its slug); read-only in 7d (Decision 16). */
+    /** The menu group's identifier (its slug); the menu settings drawer changes it (7e Decision 13). */
     identifier: string;
+    /** The group was built: its identifier can no longer change (7e Decision 13). */
+    slugLocked: boolean;
     language: string | null;
     languageLabel: string;
     status: EditorStatus;
@@ -194,6 +199,8 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly menuSettings: MenuSettingsPresenter.Interface;
     /** The language copies drawer (Decision 5). */
     readonly languageCopies: LanguageCopiesPresenter.Interface;
+    /** The "Duplicate as new menu" dialog of the locked identifier (7e Decision 13). */
+    readonly duplicate: DuplicateMenuPresenter.Interface;
     /** Opens the language copies drawer for the open menu. */
     openLanguageCopies(): void;
     setNotifier(notifier: EditorNotifier): void;
