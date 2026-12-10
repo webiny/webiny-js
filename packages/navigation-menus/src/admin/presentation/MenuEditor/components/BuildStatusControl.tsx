@@ -1,6 +1,6 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Button, Link, Tag } from "@webiny/admin-ui";
+import { Button, Link, Tag, Tooltip } from "@webiny/admin-ui";
 import type { ButtonProps, TagProps } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import type { BuildStatusKind } from "../BuildStatus/abstractions.js";
@@ -77,14 +77,12 @@ export const BuildStatusControl = observer(({ presenter }: BuildStatusControlPro
     }
 
     const rebuildVariant = REBUILD_VARIANTS[vm.kind];
+    const tag = vm.tag ? (
+        <Tag variant={TAG_VARIANTS[vm.kind]} content={<TextWithTimeView value={vm.tag} />} />
+    ) : null;
     return (
         <>
-            {vm.tag ? (
-                <Tag
-                    variant={TAG_VARIANTS[vm.kind]}
-                    content={<TextWithTimeView value={vm.tag} />}
-                />
-            ) : null}
+            {tag && vm.notBuiltReason ? <Tooltip content={vm.notBuiltReason} trigger={tag} /> : tag}
             {vm.kind === "failed" ? (
                 <Link
                     to={""}

@@ -7,6 +7,7 @@ import type { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
 import type { ListPreviewPresenter } from "./ListPreview/abstractions.js";
+import type { NotBuiltMember } from "../NotBuiltReason.js";
 import type { MenuIssues } from "./mapValidationIssues.js";
 import type { MenuDraft } from "./MenuDraft.js";
 import type { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
@@ -47,6 +48,11 @@ export interface EditorHost {
     isNodeDataUnchanged(nodeId: string): boolean;
     /** The latest build's issues of the node (`build.vm.nodeIssues`); empty without any. */
     nodeBuildIssues(nodeId: string): MenuNodeIssue[];
+    /**
+     * What the "Not built" reason reads of a menu of the open group, from raw fields only (never
+     * `vm`: the build status view model reads it); null for a menu outside the group.
+     */
+    notBuiltMember(menuId: string): NotBuiltMember | null;
     /** Adopts the group of an identifier change; the draft, the token and the dirty state stay. */
     identifierChanged(group: MenuGroupData): void;
     /** The API answered `SlugLocked`: `vm.slugLocked` turns true. */

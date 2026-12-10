@@ -236,6 +236,10 @@ class FakeEditorHost implements EditorHost {
         // Not used here.
     }
 
+    notBuiltMember(): null {
+        return null;
+    }
+
     select(id: string | null): void {
         this.selectedId = id;
     }

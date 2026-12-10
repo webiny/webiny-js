@@ -13,7 +13,7 @@ import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
-import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuCopyFlags, MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type {
     MenuDetails,
     MenuEditToken,
@@ -73,6 +73,10 @@ interface ISetupOptions {
     syncMode?: SyncMode;
     /** The build status lists the original; false leaves only the copy's entry. */
     rootInBuild?: boolean;
+    /** The open menu has a published revision; defaults to `copy`. */
+    published?: boolean;
+    /** The copy's flagged node counts of the saved revision. */
+    flags?: MenuCopyFlags;
     /** The group is being duplicated. */
     duplicating?: boolean;
     /** The loaded tree; one node by default. */
@@ -186,13 +190,14 @@ const createToken = (menuId: string, publishedRevisionId: string | null): MenuEd
 const createDetails = (options: ISetupOptions): MenuDetails => {
     const copy = options.copy ?? false;
     const menuId = copy ? "main-de" : "main";
-    const publishedRevisionId = copy ? PUBLISHED_DE : null;
+    const published = options.published ?? copy;
+    const publishedRevisionId = published ? PUBLISHED_DE : null;
     return {
         menu: {
             id: `${menuId}#0002`,
             menuId,
             version: 2,
-            status: copy ? "published" : "draft",
+            status: published ? "published" : "draft",
             locked: false,
             title: "Main menu",
             language: copy ? "de-DE" : "en-US",
@@ -266,6 +271,9 @@ describe("MenuEditorPresenter language copies", () => {
         const container = new Container();
         const details = createDetails(options);
         copies = createCopies(options.syncMode ?? "publish");
+        if (options.flags) {
+            copies.copies[0].flags = options.flags;
+        }
 
         getMenu = vi.fn(async () => Result.ok(details));
         container.registerInstance(GetMenuUseCase, {
@@ -815,6 +823,60 @@ describe("MenuEditorPresenter language copies", () => {
             const input = updateMenu.mock.calls[0][0] as UpdateMenuInput;
             expect(input.token).toEqual(restored.token);
             expect(result).toBe(true);
+        });
+    });
+
+    describe("not built reasons", () => {
+        it("names the draft-mode reason on the own menu and the original's line", async () => {
+            await setup({ copy: true, published: false, syncMode: "draft" });
+
+            const vm = presenter.build.vm;
+            expect(vm.notBuiltReason).toBe(
+                "Only published menus are built. Publish this copy, or switch it to a publishing sync mode."
+            );
+            expect(vm.languages.map(line => line.reason)).toEqual([
+                "Waiting for the first build. Rebuild if this stays.",
+                vm.notBuiltReason
+            ]);
+        });
+
+        it("counts the saved revision's flagged nodes, not the working tree", async () => {
+            await setup({
+                copy: true,
+                published: false,
+                syncMode: "publishWhenTranslated",
+                tree: createReviewTree(),
+                flags: { nodes: 9, translated: 6, needsTranslation: 2, missingTranslation: 1 }
+            });
+            const text =
+                "Only published menus are built. This copy publishes by itself once every node is translated (3 left).";
+            expect(presenter.build.vm.notBuiltReason).toBe(text);
+
+            presenter.copyEditor.markTranslated(["c2"]);
+
+            expect(presenter.vm.dirty).toBe(true);
+            expect(presenter.build.vm.notBuiltReason).toBe(text);
+        });
+
+        it("knows no member that is not in the group", async () => {
+            await setup({ copy: true });
+
+            expect(presenter.notBuiltMember("unknown")).toBeNull();
+        });
+
+        it("reads the editor view model with an open build status without a computed cycle", async () => {
+            await setup({ copy: true, published: false, syncMode: "draft" });
+            presenter.build.openDetails();
+            const seen: boolean[] = [];
+
+            const dispose = autorun(() => {
+                seen.push(presenter.vm.building);
+                seen.push(presenter.build.vm.detailsOpen);
+            });
+
+            expect(seen).toEqual([false, true]);
+            expect(() => presenter.vm).not.toThrow();
+            dispose();
         });
     });
 });
