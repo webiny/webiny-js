@@ -31,6 +31,7 @@ export const createLoadMenuEditorFake = (container: Container): LoadMenuEditorUs
             return Result.ok({
                 menu: menu.value,
                 copies: copies.value.copies,
+                copyRoot: copies.value.root,
                 buildStatus: buildStatus.value
             });
         }
