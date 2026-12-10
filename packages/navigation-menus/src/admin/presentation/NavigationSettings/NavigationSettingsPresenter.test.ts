@@ -22,6 +22,7 @@ import { RebuildAllMenusUseCase } from "~/admin/features/RebuildAllMenus/abstrac
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigationSettings/abstractions.js";
 import type { SettingRowVm } from "../Settings/SettingRowVm.js";
+import type { SettingsSectionVm } from "../Settings/SettingsSectionVm.js";
 import { NavigationSettingsPresenter as Abstraction } from "./abstractions.js";
 import type { INavigationSettingsPresenter, SettingsNotifier } from "./abstractions.js";
 import { NavigationSettingsPresenter } from "./NavigationSettingsPresenter.js";
@@ -34,6 +35,7 @@ interface ISetupOptions {
     codeChangesFail?: boolean;
     codeChanges?: CodeChanges;
     segmentsFail?: boolean;
+    models?: Array<{ value: string; label: string }>;
 }
 
 interface IScopeShape {
@@ -106,6 +108,29 @@ const findRow = (presenter: INavigationSettingsPresenter, key: string): SettingR
     throw new Error(`No row ${key}`);
 };
 
+const ARTICLE = "CMS:cms.models:article";
+const PAGE = "CMS:cms.models:page";
+const AUTHOR = "CMS:cms.models:author";
+const DEFAULTS = "CMS:defaults";
+const ARTICLE_ENTRY = "cms.models.article.entryUrlTemplate";
+const PAGE_ENTRY = "cms.models.page.entryUrlTemplate";
+const MODELS = [
+    { value: "page", label: "Page" },
+    { value: "article", label: "Article" },
+    { value: "author", label: "Author" }
+];
+
+const cmsSection = (presenter: INavigationSettingsPresenter): SettingsSectionVm => {
+    const section = presenter.vm.sections.find(item => item.title === "CMS");
+    if (!section) {
+        throw new Error("No CMS section.");
+    }
+    return section;
+};
+
+const itemKeys = (presenter: INavigationSettingsPresenter): string[] =>
+    cmsSection(presenter).segmentGroups.flatMap(group => group.items.map(item => item.key));
+
 describe("NavigationSettingsPresenter", () => {
     let presenter: INavigationSettingsPresenter;
     let loadSettings: Mock;
@@ -159,7 +184,7 @@ describe("NavigationSettingsPresenter", () => {
         listUsed = vi.fn(async () =>
             options.segmentsFail
                 ? Result.fail(new DomainError({ message: "Models failed." }))
-                : Result.ok([{ value: "article", label: "Article" }])
+                : Result.ok(options.models ?? [{ value: "article", label: "Article" }])
         );
         listUnused = vi.fn(async () => Result.ok([]));
         container.registerInstance(SettingKeySegments, {
@@ -650,6 +675,218 @@ describe("NavigationSettingsPresenter", () => {
             await setup({ canEdit: false });
             await presenter.rebuildAll();
             expect(rebuildAll).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("segment items", () => {
+        beforeEach(async () => {
+            const state = createState();
+            state.settings.global[ARTICLE_ENTRY] = "/a";
+            state.settings.global[PAGE_ENTRY] = "/p";
+            await setup({ state, models: MODELS });
+        });
+
+        it("starts with every item closed, sorted by label", () => {
+            expect(presenter.vm.openSegmentItem).toBeNull();
+            expect(presenter.vm.segmentFilter).toBe("all");
+            expect(presenter.vm.segmentSearch).toBe("");
+            expect(itemKeys(presenter)).toEqual([ARTICLE, AUTHOR, PAGE]);
+            expect(cmsSection(presenter).defaults?.key).toBe(DEFAULTS);
+        });
+
+        it("opens one item and closes the other keeping its edits", () => {
+            presenter.openSegmentItem(ARTICLE);
+            presenter.setValue(ARTICLE_ENTRY, "/changed");
+            presenter.openSegmentItem(PAGE);
+            expect(presenter.vm.openSegmentItem).toBe(PAGE);
+            expect(findRow(presenter, ARTICLE_ENTRY).value).toBe("/changed");
+        });
+
+        it("closes the open item on a click on its trigger and keeps the edits", () => {
+            presenter.openSegmentItem(ARTICLE);
+            presenter.setValue(ARTICLE_ENTRY, "/changed");
+            presenter.openSegmentItem(ARTICLE);
+            expect(presenter.vm.openSegmentItem).toBeNull();
+            expect(findRow(presenter, ARTICLE_ENTRY).value).toBe("/changed");
+        });
+
+        it("keeps the edits on done", () => {
+            presenter.openSegmentItem(ARTICLE);
+            presenter.setValue(ARTICLE_ENTRY, "/changed");
+            presenter.doneSegmentItem();
+            expect(presenter.vm.openSegmentItem).toBeNull();
+            expect(findRow(presenter, ARTICLE_ENTRY).value).toBe("/changed");
+        });
+
+        it("restores only the open item's keys on cancel", () => {
+            presenter.openSegmentItem(ARTICLE);
+            presenter.setValue(ARTICLE_ENTRY, "/changed");
+            presenter.setValue(PAGE_ENTRY, "/other");
+            presenter.cancelSegmentItem();
+            expect(presenter.vm.openSegmentItem).toBeNull();
+            expect(findRow(presenter, ARTICLE_ENTRY).value).toBe("/a");
+            expect(findRow(presenter, PAGE_ENTRY).value).toBe("/other");
+        });
+
+        it("removes a key that was absent when the item opened on cancel", () => {
+            presenter.openSegmentItem(AUTHOR);
+            presenter.setValue("cms.models.author.entryUrlTemplate", "/x");
+            presenter.cancelSegmentItem();
+            expect(presenter.vm.dirty).toBe(false);
+            expect(presenter.vm.scopes[0].setCount).toBe(4);
+        });
+
+        it("removes this scope's values on use defaults and clears the row notes", async () => {
+            updateSettings.mockResolvedValueOnce(
+                Result.fail(
+                    new NavigationMenuValidationError("Invalid.", [
+                        issue(`global.${ARTICLE_ENTRY}`, "Bad.")
+                    ])
+                )
+            );
+            presenter.setValue(ARTICLE_ENTRY, "/changed");
+            await presenter.save();
+            expect(presenter.vm.openSegmentItem).toBe(ARTICLE);
+            presenter.useDefaultsForSegmentItem();
+            expect(presenter.vm.openSegmentItem).toBeNull();
+            expect(presenter.vm.scopes[0].setCount).toBe(3);
+            expect(findRow(presenter, ARTICLE_ENTRY).error).toBeNull();
+            expect(findRow(presenter, PAGE_ENTRY).value).toBe("/p");
+        });
+
+        it("closes on a scope change", () => {
+            presenter.openSegmentItem(ARTICLE);
+            presenter.selectScope("language:de");
+            expect(presenter.vm.openSegmentItem).toBeNull();
+        });
+
+        it("keeps the item open when the same scope is selected again", () => {
+            presenter.openSegmentItem(ARTICLE);
+            presenter.selectScope("global");
+            expect(presenter.vm.openSegmentItem).toBe(ARTICLE);
+        });
+
+        it("closes on a stale reload", async () => {
+            presenter.openSegmentItem(ARTICLE);
+            await presenter.reloadAfterStale();
+            expect(presenter.vm.openSegmentItem).toBeNull();
+        });
+
+        it("closes on the page cancel", () => {
+            presenter.openSegmentItem(ARTICLE);
+            presenter.setValue(ARTICLE_ENTRY, "/changed");
+            presenter.cancel();
+            expect(presenter.vm.openSegmentItem).toBeNull();
+            expect(findRow(presenter, ARTICLE_ENTRY).value).toBe("/a");
+        });
+
+        it("closes on a successful save and cancel afterwards restores nothing", async () => {
+            presenter.openSegmentItem(ARTICLE);
+            presenter.setValue(ARTICLE_ENTRY, "/changed");
+            await presenter.save();
+            expect(presenter.vm.openSegmentItem).toBeNull();
+            presenter.cancelSegmentItem();
+            expect(presenter.vm.dirty).toBe(false);
+        });
+
+        it("filters the items and always shows Defaults", () => {
+            presenter.setSegmentFilter("own");
+            expect(presenter.vm.segmentFilter).toBe("own");
+            expect(itemKeys(presenter)).toEqual([ARTICLE, PAGE]);
+            expect(cmsSection(presenter).defaults?.key).toBe(DEFAULTS);
+            expect(cmsSection(presenter).segmentTotal).toBe(3);
+        });
+
+        it("searches the labels", () => {
+            presenter.setSegmentSearch("AUT");
+            expect(presenter.vm.segmentSearch).toBe("AUT");
+            expect(itemKeys(presenter)).toEqual([AUTHOR]);
+        });
+
+        it("keeps the open item visible while its error clears on typing", async () => {
+            updateSettings.mockResolvedValueOnce(
+                Result.fail(
+                    new NavigationMenuValidationError("Invalid.", [
+                        issue(`global.${ARTICLE_ENTRY}`, "Bad.")
+                    ])
+                )
+            );
+            presenter.setValue(ARTICLE_ENTRY, "/changed");
+            await presenter.save();
+            presenter.setSegmentFilter("problems");
+            expect(itemKeys(presenter)).toEqual([ARTICLE]);
+            presenter.setValue(ARTICLE_ENTRY, "/fixed");
+            expect(presenter.vm.openSegmentItem).toBe(ARTICLE);
+            expect(itemKeys(presenter)).toEqual([ARTICLE]);
+        });
+
+        it("opens the first item with an error after a failed save", async () => {
+            updateSettings.mockResolvedValueOnce(
+                Result.fail(
+                    new NavigationMenuValidationError("Invalid.", [
+                        issue(`global.${PAGE_ENTRY}`, "Bad page."),
+                        issue("global.cms.models.author.entryUrlTemplate", "Bad author.")
+                    ])
+                )
+            );
+            presenter.setValue(PAGE_ENTRY, "/changed");
+            await presenter.save();
+            expect(presenter.vm.openSegmentItem).toBe(AUTHOR);
+        });
+
+        it("keeps an open item with an error open with its snapshot after a failed save", async () => {
+            updateSettings.mockResolvedValueOnce(
+                Result.fail(
+                    new NavigationMenuValidationError("Invalid.", [
+                        issue(`global.${PAGE_ENTRY}`, "Bad page."),
+                        issue(`global.${ARTICLE_ENTRY}`, "Bad article.")
+                    ])
+                )
+            );
+            presenter.openSegmentItem(PAGE);
+            presenter.setValue(PAGE_ENTRY, "/changed");
+            await presenter.save();
+            expect(presenter.vm.openSegmentItem).toBe(PAGE);
+            presenter.cancelSegmentItem();
+            expect(findRow(presenter, PAGE_ENTRY).value).toBe("/p");
+        });
+
+        it("replaces an open item without an error after a failed save", async () => {
+            updateSettings.mockResolvedValueOnce(
+                Result.fail(
+                    new NavigationMenuValidationError("Invalid.", [
+                        issue(`global.${PAGE_ENTRY}`, "Bad page.")
+                    ])
+                )
+            );
+            presenter.openSegmentItem(ARTICLE);
+            presenter.setValue(PAGE_ENTRY, "/changed");
+            await presenter.save();
+            expect(presenter.vm.openSegmentItem).toBe(PAGE);
+        });
+
+        it("opens nothing after a failed save without an item error", async () => {
+            updateSettings.mockResolvedValueOnce(
+                Result.fail(
+                    new NavigationMenuValidationError("Invalid.", [issue("global.baseUrl", "Bad.")])
+                )
+            );
+            presenter.openSegmentItem(ARTICLE);
+            presenter.setValue("baseUrl", "nope");
+            await presenter.save();
+            expect(presenter.vm.openSegmentItem).toBeNull();
+        });
+
+        it("does nothing on cancel and use defaults without an editable draft", async () => {
+            const state = createState();
+            state.settings.global[ARTICLE_ENTRY] = "/a";
+            await setup({ state, models: MODELS, canEdit: false });
+            presenter.openSegmentItem(ARTICLE);
+            presenter.cancelSegmentItem();
+            expect(presenter.vm.openSegmentItem).toBe(ARTICLE);
+            presenter.useDefaultsForSegmentItem();
+            expect(presenter.vm.openSegmentItem).toBe(ARTICLE);
+            expect(findRow(presenter, ARTICLE_ENTRY).value).toBe("/a");
         });
     });
 

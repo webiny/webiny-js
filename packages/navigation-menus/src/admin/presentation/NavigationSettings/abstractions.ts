@@ -3,6 +3,7 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsFieldConfig } from "~/admin/config/types.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
+import type { SegmentFilter } from "../Settings/SegmentFilter.js";
 import type { SettingsSectionVm } from "../Settings/SettingsSectionVm.js";
 import type { CodeChangedVm } from "./CodeChangedVm.js";
 
@@ -24,6 +25,10 @@ export interface NavigationSettingsVm {
     selectedScopeId: string;
     title: string;
     sections: SettingsSectionVm[];
+    /** The key of the one open segment item, else null. */
+    openSegmentItem: string | null;
+    segmentFilter: SegmentFilter;
+    segmentSearch: string;
     baseUrlMissing: boolean;
     generalErrors: string[];
     dirty: boolean;
@@ -55,6 +60,16 @@ export interface INavigationSettingsPresenter {
     setValue(key: string, value: unknown): void;
     setOwn(key: string): void;
     reset(key: string): void;
+    /** Opens the segment item and closes the open one; its own key again closes it (Done). */
+    openSegmentItem(key: string): void;
+    /** Closes the open segment item and keeps its edits. */
+    doneSegmentItem(): void;
+    /** Restores the open segment item's keys and closes it. */
+    cancelSegmentItem(): void;
+    /** Removes the scope's values of the open segment item's keys and closes it. */
+    useDefaultsForSegmentItem(): void;
+    setSegmentFilter(filter: SegmentFilter): void;
+    setSegmentSearch(search: string): void;
     /** Lists the segments of that provider again. */
     retrySegments(prefix: string): Promise<void>;
     cancel(): void;
