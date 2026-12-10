@@ -1,0 +1,79 @@
+import { describe, expect, it, vi } from "vitest";
+import { Container } from "@webiny/di";
+import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { RetryMenuGroupDuplicateGateway as GatewayAbstraction } from "./abstractions.js";
+import { RetryMenuGroupDuplicateGateway } from "./RetryMenuGroupDuplicateGateway.js";
+
+interface IFakeClient extends MainGraphQLClient.Interface {
+    execute: ReturnType<typeof vi.fn> & MainGraphQLClient.Interface["execute"];
+}
+
+const createFakeClient = (execute: ReturnType<typeof vi.fn>): IFakeClient => {
+    return { execute } as IFakeClient;
+};
+
+const createGateway = (client: IFakeClient): GatewayAbstraction.Interface => {
+    const container = new Container();
+    container.registerInstance(MainGraphQLClient, client);
+    container.register(RetryMenuGroupDuplicateGateway);
+    return container.resolve(GatewayAbstraction);
+};
+
+const catchError = async (gateway: GatewayAbstraction.Interface): Promise<unknown> => {
+    try {
+        await gateway.execute("group-1");
+    } catch (e) {
+        return e;
+    }
+    return undefined;
+};
+
+describe("RetryMenuGroupDuplicateGateway", () => {
+    it("sends retryMenuGroupDuplicate with the exact variables and returns the data", async () => {
+        const execute = vi.fn().mockResolvedValue({
+            navigationMenus: { retryMenuGroupDuplicate: { data: true, error: null } }
+        });
+        const gateway = createGateway(createFakeClient(execute));
+
+        await expect(gateway.execute("group-1")).resolves.toBeUndefined();
+
+        expect(execute).toHaveBeenCalledTimes(1);
+        const params = execute.mock.calls[0][0];
+        expect(params.query).toContain("retryMenuGroupDuplicate(groupId: $groupId)");
+        expect(params.variables).toEqual({ groupId: "group-1" });
+    });
+
+    it("keeps the API error code and data", async () => {
+        const execute = vi.fn().mockResolvedValue({
+            navigationMenus: {
+                retryMenuGroupDuplicate: {
+                    data: null,
+                    error: {
+                        code: "NavigationMenus/Menu/NotFound",
+                        message: "Refused.",
+                        data: { id: "x" }
+                    }
+                }
+            }
+        });
+        const gateway = createGateway(createFakeClient(execute));
+
+        const error = (await catchError(gateway)) as GatewayError;
+
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.code).toBe("NavigationMenus/Menu/NotFound");
+        expect(error.data).toEqual({ id: "x" });
+    });
+
+    it("throws the default code when the request fails", async () => {
+        const execute = vi.fn().mockRejectedValue(new Error("Network down"));
+        const gateway = createGateway(createFakeClient(execute));
+
+        const error = (await catchError(gateway)) as GatewayError;
+
+        expect(error).toBeInstanceOf(GatewayError);
+        expect(error.code).toBe(GatewayError.DEFAULT_CODE);
+        expect(error.message).toBe("Network down");
+    });
+});

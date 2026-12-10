@@ -3,7 +3,6 @@ import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
-    NavigationMenuDuplicatingError,
     NavigationMenuNotACopyError,
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError
@@ -32,7 +31,6 @@ export interface ISyncMenuCopyRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
     notFound: NavigationMenuNotFoundError;
     notACopy: NavigationMenuNotACopyError;
-    duplicating: NavigationMenuDuplicatingError;
     domain: DomainError;
 }
 
@@ -58,7 +56,6 @@ export interface ISyncMenuCopyErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
     notFound: NavigationMenuNotFoundError;
     notACopy: NavigationMenuNotACopyError;
-    duplicating: NavigationMenuDuplicatingError;
     domain: DomainError;
 }
 

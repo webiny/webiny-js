@@ -107,6 +107,7 @@ describe("LoadMenuEditorGateway", () => {
         const query = execute.mock.calls[0][0].query as string;
         expect(query).toContain("savedBy {");
         expect(query).toContain("systemStamp");
+        expect(query).toContain("slugLocked");
         expect(query).toContain("copies {");
         expect(query).toContain("nodeIssues");
     });
