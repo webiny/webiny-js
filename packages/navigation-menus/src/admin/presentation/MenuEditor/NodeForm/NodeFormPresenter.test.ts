@@ -15,7 +15,8 @@ import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
-import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
+import type { CopyEditorPresenter, FlaggedPositionVm } from "../CopyEditor/abstractions.js";
+import { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
 import type { EditorHost } from "../EditorHost.js";
 import { MenuSettingsPresenter as MenuSettingsAbstraction } from "../MenuSettings/abstractions.js";
 import { MenuSettingsPresenter } from "../MenuSettings/MenuSettingsPresenter.js";
@@ -195,8 +196,10 @@ class FakeEditorHost implements EditorHost {
     overrideChanges: IOverrideChange[] = [];
     // Only the URL overrides tests attach a real one.
     menuSettings = {} as unknown as MenuSettingsAbstraction.Interface;
-    // The node form does not read it yet.
-    copyEditor = {} as unknown as CopyEditorPresenter.Interface;
+    copyActive = false;
+    copyEditable = true;
+    originalTitles = OriginalTitles.empty();
+    flaggedPosition: FlaggedPositionVm | null = null;
     language: string | null = null;
     canReadSettings = true;
 
@@ -204,8 +207,8 @@ class FakeEditorHost implements EditorHost {
         makeAutoObservable(this, {
             draft: false,
             menuSettings: false,
-            copyEditor: false,
             tree: observableRef,
+            originalTitles: observableRef,
             nodeTypes: observableRef,
             nodeFields: observableRef,
             nodeIssues: observableRef,
@@ -221,6 +224,19 @@ class FakeEditorHost implements EditorHost {
     /** The node form reads only the preview's `vm`. */
     get listPreview(): ListPreviewPresenter.Interface {
         return { vm: this.previewVm } as unknown as ListPreviewPresenter.Interface;
+    }
+
+    /** The node form reads only the copy editor's `vm`. */
+    get copyEditor(): CopyEditorPresenter.Interface {
+        return {
+            vm: {
+                active: this.copyActive,
+                editable: this.copyEditable,
+                originalTitles: this.originalTitles,
+                sourceLanguageLabel: this.sourceLanguageLabel ?? "",
+                flaggedPosition: this.flaggedPosition
+            }
+        } as unknown as CopyEditorPresenter.Interface;
     }
 
     isNodeDataUnchanged(): boolean {
@@ -799,6 +815,71 @@ describe("NodeFormPresenter", () => {
         it("is not set outside a copy", () => {
             host.select("synced");
             expect(presenter.vm.copyNote).toBeNull();
+        });
+    });
+
+    describe("copy parts", () => {
+        const startCopy = (): void => {
+            runInAction(() => {
+                host.isCopy = true;
+                host.copyActive = true;
+                host.language = "de-DE";
+                host.sourceLanguageLabel = "English";
+                host.originalTitles = OriginalTitles.from([node("src-1", "external")]);
+            });
+        };
+
+        it("is null when the copy editor is not active", () => {
+            host.select("synced");
+            expect(presenter.vm.copy).toBeNull();
+
+            runInAction(() => {
+                host.isCopy = true;
+            });
+            expect(presenter.vm.copy).toBeNull();
+        });
+
+        it("is built for a node in an active copy", () => {
+            startCopy();
+            host.select("synced");
+
+            expect(presenter.vm.copy?.originalTitle).toBe("SRC-1");
+            expect(presenter.vm.copy?.originalTitleLabel).toBe("Original title (English)");
+            expect(presenter.vm.copy?.lockNonTranslatable).toBe(true);
+        });
+
+        it("replaces the title description with the was-text", () => {
+            startCopy();
+            runInAction(() => {
+                host.tree = updateNode(host.tree, "list", {
+                    sourceNodeId: "src-9",
+                    sourceTitleBefore: "Old"
+                });
+            });
+            host.select("list");
+
+            expect(presenter.vm.titleDescription).toBe(
+                'English changed in the last sync (was "Old").'
+            );
+        });
+
+        it("keeps the type's title description without a was-text", () => {
+            startCopy();
+            host.select("list");
+
+            expect(presenter.vm.titleDescription).toBe("Shown only when pages appear as children.");
+        });
+
+        it("builds the custom fields form again when the lock changes", () => {
+            host.select("synced");
+            const form = presenter.vm.customFieldsForm;
+            expect(form?.field("priority").vm.disabled).toBe(false);
+
+            startCopy();
+
+            expect(presenter.vm.customFieldsForm).not.toBe(form);
+            expect(presenter.vm.customFieldsForm?.field("priority").vm.disabled).toBe(true);
+            expect(presenter.vm.customFieldsForm?.field("description").vm.disabled).toBe(false);
         });
     });
 

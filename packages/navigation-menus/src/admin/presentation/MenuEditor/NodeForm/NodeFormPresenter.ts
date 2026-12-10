@@ -27,6 +27,8 @@ import type {
     NodeTypeOption
 } from "./abstractions.js";
 import { buildNodeFieldsForm } from "./buildNodeFieldsForm.js";
+import { NodeCopy } from "./NodeCopy.js";
+import type { NodeCopyVm } from "./NodeCopyVm.js";
 import type { NodeOverridesVm } from "./NodeOverridesVm.js";
 import { writeExtensionValue } from "./nodeFieldValues.js";
 import { previewFieldErrors } from "./previewFieldErrors.js";
@@ -59,6 +61,8 @@ interface FormKey {
     readOnly: boolean;
     known: boolean;
     nodeFields: NodeFieldsData | null;
+    /** A node from the original in a copy: its non-translatable fields are disabled. */
+    lock: boolean;
 }
 
 /** The custom field issues of the current form. */
@@ -87,7 +91,8 @@ const sameFormKey = (a: FormKey, b: FormKey): boolean =>
     a.extensions === b.extensions &&
     a.readOnly === b.readOnly &&
     a.known === b.known &&
-    a.nodeFields === b.nodeFields;
+    a.nodeFields === b.nodeFields &&
+    a.lock === b.lock;
 
 const sameIssuesKey = (a: IssuesKey, b: IssuesKey): boolean =>
     a.form === b.form && a.extensions === b.extensions;
@@ -154,6 +159,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
                 titlePlaceholder: "",
                 titleDescription: undefined,
                 copyNote: null,
+                copy: null,
                 overrides: null
             };
         }
@@ -161,6 +167,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         const config = nodeType?.config ?? null;
         const kind = this.kind(nodeType);
         const issues = this.issues(host, node);
+        const copy = this.copy(host, node);
         const breadcrumb = nodePath(host.vm.tree, node.id)
             .map(ancestor => ancestor.title || this.typeLabel(ancestor.type))
             .join(PATH_SEPARATOR);
@@ -195,12 +202,13 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             placement: this.placement(node, nodeType),
             titleTag: config?.titleFallbackTag && !node.title ? config.titleFallbackTag : null,
             titlePlaceholder: config?.titleFallbackTag ? this.targetTitle(node) : "",
-            titleDescription: config?.titleDescription?.(node),
+            titleDescription: copy?.wasText ?? config?.titleDescription?.(node),
             // Only where sync replaces something in the form: the data form or the placement.
             copyNote:
                 host.vm.isCopy && node.sourceNodeId && (config?.form || nodeType?.expands)
                     ? copyNoteText(host.vm.sourceLanguageLabel ?? "")
                     : null,
+            copy,
             overrides: this.overrides(host, node, nodeType, kind === "readOnly", issues)
         };
     }
@@ -390,6 +398,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             previous.readOnly === key.readOnly &&
             previous.known === key.known &&
             previous.nodeFields === key.nodeFields &&
+            previous.lock === key.lock &&
             key.extensions !== null &&
             key.extensions === this.lastWritten;
         if (ownWrite) {
@@ -406,8 +415,12 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             return;
         }
         this.form = this.formModelFactory.create(
-            buildNodeFieldsForm(nodeFields, key.extensions ?? {}, key.readOnly, (fieldId, value) =>
-                this.writeField(nodeId, fieldId, value)
+            buildNodeFieldsForm(
+                nodeFields,
+                key.extensions ?? {},
+                key.readOnly,
+                (fieldId, value) => this.writeField(nodeId, fieldId, value),
+                key.lock
             )
         );
     }
@@ -604,7 +617,8 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
                 extensions: null,
                 readOnly: false,
                 known: false,
-                nodeFields: null
+                nodeFields: null,
+                lock: false
             };
         }
         return {
@@ -612,8 +626,27 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             extensions: node.extensions,
             readOnly: host.vm.readOnly || host.vm.saving,
             known: this.nodeType(node.type) !== null,
-            nodeFields: host.vm.nodeFields
+            nodeFields: host.vm.nodeFields,
+            lock: this.copy(host, node)?.lockNonTranslatable ?? false
         };
+    }
+
+    /** The copy parts of the form; null unless the copy editor is active. */
+    private copy(host: EditorHost, node: EditorNode): NodeCopyVm | null {
+        const { copyEditor } = host;
+        if (!copyEditor.vm.active) {
+            return null;
+        }
+        return NodeCopy.from({
+            node,
+            editable: copyEditor.vm.editable,
+            originalTitles: copyEditor.vm.originalTitles,
+            sourceLanguageLabel: copyEditor.vm.sourceLanguageLabel,
+            languageLabel: host.languageLabel(host.vm.language),
+            typeLabel: type => this.typeLabel(type),
+            issues: host.nodeBuildIssues(node.id),
+            flaggedPosition: copyEditor.vm.flaggedPosition
+        }).toVm();
     }
 
     private issuesKey(): IssuesKey {
