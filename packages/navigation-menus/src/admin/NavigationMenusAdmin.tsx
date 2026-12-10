@@ -26,6 +26,10 @@ import { PreviewMenuCopyFeature } from "./features/PreviewMenuCopy/index.js";
 import { ChangeMenuSyncModeFeature } from "./features/ChangeMenuSyncMode/index.js";
 import { SyncMenuCopyFeature } from "./features/SyncMenuCopy/index.js";
 import { GetMenuSourceChangesFeature } from "./features/GetMenuSourceChanges/index.js";
+import { DetachMenuCopyFeature } from "./features/DetachMenuCopy/index.js";
+import { DuplicateMenuGroupFeature } from "./features/DuplicateMenuGroup/index.js";
+import { RetryMenuGroupDuplicateFeature } from "./features/RetryMenuGroupDuplicate/index.js";
+import { ChangeMenuSlugFeature } from "./features/ChangeMenuSlug/index.js";
 import { LoadMenuEditorFeature } from "./features/LoadMenuEditor/index.js";
 import { MenuBuildMessagesFeature } from "./features/MenuBuildMessages/index.js";
 import { LoadNavigationSettingsFeature } from "./features/LoadNavigationSettings/index.js";
@@ -73,6 +77,10 @@ export const NavigationMenusAdmin = () => {
             <RegisterFeature feature={ChangeMenuSyncModeFeature} />
             <RegisterFeature feature={SyncMenuCopyFeature} />
             <RegisterFeature feature={GetMenuSourceChangesFeature} />
+            <RegisterFeature feature={DetachMenuCopyFeature} />
+            <RegisterFeature feature={DuplicateMenuGroupFeature} />
+            <RegisterFeature feature={RetryMenuGroupDuplicateFeature} />
+            <RegisterFeature feature={ChangeMenuSlugFeature} />
             <RegisterFeature feature={LoadMenuEditorFeature} />
             <RegisterFeature feature={MenuBuildMessagesFeature} />
             <RegisterFeature feature={LoadNavigationSettingsFeature} />

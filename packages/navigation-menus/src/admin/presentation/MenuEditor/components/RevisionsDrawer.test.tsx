@@ -38,7 +38,8 @@ const item = (version: number, status: string, savedBy: boolean): MenuRevisionIt
     version,
     status,
     savedOn: SAVED_ON,
-    savedBy: savedBy ? { id: "u1", displayName: "Ana Horvat", type: "admin" } : null
+    savedBy: savedBy ? { id: "u1", displayName: "Ana Horvat", type: "admin" } : null,
+    bySync: false
 });
 
 /** Revision 3 is the latest draft, 2 the published one, 1 unpublished. */

@@ -155,7 +155,13 @@ const createDetails = (tree: EditorNode[], copy: boolean, published: boolean): M
             savedOn: SAVED_ON,
             savedBy: null
         },
-        group: { groupId: "group-main", rootMenuId: "main", slug: "main", duplicating: false },
+        group: {
+            groupId: "group-main",
+            rootMenuId: "main",
+            slug: "main",
+            duplicating: false,
+            slugLocked: false
+        },
         record: {
             menuId,
             groupId: "group-main",

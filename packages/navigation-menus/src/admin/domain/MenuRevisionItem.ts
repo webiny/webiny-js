@@ -6,4 +6,5 @@ export interface MenuRevisionItem {
     status: string;
     savedOn: string;
     savedBy: MenuIdentity | null;
+    bySync: boolean;
 }

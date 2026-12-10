@@ -16,7 +16,7 @@ export interface MenuSlugCheck {
 // Gateway
 
 export interface ICheckMenuSlugGateway {
-    execute(slug: string): Promise<MenuSlugCheck>;
+    execute(slug: string, groupId?: string): Promise<MenuSlugCheck>;
 }
 
 export const CheckMenuSlugGateway = createAbstraction<ICheckMenuSlugGateway>(
@@ -25,7 +25,6 @@ export const CheckMenuSlugGateway = createAbstraction<ICheckMenuSlugGateway>(
 
 export namespace CheckMenuSlugGateway {
     export type Interface = ICheckMenuSlugGateway;
-    export type Params = string;
     // Thrown, never returned: the repository turns it into a failed `Result`.
     export type Error = GatewayError;
     export type Return = Promise<MenuSlugCheck>;
@@ -43,7 +42,7 @@ export interface ICheckMenuSlugRepositoryErrors {
 type RepositoryError = ICheckMenuSlugRepositoryErrors[keyof ICheckMenuSlugRepositoryErrors];
 
 export interface ICheckMenuSlugRepository {
-    execute(slug: string): Promise<Result<MenuSlugCheck, RepositoryError>>;
+    execute(slug: string, groupId?: string): Promise<Result<MenuSlugCheck, RepositoryError>>;
 }
 
 export const CheckMenuSlugRepository = createAbstraction<ICheckMenuSlugRepository>(
@@ -52,7 +51,6 @@ export const CheckMenuSlugRepository = createAbstraction<ICheckMenuSlugRepositor
 
 export namespace CheckMenuSlugRepository {
     export type Interface = ICheckMenuSlugRepository;
-    export type Params = string;
     export type Error = RepositoryError;
     export type Return = Promise<Result<MenuSlugCheck, RepositoryError>>;
 }
@@ -69,7 +67,7 @@ export interface ICheckMenuSlugErrors {
 type UseCaseError = ICheckMenuSlugErrors[keyof ICheckMenuSlugErrors];
 
 export interface ICheckMenuSlugUseCase {
-    execute(slug: string): Promise<Result<MenuSlugCheck, UseCaseError>>;
+    execute(slug: string, groupId?: string): Promise<Result<MenuSlugCheck, UseCaseError>>;
 }
 
 export const CheckMenuSlugUseCase = createAbstraction<ICheckMenuSlugUseCase>(
@@ -78,7 +76,6 @@ export const CheckMenuSlugUseCase = createAbstraction<ICheckMenuSlugUseCase>(
 
 export namespace CheckMenuSlugUseCase {
     export type Interface = ICheckMenuSlugUseCase;
-    export type Params = string;
     export type Error = UseCaseError;
     export type Return = Promise<Result<MenuSlugCheck, UseCaseError>>;
 }

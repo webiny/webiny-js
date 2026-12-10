@@ -5,9 +5,9 @@ import { GatewayError } from "@webiny/app/errors/index.js";
 import { CheckMenuSlugGateway as GatewayAbstraction } from "./abstractions.js";
 
 const CHECK_MENU_SLUG = /* GraphQL */ `
-    query CheckMenuSlug($slug: String!) {
+    query CheckMenuSlug($slug: String!, $groupId: ID) {
         navigationMenus {
-            checkMenuSlug(slug: $slug) {
+            checkMenuSlug(slug: $slug, groupId: $groupId) {
                 data {
                     available
                     takenBy {
@@ -53,11 +53,11 @@ interface CheckMenuSlugResponse {
 class CheckMenuSlugGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(slug: string): GatewayAbstraction.Return {
+    async execute(slug: string, groupId?: string): GatewayAbstraction.Return {
         const { data } = await unwrapGraphQLResponse(async () => {
             const response = await this.client.execute<CheckMenuSlugResponse>({
                 query: CHECK_MENU_SLUG,
-                variables: { slug }
+                variables: groupId ? { slug, groupId } : { slug }
             });
             return response.navigationMenus.checkMenuSlug;
         });

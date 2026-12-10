@@ -6,8 +6,8 @@ import {
 class CheckMenuSlugUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: CheckMenuSlugRepository.Interface) {}
 
-    async execute(slug: string): UseCaseAbstraction.Return {
-        return this.repository.execute(slug);
+    async execute(slug: string, groupId?: string): UseCaseAbstraction.Return {
+        return this.repository.execute(slug, groupId);
     }
 }
 
