@@ -87,6 +87,33 @@ describe("SettingsSectionsView", () => {
         expect(screen.getByLabelText("input baseUrl")).toBeTruthy();
     });
 
+    it("puts the two default patterns side by side in a grid", () => {
+        const props: SettingsSectionsViewProps = {
+            sections: [
+                {
+                    title: "CMS URL patterns",
+                    rows: [row("cms.entryUrlTemplate"), row("cms.modelUrlTemplate")],
+                    segmentGroups: []
+                }
+            ],
+            inputFor: () => FakeInput,
+            contextFor: () => null,
+            levelLabel: () => "site-wide",
+            onChange: vi.fn(),
+            onSet: vi.fn(),
+            onReset: vi.fn(),
+            onRetrySegments: vi.fn()
+        };
+        baseRender(
+            <AdminUiProvider>
+                <SettingsSectionsView {...props} />
+            </AdminUiProvider>
+        );
+        const grid = screen.getByLabelText("input cms.entryUrlTemplate").closest(".grid");
+        expect(grid?.className).toContain("md:grid-cols-2");
+        expect(grid?.contains(screen.getByLabelText("input cms.modelUrlTemplate"))).toBe(true);
+    });
+
     it("renders the segment group label as a heading", () => {
         setup();
         expect(screen.getByText("Per model")).toBeTruthy();

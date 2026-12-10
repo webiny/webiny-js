@@ -151,7 +151,17 @@ describe("NavigationSettingsView", () => {
         expect(screen.getByText("English")).not.toBeNull();
         expect(screen.getByText("German")).not.toBeNull();
         expect(screen.getAllByText("1 set")).toHaveLength(2);
-        expect(screen.getByText("0 set")).not.toBeNull();
+        expect(screen.queryByText("0 set")).toBeNull();
+        expect(screen.getByText("Applies to")).not.toBeNull();
+        expect(screen.getByText("Languages override site-wide")).not.toBeNull();
+        expect(screen.getByText("Default for every language")).not.toBeNull();
+        expect(screen.getByText("1 value set")).not.toBeNull();
+        expect(screen.getByText("Nothing set")).not.toBeNull();
+        expect(
+            screen.getByText(
+                "Empty values come from site-wide. Menus and single nodes can override these."
+            )
+        ).not.toBeNull();
         expect(
             screen.getByText(
                 "The most specific wins: node, then menu, then language, then site-wide."

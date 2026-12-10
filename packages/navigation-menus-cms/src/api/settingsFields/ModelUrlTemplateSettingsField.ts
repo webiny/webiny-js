@@ -17,7 +17,7 @@ import { CMS_MODEL_URL_TEMPLATE_KEYS } from "~/api/domain/cmsUrlTemplateKeys.js"
 class ModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Interface {
     public readonly key = "cms.modelUrlTemplate";
     public readonly label = "Default model URL template";
-    public readonly group = "Headless CMS";
+    public readonly group = "CMS URL patterns";
     public readonly schema = cmsUrlTemplateSchema;
 
     public constructor(private readonly getModel: GetModelUseCase.Interface) {}

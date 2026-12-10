@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
-import { Alert, Button, EmptyState, OverlayLoader } from "@webiny/admin-ui";
+import { Alert, Button, EmptyState, OverlayLoader, Text } from "@webiny/admin-ui";
 import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
 import { LeftPanel, RightPanel, SplitView } from "@webiny/app-admin/components/SplitView/index.js";
 import {
@@ -9,6 +9,7 @@ import {
     SimpleFormFooter,
     SimpleFormHeader
 } from "@webiny/app-admin/components/SimpleForm/index.js";
+import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.js";
 import { useNavigationMenusConfig } from "~/admin/config/useNavigationMenusConfig.js";
 import { useEditorLeaveGuard } from "../../MenuEditor/components/useEditorLeaveGuard.js";
@@ -25,6 +26,8 @@ import { SettingsStaleDialog } from "./SettingsStaleDialog.js";
 const LOAD_ERROR_TITLE = "The navigation settings couldn't be loaded.";
 const BASE_URL_TEXT = "Base URL is not set, so menu URLs are relative.";
 const LEAVE_CONTENT = "Your changes to the navigation settings will be lost.";
+const FORM_DESCRIPTION =
+    "Empty values come from site-wide. Menus and single nodes can override these.";
 const SAVING_TEXT = "Saving...";
 const SAVE_TEXT = "Save";
 const CANCEL_TEXT = "Cancel";
@@ -55,10 +58,13 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
     const { vm } = presenter;
     return (
         <SimpleForm size={"full"}>
-            <SimpleFormHeader title={vm.title}>
+            <SimpleFormHeader title={vm.title} icon={<SettingsIcon />}>
                 <RebuildAllButton presenter={presenter} />
             </SimpleFormHeader>
-            <SimpleFormContent className={"flex flex-col gap-md"}>
+            <SimpleFormContent className={"flex flex-col gap-lg"}>
+                <Text size={"sm"} className={"text-neutral-strong"}>
+                    {FORM_DESCRIPTION}
+                </Text>
                 <CodeChangedAlert presenter={presenter} />
                 <ScreenAlerts presenter={presenter} />
                 <SettingsSectionsView
