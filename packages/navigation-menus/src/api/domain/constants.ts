@@ -16,6 +16,8 @@ export const NAVIGATION_MENU_BUILD_MODEL_ID = "navMenuBuild";
 export const NAVIGATION_MENU_GROUP_REQUEST_MODEL_ID = "navMenuGroupRequest";
 export const NAVIGATION_MENU_GROUP_OWNER_MODEL_ID = "navMenuGroupOwner";
 export const NAVIGATION_MENU_SYNC_STATE_MODEL_ID = "navMenuSyncState";
+/** System writes a sync state keeps at most, the newest by `savedOn`. */
+export const MAX_SYSTEM_WRITES = 50;
 /** Reserved group key for "rebuild all". Generated group ids never equal it. */
 export const REBUILD_ALL_GROUP_KEY = "all-menus";
 /** A group owner whose heartbeat is older than this is considered gone. */

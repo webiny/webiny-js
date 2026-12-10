@@ -48,6 +48,7 @@ const menu = (systemStamp: string | null): NavigationMenu => ({
 const state = (patch: Partial<NavigationMenuSyncState> = {}): NavigationMenuSyncState => ({
     menuId: "m",
     systemWatchIds: [],
+    systemWrites: {},
     ...patch
 });
 

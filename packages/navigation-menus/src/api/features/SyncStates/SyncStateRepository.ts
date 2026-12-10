@@ -18,7 +18,8 @@ import { SyncStateRepository as RepositoryAbstraction } from "./abstractions.js"
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import {
     NAVIGATION_MENU_SYNC_STATE_MODEL_ID,
-    ENTRY_NOT_FOUND_CODE
+    ENTRY_NOT_FOUND_CODE,
+    MAX_SYSTEM_WRITES
 } from "~/api/domain/constants.js";
 import { syncStateRecordId } from "~/api/domain/recordIds.js";
 import type {
@@ -157,6 +158,14 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
                 ? this.transformer.fromStorage(entryResult.value)
                 : undefined;
 
+            const systemWrites: Record<string, string> = { ...stored?.systemWrites };
+            if (patch.systemWrite) {
+                systemWrites[patch.systemWrite.revisionId] = patch.systemWrite.savedOn;
+            }
+            const newestWrites = Object.entries(systemWrites)
+                .sort(([, a], [, b]) => b.localeCompare(a))
+                .slice(0, MAX_SYSTEM_WRITES);
+
             const values = this.transformer.toStorage({
                 menuId,
                 systemWatchIds: patch.systemWatchIds ?? stored?.systemWatchIds ?? [],
@@ -172,7 +181,8 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
                         ? stored?.adoptHandledAt
                         : patch.adoptHandledAt,
                 systemSavedOn:
-                    patch.systemSavedOn === undefined ? stored?.systemSavedOn : patch.systemSavedOn
+                    patch.systemSavedOn === undefined ? stored?.systemSavedOn : patch.systemSavedOn,
+                systemWrites: Object.fromEntries(newestWrites)
             });
 
             if (!entryResult.isOk()) {

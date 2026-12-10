@@ -242,6 +242,7 @@ export const LIST_MENU_REVISIONS = /* GraphQL */ `
                     version
                     status
                     savedOn
+                    bySync
                     savedBy {
                         id
                         displayName

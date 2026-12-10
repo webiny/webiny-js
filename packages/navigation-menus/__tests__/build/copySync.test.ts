@@ -572,13 +572,17 @@ describe("SyncGroupCopies: state, adopt, publish", () => {
 
         const synced = await latestOf(ctx, copy.menuId);
         expect(synced.tree).toHaveLength(3);
-        expect((await stateOf(ctx, copy.menuId)).systemSavedOn).toBe(synced.savedOn);
+        const syncedState = await stateOf(ctx, copy.menuId);
+        expect(syncedState.systemSavedOn).toBe(synced.savedOn);
+        expect(syncedState.systemWrites[synced.id]).toBe(synced.savedOn);
 
         await saveTree(ctx, copy.menuId, withoutFlags(synced.tree));
 
         const edited = await latestOf(ctx, copy.menuId);
         expect(edited.savedOn).not.toBe(synced.savedOn);
-        expect((await stateOf(ctx, copy.menuId)).systemSavedOn).toBe(synced.savedOn);
+        const editedState = await stateOf(ctx, copy.menuId);
+        expect(editedState.systemSavedOn).toBe(synced.savedOn);
+        expect(editedState.systemWrites[synced.id]).toBe(synced.savedOn);
     });
 
     it("records the stamp-only write of an adopt as the last system write", async () => {
@@ -1394,12 +1398,16 @@ describe("SyncGroupCopies: re-map and interrupted writes", () => {
 
         const written = await latestOf(ctx, copy.menuId);
         expect(written.tree).toHaveLength(3);
-        expect((await stateOf(ctx, copy.menuId)).systemSavedOn).not.toBe(written.savedOn);
+        const lostState = await stateOf(ctx, copy.menuId);
+        expect(lostState.systemSavedOn).not.toBe(written.savedOn);
+        expect(Object.hasOwn(lostState.systemWrites, written.id)).toBe(false);
 
         await build(ctx);
 
         expect((await latestOf(ctx, copy.menuId)).id).toBe(written.id);
-        expect((await stateOf(ctx, copy.menuId)).systemSavedOn).toBe(written.savedOn);
+        const healedState = await stateOf(ctx, copy.menuId);
+        expect(healedState.systemSavedOn).toBe(written.savedOn);
+        expect(healedState.systemWrites[written.id]).toBe(written.savedOn);
         expect((await publishedOf(ctx, copy.menuId))?.id).toBe(written.id);
 
         const healed = await stateOf(ctx, copy.menuId);

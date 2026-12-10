@@ -183,6 +183,7 @@ class NavigationMenuSchema_ implements GraphQLSchemaFactory.Interface {
                 status: String!
                 savedOn: String!
                 savedBy: NavigationMenuIdentity
+                bySync: Boolean!
             }
 
             type NavigationMenuDetailsResponse {
