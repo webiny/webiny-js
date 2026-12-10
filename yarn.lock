@@ -10545,6 +10545,26 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@webiny/activity-log@npm:0.0.0, @webiny/activity-log@workspace:packages/activity-log":
+  version: 0.0.0-use.local
+  resolution: "@webiny/activity-log@workspace:packages/activity-log"
+  dependencies:
+    "@testing-library/react": "npm:^16.3.3"
+    "@types/react": "npm:19.3.0"
+    "@webiny/admin-ui": "npm:0.0.0"
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/app-admin": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/feature": "npm:0.0.0"
+    "@webiny/project": "npm:0.0.0"
+    "@webiny/project-extensions": "npm:0.0.0"
+    react: "npm:19.3.1"
+    rimraf: "npm:^6.1.4"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
+  languageName: unknown
+  linkType: soft
+
 "@webiny/admin-ui@npm:0.0.0, @webiny/admin-ui@workspace:packages/admin-ui":
   version: 0.0.0-use.local
   resolution: "@webiny/admin-ui@workspace:packages/admin-ui"
@@ -14137,6 +14157,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@webiny/project-template-base@workspace:packages/project-template-base"
   dependencies:
+    "@webiny/activity-log": "npm:0.0.0"
     "@webiny/ai-powerups": "npm:0.0.0"
     "@webiny/bug-reporter": "npm:0.0.0"
     "@webiny/build-tools": "npm:0.0.0"

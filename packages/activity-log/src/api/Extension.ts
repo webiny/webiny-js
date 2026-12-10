@@ -1,0 +1,16 @@
+import { createFeature } from "@webiny/feature/api";
+import { WcpContext } from "@webiny/api-core/features/wcp/WcpContext/index.js";
+
+export const Extension = createFeature({
+    name: "ActivityLog",
+    register(container) {
+        /*
+         * `WcpContext` combines the live licence with the project's feature flags, and the licence
+         * is refreshed before any feature registers. Nothing is registered when the activity log is
+         * off, so an unlicensed project records nothing and has no activity log schema.
+         */
+        if (!container.resolve(WcpContext).canUseActivityLog()) {
+            return;
+        }
+    }
+});

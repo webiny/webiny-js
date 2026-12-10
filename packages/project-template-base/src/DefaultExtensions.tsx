@@ -5,6 +5,7 @@ import { TenantManager } from "@webiny/tenant-manager";
 import { AiPowerups } from "@webiny/ai-powerups";
 import { BugReporter } from "@webiny/bug-reporter";
 import { Collaboration } from "@webiny/collaboration";
+import { ActivityLog } from "@webiny/activity-log";
 import { Notifications } from "@webiny/notifications";
 import { NotificationsIntegrations } from "@webiny/notifications-integrations";
 import { Webhooks } from "@webiny/webhooks";
@@ -26,6 +27,7 @@ export const DefaultExtensions = () => {
             <AiPowerups />
             <BugReporter />
             <Collaboration />
+            <ActivityLog />
             <Notifications />
             <NotificationsIntegrations />
             <Webhooks />
