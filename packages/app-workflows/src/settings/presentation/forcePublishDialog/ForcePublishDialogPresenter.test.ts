@@ -1,7 +1,9 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
 import { createFakeEditorToasts } from "~/editor/testing/fakeWorkflowEditorToasts.js";
 import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
@@ -28,10 +30,12 @@ interface DialogSetup {
 const createSetup = (): DialogSetup => {
     const updateWorkflowSettings = createFakeUpdateWorkflowSettingsUseCase();
     const listWorkflowUsers = createFakeListWorkflowUsersUseCase();
-    listWorkflowUsers.execute.mockResolvedValue({
-        users: [createUserSummary("u1", "Ana Anić"), createUserSummary("u2", "Ben Babić")],
-        missingIds: []
-    });
+    listWorkflowUsers.execute.mockResolvedValue(
+        Result.ok({
+            users: [createUserSummary("u1", "Ana Anić"), createUserSummary("u2", "Ben Babić")],
+            missingIds: []
+        })
+    );
     const container = new Container();
     container.registerInstance(UpdateWorkflowSettingsUseCase, updateWorkflowSettings);
     container.registerInstance(ListWorkflowUsersUseCase, listWorkflowUsers);
@@ -42,7 +46,7 @@ const createSetup = (): DialogSetup => {
 };
 
 const APPS = [
-    createFakeForcePublishApp("cms", "Headless CMS"),
+    createFakeForcePublishApp("cms", "CMS"),
     createFakeForcePublishApp("wb", "Website Builder")
 ];
 
@@ -68,7 +72,7 @@ describe("ForcePublishDialogPresenter", () => {
 
         expect(setup.presenter.vm.title).toBe("Add user to force publish");
         expect(setup.presenter.vm.app.options).toEqual([
-            { id: "cms", label: "Headless CMS" },
+            { id: "cms", label: "CMS" },
             { id: "wb", label: "Website Builder" }
         ]);
 
@@ -128,7 +132,10 @@ describe("ForcePublishDialogPresenter", () => {
             overrides.push(...settings.publishingOverrides);
         });
         setup.updateWorkflowSettings.execute.mockImplementation(async params => {
-            return { exclusions: [], publishingOverrides: params.publishingOverrides ?? [] };
+            return Result.ok({
+                exclusions: [],
+                publishingOverrides: params.publishingOverrides ?? []
+            });
         });
         setup.presenter.init({ source });
         setup.presenter.openAdd();
@@ -196,7 +203,9 @@ describe("ForcePublishDialogPresenter", () => {
         setup.presenter.setUser("u1");
         setup.presenter.setApp("cms");
         setup.presenter.setTargets(["*"]);
-        setup.updateWorkflowSettings.execute.mockRejectedValueOnce(new Error("down"));
+        setup.updateWorkflowSettings.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "down" }))
+        );
 
         await setup.presenter.submit();
 

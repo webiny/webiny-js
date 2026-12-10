@@ -405,7 +405,7 @@ const notAuthorized = (action: string): SettingsEnvelope => {
     return {
         data: null,
         error: {
-            code: "Workflows/NotAuthorized",
+            code: "Workflows/Workflow/NotAuthorized",
             message: `You are not allowed to ${action}.`,
             data: { action }
         }
@@ -612,7 +612,7 @@ describe("workflows GraphQL root", () => {
         expect(response.data.workflows.listStepTypes).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to list the step types.",
                 data: { action: "list the step types" }
             }
@@ -680,7 +680,7 @@ describe("workflows GraphQL root", () => {
         expect(response.data.workflows.listAutomationDefinitions).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to list automations.",
                 data: { action: "list automations" }
             }
@@ -747,7 +747,7 @@ describe("workflows GraphQL root", () => {
         expect(response.data.workflows.listAiTools).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to list AI tools.",
                 data: { action: "list AI tools" }
             }
@@ -795,7 +795,7 @@ describe("workflows GraphQL root", () => {
         expect(response.data.workflows.listNotificationTransports).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to list notification transports.",
                 data: { action: "list notification transports" }
             }
@@ -879,7 +879,7 @@ describe("workflows GraphQL root", () => {
         expect(response.data.workflows.listUsers).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to list users.",
                 data: { action: "list users" }
             }
@@ -936,7 +936,7 @@ describe("workflows GraphQL root", () => {
         expect(response.data.workflows.listTeams).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to list teams.",
                 data: { action: "list teams" }
             }
@@ -975,7 +975,8 @@ describe("workflows GraphQL root", () => {
             "listAiTools",
             "listNotificationTransports",
             "listUsers",
-            "listTeams"
+            "listTeams",
+            "listReviewsAcrossApps"
         ]);
         expect(memberNames(types, "WorkflowsAutomationDefinition")).toEqual([
             "id",

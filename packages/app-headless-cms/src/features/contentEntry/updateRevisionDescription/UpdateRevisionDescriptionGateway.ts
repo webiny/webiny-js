@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsContentEntry, CmsErrorResponse, CmsModel } from "~/types.js";
 import { EntryGraphQLFields } from "../abstractions.js";
@@ -32,18 +33,19 @@ class UpdateRevisionDescriptionGatewayImpl implements GatewayAbstraction.Interfa
         private fields: EntryGraphQLFields.Interface
     ) {}
 
-    async execute({ model, id, revisionDescription }: IUpdateRevisionDescriptionParams) {
-        const response = await this.client.execute<UpdateRevisionDescriptionResponse>({
-            query: createMutation(model, this.fields),
-            variables: { revision: id, revisionDescription }
+    async execute({
+        model,
+        id,
+        revisionDescription
+    }: IUpdateRevisionDescriptionParams): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<UpdateRevisionDescriptionResponse>({
+                query: createMutation(model, this.fields),
+                variables: { revision: id, revisionDescription }
+            });
+
+            return response.content;
         });
-
-        const { data, error } = response.content;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not update revision description");
-        }
-
         return data;
     }
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { Container } from "@webiny/di";
+import { Result } from "@webiny/feature/admin";
 import {
     EventPublisher,
     EventPublisherFeature
@@ -14,6 +15,7 @@ import { GetEntryRepository } from "~/features/contentEntry/getEntry/GetEntryRep
 import { ContentEntriesCacheProvider } from "~/features/contentEntry/ContentEntriesCacheProvider.js";
 import { ContentEntriesCacheProvider as CacheProviderAbstraction } from "~/features/contentEntry/abstractions.js";
 import type { CmsContentEntry, CmsModel } from "~/types.js";
+import { ModelNotFoundError } from "~/domain/contentModel/errors.js";
 import { EntryEventsFeature } from "./feature.js";
 
 const entry = (entryId: string, title: string) =>
@@ -24,7 +26,7 @@ const entry = (entryId: string, title: string) =>
  * publishes `WebsocketEvent`s through the same publisher, so publishing one here is what an incoming
  * message does at runtime.
  */
-const setup = (stored: CmsContentEntry) => {
+const setup = (stored: CmsContentEntry, knownModels?: string[]) => {
     const fetched: string[] = [];
     const container = new Container();
 
@@ -35,7 +37,10 @@ const setup = (stored: CmsContentEntry) => {
     EventPublisherFeature.register(container);
     container.register(ContentEntriesCacheProvider).inSingletonScope();
     container.registerInstance(GetModelUseCase, {
-        execute: async ({ modelId }: { modelId: string }) => ({ modelId }) as CmsModel
+        execute: async ({ modelId }: { modelId: string }) =>
+            knownModels && !knownModels.includes(modelId)
+                ? Result.fail(new ModelNotFoundError(modelId))
+                : Result.ok({ modelId } as CmsModel)
     });
     container.registerInstance(GetEntryGateway, {
         execute: async ({ id }: { id: string }) => {
@@ -99,6 +104,18 @@ describe("entry events", () => {
                 .getItems()
                 .map(item => item.entryId)
         ).toEqual(["e2"]);
+    });
+
+    it("leaves the cache as it is when the entry's model can't be read", async () => {
+        const { receive, cache, fetched } = setup(entry("e1", "Coffee guide"), ["article"]);
+
+        await receive({
+            action: "record.changed",
+            data: { type: "cms.entry", id: "e1", scope: "guide", change: "created" }
+        });
+
+        expect(fetched).toEqual([]);
+        expect(cache("guide").count()).toBe(0);
     });
 
     it("ignores record changes that are not about entries", async () => {

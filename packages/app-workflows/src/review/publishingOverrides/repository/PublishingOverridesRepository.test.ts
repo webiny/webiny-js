@@ -1,10 +1,11 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { PublishingOverridesGateway } from "../gateway/abstractions.js";
 import { PublishingOverridesRepository as RepositoryAbstraction } from "./abstractions.js";
 import { PublishingOverridesRepository } from "./PublishingOverridesRepository.js";
@@ -51,8 +52,11 @@ describe("PublishingOverridesRepository", () => {
     });
 
     it("cannot force publish after a failed load, and retries on the next load", async () => {
-        gateway.list.mockRejectedValueOnce(new GraphQLOperationError({ message: "no" }));
-        await expect(repository.load()).resolves.toBeUndefined();
+        const error = new GatewayError({ code: "Workflows/Workflow/NotAuthorized", message: "no" });
+        gateway.list.mockRejectedValueOnce(error);
+        const result = await repository.load();
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBe(error);
         expect(repository.canForcePublish("cms.article")).toBe(false);
 
         gateway.list.mockResolvedValue([{ userId: "u1", app: "cms", targets: ["article"] }]);

@@ -88,6 +88,8 @@ export interface ReviewTargetAuthor {
 export interface ReviewTargetContext {
     folder: ReviewTargetFolder | null;
     modelId: string;
+    // The content type's display name when the review was requested; null on older reviews.
+    contentTypeName: string | null;
     title: string;
     author: ReviewTargetAuthor;
 }
@@ -218,6 +220,8 @@ export interface ReviewListRow {
     requester: ReviewActor;
     lastChangedOn: string;
     contentTypeId: string;
+    // The content type's display name from the review record; null on older reviews.
+    contentTypeName: string | null;
     flags: ReviewViewerFlags;
 }
 

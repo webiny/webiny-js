@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse, CmsModel } from "~/types.js";
 import { MoveEntryGateway as GatewayAbstraction, type IMoveEntryParams } from "./abstractions.js";
@@ -27,21 +28,17 @@ interface MoveEntryResponse {
 class MoveEntryGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute({ model, id, folderId }: IMoveEntryParams) {
+    async execute({ model, id, folderId }: IMoveEntryParams): GatewayAbstraction.Return {
         const mutation = createMoveMutation(model);
 
-        const response = await this.client.execute<MoveEntryResponse>({
-            query: mutation,
-            variables: { revision: id, folderId }
+        await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<MoveEntryResponse>({
+                query: mutation,
+                variables: { revision: id, folderId }
+            });
+
+            return response.content;
         });
-
-        const { error } = response.content;
-
-        if (error) {
-            throw new Error(error.message || "Could not move entry");
-        }
-
-        return true;
     }
 }
 

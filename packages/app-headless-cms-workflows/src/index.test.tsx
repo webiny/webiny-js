@@ -5,6 +5,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
 import { DiContainerProvider } from "@webiny/app/shared/di/DiContainerProvider.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
@@ -75,6 +76,7 @@ vi.mock("~/Components/ContentEntryForm/index.js", () => {
         ForcePublishNoticeDecorator: () => null,
         CmsEntryReviewFormLock: () => null,
         CmsEntryReviewNewRevision: () => null,
+        CmsEntryReviewNewRevisionButton: () => null,
         CmsEntryReviewScheduleMenuItem: () => null
     };
 });
@@ -126,7 +128,7 @@ describe("CmsWorkflows composition", () => {
         container.registerInstance(ReviewNotificationService, { handle: vi.fn() });
         container.registerInstance(ReviewActivity, { subscribe: vi.fn(), notify: vi.fn() });
         container.registerInstance(ListModelsUseCase, {
-            execute: async () => []
+            execute: async () => Result.ok([])
         } as unknown as ListModelsUseCase.Interface);
         // The admin registers the signed-in identity; the model list waits for one.
         container.registerInstance(IdentityContext, createWorkflowsIdentityContext());
@@ -173,13 +175,15 @@ describe("CmsWorkflows composition", () => {
         });
 
         const useCase = container.resolve(InspectRoutingUseCase);
-        const inspection = await useCase.execute({
-            app: "cms",
-            stepConfig: { teams: ["team-1"], assignment: { strategy: "none", rules: [] } },
-            requesterId: "user-1",
-            folderId: null,
-            modelId: "article"
-        });
+        const inspection = (
+            await useCase.execute({
+                app: "cms",
+                stepConfig: { teams: ["team-1"], assignment: { strategy: "none", rules: [] } },
+                requesterId: "user-1",
+                folderId: null,
+                modelId: "article"
+            })
+        ).value;
 
         const calls = vi.mocked(client.execute).mock.calls;
         const lastRequest = calls[calls.length - 1][0];

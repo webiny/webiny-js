@@ -87,7 +87,7 @@ describe("WorkflowConfigServicesFeature", () => {
         WorkflowConfigServicesFeature.register(container);
         const useCase = container.resolve(ListNotificationTransportsUseCase);
 
-        const transports = await useCase.execute();
+        const transports = (await useCase.execute()).value;
 
         expect(transports).toEqual([{ id: "e-mail", title: "E-mail", description: null }]);
         expect(execute).toHaveBeenCalledTimes(1);

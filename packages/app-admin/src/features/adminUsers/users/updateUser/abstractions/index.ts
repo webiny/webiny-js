@@ -6,6 +6,7 @@ export {
 } from "./UpdateUserGateway.js";
 export {
     UpdateUserUseCase,
+    type IUpdateUserErrors,
     type IUpdateUserUseCase,
     type IUpdateUserUseCaseParams,
     type IUpdateUserUseCaseResult

@@ -2,12 +2,11 @@ import {
     UnpublishEntryUseCase as UseCaseAbstraction,
     UnpublishEntryRepository
 } from "./abstractions.js";
-import type { IUnpublishEntryParams } from "./abstractions.js";
 
 class UnpublishEntryUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UnpublishEntryRepository.Interface) {}
 
-    async execute(params: IUnpublishEntryParams) {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

@@ -278,7 +278,9 @@ describe("Admin Users (Cognito)", () => {
             email: "new_email@example.com"
         });
 
-        expect(updateResult.isFail() && updateResult.error.code).toBe("AdminUser/Validation");
+        expect(updateResult.isFail() && updateResult.error.code).toBe(
+            "Security/AdminUser/Validation"
+        );
         expect(updateUserAttributesSpy).not.toHaveBeenCalled();
     });
 
@@ -294,7 +296,7 @@ describe("Admin Users (Cognito)", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("AdminUser/Validation");
+        expect(result.error?.code).toBe("Security/AdminUser/Validation");
     });
 
     it("should validate password requirements when creating user", async () => {
@@ -309,6 +311,6 @@ describe("Admin Users (Cognito)", () => {
         });
 
         expect(result.isFail()).toBe(true);
-        expect(result.error?.code).toBe("AdminUser/Validation");
+        expect(result.error?.code).toBe("Security/AdminUser/Validation");
     });
 });

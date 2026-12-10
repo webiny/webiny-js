@@ -152,6 +152,10 @@ export {
  * aiPowerUps GraphQL operations, so they exist only where the admin assistant does.
  */
 export { AiChatsFeature, AiChatsRepository, AiChatsGateway } from "./features/aiChats/index.js";
+export { UploadUserFileFeature } from "./features/userUpload/index.js";
+export { UploadUserFileUseCase } from "./features/userUpload/index.js";
+export type { UserUpload } from "./features/userUpload/index.js";
+export type { UserUploadProgress } from "./features/userUpload/index.js";
 export type {
     AiChat,
     AiChatSummary,
@@ -245,6 +249,10 @@ export {
     useFormViewRenderers
 } from "./features/formModel/FormView.js";
 export { FormErrors } from "./features/formModel/FormErrors.js";
+export { FormLayoutTree } from "./features/formModel/layoutTree/FormLayoutTree.js";
+export { LayoutTreeFeature } from "./features/formModel/layoutTree/feature.js";
+export { LayoutTree } from "./features/formModel/layoutTree/LayoutTree.js";
+export type { ILayoutTreeNode } from "./features/formModel/layoutTree/LayoutTree.js";
 export { PresenterErrors } from "./features/formModel/PresenterErrors.js";
 
 export { useFieldRenderers } from "./features/formModel/useFieldRenderers.js";

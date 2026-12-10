@@ -1,9 +1,6 @@
 import { computed, makeAutoObservable, observableRef, runInAction } from "mobx";
-import {
-    type EditorPage,
-    GlobalComponentLanguage,
-    type PageLayout
-} from "@webiny/website-builder-sdk";
+import { Result } from "@webiny/feature/admin";
+import { type EditorPage, GlobalComponentLanguage } from "@webiny/website-builder-sdk";
 import type { Page } from "~/domain/Page/index.js";
 import { GetSettingsUseCase } from "~/features/settings/getSettings/abstractions/index.js";
 import { GetPageUseCase } from "~/features/pages/getPage/abstractions.js";
@@ -27,8 +24,8 @@ const getPageDataFromPage = (page: Page): EditorPage => {
     };
 };
 
-const getErrorMessage = (error: unknown) => {
-    return error instanceof Error && error.message ? error.message : "Could not load the page.";
+const getErrorMessage = (error: { message?: string }) => {
+    return error.message || "Could not load the page.";
 };
 
 class PageEditorPresenterImpl implements PresenterAbstraction.Interface {
@@ -80,22 +77,37 @@ class PageEditorPresenterImpl implements PresenterAbstraction.Interface {
         this.page = null;
         this.error = null;
 
+        const [settingsResult, pageResult] = await Promise.all([
+            this.getSettings.execute(),
+            this.loadPage(id)
+        ]);
+
+        runInAction(() => {
+            if (this.loadingId !== id) {
+                return;
+            }
+            if (settingsResult.isFail()) {
+                this.error = getErrorMessage(settingsResult.error);
+                return;
+            }
+            if (pageResult.isFail()) {
+                this.error = getErrorMessage(pageResult.error);
+                return;
+            }
+            this.page = pageResult.value;
+        });
+    }
+
+    private async loadPage(id: string) {
+        const result = await this.getPage.execute({ id });
+        if (result.isFail()) {
+            return Result.fail(result.error);
+        }
+        // Composing runs over stored elements and bindings: a malformed page throws here.
         try {
-            const [, page] = await Promise.all([
-                this.getSettings.execute(),
-                this.getPage.execute({ id }).then(page => this.compose(getPageDataFromPage(page)))
-            ]);
-            runInAction(() => {
-                if (this.loadingId === id) {
-                    this.page = page;
-                }
-            });
+            return Result.ok(await this.compose(getPageDataFromPage(result.value)));
         } catch (error) {
-            runInAction(() => {
-                if (this.loadingId === id) {
-                    this.error = getErrorMessage(error);
-                }
-            });
+            return Result.fail(error instanceof Error ? error : new Error());
         }
     }
 
@@ -104,28 +116,31 @@ class PageEditorPresenterImpl implements PresenterAbstraction.Interface {
         // may have changed since. If it can't be loaded, the page opens with the layout it came with.
         const layoutId = page.properties.layout;
         if (layoutId) {
-            page.layout = await this.getPageLayout
-                .execute(layoutId, page.properties.language || null)
-                .then(
-                    (layout): PageLayout | null =>
-                        layout && {
-                            id: layout.id,
-                            entryId: layout.entryId,
-                            properties: layout.properties,
-                            elements: layout.elements,
-                            bindings: layout.bindings
-                        }
-                )
-                .catch(() => page.layout);
+            const layoutResult = await this.getPageLayout.execute(
+                layoutId,
+                page.properties.language || null
+            );
+            if (layoutResult.isOk()) {
+                const layout = layoutResult.value;
+                page.layout = {
+                    id: layout.id,
+                    entryId: layout.entryId,
+                    properties: layout.properties,
+                    elements: layout.elements,
+                    bindings: layout.bindings
+                };
+            } else if (layoutResult.error.is("WebsiteBuilder/Layout/NotFound")) {
+                // No published layout renders the page.
+                page.layout = null;
+            }
         }
         // The global components in the page's language, or else "default". If they can't be
         // loaded, the page opens with their manifest defaults, and they can't be saved.
-        const records = await this.listGlobalComponents
-            .execute({
-                language: GlobalComponentLanguage.from(page.properties.language).toString(),
-                fallback: true
-            })
-            .catch(() => null);
+        const recordsResult = await this.listGlobalComponents.execute({
+            language: GlobalComponentLanguage.from(page.properties.language).toString(),
+            fallback: true
+        });
+        const records = recordsResult.isOk() ? recordsResult.value : null;
 
         return this.globalComponents.prepare(page, records);
     }

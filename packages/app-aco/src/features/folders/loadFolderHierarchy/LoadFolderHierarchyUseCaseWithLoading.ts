@@ -8,11 +8,9 @@ class LoadFolderHierarchyUseCaseWithLoadingImpl implements UseCaseAbstraction.In
         private decoratee: UseCaseAbstraction.Interface
     ) {}
 
-    async execute(id: string) {
-        await this.loadingRepository.runCallBack(
-            this.decoratee.execute(id),
-            LoadingActionsEnum.init
-        );
+    async execute(id: string): UseCaseAbstraction.Return {
+        const execution = this.decoratee.execute(id);
+        return this.loadingRepository.runCallBack(execution, LoadingActionsEnum.init);
     }
 }
 

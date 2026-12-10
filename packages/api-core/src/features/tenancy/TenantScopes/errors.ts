@@ -9,7 +9,7 @@ export class TenantStorageNotConfiguredError extends BaseError<{
     storage: string;
     tenantId: string;
 }> {
-    override readonly code = "Tenancy/TenantStorageNotConfigured" as const;
+    override readonly code = "Tenancy/TenantStorage/NotConfigured" as const;
 
     constructor(storage: string, tenantId: string) {
         super({
@@ -21,7 +21,7 @@ export class TenantStorageNotConfiguredError extends BaseError<{
 
 /** A tenant scope was asked for, but the request has no registration to build one with. */
 export class MissingTenantScopeRegistrationError extends BaseError {
-    override readonly code = "Tenancy/MissingTenantScopeRegistration" as const;
+    override readonly code = "Tenancy/TenantScope/MissingRegistration" as const;
 
     constructor() {
         super({
@@ -39,7 +39,7 @@ export class NoTenantScopesError extends BaseError<{
     tenantId: string | undefined;
     requestedTenantId: string;
 }> {
-    override readonly code = "Tenancy/NoTenantScopes" as const;
+    override readonly code = "Tenancy/TenantScope/NotBuilt" as const;
 
     constructor(tenantId: string | undefined, requestedTenantId: string) {
         super({
@@ -54,7 +54,7 @@ export class NoTenantScopesError extends BaseError<{
  * `withRootTenant()` for the scope it is registering in. It would wait for itself forever.
  */
 export class TenantScopeInBuildError extends BaseError<{ scope: string }> {
-    override readonly code = "Tenancy/TenantScopeInBuild" as const;
+    override readonly code = "Tenancy/TenantScope/InBuild" as const;
 
     constructor(scope: string) {
         super({

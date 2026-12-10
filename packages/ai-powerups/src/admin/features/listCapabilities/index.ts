@@ -4,4 +4,8 @@ export {
     ListCapabilitiesRepository,
     ListCapabilitiesGateway
 } from "./abstractions.js";
-export type { AiCapability } from "./abstractions.js";
+export type {
+    AiCapability,
+    IListCapabilitiesErrors,
+    IListCapabilitiesRepositoryErrors
+} from "./abstractions.js";

@@ -135,7 +135,7 @@ describe("ListWorkflowNotificationTransportsUseCase (R191, D133)", () => {
 
         const result = await listTransports.execute();
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.message).toBe("You are not allowed to list notification transports.");
         expect(result.error.data).toEqual({ action: "list notification transports" });
     });
@@ -147,7 +147,7 @@ describe("ListWorkflowNotificationTransportsUseCase (R191, D133)", () => {
             .resolve(IdentityContext)
             .withIdentity(new AnonymousIdentity(), () => listTransports.execute());
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
     it("returns the workflow persistence error when the permission check throws, logged once (R87)", async () => {

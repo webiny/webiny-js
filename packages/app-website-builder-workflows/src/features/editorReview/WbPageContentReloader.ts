@@ -36,7 +36,12 @@ export class WbPageContentReloader implements IReviewContentReloader {
 
         this.cache.removeItems(item => item.id === pageId);
 
-        const page = await this.getPage.execute({ id: pageId });
+        const result = await this.getPage.execute({ id: pageId });
+        // `reload()` rejects on a failed read; the review presenter reports it.
+        if (result.isFail()) {
+            throw result.error;
+        }
+        const page = result.value;
 
         const sameSavedOn = page.savedOn === loadedSavedOn;
         const sameModifiedOn = page.modifiedOn === loadedModifiedOn;

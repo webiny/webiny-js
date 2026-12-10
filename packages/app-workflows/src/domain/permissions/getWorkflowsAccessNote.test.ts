@@ -57,7 +57,7 @@ describe("getWorkflowsAccessNote (R333, QBZ-77)", () => {
     it("keeps the group copy verbatim (R333, Copy gap 1)", () => {
         expect(WORKFLOWS_ACCESS_COPY).toEqual({
             title: "Workflows",
-            description: "Publishing workflows for Headless CMS and Website Builder",
+            description: "Publishing workflows for CMS and Website Builder",
             levelLabel: "Workflows access",
             noAccess: "No access",
             fullAccess: "Full access",

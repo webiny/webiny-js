@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { FilesListCache } from "../shared/abstractions.js";
 import {
@@ -134,8 +135,8 @@ describe("ListFiles Feature", () => {
         const useCase = container.resolve(UseCaseAbstraction);
         const result = await useCase.execute({});
 
-        expect(result.data).toEqual(files);
-        expect(result.meta).toEqual(meta);
+        expect(result.value.data).toEqual(files);
+        expect(result.value.meta).toEqual(meta);
     });
 
     // -----------------------------------------------------------------------
@@ -180,15 +181,15 @@ describe("ListFiles Feature", () => {
 
         // First page.
         const result1 = await useCase.execute({ limit: 3 });
-        expect(result1.data).toEqual(page1);
-        expect(result1.meta.cursor).toBe("page2-cursor");
-        expect(result1.meta.hasMoreItems).toBe(true);
+        expect(result1.value.data).toEqual(page1);
+        expect(result1.value.meta.cursor).toBe("page2-cursor");
+        expect(result1.value.meta.hasMoreItems).toBe(true);
 
         // Second page using cursor.
         const result2 = await useCase.execute({ limit: 3, after: "page2-cursor" });
-        expect(result2.data).toEqual(page2);
-        expect(result2.meta.cursor).toBeNull();
-        expect(result2.meta.hasMoreItems).toBe(false);
+        expect(result2.value.data).toEqual(page2);
+        expect(result2.value.meta.cursor).toBeNull();
+        expect(result2.value.meta.hasMoreItems).toBe(false);
 
         // Cache should contain all files from both pages.
         expect(cache.count()).toBe(5);
@@ -198,11 +199,24 @@ describe("ListFiles Feature", () => {
     // Gateway error propagation.
     // -----------------------------------------------------------------------
 
-    it("should propagate gateway errors", async () => {
-        mockGateway.execute.mockRejectedValue(new Error("Network error"));
+    it("should fail with the gateway's error and leave the cache untouched", async () => {
+        mockGateway.execute.mockRejectedValue(
+            new GatewayError({
+                code: "FileManager/File/ListError",
+                message: "Error listing files: boom",
+                data: { attempt: 1 }
+            })
+        );
 
         const useCase = container.resolve(UseCaseAbstraction);
+        const result = await useCase.execute({});
 
-        await expect(useCase.execute({})).rejects.toThrow("Network error");
+        expect(result.isFail()).toBe(true);
+        if (result.isFail()) {
+            expect(result.error.is("FileManager/File/ListError")).toBe(true);
+            expect(result.error.message).toBe("Error listing files: boom");
+            expect(result.error.data).toEqual({ attempt: 1 });
+        }
+        expect(cache.hasItems()).toBe(false);
     });
 });

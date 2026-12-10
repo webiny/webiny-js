@@ -16,6 +16,7 @@ import { RevisionDrawer } from "./RevisionDrawer.js";
 import { OlderRevisionAlert } from "./OlderRevisionAlert.js";
 import { EntryFormHeaderLeft } from "./EntryFormHeaderLeft.js";
 import { EntryFormHeaderRight } from "./EntryFormHeaderRight.js";
+import { LayoutPanel } from "./LayoutPanel.js";
 
 export interface ContentEntryEditorBodyProps {
     /** The revision to load, `"new"` for a new entry, or `null` for none. */
@@ -31,7 +32,7 @@ export const ContentEntryEditorBody = createReactiveComponent(
     ({ entryId, modelName, onBack, fullScreen = true }: ContentEntryEditorBodyProps) => {
         const formPresenter = useContentEntryFormPresenter();
         const { presenter: revisionsPresenter } = useFeature(RevisionsListFeature);
-        const { newEntryWizard, width } = useContentEntryEditorConfig();
+        const { newEntryWizard, width, panels } = useContentEntryEditorConfig();
         const router = useRouter();
         const dialogs = useDialogs();
 
@@ -86,11 +87,17 @@ export const ContentEntryEditorBody = createReactiveComponent(
         } else {
             content = (
                 <ContentEntryFormContent width={width}>
-                    <div className={"bg-neutral-base rounded-lg p-lg"}>
-                        <ContentEntryForm />
-                    </div>
+                    <ContentEntryForm />
                 </ContentEntryFormContent>
             );
+        }
+
+        // The wizard takes the whole editor, so the panels beside the form wait for it.
+        let sidePanels: React.ReactNode = null;
+        if (!showWizard) {
+            sidePanels = panels.map(panel => (
+                <React.Fragment key={panel.name}>{panel.element}</React.Fragment>
+            ));
         }
 
         return (
@@ -108,11 +115,15 @@ export const ContentEntryEditorBody = createReactiveComponent(
                     }
                     end={<EntryFormHeaderRight />}
                 />
-                <ScrollArea fullScreen={fullScreen}>
-                    {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
-                    <OlderRevisionAlert />
-                    {content}
-                </ScrollArea>
+                <div className={fullScreen ? "flex h-main-content" : "flex min-h-0 flex-1"}>
+                    {showWizard ? null : <LayoutPanel />}
+                    <ScrollArea fullScreen={fullScreen} className={"min-w-0 flex-1"}>
+                        {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
+                        <OlderRevisionAlert />
+                        {content}
+                    </ScrollArea>
+                    {sidePanels}
+                </div>
                 <RevisionDrawer />
             </Container>
         );

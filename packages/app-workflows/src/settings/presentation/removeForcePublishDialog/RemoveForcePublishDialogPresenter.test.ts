@@ -1,6 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
 import { createFakeEditorToasts } from "~/editor/testing/fakeWorkflowEditorToasts.js";
 import { WorkflowEditorToasts } from "~/editor/toasts/abstractions.js";
@@ -29,7 +31,7 @@ describe("RemoveForcePublishDialogPresenter", () => {
         const other = createOverride({ userId: "u2", app: "cms", targets: ["*"] });
         const source = createFakeForcePublishSource({
             overrides: [createOverride({ userId: "u1", app: "cms" }), keep, other],
-            apps: [createFakeForcePublishApp("cms", "Headless CMS")]
+            apps: [createFakeForcePublishApp("cms", "CMS")]
         });
         presenter.init({ source, userId: "u1", app: "cms" });
 
@@ -59,7 +61,9 @@ describe("RemoveForcePublishDialogPresenter", () => {
         const { presenter, updateWorkflowSettings } = createSetup();
         const source = createFakeForcePublishSource({ overrides: [createOverride()] });
         presenter.init({ source, userId: "user-1", app: "cms" });
-        updateWorkflowSettings.execute.mockRejectedValueOnce(new Error("down"));
+        updateWorkflowSettings.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "down" }))
+        );
 
         await presenter.confirm();
 

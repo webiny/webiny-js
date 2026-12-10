@@ -122,9 +122,9 @@ const LIST_REVIEWS = /* GraphQL */ `
 `;
 
 const REQUEST_REVIEW = /* GraphQL */ `
-    mutation RequestReview($modelId: ID!, $revisionId: ID!, $title: String) {
+    mutation RequestReview($modelId: ID!, $revisionId: ID!) {
         cms {
-            requestCmsEntryReview(modelId: $modelId, revisionId: $revisionId, title: $title) {
+            requestCmsEntryReview(modelId: $modelId, revisionId: $revisionId) {
                 data { ${REVIEW} }
                 ${ERROR}
             }
@@ -281,8 +281,7 @@ describe("CMS review candidateTeams (R208, Q7)", () => {
 
         const result = await run(requester, REQUEST_REVIEW, {
             modelId: "author",
-            revisionId: unreviewedEntry.id,
-            title: "Spring launch"
+            revisionId: unreviewedEntry.id
         });
 
         expect(result.requestCmsEntryReview.error).toBeNull();

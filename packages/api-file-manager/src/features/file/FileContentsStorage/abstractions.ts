@@ -9,6 +9,13 @@ export interface FileContentsStoragePutInput {
     contentType: string;
 }
 
+/** What is stored under a key, without reading it. */
+export interface FileContentsStat {
+    size: number;
+    // `null` where the storage doesn't keep a content type (standalone's object storage).
+    contentType: string | null;
+}
+
 export interface IFileContentsStorage {
     /**
      * Writes the bytes under the key. Never overwrites: when something is already stored under
@@ -18,6 +25,12 @@ export interface IFileContentsStorage {
 
     /** Deletes the bytes stored under the key. A key with nothing stored under it is not an error. */
     delete(key: string): Promise<Result<void, DeleteError>>;
+
+    /**
+     * The size and content type of what is stored under the key, or `null` when nothing is. Lets a
+     * caller check bytes a client uploaded straight to storage before it creates their record.
+     */
+    stat(key: string): Promise<Result<FileContentsStat | null, StatError>>;
 }
 
 export interface IFileContentsStoragePutErrors {
@@ -29,8 +42,13 @@ export interface IFileContentsStorageDeleteErrors {
     persistence: FilePersistenceError;
 }
 
+export interface IFileContentsStorageStatErrors {
+    persistence: FilePersistenceError;
+}
+
 type PutError = IFileContentsStoragePutErrors[keyof IFileContentsStoragePutErrors];
 type DeleteError = IFileContentsStorageDeleteErrors[keyof IFileContentsStorageDeleteErrors];
+type StatError = IFileContentsStorageStatErrors[keyof IFileContentsStorageStatErrors];
 
 /**
  * Where File Manager keeps the current tenant's file bytes. Storage packages
@@ -49,4 +67,6 @@ export namespace FileContentsStorage {
     export type PutError = IFileContentsStoragePutErrors[keyof IFileContentsStoragePutErrors];
     export type DeleteError =
         IFileContentsStorageDeleteErrors[keyof IFileContentsStorageDeleteErrors];
+    export type Stat = FileContentsStat;
+    export type StatError = IFileContentsStorageStatErrors[keyof IFileContentsStorageStatErrors];
 }

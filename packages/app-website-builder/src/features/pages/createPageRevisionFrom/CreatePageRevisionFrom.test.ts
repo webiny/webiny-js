@@ -81,10 +81,12 @@ describe("CreatePageRevisionFrom", () => {
         const item = pagesCache.getItem(page => page.id === "page-1#0001");
         expect(item?.id).toEqual("page-1#0001");
 
-        await createPageRevisionFrom.execute({
+        const result = await createPageRevisionFrom.execute({
             id: "page-1#0001"
         });
 
+        expect(result.isOk()).toBe(true);
+        expect(result.value.id).toBe("page-1#0002");
         expect(gateway.execute).toHaveBeenCalledTimes(1);
 
         expect(pagesCache.hasItems()).toBeTrue();

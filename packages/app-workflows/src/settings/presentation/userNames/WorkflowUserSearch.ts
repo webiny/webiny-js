@@ -38,23 +38,22 @@ export class WorkflowUserSearch {
             if (text !== "") {
                 query = text;
             }
-            try {
-                const result = await this.listWorkflowUsers.execute({
-                    search: query,
-                    ids: null,
-                    teamIds: null,
-                    limit: USER_SEARCH_LIMIT
-                });
-                if (token === this.token) {
-                    this.results = result.users;
-                    this.failed = false;
-                }
-            } catch {
-                // The next search retries (R325).
-                if (token === this.token) {
-                    this.failed = true;
-                }
+            const result = await this.listWorkflowUsers.execute({
+                search: query,
+                ids: null,
+                teamIds: null,
+                limit: USER_SEARCH_LIMIT
+            });
+            if (token !== this.token) {
+                return;
             }
+            if (result.isFail()) {
+                // The next search retries (R325).
+                this.failed = true;
+                return;
+            }
+            this.results = result.value.users;
+            this.failed = false;
         });
         if (text === "") {
             void run();

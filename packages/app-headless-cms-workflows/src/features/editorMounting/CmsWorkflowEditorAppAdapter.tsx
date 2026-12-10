@@ -18,7 +18,7 @@ import { CmsWorkflowEditorAppAdapter as AdapterAbstraction } from "./abstraction
 class CmsWorkflowEditorAppAdapterImpl implements AdapterAbstraction.Interface {
     public readonly appKind = "cms";
     public readonly panelLabel = "Content models";
-    public readonly appliesToLabel = "Headless CMS";
+    public readonly appliesToLabel = "CMS";
 
     constructor(
         private listModels: ListModelsUseCase.Interface,
@@ -28,11 +28,9 @@ class CmsWorkflowEditorAppAdapterImpl implements AdapterAbstraction.Interface {
     ) {}
 
     async init(): Promise<void> {
-        try {
-            await this.listModels.execute();
-        } catch {
-            // The icons are cosmetic; an editor without CMS model permissions must still get the editor.
-        }
+        // The icons are cosmetic; an editor without CMS model permissions must still get the
+        // editor, so a failed list is ignored.
+        await this.listModels.execute();
     }
 
     renderModelIcon(modelId: string): React.ReactNode {

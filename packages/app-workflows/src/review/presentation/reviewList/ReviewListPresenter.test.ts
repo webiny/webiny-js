@@ -1,3 +1,5 @@
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -12,7 +14,6 @@ import { ReviewActivity } from "~/review/activity/ReviewActivity.js";
 import { StepState } from "~/review/domain/StepState.js";
 import { REVIEW_LIST_PAGE_SIZE } from "~/review/domain/constants.js";
 import type { ReviewWithFlags } from "~/review/domain/types.js";
-import type { ReviewListPage } from "~/review/domain/ReviewListPage.js";
 import { ListReviewsUseCase } from "~/review/useCases/listReviews/abstractions.js";
 import { createActor } from "~/review/testing/createActor.js";
 import { createReviewListItem } from "~/review/testing/createReviewListItem.js";
@@ -22,6 +23,8 @@ import type { IReviewRowBinding } from "./abstractions.js";
 import type { IReviewRowProvider } from "./abstractions.js";
 import type { ReviewListInitParams } from "./abstractions.js";
 import { ReviewListPresenterFeature } from "./feature.js";
+
+type ListResult = Awaited<ListReviewsUseCase.Return>;
 
 interface Deferred<T> {
     promise: Promise<T>;
@@ -40,8 +43,8 @@ const page = (
     items: ReviewWithFlags[],
     cursor: string | null = null,
     hasMoreItems = false
-): ReviewListPage => {
-    return { items, meta: { cursor, hasMoreItems } };
+): ListResult => {
+    return Result.ok({ items, meta: { cursor, hasMoreItems } });
 };
 
 const cmsBinding: IReviewRowBinding = {
@@ -163,7 +166,7 @@ describe("ReviewListPresenter", () => {
         expect(row.ownerLabel).toBe("Marko Babić");
         expect(row.requesterName).toBe("Maja Kos");
         expect(row.contentTypeLabel).toBe("Type article");
-        expect(row.contentTypeApp).toBe("Headless CMS");
+        expect(row.contentTypeApp).toBe("CMS");
         expect(row.stepColor).toBe("#FA5723");
         expect(row.contentUrl).toBe("/cms/content-entries/article?id=e1#0002");
         expect(row.highlighted).toBe(false);
@@ -537,7 +540,9 @@ describe("ReviewListPresenter", () => {
         listReviews.execute.mockResolvedValueOnce(
             page([createReviewListItem({ id: "r1" })], "c1", true)
         );
-        listReviews.execute.mockRejectedValueOnce(new Error("network"));
+        listReviews.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "network" }))
+        );
         await presenter.init(params);
 
         await presenter.loadMore();
@@ -550,7 +555,9 @@ describe("ReviewListPresenter", () => {
 
     it("fails with a message and retries through refresh", async () => {
         const { presenter, listReviews, params } = setup();
-        listReviews.execute.mockRejectedValueOnce(new Error("network"));
+        listReviews.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "network" }))
+        );
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
 
         await presenter.init(params);
@@ -592,8 +599,7 @@ describe("ReviewListPresenter", () => {
         await presenter.setScope("pool");
         expect(presenter.vm.empty).toEqual({
             title: "You’re not in a reviewing team",
-            description:
-                "Ask a workflow manager to add you to a team that reviews Headless CMS content."
+            description: "Ask a workflow manager to add you to a team that reviews CMS content."
         });
 
         await presenter.setScope("teamInReview");
@@ -653,7 +659,7 @@ describe("ReviewListPresenter", () => {
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
         await presenter.init(params);
 
-        const first = createDeferred<ReviewListPage>();
+        const first = createDeferred<ListResult>();
         listReviews.execute.mockReturnValueOnce(first.promise);
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
 
@@ -685,7 +691,7 @@ describe("ReviewListPresenter", () => {
 
     it("queues a signal that arrives while loading and refetches once after the load (R210)", async () => {
         const { presenter, activity, listReviews, params } = setup();
-        const first = createDeferred<ReviewListPage>();
+        const first = createDeferred<ListResult>();
         listReviews.execute.mockReturnValueOnce(first.promise);
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
 
@@ -737,7 +743,9 @@ describe("ReviewListPresenter", () => {
             targetRevisionId: null
         });
         await vi.waitFor(() => expect(presenter.vm.notice).not.toBeNull());
-        listReviews.execute.mockRejectedValueOnce(new Error("network"));
+        listReviews.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "network" }))
+        );
 
         await presenter.showNewReviews();
 
@@ -975,7 +983,9 @@ describe("ReviewListPresenter", () => {
         const { presenter, activity, listReviews, params } = setup();
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
         await presenter.init(params);
-        listReviews.execute.mockRejectedValueOnce(new Error("network"));
+        listReviews.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "network" }))
+        );
 
         activity.notify({
             namespace: "cms.article",
@@ -1046,7 +1056,7 @@ describe("ReviewListPresenter", () => {
 
     it("unsubscribes on dispose and ignores a response that arrives afterwards", async () => {
         const { presenter, activity, listReviews, params } = setup();
-        const pending = createDeferred<ReviewListPage>();
+        const pending = createDeferred<ListResult>();
         listReviews.execute.mockReturnValueOnce(pending.promise);
 
         const initializing = presenter.init(params);
@@ -1071,7 +1081,7 @@ describe("ReviewListPresenter", () => {
         listReviews.execute.mockResolvedValueOnce(page([createReviewListItem({ id: "r1" })]));
         await presenter.init(params);
 
-        const stale = createDeferred<ReviewListPage>();
+        const stale = createDeferred<ListResult>();
         listReviews.execute.mockReturnValueOnce(stale.promise);
         activity.notify({
             namespace: "cms.article",

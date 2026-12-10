@@ -1,8 +1,10 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import {
     ListWebhooksGateway as GatewayAbstraction,
     type IListWebhooksInput,
-    type IListWebhooksOutput
+    type IListWebhooksMeta
 } from "./abstractions.js";
 import type { Webhook } from "~/admin/shared/types.js";
 
@@ -42,44 +44,37 @@ const LIST_WEBHOOKS = /* GraphQL */ `
     }
 `;
 
-type ListWebhooksResponse = {
+interface ListWebhooksResponse {
     webhooks: {
-        listWebhooks:
-            | {
-                  data: Webhook[];
-                  meta: { cursor: string | null; hasMoreItems: boolean; totalCount: number };
-                  error: null;
-              }
-            | {
-                  data: null;
-                  meta: null;
-                  error: { code: string; message: string; data: unknown };
-              };
+        listWebhooks: {
+            data: Webhook[] | null;
+            meta: IListWebhooksMeta | null;
+            error: GraphQLResponseEnvelopeError | null;
+        };
     };
-};
+}
 
 class ListWebhooksGraphQLGateway implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(input: IListWebhooksInput): Promise<IListWebhooksOutput> {
-        const response = await this.client.execute<ListWebhooksResponse>({
-            query: LIST_WEBHOOKS,
-            variables: {
-                where: input.where,
-                sort: input.sort,
-                limit: input.limit,
-                after: input.after
-            }
+    async execute(input: IListWebhooksInput): GatewayAbstraction.Return {
+        const { data, meta } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListWebhooksResponse>({
+                query: LIST_WEBHOOKS,
+                variables: {
+                    where: input.where,
+                    sort: input.sort,
+                    limit: input.limit,
+                    after: input.after
+                }
+            });
+
+            return response.webhooks.listWebhooks;
         });
 
-        const envelope = response.webhooks.listWebhooks;
-        if (envelope.error) {
-            throw new Error(envelope.error.message);
-        }
-
         return {
-            items: envelope.data,
-            meta: envelope.meta
+            items: data ?? [],
+            meta: meta ?? { cursor: null, hasMoreItems: false, totalCount: 0 }
         };
     }
 }

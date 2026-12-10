@@ -3,8 +3,9 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import type { EditorWorkflow } from "~/editor/domain/types.js";
-import { createDeferred } from "~/editor/testing/createDeferred.js";
+import { createResultDeferred } from "~/editor/testing/createResultDeferred.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
 import { EDITOR_SAVED_ON } from "~/editor/testing/editorFixtures.js";
 import { createEditorStep } from "~/editor/testing/editorFixtures.js";
@@ -67,7 +68,7 @@ describe("WorkflowEditorPresenter: save (R276, Review Focus 1)", () => {
             name: "Renamed",
             savedOn: NEW_SAVED_ON
         });
-        storeWorkflow.execute.mockResolvedValue(saved);
+        storeWorkflow.execute.mockResolvedValue(Result.ok(saved));
 
         await presenter.save();
 
@@ -89,7 +90,9 @@ describe("WorkflowEditorPresenter: save (R276, Review Focus 1)", () => {
     it("saves a new draft with a null savedOn and binds the row to it", async () => {
         const setup = createEditorPresenterSetup();
         setup.listWorkflowModels.execute.mockResolvedValue(
-            createWorkflowModelPage({ rows: [createWorkflowModelRow({ workflow: null })] })
+            Result.ok(
+                createWorkflowModelPage({ rows: [createWorkflowModelRow({ workflow: null })] })
+            )
         );
         await setup.presenter.init(setup.params);
         setup.presenter.createWorkflow();
@@ -102,11 +105,13 @@ describe("WorkflowEditorPresenter: save (R276, Review Focus 1)", () => {
             }
         });
         setup.storeWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({
-                id: "id-1",
-                name: "Article review",
-                steps: [createEditorStep({ id: stepId, title: "Legal" })]
-            })
+            Result.ok(
+                createEditorWorkflow({
+                    id: "id-1",
+                    name: "Article review",
+                    steps: [createEditorStep({ id: stepId, title: "Legal" })]
+                })
+            )
         );
 
         await setup.presenter.save();
@@ -125,7 +130,7 @@ describe("WorkflowEditorPresenter: save (R276, Review Focus 1)", () => {
         const { presenter, params, storeWorkflow } = createEditorPresenterSetup();
         await presenter.init(params);
         presenter.setName("Changed");
-        const pending = createDeferred<EditorWorkflow>();
+        const pending = createResultDeferred<EditorWorkflow>();
         storeWorkflow.execute.mockReturnValue(pending.promise);
 
         const first = presenter.save();
@@ -273,17 +278,19 @@ describe("WorkflowEditorPresenter: a save in flight (R277, Review Focus 8)", () 
     const withTwoModels = () => {
         const setup = createEditorPresenterSetup();
         setup.listWorkflowModels.execute.mockResolvedValue(
-            createWorkflowModelPage({
-                rows: [
-                    createWorkflowModelRow(),
-                    createWorkflowModelRow({
-                        model: "cms.press",
-                        modelId: "press",
-                        name: "Press",
-                        workflow: { id: "workflow-2", name: "Press approval", stepCount: 1 }
-                    })
-                ]
-            })
+            Result.ok(
+                createWorkflowModelPage({
+                    rows: [
+                        createWorkflowModelRow(),
+                        createWorkflowModelRow({
+                            model: "cms.press",
+                            modelId: "press",
+                            name: "Press",
+                            workflow: { id: "workflow-2", name: "Press approval", stepCount: 1 }
+                        })
+                    ]
+                })
+            )
         );
         return setup;
     };
@@ -292,7 +299,7 @@ describe("WorkflowEditorPresenter: a save in flight (R277, Review Focus 8)", () 
         const { presenter, params, getWorkflow, storeWorkflow, toasts } = withTwoModels();
         await presenter.init(params);
         presenter.setName("Changed");
-        const pending = createDeferred<EditorWorkflow>();
+        const pending = createResultDeferred<EditorWorkflow>();
         storeWorkflow.execute.mockReturnValue(pending.promise);
         getWorkflow.execute.mockClear();
 
@@ -315,7 +322,7 @@ describe("WorkflowEditorPresenter: a save in flight (R277, Review Focus 8)", () 
         const { presenter, params, storeWorkflow, toasts } = createEditorPresenterSetup();
         await presenter.init(params);
         presenter.setName("Changed");
-        const pending = createDeferred<EditorWorkflow>();
+        const pending = createResultDeferred<EditorWorkflow>();
         storeWorkflow.execute.mockReturnValue(pending.promise);
 
         const saving = presenter.save();
@@ -333,7 +340,7 @@ describe("WorkflowEditorPresenter: a save in flight (R277, Review Focus 8)", () 
         presenter.openStep("step-1");
         presenter.setName("Changed");
         storeWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({ name: "Changed", savedOn: NEW_SAVED_ON })
+            Result.ok(createEditorWorkflow({ name: "Changed", savedOn: NEW_SAVED_ON }))
         );
 
         await presenter.save();

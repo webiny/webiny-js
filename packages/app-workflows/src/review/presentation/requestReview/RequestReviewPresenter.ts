@@ -1,8 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
-import { REVIEW_TITLE_MIN_LENGTH } from "~/review/domain/constants.js";
 import { GetBoundWorkflowUseCase } from "~/review/useCases/getBoundWorkflow/abstractions.js";
 import { ListStepCandidatesUseCase } from "~/review/useCases/listStepCandidates/abstractions.js";
 import { RequestReviewUseCase } from "~/review/useCases/requestReview/abstractions.js";
@@ -19,8 +17,7 @@ import { getStepTypeIcon } from "./getStepTypeIcon.js";
 import { getStepTypeLabel } from "./getStepTypeLabel.js";
 import type { ReviewerPickerPresenter } from "../reviewerPicker/abstractions.js";
 import { getNobodyEligibleNote } from "./getNobodyEligibleNote.js";
-
-const SHORT_TITLE = "Use at least 5 characters.";
+import { getAssignmentNote } from "./getAssignmentNote.js";
 
 type Status = "loadingSteps" | "stepsFailed" | "ready" | "submitting";
 
@@ -39,8 +36,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
     private workflow: ReviewWorkflow | null = null;
     private pickers = new Map<string, ReviewerPickerPresenter.Interface>();
     private modes: Record<string, RequestReviewMode> = {};
-    private title = "";
-    private serverTitleError: string | null = null;
     private status: Status = "loadingSteps";
     private dialogError: string | null = null;
     private conflict: RequestReviewConflictVm | null = null;
@@ -90,6 +85,11 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
                 const picker = this.pickers.get(step.id);
                 const typeLabel = getStepTypeLabel(step.type);
                 const labelTag = getLabelTag(step.type, step.assignedAutomatically);
+                const assignmentNote = getAssignmentNote(
+                    step.type,
+                    step.allowManualPick,
+                    step.assignedAutomatically
+                );
                 const noCandidates =
                     picker !== undefined &&
                     !picker.vm.loading &&
@@ -103,6 +103,7 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
                     typeLabel,
                     typeIcon: getStepTypeIcon(step.type),
                     labelTag,
+                    assignmentNote,
                     description: step.description,
                     allowManualPick: step.allowManualPick,
                     mode: this.modes[step.id] ?? "automatic",
@@ -111,12 +112,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
                     noCandidatesNote: getNobodyEligibleNote(step.candidateTeamNames)
                 });
             });
-        }
-
-        const trimmed = this.title.trim();
-        let titleError = this.serverTitleError;
-        if (titleError === null && trimmed.length < REVIEW_TITLE_MIN_LENGTH) {
-            titleError = SHORT_TITLE;
         }
 
         const pickMissing = steps.some(step => {
@@ -129,70 +124,60 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
 
         return {
             status: this.status,
-            title: this.title,
-            titleError,
             steps,
             dialogError: this.dialogError,
             conflict: this.conflict,
-            canSubmit:
-                this.status === "ready" &&
-                this.conflict === null &&
-                trimmed.length >= REVIEW_TITLE_MIN_LENGTH &&
-                !pickMissing
+            canSubmit: this.status === "ready" && this.conflict === null && !pickMissing
         };
     }
 
     async init(params: RequestReviewInitParams): Promise<void> {
         const token = this.begin(params);
 
-        try {
-            const workflow = await this.getBoundWorkflowUseCase.execute({
-                namespace: params.target.namespace
-            });
-            if (token !== this.token) {
-                return;
-            }
-            if (workflow === null || workflow.steps.length === 0) {
-                this.applyStepsFailed();
-                return;
-            }
-
-            const created = new Map<string, ReviewerPickerPresenter.Interface>();
-            for (const step of workflow.steps) {
-                if (step.allowManualPick) {
-                    const picker = this.pickerFactory.create();
-                    created.set(step.id, picker);
-                }
-            }
-            const entries = Array.from(created.entries());
-            const loads = entries.map(([stepId, picker]) => {
-                return picker.init({
-                    load: () =>
-                        this.listStepCandidatesUseCase.execute({
-                            workflowId: workflow.id,
-                            stepId,
-                            target: params.target
-                        }),
-                    currentOwnerId: null,
-                    selectedId: null
-                });
-            });
-            await Promise.all(loads);
-            if (token !== this.token) {
-                return;
-            }
-            this.applyReady(workflow, created);
-        } catch {
-            if (token !== this.token) {
-                return;
-            }
-            this.applyStepsFailed();
+        const result = await this.getBoundWorkflowUseCase.execute({
+            namespace: params.target.namespace
+        });
+        if (token !== this.token) {
+            return;
         }
-    }
+        // No workflow binds the namespace anymore, or it has no steps: nothing to request.
+        if (result.isFail() || result.value.steps.length === 0) {
+            this.applyStepsFailed();
+            return;
+        }
+        const workflow = result.value;
 
-    setTitle(title: string): void {
-        this.title = title;
-        this.serverTitleError = null;
+        const created = new Map<string, ReviewerPickerPresenter.Interface>();
+        for (const step of workflow.steps) {
+            if (step.allowManualPick) {
+                const picker = this.pickerFactory.create();
+                created.set(step.id, picker);
+            }
+        }
+        const entries = Array.from(created.entries());
+        const loads = entries.map(([stepId, picker]) => {
+            return picker.init({
+                // The picker's `load` rejects on failure: the picker shows its own load error.
+                load: async () => {
+                    const candidates = await this.listStepCandidatesUseCase.execute({
+                        workflowId: workflow.id,
+                        stepId,
+                        target: params.target
+                    });
+                    if (candidates.isFail()) {
+                        throw candidates.error;
+                    }
+                    return candidates.value;
+                },
+                currentOwnerId: null,
+                selectedId: null
+            });
+        });
+        await Promise.all(loads);
+        if (token !== this.token) {
+            return;
+        }
+        this.applyReady(workflow, created);
     }
 
     setMode(stepId: string, mode: RequestReviewMode): void {
@@ -217,7 +202,7 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
         if (!this.params) {
             return;
         }
-        await this.init({ ...this.params, targetTitle: this.title });
+        await this.init(this.params);
     }
 
     async submit(): Promise<void> {
@@ -242,17 +227,16 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
 
         this.startSubmit();
 
-        try {
-            await this.requestReviewUseCase.execute({
-                target: params.target,
-                title: this.title.trim(),
-                picks
-            });
-        } catch (error) {
+        const result = await this.requestReviewUseCase.execute({
+            target: params.target,
+            picks
+        });
+        if (result.isFail()) {
             if (token !== this.token) {
                 return;
             }
 
+            const error = result.error;
             const errorKind = classifyReviewActionError(error);
 
             if (errorKind === "targetSync") {
@@ -262,9 +246,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
                 if (params.onConflict) {
                     params.onConflict();
                 }
-                return;
-            } else if (errorKind === "validation" && error instanceof GraphQLOperationError) {
-                this.applyTitleError(error.message);
                 return;
             } else {
                 this.applyDialogError(getActionErrorMessage(errorKind, error));
@@ -301,8 +282,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
         this.workflow = null;
         this.pickers = new Map();
         this.modes = {};
-        this.title = "";
-        this.serverTitleError = null;
         this.status = "loadingSteps";
         this.dialogError = null;
         this.conflict = null;
@@ -315,8 +294,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
         this.workflow = null;
         this.pickers = new Map();
         this.modes = {};
-        this.title = params.targetTitle;
-        this.serverTitleError = null;
         this.status = "loadingSteps";
         this.dialogError = null;
         this.conflict = null;
@@ -339,7 +316,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
     private startSubmit(): void {
         this.status = "submitting";
         this.dialogError = null;
-        this.serverTitleError = null;
     }
 
     private finishSubmit(): void {
@@ -352,11 +328,6 @@ class RequestReviewPresenterImpl implements Abstraction.Interface {
             title: "Someone else acted first",
             message: "Someone else already requested a review for this revision."
         };
-    }
-
-    private applyTitleError(message: string): void {
-        this.status = "ready";
-        this.serverTitleError = message;
     }
 
     private applyDialogError(message: string): void {

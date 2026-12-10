@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -8,6 +9,7 @@ import { act } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
+import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
 import { DiContainerProvider } from "@webiny/app";
 import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
@@ -37,13 +39,6 @@ interface MenuStubProps {
     parent?: string;
 }
 
-interface WidgetsStubProps {
-    prefix: string;
-    namespaces: string[];
-    viewAllRoute: { name: string };
-    ready: boolean;
-}
-
 const permission = vi.hoisted(() => {
     return { canAccessManageEndpoint: true, canReadContentModels: true };
 });
@@ -63,8 +58,10 @@ vi.mock(
     "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsRoute.js",
     async () => {
         const React = await import("react");
+        const { createReactiveComponent } = await import("@webiny/app-admin");
         return {
-            ReviewContentReviewsRoute: (props: RouteStubProps) => {
+            // Reactive like the real page, which reads the content types live.
+            ReviewContentReviewsRoute: createReactiveComponent((props: RouteStubProps) => {
                 const vm = props.contentTypes.vm;
                 return React.createElement("div", {
                     "data-testid": "route",
@@ -76,7 +73,7 @@ vi.mock(
                     "data-breadcrumb": props.breadcrumbName,
                     "data-ready": String(!vm.loading)
                 });
-            }
+            })
         };
     }
 );
@@ -98,21 +95,6 @@ vi.mock(
     }
 );
 
-vi.mock("@webiny/app-workflows/review/mounting/components/ReviewDashboardWidgets.js", async () => {
-    const React = await import("react");
-    return {
-        ReviewDashboardWidgets: (props: WidgetsStubProps) => {
-            return React.createElement("div", {
-                "data-testid": "widgets",
-                "data-prefix": props.prefix,
-                "data-namespaces": props.namespaces.join(","),
-                "data-route": props.viewAllRoute.name,
-                "data-ready": String(props.ready)
-            });
-        }
-    };
-});
-
 const createNotifications = (): Notifications.Interface => {
     return {
         notify: vi.fn(),
@@ -132,7 +114,14 @@ const createContainer = (
     container.registerInstance(CmsReviewContentAdapter, adapter);
     container.registerInstance(CmsReviewRowProvider, rowProvider);
     container.registerInstance(ListModelsUseCase, {
-        execute
+        // The fake answers like the list's source; this turns it into the use case's `Result`.
+        execute: async () => {
+            try {
+                return Result.ok(await execute());
+            } catch (error) {
+                return Result.fail(DomainError.from(error));
+            }
+        }
     } as unknown as ListModelsUseCase.Interface);
     // The admin registers the signed-in identity; the model list waits for one.
     container.registerInstance(IdentityContext, createWorkflowsIdentityContext());
@@ -169,12 +158,11 @@ describe("CmsContentReviews", () => {
 
         expect(screen.queryByTestId("route")).toBeNull();
         expect(screen.queryByTestId("menu")).toBeNull();
-        expect(screen.queryByTestId("widgets")).toBeNull();
         expect(execute).not.toHaveBeenCalled();
         expect(notifications.error).not.toHaveBeenCalled();
     });
 
-    it("mounts the shared route, menu and widgets for the cms app with the model list, ready once the models are known", async () => {
+    it("mounts the shared route and menu for the cms app with the model list, ready once the models are known", async () => {
         const container = createContainer(async () => [
             { modelId: "press", name: "Press release", tags: [] },
             { modelId: "article", name: "Article", tags: [] },
@@ -201,15 +189,9 @@ describe("CmsContentReviews", () => {
         expect(menu.getAttribute("data-name")).toBe("workflows.cms.contentReviews");
         expect(menu.getAttribute("data-parent")).toBe("headlessCMS");
         expect(menu.getAttribute("data-route")).toBe(Routes.ContentEntries.ContentReviews.name);
-
-        const widgets = screen.getByTestId("widgets");
-        expect(widgets.getAttribute("data-ready")).toBe("true");
-        expect(widgets.getAttribute("data-prefix")).toBe("cms");
-        expect(widgets.getAttribute("data-namespaces")).toBe("cms.article,cms.press");
-        expect(widgets.getAttribute("data-route")).toBe(Routes.ContentEntries.ContentReviews.name);
     });
 
-    it("keeps the list and the widgets from starting until the model list is known", async () => {
+    it("keeps the list from starting until the model list is known", async () => {
         let release: (models: unknown[]) => void = () => undefined;
         const pending = new Promise<unknown[]>(resolve => {
             release = resolve;
@@ -219,7 +201,6 @@ describe("CmsContentReviews", () => {
         mount(container);
 
         expect(screen.getByTestId("route").getAttribute("data-ready")).toBe("false");
-        expect(screen.getByTestId("widgets").getAttribute("data-ready")).toBe("false");
 
         release([{ modelId: "article", name: "Article", tags: [] }]);
 

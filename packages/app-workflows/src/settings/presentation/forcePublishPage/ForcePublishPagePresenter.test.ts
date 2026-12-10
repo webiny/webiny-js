@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { createFakeListWorkflowUsersUseCase } from "~/config/testing/fakeListWorkflowUsersUseCase.js";
@@ -16,22 +17,23 @@ import { ForcePublishPagePresenterFeature } from "./feature.js";
 
 const createSetup = (overrides: WorkflowPublishingOverride[], withApps = true) => {
     const getWorkflowSettings = {
-        execute: vi.fn().mockResolvedValue({ exclusions: [], publishingOverrides: overrides })
+        execute: vi
+            .fn()
+            .mockResolvedValue(Result.ok({ exclusions: [], publishingOverrides: overrides }))
     };
     const listWorkflowUsers = createFakeListWorkflowUsersUseCase();
-    listWorkflowUsers.execute.mockResolvedValue({
-        users: [createUserSummary("u1", "Ana Anić")],
-        missingIds: []
-    });
+    listWorkflowUsers.execute.mockResolvedValue(
+        Result.ok({
+            users: [createUserSummary("u1", "Ana Anić")],
+            missingIds: []
+        })
+    );
 
     const container = new Container();
     container.registerInstance(GetWorkflowSettingsUseCase, getWorkflowSettings);
     container.registerInstance(ListWorkflowUsersUseCase, listWorkflowUsers);
     if (withApps) {
-        container.registerInstance(
-            ForcePublishApp,
-            createFakeForcePublishApp("cms", "Headless CMS")
-        );
+        container.registerInstance(ForcePublishApp, createFakeForcePublishApp("cms", "CMS"));
         container.registerInstance(
             ForcePublishApp,
             createFakeForcePublishApp("wb", "Website Builder")
@@ -53,7 +55,7 @@ describe("ForcePublishPagePresenter", () => {
 
         expect(presenter.vm.status).toBe("ready");
         expect(presenter.vm.rows.map(row => [row.label, row.appLabel, row.targetsLabel])).toEqual([
-            ["Ana Anić", "Headless CMS", "Headless CMS: article, product"],
+            ["Ana Anić", "CMS", "CMS: article, product"],
             ["Ana Anić", "Website Builder", "Website Builder: page"]
         ]);
         expect(presenter.vm.rows.every(row => row.editable)).toBe(true);

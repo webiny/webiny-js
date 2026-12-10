@@ -1,6 +1,7 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
 import { vi } from "vitest";
+import type { InspectRoutingUseCase } from "~/editor/useCases/inspectRouting/abstractions.js";
 import type { Mock } from "vitest";
 import type { RoutingInspection } from "~/editor/domain/types.js";
 import type { InspectionNames } from "~/editor/model/testRouting/TestRoutingContext.js";
@@ -45,7 +46,7 @@ export class FakeStepDrawerSource implements StepDrawerSource {
     retryUsers: Mock<() => void> = vi.fn();
     searchTargetMembers: Mock<(stepTeamIds: string[], search: string) => void> = vi.fn();
     retryTargetMembers: Mock<(stepTeamIds: string[]) => void> = vi.fn();
-    inspectRouting: Mock<(params: DrawerInspectParams) => Promise<RoutingInspection>> = vi.fn();
+    inspectRouting: Mock<(params: DrawerInspectParams) => InspectRoutingUseCase.Return> = vi.fn();
     resolveInspectionNames: Mock<(inspection: RoutingInspection) => Promise<InspectionNames>> = vi
         .fn()
         .mockResolvedValue({ users: new Map(), teams: new Map() });

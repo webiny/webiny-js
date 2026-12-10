@@ -9,6 +9,7 @@ export interface IWebhookSettingsViewModel {
 
 export interface IWebhookSettingsPresenter {
     vm: IWebhookSettingsViewModel;
+    /** Resolves `false` when the form is invalid; rejects with the use case's error when saving fails. */
     save(): Promise<boolean>;
     init(): void;
 }

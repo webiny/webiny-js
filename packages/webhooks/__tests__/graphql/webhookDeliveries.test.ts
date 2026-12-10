@@ -183,7 +183,7 @@ describe("Webhook Deliveries GraphQL", () => {
 
         const result = response.data.webhooks.getWebhookDelivery;
         expect(result.data).toBeNull();
-        expect(result.error.code).toBe("WEBHOOK_DELIVERY_NOT_FOUND");
+        expect(result.error.code).toBe("Webhooks/Delivery/NotFound");
     });
 
     it("should resend a delivery", async () => {

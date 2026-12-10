@@ -14,7 +14,7 @@ const ALL_MODELS_LABEL = "All models";
  */
 class CmsForcePublishAppImpl implements AppAbstraction.Interface {
     public readonly id = "cms";
-    public readonly label = "Headless CMS";
+    public readonly label = "CMS";
     public readonly TargetsRenderer = CmsForcePublishTargets;
     private filling = false;
 
@@ -29,14 +29,11 @@ class CmsForcePublishAppImpl implements AppAbstraction.Interface {
         }
         if (!this.modelsCache.hasItems() && !this.filling) {
             this.filling = true;
-            this.listModels
-                .execute()
-                .catch(() => {
-                    // The names are cosmetic; the rows keep the ids and the next render asks again.
-                })
-                .finally(() => {
-                    this.filling = false;
-                });
+            // The names are cosmetic: on a failed list the rows keep the ids and the next render
+            // asks again.
+            this.listModels.execute().finally(() => {
+                this.filling = false;
+            });
         }
         const names = targets.map(modelId => {
             const model = this.modelsCache.getItem(item => item.modelId === modelId);

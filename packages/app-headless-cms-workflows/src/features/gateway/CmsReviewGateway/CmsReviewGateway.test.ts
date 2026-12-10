@@ -94,7 +94,6 @@ describe("CmsReviewGateway", () => {
         });
         const requestReview = gateway.requestReview({
             target: { namespace: "wb.page", targetRevisionId: "page-1#0001" },
-            title: "Review",
             picks: []
         });
         const stepCandidates = gateway.listStepCandidates({
@@ -212,13 +211,12 @@ describe("CmsReviewGateway", () => {
         expect(request.query).toContain(STEP_CANDIDATE_FIELDS);
     });
 
-    it("requests a review with the title and the picks", async () => {
+    it("requests a review with the picks", async () => {
         const envelope = { data: { id: "review-1" }, error: null };
         client.execute.mockResolvedValue({ cms: { requestCmsEntryReview: envelope } });
 
         const result = await gateway.requestReview({
             target: { namespace: "cms.article", targetRevisionId: "entry-1#0001" },
-            title: "Launch article",
             picks: [{ stepId: "step-1", userId: "user-2" }]
         });
 
@@ -227,7 +225,6 @@ describe("CmsReviewGateway", () => {
         expect(request.variables).toEqual({
             modelId: "article",
             revisionId: "entry-1#0001",
-            title: "Launch article",
             picks: [{ stepId: "step-1", userId: "user-2" }]
         });
         expect(request.query).toContain("requestCmsEntryReview(");

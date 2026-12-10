@@ -307,7 +307,7 @@ describe("Admin Users (Cognito): one account across tenants", () => {
                 .execute({ email: adminUsers.userA.email });
 
             expect(result.isFail()).toBe(true);
-            expect(result.error?.code).toBe("AdminUser/NotAuthorized");
+            expect(result.error?.code).toBe("Security/AdminUser/NotAuthorized");
         });
     });
 
@@ -330,7 +330,7 @@ describe("Admin Users (Cognito): one account across tenants", () => {
             const result = await checkEmail(adminUsers.userA.email);
 
             expect(result.isFail()).toBe(true);
-            expect(result.error?.code).toBe("AdminUser/NotAuthorized");
+            expect(result.error?.code).toBe("Security/AdminUser/NotAuthorized");
         });
     });
 
@@ -485,7 +485,7 @@ describe("Admin Users (Cognito): one account across tenants", () => {
 
             // The email can't be changed after creation.
             expect(result.isFail()).toBe(true);
-            expect(result.error?.code).toBe("AdminUser/Validation");
+            expect(result.error?.code).toBe("Security/AdminUser/Validation");
             expect(updateAttributesSpy).not.toHaveBeenCalled();
 
             // Nothing was written.

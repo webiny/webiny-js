@@ -1,11 +1,11 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse } from "~/types.js";
 import type { CmsReferenceEntry } from "../refTypes.js";
 import { REFERENCE_ENTRY_FIELDS } from "../refTypes.js";
 import {
     SearchContentEntriesGateway as GatewayAbstraction,
-    type ISearchContentEntriesGatewayParams,
-    type ISearchContentEntriesGatewayResult
+    type ISearchContentEntriesGatewayParams
 } from "./abstractions.js";
 
 interface SearchContentEntriesResponse {
@@ -26,25 +26,21 @@ const SEARCH_CONTENT_ENTRIES = /* GraphQL */ `
 class SearchContentEntriesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute(
-        params: ISearchContentEntriesGatewayParams
-    ): Promise<ISearchContentEntriesGatewayResult> {
-        const response = await this.client.execute<SearchContentEntriesResponse>({
-            query: SEARCH_CONTENT_ENTRIES,
-            variables: {
-                modelIds: params.modelIds,
-                query: params.query,
-                limit: params.limit
-            }
+    async execute(params: ISearchContentEntriesGatewayParams): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<SearchContentEntriesResponse>({
+                query: SEARCH_CONTENT_ENTRIES,
+                variables: {
+                    modelIds: params.modelIds,
+                    query: params.query,
+                    limit: params.limit
+                }
+            });
+
+            return response.content;
         });
 
-        const { data, error } = response.content;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not search content entries");
-        }
-
-        return { data };
+        return { data: data || [] };
     }
 }
 

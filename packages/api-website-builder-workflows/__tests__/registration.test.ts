@@ -8,6 +8,7 @@ import { ReviewTargetReadAccess } from "@webiny/api-workflows/features/review/Re
 import { ReviewTargetFolderChain } from "@webiny/api-workflows/features/review/ReviewTargetFolderChain/index.js";
 import { ReviewTargetEditor } from "@webiny/api-workflows/features/review/ReviewTargetEditor/index.js";
 import { ReviewTargetLink } from "@webiny/api-workflows/features/notifications/ReviewTargetLink/index.js";
+import { ReviewListReadFilterProvider } from "@webiny/api-workflows/features/review/ReviewListReadFilterProvider/index.js";
 import { WbPageFolderExistsService } from "~/features/target/WbPageFolderExistsService/index.js";
 import { CmsEntryReviewNamespace } from "@webiny/api-headless-cms-workflows/features/target/CmsEntryReviewNamespace/index.js";
 import { PageBeforePublishEventHandler } from "@webiny/api-website-builder/features/pages/PublishPage/index.js";
@@ -98,6 +99,8 @@ describe("WebsiteBuilderWorkflowsFeature registration", () => {
                 .resolveAll(ReviewTargetLink)
                 .filter((item: ReviewTargetLink.Interface) => item.canLink("wb.page"))
         ).toHaveLength(1);
+        // One review list read filter per app (D1): CMS and Website Builder.
+        expect(container.resolveAll(ReviewListReadFilterProvider)).toHaveLength(2);
         expect(container.resolveAll(CmsEntryReviewNamespace)).toHaveLength(2);
         expect(
             container

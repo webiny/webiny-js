@@ -156,9 +156,9 @@ describe("CMS workflow wrappers", () => {
         const stored = await store(reader);
         const deleted = await remove(reader, "workflow-1");
 
-        expect(stored.error.code).toBe("Workflows/NotAuthorized");
+        expect(stored.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(stored.error.data).toEqual({ action: "manage workflows" });
-        expect(deleted.error.code).toBe("Workflows/NotAuthorized");
+        expect(deleted.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(engineCalls).toEqual([]);
     });
 
@@ -190,7 +190,7 @@ describe("CMS workflow wrappers", () => {
 
         const result = await act(anonymous);
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).toEqual([]);
     });
 
@@ -201,7 +201,7 @@ describe("CMS workflow wrappers", () => {
 
         expect(result.error.code).toBe("Workflows/Workflow/Validation");
         expect(result.error.message).toBe(
-            'A Headless CMS workflow can only be bound to Headless CMS models ("cms.<modelId>").'
+            'A CMS workflow can only be bound to CMS models ("cms.<modelId>").'
         );
         expect(result.error.data).toEqual({
             stepId: null,

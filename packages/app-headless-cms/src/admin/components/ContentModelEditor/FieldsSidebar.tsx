@@ -3,11 +3,10 @@ import React, { useMemo } from "react";
 import { useContainer } from "@webiny/app";
 import { useModelEditor } from "~/admin/hooks/index.js";
 import Draggable from "../Draggable.js";
-import { IconButton } from "@webiny/admin-ui";
+import { CollapsibleSidePanelHeader } from "@webiny/admin-ui";
 import { GridItem } from "./GridItem.js";
 import { SectionHeader } from "./SectionHeader.js";
 import { FieldsGrid } from "./FieldsGrid.js";
-import { ReactComponent as CollapseSidebarIcon } from "@webiny/icons/right_panel_open.svg";
 import { CmsFieldType, type ICmsFieldType } from "~/presentation/fieldTypes/abstractions.js";
 import {
     CmsLayoutFieldType,
@@ -90,19 +89,18 @@ export const FieldsSidebar = ({ onFieldDragStart, onCollapse }: FieldsSidebarPro
 
     return (
         <>
-            <SectionHeader
-                title={"Fields"}
-                action={
-                    onCollapse && (
-                        <IconButton
-                            variant={"ghost"}
-                            size={"xs"}
-                            icon={<CollapseSidebarIcon />}
-                            onClick={onCollapse}
-                        />
-                    )
-                }
-            />
+            {onCollapse ? (
+                <div className={"px-sm pt-sm"}>
+                    <CollapsibleSidePanelHeader
+                        label={"Fields"}
+                        side={"left"}
+                        onCollapse={onCollapse}
+                        className={"px-sm"}
+                    />
+                </div>
+            ) : (
+                <SectionHeader title={"Fields"} />
+            )}
             <FieldsGrid>
                 {fieldTypes.map(ft => (
                     <Field key={ft.type} fieldType={ft} onFieldDragStart={onFieldDragStart} />

@@ -2,71 +2,23 @@ import { describe, expect, it } from "vitest";
 import { createRequestInput, createReviewContext } from "~tests/__helpers/reviewContext.js";
 import { recordedSyncs } from "~tests/__helpers/RecordingReviewTargetSync.js";
 import { recordedEvents, workflowEventTypes } from "~tests/__helpers/RecordingEventPublisher.js";
-import { ARTICLE_MODEL, expectOk, REVIEW_TEAM_ID, reviewer } from "~tests/__helpers/fixtures.js";
-import { ReviewRepository } from "~/domain/review/abstractions/ReviewRepository.js";
+import { expectOk } from "~tests/__helpers/fixtures.js";
+import { REVIEW_TEAM_ID } from "~tests/__helpers/fixtures.js";
+import { reviewer } from "~tests/__helpers/fixtures.js";
 import { RequestReviewUseCase } from "~/features/review/RequestReview/index.js";
 import { StartReviewStepUseCase } from "~/features/review/StartReviewStep/index.js";
 import { RejectReviewStepUseCase } from "~/features/review/RejectReviewStep/index.js";
 import { GetReviewUseCase } from "~/features/review/GetReview/index.js";
 
-describe("RequestReviewUseCase title (D135, R89)", () => {
-    it("stores the requested title, trimmed", async () => {
+describe("RequestReviewUseCase title (D3)", () => {
+    it("titles the review with the target's title", async () => {
         const { context } = await createReviewContext();
 
         const review = expectOk(
-            await context.container
-                .resolve(RequestReviewUseCase)
-                .execute(createRequestInput({ title: "  Spring launch  " }))
+            await context.container.resolve(RequestReviewUseCase).execute(createRequestInput())
         );
 
-        expect(review.title).toBe("Spring launch");
-        expect(review.targetContext.title).toBe("Article article-1");
-    });
-
-    it("uses the target's title when the title is missing, null or blank", async () => {
-        const { context } = await createReviewContext();
-        const requestReview = context.container.resolve(RequestReviewUseCase);
-
-        const missing = expectOk(
-            await requestReview.execute(createRequestInput({ targetRevisionId: "article-1#0001" }))
-        );
-        const empty = expectOk(
-            await requestReview.execute(
-                createRequestInput({ targetRevisionId: "article-1#0002", title: null })
-            )
-        );
-        const blank = expectOk(
-            await requestReview.execute(
-                createRequestInput({ targetRevisionId: "article-1#0003", title: "   " })
-            )
-        );
-
-        expect([missing.title, empty.title, blank.title]).toEqual([
-            "Article article-1",
-            "Article article-1",
-            "Article article-1"
-        ]);
-    });
-
-    it("refuses a short title and saves nothing", async () => {
-        const { context } = await createReviewContext();
-
-        const result = await context.container
-            .resolve(RequestReviewUseCase)
-            .execute(createRequestInput({ title: "Abc" }));
-
-        expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/Review/Validation");
-        expect(result.error.message).toBe("The review title must have at least 5 characters.");
-        const active = expectOk(
-            await context.container.resolve(ReviewRepository).getActiveByTarget({
-                model: ARTICLE_MODEL,
-                targetRevisionId: "article-1#0001"
-            })
-        );
-        expect(active).toBeNull();
-        expect(recordedSyncs).toEqual([]);
-        expect(workflowEventTypes()).toEqual([]);
+        expect(review.title).toBe("Article article-1");
     });
 });
 

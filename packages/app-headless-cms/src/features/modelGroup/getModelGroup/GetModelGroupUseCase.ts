@@ -6,7 +6,7 @@ import {
 class GetModelGroupUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: GetModelGroupRepository.Interface) {}
 
-    async execute(id: string) {
+    async execute(id: string): UseCaseAbstraction.Return {
         return this.repository.execute(id);
     }
 }

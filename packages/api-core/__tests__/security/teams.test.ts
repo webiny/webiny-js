@@ -259,7 +259,7 @@ describe("Security Team CRUD Test", () => {
                     getTeam: {
                         data: null,
                         error: {
-                            code: "TEAM_NOT_FOUND",
+                            code: "Security/Team/NotFound",
                             data: null
                         }
                     }
@@ -387,7 +387,7 @@ describe("Security Team CRUD Test", () => {
 
         expect(response.data.security.createTeam).toMatchObject({
             data: null,
-            error: { code: "TEAM_VALIDATION_ERROR" }
+            error: { code: "Security/Team/ValidationError" }
         });
     });
 
@@ -404,7 +404,7 @@ describe("Security Team CRUD Test", () => {
                     createTeam: {
                         data: null,
                         error: {
-                            code: "TEAM_EXISTS",
+                            code: "Security/Team/AlreadyExists",
                             message: `Team with slug "${mocks.teamA.slug}" already exists.`,
                             data: {
                                 slug: "team-a"
@@ -431,7 +431,7 @@ describe("Security Team CRUD Test", () => {
                     updateTeam: {
                         data: null,
                         error: {
-                            code: "CANNOT_UPDATE_PLUGIN_TEAMS",
+                            code: "Security/Team/CannotUpdatePluginTeam",
                             data: null,
                             message: "Cannot update teams created via plugins."
                         }
@@ -451,7 +451,7 @@ describe("Security Team CRUD Test", () => {
                     deleteTeam: {
                         data: null,
                         error: {
-                            code: "CANNOT_DELETE_PLUGIN_TEAMS",
+                            code: "Security/Team/CannotDeletePluginTeam",
                             data: null,
                             message: "Cannot delete teams created via plugins."
                         }

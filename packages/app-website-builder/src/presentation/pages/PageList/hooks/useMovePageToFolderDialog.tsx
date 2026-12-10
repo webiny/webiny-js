@@ -21,10 +21,14 @@ export function useMovePageToFolderDialog({ page }: UseMovePageToFolderDialog) {
             acceptLabel: "Move page",
             focusedFolderId: page.location.folderId,
             async onAccept({ folder }) {
-                await movePage({
+                const result = await movePage({
                     id: page.id,
                     folderId: folder.id
                 });
+                // The move dialog shows the error and stays open.
+                if (result.isFail()) {
+                    throw result.error;
+                }
                 showSnackbar(
                     `Page "${page.properties.title}" was successfully moved to folder "${folder.label}"!`
                 );
