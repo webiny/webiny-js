@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
+import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
+import { autorun } from "mobx";
+import { reaction } from "mobx";
 import { runInAction } from "mobx";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
@@ -40,10 +43,12 @@ import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstr
 import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
 import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
+import { RestoreMenuNodesUseCase } from "~/admin/features/RestoreMenuNodes/abstractions.js";
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
 import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
+import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.js";
 import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
@@ -52,6 +57,7 @@ import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresent
 import type { CopyLineVm } from "../LanguageCopies/abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
+import { CopyEditorPresenter } from "./CopyEditor/CopyEditorPresenter.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { EditorNotifierAction } from "./EditorNotifier.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.js";
@@ -69,6 +75,15 @@ interface ISetupOptions {
     rootInBuild?: boolean;
     /** The group is being duplicated. */
     duplicating?: boolean;
+    /** The loaded tree; one node by default. */
+    tree?: EditorNode[];
+    /** The load's build status shows a running build; the next read shows it ended. */
+    building?: boolean;
+}
+
+interface IDeferred<T> {
+    promise: Promise<T>;
+    resolve: (value: T) => void;
 }
 
 interface INotifierMocks extends EditorNotifier {
@@ -104,11 +119,56 @@ const createTree = (): EditorNode[] => [
     { id: "a", type: "group", title: "A", data: {}, extensions: {}, children: [] }
 ];
 
-const createBuild = (rootInBuild: boolean): MenuBuildStatus => {
+const groupNode = (
+    id: string,
+    title: string,
+    flags: Partial<EditorNode> = {},
+    children: EditorNode[] = []
+): EditorNode => ({
+    id,
+    type: "group",
+    title,
+    data: {},
+    extensions: {},
+    children,
+    sourceNodeId: `source-${id}`,
+    ...flags
+});
+
+/**
+ * "kontakt" matches c1, c3 and n4; c2, p2 and n4 need translation; t1 is a tombstone. Under the
+ * Flagged filter with that search only n4 matches both.
+ */
+const createReviewTree = (): EditorNode[] => [
+    groupNode("p1", "Produkte", {}, [
+        groupNode("c1", "Kontakt"),
+        groupNode("c2", "Preise", { needsTranslation: true })
+    ]),
+    groupNode("p2", "Service", { needsTranslation: true }, [groupNode("c3", "Kontakt")]),
+    groupNode("n4", "Kontakt Formular", { needsTranslation: true }),
+    groupNode("t1", "Alt", { excludedFromSync: true })
+];
+
+const deferred = <T>(): IDeferred<T> => {
+    let resolve: (value: T) => void = () => undefined;
+    const promise = new Promise<T>(done => {
+        resolve = done;
+    });
+    return { promise, resolve };
+};
+
+const staleError = (): DomainError =>
+    new DomainError({
+        code: "NavigationMenus/Menu/Stale",
+        message: "The navigation menu was changed in the meantime.",
+        data: { cause: "editor" }
+    });
+
+const createBuild = (rootInBuild: boolean, building = false): MenuBuildStatus => {
     const copy = { menuId: "main-de", language: "de-DE", builtAt: null, error: null };
     const root = { menuId: "main", language: "en-US", builtAt: null, error: null };
     return {
-        building: false,
+        building,
         outdated: false,
         slugConflict: false,
         languages: rootInBuild ? [root, copy] : [copy],
@@ -136,7 +196,7 @@ const createDetails = (options: ISetupOptions): MenuDetails => {
             locked: false,
             title: "Main menu",
             language: copy ? "de-DE" : "en-US",
-            tree: createTree(),
+            tree: options.tree ?? createTree(),
             settings: {},
             savedOn: "2026-12-04T10:00:00.000Z",
             savedBy: null
@@ -195,6 +255,8 @@ describe("MenuEditorPresenter language copies", () => {
     let previewMenuCopy: Mock;
     let getMenuSourceChanges: Mock;
     let unpublishMenu: Mock;
+    let updateMenu: Mock;
+    let restoreMenuNodes: Mock;
     let listLanguages: Mock;
     let notifier: INotifierMocks;
     let copies: MenuCopiesData;
@@ -219,16 +281,22 @@ describe("MenuEditorPresenter language copies", () => {
         container.registerInstance(GetMenuCopiesUseCase, {
             execute: getMenuCopies
         } as unknown as GetMenuCopiesUseCase.Interface);
+        const rootInBuild = options.rootInBuild ?? true;
+        const getMenuBuildStatus = vi.fn(async () => Result.ok(createBuild(rootInBuild)));
+        getMenuBuildStatus.mockResolvedValueOnce(
+            Result.ok(createBuild(rootInBuild, options.building ?? false))
+        );
         container.registerInstance(GetMenuBuildStatusUseCase, {
-            execute: vi.fn(async () => Result.ok(createBuild(options.rootInBuild ?? true)))
+            execute: getMenuBuildStatus
         } as unknown as GetMenuBuildStatusUseCase.Interface);
         container.registerInstance(LoadMenuEditorUseCase, createLoadMenuEditorFake(container));
         listLanguages = vi.fn(async () => Result.ok(LANGUAGES));
         container.registerInstance(ListLanguagesUseCase, {
             execute: listLanguages
         } as unknown as ListLanguagesUseCase.Interface);
+        updateMenu = vi.fn();
         container.registerInstance(UpdateMenuUseCase, {
-            execute: vi.fn()
+            execute: updateMenu
         } as unknown as UpdateMenuUseCase.Interface);
         container.registerInstance(PublishMenuUseCase, {
             execute: vi.fn()
@@ -306,6 +374,10 @@ describe("MenuEditorPresenter language copies", () => {
         container.registerInstance(GetMenuSourceChangesUseCase, {
             execute: getMenuSourceChanges
         } as unknown as GetMenuSourceChangesUseCase.Interface);
+        restoreMenuNodes = vi.fn();
+        container.registerInstance(RestoreMenuNodesUseCase, {
+            execute: restoreMenuNodes
+        } as unknown as RestoreMenuNodesUseCase.Interface);
 
         container.register(MenuBuildMessages).inSingletonScope();
         container.register(BuildStatusPresenter);
@@ -318,6 +390,7 @@ describe("MenuEditorPresenter language copies", () => {
         container.register(LanguageCopiesPresenter);
         registerIdentifierFakes(container);
         container.register(DuplicateMenuPresenter);
+        container.register(CopyEditorPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);
@@ -517,5 +590,231 @@ describe("MenuEditorPresenter language copies", () => {
         expect(presenter.languageCopies.vm.open).toBe(false);
         expect(getMenuCopies).toHaveBeenCalledTimes(reads);
         expect(presenter.vm.languageOptions).toEqual(options);
+    });
+
+    describe("copy editor", () => {
+        const PUBLISHED_READ = ["main", "published"];
+
+        /** The `getMenu` calls that read the original's published revision. */
+        const originalReads = (): unknown[][] =>
+            getMenu.mock.calls.filter(call => call[0] === "main" && call[1] === "published");
+
+        const flush = async (): Promise<void> => {
+            await new Promise(resolve => setTimeout(resolve, 0));
+        };
+
+        const savedResult = (tree: EditorNode[]): MenuWriteResult => ({
+            menu: { ...createDetails({ copy: true }).menu, tree },
+            token: { ...createToken("main-de", PUBLISHED_DE), savedOn: "2026-12-05T10:00:00.000Z" },
+            warnings: [],
+            syncModeChanged: null
+        });
+
+        it("reads the original's published revision once on a copy load", async () => {
+            await setup({ copy: true, tree: createReviewTree() });
+            await flush();
+
+            expect(originalReads()).toEqual([PUBLISHED_READ]);
+            expect(presenter.copyEditor.vm.active).toBe(true);
+        });
+
+        it("does not read the original on an original's load", async () => {
+            await setup({ tree: createReviewTree() });
+            await flush();
+
+            expect(originalReads()).toEqual([]);
+            expect(presenter.copyEditor.vm.active).toBe(false);
+        });
+
+        it("shows under the Flagged filter and a search only nodes that match both", async () => {
+            await setup({ copy: true, tree: createReviewTree() });
+
+            presenter.setSearch("kontakt");
+            expect(presenter.vm.filterIds).toEqual(["p1", "c1", "p2", "c3", "n4"]);
+            presenter.copyEditor.setFilter("flagged");
+
+            expect(presenter.vm.filterIds).toEqual(["n4"]);
+            expect(presenter.vm.moveDisabledReason).toBe("Clear the search to move nodes.");
+        });
+
+        it("disables moves under a filter without a search", async () => {
+            await setup({ copy: true, tree: createReviewTree() });
+
+            presenter.copyEditor.setFilter("flagged");
+
+            expect(presenter.vm.filterIds).toEqual(["p1", "c2", "p2", "n4"]);
+            expect(presenter.vm.moveDisabledReason).toBe("Show all nodes to move them.");
+        });
+
+        it("reads the editor's vm under an active filter without a computed cycle", async () => {
+            await setup({ copy: true, tree: createReviewTree() });
+            presenter.copyEditor.setFilter("flagged");
+            let error: unknown = null;
+
+            const stop = autorun(() => {
+                try {
+                    void presenter.vm.filterIds;
+                    void presenter.copyEditor.vm.flaggedPosition;
+                } catch (caught) {
+                    error = caught;
+                }
+            });
+            stop();
+
+            expect(error).toBeNull();
+        });
+
+        it("opens the collapsed parent of a flagged node when the filter turns on", async () => {
+            await setup({ copy: true, tree: createReviewTree() });
+            expect(presenter.vm.expandedIds).toEqual([]);
+
+            presenter.copyEditor.setFilter("flagged");
+
+            expect(presenter.vm.expandedIds).toEqual(["p1"]);
+        });
+
+        it("resets the filter and the selection on a load", async () => {
+            await setup({ copy: true, tree: createReviewTree() });
+            presenter.copyEditor.setFilter("flagged");
+            presenter.copyEditor.toggleSelected("c2");
+            expect(presenter.copyEditor.vm.selectedIds).toEqual(["c2"]);
+
+            await presenter.reload();
+
+            expect(presenter.copyEditor.vm.filter).toBe("all");
+            expect(presenter.copyEditor.vm.selectedIds).toEqual([]);
+        });
+
+        it("drops a copies answer that arrives after dispose", async () => {
+            await setup({ copy: true, tree: createReviewTree(), building: true });
+            const answer = deferred<Result<MenuCopiesData>>();
+            getMenuCopies.mockImplementationOnce(() => answer.promise);
+            const reads = getMenuCopies.mock.calls.length;
+
+            buildMessages.received("main");
+            await vi.waitFor(() => expect(getMenuCopies).toHaveBeenCalledTimes(reads + 1));
+            presenter.dispose();
+            answer.resolve(Result.ok(createCopies("draft")));
+            await flush();
+
+            expect(presenter.vm.syncMode).toBe("publish");
+            expect(presenter.copyEditor.vm.syncMode?.value).toBe("publish");
+        });
+
+        it("follows an unpublish that switched the copy to draft", async () => {
+            await setup({ copy: true, syncMode: "publish" });
+
+            await presenter.unpublish();
+            await presenter.confirmModeSwitch();
+
+            expect(presenter.copyEditor.vm.syncMode?.value).toBe("draft");
+        });
+
+        it("reads the copies once when the build of an active copy editor ends", async () => {
+            await setup({ copy: true, tree: createReviewTree(), building: true });
+            const reads = getMenuCopies.mock.calls.length;
+
+            buildMessages.received("main");
+            await vi.waitFor(() => expect(getMenuCopies).toHaveBeenCalledTimes(reads + 1));
+            await flush();
+
+            expect(getMenuCopies).toHaveBeenCalledTimes(reads + 1);
+            expect(getMenuCopies).toHaveBeenLastCalledWith("main-de");
+        });
+
+        it("reads no copies when the build of an original ends", async () => {
+            await setup({ tree: createReviewTree(), building: true });
+            const reads = getMenuCopies.mock.calls.length;
+
+            buildMessages.received("main");
+            await vi.waitFor(() => expect(presenter.vm.building).toBe(false));
+            await flush();
+
+            expect(getMenuCopies).toHaveBeenCalledTimes(reads);
+            expect(originalReads()).toEqual([]);
+        });
+
+        it("reads the original again after an adopted quiet reload", async () => {
+            await setup({ copy: true, tree: createReviewTree(), building: true });
+            await flush();
+            expect(originalReads()).toHaveLength(1);
+
+            buildMessages.received("main");
+            await vi.waitFor(() => expect(originalReads()).toHaveLength(2));
+            await flush();
+
+            expect(originalReads()).toHaveLength(2);
+        });
+
+        it("marks two nodes in one tree change and saves the flag of the marked nodes only", async () => {
+            await setup({ copy: true, tree: createReviewTree() });
+            let changes = 0;
+            const stop = reaction(
+                () => presenter.vm.tree,
+                () => {
+                    changes += 1;
+                }
+            );
+
+            // One `patchNodes` host call for both nodes.
+            presenter.copyEditor.markTranslated(["c2", "p2"]);
+            stop();
+
+            expect(changes).toBe(1);
+            expect(presenter.vm.dirty).toBe(true);
+
+            const serverTree = createReviewTree().map(node => {
+                const { needsTranslation: _flag, ...rest } = node;
+                return rest;
+            });
+            updateMenu.mockResolvedValueOnce(Result.ok(savedResult(serverTree)));
+            await presenter.save();
+
+            const input = updateMenu.mock.calls[0][0] as UpdateMenuInput;
+            const [p1, p2, n4] = input.tree;
+            expect(p1.needsTranslation).toBeUndefined();
+            expect(p1.children[0].needsTranslation).toBeUndefined();
+            expect(p1.children[1].needsTranslation).toBe(false);
+            expect(p2.needsTranslation).toBe(false);
+            expect(n4.needsTranslation).toBe(true);
+            expect(presenter.vm.dirty).toBe(false);
+        });
+
+        it("lists a mark in the stale dialog of a Save", async () => {
+            await setup({ copy: true, tree: createReviewTree() });
+            updateMenu.mockResolvedValueOnce(Result.fail(staleError()));
+
+            presenter.copyEditor.markTranslated(["c2"]);
+            await presenter.save();
+
+            const dialog = presenter.vm.dialog;
+            expect(dialog?.kind).toBe("stale");
+            const edits = dialog?.kind === "stale" ? dialog.edits : [];
+            expect(edits).toEqual([
+                { nodeId: "c2", title: "Preise", description: "Marked as translated" }
+            ]);
+        });
+
+        it("keeps the tree and takes the new token after a restore, so the next Save succeeds", async () => {
+            await setup({ copy: true, tree: createReviewTree() });
+            const tree = presenter.vm.tree;
+            const restored = savedResult(createReviewTree());
+            restoreMenuNodes.mockResolvedValueOnce(Result.ok(restored));
+
+            await presenter.copyEditor.restore(["t1"]);
+
+            expect(presenter.vm.tree).toBe(tree);
+            expect(presenter.vm.dirty).toBe(false);
+            expect(notifier.error).not.toHaveBeenCalled();
+
+            presenter.updateNode("c1", { title: "Kontakt neu" });
+            const saved = savedResult(createReviewTree());
+            updateMenu.mockResolvedValueOnce(Result.ok(saved));
+            const result = await presenter.save();
+
+            const input = updateMenu.mock.calls[0][0] as UpdateMenuInput;
+            expect(input.token).toEqual(restored.token);
+            expect(result).toBe(true);
+        });
     });
 });

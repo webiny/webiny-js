@@ -38,6 +38,7 @@ import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { registerCopyEditorFakes } from "~/admin/testing/registerCopyEditorFakes.js";
 import { LanguageCopiesPresenter } from "../../LanguageCopies/LanguageCopiesPresenter.js";
 import { DuplicateMenuPresenter } from "../../Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
 import { MenuEditorPresenter as Abstraction } from "../abstractions.js";
@@ -241,6 +242,7 @@ const renderDrawer = async (options: ISetupOptions = {}): Promise<ISetupResult> 
     container.register(ListPreviewPresenter);
     container.register(MenuSettingsPresenter);
     registerLanguageCopiesFakes(container);
+    registerCopyEditorFakes(container);
     container.register(LanguageCopiesPresenter);
     container.registerInstance(CheckMenuSlugUseCase, {
         execute: vi.fn(async () => Result.ok({ available: true, takenByTitle: null }))

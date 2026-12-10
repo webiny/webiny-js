@@ -15,6 +15,7 @@ import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
+import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import { MenuSettingsPresenter as MenuSettingsAbstraction } from "../MenuSettings/abstractions.js";
 import { MenuSettingsPresenter } from "../MenuSettings/MenuSettingsPresenter.js";
@@ -194,6 +195,8 @@ class FakeEditorHost implements EditorHost {
     overrideChanges: IOverrideChange[] = [];
     // Only the URL overrides tests attach a real one.
     menuSettings = {} as unknown as MenuSettingsAbstraction.Interface;
+    // The node form does not read it yet.
+    copyEditor = {} as unknown as CopyEditorPresenter.Interface;
     language: string | null = null;
     canReadSettings = true;
 
@@ -201,6 +204,7 @@ class FakeEditorHost implements EditorHost {
         makeAutoObservable(this, {
             draft: false,
             menuSettings: false,
+            copyEditor: false,
             tree: observableRef,
             nodeTypes: observableRef,
             nodeFields: observableRef,

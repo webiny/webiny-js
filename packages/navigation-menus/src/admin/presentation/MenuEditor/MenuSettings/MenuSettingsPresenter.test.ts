@@ -47,6 +47,7 @@ import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.j
 import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { registerCopyEditorFakes } from "~/admin/testing/registerCopyEditorFakes.js";
 import { LanguageCopiesPresenter } from "../../LanguageCopies/LanguageCopiesPresenter.js";
 import { DuplicateMenuPresenter } from "../../Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
 import { MenuEditorPresenter as EditorAbstraction } from "../abstractions.js";
@@ -328,6 +329,7 @@ describe("MenuSettingsPresenter", () => {
         container.register(ListPreviewPresenter);
         container.register(MenuSettingsPresenter);
         registerLanguageCopiesFakes(container);
+        registerCopyEditorFakes(container);
         container.register(LanguageCopiesPresenter);
         checkMenuSlug = vi.fn(async () => Result.ok({ available: true, takenByTitle: null }));
         container.registerInstance(CheckMenuSlugUseCase, {

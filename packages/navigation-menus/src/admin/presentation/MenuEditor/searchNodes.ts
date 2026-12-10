@@ -9,11 +9,13 @@ const matches = (node: EditorNode, text: string, typeLabel: (type: string) => st
 /**
  * Ids of the nodes whose title, type label or `data.url` contains the text
  * (case-insensitive), plus their ancestors, in display order. null for empty text.
+ * With `only`, a node matches only when its id is in it as well (7f Decision 6).
  */
 export const searchNodes = (
     tree: EditorNode[],
     text: string,
-    typeLabel: (type: string) => string
+    typeLabel: (type: string) => string,
+    only: ReadonlySet<string> | null
 ): string[] | null => {
     const needle = text.trim().toLowerCase();
     if (!needle) {
@@ -26,7 +28,8 @@ export const searchNodes = (
             const at = result.length;
             result.push(node.id);
             const childFound = walk(node.children);
-            if (childFound || matches(node, needle, typeLabel)) {
+            const allowed = only === null || only.has(node.id);
+            if (childFound || (allowed && matches(node, needle, typeLabel))) {
                 found = true;
                 continue;
             }

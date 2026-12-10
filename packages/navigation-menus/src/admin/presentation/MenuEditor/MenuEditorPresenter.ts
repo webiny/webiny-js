@@ -84,6 +84,8 @@ import { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
+import { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
+import type { CopyEditorHost } from "./CopyEditorHost.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
 import type {
     EditorDialog,
@@ -122,6 +124,8 @@ import { adoptsWriteMenu } from "./writeAdoption.js";
 const ANY_LANGUAGE_LABEL = "Any language";
 // Placeholders (Decisions 10, 19, 20).
 const SEARCH_MOVE_REASON = "Clear the search to move nodes.";
+// Placeholder (7f Decision 6).
+const FILTER_MOVE_REASON = "Show all nodes to move them.";
 const LIST_CHILDREN_REASON = "List nodes get their children from their list.";
 const UNKNOWN_TYPE_REASON = "Unknown types can't be edited.";
 const DEPTH_REASON = `The menu is ${MAX_NODE_DEPTH} levels deep here.`;
@@ -158,7 +162,12 @@ const changeTypeBody = (oldTypeLabel: string): string =>
     `Its ${oldTypeLabel} settings are cleared.`;
 
 class MenuEditorPresenterImpl
-    implements IMenuEditorPresenter, QuietReloadHost, RevisionWritesHost, EditorCopiesHost
+    implements
+        IMenuEditorPresenter,
+        QuietReloadHost,
+        RevisionWritesHost,
+        EditorCopiesHost,
+        CopyEditorHost
 {
     notifier: EditorNotifier | null = null;
     private configs: NodeTypeConfig[] = [];
@@ -190,7 +199,7 @@ class MenuEditorPresenterImpl
     tree: EditorNode[] = [];
     private loadedTree: EditorNode[] = [];
     /** Excluded nodes of the loaded tree, kept apart for 7e (Decision 3). */
-    private tombstones: EditorNode[] = [];
+    tombstones: EditorNode[] = [];
     private selectedId: string | null = null;
     private expandedIds: string[] = [];
     private search = "";
@@ -229,6 +238,7 @@ class MenuEditorPresenterImpl
         public readonly menuSettings: MenuSettingsPresenter.Interface,
         public readonly languageCopies: LanguageCopiesPresenter.Interface,
         public readonly duplicate: DuplicateMenuPresenter.Interface,
+        public readonly copyEditor: CopyEditorPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
         this.draft = new MenuDraft();
@@ -250,7 +260,6 @@ class MenuEditorPresenterImpl
             | "buildStatus"
             | "languages"
             | "loadedTree"
-            | "tombstones"
             | "expandedIds"
             | "nodeIssues"
             | "generalIssues"
@@ -307,6 +316,7 @@ class MenuEditorPresenterImpl
             menuSettings: false,
             languageCopies: false,
             duplicate: false,
+            copyEditor: false,
             getMenu: false,
             listNodeTypes: false,
             listNodeFields: false,
@@ -319,6 +329,8 @@ class MenuEditorPresenterImpl
             localStorage: false,
             listLanguages: false
         });
+        // First: `vm` reads the copy filter, and the attaches below may observe `vm` at once.
+        copyEditor.attach(this);
         build.attach(this);
         revisions.attach(this);
         nodeForm.attach(this);
@@ -365,7 +377,7 @@ class MenuEditorPresenterImpl
             languageOptions: this.languageOptions(),
             search: this.search,
             filterIds: this.filterIds(),
-            moveDisabledReason: this.searchActive() ? SEARCH_MOVE_REASON : null,
+            moveDisabledReason: this.moveDisabledReason(),
             dialog: this.dialog,
             publishDisabledReason: this.publishDisabledReason(),
             nodeIssues: this.nodeIssues,
@@ -464,11 +476,13 @@ class MenuEditorPresenterImpl
                 latest: !isRevisionView
             });
         });
+        this.copyEditor.start();
         this.buildEndReaction = reaction(
             () => this.build.vm.building,
             (building, wasBuilding) => {
                 if (wasBuilding && !building) {
                     void this.quietReload.run();
+                    this.copyEditor.buildEnded();
                 }
             }
         );
@@ -480,7 +494,11 @@ class MenuEditorPresenterImpl
             return;
         }
         const ancestorIds = nodePath(this.tree, nodeId).map(ancestor => ancestor.id);
-        const missing = ancestorIds.filter(id => !this.expandedIds.includes(id));
+        this.reveal(ancestorIds);
+    }
+
+    reveal(ids: string[]): void {
+        const missing = ids.filter(id => !this.expandedIds.includes(id));
         if (missing.length > 0) {
             this.applyExpanded([...this.expandedIds, ...missing]);
         }
@@ -638,7 +656,7 @@ class MenuEditorPresenterImpl
     }
 
     moveNodeTo(id: string, to: NodePosition): boolean {
-        if (this.editingBlocked() || this.searchActive()) {
+        if (this.editingBlocked() || this.moveDisabledReason() !== null) {
             return false;
         }
         const node = findNode(this.tree, id);
@@ -667,7 +685,7 @@ class MenuEditorPresenterImpl
 
     moveSelected(direction: MoveDirection): boolean {
         const id = this.selectedId;
-        if (id === null || this.editingBlocked() || this.searchActive()) {
+        if (id === null || this.editingBlocked() || this.moveDisabledReason() !== null) {
             return false;
         }
         const to = this.movePosition(id, direction);
@@ -707,7 +725,7 @@ class MenuEditorPresenterImpl
 
     setSearch(text: string): void {
         this.search = text;
-        const filterIds = searchNodes(this.tree, text, type => this.typeLabel(type));
+        const filterIds = searchNodes(this.tree, text, type => this.typeLabel(type), null);
         if (!filterIds) {
             return;
         }
@@ -716,10 +734,7 @@ class MenuEditorPresenterImpl
         const ancestorIds = filterIds.filter(id =>
             (findNode(this.tree, id)?.children ?? []).some(child => filtered.has(child.id))
         );
-        const missing = ancestorIds.filter(id => !this.expandedIds.includes(id));
-        if (missing.length > 0) {
-            this.applyExpanded([...this.expandedIds, ...missing]);
-        }
+        this.reveal(ancestorIds);
     }
 
     updateNode(id: string, patch: EditorNodePatch): void {
@@ -732,6 +747,18 @@ class MenuEditorPresenterImpl
             delete nodeIssues[id];
             this.nodeIssues = nodeIssues;
         }
+    }
+
+    /** One tree change for every id; the nodes' validation issues stay (7f Decision 8). */
+    patchNodes(ids: string[], patch: EditorNodePatch): void {
+        if (this.editingBlocked()) {
+            return;
+        }
+        let tree = this.tree;
+        for (const id of ids) {
+            tree = updateTreeNode(tree, id, patch);
+        }
+        this.tree = tree;
     }
 
     setTitle(title: string): void {
@@ -799,7 +826,7 @@ class MenuEditorPresenterImpl
             const menuId = this.lastLoadInput?.menuId ?? "";
             this.localStorage.set(moveInCopyStorageKey(menuId), DONT_ASK_AGAIN);
         }
-        if (this.editingBlocked() || this.searchActive()) {
+        if (this.editingBlocked() || this.moveDisabledReason() !== null) {
             return;
         }
         if (this.canApplyMove(dialog.nodeId, dialog.to)) {
@@ -945,6 +972,7 @@ class MenuEditorPresenterImpl
     dispose(): void {
         // A load or a quiet reload still running when the view goes away is dropped.
         this.disposed = true;
+        this.copyEditor.reset();
         this.buildEndReaction?.();
         this.buildEndReaction = null;
         this.build.dispose();
@@ -1034,6 +1062,46 @@ class MenuEditorPresenterImpl
         this.copyRoot = data.root;
     }
 
+    copyReloaded(): void {
+        this.copyEditor.treeReloaded();
+    }
+
+    rootMenuId(): string | null {
+        return this.group?.rootMenuId ?? null;
+    }
+
+    /** The open copy's entry of the copies, with the record's mode (an unpublish switches only it). */
+    copyItem(): MenuCopyItem | null {
+        const record = this.record;
+        const item = this.copies.find(copy => copy.menuId === record?.menuId);
+        if (!record || !item) {
+            return null;
+        }
+        return { ...item, syncMode: record.syncMode ?? item.syncMode };
+    }
+
+    copyChanged(item: MenuCopyItem): void {
+        this.copies = this.copies.map(copy => (copy.menuId === item.menuId ? item : copy));
+        const record = this.record;
+        if (record?.menuId === item.menuId) {
+            this.record = { ...record, syncMode: item.syncMode };
+        }
+    }
+
+    copiesRead(data: MenuCopiesData): void {
+        this.editorCopies.copiesRead(data);
+    }
+
+    validationIds(): ReadonlySet<string> {
+        return new Set(Object.keys(this.nodeIssues));
+    }
+
+    /** The search ∩ the copy filter (7f Decision 6); reads no view model. */
+    shownIds(): ReadonlySet<string> | null {
+        const ids = this.filterIds();
+        return ids === null ? null : new Set(ids);
+    }
+
     /** A read of the load failed: the editor shows its message instead of the menu. */
     private failLoad(message: string): void {
         runInAction(() => {
@@ -1051,6 +1119,7 @@ class MenuEditorPresenterImpl
         this.generated.reset();
         this.nodeForm.reset();
         this.listPreview.reset();
+        this.copyEditor.reset();
         this.lastLoadInput = input;
         this.loading = true;
         this.loadError = null;
@@ -1266,15 +1335,27 @@ class MenuEditorPresenterImpl
         return this.search.trim() !== "";
     }
 
+    /** The search, the copy filter or both (7f Decision 6); the filter reads no view model. */
     private filterIds(): string[] | null {
-        return searchNodes(this.tree, this.search, type => this.typeLabel(type));
+        const filtered = this.copyEditor.filter();
+        const only = filtered === null ? null : new Set(filtered.matchIds);
+        const searched = searchNodes(this.tree, this.search, type => this.typeLabel(type), only);
+        return searched ?? filtered?.ids ?? null;
     }
 
-    private kinds(): NodeKindResolver {
+    /** The search reason first (7f Decision 6). */
+    private moveDisabledReason(): string | null {
+        if (this.searchActive()) {
+            return SEARCH_MOVE_REASON;
+        }
+        return this.copyEditor.filter() === null ? null : FILTER_MOVE_REASON;
+    }
+
+    kinds(): NodeKindResolver {
         return createNodeKinds(this.nodeTypes());
     }
 
-    private typeLabel(type: string): string {
+    typeLabel(type: string): string {
         return this.serverNodeTypes.find(item => item.type === type)?.label ?? type;
     }
 
@@ -1517,6 +1598,7 @@ export const MenuEditorPresenter = Abstraction.createImplementation({
         MenuSettingsPresenter,
         LanguageCopiesPresenter,
         DuplicateMenuPresenter,
+        CopyEditorPresenter,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });

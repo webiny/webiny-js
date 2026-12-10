@@ -5,6 +5,7 @@ import { DomainError, Result } from "@webiny/feature/admin";
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
 import type { MenuEditorVm } from "../abstractions.js";
+import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import type { GeneratedRowsPresenter } from "../GeneratedRows/abstractions.js";
 import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
@@ -76,6 +77,7 @@ describe("RevisionsPresenter", () => {
             generated: {} as unknown as GeneratedRowsPresenter.Interface,
             listPreview: {} as unknown as ListPreviewPresenter.Interface,
             menuSettings: {} as unknown as MenuSettingsPresenter.Interface,
+            copyEditor: {} as unknown as CopyEditorPresenter.Interface,
             // The revisions presenter does not read the menu draft.
             draft: new MenuDraft(),
             menuIssues: { title: null, settings: {} },
