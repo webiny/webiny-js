@@ -1,0 +1,230 @@
+import { describe, expect, it } from "vitest";
+import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
+import { CopyLine } from "./CopyLine.js";
+import type { CopyLineInput } from "./CopyLine.js";
+
+interface ILineOptions {
+    copy?: Partial<MenuCopyItem>;
+    canEdit?: boolean;
+    canPublish?: boolean;
+    dirty?: boolean;
+    busy?: boolean;
+    actionError?: string | null;
+    changes?: CopyLineInput["changes"];
+}
+
+const copyItem = (patch: Partial<MenuCopyItem> = {}): MenuCopyItem => {
+    return {
+        menuId: "copy-de",
+        title: "Main",
+        language: "de",
+        status: "draft",
+        syncMode: "draft",
+        sourceHasChanges: false,
+        syncPending: false,
+        syncRecommended: false,
+        publishPending: false,
+        flags: { nodes: 0, translated: 0, needsTranslation: 0, missingTranslation: 0 },
+        syncError: null,
+        ...patch
+    };
+};
+
+const line = (options: ILineOptions = {}) => {
+    return CopyLine.from({
+        copy: copyItem(options.copy),
+        languageLabel: "German",
+        sourceLanguageLabel: "English",
+        permissions: {
+            canEdit: options.canEdit ?? true,
+            canPublish: options.canPublish ?? true
+        },
+        dirty: options.dirty ?? false,
+        action: { busy: options.busy ?? false, error: options.actionError ?? null },
+        changes: options.changes ?? null
+    }).toVm();
+};
+
+const tagTexts = (options: ILineOptions) => {
+    return line(options).tags.map(tag => tag.text);
+};
+
+const disabledOptions = (options: ILineOptions) => {
+    return line(options)
+        .syncModeOptions.filter(option => option.disabled)
+        .map(option => option.value);
+};
+
+describe("CopyLine", () => {
+    it("maps the status to the shared status tag", () => {
+        expect(line({ copy: { status: "published" } }).status).toEqual({
+            text: "Published",
+            variant: "success-light"
+        });
+        expect(line({ copy: { status: "unpublished" } }).status.text).toBe("Unpublished");
+        expect(line({ copy: { status: "draft" } }).status.text).toBe("Draft");
+    });
+
+    it("shows untranslated live titles only on a published latest revision", () => {
+        const flags = { nodes: 4, translated: 1, needsTranslation: 3, missingTranslation: 0 };
+
+        expect(tagTexts({ copy: { status: "published", flags } })).toEqual([
+            "Live with 3 untranslated titles"
+        ]);
+        expect(tagTexts({ copy: { status: "draft", flags } })).toEqual([]);
+        expect(
+            tagTexts({
+                copy: {
+                    status: "published",
+                    flags: { nodes: 4, translated: 4, needsTranslation: 0, missingTranslation: 0 }
+                }
+            })
+        ).toEqual([]);
+        expect(line({ copy: { status: "published", flags } }).tags[0].variant).toBe(
+            "warning-light"
+        );
+    });
+
+    it("shows the original's changes and the sync recommendation only in manual mode", () => {
+        const copy = { sourceHasChanges: true, syncRecommended: true };
+
+        expect(tagTexts({ copy: { ...copy, syncMode: "manual" } })).toEqual([
+            "Original has changes",
+            "Sync recommended"
+        ]);
+        expect(tagTexts({ copy: { ...copy, syncMode: "draft" } })).toEqual([]);
+        const recommended = line({ copy: { ...copy, syncMode: "manual" } }).tags[1];
+        expect(recommended.tooltip).toBe(
+            "A revision of this copy was deleted, so synced changes may be missing."
+        );
+    });
+
+    it("shows a requested sync and a pending publish", () => {
+        expect(tagTexts({ copy: { syncPending: true, publishPending: true } })).toEqual([
+            "Sync requested",
+            "Publish pending"
+        ]);
+    });
+
+    it("shows the translation progress, none at 0 nodes", () => {
+        expect(
+            line({
+                copy: {
+                    flags: { nodes: 40, translated: 31, needsTranslation: 9, missingTranslation: 0 }
+                }
+            }).progress
+        ).toEqual({ percent: 78, text: "31 of 40 nodes translated" });
+        expect(line().progress).toBeNull();
+    });
+
+    it("shows a sync error", () => {
+        expect(line().syncError).toBeNull();
+        expect(
+            line({ copy: { syncError: { message: "Source missing.", at: "2026-12-10" } } })
+                .syncError
+        ).toBe("Sync failed: Source missing.");
+    });
+
+    it("describes the selected mode", () => {
+        expect(line({ copy: { syncMode: "manual" } }).syncModeDescription).toBe(
+            "Nothing happens automatically. Use Sync now."
+        );
+        expect(line({ copy: { syncMode: "publishWhenTranslated" } }).syncModeDescription).toBe(
+            "Publishes by itself once every node is translated."
+        );
+    });
+
+    it("lists the four modes, all enabled with every permission", () => {
+        const vm = line();
+        expect(vm.syncModeOptions.map(option => option.value)).toEqual([
+            "manual",
+            "draft",
+            "publish",
+            "publishWhenTranslated"
+        ]);
+        expect(disabledOptions({})).toEqual([]);
+        expect(vm.syncModeNote).toBeNull();
+        expect(vm.syncModeDisabled).toBe(false);
+    });
+
+    it("disables the publishing modes with a note without canPublish", () => {
+        expect(disabledOptions({ canPublish: false })).toEqual([
+            "publish",
+            "publishWhenTranslated"
+        ]);
+        expect(line({ canPublish: false }).syncModeNote).toBe(
+            "You are not allowed to publish menus."
+        );
+    });
+
+    it("disables the mode select without canEdit and for an unknown mode", () => {
+        expect(line({ canEdit: false }).syncModeDisabled).toBe(true);
+        const unknown = line({ copy: { syncMode: "somethingNew" } });
+        expect(unknown.syncModeDisabled).toBe(true);
+        expect(unknown.syncMode).toBe("somethingNew");
+        expect(unknown.syncModeDescription).toBeNull();
+    });
+
+    it("on a dirty line disables Sync now and the publishing modes, manual and draft stay", () => {
+        const vm = line({ dirty: true });
+
+        expect(vm.syncNowDisabledReason).toBe("Save or discard your changes first.");
+        expect(disabledOptions({ dirty: true })).toEqual(["publish", "publishWhenTranslated"]);
+        expect(vm.syncModeNote).toBe("Save or discard your changes first.");
+        expect(vm.syncModeDisabled).toBe(false);
+    });
+
+    it("disables Sync now without canEdit and while a sync is requested", () => {
+        expect(line().syncNowDisabledReason).toBeNull();
+        expect(line({ canEdit: false }).syncNowDisabledReason).toBe(
+            "You are not allowed to edit menus."
+        );
+        expect(line({ copy: { syncPending: true } }).syncNowDisabledReason).toBe(
+            "A sync is already requested."
+        );
+    });
+
+    it("carries the line's action state", () => {
+        const vm = line({ busy: true, actionError: "Refused." });
+        expect(vm.busy).toBe(true);
+        expect(vm.actionError).toBe("Refused.");
+    });
+
+    it("has no changes item without changes in the original", () => {
+        expect(line().changes).toBeNull();
+        expect(line({ copy: { sourceHasChanges: true } }).changes).toEqual({
+            title: "What changed in English since the last sync",
+            open: false,
+            loading: false,
+            error: null,
+            items: []
+        });
+    });
+
+    it("lists the loaded changes with a tag per kind", () => {
+        const vm = line({
+            copy: { sourceHasChanges: true },
+            changes: {
+                open: true,
+                loading: false,
+                error: null,
+                items: [
+                    { kind: "added", sourceNodeId: "n1", nodeId: null, title: "Blog" },
+                    { kind: "moved", sourceNodeId: "n2", nodeId: "c2", title: "About" },
+                    { kind: "renamed", sourceNodeId: "n3", nodeId: "c3", title: "Team" },
+                    { kind: "relinked", sourceNodeId: "n4", nodeId: "c4", title: "Shop" },
+                    { kind: "removed", sourceNodeId: "n5", nodeId: "c5", title: null }
+                ]
+            }
+        });
+
+        expect(vm.changes?.open).toBe(true);
+        expect(vm.changes?.items.map(item => [item.kindText, item.title])).toEqual([
+            ["Added", "Blog"],
+            ["Moved", "About"],
+            ["Renamed", "Team"],
+            ["Relinked", "Shop"],
+            ["Removed", "Untitled"]
+        ]);
+    });
+});
