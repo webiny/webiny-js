@@ -709,7 +709,7 @@ The user asked for the settings page to match the design screenshot. This was si
 - `SimpleFormHeader` (app-admin) is untouched, as the user asked. The title is an inline row of icon and text in the title slot.
 - The Headless CMS settings group label is now "CMS URL patterns" (four label lines in `navigation-menus-cms`). The API deploy for that label is pending (Task 9).
 - No custom CSS and no style props: admin-ui classes and tokens only.
-- Gaps: see designer questions 93 to 95.
+- Gaps: see designer questions 94 and 95.
 
 ### Deferred minors (ledger of plan 7f, final review candidates)
 
