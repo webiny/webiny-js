@@ -893,7 +893,7 @@ describe("LanguageCopiesPresenter", () => {
         });
 
         it("shows a failed languages read and reads them again on the next create", async () => {
-            const listLanguages = vi.fn(async () =>
+            const listLanguages = vi.fn(async (): Promise<Result<LanguageDto[], DomainError>> =>
                 Result.fail(new DomainError({ message: "Down" }))
             );
             const { presenter } = await openCreate({ listLanguages });
