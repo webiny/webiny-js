@@ -165,6 +165,7 @@ interface ListOptions {
 
 const setupList = (options: ListOptions = {}) => {
     const segmentList: SegmentListProps = {
+        canEdit: true,
         openKey: null,
         filter: "all",
         search: "",
@@ -319,7 +320,7 @@ describe("SettingsSectionsView", () => {
                             description: "Not a valid URL",
                             ownPattern: true,
                             hasError: true,
-                            sourceTag: { text: "Set site-wide", variant: "accent-light" }
+                            sourceTag: { text: "Fix errors", variant: "destructive-light" }
                         }
                     })
                 ]
@@ -366,6 +367,15 @@ describe("SettingsSectionsView", () => {
             expect(screen.queryByRole("button", { name: /Use defaults for/ })).toBeNull();
         });
 
+        it("hides 'Use defaults for' without edit permission", () => {
+            setupList({
+                items: [item("b", "Blog", { setCount: 1 })],
+                segmentList: { openKey: "Lists:cms.models:b", canEdit: false }
+            });
+            expect(screen.queryByRole("button", { name: /Use defaults for/ })).toBeNull();
+            expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+        });
+
         it("never shows 'Use defaults for' on Defaults", () => {
             setupList({ segmentList: { openKey: "Lists:defaults" } });
             expect(screen.getByLabelText("input cms.defaults.entryUrlTemplate")).toBeTruthy();
@@ -394,6 +404,7 @@ describe("SettingsSectionsView", () => {
                 onReset: vi.fn(),
                 onRetrySegments: vi.fn(),
                 segmentList: {
+                    canEdit: true,
                     openKey: null,
                     filter: "own",
                     search: "",
@@ -456,8 +467,9 @@ describe("SettingsSectionsView", () => {
 
         it("renders the separators without the accent variant", () => {
             setupList();
-            const separator = screen.getByText("Lists").parentElement;
-            expect(separator?.innerHTML).not.toContain("accent");
+            const line = screen.getByText("Lists").nextElementSibling;
+            expect(line?.className).toContain("bg-neutral-dimmed");
+            expect(line?.className).not.toContain("bg-primary");
         });
     });
 });

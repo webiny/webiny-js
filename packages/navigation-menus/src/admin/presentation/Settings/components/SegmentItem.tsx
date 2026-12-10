@@ -1,18 +1,16 @@
 import React from "react";
 import { Accordion, Tag } from "@webiny/admin-ui";
 import type { SettingRowVm } from "../SettingRowVm.js";
-import type { SettingSourceVm } from "../SettingSourceVm.js";
 import type { SettingSegmentItemVm } from "../SettingsSectionVm.js";
 import { SegmentItemFooter } from "./SegmentItemFooter.js";
-
-// Placeholder (settings CMS URL patterns plan, Decision 9).
-const FIX_ERRORS_TEXT = "Fix errors";
 
 export interface SegmentItemProps {
     item: SettingSegmentItemVm;
     open: boolean;
     /** The Defaults item has no "Use defaults" action. */
     isDefaults: boolean;
+    /** Without edit permission there is no "Use defaults" action. */
+    canEdit: boolean;
     renderRows(rows: SettingRowVm[]): React.ReactNode;
     onOpen(key: string): void;
     onDone(): void;
@@ -25,6 +23,7 @@ export const SegmentItem = ({
     item,
     open,
     isDefaults,
+    canEdit,
     renderRows,
     onOpen,
     onDone,
@@ -34,10 +33,7 @@ export const SegmentItem = ({
     const { summary } = item;
     // Inside the item the rows carry the plain field label, not "<segment> · <field>".
     const rows = item.rows.map(row => ({ ...row, label: row.fieldLabel }));
-    let tag: SettingSourceVm = summary.sourceTag;
-    if (summary.hasError) {
-        tag = { text: FIX_ERRORS_TEXT, variant: "destructive-light" };
-    }
+    const tag = summary.sourceTag;
 
     const onOpenChange = (next: boolean) => {
         if (next) {
@@ -60,7 +56,7 @@ export const SegmentItem = ({
                     {renderRows(rows)}
                     <SegmentItemFooter
                         title={summary.title}
-                        canUseDefaults={!isDefaults && item.setCount > 0}
+                        canUseDefaults={canEdit && !isDefaults && item.setCount > 0}
                         onUseDefaults={onUseDefaults}
                         onCancel={onCancel}
                         onDone={onDone}

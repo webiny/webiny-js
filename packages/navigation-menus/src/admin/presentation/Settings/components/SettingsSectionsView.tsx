@@ -4,6 +4,7 @@ import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
 import type { SettingsSectionVm } from "../SettingsSectionVm.js";
+import type { SettingRowGroup } from "../SettingRowGroups.js";
 import { SettingRowGroups } from "../SettingRowGroups.js";
 import { InheritedSettingField } from "./InheritedSettingField.js";
 import type { SegmentListProps } from "./SegmentListProps.js";
@@ -49,21 +50,20 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
             onReset={props.onReset}
         />
     );
+    const renderGroup = (group: SettingRowGroup) => {
+        if (group.half) {
+            return (
+                <div key={group.rows[0].key} className={"grid grid-cols-1 md:grid-cols-2 gap-lg"}>
+                    {group.rows.map(renderRow)}
+                </div>
+            );
+        }
+        return group.rows.map(renderRow);
+    };
     const renderRows = (rows: SettingRowVm[]) =>
         SettingRowGroups.from(rows, key => props.columnsFor?.(key) === "half")
             .toList()
-            .map(group =>
-                group.half ? (
-                    <div
-                        key={group.rows[0].key}
-                        className={"grid grid-cols-1 md:grid-cols-2 gap-lg"}
-                    >
-                        {group.rows.map(renderRow)}
-                    </div>
-                ) : (
-                    group.rows.map(renderRow)
-                )
-            );
+            .map(renderGroup);
     const renderSection = (section: SettingsSectionVm) => {
         const { segmentList } = props;
         const asList = segmentList !== undefined && section.defaults !== null;
