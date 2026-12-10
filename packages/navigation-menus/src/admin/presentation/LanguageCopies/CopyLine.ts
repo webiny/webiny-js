@@ -10,7 +10,8 @@ import type {
     CopyTagVm,
     SourceChangesVm,
     SourceChangeVm,
-    SyncModeOptionVm
+    SyncModeOptionVm,
+    SyncModeSelectOptionVm
 } from "./abstractions.js";
 
 // Placeholder (Decision 6): the editor's next Save would fail as stale after a sync write.
@@ -82,6 +83,7 @@ export class CopyLine {
     toVm(): CopyLineVm {
         const { copy, action } = this.input;
         const option = SYNC_MODE_OPTIONS.find(item => item.value === copy.syncMode);
+        const syncModeOptions = this.syncModeOptions();
         return {
             menuId: copy.menuId,
             languageLabel: this.input.languageLabel,
@@ -89,7 +91,11 @@ export class CopyLine {
             tags: this.tags(),
             progress: this.progress(),
             syncMode: copy.syncMode,
-            syncModeOptions: this.syncModeOptions(),
+            syncModeOptions,
+            syncModeSelectOptions: this.syncModeSelectOptions(
+                syncModeOptions,
+                option !== undefined
+            ),
             syncModeDescription: option?.description ?? null,
             syncModeNote: this.syncModeNote(),
             syncModeDisabled: !this.input.permissions.canEdit || !option || action.busy,
@@ -159,6 +165,21 @@ export class CopyLine {
             label: option.label,
             description: option.description,
             disabled: option.publishing && publishingDisabled
+        }));
+    }
+
+    private syncModeSelectOptions(
+        options: SyncModeOptionVm[],
+        known: boolean
+    ): SyncModeSelectOptionVm[] {
+        if (!known) {
+            const syncMode = this.input.copy.syncMode;
+            return [{ label: syncMode, value: syncMode, disabled: false }];
+        }
+        return options.map(option => ({
+            label: option.label,
+            value: option.value,
+            disabled: option.disabled
         }));
     }
 

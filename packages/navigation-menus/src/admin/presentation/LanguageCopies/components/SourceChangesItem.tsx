@@ -32,9 +32,7 @@ export const SourceChangesItem = observer(({ presenter, line }: SourceChangesIte
                         <List.Item
                             key={`${index}-${item.title}`}
                             title={item.title}
-                            actions={
-                                <Tag content={item.kindText} variant={item.variant as never} />
-                            }
+                            actions={<Tag content={item.kindText} variant={item.variant} />}
                         />
                     ))}
                 </List>

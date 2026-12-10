@@ -1,18 +1,10 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import {
-    Alert,
-    Button,
-    ProgressBar,
-    Select,
-    Separator,
-    Tag,
-    Text,
-    Tooltip
-} from "@webiny/admin-ui";
+import { Alert, Button, ProgressBar, Select, Separator, Tag, Text } from "@webiny/admin-ui";
 import type { CopyLineVm, ILanguageCopiesPresenter } from "../abstractions.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { CopyTag } from "./CopyTag.js";
 import { SourceChangesItem } from "./SourceChangesItem.js";
 
 export interface CopyLineItemProps {
@@ -38,14 +30,9 @@ export const CopyLineItem = observer(({ presenter, line, onOpenMenu }: CopyLineI
             <Text as={"div"}>{line.languageLabel}</Text>
             <div>
                 <Tag content={line.status.text} variant={line.status.variant} />
-                {line.tags.map(tag => {
-                    const element = <Tag content={tag.text} variant={tag.variant as never} />;
-                    return tag.tooltip ? (
-                        <Tooltip key={tag.text} content={tag.tooltip} trigger={element} />
-                    ) : (
-                        React.cloneElement(element, { key: tag.text })
-                    );
-                })}
+                {line.tags.map(tag => (
+                    <CopyTag key={tag.text} tag={tag} />
+                ))}
             </div>
             {line.progress ? (
                 <>
@@ -56,15 +43,7 @@ export const CopyLineItem = observer(({ presenter, line, onOpenMenu }: CopyLineI
             <Select
                 label={"Sync mode"}
                 value={line.syncMode}
-                options={
-                    line.syncModeOptions.some(option => option.value === line.syncMode)
-                        ? line.syncModeOptions.map(option => ({
-                              label: option.label,
-                              value: option.value,
-                              disabled: option.disabled
-                          }))
-                        : [{ label: line.syncMode, value: line.syncMode }]
-                }
+                options={line.syncModeSelectOptions}
                 onChange={value => void presenter.setSyncMode(line.menuId, value as SyncMode)}
                 description={line.syncModeDescription ?? undefined}
                 note={line.syncModeNote ?? undefined}
