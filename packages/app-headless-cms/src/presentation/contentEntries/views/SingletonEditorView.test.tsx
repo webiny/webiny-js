@@ -45,6 +45,7 @@ import { IsModelPublishable } from "~/admin/components/IsModelPublishable.js";
 import { ModelProvider } from "~/admin/components/ModelProvider/index.js";
 import { ContentEntryEditorBody } from "./ContentEntryEditorBody.js";
 import { SingletonEditorView } from "./SingletonEditorView.js";
+import { ContentEntryFormFactory } from "~/presentation/contentEntries/form/ContentEntryFormFactory.js";
 
 interface ButtonActionConfig {
     name: string;
@@ -384,6 +385,7 @@ const setup = (options: SetupOptions) => {
     ]) {
         container.registerInstance(abstraction as any, {});
     }
+    container.register(ContentEntryFormFactory);
     container.register(ContentEntryFormPresenter).inSingletonScope();
     container.registerInstance(RevisionsListPresenter, {
         vm: { loading: false, revisions: [], items: [], visible: false },

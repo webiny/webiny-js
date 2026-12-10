@@ -9,6 +9,7 @@ import type { IFormModel } from "../abstractions.js";
 import type { IFormModelConfig } from "../abstractions.js";
 import { LayoutTree } from "./LayoutTree.js";
 import type { ILayoutTreeNode } from "./LayoutTree.js";
+import type { LayoutTreeChangeKind } from "./LayoutTree.js";
 
 function createForm(config: IFormModelConfig): IFormModel {
     const container = new Container();
@@ -237,7 +238,7 @@ describe("LayoutTree.fromForm", () => {
             hero: { _templateId: "banner", heading: "Hi" }
         });
 
-        const changes = new Map([
+        const changes = new Map<string, LayoutTreeChangeKind>([
             ["regions.1.name", "changed"],
             ["hero.heading", "changed"]
         ]);
@@ -276,7 +277,7 @@ describe("LayoutTree.fromForm", () => {
         });
         form.setData({ regions: [{ name: "EU" }, { name: "US" }] });
 
-        const changes = new Map([
+        const changes = new Map<string, LayoutTreeChangeKind>([
             ["regions", "removed"],
             ["regions.0", "added"]
         ]);
@@ -291,7 +292,7 @@ describe("LayoutTree.fromForm", () => {
             fields: fields => ({ title: fields.text().label("Title") })
         });
 
-        const [title] = LayoutTree.fromForm(form.vm, new Map()).nodes;
+        const [title] = LayoutTree.fromForm(form.vm, new Map<string, LayoutTreeChangeKind>()).nodes;
 
         expect(title.hasChanges).toBeUndefined();
     });

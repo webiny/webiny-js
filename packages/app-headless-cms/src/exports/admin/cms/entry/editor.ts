@@ -8,5 +8,5 @@ export { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/ab
 export { ContentEntryEditorConfig } from "~/admin/config/contentEntries/index.js";
 export { CompareModePresenter } from "~/presentation/contentEntries/compareMode/abstractions.js";
 export { CompareModeFeature } from "~/presentation/contentEntries/compareMode/feature.js";
-export { CompareModePanelActions } from "~/presentation/contentEntries/compareMode/ComparePanel.js";
-export type { CompareModePanelActionsProps } from "~/presentation/contentEntries/compareMode/ComparePanel.js";
+export { CompareModePanelActions } from "~/presentation/contentEntries/compareMode/CompareModePanelActions.js";
+export type { CompareModePanelActionsProps } from "~/presentation/contentEntries/compareMode/CompareModePanelActions.js";

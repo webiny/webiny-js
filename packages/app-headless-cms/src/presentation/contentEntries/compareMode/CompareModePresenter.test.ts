@@ -1,11 +1,17 @@
-import { describe, expect, it, vi } from "vitest";
-import { observable, runInAction, when } from "mobx";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { observable } from "mobx";
+import { runInAction } from "mobx";
+import { when } from "mobx";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
-import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
+import { LayoutTreePresenter } from "@webiny/app-admin/features/formModel/layoutTree/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
-import { GetEntryUseCase } from "~/features/contentEntry/getEntry/abstractions.js";
-import { CmsFormModelBuilder } from "~/features/formModel/abstractions.js";
+import { GetRevisionUseCase } from "~/features/contentEntry/getRevision/abstractions.js";
+import { ContentEntryFormFactory } from "~/presentation/contentEntries/form/abstractions.js";
 import { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/abstractions.js";
 import { RevisionsListPresenter } from "~/presentation/contentEntries/revisionsList/abstractions.js";
 import { CompareModePresenter as Abstraction } from "./abstractions.js";
@@ -74,9 +80,9 @@ const setup = ({ revisions, openVersion, values, failing = [] }: SetupParams) =>
             return revisionsState;
         }
     } as unknown as RevisionsListPresenter.Interface);
-    container.registerInstance(GetEntryUseCase, {
+    container.registerInstance(GetRevisionUseCase, {
         execute: getEntry
-    } as unknown as GetEntryUseCase.Interface);
+    } as unknown as GetRevisionUseCase.Interface);
     container.registerInstance(CmsModelContext, {
         getModel: () => ({
             modelId: "article",
@@ -86,18 +92,23 @@ const setup = ({ revisions, openVersion, values, failing = [] }: SetupParams) =>
             ]
         })
     } as unknown as CmsModelContext.Interface);
-    container.registerInstance(CmsFormModelBuilder, {
-        build: () => ({})
-    } as unknown as CmsFormModelBuilder.Interface);
-    container.registerInstance(FormModelFactory, {
-        create: () => createForm()
-    } as unknown as FormModelFactory.Interface);
+    container.registerInstance(ContentEntryFormFactory, {
+        create: (_model: unknown, formValues: Record<string, unknown>) => {
+            const form = createForm();
+            form.setData(formValues);
+            return form;
+        }
+    } as unknown as ContentEntryFormFactory.Interface);
+    const treeChanges: unknown[] = [];
+    container.registerInstance(LayoutTreePresenter, {
+        setChanges: (changes: unknown) => treeChanges.push(changes)
+    } as unknown as LayoutTreePresenter.Interface);
     container.register(CompareModePresenter);
 
     const presenter = container.resolve(Abstraction);
     const loaded = () => when(() => presenter.vm.diff !== null || presenter.vm.error !== null);
 
-    return { presenter, getEntry, currentForm, revisionsState, loaded };
+    return { presenter, getEntry, currentForm, revisionsState, loaded, treeChanges };
 };
 
 const values = {
@@ -249,5 +260,21 @@ describe("CompareModePresenter", () => {
         presenter.enable();
         await loaded();
         expect(getEntry).toHaveBeenCalledTimes(2);
+    });
+
+    it("gives the layout tree the changes of the open revision, and clears them", async () => {
+        const { presenter, loaded, treeChanges } = setup({
+            revisions: [revision(2, "draft"), revision(1, "published")],
+            openVersion: 2,
+            values
+        });
+
+        presenter.enable();
+        await loaded();
+        const marked = treeChanges.at(-1) as ReadonlyMap<string, string>;
+        expect(Object.fromEntries(marked)).toEqual({ title: "changed" });
+
+        presenter.disable();
+        expect(treeChanges.at(-1)).toBeNull();
     });
 });

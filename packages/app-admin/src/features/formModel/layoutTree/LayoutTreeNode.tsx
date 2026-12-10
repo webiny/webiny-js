@@ -45,7 +45,7 @@ const nodeIcon = (item: LayoutTreePresenter.ItemViewModel): React.ReactElement =
     }
 };
 
-const CHANGE_LABELS: Record<string, string> = {
+const CHANGE_LABELS: Record<LayoutTreePresenter.ChangeKind, string> = {
     changed: "Changed",
     added: "Added",
     removed: "An item was removed",
@@ -60,7 +60,7 @@ const ChangeMarker = ({ item }: { item: LayoutTreePresenter.ItemViewModel }) => 
     if (!item.hasChanges) {
         return null;
     }
-    const label = item.change ? (CHANGE_LABELS[item.change] ?? item.change) : "Changed inside";
+    const label = item.change ? CHANGE_LABELS[item.change] : "Changed inside";
     return (
         <span className={"ml-auto flex h-[20px] shrink-0 items-center pl-xs"}>
             <span

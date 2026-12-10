@@ -1,17 +1,15 @@
-import { computed, makeAutoObservable, reaction, runInAction } from "mobx";
-import type { IReactionDisposer } from "mobx";
-import { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { computed } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { reaction } from "mobx";
+import { runInAction } from "mobx";
 import type { FormModel } from "@webiny/app-admin";
+import { LayoutTreePresenter } from "@webiny/app-admin/features/formModel/layoutTree/abstractions.js";
 import type { CmsContentEntryRevision } from "~/types.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
-import { GetEntryUseCase } from "~/features/contentEntry/getEntry/abstractions.js";
-import { CmsFormModelBuilder } from "~/features/formModel/abstractions.js";
-import { diffEntryValues } from "~/domain/contentEntry/diff/index.js";
-import type { IEntryDiff } from "~/domain/contentEntry/diff/index.js";
-import {
-    ContentEntryFormModelModifier,
-    ContentEntryFormPresenter
-} from "~/presentation/contentEntries/form/abstractions.js";
+import { GetRevisionUseCase } from "~/features/contentEntry/getRevision/abstractions.js";
+import { EntryDiff } from "~/domain/contentEntry/diff/index.js";
+import { ContentEntryFormFactory } from "~/presentation/contentEntries/form/abstractions.js";
+import { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/abstractions.js";
 import { RevisionsListPresenter } from "~/presentation/contentEntries/revisionsList/abstractions.js";
 import { CompareModePresenter as Abstraction } from "./abstractions.js";
 
@@ -22,42 +20,36 @@ class CompareModePresenterImpl implements Abstraction.Interface {
     private error: string | null = null;
     /** Revisions other than the latest draft never change, so a loaded one is kept. */
     private baselineForms = new Map<string, FormModel.Interface>();
-    private disposeLoader: IReactionDisposer;
 
     constructor(
         private formPresenter: ContentEntryFormPresenter.Interface,
         private revisionsPresenter: RevisionsListPresenter.Interface,
-        private getEntryUseCase: GetEntryUseCase.Interface,
+        private getRevisionUseCase: GetRevisionUseCase.Interface,
         private modelContext: CmsModelContext.Interface,
-        private cmsFormModelBuilder: CmsFormModelBuilder.Interface,
-        private formModelFactory: FormModelFactory.Interface,
-        private formModelModifiers: ContentEntryFormModelModifier.Interface[]
+        private formFactory: ContentEntryFormFactory.Interface,
+        private layoutTree: LayoutTreePresenter.Interface
     ) {
         makeAutoObservable<
             CompareModePresenterImpl,
             | "formPresenter"
             | "revisionsPresenter"
-            | "getEntryUseCase"
+            | "getRevisionUseCase"
             | "modelContext"
-            | "cmsFormModelBuilder"
-            | "formModelFactory"
-            | "formModelModifiers"
-            | "disposeLoader"
+            | "formFactory"
+            | "layoutTree"
         >(this, {
             formPresenter: false,
             revisionsPresenter: false,
-            getEntryUseCase: false,
+            getRevisionUseCase: false,
             modelContext: false,
-            cmsFormModelBuilder: false,
-            formModelFactory: false,
-            formModelModifiers: false,
-            disposeLoader: false,
+            formFactory: false,
+            layoutTree: false,
             vm: computed
         });
 
         // The baseline loads when compare mode is on and the baseline is known. The default
         // baseline is only known once the revision list is in, which may be after `enable()`.
-        this.disposeLoader = reaction(
+        reaction(
             () => (this.enabled ? this.baselineId : null),
             revisionId => {
                 if (revisionId) {
@@ -65,11 +57,21 @@ class CompareModePresenterImpl implements Abstraction.Interface {
                 }
             }
         );
+
+        // The editor's layout tree marks the fields of the open revision that changed.
+        reaction(
+            () => this.diff?.current ?? null,
+            changes => this.layoutTree.setChanges(changes),
+            { fireImmediately: true }
+        );
     }
 
     get vm(): Abstraction.ViewModel {
         const baselineId = this.baselineId;
-        const baselineForm = baselineId ? this.baselineForms.get(baselineId) : undefined;
+        let baselineForm: FormModel.FormVM | null = null;
+        if (this.enabled && baselineId) {
+            baselineForm = this.baselineForms.get(baselineId)?.vm ?? null;
+        }
 
         return {
             available: this.currentRevisionId !== null,
@@ -79,7 +81,7 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             currentRevisionId: this.currentRevisionId,
             baselineRevisionId: baselineId,
             baselineOptions: this.baselineOptions,
-            baselineForm: this.enabled && baselineForm ? baselineForm.vm : null,
+            baselineForm,
             diff: this.diff
         };
     }
@@ -130,8 +132,9 @@ class CompareModePresenterImpl implements Abstraction.Interface {
      */
     private get baselineId(): string | null {
         const options = this.baselineOptions;
-        if (this.selectedBaselineId && options.some(r => r.id === this.selectedBaselineId)) {
-            return this.selectedBaselineId;
+        const selected = this.selectedBaselineId;
+        if (selected && options.some(revision => revision.id === selected)) {
+            return selected;
         }
 
         const published = options.find(revision => revision.meta.status === "published");
@@ -144,7 +147,7 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         return older?.id ?? null;
     }
 
-    private get diff(): IEntryDiff | null {
+    private get diff(): EntryDiff | null {
         if (!this.enabled) {
             return null;
         }
@@ -155,7 +158,9 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             return null;
         }
         const model = this.modelContext.getModel();
-        return diffEntryValues(model.fields, baselineForm.getData(), currentForm.getData());
+        const baselineValues = baselineForm.getData();
+        const currentValues = currentForm.getData();
+        return EntryDiff.compare(model.fields, baselineValues, currentValues);
     }
 
     private async loadBaseline(revisionId: string): Promise<void> {
@@ -166,7 +171,7 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         this.loadingId = revisionId;
         this.error = null;
         const model = this.modelContext.getModel();
-        const result = await this.getEntryUseCase.execute({ model, id: revisionId });
+        const result = await this.getRevisionUseCase.execute({ model, id: revisionId });
 
         runInAction(() => {
             if (this.loadingId !== revisionId) {
@@ -178,19 +183,9 @@ class CompareModePresenterImpl implements Abstraction.Interface {
                 this.error = result.error.message;
                 return;
             }
-            this.baselineForms.set(revisionId, this.buildForm(result.value.values));
+            const form = this.formFactory.create(model, result.value.values);
+            this.baselineForms.set(revisionId, form);
         });
-    }
-
-    private buildForm(values: Record<string, unknown>): FormModel.Interface {
-        const model = this.modelContext.getModel();
-        const form = this.formModelFactory.create(this.cmsFormModelBuilder.build(model));
-        for (const modifier of this.formModelModifiers) {
-            modifier.modifyForm(form, model);
-        }
-        form.setData(values);
-        form.reset();
-        return form;
     }
 }
 
@@ -199,10 +194,9 @@ export const CompareModePresenter = Abstraction.createImplementation({
     dependencies: [
         ContentEntryFormPresenter,
         RevisionsListPresenter,
-        GetEntryUseCase,
+        GetRevisionUseCase,
         CmsModelContext,
-        CmsFormModelBuilder,
-        FormModelFactory,
-        [ContentEntryFormModelModifier, { multiple: true }]
+        ContentEntryFormFactory,
+        LayoutTreePresenter
     ]
 });

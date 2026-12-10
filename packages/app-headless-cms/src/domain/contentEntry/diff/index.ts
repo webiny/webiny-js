@@ -1,2 +1,3 @@
-export { diffEntryValues } from "./diffEntryValues.js";
-export type { EntryDiffKind, IEntryDiff } from "./diffEntryValues.js";
+export { EntryDiff } from "./EntryDiff.js";
+export type { EntryDiffKind } from "./EntryDiff.js";
+export type { EntryDiffSide } from "./EntryDiff.js";

@@ -76,7 +76,6 @@ class LayoutTreePresenterImpl implements Abstraction.Interface {
         this.query = "";
         this.collapsed = new Set();
         this.selectedId = null;
-        this.changes = null;
     }
 
     private get tree(): LayoutTree {

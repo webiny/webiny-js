@@ -1,5 +1,4 @@
-import React, { useEffect } from "react";
-import { reaction } from "mobx";
+import React from "react";
 import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { FormLayoutTree } from "@webiny/app-admin";
@@ -12,7 +11,6 @@ import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { ReactComponent as LayersIcon } from "@webiny/icons/layers.svg";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { usePanelOpen } from "./usePanelOpen.js";
-import { CompareModeFeature } from "../compareMode/feature.js";
 
 /**
  * The left column of the entry editor: the fields of the entry as a tree, with a search box that
@@ -21,22 +19,7 @@ import { CompareModeFeature } from "../compareMode/feature.js";
 export const LayoutPanel = createReactiveComponent(() => {
     const { vm } = useContentEntryFormPresenter();
     const { presenter: layoutTree } = useFeature(LayoutTreeFeature);
-    const { presenter: compareMode } = useFeature(CompareModeFeature);
     const [open, setOpen] = usePanelOpen("cms-entry-editor/layout-panel");
-
-    // In compare mode the tree marks the fields that differ from the baseline revision.
-    useEffect(() => {
-        // The effect of a reaction runs as an action, so it may change the tree's state.
-        const dispose = reaction(
-            () => compareMode.vm.diff?.current ?? null,
-            changes => layoutTree.setChanges(changes),
-            { fireImmediately: true }
-        );
-        return () => {
-            dispose();
-            layoutTree.setChanges(null);
-        };
-    }, [layoutTree, compareMode]);
 
     if (!vm.form) {
         return null;

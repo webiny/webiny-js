@@ -3,6 +3,7 @@ import type { IFormVM } from "../abstractions.js";
 import type { LayoutTreeNodeKind } from "./LayoutTree.js";
 import type { ILayoutTreeLabelMatch } from "./LayoutTree.js";
 import type { LayoutTreeChanges } from "./LayoutTree.js";
+import type { LayoutTreeChangeKind } from "./LayoutTree.js";
 
 export interface ILayoutTreeItemViewModel {
     id: string;
@@ -17,7 +18,7 @@ export interface ILayoutTreeItemViewModel {
     /** True when this node or anything under it has a validation error. */
     hasErrors: boolean;
     /** How this node's value changed. Set only while the tree is given changes. */
-    change?: string;
+    change?: LayoutTreeChangeKind;
     /** True when this node or anything under it changed. */
     hasChanges: boolean;
     hasChildren: boolean;
@@ -44,7 +45,8 @@ export interface ILayoutTreePresenter {
     setForm(form: IFormVM | null): void;
     /**
      * Marks the nodes at the changed paths, and the containers above them. `null` clears the
-     * marks.
+     * marks. The caller owns them: `dispose()` keeps them, so the tree is marked again when it
+     * mounts again.
      */
     setChanges(changes: LayoutTreeChanges | null): void;
     /** Shows only the nodes whose label contains `query`, with the containers above them. */
@@ -52,7 +54,7 @@ export interface ILayoutTreePresenter {
     toggle(id: string): void;
     /** Selects the node and scrolls the form to it, opening its tab on the way. */
     select(id: string): void;
-    /** Forgets the form, the search, and what was collapsed and selected. */
+    /** Forgets the form, the search, and what was collapsed and selected. Keeps the changes. */
     dispose(): void;
 }
 
@@ -67,4 +69,5 @@ export namespace LayoutTreePresenter {
     /** Where the search text sits in a label, so the view can draw it in bold. */
     export type LabelMatch = ILayoutTreeLabelMatch;
     export type Changes = LayoutTreeChanges;
+    export type ChangeKind = LayoutTreeChangeKind;
 }

@@ -1,7 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { FormModel } from "@webiny/app-admin";
 import type { CmsContentEntryRevision } from "~/types.js";
-import type { IEntryDiff } from "~/domain/contentEntry/diff/index.js";
+import type { EntryDiff } from "~/domain/contentEntry/diff/index.js";
 
 export interface ICompareModeViewModel {
     /** True when an existing entry is open. A new entry has nothing to compare with. */
@@ -19,7 +19,7 @@ export interface ICompareModeViewModel {
     /** The baseline revision as a form, for the compare panel to render. */
     baselineForm: FormModel.FormVM | null;
     /** `null` while compare mode is off or the baseline has not loaded. */
-    diff: IEntryDiff | null;
+    diff: EntryDiff | null;
 }
 
 export interface ICompareModePresenter {

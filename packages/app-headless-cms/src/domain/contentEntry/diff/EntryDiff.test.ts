@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsModelField } from "~/types.js";
-import { diffEntryValues } from "./diffEntryValues.js";
+import { EntryDiff } from "./EntryDiff.js";
 
 const field = (fieldId: string, type: string, extra: Partial<CmsModelField> = {}) =>
     ({
@@ -45,12 +47,12 @@ const fields: CmsModelField[] = [
     })
 ];
 
-const entries = (diff: ReturnType<typeof diffEntryValues>) => ({
+const entries = (diff: EntryDiff) => ({
     current: Object.fromEntries(diff.current),
     baseline: Object.fromEntries(diff.baseline)
 });
 
-describe("diffEntryValues", () => {
+describe("EntryDiff.compare", () => {
     it("finds no changes in equal values", () => {
         const values = {
             title: "A",
@@ -58,13 +60,13 @@ describe("diffEntryValues", () => {
             seo: { _id: "s", metaTitle: "M" },
             variants: [{ _id: "v1", sku: "1" }]
         };
-        const diff = diffEntryValues(fields, values, structuredClone(values));
+        const diff = EntryDiff.compare(fields, values, structuredClone(values));
         expect(diff.hasChanges).toBe(false);
         expect(entries(diff)).toEqual({ current: {}, baseline: {} });
     });
 
     it("marks changed top level fields on both sides", () => {
-        const diff = diffEntryValues(fields, { title: "A", price: 1 }, { title: "B", price: 1 });
+        const diff = EntryDiff.compare(fields, { title: "A", price: 1 }, { title: "B", price: 1 });
         expect(diff.hasChanges).toBe(true);
         expect(entries(diff)).toEqual({
             current: { title: "changed" },
@@ -73,7 +75,7 @@ describe("diffEntryValues", () => {
     });
 
     it("treats null, undefined, empty string and empty list as the same", () => {
-        const diff = diffEntryValues(
+        const diff = EntryDiff.compare(
             fields,
             { title: null, tags: [], body: undefined },
             { title: "", tags: null }
@@ -82,21 +84,21 @@ describe("diffEntryValues", () => {
     });
 
     it("compares a list of primitives as a whole", () => {
-        const diff = diffEntryValues(fields, { tags: ["a", "b"] }, { tags: ["b", "a"] });
+        const diff = EntryDiff.compare(fields, { tags: ["a", "b"] }, { tags: ["b", "a"] });
         expect(entries(diff).current).toEqual({ tags: "changed" });
     });
 
     it("compares rich text as a whole", () => {
         const before = { body: { root: { children: [{ text: "Hello" }] } } };
         const after = { body: { root: { children: [{ text: "Hello!" }] } } };
-        expect(entries(diffEntryValues(fields, before, after)).current).toEqual({
+        expect(entries(EntryDiff.compare(fields, before, after)).current).toEqual({
             body: "changed"
         });
-        expect(diffEntryValues(fields, before, structuredClone(before)).hasChanges).toBe(false);
+        expect(EntryDiff.compare(fields, before, structuredClone(before)).hasChanges).toBe(false);
     });
 
     it("ignores the revision of a referenced entry", () => {
-        const diff = diffEntryValues(
+        const diff = EntryDiff.compare(
             fields,
             {
                 author: { modelId: "author", id: "a1#0001" },
@@ -111,7 +113,7 @@ describe("diffEntryValues", () => {
     });
 
     it("marks a reference to another entry", () => {
-        const diff = diffEntryValues(
+        const diff = EntryDiff.compare(
             fields,
             { author: { modelId: "author", id: "a1#0001" } },
             { author: { modelId: "author", id: "a2#0001" } }
@@ -120,7 +122,7 @@ describe("diffEntryValues", () => {
     });
 
     it("marks the changed field inside a single object", () => {
-        const diff = diffEntryValues(
+        const diff = EntryDiff.compare(
             fields,
             { seo: { _id: "s", metaTitle: "Old", noIndex: false } },
             { seo: { _id: "s", metaTitle: "New", noIndex: false } }
@@ -132,13 +134,13 @@ describe("diffEntryValues", () => {
     });
 
     it("ignores values of fields the model does not have", () => {
-        const diff = diffEntryValues(fields, { removedField: 1 }, { removedField: 2 });
+        const diff = EntryDiff.compare(fields, { removedField: 1 }, { removedField: 2 });
         expect(diff.hasChanges).toBe(false);
     });
 
     describe("object lists", () => {
         it("marks a changed field inside a matched item", () => {
-            const diff = diffEntryValues(
+            const diff = EntryDiff.compare(
                 fields,
                 { variants: [{ _id: "a", sku: "1", stock: 1 }] },
                 { variants: [{ _id: "a", sku: "1", stock: 2 }] }
@@ -150,7 +152,7 @@ describe("diffEntryValues", () => {
         });
 
         it("marks an added item", () => {
-            const diff = diffEntryValues(
+            const diff = EntryDiff.compare(
                 fields,
                 { variants: [{ _id: "a", sku: "1" }] },
                 {
@@ -164,7 +166,7 @@ describe("diffEntryValues", () => {
         });
 
         it("marks a removed item on the baseline and the list on the current side", () => {
-            const diff = diffEntryValues(
+            const diff = EntryDiff.compare(
                 fields,
                 {
                     variants: [
@@ -182,7 +184,7 @@ describe("diffEntryValues", () => {
 
         it("marks only the item that moved, at its index on each side", () => {
             const item = (id: string) => ({ _id: id, sku: id });
-            const diff = diffEntryValues(
+            const diff = EntryDiff.compare(
                 fields,
                 { variants: [item("a"), item("b"), item("c"), item("d")] },
                 { variants: [item("b"), item("c"), item("d"), item("a")] }
@@ -194,7 +196,7 @@ describe("diffEntryValues", () => {
         });
 
         it("compares the fields of a moved item at its new index", () => {
-            const diff = diffEntryValues(
+            const diff = EntryDiff.compare(
                 fields,
                 {
                     variants: [
@@ -215,7 +217,7 @@ describe("diffEntryValues", () => {
         });
 
         it("matches items without an _id by index", () => {
-            const diff = diffEntryValues(
+            const diff = EntryDiff.compare(
                 fields,
                 { variants: [{ sku: "1" }, { sku: "2" }] },
                 { variants: [{ sku: "1" }, { sku: "3" }] }
@@ -226,7 +228,7 @@ describe("diffEntryValues", () => {
 
     describe("dynamic zones", () => {
         it("compares the fields of the same template", () => {
-            const diff = diffEntryValues(
+            const diff = EntryDiff.compare(
                 fields,
                 { hero: { _templateId: "banner", heading: "Old" } },
                 { hero: { _templateId: "banner", heading: "New" } }
@@ -235,7 +237,7 @@ describe("diffEntryValues", () => {
         });
 
         it("marks the whole value when the template changed", () => {
-            const diff = diffEntryValues(
+            const diff = EntryDiff.compare(
                 fields,
                 { hero: { _templateId: "banner", heading: "H" } },
                 { hero: { _templateId: "video", url: "U" } }
@@ -247,7 +249,7 @@ describe("diffEntryValues", () => {
         });
 
         it("marks a value that was set for the first time", () => {
-            const diff = diffEntryValues(
+            const diff = EntryDiff.compare(
                 fields,
                 {},
                 { hero: { _templateId: "banner", heading: "H" } }
@@ -256,7 +258,7 @@ describe("diffEntryValues", () => {
         });
 
         it("diffs list items by _id and their fields by template", () => {
-            const diff = diffEntryValues(
+            const diff = EntryDiff.compare(
                 fields,
                 {
                     content: [
@@ -285,12 +287,64 @@ describe("diffEntryValues", () => {
         });
 
         it("marks a list item whose template changed", () => {
-            const diff = diffEntryValues(
+            const diff = EntryDiff.compare(
                 fields,
                 { content: [{ _id: "1", _templateId: "text", text: "Hi" }] },
                 { content: [{ _id: "1", _templateId: "quote", quote: "Hi" }] }
             );
             expect(entries(diff).current).toEqual({ "content.0": "changed" });
         });
+    });
+});
+
+describe("EntryDiff.changeAt", () => {
+    const diff = EntryDiff.compare(
+        fields,
+        {
+            title: "Old",
+            variants: [
+                { _id: "a", sku: "1" },
+                { _id: "b", sku: "2" }
+            ],
+            hero: { _templateId: "banner", heading: "H" },
+            content: [
+                { _id: "1", _templateId: "text", text: "One" },
+                { _id: "2", _templateId: "text", text: "Two" }
+            ]
+        },
+        {
+            title: "New",
+            variants: [
+                { _id: "a", sku: "1" },
+                { _id: "c", sku: "3" }
+            ],
+            hero: { _templateId: "video", url: "U" },
+            content: [
+                { _id: "2", _templateId: "text", text: "Two" },
+                { _id: "1", _templateId: "text", text: "One" }
+            ]
+        }
+    );
+
+    it("returns the field's own change", () => {
+        expect(diff.changeAt("current", "title")).toBe("changed");
+        expect(diff.changeAt("baseline", "title")).toBe("changed");
+    });
+
+    it("marks the fields of an added item and of a value that changed as a whole", () => {
+        expect(diff.changeAt("current", "variants.1.sku")).toBe("added");
+        expect(diff.changeAt("current", "hero.url")).toBe("changed");
+    });
+
+    it("leaves the fields of a list that lost an item, and of a moved item, unmarked", () => {
+        expect(diff.changeAt("current", "variants")).toBe("removed");
+        expect(diff.changeAt("current", "variants.0.sku")).toBeUndefined();
+        expect(diff.changeAt("current", "content.1")).toBe("moved");
+        expect(diff.changeAt("current", "content.1.text")).toBeUndefined();
+    });
+
+    it("does not match a path that only starts with the same letters", () => {
+        expect(diff.changeAt("current", "titleSuffix")).toBeUndefined();
+        expect(diff.changeAt("current", "variants.10.sku")).toBeUndefined();
     });
 });

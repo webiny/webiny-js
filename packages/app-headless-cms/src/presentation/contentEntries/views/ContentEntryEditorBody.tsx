@@ -18,7 +18,7 @@ import { EntryFormHeaderLeft } from "./EntryFormHeaderLeft.js";
 import { EntryFormHeaderRight } from "./EntryFormHeaderRight.js";
 import { LayoutPanel } from "./LayoutPanel.js";
 import { CompareModeFeature } from "../compareMode/feature.js";
-import { CompareHighlightProvider } from "../compareMode/CompareHighlight.js";
+import { CurrentRevisionHighlight } from "../compareMode/CurrentRevisionHighlight.js";
 
 export interface ContentEntryEditorBodyProps {
     /** The revision to load, `"new"` for a new entry, or `null` for none. */
@@ -132,18 +132,6 @@ export const ContentEntryEditorBody = createReactiveComponent(
                 </div>
                 <RevisionDrawer />
             </Container>
-        );
-    }
-);
-
-/** Marks the fields of the open revision that differ from the baseline, while compare mode is on. */
-const CurrentRevisionHighlight = createReactiveComponent(
-    ({ children }: { children: React.ReactNode }) => {
-        const { presenter: compareMode } = useFeature(CompareModeFeature);
-        return (
-            <CompareHighlightProvider changes={compareMode.vm.diff?.current}>
-                {children}
-            </CompareHighlightProvider>
         );
     }
 );

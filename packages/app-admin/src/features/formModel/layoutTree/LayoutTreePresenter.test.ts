@@ -9,6 +9,7 @@ import type { IFormModel } from "../abstractions.js";
 import type { IFormModelConfig } from "../abstractions.js";
 import { LayoutTreeFeature } from "./feature.js";
 import { LayoutTreePresenter } from "./abstractions.js";
+import type { LayoutTreeChangeKind } from "./LayoutTree.js";
 
 function setup(config: IFormModelConfig): {
     form: IFormModel;
@@ -64,7 +65,7 @@ describe("LayoutTreePresenter", () => {
         const seoId = presenter.vm.items[1].id;
         presenter.toggle(seoId);
 
-        presenter.setChanges(new Map([["seo.metaTitle", "changed"]]));
+        presenter.setChanges(new Map<string, LayoutTreeChangeKind>([["seo.metaTitle", "changed"]]));
 
         const [title, seo] = presenter.vm.items;
         expect(title).toMatchObject({ change: undefined, hasChanges: false });
@@ -78,6 +79,16 @@ describe("LayoutTreePresenter", () => {
 
         presenter.setChanges(null);
         expect(presenter.vm.items[1].hasChanges).toBe(false);
+    });
+
+    it("keeps the changes when the tree is disposed and shown again", () => {
+        const { form, presenter } = setup(seoForm);
+        presenter.setChanges(new Map<string, LayoutTreeChangeKind>([["title", "changed"]]));
+
+        presenter.dispose();
+        presenter.setForm(form.vm);
+
+        expect(presenter.vm.items[0]).toMatchObject({ change: "changed", hasChanges: true });
     });
 
     it("filters by the query, opens every container and marks the match", () => {
