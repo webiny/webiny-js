@@ -598,6 +598,32 @@ describe("NavigationSettingsPresenter", () => {
             expect(rebuildAll).toHaveBeenCalledTimes(1);
         });
 
+        it("disables with the reason while the request runs and sends no second request", async () => {
+            let finish: (value: Result<undefined, DomainError>) => void = () => undefined;
+            rebuildAll.mockImplementationOnce(
+                () => new Promise(resolve => (finish = resolve as typeof finish))
+            );
+            const first = presenter.rebuildAll();
+            expect(presenter.vm.rebuildAllDisabledReason).toBe("Starting the rebuild…");
+            await presenter.rebuildAll();
+            expect(rebuildAll).toHaveBeenCalledTimes(1);
+            finish(Result.ok(undefined));
+            await first;
+            expect(presenter.vm.rebuildAllDisabledReason).toBe("A rebuild was started.");
+        });
+
+        it("enables the buttons again when the request fails", async () => {
+            let finish: (value: Result<undefined, DomainError>) => void = () => undefined;
+            rebuildAll.mockImplementationOnce(
+                () => new Promise(resolve => (finish = resolve as typeof finish))
+            );
+            const pending = presenter.rebuildAll();
+            expect(presenter.vm.rebuildAllDisabledReason).toBe("Starting the rebuild…");
+            finish(Result.fail(new DomainError({ message: "Nope." })));
+            await pending;
+            expect(presenter.vm.rebuildAllDisabledReason).toBeNull();
+        });
+
         it("shows the failure and stays enabled", async () => {
             rebuildAll.mockResolvedValueOnce(Result.fail(new DomainError({ message: "Nope." })));
             await presenter.rebuildAll();
