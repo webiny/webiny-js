@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { autorun } from "mobx";
+import { reaction } from "mobx";
 import { useFeature } from "@webiny/app";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { FormLayoutTree } from "@webiny/app-admin";
@@ -26,9 +26,12 @@ export const LayoutPanel = createReactiveComponent(() => {
 
     // In compare mode the tree marks the fields that differ from the baseline revision.
     useEffect(() => {
-        const dispose = autorun(() => {
-            layoutTree.setChanges(compareMode.vm.diff?.current ?? null);
-        });
+        // The effect of a reaction runs as an action, so it may change the tree's state.
+        const dispose = reaction(
+            () => compareMode.vm.diff?.current ?? null,
+            changes => layoutTree.setChanges(changes),
+            { fireImmediately: true }
+        );
         return () => {
             dispose();
             layoutTree.setChanges(null);
