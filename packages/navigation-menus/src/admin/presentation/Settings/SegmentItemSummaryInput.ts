@@ -11,4 +11,6 @@ export interface SegmentItemSummaryInput {
     levelLabel(level: SettingsLevelValues): string;
     /** The description when the item has no value to print. */
     emptyText: string;
+    /** The source tag text when nothing is set and nothing is inherited. */
+    fallbackTagText: string;
 }

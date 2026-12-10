@@ -51,7 +51,8 @@ const summarize = (
     scope: SettingsScope,
     levels: SettingsLevelValues[],
     errors: Record<string, string> = {},
-    emptyText = "Uses defaults"
+    emptyText = "Uses defaults",
+    fallbackTagText = "Uses defaults"
 ) => {
     const rows = [
         row(scope, ENTRY, "Entry", levels, errors[ENTRY] ?? null),
@@ -64,7 +65,8 @@ const summarize = (
         setCount,
         scope,
         levelLabel,
-        emptyText
+        emptyText,
+        fallbackTagText
     }).toVm();
 };
 
@@ -125,5 +127,10 @@ describe("SegmentItemSummary", () => {
     it("shows the empty text when nothing has a value", () => {
         const summary = summarize(siteWide, [level("global", {})], {}, "Not set");
         expect(summary.description).toBe("Not set");
+    });
+
+    it("tags an item without a value with the fallback tag text", () => {
+        const summary = summarize(siteWide, [level("global", {})], {}, "Not set", "Not set");
+        expect(summary.sourceTag).toEqual({ text: "Not set", variant: "neutral-muted" });
     });
 });
