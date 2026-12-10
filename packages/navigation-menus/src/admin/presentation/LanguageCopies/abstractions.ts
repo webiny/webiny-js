@@ -1,0 +1,138 @@
+import { createAbstraction } from "@webiny/feature/admin";
+import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
+import type { SyncMode } from "~/admin/domain/SyncMode.js";
+import type { MenuLanguageOption } from "../MenuList/abstractions.js";
+import type { StatusTag } from "../statusTag.js";
+
+/** What a host of the drawer (the menu list, the editor) hears from it (Decision 5). */
+export interface LanguageCopiesListener {
+    /** After every `getMenuCopies` answer. */
+    copiesRead(data: MenuCopiesData): void;
+    /** After a create or a mode change only; the data carries the change. */
+    copiesChanged(data: MenuCopiesData): void;
+    /** The editor answers its own menu's dirty state, the list always `false`. */
+    hasUnsavedChanges(menuId: string): boolean;
+}
+
+export interface LanguageCopiesOpenInput {
+    /** Any member of the group: the original or a copy. */
+    menuId: string;
+    listener: LanguageCopiesListener | null;
+}
+
+export type StatusTagVm = StatusTag;
+
+export interface CopyRootVm {
+    menuId: string;
+    /** "<language> · original". */
+    label: string;
+    title: string;
+    status: StatusTagVm;
+}
+
+export interface CopyTagVm {
+    text: string;
+    variant: string;
+    tooltip: string | null;
+}
+
+export interface CopyProgressVm {
+    percent: number;
+    text: string;
+}
+
+export interface SourceChangeVm {
+    kindText: string;
+    variant: string;
+    title: string;
+}
+
+export interface SourceChangesVm {
+    title: string;
+    open: boolean;
+    loading: boolean;
+    error: string | null;
+    items: SourceChangeVm[];
+}
+
+export interface SyncModeOptionVm {
+    value: SyncMode;
+    label: string;
+    description: string;
+    disabled: boolean;
+}
+
+export interface CopyLineVm {
+    menuId: string;
+    languageLabel: string;
+    status: StatusTagVm;
+    tags: CopyTagVm[];
+    progress: CopyProgressVm | null;
+    /** The raw mode; an unknown one is shown as it is, with the `Select` disabled. */
+    syncMode: string;
+    syncModeOptions: SyncModeOptionVm[];
+    /** The selected mode's description (the `Select` `description` prop). */
+    syncModeDescription: string | null;
+    /** Why options are disabled (the `Select` `note` prop). */
+    syncModeNote: string | null;
+    syncModeDisabled: boolean;
+    syncNowDisabledReason: string | null;
+    busy: boolean;
+    actionError: string | null;
+    syncError: string | null;
+    /** `null` when the original has no changes for this copy. */
+    changes: SourceChangesVm | null;
+}
+
+export interface CreateCopyVm {
+    languageOptions: MenuLanguageOption[];
+    language: string | null;
+    noLanguages: boolean;
+    syncMode: SyncMode;
+    syncModeOptions: SyncModeOptionVm[];
+    syncModeNote: string | null;
+    preflight: string | null;
+    preflightLoading: boolean;
+    languageError: string | null;
+    creating: boolean;
+    error: string | null;
+    canSubmit: boolean;
+}
+
+export interface LanguageCopiesVm {
+    open: boolean;
+    loading: boolean;
+    loadError: string | null;
+    root: CopyRootVm | null;
+    copies: CopyLineVm[];
+    createDisabledReason: string | null;
+    /** The "Create language copy" dialog; `null` while closed. */
+    create: CreateCopyVm | null;
+}
+
+export interface ILanguageCopiesPresenter {
+    vm: LanguageCopiesVm;
+    open(input: LanguageCopiesOpenInput): void;
+    close(): void;
+    setSyncMode(menuId: string, syncMode: SyncMode): Promise<void>;
+    syncNow(menuId: string): Promise<void>;
+    toggleChanges(menuId: string, open: boolean): void;
+    openCreate(): void;
+    closeCreate(): void;
+    setCreateLanguage(language: string): void;
+    setCreateSyncMode(syncMode: SyncMode): void;
+    /** The new copy's menu id; null when it failed. */
+    createCopy(): Promise<string | null>;
+    dispose(): void;
+}
+
+export const LanguageCopiesPresenter = createAbstraction<ILanguageCopiesPresenter>(
+    "NavigationMenus/LanguageCopiesPresenter"
+);
+
+export namespace LanguageCopiesPresenter {
+    export type Interface = ILanguageCopiesPresenter;
+    export type ViewModel = LanguageCopiesVm;
+    export type Listener = LanguageCopiesListener;
+    export type OpenInput = LanguageCopiesOpenInput;
+}

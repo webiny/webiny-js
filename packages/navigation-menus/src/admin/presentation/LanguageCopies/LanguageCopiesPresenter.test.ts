@@ -1,0 +1,783 @@
+import { describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+import { Container } from "@webiny/di";
+import { DomainError, Result } from "@webiny/feature/admin";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { MenuCopiesData, MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuCopyPreview } from "~/admin/domain/MenuCopyPreview.js";
+import type { MenuRecordData, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { MenuSourceChange } from "~/admin/domain/MenuSourceChange.js";
+import { NavigationMenuLanguageTakenError } from "~/admin/domain/errors.js";
+import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
+import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
+import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
+import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
+import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
+import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { MenuBuildMessages as MenuBuildMessagesAbstraction } from "~/admin/features/MenuBuildMessages/abstractions.js";
+import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
+import { LanguageCopiesPresenter as Abstraction } from "./abstractions.js";
+import type { LanguageCopiesListener } from "./abstractions.js";
+import { LanguageCopiesPresenter } from "./LanguageCopiesPresenter.js";
+
+interface IDeferred<T> {
+    promise: Promise<T>;
+    resolve: (value: T) => void;
+}
+
+interface ISetupOptions {
+    copies?: Mock;
+    create?: Mock;
+    preview?: Mock;
+    changeMode?: Mock;
+    sync?: Mock;
+    sourceChanges?: Mock;
+    canEdit?: boolean;
+    canPublish?: boolean;
+    canCreate?: boolean;
+    /** `null` registers no languages use case. */
+    languages?: LanguageDto[] | null;
+}
+
+interface IListenerOptions {
+    dirty?: string[];
+}
+
+const deferred = <T>(): IDeferred<T> => {
+    let resolve: (value: T) => void = () => undefined;
+    const promise = new Promise<T>(res => {
+        resolve = res;
+    });
+    return { promise, resolve };
+};
+
+const LANGUAGES: LanguageDto[] = [
+    { id: "en", code: "en", name: "English" },
+    { id: "de", code: "de", name: "German" },
+    { id: "fr", code: "fr", name: "French" },
+    { id: "it", code: "it", name: "Italian" }
+];
+
+const copyItem = (patch: Partial<MenuCopyItem> = {}): MenuCopyItem => {
+    return {
+        menuId: "copy-de",
+        title: "Main",
+        language: "de",
+        status: "draft",
+        syncMode: "draft",
+        sourceHasChanges: false,
+        syncPending: false,
+        syncRecommended: false,
+        publishPending: false,
+        flags: { nodes: 0, translated: 0, needsTranslation: 0, missingTranslation: 0 },
+        syncError: null,
+        ...patch
+    };
+};
+
+const copiesData = (copies: MenuCopyItem[], rootMenuId = "menu-1"): MenuCopiesData => {
+    return {
+        rootMenuId,
+        root: { menuId: rootMenuId, title: "Main", language: "en", status: "published" },
+        copies
+    };
+};
+
+const DATA = copiesData([
+    copyItem({ menuId: "copy-fr", language: "fr" }),
+    copyItem({ menuId: "copy-de", language: "de", sourceHasChanges: true })
+]);
+
+const PREVIEW: MenuCopyPreview = {
+    nodes: 40,
+    mapped: 31,
+    missingTranslation: 9,
+    needsTranslation: 40,
+    languageTaken: false
+};
+
+const writeResult = (menuId: string): MenuWriteResult => {
+    return {
+        menu: { menuId },
+        token: {},
+        warnings: [],
+        syncModeChanged: null
+    } as unknown as MenuWriteResult;
+};
+
+const record = (syncMode: string): MenuRecordData => {
+    return { menuId: "copy-de", groupId: "menu-1", source: "menu-1", syncMode };
+};
+
+const CHANGES: MenuSourceChange[] = [
+    { kind: "added", sourceNodeId: "n1", nodeId: null, title: "Blog" }
+];
+
+const listenerFor = (options: IListenerOptions = {}) => {
+    const dirty = options.dirty ?? [];
+    return {
+        copiesRead: vi.fn(),
+        copiesChanged: vi.fn(),
+        hasUnsavedChanges: vi.fn((menuId: string) => dirty.includes(menuId))
+    } satisfies LanguageCopiesListener;
+};
+
+const setup = (options: ISetupOptions = {}) => {
+    const copies = options.copies ?? vi.fn(async () => Result.ok(DATA));
+    const create = options.create ?? vi.fn(async () => Result.ok(writeResult("copy-it")));
+    const preview = options.preview ?? vi.fn(async () => Result.ok(PREVIEW));
+    const changeMode =
+        options.changeMode ??
+        vi.fn(async (_menuId: string, syncMode: string) => Result.ok(record(syncMode)));
+    const sync = options.sync ?? vi.fn(async () => Result.ok(undefined));
+    const sourceChanges = options.sourceChanges ?? vi.fn(async () => Result.ok(CHANGES));
+    const container = new Container();
+    container.registerInstance(GetMenuCopiesUseCase, {
+        execute: copies
+    } as unknown as GetMenuCopiesUseCase.Interface);
+    container.registerInstance(CreateMenuCopyUseCase, {
+        execute: create
+    } as unknown as CreateMenuCopyUseCase.Interface);
+    container.registerInstance(PreviewMenuCopyUseCase, {
+        execute: preview
+    } as unknown as PreviewMenuCopyUseCase.Interface);
+    container.registerInstance(ChangeMenuSyncModeUseCase, {
+        execute: changeMode
+    } as unknown as ChangeMenuSyncModeUseCase.Interface);
+    container.registerInstance(SyncMenuCopyUseCase, {
+        execute: sync
+    } as unknown as SyncMenuCopyUseCase.Interface);
+    container.registerInstance(GetMenuSourceChangesUseCase, {
+        execute: sourceChanges
+    } as unknown as GetMenuSourceChangesUseCase.Interface);
+    container.registerInstance(NavigationMenuPermissions, {
+        canRead: vi.fn(() => true),
+        canEdit: vi.fn(() => options.canEdit ?? true),
+        canCreate: vi.fn(() => options.canCreate ?? true),
+        canDelete: vi.fn(() => true),
+        canPublish: vi.fn(() => options.canPublish ?? true)
+    } as unknown as NavigationMenuPermissions.Interface);
+    container.register(MenuBuildMessages).inSingletonScope();
+    const languages = options.languages === undefined ? LANGUAGES : options.languages;
+    if (languages) {
+        container.registerInstance(ListLanguagesUseCase, {
+            execute: vi.fn(async () => Result.ok(languages))
+        } as unknown as ListLanguagesUseCase.Interface);
+    }
+    container.register(LanguageCopiesPresenter);
+    const presenter = container.resolve(Abstraction);
+    const buildMessages = container.resolve(MenuBuildMessagesAbstraction);
+    return { presenter, buildMessages, copies, create, preview, changeMode, sync, sourceChanges };
+};
+
+const settle = async () => {
+    await new Promise(resolve => setTimeout(resolve, 0));
+};
+
+const lineOf = (presenter: Abstraction.Interface, menuId: string) => {
+    const line = presenter.vm.copies.find(copy => copy.menuId === menuId);
+    if (!line) {
+        throw new Error(`No line ${menuId}.`);
+    }
+    return line;
+};
+
+describe("LanguageCopiesPresenter", () => {
+    describe("reading", () => {
+        it("reads the copies once per open and tells the listener copiesRead only", async () => {
+            const { presenter, copies } = setup();
+            const listener = listenerFor();
+
+            presenter.open({ menuId: "menu-1", listener });
+            expect(presenter.vm.open).toBe(true);
+            expect(presenter.vm.loading).toBe(true);
+            await settle();
+
+            expect(copies).toHaveBeenCalledTimes(1);
+            expect(copies).toHaveBeenCalledWith("menu-1");
+            expect(listener.copiesRead).toHaveBeenCalledTimes(1);
+            expect(listener.copiesRead).toHaveBeenCalledWith(DATA);
+            expect(listener.copiesChanged).not.toHaveBeenCalled();
+            expect(presenter.vm.loading).toBe(false);
+        });
+
+        it("shows the original and the copies sorted by language label", async () => {
+            const { presenter } = setup();
+            presenter.open({ menuId: "copy-de", listener: null });
+            await settle();
+
+            expect(presenter.vm.root).toEqual({
+                menuId: "menu-1",
+                label: "English · original",
+                title: "Main",
+                status: { text: "Published", variant: "success-light" }
+            });
+            expect(presenter.vm.copies.map(copy => copy.languageLabel)).toEqual([
+                "French",
+                "German"
+            ]);
+        });
+
+        it("shows the language code without the languages use case", async () => {
+            const { presenter } = setup({ languages: null });
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+
+            expect(presenter.vm.root?.label).toBe("en · original");
+            expect(presenter.vm.copies.map(copy => copy.languageLabel)).toEqual(["de", "fr"]);
+        });
+
+        it("shows a failed read", async () => {
+            const { presenter } = setup({
+                copies: vi.fn(async () => Result.fail(new DomainError({ message: "Nope." })))
+            });
+            const listener = listenerFor();
+            presenter.open({ menuId: "menu-1", listener });
+            await settle();
+
+            expect(presenter.vm.loadError).toBe("Nope.");
+            expect(presenter.vm.root).toBeNull();
+            expect(listener.copiesRead).not.toHaveBeenCalled();
+        });
+
+        it("drops the first menu's answer when reopened for another menu", async () => {
+            const first = deferred<Result<MenuCopiesData, DomainError>>();
+            const other = copiesData([copyItem({ menuId: "copy-other" })], "menu-2");
+            const copies = vi.fn((menuId: string) => {
+                if (menuId === "menu-1") {
+                    return first.promise;
+                }
+                return Promise.resolve(Result.ok(other));
+            });
+            const { presenter } = setup({ copies });
+            const firstListener = listenerFor();
+            const secondListener = listenerFor();
+
+            presenter.open({ menuId: "menu-1", listener: firstListener });
+            presenter.open({ menuId: "menu-2", listener: secondListener });
+            await settle();
+            first.resolve(Result.ok(DATA));
+            await settle();
+
+            expect(presenter.vm.root?.menuId).toBe("menu-2");
+            expect(presenter.vm.copies.map(copy => copy.menuId)).toEqual(["copy-other"]);
+            expect(firstListener.copiesRead).not.toHaveBeenCalled();
+            expect(secondListener.copiesRead).toHaveBeenCalledTimes(1);
+        });
+
+        it("drops an answer that arrives after close", async () => {
+            const first = deferred<Result<MenuCopiesData, DomainError>>();
+            const { presenter } = setup({ copies: vi.fn(() => first.promise) });
+            const listener = listenerFor();
+
+            presenter.open({ menuId: "menu-1", listener });
+            presenter.close();
+            first.resolve(Result.ok(DATA));
+            await settle();
+
+            expect(presenter.vm.open).toBe(false);
+            expect(presenter.vm.root).toBeNull();
+            expect(listener.copiesRead).not.toHaveBeenCalled();
+        });
+
+        it("re-reads once when the root's group build ends, not for another group", async () => {
+            const { presenter, buildMessages, copies } = setup();
+            const listener = listenerFor();
+            presenter.open({ menuId: "copy-de", listener });
+            await settle();
+
+            buildMessages.received("other-group");
+            await settle();
+            expect(copies).toHaveBeenCalledTimes(1);
+
+            buildMessages.received("menu-1");
+            expect(presenter.vm.loading).toBe(false);
+            await settle();
+
+            expect(copies).toHaveBeenCalledTimes(2);
+            expect(copies).toHaveBeenLastCalledWith("copy-de");
+            expect(listener.copiesRead).toHaveBeenCalledTimes(2);
+            expect(listener.copiesChanged).not.toHaveBeenCalled();
+        });
+
+        it("does not re-read after close or dispose", async () => {
+            const { presenter, buildMessages, copies } = setup();
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+            presenter.close();
+            buildMessages.received("menu-1");
+            await settle();
+            expect(copies).toHaveBeenCalledTimes(1);
+
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+            presenter.dispose();
+            buildMessages.received("menu-1");
+            await settle();
+
+            expect(copies).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    describe("sync mode", () => {
+        it("sends one write, updates the line and calls copiesChanged with the patched data", async () => {
+            const { presenter, changeMode } = setup();
+            const listener = listenerFor();
+            presenter.open({ menuId: "menu-1", listener });
+            await settle();
+
+            await presenter.setSyncMode("copy-de", "manual");
+
+            expect(changeMode).toHaveBeenCalledTimes(1);
+            expect(changeMode).toHaveBeenCalledWith("copy-de", "manual");
+            expect(lineOf(presenter, "copy-de").syncMode).toBe("manual");
+            expect(lineOf(presenter, "copy-de").syncModeDescription).toBe(
+                "Nothing happens automatically. Use Sync now."
+            );
+            expect(listener.copiesChanged).toHaveBeenCalledTimes(1);
+            const changed: MenuCopiesData = listener.copiesChanged.mock.calls[0][0];
+            expect(changed.copies.find(copy => copy.menuId === "copy-de")?.syncMode).toBe("manual");
+            expect(changed.copies.find(copy => copy.menuId === "copy-fr")?.syncMode).toBe("draft");
+            expect(listener.copiesRead).toHaveBeenCalledTimes(1);
+        });
+
+        it("keeps the old mode and shows the error on failure", async () => {
+            const { presenter } = setup({
+                changeMode: vi.fn(async () => Result.fail(new DomainError({ message: "Refused." })))
+            });
+            const listener = listenerFor();
+            presenter.open({ menuId: "menu-1", listener });
+            await settle();
+
+            await presenter.setSyncMode("copy-de", "manual");
+
+            const line = lineOf(presenter, "copy-de");
+            expect(line.syncMode).toBe("draft");
+            expect(line.actionError).toBe("Refused.");
+            expect(line.busy).toBe(false);
+            expect(listener.copiesChanged).not.toHaveBeenCalled();
+        });
+
+        it("is busy while the write runs", async () => {
+            const write = deferred<Result<MenuRecordData, DomainError>>();
+            const { presenter } = setup({ changeMode: vi.fn(() => write.promise) });
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+
+            const pending = presenter.setSyncMode("copy-de", "manual");
+            expect(lineOf(presenter, "copy-de").busy).toBe(true);
+            write.resolve(Result.ok(record("manual")));
+            await pending;
+
+            expect(lineOf(presenter, "copy-de").busy).toBe(false);
+        });
+
+        it("sends no write into a publishing mode without canPublish", async () => {
+            const { presenter, changeMode } = setup({ canPublish: false });
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+
+            await presenter.setSyncMode("copy-de", "publish");
+
+            expect(changeMode).not.toHaveBeenCalled();
+            const line = lineOf(presenter, "copy-de");
+            expect(line.syncModeNote).toBe("You are not allowed to publish menus.");
+            expect(
+                line.syncModeOptions.filter(option => option.disabled).map(option => option.value)
+            ).toEqual(["publish", "publishWhenTranslated"]);
+        });
+
+        it("sends no write without canEdit", async () => {
+            const { presenter, changeMode } = setup({ canEdit: false });
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+
+            await presenter.setSyncMode("copy-de", "manual");
+
+            expect(changeMode).not.toHaveBeenCalled();
+            expect(lineOf(presenter, "copy-de").syncModeDisabled).toBe(true);
+        });
+
+        it("on the host's dirty copy allows manual and draft, not a publishing mode", async () => {
+            const { presenter, changeMode } = setup();
+            presenter.open({ menuId: "copy-de", listener: listenerFor({ dirty: ["copy-de"] }) });
+            await settle();
+
+            const dirtyLine = lineOf(presenter, "copy-de");
+            expect(dirtyLine.syncNowDisabledReason).toBe("Save or discard your changes first.");
+            expect(dirtyLine.syncModeNote).toBe("Save or discard your changes first.");
+            expect(lineOf(presenter, "copy-fr").syncNowDisabledReason).toBeNull();
+
+            await presenter.setSyncMode("copy-de", "publish");
+            expect(changeMode).not.toHaveBeenCalled();
+
+            await presenter.setSyncMode("copy-de", "manual");
+            expect(changeMode).toHaveBeenCalledWith("copy-de", "manual");
+        });
+
+        it("drops a write answer that arrives after close", async () => {
+            const write = deferred<Result<MenuRecordData, DomainError>>();
+            const { presenter } = setup({ changeMode: vi.fn(() => write.promise) });
+            const listener = listenerFor();
+            presenter.open({ menuId: "menu-1", listener });
+            await settle();
+
+            const pending = presenter.setSyncMode("copy-de", "manual");
+            presenter.close();
+            write.resolve(Result.ok(record("manual")));
+            await pending;
+
+            expect(listener.copiesChanged).not.toHaveBeenCalled();
+            expect(presenter.vm.copies).toEqual([]);
+        });
+    });
+
+    describe("sync now", () => {
+        it("requests a sync and marks the line pending", async () => {
+            const { presenter, sync } = setup();
+            const listener = listenerFor();
+            presenter.open({ menuId: "menu-1", listener });
+            await settle();
+
+            await presenter.syncNow("copy-de");
+
+            expect(sync).toHaveBeenCalledTimes(1);
+            expect(sync).toHaveBeenCalledWith("copy-de");
+            const line = lineOf(presenter, "copy-de");
+            expect(line.syncNowDisabledReason).toBe("A sync is already requested.");
+            expect(line.tags.map(tag => tag.text)).toContain("Sync requested");
+            expect(listener.copiesChanged).not.toHaveBeenCalled();
+
+            await presenter.syncNow("copy-de");
+            expect(sync).toHaveBeenCalledTimes(1);
+        });
+
+        it("shows the failure on the line", async () => {
+            const { presenter } = setup({
+                sync: vi.fn(async () => Result.fail(new DomainError({ message: "Busy." })))
+            });
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+
+            await presenter.syncNow("copy-de");
+
+            expect(lineOf(presenter, "copy-de").actionError).toBe("Busy.");
+            expect(lineOf(presenter, "copy-de").syncNowDisabledReason).toBeNull();
+        });
+
+        it("sends nothing without canEdit or on the host's dirty copy", async () => {
+            const noEdit = setup({ canEdit: false });
+            noEdit.presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+            await noEdit.presenter.syncNow("copy-de");
+            expect(noEdit.sync).not.toHaveBeenCalled();
+            expect(lineOf(noEdit.presenter, "copy-de").syncNowDisabledReason).toBe(
+                "You are not allowed to edit menus."
+            );
+
+            const dirty = setup();
+            dirty.presenter.open({
+                menuId: "copy-de",
+                listener: listenerFor({ dirty: ["copy-de"] })
+            });
+            await settle();
+            await dirty.presenter.syncNow("copy-de");
+            expect(dirty.sync).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("what changed", () => {
+        it("has no changes item without changes in the original", async () => {
+            const { presenter, sourceChanges } = setup();
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+
+            expect(lineOf(presenter, "copy-fr").changes).toBeNull();
+            presenter.toggleChanges("copy-fr", true);
+            await settle();
+            expect(sourceChanges).not.toHaveBeenCalled();
+        });
+
+        it("loads on the first open only, not on reopen of the item", async () => {
+            const { presenter, sourceChanges } = setup();
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+            expect(sourceChanges).not.toHaveBeenCalled();
+
+            presenter.toggleChanges("copy-de", true);
+            expect(lineOf(presenter, "copy-de").changes?.loading).toBe(true);
+            await settle();
+
+            expect(sourceChanges).toHaveBeenCalledTimes(1);
+            expect(sourceChanges).toHaveBeenCalledWith("copy-de");
+            expect(lineOf(presenter, "copy-de").changes).toEqual({
+                title: "What changed in English since the last sync",
+                open: true,
+                loading: false,
+                error: null,
+                items: [{ kindText: "Added", variant: "success-light", title: "Blog" }]
+            });
+
+            presenter.toggleChanges("copy-de", false);
+            expect(lineOf(presenter, "copy-de").changes?.open).toBe(false);
+            presenter.toggleChanges("copy-de", true);
+            await settle();
+
+            expect(sourceChanges).toHaveBeenCalledTimes(1);
+            expect(lineOf(presenter, "copy-de").changes?.items).toHaveLength(1);
+        });
+
+        it("shows a failed changes read", async () => {
+            const { presenter } = setup({
+                sourceChanges: vi.fn(async () =>
+                    Result.fail(new DomainError({ message: "No source." }))
+                )
+            });
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+
+            presenter.toggleChanges("copy-de", true);
+            await settle();
+
+            expect(lineOf(presenter, "copy-de").changes?.error).toBe("No source.");
+        });
+
+        it("drops a changes answer when the drawer closed meanwhile", async () => {
+            const answer = deferred<Result<MenuSourceChange[], DomainError>>();
+            const { presenter } = setup({ sourceChanges: vi.fn(() => answer.promise) });
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+
+            presenter.toggleChanges("copy-de", true);
+            presenter.close();
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+            answer.resolve(Result.ok(CHANGES));
+            await settle();
+
+            expect(lineOf(presenter, "copy-de").changes).toEqual({
+                title: "What changed in English since the last sync",
+                open: false,
+                loading: false,
+                error: null,
+                items: []
+            });
+        });
+
+        it("a re-read closes the items and drops the loaded changes", async () => {
+            const { presenter, buildMessages, sourceChanges } = setup();
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+            presenter.toggleChanges("copy-de", true);
+            await settle();
+
+            buildMessages.received("menu-1");
+            await settle();
+
+            expect(lineOf(presenter, "copy-de").changes).toEqual({
+                title: "What changed in English since the last sync",
+                open: false,
+                loading: false,
+                error: null,
+                items: []
+            });
+            presenter.toggleChanges("copy-de", true);
+            await settle();
+            expect(sourceChanges).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    describe("create", () => {
+        const openCreate = async (options: ISetupOptions = {}) => {
+            const context = setup(options);
+            const listener = listenerFor();
+            context.presenter.open({ menuId: "copy-de", listener });
+            await settle();
+            context.presenter.openCreate();
+            return { ...context, listener };
+        };
+
+        it("offers the languages without the original's and the copies'", async () => {
+            const { presenter } = await openCreate();
+
+            expect(presenter.vm.create?.languageOptions).toEqual([
+                { code: "it", label: "Italian" }
+            ]);
+            expect(presenter.vm.create?.noLanguages).toBe(false);
+            expect(presenter.vm.create?.language).toBeNull();
+            expect(presenter.vm.create?.canSubmit).toBe(false);
+        });
+
+        it("has no languages without the languages use case", async () => {
+            const { presenter } = await openCreate({ languages: null });
+
+            expect(presenter.vm.create?.languageOptions).toEqual([]);
+            expect(presenter.vm.create?.noLanguages).toBe(true);
+            expect(presenter.vm.create?.canSubmit).toBe(false);
+        });
+
+        it("defaults to Publish when translated with canPublish, else Draft", async () => {
+            const withPublish = await openCreate();
+            expect(withPublish.presenter.vm.create?.syncMode).toBe("publishWhenTranslated");
+            expect(withPublish.presenter.vm.create?.syncModeNote).toBeNull();
+
+            const withoutPublish = await openCreate({ canPublish: false });
+            const create = withoutPublish.presenter.vm.create;
+            expect(create?.syncMode).toBe("draft");
+            expect(create?.syncModeNote).toBe("You are not allowed to publish menus.");
+            expect(
+                create?.syncModeOptions
+                    .filter(option => option.disabled)
+                    .map(option => option.value)
+            ).toEqual(["publish", "publishWhenTranslated"]);
+            withoutPublish.presenter.setCreateSyncMode("publish");
+            expect(withoutPublish.presenter.vm.create?.syncMode).toBe("draft");
+        });
+
+        it("runs one preview per pick and drops an older answer", async () => {
+            const older = deferred<Result<MenuCopyPreview, DomainError>>();
+            const newer = deferred<Result<MenuCopyPreview, DomainError>>();
+            const preview = vi.fn((_menuId: string, language: string) => {
+                if (language === "it") {
+                    return older.promise;
+                }
+                return newer.promise;
+            });
+            const { presenter } = await openCreate({
+                languages: [...LANGUAGES, { id: "es", code: "es", name: "Spanish" }],
+                preview
+            });
+
+            presenter.setCreateLanguage("it");
+            expect(presenter.vm.create?.preflightLoading).toBe(true);
+            presenter.setCreateLanguage("es");
+            newer.resolve(Result.ok({ ...PREVIEW, missingTranslation: 0 }));
+            await settle();
+            older.resolve(Result.ok(PREVIEW));
+            await settle();
+
+            expect(preview).toHaveBeenCalledTimes(2);
+            expect(preview).toHaveBeenNthCalledWith(1, "menu-1", "it");
+            expect(preview).toHaveBeenNthCalledWith(2, "menu-1", "es");
+            expect(presenter.vm.create?.preflightLoading).toBe(false);
+            expect(presenter.vm.create?.preflight).toBe("31 of 40 nodes have a target in Spanish.");
+        });
+
+        it("names the nodes missing a translation", async () => {
+            const { presenter } = await openCreate();
+
+            presenter.setCreateLanguage("it");
+            await settle();
+
+            expect(presenter.vm.create?.preflight).toBe(
+                "31 of 40 nodes have a target in Italian. 9 will be marked as missing a translation."
+            );
+            expect(presenter.vm.create?.canSubmit).toBe(true);
+        });
+
+        it("shows a taken language", async () => {
+            const { presenter } = await openCreate({
+                preview: vi.fn(async () => Result.ok({ ...PREVIEW, languageTaken: true }))
+            });
+
+            presenter.setCreateLanguage("it");
+            await settle();
+
+            expect(presenter.vm.create?.languageError).toBe("Italian already has a copy.");
+            expect(presenter.vm.create?.preflight).toBeNull();
+            expect(presenter.vm.create?.canSubmit).toBe(false);
+        });
+
+        it("creates, closes, re-reads once, calls copiesChanged and returns the new id", async () => {
+            const { presenter, create, copies, listener } = await openCreate();
+            presenter.setCreateLanguage("it");
+            presenter.setCreateSyncMode("manual");
+            await settle();
+
+            const id = await presenter.createCopy();
+
+            expect(id).toBe("copy-it");
+            expect(create).toHaveBeenCalledTimes(1);
+            expect(create).toHaveBeenCalledWith({
+                menuId: "menu-1",
+                language: "it",
+                syncMode: "manual"
+            });
+            expect(presenter.vm.create).toBeNull();
+            expect(copies).toHaveBeenCalledTimes(2);
+            expect(listener.copiesRead).toHaveBeenCalledTimes(2);
+            expect(listener.copiesChanged).toHaveBeenCalledTimes(1);
+            expect(listener.copiesChanged).toHaveBeenCalledWith(DATA);
+        });
+
+        it("shows the taken text when the create fails with LanguageTaken", async () => {
+            const { presenter, listener } = await openCreate({
+                create: vi.fn(async () =>
+                    Result.fail(new NavigationMenuLanguageTakenError("it", "copy-it"))
+                )
+            });
+            presenter.setCreateLanguage("it");
+            await settle();
+
+            const id = await presenter.createCopy();
+
+            expect(id).toBeNull();
+            expect(presenter.vm.create?.languageError).toBe("Italian already has a copy.");
+            expect(presenter.vm.create?.creating).toBe(false);
+            expect(listener.copiesChanged).not.toHaveBeenCalled();
+        });
+
+        it("shows another failure's message", async () => {
+            const { presenter } = await openCreate({
+                create: vi.fn(async () =>
+                    Result.fail(new DomainError({ message: "Being duplicated." }))
+                )
+            });
+            presenter.setCreateLanguage("it");
+            await settle();
+
+            await presenter.createCopy();
+
+            expect(presenter.vm.create?.error).toBe("Being duplicated.");
+        });
+
+        it("is disabled with a reason without canCreate", async () => {
+            const { presenter } = await openCreate({ canCreate: false });
+
+            expect(presenter.vm.createDisabledReason).toBe("You are not allowed to create menus.");
+            expect(presenter.vm.create).toBeNull();
+        });
+
+        it("closes the dialog with closeCreate", async () => {
+            const { presenter } = await openCreate();
+            expect(presenter.vm.createDisabledReason).toBeNull();
+
+            presenter.closeCreate();
+
+            expect(presenter.vm.create).toBeNull();
+        });
+    });
+
+    it("dispose unsubscribes from the build messages", async () => {
+        const { presenter, buildMessages, copies } = setup();
+        const unsubscribe = vi.fn();
+        const subscribe = buildMessages.subscribe.bind(buildMessages);
+        vi.spyOn(buildMessages, "subscribe").mockImplementation(listener => {
+            const remove = subscribe(listener);
+            unsubscribe.mockImplementation(remove);
+            return unsubscribe;
+        });
+        presenter.open({ menuId: "menu-1", listener: null });
+        await settle();
+
+        presenter.dispose();
+
+        expect(unsubscribe).toHaveBeenCalledTimes(1);
+        expect(presenter.vm.open).toBe(false);
+        buildMessages.received("menu-1");
+        await settle();
+        expect(copies).toHaveBeenCalledTimes(1);
+    });
+});
