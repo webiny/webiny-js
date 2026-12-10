@@ -7,10 +7,31 @@ import type { ResolvedSetting } from "~/admin/domain/settings/ResolvedSetting.js
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
+import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
 import type { SettingsSectionVm } from "../../Settings/SettingsSectionVm.js";
 import type { EditorHost } from "../EditorHost.js";
 
 export type MenuSettingsTab = "general" | "urls";
+
+/** `editable` until the first build; `locked` after it; `copy` on a language copy (Decision 13). */
+export type IdentifierFieldMode = "editable" | "locked" | "copy";
+
+/** The General tab's identifier field (Decision 13). */
+export interface IdentifierFieldVm {
+    value: string;
+    mode: IdentifierFieldMode;
+    state: IdentifierState;
+    /** Not editable: a locked or copy identifier, or a read-only editor. */
+    readOnly: boolean;
+    /** A `changeMenuSlug` write is running. */
+    changing: boolean;
+    /** The last change's failure, other than `SlugTaken` and `SlugLocked`. */
+    error: string | null;
+    /** "Change identifier" is enabled: the value is `available`. */
+    canChange: boolean;
+    /** Why the locked identifier's "Duplicate as new menu" is disabled; null when enabled. */
+    duplicateDisabledReason: string | null;
+}
 
 export interface MenuSettingsVm {
     open: boolean;
@@ -18,8 +39,8 @@ export interface MenuSettingsVm {
     /** The draft title. */
     title: string;
     titleError: string | null;
-    /** The menu group's identifier, read-only in 7d (Decision 16). */
-    identifier: string;
+    /** The menu group's identifier field (Decision 13). */
+    identifier: IdentifierFieldVm;
     contextLoading: boolean;
     contextError: string | null;
     contextReady: boolean;
@@ -35,7 +56,8 @@ export interface MenuSettingsVm {
 
 /**
  * The menu settings drawer and the menu settings context the node form reads (Decisions 9, 18). It
- * writes only through the host's `setTitle`, `setMenuSetting` and `removeMenuSetting`.
+ * writes the draft only through the host's `setTitle`, `setMenuSetting` and `removeMenuSetting`;
+ * the identifier goes to `changeMenuSlug` at once, outside the editor's Save (7e Decision 13).
  */
 export interface IMenuSettingsPresenter {
     readonly vm: MenuSettingsVm;
@@ -46,6 +68,12 @@ export interface IMenuSettingsPresenter {
     attach(host: EditorHost): void;
     setRegistrations(configs: SettingsFieldConfig[]): void;
     setTitle(title: string): void;
+    /** Refused in read-only, on a locked or copy identifier and while a change runs. */
+    setIdentifier(value: string): void;
+    /** Writes the identifier at once, outside the editor's Save; only when it is available. */
+    changeIdentifier(): Promise<void>;
+    /** The locked identifier's "Duplicate as new menu"; refused with a disabled reason. */
+    openDuplicate(): void;
     /** Opens the drawer and starts the context load. */
     open(): void;
     close(): void;
@@ -83,4 +111,5 @@ export const MenuSettingsPresenter = createAbstraction<IMenuSettingsPresenter>(
 export namespace MenuSettingsPresenter {
     export type Interface = IMenuSettingsPresenter;
     export type ViewModel = MenuSettingsVm;
+    export type IdentifierViewModel = IdentifierFieldVm;
 }

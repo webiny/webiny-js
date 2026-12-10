@@ -13,6 +13,7 @@ import { updateNode } from "~/admin/domain/menuTree/treeEdits.js";
 import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import type { EditorNodeType, MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import { MenuSettingsPresenter as MenuSettingsAbstraction } from "../MenuSettings/abstractions.js";
@@ -30,6 +31,7 @@ import type {
     MenuSettingsLevel
 } from "~/admin/domain/settings/MenuSettingsContext.js";
 import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { NodeFormPresenter as Abstraction } from "./abstractions.js";
 import { NodeFormPresenter } from "./NodeFormPresenter.js";
 
@@ -225,13 +227,27 @@ class FakeEditorHost implements EditorHost {
         return this.buildIssues[nodeId] ?? [];
     }
 
+    identifierChanged(): void {
+        // Not used here.
+    }
+
+    identifierLocked(): void {
+        // Not used here.
+    }
+
+    openDuplicate(): void {
+        // Not used here.
+    }
+
     get vm(): MenuEditorVm {
         return {
             loading: false,
             loadError: null,
             menuId: "main",
+            groupId: "group-main",
             title: "Main menu",
             identifier: "main",
+            slugLocked: false,
             language: this.language,
             languageLabel: "Any language",
             status: "draft",
@@ -1010,6 +1026,10 @@ describe("NodeFormPresenter", () => {
             container.registerInstance(LoadMenuSettingsUseCase, {
                 execute: loadMenuSettings
             } as unknown as LoadMenuSettingsUseCase.Interface);
+            registerIdentifierFakes(container);
+            container.registerInstance(NavigationMenuPermissions, {
+                canCreate: vi.fn(() => true)
+            } as unknown as NavigationMenuPermissions.Interface);
             container.register(MenuSettingsPresenter);
             const menuSettings = container.resolve(MenuSettingsAbstraction);
             menuSettings.attach(host);

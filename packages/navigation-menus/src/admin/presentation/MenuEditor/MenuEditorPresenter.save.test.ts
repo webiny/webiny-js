@@ -46,6 +46,8 @@ import type { EditorNotifier } from "./EditorNotifier.js";
 import type { GatewayValidationIssue } from "./mapValidationIssues.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
+import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
@@ -349,6 +351,8 @@ describe("MenuEditorPresenter save and publish", () => {
         container.register(MenuSettingsPresenter);
         registerLanguageCopiesFakes(container);
         container.register(LanguageCopiesPresenter);
+        registerIdentifierFakes(container);
+        container.register(DuplicateMenuPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);

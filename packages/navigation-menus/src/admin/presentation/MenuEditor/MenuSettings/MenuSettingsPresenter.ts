@@ -1,6 +1,10 @@
 import { makeAutoObservable } from "mobx";
+import { compareStructural } from "mobx";
 import { computed } from "mobx";
 import { observableRef } from "mobx";
+import { reaction } from "mobx";
+import { runInAction } from "mobx";
+import type { IReactionDisposer } from "mobx";
 import type React from "react";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import { SettingsFieldRegistry } from "~/admin/config/SettingsFieldRegistry.js";
@@ -14,9 +18,14 @@ import { SettingsLevelChain } from "~/admin/domain/settings/SettingsLevelChain.j
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import type { SettingsLevelName } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
+import { ChangeMenuSlugUseCase } from "~/admin/features/ChangeMenuSlug/abstractions.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions.js";
+import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { matchesSettingsFieldKey } from "~/shared/settingsKeys.js";
+import { IdentifierCheck } from "../../IdentifierCheck/IdentifierCheck.js";
+import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
 import { SettingSegmentsLoader } from "../../Settings/SettingSegmentsLoader.js";
 import { SettingsLevelText } from "../../Settings/SettingsLevelText.js";
 import { SettingsSections } from "../../Settings/SettingsSections.js";
@@ -25,6 +34,8 @@ import type { SettingsScope } from "../../Settings/SettingsScope.js";
 import type { SettingsSectionVm } from "../../Settings/SettingsSectionVm.js";
 import type { EditorHost } from "../EditorHost.js";
 import { MenuSettingsPresenter as Abstraction } from "./abstractions.js";
+import type { IdentifierFieldMode } from "./abstractions.js";
+import type { IdentifierFieldVm } from "./abstractions.js";
 import type { IMenuSettingsPresenter } from "./abstractions.js";
 import type { MenuSettingsTab } from "./abstractions.js";
 import type { MenuSettingsVm } from "./abstractions.js";
@@ -33,6 +44,18 @@ import { DownstreamOverridesText } from "./DownstreamOverridesText.js";
 const BASE_URL_KEY = "baseUrl";
 const MENU_WARNING_LEVEL = "menu";
 const THIS_MENU_TEXT = "this menu";
+const CURRENT_IDENTIFIER: IdentifierState = { kind: "current" };
+const SLUG_LOCKED_CODE = "NavigationMenus/MenuGroup/SlugLocked";
+const SLUG_TAKEN_CODE = "NavigationMenus/MenuGroup/SlugTaken";
+// Placeholders (7e Decisions 11, 13), except the permission text (Decision 11).
+const NOT_ALLOWED_TO_CREATE = "You are not allowed to create menus.";
+const STILL_DUPLICATING = "This menu is still being duplicated.";
+const SAVE_FIRST = "Save your changes first.";
+const identifierChangedText = (slug: string): string =>
+    `Identifier changed. The website loads this menu as ${slug}.`;
+
+/** What the identifier check resets on: the loaded group and its identifier. */
+type IdentifierKey = [string, string];
 
 /** A node with overrides and the keys they check at node level. */
 interface OverridingNode {
@@ -51,12 +74,22 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
     private loading = false;
     private requested = false;
     private error: string | null = null;
+    /** Checks the edited identifier with the loaded group id (7e Decision 13). */
+    private readonly identifierCheck: IdentifierCheck;
+    /** Resets the identifier check after each editor load and identifier change. */
+    private identifierReaction: IReactionDisposer | null = null;
+    private changing = false;
+    private identifierError: string | null = null;
 
     constructor(
         private readonly loadMenuSettings: LoadMenuSettingsUseCase.Interface,
-        segmentProviders: SettingKeySegments.Interface[]
+        segmentProviders: SettingKeySegments.Interface[],
+        checkMenuSlug: CheckMenuSlugUseCase.Interface,
+        private readonly changeMenuSlug: ChangeMenuSlugUseCase.Interface,
+        private readonly permissions: NavigationMenuPermissions.Interface
     ) {
         this.segments = new SettingSegmentsLoader(segmentProviders);
+        this.identifierCheck = new IdentifierCheck(checkMenuSlug);
         makeAutoObservable<
             MenuSettingsPresenterImpl,
             | "host"
@@ -66,6 +99,10 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
             | "segments"
             | "requested"
             | "loadMenuSettings"
+            | "identifierCheck"
+            | "identifierReaction"
+            | "changeMenuSlug"
+            | "permissions"
         >(this, {
             vm: computed,
             host: observableRef,
@@ -75,7 +112,12 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
             // Observable itself.
             segments: false,
             requested: false,
-            loadMenuSettings: false
+            loadMenuSettings: false,
+            // Observable itself.
+            identifierCheck: false,
+            identifierReaction: false,
+            changeMenuSlug: false,
+            permissions: false
         });
     }
 
@@ -88,7 +130,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
             tab: this.tab,
             title: host?.draft.title ?? "",
             titleError: issues?.title ?? null,
-            identifier: host?.vm.identifier ?? "",
+            identifier: this.identifier(),
             contextLoading: this.loading,
             contextError: this.contextError,
             contextReady: this.contextReady,
@@ -110,6 +152,13 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
 
     attach(host: EditorHost): void {
         this.host = host;
+        this.identifierReaction?.();
+        // A load (or a change) brings the group's identifier: the check starts over from it.
+        this.identifierReaction = reaction(
+            (): IdentifierKey => [host.vm.groupId, host.vm.identifier],
+            ([groupId, slug]) => this.identifierCheck.reset(slug, slug, groupId || null),
+            { equals: compareStructural }
+        );
     }
 
     setRegistrations(configs: SettingsFieldConfig[]): void {
@@ -121,6 +170,64 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
             return;
         }
         this.host?.setTitle(title);
+    }
+
+    setIdentifier(value: string): void {
+        if (this.disposed || this.identifier().readOnly || this.changing) {
+            return;
+        }
+        this.identifierError = null;
+        this.identifierCheck.set(value);
+    }
+
+    async changeIdentifier(): Promise<void> {
+        const host = this.host;
+        if (!host || !this.identifier().canChange) {
+            return;
+        }
+        const slug = this.identifierCheck.value;
+        this.changing = true;
+        this.identifierError = null;
+
+        // The group record is not part of the revision: the token, the draft and Save stay.
+        const result = await this.changeMenuSlug.execute(host.vm.groupId, slug);
+        if (this.disposed) {
+            return;
+        }
+        if (result.isFail()) {
+            const error = result.error;
+            runInAction(() => {
+                this.changing = false;
+                if (error.is(SLUG_LOCKED_CODE)) {
+                    host.identifierLocked();
+                    const current = host.vm.identifier;
+                    this.identifierCheck.reset(current, current, host.vm.groupId);
+                    return;
+                }
+                if (error.is(SLUG_TAKEN_CODE)) {
+                    this.identifierCheck.recheck();
+                    return;
+                }
+                this.identifierError = error.message;
+            });
+            return;
+        }
+        const group = result.value;
+        runInAction(() => {
+            this.changing = false;
+            host.identifierChanged(group);
+        });
+        host.notifier?.success(identifierChangedText(group.slug));
+    }
+
+    openDuplicate(): void {
+        const identifier = this.identifier();
+        if (identifier.mode !== "locked" || identifier.duplicateDisabledReason !== null) {
+            return;
+        }
+        // The dialog opens over the editor, not over the drawer.
+        this.isOpen = false;
+        this.host?.openDuplicate();
     }
 
     open(): void {
@@ -228,6 +335,10 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
     dispose(): void {
         this.disposed = true;
         this.segments.dispose();
+        // The reaction goes first: a reset would make the check live again.
+        this.identifierReaction?.();
+        this.identifierReaction = null;
+        this.identifierCheck.dispose();
     }
 
     private async load(): Promise<void> {
@@ -267,6 +378,46 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
 
     private readOnly(): boolean {
         return this.host?.vm.readOnly ?? true;
+    }
+
+    private identifierMode(): IdentifierFieldMode {
+        if (this.host?.vm.isCopy) {
+            return "copy";
+        }
+        return this.host?.vm.slugLocked ? "locked" : "editable";
+    }
+
+    /** The identifier field; the vm and the identifier commands read it. */
+    private identifier(): IdentifierFieldVm {
+        const mode = this.identifierMode();
+        const editable = mode === "editable";
+        const readOnly = !editable || this.readOnly();
+        const check = this.identifierCheck;
+        return {
+            value: editable ? check.value : (this.host?.vm.identifier ?? ""),
+            mode,
+            state: editable ? check.state : CURRENT_IDENTIFIER,
+            readOnly,
+            changing: this.changing,
+            error: this.identifierError,
+            canChange: !readOnly && !this.changing && check.available,
+            duplicateDisabledReason: mode === "locked" ? this.duplicateDisabledReason() : null
+        };
+    }
+
+    /** The duplicate copies the saved revisions, so a dirty editor saves first (Decision 11). */
+    private duplicateDisabledReason(): string | null {
+        if (!this.permissions.canCreate("menu")) {
+            return NOT_ALLOWED_TO_CREATE;
+        }
+        const vm = this.host?.vm;
+        if (vm?.duplicating) {
+            return STILL_DUPLICATING;
+        }
+        if (vm?.dirty) {
+            return SAVE_FIRST;
+        }
+        return null;
     }
 
     private language(): string | null {
@@ -420,5 +571,11 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
 
 export const MenuSettingsPresenter = Abstraction.createImplementation({
     implementation: MenuSettingsPresenterImpl,
-    dependencies: [LoadMenuSettingsUseCase, [SettingKeySegments, { multiple: true }]]
+    dependencies: [
+        LoadMenuSettingsUseCase,
+        [SettingKeySegments, { multiple: true }],
+        CheckMenuSlugUseCase,
+        ChangeMenuSlugUseCase,
+        NavigationMenuPermissions
+    ]
 });

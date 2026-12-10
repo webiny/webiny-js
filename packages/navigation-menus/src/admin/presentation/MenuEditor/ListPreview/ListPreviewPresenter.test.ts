@@ -110,8 +110,10 @@ const BASE_VM: MenuEditorVm = {
     loading: false,
     loadError: null,
     menuId: "main",
+    groupId: "group-main",
     title: "Main menu",
     identifier: "main",
+    slugLocked: false,
     language: null,
     languageLabel: "Any language",
     status: "draft",
@@ -216,6 +218,18 @@ class FakeEditorHost implements EditorHost {
 
     nodeBuildIssues(): MenuNodeIssue[] {
         return [];
+    }
+
+    identifierChanged(): void {
+        // Not used here.
+    }
+
+    identifierLocked(): void {
+        // Not used here.
+    }
+
+    openDuplicate(): void {
+        // Not used here.
     }
 
     select(id: string | null): void {

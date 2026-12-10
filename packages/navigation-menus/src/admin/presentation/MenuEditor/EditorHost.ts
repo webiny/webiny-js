@@ -1,4 +1,5 @@
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import type { MenuEditorVm } from "./abstractions.js";
@@ -43,4 +44,10 @@ export interface EditorHost {
     isNodeDataUnchanged(nodeId: string): boolean;
     /** The latest build's issues of the node (`build.vm.nodeIssues`); empty without any. */
     nodeBuildIssues(nodeId: string): MenuNodeIssue[];
+    /** Adopts the group of an identifier change; the draft, the token and the dirty state stay. */
+    identifierChanged(group: MenuGroupData): void;
+    /** The API answered `SlugLocked`: `vm.slugLocked` turns true. */
+    identifierLocked(): void;
+    /** Opens the "Duplicate as new menu" dialog for the open menu; refused while dirty. */
+    openDuplicate(): void;
 }

@@ -37,6 +37,8 @@ import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.j
 import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
+import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
@@ -279,6 +281,8 @@ describe("MenuEditorPresenter menu draft", () => {
         container.register(MenuSettingsPresenter);
         registerLanguageCopiesFakes(container);
         container.register(LanguageCopiesPresenter);
+        registerIdentifierFakes(container);
+        container.register(DuplicateMenuPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);

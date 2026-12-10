@@ -83,6 +83,7 @@ import { NodeFormPresenter } from "./NodeForm/abstractions.js";
 import { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
+import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
 import type {
     EditorDialog,
     EditorNodeType,
@@ -229,6 +230,7 @@ class MenuEditorPresenterImpl
         public readonly listPreview: ListPreviewPresenter.Interface,
         public readonly menuSettings: MenuSettingsPresenter.Interface,
         public readonly languageCopies: LanguageCopiesPresenter.Interface,
+        public readonly duplicate: DuplicateMenuPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
         this.draft = new MenuDraft();
@@ -306,6 +308,7 @@ class MenuEditorPresenterImpl
             listPreview: false,
             menuSettings: false,
             languageCopies: false,
+            duplicate: false,
             getMenu: false,
             listNodeTypes: false,
             listNodeFields: false,
@@ -336,8 +339,10 @@ class MenuEditorPresenterImpl
             loading: this.loading,
             loadError: this.loadError,
             menuId: this.lastLoadInput?.menuId ?? "",
+            groupId: this.group?.groupId ?? "",
             title: this.title(),
             identifier: this.group?.slug ?? "",
+            slugLocked: this.group?.slugLocked ?? false,
             language: menu?.language ?? null,
             languageLabel: menu ? this.languageLabel(menu.language) : "",
             status: this.status(),
@@ -949,11 +954,32 @@ class MenuEditorPresenterImpl
         this.listPreview.dispose();
         this.menuSettings.dispose();
         this.languageCopies.dispose();
+        this.duplicate.dispose();
     }
 
     /** Opens the language copies drawer for the open menu (Decision 5). */
     openLanguageCopies(): void {
         this.editorCopies.open();
+    }
+
+    /** The group record is not part of the revision: the token, the draft and `dirty` stay. */
+    identifierChanged(group: MenuGroupData): void {
+        this.group = group;
+    }
+
+    identifierLocked(): void {
+        if (this.group) {
+            this.group = { ...this.group, slugLocked: true };
+        }
+    }
+
+    /** The duplicate copies the saved revisions: a dirty editor saves first (7e Decision 11). */
+    openDuplicate(): void {
+        const menu = this.menu;
+        if (!menu || this.isDirty()) {
+            return;
+        }
+        this.duplicate.open({ menuId: menu.menuId, title: menu.title });
     }
 
     /** The list nodes go to one preview call; without `canEdit("menu")` none is made. */
@@ -1489,6 +1515,7 @@ export const MenuEditorPresenter = Abstraction.createImplementation({
         ListPreviewPresenter,
         MenuSettingsPresenter,
         LanguageCopiesPresenter,
+        DuplicateMenuPresenter,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });
