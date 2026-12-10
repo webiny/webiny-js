@@ -8,6 +8,8 @@ export interface SharedReasons {
     duplicating: string;
     /** Why the editor of a duplicating group is read-only (Decision 17). */
     duplicatingReadOnly: string;
+    /** A sync write or restore would make the editor's next Save stale (7e Decision 6). */
+    saveOrDiscardFirst: string;
 }
 
 /** The texts the menu list, the editor and the drawers share; one text per rule. */
@@ -19,5 +21,8 @@ export const SHARED_REASONS: SharedReasons = {
     notAllowedToRebuild: "You are not allowed to rebuild menus.",
     // Placeholder (7e Decision 12).
     duplicating: "This menu is still being duplicated.",
-    duplicatingReadOnly: "This menu is being duplicated. You can edit it when duplication finishes."
+    duplicatingReadOnly:
+        "This menu is being duplicated. You can edit it when duplication finishes.",
+    // Placeholder (7e Decision 6).
+    saveOrDiscardFirst: "Save or discard your changes first."
 };

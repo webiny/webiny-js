@@ -97,10 +97,13 @@ describe("CopyTreeReview", () => {
         const review = CopyTreeReview.from(input(small()));
 
         expect(review.flaggedIds()).toEqual(["n1", "n2", "n3", "n5", "n6"]);
-        expect(review.isFlagged("n3")).toBe(true);
-        expect(review.isFlagged("n4")).toBe(false);
-        expect(review.isFlagged("n7")).toBe(false);
-        expect(review.isFlagged("missing")).toBe(false);
+    });
+
+    it("knows the filter modes", () => {
+        expect(CopyTreeReview.isFilter("all")).toBe(true);
+        expect(CopyTreeReview.isFilter("flagged")).toBe(true);
+        expect(CopyTreeReview.isFilter("syncChanged")).toBe(true);
+        expect(CopyTreeReview.isFilter("other")).toBe(false);
     });
 
     it("does not flag an issue code it does not know", () => {

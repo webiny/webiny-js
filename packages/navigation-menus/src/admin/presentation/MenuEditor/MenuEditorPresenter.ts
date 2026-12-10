@@ -1154,9 +1154,9 @@ class MenuEditorPresenterImpl
         this.draft.reset();
     }
 
-    /** Read-only or saving: the tree commands are off (Decision 17). */
+    /** Read-only, saving or restoring nodes of a copy: the tree commands and Save are off (Decision 17). */
     private editingBlocked(): boolean {
-        return this.readOnlyReason() !== null || this.saving;
+        return this.readOnlyReason() !== null || this.saving || this.copyEditor.isRestoring();
     }
 
     /** The tree or the menu draft (Review Focus 4: the quiet reload and the leave guard). */
