@@ -7,6 +7,8 @@ import type { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
 export interface NodeCopyInput {
     node: EditorNode;
     editable: boolean;
+    /** Why the editor is read-only; null when it is not, and while it is saving. */
+    readOnlyReason: string | null;
     originalTitles: OriginalTitles;
     sourceLanguageLabel: string;
     languageLabel: string;
@@ -33,6 +35,8 @@ export interface NodeCopyVm {
     canMarkReviewed: boolean;
     /** The marks and the walk are shown but the editor does not accept edits. */
     marksDisabled: boolean;
+    /** Why the marks are disabled; null while saving. */
+    readOnlyReason: string | null;
     /** "Node 2 of 5 flagged", "5 flagged" or "" without flagged nodes. */
     flaggedText: string;
     problem: NodeProblemVm | null;

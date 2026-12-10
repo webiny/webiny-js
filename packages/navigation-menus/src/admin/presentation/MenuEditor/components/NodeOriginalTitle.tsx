@@ -15,12 +15,7 @@ export const NodeOriginalTitle = observer(({ copy }: NodeOriginalTitleProps) => 
     }
     return (
         <Grid.Column span={12}>
-            <Input
-                variant={"secondary"}
-                label={copy.originalTitleLabel}
-                value={value}
-                disabled={true}
-            />
+            <Input variant={"secondary"} label={copy.originalTitleLabel} value={value} readOnly />
         </Grid.Column>
     );
 });
