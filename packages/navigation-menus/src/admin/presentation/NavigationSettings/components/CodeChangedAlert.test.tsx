@@ -66,6 +66,18 @@ describe("CodeChangedAlert", () => {
         expect(describedReason(action)).toBe("A rebuild was started.");
     });
 
+    it("disables the action with its reason while the request runs", () => {
+        const { presenter, rebuildAll } = createPresenter({
+            rebuildAllDisabledReason: "Starting the rebuild…"
+        });
+        renderAlert(presenter);
+        const action = screen.getByRole("button", { name: "Rebuild all 3 menus" });
+        expect((action as HTMLButtonElement).disabled).toBe(true);
+        expect(describedReason(action)).toBe("Starting the rebuild…");
+        fireEvent.click(action);
+        expect(rebuildAll).not.toHaveBeenCalled();
+    });
+
     it("has no action without edit permission", () => {
         const { presenter } = createPresenter({ canEdit: false });
         renderAlert(presenter);
