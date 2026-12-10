@@ -159,6 +159,7 @@ describe("CopyLine", () => {
 
     it("disables the mode select without canEdit and for an unknown mode", () => {
         expect(line({ canEdit: false }).syncModeDisabled).toBe(true);
+        expect(line({ canEdit: false }).syncModeNote).toBe("You are not allowed to edit menus.");
         const unknown = line({ copy: { syncMode: "somethingNew" } });
         expect(unknown.syncModeDisabled).toBe(true);
         expect(unknown.syncMode).toBe("somethingNew");

@@ -165,7 +165,8 @@ export class CopyLine {
 
     private syncModeNote(): string | null {
         if (!this.input.permissions.canEdit) {
-            return null;
+            // Placeholder: the whole select is disabled.
+            return EDIT_PERMISSION_REASON;
         }
         return this.publishingDisabledReason();
     }

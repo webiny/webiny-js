@@ -48,13 +48,14 @@ export class CreateCopyForm {
         });
     }
 
-    toVm(languageOptions: MenuLanguageOption[]): CreateCopyVm {
+    toVm(languageOptions: MenuLanguageOption[], languagesLoading: boolean): CreateCopyVm {
         const canPublish = this.input.canPublish;
         const label = this.languageLabel(languageOptions);
         return {
             languageOptions,
             language: this.language,
-            noLanguages: languageOptions.length === 0,
+            noLanguages: !languagesLoading && languageOptions.length === 0,
+            languagesLoading,
             syncMode: this.syncMode,
             syncModeOptions: SYNC_MODE_OPTIONS.map(option => ({
                 value: option.value,

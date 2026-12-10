@@ -87,7 +87,9 @@ export interface CopyLineVm {
 export interface CreateCopyVm {
     languageOptions: MenuLanguageOption[];
     language: string | null;
+    /** True only once the languages are read and none is left. */
     noLanguages: boolean;
+    languagesLoading: boolean;
     syncMode: SyncMode;
     syncModeOptions: SyncModeOptionVm[];
     syncModeNote: string | null;

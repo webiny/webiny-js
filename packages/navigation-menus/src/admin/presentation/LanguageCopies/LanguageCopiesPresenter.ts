@@ -31,6 +31,16 @@ const CREATE_PERMISSION_REASON = "You are not allowed to create menus.";
 const IDLE: CopyLineAction = { busy: false, error: null };
 
 /**
+ * A successful write of one copy, kept until a read answers: a read that started before the
+ * write (its seq is not above `seq`) still carries the old values, so the patch is applied to it.
+ */
+interface CopyWritePatch {
+    seq: number;
+    syncMode: string | null;
+    syncPending: boolean;
+}
+
+/**
  * The language copies drawer (Decisions 5, 6, 7), shown by the menu list and the editor. Runs
  * one `getMenuCopies` per open and one quiet re-read when the group's build ends; everything
  * else runs only on the user's request. An answer for a drawer that closed or opened another
@@ -51,7 +61,11 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
     private session = 0;
     /** Set on every copies read: an older read's answer, or changes read before it, is dropped. */
     private readSeq = 0;
+    /** Set on every applied copies answer: a changes read requested before it is dropped. */
+    private answerSeq = 0;
     private languagesRequested = false;
+    private languagesLoading = false;
+    private patches: Record<string, CopyWritePatch> = {};
     private unsubscribe: (() => void) | null = null;
 
     constructor(
@@ -72,6 +86,8 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             | "languages"
             | "session"
             | "readSeq"
+            | "answerSeq"
+            | "patches"
             | "languagesRequested"
             | "unsubscribe"
             | "getMenuCopies"
@@ -90,6 +106,8 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             languages: observableRef,
             session: false,
             readSeq: false,
+            answerSeq: false,
+            patches: false,
             languagesRequested: false,
             unsubscribe: false,
             getMenuCopies: false,
@@ -115,7 +133,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             createDisabledReason: this.permissions.canCreate("menu")
                 ? null
                 : CREATE_PERMISSION_REASON,
-            create: form ? form.toVm(this.createLanguageOptions()) : null
+            create: form ? form.toVm(this.createLanguageOptions(), this.languagesLoading) : null
         };
     }
 
@@ -155,7 +173,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             this.actionDone(menuId, result.error.message);
             return;
         }
-        const changed = this.withCopySyncMode(menuId, result.value.syncMode ?? syncMode);
+        const changed = this.patchCopy(menuId, result.value.syncMode ?? syncMode, false);
         this.actionDone(menuId, null);
         if (changed) {
             this.listener?.copiesChanged(changed);
@@ -177,7 +195,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             this.actionDone(menuId, result.error.message);
             return;
         }
-        this.markSyncPending(menuId);
+        this.patchCopy(menuId, null, true);
         this.actionDone(menuId, null);
     }
 
@@ -237,8 +255,11 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         if (menuId === null || session !== this.session) {
             return menuId;
         }
-        this.closeCreate();
-        const data = await this.read(true);
+        // A newer dialog opened meanwhile stays open.
+        if (this.createForm === form) {
+            this.closeCreate();
+        }
+        const data = await this.read(false);
         const changed = data ?? this.data;
         if (changed && session === this.session) {
             this.listener?.copiesChanged(changed);
@@ -339,13 +360,16 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             });
             return null;
         }
-        const data = result.value;
-        runInAction(() => {
+        const data = runInAction(() => {
+            const patched = this.withPatches(result.value, seq);
+            this.patches = {};
             this.loading = false;
             this.loadError = null;
-            this.data = data;
+            this.data = patched;
             // A sync may have changed them: the items close and load again on request.
             this.changes = {};
+            this.answerSeq++;
+            return patched;
         });
         this.listener?.copiesRead(data);
         return data;
@@ -364,23 +388,23 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             return;
         }
         this.languagesRequested = true;
+        this.languagesLoading = true;
         const result = await this.listLanguages.execute();
-        // A failed read leaves the codes as labels and no language to create a copy in.
-        if (result.isFail()) {
-            return;
-        }
-        const languages = result.value;
         runInAction(() => {
-            this.languages = languages;
+            this.languagesLoading = false;
+            // A failed read leaves the codes as labels and no language to create a copy in.
+            if (result.isOk()) {
+                this.languages = result.value;
+            }
         });
     }
 
     private async loadChanges(menuId: string): Promise<void> {
         const session = this.session;
-        const seq = this.readSeq;
+        const answerSeq = this.answerSeq;
         const result = await this.getMenuSourceChanges.execute(menuId);
         const state = this.changes[menuId];
-        if (session !== this.session || seq !== this.readSeq || !state) {
+        if (session !== this.session || answerSeq !== this.answerSeq || !state) {
             return;
         }
         runInAction(() => {
@@ -402,37 +426,44 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         this.actions = { ...this.actions, [menuId]: { busy: false, error } };
     }
 
-    /** Patches the copy's mode from the write result; the patched data, or null. */
-    private withCopySyncMode(menuId: string, syncMode: string): MenuCopiesData | null {
+    /** Keeps a successful write and applies it to the shown copies; the patched data, or null. */
+    private patchCopy(
+        menuId: string,
+        syncMode: string | null,
+        syncPending: boolean
+    ): MenuCopiesData | null {
+        const previous = this.patches[menuId];
+        this.patches = {
+            ...this.patches,
+            [menuId]: {
+                seq: this.readSeq,
+                syncMode: syncMode ?? previous?.syncMode ?? null,
+                syncPending: syncPending || (previous?.syncPending ?? false)
+            }
+        };
         const data = this.data;
         if (!data) {
             return null;
         }
-        const changed: MenuCopiesData = {
-            ...data,
-            copies: data.copies.map(copy => {
-                if (copy.menuId !== menuId) {
-                    return copy;
-                }
-                return { ...copy, syncMode };
-            })
-        };
+        const changed = this.withPatches(data, 0);
         this.data = changed;
         return changed;
     }
 
-    private markSyncPending(menuId: string): void {
-        const data = this.data;
-        if (!data) {
-            return;
-        }
-        this.data = {
+    /** The copies with the writes a read of `seq` started too early to carry. */
+    private withPatches(data: MenuCopiesData, seq: number): MenuCopiesData {
+        return {
             ...data,
             copies: data.copies.map(copy => {
-                if (copy.menuId !== menuId) {
+                const patch = this.patches[copy.menuId];
+                if (!patch || patch.seq < seq) {
                     return copy;
                 }
-                return { ...copy, syncPending: true };
+                return {
+                    ...copy,
+                    syncMode: patch.syncMode ?? copy.syncMode,
+                    syncPending: patch.syncPending || copy.syncPending
+                };
             })
         };
     }
@@ -447,6 +478,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         this.data = null;
         this.actions = {};
         this.changes = {};
+        this.patches = {};
     }
 }
 
