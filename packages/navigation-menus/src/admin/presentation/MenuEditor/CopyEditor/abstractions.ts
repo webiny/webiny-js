@@ -1,0 +1,104 @@
+import { createAbstraction } from "@webiny/feature/admin";
+import type { SyncMode } from "~/admin/domain/SyncMode.js";
+import type { SyncModeSelectOptionVm } from "../../LanguageCopies/abstractions.js";
+import type { CopyEditorHost } from "../CopyEditorHost.js";
+import type {
+    CopyFilterResult,
+    CopyFlagCount,
+    CopyProgress,
+    CopyTreeFilter
+} from "./CopyTreeReview.js";
+import type { OriginalTitles } from "./OriginalTitles.js";
+
+export type FlaggedDirection = "next" | "previous";
+
+/** The selected node's place among the shown flagged nodes; `index` is 1-based. */
+export interface FlaggedPositionVm {
+    /** Null when the selected node is not one of the shown flagged nodes. */
+    index: number | null;
+    total: number;
+}
+
+export interface CopySyncModeVm {
+    value: string;
+    options: SyncModeSelectOptionVm[];
+    /** The `Select` is disabled. */
+    disabled: boolean;
+    note: string | null;
+    syncNowDisabledReason: string | null;
+    /** A mode change or "Sync now" is running. */
+    busy: boolean;
+}
+
+export interface TombstoneVm {
+    id: string;
+    title: string;
+    /** The title is the node type's label, because the node has no title. */
+    titleIsTypeLabel: boolean;
+}
+
+export interface CopyEditorVm {
+    /** The open menu is a copy's latest revision. */
+    active: boolean;
+    /** Marks, restore, mode and "Sync now" work: active, not read-only and not saving. */
+    editable: boolean;
+    /** Why the editor is read-only; null when it is not, and while it is saving. */
+    readOnlyReason: string | null;
+    filter: CopyTreeFilter;
+    /** Null without nodes. */
+    progress: CopyProgress | null;
+    flagCounts: CopyFlagCount[];
+    publishesAtFull: boolean;
+    nextFlaggedDisabledReason: string | null;
+    flaggedPosition: FlaggedPositionVm | null;
+    selectedIds: string[];
+    checkableIds: string[];
+    mutedIds: string[];
+    canMarkTranslated: boolean;
+    canMarkReviewed: boolean;
+    /** The "Select all (n)" count under a filter; null without a filter or without checkable nodes. */
+    selectAllCount: number | null;
+    syncMode: CopySyncModeVm | null;
+    tombstones: TombstoneVm[];
+    /** Why Restore is disabled; null when enabled or while saving or restoring (see `editable`). */
+    restoreDisabledReason: string | null;
+    restoring: boolean;
+    originalTitles: OriginalTitles;
+    sourceLanguageLabel: string;
+}
+
+/** The review of a copy: flags, filter, selection, marks, sync mode and restore (7f Decision 14). */
+export interface ICopyEditorPresenter {
+    vm: CopyEditorVm;
+    /** Called by the editor presenter's constructor. */
+    attach(host: CopyEditorHost): void;
+    /** Resets the filter and the selection and reads the original's titles. */
+    start(): void;
+    /** Drops the state and every answer still on its way. */
+    reset(): void;
+    /** A build ended: reads the copies again. */
+    buildEnded(): void;
+    /** The tree was reloaded quietly: reads the original's titles again. */
+    treeReloaded(): void;
+    /** The filter's result; reads the tree only, never a view model. */
+    filter(): CopyFilterResult | null;
+    setFilter(mode: CopyTreeFilter): void;
+    selectFlagged(direction: FlaggedDirection): void;
+    toggleSelected(id: string): void;
+    selectAllShown(): void;
+    clearSelection(): void;
+    markTranslated(ids: string[]): void;
+    markReviewed(ids: string[]): void;
+    setSyncMode(mode: SyncMode): Promise<void>;
+    syncNow(): Promise<void>;
+    restore(ids: string[]): Promise<void>;
+}
+
+export const CopyEditorPresenter = createAbstraction<ICopyEditorPresenter>(
+    "NavigationMenus/CopyEditorPresenter"
+);
+
+export namespace CopyEditorPresenter {
+    export type Interface = ICopyEditorPresenter;
+    export type ViewModel = CopyEditorVm;
+}

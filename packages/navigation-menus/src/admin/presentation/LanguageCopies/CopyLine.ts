@@ -15,7 +15,7 @@ import type {
 } from "./abstractions.js";
 
 // Placeholder (Decision 6): the editor's next Save would fail as stale after a sync write.
-const DIRTY_REASON = "Save or discard your changes first.";
+export const DIRTY_REASON = "Save or discard your changes first.";
 const SYNC_PENDING_REASON = "A sync is already requested.";
 
 // The kind texts are from Decision 6; the variants are a designer question.
