@@ -8,9 +8,9 @@ import {
 class CheckMenuSlugRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: CheckMenuSlugGateway.Interface) {}
 
-    async execute(slug: string): RepositoryAbstraction.Return {
+    async execute(slug: string, groupId?: string): RepositoryAbstraction.Return {
         try {
-            return Result.ok(await this.gateway.execute(slug));
+            return Result.ok(await this.gateway.execute(slug, groupId));
         } catch (error) {
             return Result.fail(DomainError.from(error));
         }

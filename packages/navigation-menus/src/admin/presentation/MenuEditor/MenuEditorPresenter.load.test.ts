@@ -108,7 +108,8 @@ const createDetails = (overrides: IDetailsOverrides = {}): MenuDetails => {
             groupId: "group-main",
             rootMenuId: overrides.rootMenuId ?? menuId,
             slug: "main",
-            duplicating: overrides.duplicating ?? false
+            duplicating: overrides.duplicating ?? false,
+            slugLocked: false
         },
         record: {
             menuId,

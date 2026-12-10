@@ -35,7 +35,13 @@ const details: MenuDetails = {
         savedOn: "2026-01-01T00:00:00.000Z",
         savedBy: null
     },
-    group: { groupId: "g1", rootMenuId: "menu-1", slug: "main", duplicating: false },
+    group: {
+        groupId: "g1",
+        rootMenuId: "menu-1",
+        slug: "main",
+        duplicating: false,
+        slugLocked: true
+    },
     record: { menuId: "menu-1", groupId: "g1", source: null, syncMode: null },
     publishedRevisionId: null,
     token: {
@@ -81,6 +87,7 @@ describe("GetMenuGateway", () => {
         const query = execute.mock.calls[0][0].query as string;
         expect(query).toContain("savedBy {");
         expect(query).toContain("group {");
+        expect(query).toContain("slugLocked");
         expect(query).toContain("record {");
         expect(query).toContain("publishedRevisionId");
         expect(query).toContain("systemStamp");

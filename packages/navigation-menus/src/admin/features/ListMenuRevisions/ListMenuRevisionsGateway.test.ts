@@ -27,14 +27,16 @@ const revisions: MenuRevisionItem[] = [
         version: 2,
         status: "published",
         savedOn: "2026-01-02T00:00:00.000Z",
-        savedBy: { id: "u1", displayName: "Ada", type: "admin" }
+        savedBy: { id: "u1", displayName: "Ada", type: "admin" },
+        bySync: true
     },
     {
         id: "menu-1#0001",
         version: 1,
         status: "draft",
         savedOn: "2026-01-01T00:00:00.000Z",
-        savedBy: null
+        savedBy: null,
+        bySync: false
     }
 ];
 
@@ -74,6 +76,7 @@ describe("ListMenuRevisionsGateway", () => {
         expect(query).toContain("savedBy {");
         expect(query).toContain("savedOn");
         expect(query).not.toContain("locked");
+        expect(query).toContain("bySync");
     });
 
     it("keeps the API error code and data", async () => {

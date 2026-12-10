@@ -4,7 +4,8 @@ import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError
+    NavigationMenuNotFoundError,
+    NavigationMenuValidationError
 } from "~/admin/domain/errors.js";
 import type { MenuCopyPreview } from "~/admin/domain/MenuCopyPreview.js";
 
@@ -30,6 +31,7 @@ export namespace PreviewMenuCopyGateway {
 export interface IPreviewMenuCopyRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
     notFound: NavigationMenuNotFoundError;
+    validation: NavigationMenuValidationError;
     domain: DomainError;
 }
 
@@ -54,6 +56,7 @@ export namespace PreviewMenuCopyRepository {
 export interface IPreviewMenuCopyErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
     notFound: NavigationMenuNotFoundError;
+    validation: NavigationMenuValidationError;
     domain: DomainError;
 }
 

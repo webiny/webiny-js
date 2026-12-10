@@ -25,7 +25,8 @@ const item = (version: number, status: string): MenuRevisionItem => ({
     version,
     status,
     savedOn: SAVED_ON,
-    savedBy: { id: "u1", displayName: "Ana Horvat", type: "admin" }
+    savedBy: { id: "u1", displayName: "Ana Horvat", type: "admin" },
+    bySync: false
 });
 
 /** Revision 3 is the latest draft, 2 the published one, 1 unpublished. */

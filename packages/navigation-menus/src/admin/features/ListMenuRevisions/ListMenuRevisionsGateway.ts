@@ -18,6 +18,7 @@ const LIST_MENU_REVISIONS = /* GraphQL */ `
                         displayName
                         type
                     }
+                    bySync
                 }
                 error {
                     code

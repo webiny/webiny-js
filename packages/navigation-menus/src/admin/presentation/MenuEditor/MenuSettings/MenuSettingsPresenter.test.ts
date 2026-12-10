@@ -181,7 +181,13 @@ const createDetails = (options: ISetupOptions): MenuDetails => {
     const settings = options.settings ?? LOADED_SETTINGS;
     return {
         menu: createMenu(tree, settings, options.revision ?? "main#0002"),
-        group: { groupId: "group-main", rootMenuId: "main", slug: "main", duplicating: false },
+        group: {
+            groupId: "group-main",
+            rootMenuId: "main",
+            slug: "main",
+            duplicating: false,
+            slugLocked: false
+        },
         record: { menuId: "main", groupId: "group-main", source: null, syncMode: null },
         publishedRevisionId: null,
         token: createToken()

@@ -211,7 +211,8 @@ const createDetails = (tree: EditorNode[], options: ISetupOptions): MenuDetails 
             groupId: "group-main",
             rootMenuId: "main",
             slug: "main",
-            duplicating: options.duplicating ?? false
+            duplicating: options.duplicating ?? false,
+            slugLocked: false
         },
         record: {
             menuId,
