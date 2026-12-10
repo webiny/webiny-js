@@ -184,6 +184,24 @@ describe("DetachCopyPresenter", () => {
         expect(onClosed).toHaveBeenCalledWith(true);
     });
 
+    it("dispose closes the dialog and drops its onClosed and error", async () => {
+        const detach = vi.fn(async () => Result.fail(new DomainError({ message: "Boom" })));
+        const { presenter } = setup({ detach });
+        const onClosed = vi.fn();
+        openIt(presenter, onClosed);
+        presenter.setIdentifier("footer-de");
+        await settle();
+        await presenter.submit();
+        expect(presenter.vm.error).toBe("Boom");
+
+        presenter.dispose();
+        presenter.close();
+
+        expect(presenter.vm.open).toBe(false);
+        expect(presenter.vm.error).toBeNull();
+        expect(onClosed).not.toHaveBeenCalled();
+    });
+
     it("dispose cancels the pending check", async () => {
         const { presenter, check } = setup();
         openIt(presenter);
