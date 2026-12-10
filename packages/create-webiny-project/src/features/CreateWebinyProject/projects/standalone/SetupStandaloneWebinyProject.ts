@@ -29,6 +29,15 @@ export class SetupStandaloneWebinyProject {
         // `.env.example` (all vars commented).
         fs.copySync(storageTemplatePath, projectRootFolderPath);
 
+        // The Dockerfile and its nginx config, which the template's `compose.yml` builds. Not for
+        // PGlite: it runs only next to `webiny watch`, so there is no database for an image to use.
+        if (standaloneArgs.storageOps !== "pglite") {
+            fs.copySync(
+                path.join(templatesFolderPath, "standalone", "docker"),
+                projectRootFolderPath
+            );
+        }
+
         // The secrets go into `.env` with random values, because webiny.config holds none.
         writeLocalSecrets(projectRootFolderPath);
 
