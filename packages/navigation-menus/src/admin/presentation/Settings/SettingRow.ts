@@ -23,6 +23,7 @@ export class SettingRow {
         return {
             key: input.key,
             label: input.field.label,
+            fieldLabel: input.field.label,
             description: input.field.description,
             set,
             value: input.ownValue,

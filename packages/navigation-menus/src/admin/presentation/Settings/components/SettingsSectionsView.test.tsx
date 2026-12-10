@@ -25,6 +25,7 @@ const FakeInput = ({ settingKey, value, label }: SettingInputProps) => (
 const row = (key: string, overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     key,
     label: `Label ${key}`,
+    fieldLabel: `Label ${key}`,
     description: null,
     set: true,
     value: "v",
@@ -40,20 +41,37 @@ const row = (key: string, overrides: Partial<SettingRowVm> = {}): SettingRowVm =
 });
 
 const sections = (): SettingsSectionVm[] => [
-    { title: "General", rows: [row("baseUrl")], segmentGroups: [] },
+    {
+        title: "General",
+        rows: [row("baseUrl")],
+        segmentGroups: [],
+        segmentTotal: 0,
+        defaults: null
+    },
     {
         title: "CMS",
         rows: [],
+        segmentTotal: 1,
+        defaults: null,
         segmentGroups: [
             {
                 prefix: "cms.models",
                 label: "Per model",
                 error: "Could not load models.",
+                total: 1,
                 items: [
                     {
+                        key: "CMS:cms.models:a",
                         value: "a",
                         label: "Article",
                         setCount: 1,
+                        summary: {
+                            title: "Article",
+                            description: "Entry URL template /a",
+                            ownPattern: true,
+                            hasError: false,
+                            sourceTag: { text: "Set site-wide", variant: "accent-light" }
+                        },
                         rows: [row("cms.models.a.entryUrlTemplate", { label: "Article" })]
                     }
                 ]
@@ -101,7 +119,15 @@ describe("SettingsSectionsView", () => {
         baseRender(
             <AdminUiProvider>
                 <SettingsSectionsView
-                    sections={[{ title: "S", rows: keys.map(key => row(key)), segmentGroups: [] }]}
+                    sections={[
+                        {
+                            title: "S",
+                            rows: keys.map(key => row(key)),
+                            segmentGroups: [],
+                            segmentTotal: 0,
+                            defaults: null
+                        }
+                    ]}
                     inputFor={() => FakeInput}
                     contextFor={() => null}
                     levelLabel={() => "site-wide"}

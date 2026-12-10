@@ -224,4 +224,83 @@ describe("SettingsSections", () => {
         expect(general.rows[1].warnings).toEqual(["Careful."]);
         expect(general.rows[0].warnings).toEqual([]);
     });
+
+    describe("segment item summaries", () => {
+        const segments = [
+            {
+                prefix: "cms.models",
+                label: "Per model",
+                segments: [
+                    { value: "a", label: "Article" },
+                    { value: "b", label: "Blog" }
+                ],
+                error: null
+            }
+        ];
+
+        it("adds keys, totals, field labels and summaries to items", () => {
+            const [, cms] = SettingsSections.from(
+                create({
+                    scope: german,
+                    values: { "cms.models.a.entryUrlTemplate": "/a" },
+                    segments
+                })
+            ).toList();
+            const [article, blog] = cms.segmentGroups[0].items;
+            expect(cms.segmentGroups[0].total).toBe(2);
+            expect(cms.segmentTotal).toBe(2);
+            expect(article.key).toBe("CMS:cms.models:a");
+            expect(article.rows[0].fieldLabel).toBe("Entry URL template");
+            expect(article.rows[0].label).toBe("Article");
+            expect(article.summary.description).toBe("Entry URL template /a");
+            expect(article.summary.sourceTag.text).toBe("Set for German");
+            expect(blog.summary.description).toBe("Uses defaults");
+            expect(blog.summary.sourceTag.text).toBe("Uses defaults");
+        });
+
+        it("tags an item with an own key from a lower level", () => {
+            const [, cms] = SettingsSections.from(
+                create({
+                    scope: german,
+                    inherited: [globalLevel({ "cms.models.b.entryUrlTemplate": "/g" })],
+                    segments
+                })
+            ).toList();
+            const blog = cms.segmentGroups[0].items[1];
+            expect(blog.summary.sourceTag.text).toBe("From site-wide");
+        });
+
+        it("builds the Defaults item over the plain rows", () => {
+            const [general, cms] = SettingsSections.from(
+                create({ values: { "cms.entryUrlTemplate": "/d" }, segments })
+            ).toList();
+            expect(general.defaults).toBeNull();
+            expect(general.segmentTotal).toBe(0);
+            expect(cms.defaults?.key).toBe("CMS:defaults");
+            expect(cms.defaults?.label).toBe("Defaults");
+            expect(cms.defaults?.rows).toBe(cms.rows);
+            expect(cms.defaults?.setCount).toBe(1);
+            expect(cms.defaults?.summary.title).toBe("Defaults");
+            expect(cms.defaults?.summary.description).toBe("Default entry URL template /d");
+            expect(cms.defaults?.summary.sourceTag.text).toBe("Set site-wide");
+        });
+
+        it("says Not set on an empty Defaults item", () => {
+            const [, cms] = SettingsSections.from(create({ segments })).toList();
+            expect(cms.defaults?.summary.description).toBe("Not set");
+        });
+
+        it("marks an item with a row error", () => {
+            const [, cms] = SettingsSections.from(
+                create({
+                    values: { "cms.models.a.entryUrlTemplate": "/a" },
+                    errors: { "cms.models.a.entryUrlTemplate": "Invalid." },
+                    segments
+                })
+            ).toList();
+            const summary = cms.segmentGroups[0].items[0].summary;
+            expect(summary.hasError).toBe(true);
+            expect(summary.description).toBe("Invalid.");
+        });
+    });
 });
