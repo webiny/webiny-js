@@ -334,9 +334,9 @@ describe("language copies end to end", () => {
         const frChanged = (await readWebsite(ctx, "main", "fr")).value!;
         expect(frChanged.nodes.map(node => node.title)).toEqual(["Company", "Blog"]);
         expect(frChanged.nodes[0].children.map(node => node.title)).toEqual(["Home"]);
-        // A copy keeps its text on a source rename ("Source text changes" in the spec) and is flagged.
+        // An untranslated copy title follows a source rename ("Source text changes" in the spec) and stays flagged.
         expect(findNode(frSynced.tree, "node-about1")).toMatchObject({
-            title: "About",
+            title: "About us",
             needsTranslation: true,
             sourceTitleBefore: "About"
         });
