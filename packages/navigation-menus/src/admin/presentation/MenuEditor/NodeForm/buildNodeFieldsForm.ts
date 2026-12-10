@@ -20,6 +20,9 @@ const DEFAULT_RENDERERS: Record<NodeFieldType, FieldRendererName> = {
     date: "dateTimeInput"
 };
 
+// Placeholder (7f Decision 11; spec 5.9 copies non-translatable fields from the source).
+const NOT_TRANSLATED_TEXT = "Not translated: the next sync replaces it with the original's value.";
+
 const createBuilder = (
     registry: IFieldBuilderRegistry,
     definition: NodeFieldDefinition
@@ -44,26 +47,32 @@ const createBuilder = (
  * The custom fields form of a node (Decision 9): label, description (as the note), renderer and
  * options only. `required` has no client rule (the server validates and its issues come back
  * through `setErrors`); FormModel's `required()` always validates, so the label stays as it is.
+ * `lockNonTranslatable` (a node from the original in a copy) disables the non-translatable fields;
+ * their note says why.
  */
 export const buildNodeFieldsForm = (
     fields: NodeFieldsData,
     values: Record<string, unknown>,
     readOnly: boolean,
-    onChange: NodeFieldChangeHandler
+    onChange: NodeFieldChangeHandler,
+    lockNonTranslatable = false
 ): IFormModelConfig => ({
     fields: registry => {
         const builders: Record<string, IFieldBuilder> = {};
         for (const definition of fields.fields) {
             const { fieldId } = definition;
+            const locked = lockNonTranslatable && !definition.translatable;
             const builder = createBuilder(registry, definition)
                 .label(definition.label)
                 .renderer(
                     (definition.renderer as FieldRendererName | undefined) ??
                         DEFAULT_RENDERERS[definition.type]
                 )
-                .disabled(readOnly)
+                .disabled(readOnly || locked)
                 .afterChange(value => onChange(fieldId, value));
-            if (definition.description) {
+            if (locked) {
+                builder.note(NOT_TRANSLATED_TEXT);
+            } else if (definition.description) {
                 builder.note(definition.description);
             }
             if (Object.hasOwn(values, fieldId)) {

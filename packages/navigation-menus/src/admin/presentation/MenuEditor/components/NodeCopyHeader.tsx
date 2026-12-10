@@ -1,0 +1,62 @@
+import React from "react";
+import { observer } from "mobx-react-lite";
+import { Button, IconButton, Text } from "@webiny/admin-ui";
+import { ReactComponent as PreviousIcon } from "@webiny/icons/keyboard_arrow_up.svg";
+import { ReactComponent as NextIcon } from "@webiny/icons/keyboard_arrow_down.svg";
+import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
+import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
+
+// Placeholders (7f Decisions 5, 8, 11).
+const MARK_TRANSLATED_TEXT = "Mark as translated";
+const MARK_REVIEWED_TEXT = "Mark as reviewed";
+const PREVIOUS_FLAGGED_TEXT = "Previous flagged node";
+const NEXT_FLAGGED_TEXT = "Next flagged node";
+
+export interface NodeCopyHeaderProps {
+    copy: NodeCopyVm;
+    nodeId: string;
+    copyEditor: CopyEditorPresenter.Interface;
+}
+
+/** The marks of the node and the walk over the flagged nodes, in the node form header. */
+export const NodeCopyHeader = observer(({ copy, nodeId, copyEditor }: NodeCopyHeaderProps) => (
+    <>
+        {copy.flaggedText ? (
+            <>
+                <Text size={"sm"}>{copy.flaggedText}</Text>
+                <IconButton
+                    icon={<PreviousIcon />}
+                    variant={"ghost"}
+                    size={"sm"}
+                    aria-label={PREVIOUS_FLAGGED_TEXT}
+                    onClick={() => copyEditor.selectFlagged("previous")}
+                />
+                <IconButton
+                    icon={<NextIcon />}
+                    variant={"ghost"}
+                    size={"sm"}
+                    aria-label={NEXT_FLAGGED_TEXT}
+                    onClick={() => copyEditor.selectFlagged("next")}
+                />
+            </>
+        ) : null}
+        {copy.canMarkTranslated ? (
+            <Button
+                variant={"secondary"}
+                size={"sm"}
+                text={MARK_TRANSLATED_TEXT}
+                disabled={copy.marksDisabled}
+                onClick={() => copyEditor.markTranslated([nodeId])}
+            />
+        ) : null}
+        {copy.canMarkReviewed ? (
+            <Button
+                variant={"ghost"}
+                size={"sm"}
+                text={MARK_REVIEWED_TEXT}
+                disabled={copy.marksDisabled}
+                onClick={() => copyEditor.markReviewed([nodeId])}
+            />
+        ) : null}
+    </>
+));

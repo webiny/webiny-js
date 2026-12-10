@@ -51,7 +51,8 @@ export const NodeActionsMenu = observer(
         const toast = useToast();
         const { copyEditor } = presenter;
         const target = findNode(vm.tree, nodeId);
-        const markEnabled = copyEditor.vm.active && copyEditor.vm.editable;
+        // The form header has its own marks.
+        const markEnabled = placement === "row" && copyEditor.vm.active && copyEditor.vm.editable;
         const canMarkTranslated = markEnabled && target?.needsTranslation === true;
         const canMarkReviewed =
             markEnabled && (target?.changedBySync === true || target?.movedBySync === true);

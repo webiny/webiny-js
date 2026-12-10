@@ -27,6 +27,9 @@ import type { NodeFormVm, NodeTypeOption } from "../NodeForm/abstractions.js";
 import { BASIC_GROUP } from "../nodeTypeGroups.js";
 import { ListPreviewWidget } from "./ListPreviewWidget.js";
 import { NodeActionsMenu } from "./NodeActionsMenu.js";
+import { NodeCopyHeader } from "./NodeCopyHeader.js";
+import { NodeCopyProblemAlert } from "./NodeCopyProblemAlert.js";
+import { NodeOriginalTitle } from "./NodeOriginalTitle.js";
 import { NodeOverridesSection } from "./NodeOverridesSection.js";
 
 const MUTED = "text-neutral-strong";
@@ -88,7 +91,15 @@ const customFieldsText = (count: number): string =>
     count === 1 ? "1 field added by your developers" : `${count} fields added by your developers`;
 
 const HeaderActions = observer(({ presenter, node, vm }: NodeFormProps) => {
-    const actions = <NodeActionsMenu presenter={presenter} nodeId={node.id} placement={"header"} />;
+    const menu = <NodeActionsMenu presenter={presenter} nodeId={node.id} placement={"header"} />;
+    const actions = vm.copy ? (
+        <>
+            <NodeCopyHeader copy={vm.copy} nodeId={node.id} copyEditor={presenter.copyEditor} />
+            {menu}
+        </>
+    ) : (
+        menu
+    );
     if (!vm.showAddChild) {
         return actions;
     }
@@ -187,6 +198,14 @@ const TitleField = observer(({ presenter, node, vm }: NodeFormProps) => (
             disabled={vm.kind === "readOnly"}
         />
     </Grid.Column>
+));
+
+/** The Title with the original's title under it in a copy. */
+const TitleFields = observer((props: NodeFormProps) => (
+    <>
+        <TitleField {...props} />
+        {props.vm.copy ? <NodeOriginalTitle copy={props.vm.copy} /> : null}
+    </>
 ));
 
 /** "As children" / "In line" for a type that expands (Decision 4). */
@@ -314,6 +333,7 @@ const NodeFormFields = observer((props: NodeFormProps) => {
     const issues = (
         <>
             <QueryInvalidAlert {...props} />
+            {vm.copy ? <NodeCopyProblemAlert copy={vm.copy} /> : null}
             {vm.issues.other.length > 0 ? (
                 <Grid.Column span={12}>
                     <Alert type={"danger"}>
@@ -349,7 +369,7 @@ const NodeFormFields = observer((props: NodeFormProps) => {
             {vm.placement ? (
                 // Expanding types: Title, the copy note, placement, then the data form (Decision 4).
                 <>
-                    <TitleField {...props} />
+                    <TitleFields {...props} />
                     <CopyNote {...props} />
                     <PlacementField {...props} />
                     <DataFormColumn {...props} />
@@ -359,7 +379,7 @@ const NodeFormFields = observer((props: NodeFormProps) => {
                 <>
                     <CopyNote {...props} />
                     <DataFormColumn {...props} />
-                    <TitleField {...props} />
+                    <TitleFields {...props} />
                 </>
             )}
             {/* After the data form, before "Open in new tab" (7d Decision 8). */}
