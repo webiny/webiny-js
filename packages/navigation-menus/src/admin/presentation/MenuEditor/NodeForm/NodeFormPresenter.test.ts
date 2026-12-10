@@ -232,6 +232,7 @@ class FakeEditorHost implements EditorHost {
             vm: {
                 active: this.copyActive,
                 editable: this.copyEditable,
+                readOnlyReason: null,
                 originalTitles: this.originalTitles,
                 sourceLanguageLabel: this.sourceLanguageLabel ?? "",
                 flaggedPosition: this.flaggedPosition

@@ -3,6 +3,7 @@ import { observer } from "mobx-react-lite";
 import { Button, IconButton, Text } from "@webiny/admin-ui";
 import { ReactComponent as PreviousIcon } from "@webiny/icons/keyboard_arrow_up.svg";
 import { ReactComponent as NextIcon } from "@webiny/icons/keyboard_arrow_down.svg";
+import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
 import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
 
@@ -17,6 +18,19 @@ export interface NodeCopyHeaderProps {
     nodeId: string;
     copyEditor: CopyEditorPresenter.Interface;
 }
+
+interface MarkButtonProps {
+    copy: NodeCopyVm;
+    children: React.ReactElement;
+}
+
+/** A disabled mark explains why when it can; while saving there is no reason. */
+const MarkButton = ({ copy, children }: MarkButtonProps) =>
+    copy.marksDisabled && copy.readOnlyReason ? (
+        <DisabledWithReason reason={copy.readOnlyReason}>{children}</DisabledWithReason>
+    ) : (
+        children
+    );
 
 /** The marks of the node and the walk over the flagged nodes, in the node form header. */
 export const NodeCopyHeader = observer(({ copy, nodeId, copyEditor }: NodeCopyHeaderProps) => (
@@ -41,22 +55,26 @@ export const NodeCopyHeader = observer(({ copy, nodeId, copyEditor }: NodeCopyHe
             </>
         ) : null}
         {copy.canMarkTranslated ? (
-            <Button
-                variant={"secondary"}
-                size={"sm"}
-                text={MARK_TRANSLATED_TEXT}
-                disabled={copy.marksDisabled}
-                onClick={() => copyEditor.markTranslated([nodeId])}
-            />
+            <MarkButton copy={copy}>
+                <Button
+                    variant={"secondary"}
+                    size={"sm"}
+                    text={MARK_TRANSLATED_TEXT}
+                    disabled={copy.marksDisabled}
+                    onClick={() => copyEditor.markTranslated([nodeId])}
+                />
+            </MarkButton>
         ) : null}
         {copy.canMarkReviewed ? (
-            <Button
-                variant={"ghost"}
-                size={"sm"}
-                text={MARK_REVIEWED_TEXT}
-                disabled={copy.marksDisabled}
-                onClick={() => copyEditor.markReviewed([nodeId])}
-            />
+            <MarkButton copy={copy}>
+                <Button
+                    variant={"ghost"}
+                    size={"sm"}
+                    text={MARK_REVIEWED_TEXT}
+                    disabled={copy.marksDisabled}
+                    onClick={() => copyEditor.markReviewed([nodeId])}
+                />
+            </MarkButton>
         ) : null}
     </>
 ));

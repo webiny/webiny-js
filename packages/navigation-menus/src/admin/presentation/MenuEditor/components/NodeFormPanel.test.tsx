@@ -984,7 +984,8 @@ describe("NodeFormPanel", () => {
 
             const original = textInput(/Original title \(English \(US\)\)/);
             expect(original.value).toBe("Kontakt original");
-            expect(original.disabled || original.readOnly).toBe(true);
+            expect(original.readOnly).toBe(true);
+            expect(original.disabled).toBe(false);
         });
 
         it("says the type's title is used when the original has none", async () => {

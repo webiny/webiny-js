@@ -21,6 +21,7 @@ export class NodeCopy {
             canMarkTranslated: node.needsTranslation === true,
             canMarkReviewed: node.changedBySync === true || node.movedBySync === true,
             marksDisabled: !editable,
+            readOnlyReason: this.input.readOnlyReason,
             flaggedText: this.flaggedText(),
             problem: this.problem(),
             lockNonTranslatable: node.sourceNodeId !== undefined

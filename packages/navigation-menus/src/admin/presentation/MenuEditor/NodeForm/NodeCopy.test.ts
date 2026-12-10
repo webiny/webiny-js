@@ -29,6 +29,7 @@ const input = (
 ): NodeCopyInput => ({
     node: node(),
     editable: true,
+    readOnlyReason: null,
     originalTitles: originals("Hello"),
     sourceLanguageLabel: "English",
     languageLabel: "German",
@@ -92,6 +93,13 @@ describe("NodeCopy", () => {
     it("disables the marks when the editor is not editable", () => {
         expect(vmOf().marksDisabled).toBe(false);
         expect(vmOf({ editable: false }).marksDisabled).toBe(true);
+    });
+
+    it("passes the read-only reason on", () => {
+        expect(vmOf().readOnlyReason).toBeNull();
+        expect(vmOf({ editable: false, readOnlyReason: "No permission." }).readOnlyReason).toBe(
+            "No permission."
+        );
     });
 
     it("words the flagged position", () => {
