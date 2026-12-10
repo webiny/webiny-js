@@ -52,17 +52,55 @@ const CHANGE_LABELS: Record<LayoutTreePresenter.ChangeKind, string> = {
     moved: "Moved"
 };
 
+const MARKER = "ml-auto flex h-[20px] shrink-0 items-center pl-xs";
+
 /**
- * A dot at the end of the row: filled when the node itself changed, light when only something
- * under it did, so a collapsed container still shows that something inside it changed.
+ * The change mark at the end of a row. A field that changed has a dot, an added item a "+", a list
+ * that lost an item a "-". A container shows how many changes are inside it, so a collapsed one
+ * still says how much changed under it.
  */
 const ChangeMarker = ({ item }: { item: LayoutTreePresenter.ItemViewModel }) => {
     if (!item.hasChanges) {
         return null;
     }
+    if (item.change === "added" || item.change === "removed") {
+        const added = item.change === "added";
+        return (
+            <span className={MARKER}>
+                <span
+                    role={"img"}
+                    aria-label={CHANGE_LABELS[item.change]}
+                    title={CHANGE_LABELS[item.change]}
+                    data-change={item.change}
+                    className={cn(
+                        "flex size-[16px] items-center justify-center rounded-sm text-xs leading-none text-neutral-primary",
+                        added ? "bg-success-subtle" : "bg-destructive-subtle"
+                    )}
+                >
+                    {added ? "+" : "\u2212"}
+                </span>
+            </span>
+        );
+    }
+    if (!item.change && item.changeCount > 0) {
+        const label =
+            item.changeCount === 1 ? "1 change inside" : `${item.changeCount} changes inside`;
+        return (
+            <span className={MARKER}>
+                <span
+                    aria-label={label}
+                    title={label}
+                    data-change={"inside"}
+                    className={"text-xs text-neutral-strong"}
+                >
+                    {item.changeCount}
+                </span>
+            </span>
+        );
+    }
     const label = item.change ? CHANGE_LABELS[item.change] : "Changed inside";
     return (
-        <span className={"ml-auto flex h-[20px] shrink-0 items-center pl-xs"}>
+        <span className={MARKER}>
             <span
                 role={"img"}
                 aria-label={label}

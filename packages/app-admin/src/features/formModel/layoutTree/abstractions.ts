@@ -21,6 +21,8 @@ export interface ILayoutTreeItemViewModel {
     change?: LayoutTreeChangeKind;
     /** True when this node or anything under it changed. */
     hasChanges: boolean;
+    /** How many nodes under this one changed. */
+    changeCount: number;
     hasChildren: boolean;
     open: boolean;
     /** False while searching: every container that holds a match is shown open. */
@@ -34,6 +36,12 @@ export interface ILayoutTreeViewModel {
     items: ILayoutTreeItemViewModel[];
     /** Set when a search matches no field. */
     emptyMessage: string | null;
+    /** True while the tree is given changes to mark. */
+    hasChanges: boolean;
+    /** The number of changed nodes in the whole tree. */
+    changeCount: number;
+    /** True while only the changed nodes are shown. */
+    changedOnly: boolean;
 }
 
 export interface ILayoutTreePresenter {
@@ -49,6 +57,8 @@ export interface ILayoutTreePresenter {
      * mounts again.
      */
     setChanges(changes: LayoutTreeChanges | null): void;
+    /** Shows only the changed nodes and the containers above them, or every node again. */
+    setChangedOnly(changedOnly: boolean): void;
     /** Shows only the nodes whose label contains `query`, with the containers above them. */
     setQuery(query: string): void;
     toggle(id: string): void;

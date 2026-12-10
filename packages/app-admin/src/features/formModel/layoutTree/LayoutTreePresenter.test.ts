@@ -81,6 +81,36 @@ describe("LayoutTreePresenter", () => {
         expect(presenter.vm.items[1].hasChanges).toBe(false);
     });
 
+    it("counts the changes inside a container and in the whole tree", () => {
+        const { presenter } = setup(seoForm);
+
+        presenter.setChanges(
+            new Map<string, LayoutTreeChangeKind>([
+                ["title", "changed"],
+                ["seo.metaTitle", "changed"],
+                ["seo.metaDescription", "changed"]
+            ])
+        );
+
+        expect(presenter.vm.items[1]).toMatchObject({ change: undefined, changeCount: 2 });
+        expect(presenter.vm).toMatchObject({ hasChanges: true, changeCount: 3 });
+    });
+
+    it("shows only the changed fields and the containers above them", () => {
+        const { presenter } = setup(seoForm);
+        presenter.setChanges(new Map<string, LayoutTreeChangeKind>([["seo.metaTitle", "changed"]]));
+
+        presenter.setChangedOnly(true);
+        expect(labels(presenter.vm.items)).toEqual([{ SEO: ["Meta title"] }]);
+
+        presenter.setChanges(null);
+        expect(presenter.vm.changedOnly).toBe(false);
+        expect(labels(presenter.vm.items)).toEqual([
+            "Title",
+            { SEO: ["Meta title", "Meta description"] }
+        ]);
+    });
+
     it("keeps the changes when the tree is disposed and shown again", () => {
         const { form, presenter } = setup(seoForm);
         presenter.setChanges(new Map<string, LayoutTreeChangeKind>([["title", "changed"]]));

@@ -41,6 +41,8 @@ export interface ILayoutTreeNode {
     change?: LayoutTreeChangeKind;
     /** True when this node or anything under it changed. */
     hasChanges?: boolean;
+    /** How many nodes under this one changed, not counting itself. */
+    changeCount?: number;
     children: ILayoutTreeNode[];
 }
 
@@ -90,7 +92,10 @@ export class LayoutTree {
                 change = changes.get(node.path);
             }
             const hasChanges = !!change || children.some(child => child.hasChanges);
-            return { ...node, change, hasChanges, children };
+            const changeCount = children.reduce((count, child) => {
+                return count + (child.change ? 1 : 0) + (child.changeCount ?? 0);
+            }, 0);
+            return { ...node, change, hasChanges, changeCount, children };
         });
     }
 
@@ -119,6 +124,17 @@ export class LayoutTree {
         }
         const nodes = LayoutTree.filterNodes(this.nodes, needle);
         return new LayoutTree(nodes);
+    }
+
+    /** Only the nodes that changed, and the containers above them. */
+    onlyChanged(): LayoutTree {
+        return new LayoutTree(LayoutTree.changedNodes(this.nodes));
+    }
+
+    private static changedNodes(nodes: ILayoutTreeNode[]): ILayoutTreeNode[] {
+        return nodes
+            .filter(node => node.hasChanges)
+            .map(node => ({ ...node, children: LayoutTree.changedNodes(node.children) }));
     }
 
     find(id: string): ILayoutTreeNode | null {
