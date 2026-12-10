@@ -2,11 +2,17 @@ import "@webiny/background-tasks/api/types.js";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { ActivityRecordPurgeStalledError } from "~/api/domain/ActivityRecordPurgeStalledError.js";
-import type { ActivityTarget } from "~/api/domain/types.js";
 import type { ActivityTargetType } from "~/api/domain/types.js";
-import { ActivityRecordsRepository } from "~/api/features/activityRecords/index.js";
+import { DeleteActivityRecordsUseCase } from "~/api/features/activityRecords/DeleteActivityRecords/index.js";
 
 export const PURGE_ACTIVITY_RECORDS_TASK_ID = "activityLogPurgeTargetRecords";
+
+/**
+ * How many targets one delete call clears. They share each read, so a bulk delete costs a read
+ * per page of its records rather than one per entry; the bound keeps the filter a store builds
+ * from them modest.
+ */
+const TARGETS_PER_CALL = 100;
 
 export interface IPurgeActivityRecordsInput {
     targetType: ActivityTargetType;
@@ -26,7 +32,8 @@ type RunResult = TaskHandler.Result<IPurgeActivityRecordsInput, IPurgeActivityRe
 /**
  * Removes the records of permanently deleted entries, a bounded chunk at a time.
  *
- * The loop cannot spin: every pass finishes a target, removes something, or stops. A pass that
+ * Targets are cleared in batches, each batch in as few reads as the store can manage. The
+ * loop cannot spin: every pass finishes a batch, removes something, or stops. A pass that
  * removes nothing while records remain is a stall, reported as an error rather than retried until
  * the task times out.
  */
@@ -34,7 +41,7 @@ class PurgeActivityRecordsTaskHandler implements TaskHandler.Interface<
     IPurgeActivityRecordsInput,
     IPurgeActivityRecordsOutput
 > {
-    constructor(private readonly repository: ActivityRecordsRepository.Interface) {}
+    constructor(private readonly deleteRecords: DeleteActivityRecordsUseCase.Interface) {}
 
     async run(params: RunParams): Promise<RunResult> {
         const { input, controller } = params;
@@ -55,8 +62,11 @@ class PurgeActivityRecordsTaskHandler implements TaskHandler.Interface<
                 });
             }
 
-            const target: ActivityTarget = { type: input.targetType, id: remaining[0]! };
-            const result = await this.repository.deleteAllForTarget(target);
+            const batch = remaining.slice(0, TARGETS_PER_CALL);
+            const result = await this.deleteRecords.execute({
+                type: input.targetType,
+                ids: batch
+            });
 
             if (result.isFail()) {
                 return controller.response.error(result.error);
@@ -65,12 +75,17 @@ class PurgeActivityRecordsTaskHandler implements TaskHandler.Interface<
             deleted += result.value.deleted;
 
             if (result.value.finished) {
-                remaining.shift();
+                remaining.splice(0, batch.length);
                 continue;
             }
 
             if (result.value.deleted === 0) {
-                return controller.response.error(new ActivityRecordPurgeStalledError(target));
+                return controller.response.error(
+                    new ActivityRecordPurgeStalledError({
+                        targetType: input.targetType,
+                        targetIds: batch
+                    })
+                );
             }
         }
 
@@ -83,7 +98,7 @@ class PurgeActivityRecordsTaskHandler implements TaskHandler.Interface<
 
 const PurgeActivityRecordsHandler = TaskHandler.createImplementation({
     implementation: PurgeActivityRecordsTaskHandler,
-    dependencies: [ActivityRecordsRepository]
+    dependencies: [DeleteActivityRecordsUseCase]
 });
 
 /**

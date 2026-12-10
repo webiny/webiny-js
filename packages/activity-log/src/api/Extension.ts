@@ -3,6 +3,7 @@ import { WcpContext } from "@webiny/api-core/features/wcp/WcpContext/index.js";
 import { ActivityRecordModel } from "./domain/ActivityRecordModel.js";
 import { ActivityRecordsFeature } from "./features/activityRecords/feature.js";
 import { CaptureEntryActivityFeature } from "./features/captureEntryActivity/feature.js";
+import { CaptureReviewActivityFeature } from "./features/captureReviewActivity/feature.js";
 import { DiffEntryFeature } from "./features/diffEntry/feature.js";
 import { PurgeActivityFeature } from "./features/purgeActivity/feature.js";
 import { WriteActivityFeature } from "./features/writeActivity/feature.js";
@@ -25,6 +26,7 @@ export const Extension = createFeature({
         DiffEntryFeature.register(container);
         WriteActivityFeature.register(container);
         CaptureEntryActivityFeature.register(container);
+        CaptureReviewActivityFeature.register(container);
         PurgeActivityFeature.register(container);
     }
 });

@@ -30,17 +30,25 @@ export type ActivityEntryAction =
     | "entry.restore"
     | "entry.delete";
 
-/** Publishing workflow actions, taken from the workflow's own events rather than from diffing. */
+/**
+ * Review actions, one per `Workflows/Review/*` event, taken from the workflow's own events rather
+ * than from diffing. `review.rejected` has no event of its own: a rejected step ends the review,
+ * and the step-rejected event carries the review in that state.
+ */
 export type ActivityReviewAction =
-    | "review.submitted"
+    | "review.requested"
+    | "review.step.reached"
     | "review.step.started"
+    | "review.step.takenOver"
+    | "review.step.reassigned"
     | "review.step.approved"
     | "review.step.rejected"
-    | "review.step.takenOver"
+    | "review.step.failed"
+    | "review.step.restarted"
     | "review.cancelled"
     | "review.approved"
     | "review.rejected"
-    | "review.deleted";
+    | "review.overridden";
 
 export type ActivityAction = ActivityEntryAction | ActivityReviewAction;
 
@@ -65,7 +73,7 @@ export interface ChangesetEntry {
     operation?: ChangesetOperation;
 }
 
-export interface ActivityActor {
+export interface ActivityActorDto {
     id: string;
     type: string;
     displayName: string;
@@ -149,7 +157,7 @@ export interface ActivityRecordDto {
     revision: string;
     /** ISO 8601, UTC. */
     timestamp: string;
-    actor: ActivityActor;
+    actor: ActivityActorDto;
     action: string;
     /** Where the write came from. Always set when the record is written, never inferred later. */
     source: string;

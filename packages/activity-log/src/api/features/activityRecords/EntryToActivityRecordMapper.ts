@@ -1,4 +1,5 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import { ActivityActor } from "~/api/domain/ActivityActor.js";
 import { ActivityRecord } from "~/api/domain/ActivityRecord.js";
 import type { ActivityRecordDto } from "~/api/domain/types.js";
 import type { ActivityRecordInput } from "~/api/domain/types.js";
@@ -91,11 +92,11 @@ export class EntryToActivityRecordMapper {
             targetId: values.targetId,
             revision: values.revision,
             timestamp: values.timestamp,
-            actor: {
+            actor: ActivityActor.fromStored({
                 id: values.actorId,
                 type: values.actorType,
-                displayName: values.actorDisplayName ?? ""
-            },
+                displayName: values.actorDisplayName
+            }).toDto(),
             action: values.action,
             source: values.source,
             correlationId: values.correlationId,

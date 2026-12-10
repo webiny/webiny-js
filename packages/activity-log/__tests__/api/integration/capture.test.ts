@@ -20,7 +20,8 @@ import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import type { ActivityRecord } from "~/api/domain/ActivityRecord.js";
 import { ActivityRecordPersistenceError } from "~/api/domain/ActivityRecordPersistenceError.js";
-import { ActivityRecordsRepository } from "~/api/features/activityRecords/index.js";
+import { AppendActivityRecordRepository } from "~/api/features/activityRecords/AppendActivityRecord/index.js";
+import { ListActivityRecordsUseCase } from "~/api/features/activityRecords/ListActivityRecords/index.js";
 import { PURGE_ACTIVITY_RECORDS_TASK_ID } from "~/api/features/purgeActivity/PurgeActivityRecordsTask.js";
 import type { IPurgeActivityRecordsInput } from "~/api/features/purgeActivity/PurgeActivityRecordsTask.js";
 import { ARTICLE_TEST_MODEL_ID } from "./ArticleTestModel.js";
@@ -121,7 +122,7 @@ class Cms {
 
     /** Every record for the entry, newest first. */
     async activity(entryId: string): Promise<ActivityRecord[]> {
-        const result = await this.container.resolve(ActivityRecordsRepository).list({
+        const result = await this.container.resolve(ListActivityRecordsUseCase).execute({
             target: { type: "cms-entry", id: entryId },
             limit: 100
         });
@@ -371,19 +372,19 @@ describe("an entry's life, from create to purge", () => {
  */
 describe("a recorder failure never fails a save", () => {
     const createWithBrokenRepository = (
-        breakage: (repository: ActivityRecordsRepository.Interface) => void,
+        breakage: (repository: AppendActivityRecordRepository.Interface) => void,
         title: string
     ) => {
         return request.withContainer(async container => {
             const cms = await Cms.in(container);
-            breakage(container.resolve(ActivityRecordsRepository));
+            breakage(container.resolve(AppendActivityRecordRepository));
             return cms.create({ title });
         });
     };
 
     it("survives a repository that throws", async () => {
         const entry = await createWithBrokenRepository(repository => {
-            repository.append = () => {
+            repository.execute = () => {
                 throw new Error("activity storage is down");
             };
         }, "Survives a throw");
@@ -393,7 +394,7 @@ describe("a recorder failure never fails a save", () => {
 
     it("survives a repository that fails as a value", async () => {
         const entry = await createWithBrokenRepository(repository => {
-            repository.append = async () => {
+            repository.execute = async () => {
                 return Result.fail(new ActivityRecordPersistenceError(new Error("rejected")));
             };
         }, "Survives a failure");

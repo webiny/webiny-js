@@ -3,9 +3,9 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import type { ActivityRecord } from "~/api/domain/ActivityRecord.js";
 import { Changeset } from "~/api/domain/Changeset.js";
 import { CorrelationId } from "~/api/domain/CorrelationId.js";
-import type { ActivityActor } from "~/api/domain/types.js";
+import { ActivityActor } from "~/api/domain/ActivityActor.js";
 import type { ActivityRecordInput } from "~/api/domain/types.js";
-import { ActivityRecordsRepository } from "~/api/features/activityRecords/index.js";
+import { AppendActivityRecordUseCase } from "~/api/features/activityRecords/AppendActivityRecord/index.js";
 import { ActivitySourceResolver } from "./abstractions.js";
 import { ActivityWriter as Abstraction } from "./abstractions.js";
 
@@ -18,7 +18,7 @@ import { ActivityWriter as Abstraction } from "./abstractions.js";
  */
 class ActivityWriterImpl implements Abstraction.Interface {
     constructor(
-        private readonly repository: ActivityRecordsRepository.Interface,
+        private readonly appendRecord: AppendActivityRecordUseCase.Interface,
         private readonly identityContext: IdentityContext.Interface,
         private readonly sourceResolver: ActivitySourceResolver.Interface,
         private readonly logger: Logger.Interface
@@ -27,7 +27,7 @@ class ActivityWriterImpl implements Abstraction.Interface {
     async write(params: Abstraction.Params): Promise<ActivityRecord | null> {
         try {
             const input = this.toInput(params);
-            const result = await this.repository.append(input);
+            const result = await this.appendRecord.execute(input);
 
             if (result.isFail()) {
                 this.report(params, result.error);
@@ -49,7 +49,7 @@ class ActivityWriterImpl implements Abstraction.Interface {
             targetId: params.target.id,
             revision: params.target.revision,
             timestamp: new Date().toISOString(),
-            actor: this.resolveActor(),
+            actor: (params.actor ?? this.resolveActor()).toDto(),
             action: params.action,
             source: this.sourceResolver.resolve(),
             correlationId: params.correlationId ?? CorrelationId.generate(),
@@ -68,20 +68,15 @@ class ActivityWriterImpl implements Abstraction.Interface {
     }
 
     /**
-     * The actor is the identity making the request, never anything carried on the entry.
+     * Without an actor from a domain fact, the actor is the identity making the request, never
+     * anything carried on the entry.
      *
      * Every `*By` meta field on an entry can be set through the manage API, so an entry's own
      * account of who saved it is client-controlled and cannot underpin an audit trail.
      * `getIdentity()` never returns null: it falls back to an anonymous identity.
      */
     private resolveActor(): ActivityActor {
-        const identity = this.identityContext.getIdentity();
-
-        return {
-            id: identity.id,
-            type: identity.type,
-            displayName: identity.displayName ?? ""
-        };
+        return ActivityActor.fromIdentity(this.identityContext.getIdentity());
     }
 
     private report(params: Abstraction.Params, error: unknown): void {
@@ -94,5 +89,5 @@ class ActivityWriterImpl implements Abstraction.Interface {
 
 export const ActivityWriter = Abstraction.createImplementation({
     implementation: ActivityWriterImpl,
-    dependencies: [ActivityRecordsRepository, IdentityContext, ActivitySourceResolver, Logger]
+    dependencies: [AppendActivityRecordUseCase, IdentityContext, ActivitySourceResolver, Logger]
 });

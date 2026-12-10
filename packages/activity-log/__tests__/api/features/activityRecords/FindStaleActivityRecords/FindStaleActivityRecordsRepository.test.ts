@@ -6,19 +6,15 @@ import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { CmsWhereMapper } from "@webiny/api-headless-cms";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
-import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
-import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById/index.js";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
-import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
-import { ActivityRecordsRepository } from "~/api/features/activityRecords/abstractions.js";
-import { PrivateModelActivityRecordsRepository } from "~/api/features/activityRecords/PrivateModelActivityRecordsRepository.js";
+import { FindStaleActivityRecordsRepository } from "~/api/features/activityRecords/FindStaleActivityRecords/index.js";
+import { FindStaleActivityRecordsRepository as FindStaleActivityRecordsRepositoryImpl } from "~/api/features/activityRecords/FindStaleActivityRecords/FindStaleActivityRecordsRepository.js";
 
 /*
- * The scan bound on `findStaleValues`, which the conformance suite cannot reach: crossing it takes
- * four passes of five hundred records. So the reads are stubbed and the repository is driven past
- * its own bound directly. Not in the conformance suite, because this is one store's bound, not the
- * contract; a replacement would have its own.
+ * The scan bound on the private-model search for stale records, which the conformance suite cannot
+ * reach: crossing it takes four passes of five hundred records. So the reads are stubbed and the
+ * repository is driven past its own bound directly. Not in the conformance suite, because this is
+ * one store's bound, not the contract; a replacement would have its own.
  *
  * What is protected is reachability. A search that always restarted would only ever see the
  * records inside one call's reach, because settled records never leave it.
@@ -84,20 +80,16 @@ const subject = (options: SubjectOptions = {}) => {
     container.registerInstance(CmsWhereMapper, {
         map: ({ input }: { input: object }) => ({ values: input })
     } as never);
-    container.registerInstance(CreateEntryUseCase, { execute: vi.fn() } as never);
-    container.registerInstance(DeleteEntryUseCase, { execute: vi.fn() } as never);
-    container.registerInstance(UpdateEntryUseCase, { execute: vi.fn() } as never);
-    container.registerInstance(GetEntryByIdUseCase, { execute: vi.fn() } as never);
-    container.register(PrivateModelActivityRecordsRepository);
+    container.register(FindStaleActivityRecordsRepositoryImpl);
 
-    return { repository: container.resolve(ActivityRecordsRepository), execute };
+    return { repository: container.resolve(FindStaleActivityRecordsRepository), execute };
 };
 
 const find = async (
-    repository: ActivityRecordsRepository.Interface,
-    params: Partial<ActivityRecordsRepository.StaleValuesParams> = {}
+    repository: FindStaleActivityRecordsRepository.Interface,
+    params: Partial<FindStaleActivityRecordsRepository.Params> = {}
 ) => {
-    const result = await repository.findStaleValues({ writtenBefore: "2021-01-01", ...params });
+    const result = await repository.execute({ writtenBefore: "2021-01-01", ...params });
 
     if (result.isFail()) {
         throw result.error;

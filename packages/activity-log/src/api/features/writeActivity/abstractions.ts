@@ -3,11 +3,18 @@ import type { ActivityRecord } from "~/api/domain/ActivityRecord.js";
 import type { Changeset } from "~/api/domain/Changeset.js";
 import type { EntryTarget } from "~/api/domain/EntryTarget.js";
 import type { ActivityAction } from "~/api/domain/types.js";
+import type { ActivityActor } from "~/api/domain/ActivityActor.js";
 import type { ActivitySubject } from "~/api/domain/types.js";
 
 export interface IWriteActivityParams {
     target: EntryTarget;
     action: ActivityAction;
+    /**
+     * Who acted, when a server-built domain fact names them, such as a review event's actor: an AI
+     * or automation step acts inside a background task, where the request's identity is not the
+     * actor. Never anything a client can set. The request's identity otherwise.
+     */
+    actor?: ActivityActor;
     /** Supplied when several records describe one operation; generated otherwise. */
     correlationId?: string;
     /** Omitted for an action that changes no field values. */

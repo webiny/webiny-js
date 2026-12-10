@@ -2,6 +2,7 @@ import { TaskService } from "@webiny/api-core/features/task/TaskService/index.js
 import { ActivityRecordModel } from "~/api/domain/ActivityRecordModel.js";
 import { ActivityRecordsFeature } from "~/api/features/activityRecords/feature.js";
 import { CaptureEntryActivityFeature } from "~/api/features/captureEntryActivity/feature.js";
+import { CaptureReviewActivityFeature } from "~/api/features/captureReviewActivity/feature.js";
 import { DiffEntryFeature } from "~/api/features/diffEntry/feature.js";
 import { PurgeActivityFeature } from "~/api/features/purgeActivity/feature.js";
 import { WriteActivityFeature } from "~/api/features/writeActivity/feature.js";
@@ -30,6 +31,7 @@ export const useCaptureRequest = () => {
             DiffEntryFeature.register(container);
             WriteActivityFeature.register(container);
             CaptureEntryActivityFeature.register(container);
+            CaptureReviewActivityFeature.register(container);
             PurgeActivityFeature.register(container);
         }
     });

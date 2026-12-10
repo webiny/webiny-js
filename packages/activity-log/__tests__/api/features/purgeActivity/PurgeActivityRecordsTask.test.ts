@@ -8,27 +8,31 @@ import { Result } from "@webiny/feature/api";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import type { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { ActivityRecordPersistenceError } from "~/api/domain/ActivityRecordPersistenceError.js";
-import type { ActivityTarget } from "~/api/domain/types.js";
-import { ActivityRecordsRepository } from "~/api/features/activityRecords/index.js";
+import { DeleteActivityRecordsUseCase } from "~/api/features/activityRecords/DeleteActivityRecords/index.js";
 import { PurgeActivityRecordsTask } from "~/api/features/purgeActivity/PurgeActivityRecordsTask.js";
 import type { IPurgeActivityRecordsInput } from "~/api/features/purgeActivity/PurgeActivityRecordsTask.js";
 
 /*
- * The purge removes a bounded chunk per pass and must never spin: every pass finishes a target,
- * removes something, or stops.
+ * The purge removes a bounded chunk per pass and must never spin: every pass finishes a batch of
+ * targets, removes something, or stops.
  */
 
+/** Mirrors the task's own batch size: how many targets share one delete call. */
+const TARGETS_PER_CALL = 100;
+
 type Progress = { finished: boolean; deleted: number };
-type DeleteAll = (target: ActivityTarget) => Promise<unknown>;
+type DeleteAll = (params: DeleteActivityRecordsUseCase.Params) => Promise<unknown>;
+
+const idsFrom = (count: number) => Array.from({ length: count }, (_, i) => `id-${i}`);
 
 const progress = (value: Progress) => Result.ok(value);
 
-const buildTask = (deleteAllForTarget: DeleteAll) => {
+const buildTask = (deleteRecords: DeleteAll) => {
     const container = new Container();
-    const deleteSpy = vi.fn(deleteAllForTarget);
+    const deleteSpy = vi.fn(deleteRecords);
 
-    container.registerInstance(ActivityRecordsRepository, {
-        deleteAllForTarget: deleteSpy
+    container.registerInstance(DeleteActivityRecordsUseCase, {
+        execute: deleteSpy
     } as never);
     container.register(PurgeActivityRecordsTask);
 
@@ -36,7 +40,7 @@ const buildTask = (deleteAllForTarget: DeleteAll) => {
     const definition = container.resolve(TaskDefinition);
     const handlerClass = definition.handler as Constructor<TaskHandler.Interface>;
 
-    return { task: container.resolveImplementation(handlerClass), deleteAllForTarget: deleteSpy };
+    return { task: container.resolveImplementation(handlerClass), deleteRecords: deleteSpy };
 };
 
 const buildController = (options: { aborted?: boolean; timeoutAfter?: number } = {}) => {
@@ -77,7 +81,7 @@ const run = async (
 const input: IPurgeActivityRecordsInput = { targetType: "cms-entry", targetIds: ["abc"] };
 
 describe("PurgeActivityRecordsTask", () => {
-    it("finishes when the repository reports the target clear", async () => {
+    it("finishes when the repository reports the targets clear", async () => {
         const { task } = buildTask(async () => progress({ finished: true, deleted: 7 }));
         const { controller, calls } = buildController();
 
@@ -86,7 +90,7 @@ describe("PurgeActivityRecordsTask", () => {
         expect(calls.done.mock.calls[0]![1]).toEqual({ deleted: 7 });
     });
 
-    it("keeps going across chunks until the target is clear", async () => {
+    it("keeps going across chunks until the targets are clear", async () => {
         let call = 0;
         const { task } = buildTask(async () => {
             call++;
@@ -103,34 +107,56 @@ describe("PurgeActivityRecordsTask", () => {
         expect(calls.done.mock.calls[0]![1]).toEqual({ deleted: 110 });
     });
 
-    it("clears every target of a bulk delete, one after another", async () => {
-        const { task, deleteAllForTarget } = buildTask(async () => {
-            return progress({ finished: true, deleted: 2 });
+    it("clears the targets of a bulk delete together, not one call per target", async () => {
+        const { task, deleteRecords } = buildTask(async () => {
+            return progress({ finished: true, deleted: 6 });
         });
         const { controller, calls } = buildController();
 
         await run(task, { targetType: "cms-entry", targetIds: ["a", "b", "c"] }, controller);
 
-        const cleared = deleteAllForTarget.mock.calls.map(([target]) => target.id);
-        expect(cleared).toEqual(["a", "b", "c"]);
+        expect(deleteRecords).toHaveBeenCalledTimes(1);
+        expect(deleteRecords.mock.calls[0]![0]).toEqual({
+            type: "cms-entry",
+            ids: ["a", "b", "c"]
+        });
         expect(calls.done.mock.calls[0]![1]).toEqual({ deleted: 6 });
     });
 
+    it("splits a large bulk delete into bounded batches, in order", async () => {
+        const ids = idsFrom(TARGETS_PER_CALL * 2 + 50);
+        const { task, deleteRecords } = buildTask(async () => {
+            return progress({ finished: true, deleted: 1 });
+        });
+        const { controller, calls } = buildController();
+
+        await run(task, { targetType: "cms-entry", targetIds: ids }, controller);
+
+        const batches = deleteRecords.mock.calls.map(([params]) => params.ids);
+        expect(batches).toEqual([
+            ids.slice(0, TARGETS_PER_CALL),
+            ids.slice(TARGETS_PER_CALL, TARGETS_PER_CALL * 2),
+            ids.slice(TARGETS_PER_CALL * 2)
+        ]);
+        expect(calls.done.mock.calls[0]![1]).toEqual({ deleted: 3 });
+    });
+
     it("continues with only the targets left when it runs out of time", async () => {
+        const ids = idsFrom(TARGETS_PER_CALL + 2);
         const { task } = buildTask(async () => progress({ finished: true, deleted: 5 }));
         const { controller, calls } = buildController({ timeoutAfter: 1 });
 
-        await run(task, { targetType: "cms-entry", targetIds: ["a", "b", "c"] }, controller);
+        await run(task, { targetType: "cms-entry", targetIds: ids }, controller);
 
         expect(calls.done).not.toHaveBeenCalled();
         expect(calls.continue.mock.calls[0]![0]).toEqual({
             targetType: "cms-entry",
-            targetIds: ["b", "c"],
+            targetIds: ids.slice(TARGETS_PER_CALL),
             deletedSoFar: 5
         });
     });
 
-    it("continues on the same target when time runs out part-way through it", async () => {
+    it("continues on the same targets when time runs out part-way through them", async () => {
         const { task } = buildTask(async () => progress({ finished: false, deleted: 50 }));
         const { controller, calls } = buildController({ timeoutAfter: 2 });
 
@@ -176,7 +202,7 @@ describe("PurgeActivityRecordsTask", () => {
     });
 
     it("honours an abort before touching the repository", async () => {
-        const { task, deleteAllForTarget } = buildTask(async () => {
+        const { task, deleteRecords } = buildTask(async () => {
             return progress({ finished: true, deleted: 0 });
         });
         const { controller, calls } = buildController({ aborted: true });
@@ -184,7 +210,7 @@ describe("PurgeActivityRecordsTask", () => {
         await run(task, input, controller);
 
         expect(calls.aborted).toHaveBeenCalled();
-        expect(deleteAllForTarget).not.toHaveBeenCalled();
+        expect(deleteRecords).not.toHaveBeenCalled();
     });
 
     it("declares itself private, self-cleaning and bounded", () => {

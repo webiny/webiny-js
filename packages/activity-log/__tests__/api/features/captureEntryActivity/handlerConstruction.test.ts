@@ -31,11 +31,23 @@ import { PLATFORM_DEPENDENCIES } from "./minimalContainer.js";
 
 /** Abstractions the extension registers itself, so they are present whenever it is. */
 const SELF_REGISTERED = [
-    "ActivityRecordsRepository",
+    "AppendActivityRecordUseCase",
+    "AppendActivityRecordRepository",
+    "ListActivityRecordsUseCase",
+    "ListActivityRecordsRepository",
+    "DeleteActivityRecordsUseCase",
+    "DeleteActivityRecordsRepository",
+    "SettleActivitySummaryUseCase",
+    "SettleActivitySummaryRepository",
+    "ExtendActivitySummaryValuesUseCase",
+    "ExtendActivitySummaryValuesRepository",
+    "FindStaleActivityRecordsUseCase",
+    "FindStaleActivityRecordsRepository",
     "EntryDiffer",
     "ActivityWriter",
     "ActivitySourceResolver",
     "EntryActivityRecorder",
+    "ReviewActivityRecorder",
     "ActivityPurgeScheduler"
 ];
 

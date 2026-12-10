@@ -6,12 +6,13 @@ import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { ActivityActor } from "~/api/domain/ActivityActor.js";
 import { ActivityRecordPersistenceError } from "~/api/domain/ActivityRecordPersistenceError.js";
 import { Changeset } from "~/api/domain/Changeset.js";
 import { EntryTarget } from "~/api/domain/EntryTarget.js";
 import { ModelFields } from "~/api/domain/ModelFields.js";
 import type { ActivityRecordInput } from "~/api/domain/types.js";
-import { ActivityRecordsRepository } from "~/api/features/activityRecords/index.js";
+import { AppendActivityRecordUseCase } from "~/api/features/activityRecords/AppendActivityRecord/index.js";
 import { ActivitySourceResolver } from "~/api/features/writeActivity/index.js";
 import { ActivityWriter } from "~/api/features/writeActivity/index.js";
 import { ActivityWriter as ActivityWriterImpl } from "~/api/features/writeActivity/ActivityWriter.js";
@@ -34,8 +35,8 @@ const harness = (append: (input: ActivityRecordInput) => unknown, options: Harne
     const appendSpy = vi.fn(append);
     const logger = new RecordingLogger();
 
-    container.registerInstance(ActivityRecordsRepository, {
-        append: appendSpy
+    container.registerInstance(AppendActivityRecordUseCase, {
+        execute: appendSpy
     } as never);
     container.registerInstance(IdentityContext, {
         getIdentity: () => {
@@ -143,6 +144,24 @@ describe("ActivityWriter record", () => {
         await writer.write(params);
 
         expect(firstInput(append).actor).toEqual({ id: "u-1", type: "admin", displayName: "Ada" });
+    });
+
+    it("takes the actor a domain fact names over the requesting identity", async () => {
+        // An AI step approves inside a background task; the request's identity is not the actor.
+        const { writer, append } = harness(stored);
+        const actor = ActivityActor.fromReviewActor({
+            id: "requester-1",
+            type: "ai",
+            displayName: "Grace"
+        });
+
+        await writer.write({ ...params, action: "review.step.approved", actor });
+
+        expect(firstInput(append).actor).toEqual({
+            id: "requester-1",
+            type: "ai",
+            displayName: "Grace"
+        });
     });
 
     it("records the target without its revision suffix, and the revision with it", async () => {

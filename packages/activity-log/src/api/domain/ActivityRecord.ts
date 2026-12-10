@@ -1,4 +1,4 @@
-import type { ActivityActor } from "./types.js";
+import type { ActivityActorDto } from "./types.js";
 import type { ActivityRecordDto } from "./types.js";
 import type { ActivitySubject } from "./types.js";
 import type { ActivitySummaryState } from "./types.js";
@@ -45,7 +45,7 @@ export class ActivityRecord {
         return this.dto.timestamp;
     }
 
-    get actor(): ActivityActor {
+    get actor(): ActivityActorDto {
         return this.dto.actor;
     }
 
