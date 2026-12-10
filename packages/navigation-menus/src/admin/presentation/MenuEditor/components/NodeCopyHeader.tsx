@@ -17,6 +17,8 @@ export interface NodeCopyHeaderProps {
     copy: NodeCopyVm;
     nodeId: string;
     copyEditor: CopyEditorPresenter.Interface;
+    /** False in a read-only editor: only the walk shows. */
+    showMarks?: boolean;
 }
 
 interface MarkButtonProps {
@@ -33,48 +35,50 @@ const MarkButton = ({ copy, children }: MarkButtonProps) =>
     );
 
 /** The marks of the node and the walk over the flagged nodes, in the node form header. */
-export const NodeCopyHeader = observer(({ copy, nodeId, copyEditor }: NodeCopyHeaderProps) => (
-    <>
-        {copy.flaggedText ? (
-            <>
-                <Text size={"sm"}>{copy.flaggedText}</Text>
-                <IconButton
-                    icon={<PreviousIcon />}
-                    variant={"ghost"}
-                    size={"sm"}
-                    aria-label={PREVIOUS_FLAGGED_TEXT}
-                    onClick={() => copyEditor.selectFlagged("previous")}
-                />
-                <IconButton
-                    icon={<NextIcon />}
-                    variant={"ghost"}
-                    size={"sm"}
-                    aria-label={NEXT_FLAGGED_TEXT}
-                    onClick={() => copyEditor.selectFlagged("next")}
-                />
-            </>
-        ) : null}
-        {copy.canMarkTranslated ? (
-            <MarkButton copy={copy}>
-                <Button
-                    variant={"secondary"}
-                    size={"sm"}
-                    text={MARK_TRANSLATED_TEXT}
-                    disabled={copy.marksDisabled}
-                    onClick={() => copyEditor.markTranslated([nodeId])}
-                />
-            </MarkButton>
-        ) : null}
-        {copy.canMarkReviewed ? (
-            <MarkButton copy={copy}>
-                <Button
-                    variant={"ghost"}
-                    size={"sm"}
-                    text={MARK_REVIEWED_TEXT}
-                    disabled={copy.marksDisabled}
-                    onClick={() => copyEditor.markReviewed([nodeId])}
-                />
-            </MarkButton>
-        ) : null}
-    </>
-));
+export const NodeCopyHeader = observer(
+    ({ copy, nodeId, copyEditor, showMarks = true }: NodeCopyHeaderProps) => (
+        <>
+            {copy.flaggedText ? (
+                <>
+                    <Text size={"sm"}>{copy.flaggedText}</Text>
+                    <IconButton
+                        icon={<PreviousIcon />}
+                        variant={"ghost"}
+                        size={"sm"}
+                        aria-label={PREVIOUS_FLAGGED_TEXT}
+                        onClick={() => copyEditor.selectFlagged("previous")}
+                    />
+                    <IconButton
+                        icon={<NextIcon />}
+                        variant={"ghost"}
+                        size={"sm"}
+                        aria-label={NEXT_FLAGGED_TEXT}
+                        onClick={() => copyEditor.selectFlagged("next")}
+                    />
+                </>
+            ) : null}
+            {showMarks && copy.canMarkTranslated ? (
+                <MarkButton copy={copy}>
+                    <Button
+                        variant={"secondary"}
+                        size={"sm"}
+                        text={MARK_TRANSLATED_TEXT}
+                        disabled={copy.marksDisabled}
+                        onClick={() => copyEditor.markTranslated([nodeId])}
+                    />
+                </MarkButton>
+            ) : null}
+            {showMarks && copy.canMarkReviewed ? (
+                <MarkButton copy={copy}>
+                    <Button
+                        variant={"ghost"}
+                        size={"sm"}
+                        text={MARK_REVIEWED_TEXT}
+                        disabled={copy.marksDisabled}
+                        onClick={() => copyEditor.markReviewed([nodeId])}
+                    />
+                </MarkButton>
+            ) : null}
+        </>
+    )
+);
