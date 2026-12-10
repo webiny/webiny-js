@@ -44,6 +44,7 @@ export class QuietReload {
         });
         if (adopted) {
             host.reloadExpandedPreviews();
+            host.copyReloaded();
         }
     }
 }

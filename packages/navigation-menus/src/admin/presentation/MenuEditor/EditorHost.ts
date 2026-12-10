@@ -3,6 +3,7 @@ import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import type { MenuEditorVm } from "./abstractions.js";
+import type { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
 import type { ListPreviewPresenter } from "./ListPreview/abstractions.js";
@@ -20,6 +21,8 @@ export interface EditorHost {
     readonly listPreview: ListPreviewPresenter.Interface;
     /** The menu settings drawer and the settings context the node form reads (Decision 9). */
     readonly menuSettings: MenuSettingsPresenter.Interface;
+    /** The copy review the node form reads (7f Decision 11); inactive outside a copy's latest revision. */
+    readonly copyEditor: CopyEditorPresenter.Interface;
     /** The menu's working title and settings; read it here, change it through the setters below. */
     readonly draft: MenuDraft;
     /** The menu's own validation issues (`vm.menuIssues`). */
