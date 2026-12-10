@@ -85,7 +85,8 @@ const contentOf = (node: NavigationMenuNode): NavigationMenuNode => ({
 
 /**
  * A linked copy node synced from its source node: structure fields, data and non-translatable
- * fields from the source; title, translatable fields and overrides kept; flags per spec 5.9.
+ * fields from the source; title (unless untranslated), translatable fields and overrides kept;
+ * flags per spec 5.9.
  */
 export const syncLinkedCopyNode = (
     copyNode: NavigationMenuNode,
@@ -115,6 +116,10 @@ export const syncLinkedCopyNode = (
         const titleBefore = input.previousTitles.get(sourceNode.id);
         node.sourceTitleBefore =
             titleBefore && titleBefore !== (sourceNode.title ?? "") ? titleBefore : undefined;
+        // An untranslated title follows the source (5.9).
+        if (copyNode.needsTranslation && titleBefore && copyNode.title === titleBefore) {
+            node.title = sourceNode.title;
+        }
     }
 
     // Task-only repair (5.6): a node that needs a title takes the source's.

@@ -159,6 +159,62 @@ describe("syncCopyTree", () => {
         expect(synced.changedBySync).toBe(true);
     });
 
+    it("an untranslated title follows a source rename and keeps the flags", () => {
+        const source = [node({ id: "node-p1", type: "group", title: "About" })];
+        const copy = clone(source);
+
+        const newSource = [{ ...source[0], title: "About us" }];
+        const result = sync(newSource, copy, { previousSourceTree: source });
+
+        const synced = get(result.tree, "node-p1");
+        expect(synced.title).toBe("About us");
+        expect(synced.needsTranslation).toBe(true);
+        expect(synced.sourceTitleBefore).toBe("About");
+        expect(synced.sourceTextHash).toBe(nodeTextHash(newSource[0], translatableFieldIds));
+        expect(synced.changedBySync).toBe(true);
+    });
+
+    it("keeps an untranslated title that differs from the source title before the change", () => {
+        const source = [node({ id: "node-p1", type: "group", title: "About" })];
+        const [copied] = clone(source);
+        const copy = [{ ...copied, title: "Über uns" }];
+
+        const newSource = [{ ...source[0], title: "About us" }];
+        const result = sync(newSource, copy, { previousSourceTree: source });
+
+        const synced = get(result.tree, "node-p1");
+        expect(synced.title).toBe("Über uns");
+        expect(synced.needsTranslation).toBe(true);
+        expect(synced.sourceTitleBefore).toBe("About");
+    });
+
+    it("keeps a translated title equal to the source title before the change", () => {
+        const source = [node({ id: "node-p1", type: "group", title: "About" })];
+        const [copied] = clone(source);
+        const copy = [{ ...copied, needsTranslation: undefined }];
+
+        const newSource = [{ ...source[0], title: "About us" }];
+        const result = sync(newSource, copy, { previousSourceTree: source });
+
+        const synced = get(result.tree, "node-p1");
+        expect(synced.title).toBe("About");
+        expect(synced.needsTranslation).toBe(true);
+        expect(synced.sourceTitleBefore).toBe("About");
+    });
+
+    it("keeps an untranslated title when the source title before the change is unknown", () => {
+        const source = [node({ id: "node-p1", type: "group", title: "About" })];
+        const copy = clone(source);
+
+        const newSource = [{ ...source[0], title: "About us" }];
+        const result = sync(newSource, copy);
+
+        const synced = get(result.tree, "node-p1");
+        expect(synced.title).toBe("About");
+        expect(synced.needsTranslation).toBe(true);
+        expect(synced.sourceTitleBefore).toBeUndefined();
+    });
+
     it("adds a new titled source node flagged", () => {
         const source = [node({ id: "node-a1", type: "group", title: "A" })];
         const copy = clone(source);
