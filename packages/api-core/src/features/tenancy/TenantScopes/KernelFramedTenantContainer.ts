@@ -1,9 +1,11 @@
 import type { Container } from "@webiny/di";
 import type { KernelExecution } from "@webiny/api-kernel-core";
-import type { TenantScopeContainerFactory } from "./abstractions.js";
+import type { FramedTenantContainerFactory } from "./abstractions.js";
 
 /** A tenant scope's container and its nested kernel execution, if the request runs in one. */
-export class KernelTenantScopeContainer implements TenantScopeContainerFactory.ScopeContainer {
+export class KernelFramedTenantContainer
+    implements FramedTenantContainerFactory.FramedTenantContainer
+{
     constructor(
         public readonly container: Container,
         private readonly execution: KernelExecution.Nested | undefined

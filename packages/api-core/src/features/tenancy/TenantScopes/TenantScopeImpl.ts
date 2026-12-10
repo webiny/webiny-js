@@ -1,7 +1,7 @@
 import type { Abstraction } from "@webiny/di";
 import { TenantScope } from "./abstractions.js";
 import { TenantScopeIdentity } from "./abstractions.js";
-import type { TenantScopeContainerFactory } from "./abstractions.js";
+import type { FramedTenantContainerFactory } from "./abstractions.js";
 import type { IdentityContext } from "~/features/security/IdentityContext/abstractions.js";
 import type { Tenant } from "~/types/tenancy.js";
 
@@ -15,7 +15,7 @@ export class TenantScopeImpl implements TenantScope.Interface {
     constructor(
         public readonly tenantId: string,
         public readonly storage: string,
-        private readonly scopeContainer: TenantScopeContainerFactory.ScopeContainer
+        private readonly framedContainer: FramedTenantContainerFactory.FramedTenantContainer
     ) {}
 
     /** The scope's tenant. Set once the scope is built: root's scope reads root's record inside itself. */
@@ -31,16 +31,16 @@ export class TenantScopeImpl implements TenantScope.Interface {
     }
 
     resolve<T>(abstraction: Abstraction<T>): T {
-        return this.scopeContainer.container.resolve(abstraction);
+        return this.framedContainer.container.resolve(abstraction);
     }
 
     resolveAll<T>(abstraction: Abstraction<T>): T[] {
-        return this.scopeContainer.container.resolveAll(abstraction);
+        return this.framedContainer.container.resolveAll(abstraction);
     }
 
     /** Runs `cb` in the scope's execution frame. */
     runInFrame<T>(cb: () => T): T {
-        return this.scopeContainer.runInFrame(cb);
+        return this.framedContainer.runInFrame(cb);
     }
 
     /** The scope's identity context, if its stack has one (a test's minimal stack may not). */

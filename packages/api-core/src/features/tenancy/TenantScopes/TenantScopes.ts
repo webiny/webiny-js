@@ -3,7 +3,7 @@ import { performance } from "node:perf_hooks";
 import type { Container } from "@webiny/di";
 import { createImplementation } from "@webiny/feature/api";
 import { TenantScope } from "./abstractions.js";
-import { TenantScopeContainerFactory } from "./abstractions.js";
+import { FramedTenantContainerFactory } from "./abstractions.js";
 import { TenantScopeRegistration } from "./abstractions.js";
 import { TenantScopeUsage } from "./abstractions.js";
 import { TenantScopes as Abstraction_ } from "./abstractions.js";
@@ -54,7 +54,7 @@ class TenantScopesImpl implements Abstraction_.Interface {
     private readonly storages: TenantStorages.Interface;
 
     constructor(
-        private readonly tenantScopeContainerFactory: TenantScopeContainerFactory.Interface,
+        private readonly framedTenantContainerFactory: FramedTenantContainerFactory.Interface,
         storages: TenantStorages.Interface | undefined,
         private readonly registration: TenantScopeRegistration.Interface | undefined,
         private readonly usage: TenantScopeUsage.Interface | undefined,
@@ -250,10 +250,10 @@ class TenantScopesImpl implements Abstraction_.Interface {
         }
         const startedAt = performance.now();
 
-        const scopeContainer = this.tenantScopeContainerFactory.create(tenantId);
-        const container = scopeContainer.container;
+        const framedContainer = this.framedTenantContainerFactory.create(tenantId);
+        const container = framedContainer.container;
 
-        const scope = new TenantScopeImpl(tenantId, storage.toString(), scopeContainer);
+        const scope = new TenantScopeImpl(tenantId, storage.toString(), framedContainer);
         container.registerInstance(TenantScope, scope);
         container.register(TenantScopeIdentity);
 
@@ -304,7 +304,7 @@ export const TenantScopes = createImplementation({
     abstraction: Abstraction_,
     implementation: TenantScopesImpl,
     dependencies: [
-        TenantScopeContainerFactory,
+        FramedTenantContainerFactory,
         [TenantStorages, { optional: true }],
         [TenantScopeRegistration, { optional: true }],
         [TenantScopeUsage, { optional: true }],

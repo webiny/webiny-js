@@ -1,20 +1,20 @@
 import type { Container } from "@webiny/di";
 import { KernelExecution } from "@webiny/api-kernel-core";
 import { RequestContainer } from "@webiny/api-kernel-core";
-import { TenantScopeContainerFactory as Abstraction_ } from "./abstractions.js";
-import { KernelTenantScopeContainer } from "./KernelTenantScopeContainer.js";
+import { FramedTenantContainerFactory as Abstraction_ } from "./abstractions.js";
+import { KernelFramedTenantContainer } from "./KernelFramedTenantContainer.js";
 
 /**
  * Tenant scope containers of a kernel request: a child of the request container, with its own
  * nested `KernelExecution`, so a service of one scope throws when it is used in another.
  */
-class KernelTenantScopeContainerFactoryImpl implements Abstraction_.Interface {
+class KernelFramedTenantContainerFactoryImpl implements Abstraction_.Interface {
     constructor(
         private readonly requestContainer: Container,
         private readonly kernelExecution: KernelExecution.Interface | undefined
     ) {}
 
-    create(tenantId: string): KernelTenantScopeContainer {
+    create(tenantId: string): KernelFramedTenantContainer {
         const container = this.requestContainer.createChildContainer();
         // Everything that resolves "the current container" (the HTTP router, GraphQL resolvers,
         // task and websocket runners) resolves from the scope.
@@ -25,11 +25,11 @@ class KernelTenantScopeContainerFactoryImpl implements Abstraction_.Interface {
             container.registerInstance(KernelExecution, execution);
         }
 
-        return new KernelTenantScopeContainer(container, execution);
+        return new KernelFramedTenantContainer(container, execution);
     }
 }
 
-export const KernelTenantScopeContainerFactory = Abstraction_.createImplementation({
-    implementation: KernelTenantScopeContainerFactoryImpl,
+export const KernelFramedTenantContainerFactory = Abstraction_.createImplementation({
+    implementation: KernelFramedTenantContainerFactoryImpl,
     dependencies: [RequestContainer, [KernelExecution, { optional: true }]]
 });

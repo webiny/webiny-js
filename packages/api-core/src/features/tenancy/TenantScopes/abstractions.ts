@@ -144,34 +144,35 @@ export namespace TenantScopeIdentity {
 }
 
 /**
- * A new tenant scope's container, nested in the request container, and the execution frame its
- * services run in. Services of the container can only be used inside that frame.
+ * One tenant's DI container and the execution frame its services run in. Services of the container
+ * can only be used inside that frame. It lives for one request: it is a child of the request
+ * container, and nothing keeps it between requests.
  */
-export interface ITenantScopeContainer {
+export interface IFramedTenantContainer {
     readonly container: Container;
     /** Runs `cb`, and everything it starts, in the scope's execution frame. */
     runInFrame<T>(cb: () => T): T;
 }
 
 /**
- * Creates the container of a new tenant scope. `TenantScopes` builds the scope in it: the storage,
+ * Creates the framed container of a new tenant scope. `TenantScopes` builds the scope in it: the storage,
  * the API's features, the tenant. It keeps the kernel out of `TenantScopes`: the one implementation,
- * `KernelTenantScopeContainerFactory`, nests the container in the request container and gives it a
+ * `KernelFramedTenantContainerFactory`, nests the container in the request container and gives it a
  * nested `KernelExecution`.
  *
  * Request-level, next to `TenantScopes`: `TenantNeutralRequestFeature` registers both.
  */
-export interface ITenantScopeContainerFactory {
-    create(tenantId: string): ITenantScopeContainer;
+export interface IFramedTenantContainerFactory {
+    create(tenantId: string): IFramedTenantContainer;
 }
 
-export const TenantScopeContainerFactory = createAbstraction<ITenantScopeContainerFactory>(
-    "Tenancy/TenantScopeContainerFactory"
+export const FramedTenantContainerFactory = createAbstraction<IFramedTenantContainerFactory>(
+    "Tenancy/FramedTenantContainerFactory"
 );
 
-export namespace TenantScopeContainerFactory {
-    export type Interface = ITenantScopeContainerFactory;
-    export type ScopeContainer = ITenantScopeContainer;
+export namespace FramedTenantContainerFactory {
+    export type Interface = IFramedTenantContainerFactory;
+    export type FramedTenantContainer = IFramedTenantContainer;
 }
 
 /**

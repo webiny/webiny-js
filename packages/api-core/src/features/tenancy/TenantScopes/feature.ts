@@ -1,7 +1,7 @@
 import { createFeature } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import { TenantScopes } from "./TenantScopes.js";
-import { KernelTenantScopeContainerFactory } from "./KernelTenantScopeContainerFactory.js";
+import { KernelFramedTenantContainerFactory } from "./KernelFramedTenantContainerFactory.js";
 import { TenantScopeUsage } from "./TenantScopeUsage.js";
 import { TenantScopeChainRunnerDecorator } from "./TenantScopeChainRunnerDecorator.js";
 import { BackgroundTaskTenantSource } from "./BackgroundTaskTenantSource.js";
@@ -43,7 +43,7 @@ export const TenantNeutralRequestFeature = createFeature({
         container.register(RootScopeTenantCache).inSingletonScope();
         TenantNeutralRequestContextFeature.register(container);
         container.register(TenantScopeUsage).inSingletonScope();
-        container.register(KernelTenantScopeContainerFactory).inSingletonScope();
+        container.register(KernelFramedTenantContainerFactory).inSingletonScope();
         container.register(TenantScopes).inSingletonScope();
     }
 });
