@@ -9,6 +9,9 @@ import {
 } from "@webiny/api-file-manager/domain/file/errors.js";
 import { S3Client, S3Bucket } from "~/assetDelivery/abstractions.js";
 
+// How many of the keys `deletePrefix` could not delete its error lists.
+const MAX_REPORTED_FAILURES = 10;
+
 /**
  * S3 refuses a conditional write (`IfNoneMatch: "*"`) with 412 when the key already exists, and
  * with 409 when another conditional write to the same key is still in progress.
@@ -76,6 +79,11 @@ class S3FileContentsStorageImpl implements FileContentsStorage.Interface {
         prefix: FolderPrefix
     ): Promise<Result<void, FileContentsStorage.DeleteError>> {
         const objectPrefix = this.toObjectKey(prefix.toString());
+        /*
+         * A key S3 could not delete doesn't stop the pages after it: the folder is deleted as far
+         * as S3 allows, and every key that is left is reported once the last page is done.
+         */
+        const failures: string[] = [];
         try {
             let continuationToken: string | undefined;
             do {
@@ -93,22 +101,25 @@ class S3FileContentsStorageImpl implements FileContentsStorage.Interface {
                         Bucket: this.bucket,
                         Delete: { Objects: objects, Quiet: true }
                     });
-                    const failed = deleted.Errors?.[0];
-                    if (failed) {
-                        const error = new Error(
-                            `Could not delete "${failed.Key}": ${failed.Message}`
-                        );
-                        const persistenceError = toPersistenceError(error);
-                        return Result.fail(persistenceError);
+                    for (const failed of deleted.Errors ?? []) {
+                        failures.push(`"${failed.Key}": ${failed.Message}`);
                     }
                 }
                 continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
             } while (continuationToken);
-            return Result.ok();
         } catch (error) {
             const persistenceError = toPersistenceError(error);
             return Result.fail(persistenceError);
         }
+
+        if (failures.length > 0) {
+            // The first few are enough to tell why; a stuck folder may hold thousands.
+            const listed = failures.slice(0, MAX_REPORTED_FAILURES).join(", ");
+            const error = new Error(`Could not delete ${failures.length} object(s): ${listed}`);
+            const persistenceError = toPersistenceError(error);
+            return Result.fail(persistenceError);
+        }
+        return Result.ok();
     }
 
     async stat(

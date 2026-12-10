@@ -169,4 +169,35 @@ describe("S3 file contents storage", () => {
         expect(result.isFail()).toBe(true);
         expect(result.error.code).toBe("FileManager/File/PersistenceError");
     });
+
+    it("should go on with the next pages after a key S3 could not delete, and report every such key", async () => {
+        s3.listObjectsV2
+            .mockResolvedValueOnce({
+                Contents: [{ Key: "tenants/t1/files/tmp/2026-12-01/o/1/a.txt" }],
+                IsTruncated: true,
+                NextContinuationToken: "page-2"
+            })
+            .mockResolvedValueOnce({
+                Contents: [{ Key: "tenants/t1/files/tmp/2026-12-01/o/2/b.txt" }],
+                IsTruncated: false
+            });
+        s3.deleteObjects
+            .mockResolvedValueOnce({
+                Errors: [{ Key: "tenants/t1/files/tmp/2026-12-01/o/1/a.txt", Message: "Denied" }]
+            })
+            .mockResolvedValueOnce({
+                Errors: [{ Key: "tenants/t1/files/tmp/2026-12-01/o/2/b.txt", Message: "Locked" }]
+            });
+
+        const result = await createStorage().deletePrefix(FolderPrefix.from("tmp/2026-12-01/"));
+
+        expect(s3.deleteObjects).toHaveBeenCalledTimes(2);
+        expect(result.isFail()).toBe(true);
+        expect(result.error.message).toContain(
+            '"tenants/t1/files/tmp/2026-12-01/o/1/a.txt": Denied'
+        );
+        expect(result.error.message).toContain(
+            '"tenants/t1/files/tmp/2026-12-01/o/2/b.txt": Locked'
+        );
+    });
 });
