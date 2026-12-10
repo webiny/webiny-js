@@ -18,6 +18,8 @@ import type {
     MultiPartUploadResponse
 } from "./methods/fileManager/createMultiPartUpload.js";
 import type { CompleteMultiPartUploadParams } from "./methods/fileManager/completeMultiPartUpload.js";
+import type { UploadUserFileParams } from "./methods/fileManager/uploadUserFile.js";
+import type { UserUploadedFile } from "./methods/fileManager/uploadUserFile.js";
 import type { HttpError, ApiError, NetworkError, ValidationError } from "./errors.js";
 import type { Result } from "./Result.js";
 import { getFile as getFileFn } from "./methods/fileManager/getFile.js";
@@ -31,6 +33,7 @@ import { getPresignedPostPayload as getPresignedPostPayloadFn } from "./methods/
 import { getPresignedPostPayloads as getPresignedPostPayloadsFn } from "./methods/fileManager/getPresignedPostPayloads.js";
 import { createMultiPartUpload as createMultiPartUploadFn } from "./methods/fileManager/createMultiPartUpload.js";
 import { completeMultiPartUpload as completeMultiPartUploadFn } from "./methods/fileManager/completeMultiPartUpload.js";
+import { uploadUserFile as uploadUserFileFn } from "./methods/fileManager/uploadUserFile.js";
 
 export class FileManagerSdk {
     private config: WebinyConfig;
@@ -81,6 +84,12 @@ export class FileManagerSdk {
         params?: ListTagsParams
     ): Promise<Result<FmTag[], HttpError | ApiError | NetworkError>> {
         return listTagsFn(this.config, this.fetchFn, params);
+    }
+
+    async uploadUserFile(
+        params: UploadUserFileParams
+    ): Promise<Result<UserUploadedFile, HttpError | ApiError | NetworkError>> {
+        return uploadUserFileFn(this.config, this.fetchFn, params);
     }
 
     async getPresignedPostPayload(

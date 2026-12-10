@@ -19,6 +19,7 @@ import { PendingUploadsFeature } from "~/features/pendingUpload/feature.js";
 import { CreateFileUploadFeature } from "~/features/fileUpload/CreateFileUpload/feature.js";
 import { CompleteFileUploadFeature } from "~/features/fileUpload/CompleteFileUpload/feature.js";
 import { FileImportFeature } from "~/features/fileImport/feature.js";
+import { UserUploadFeature } from "~/features/userUpload/feature.js";
 import { FmGraphQLSchema } from "~/graphql/FmGraphQLSchema.js";
 
 export const FileManagerFeature = createFeature({
@@ -39,6 +40,7 @@ export const FileManagerFeature = createFeature({
         ListImagesByTagToolFeature.register(container);
         FileUrlGeneratorFeature.register(container);
         GetFileByUrlFeature.register(container);
+        UserUploadFeature.register(container);
 
         // Uploads a client sends straight to storage, and URL imports, for AI agents.
         PendingUploadsFeature.register(container);

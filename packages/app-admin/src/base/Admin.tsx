@@ -38,6 +38,7 @@ import { AssistantPageContextFeature } from "~/features/assistantPageContext/ind
 import { AssistantClientToolsFeature } from "~/features/assistantClientTools/index.js";
 import { AssistantComposerControlsFeature } from "~/features/assistantComposerControls/index.js";
 import { AiChatsFeature } from "~/features/aiChats/index.js";
+import { UploadUserFileFeature } from "~/features/userUpload/index.js";
 import { AiChatsPanelFeature } from "~/presentation/aiChats/index.js";
 import { AdminCommandsFeature } from "~/presentation/commandPalette/commands/feature.js";
 import { PasswordPolicyFeature } from "~/features/adminUsers/passwordPolicy/index.js";
@@ -81,6 +82,8 @@ export const Admin = ({ children, createLegacyPlugins }: AdminProps) => {
     StringFormatterFeature.register(container);
     FormModelFeature.register(container);
     WebinySdkFeature.register(container);
+    // Uploads a file without File Manager, for any screen that offers a plain file input.
+    UploadUserFileFeature.register(container);
     ListPresenterFeature.register(container);
     ListCustomIconsFeature.register(container);
     CustomIconsPresenterFeature.register(container);

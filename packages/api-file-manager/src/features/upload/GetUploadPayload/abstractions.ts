@@ -13,6 +13,11 @@ export interface IGetUploadPayloadOptions {
      * while an AI agent takes a few turns to send the file.
      */
     expiresIn?: number;
+    /**
+     * The largest size the upload may have, in bytes, when it is smaller than the settings' own
+     * `uploadMaxFileSize`. Read through `UploadSizeRange`.
+     */
+    maxFileSize?: number;
 }
 
 export interface IGetUploadPayloadUseCase {
