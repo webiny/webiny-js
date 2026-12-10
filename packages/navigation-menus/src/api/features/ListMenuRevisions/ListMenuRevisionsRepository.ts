@@ -9,7 +9,7 @@ import {
 } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
-import type { NavigationMenuRevisionItem } from "./abstractions.js";
+import type { MenuRevisionRecord } from "./abstractions.js";
 
 class ListMenuRevisionsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -20,7 +20,7 @@ class ListMenuRevisionsRepositoryImpl implements RepositoryAbstraction.Interface
 
     async execute(
         menuId: string
-    ): Promise<Result<NavigationMenuRevisionItem[], RepositoryAbstraction.Error>> {
+    ): Promise<Result<MenuRevisionRecord[], RepositoryAbstraction.Error>> {
         try {
             const modelResult = await this.getModelRepository.execute(NAVIGATION_MENU_MODEL_ID);
             if (modelResult.isFail()) {
@@ -40,7 +40,7 @@ class ListMenuRevisionsRepositoryImpl implements RepositoryAbstraction.Interface
 
             const items = revisionsResult.value
                 .map(entry => this.transformer.fromStorage(entry))
-                .map((menu): NavigationMenuRevisionItem => ({
+                .map((menu): MenuRevisionRecord => ({
                     id: menu.id,
                     version: menu.version,
                     status: menu.status,
