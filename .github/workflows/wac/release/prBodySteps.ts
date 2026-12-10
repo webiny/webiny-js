@@ -9,6 +9,8 @@
  * Nothing here calls `exit`. The snippets are pasted into steps that go on to do other things.
  */
 
+import { WEBINY_BOT_TOKEN } from "../utils/index.js";
+
 export interface PrBodySection {
     name: string;
     start: string;
@@ -30,9 +32,14 @@ export const BETA_SECTION = section("beta-release");
 // Replaced on every `/alpha` run and dropped once "latest" is out. It has no placeholder.
 export const ALPHA_SECTION = section("alpha-release");
 
-// Env a step needs to rewrite the PR body, on top of whatever variables its markdown uses.
+/*
+ * Env a step needs to rewrite the PR body, on top of whatever variables its markdown uses. The
+ * body and the run's status comment are written as webiny-bot. The comment is posted with the same
+ * token (`commentToken` in the `/alpha` and `/beta` workflows), because a comment can only be
+ * edited by the account that posted it.
+ */
 export const prBodyEnv = {
-    GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}",
+    GH_TOKEN: WEBINY_BOT_TOKEN,
     REPO: "${{ github.repository }}",
     PR_NUMBER: "${{ github.event.issue.number }}"
 };

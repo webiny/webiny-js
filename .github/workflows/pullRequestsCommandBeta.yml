@@ -61,6 +61,7 @@ jobs:
             Beta release has been initiated (for more information, click
             [here](https://github.com/webiny/webiny-js/actions/runs/${{
             github.run_id }})). :sparkles:
+          token: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -244,7 +245,7 @@ jobs:
       - name: Report beta on PR
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.issue.number }}
           COMMENT_ID: ${{ needs.checkComment.outputs.comment-id }}
@@ -381,7 +382,7 @@ jobs:
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
-      GH_TOKEN: ${{ secrets.GH_TOKEN }}
+      GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       SLACK_RELEASE_CHANNEL_WEBHOOK: ${{ secrets.SLACK_RELEASE_CHANNEL_WEBHOOK }}
     steps:
@@ -393,11 +394,18 @@ jobs:
           path: ${{ needs.prBranch.outputs.pr-branch }}
           ref: ${{ needs.prBranch.outputs.pr-sha }}
           fetch-depth: 0
-          token: ${{ secrets.GH_TOKEN }}
+          token: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
+      - name: Check webiny-bot token
+        env:
+          WEBINY_BOT_GITHUB_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN }}
+        run: |-
+          if [ -z "$WEBINY_BOT_GITHUB_TOKEN" ]; then
+            echo "::warning::WEBINY_BOT_GITHUB_TOKEN is not set. The version tag and GitHub Release will be made with GH_TOKEN, as its owner."
+          fi
       - name: Check the branch has not moved since the beta
         id: guard
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.issue.number }}
           COMMENT_ID: ${{ needs.checkComment.outputs.comment-id }}
@@ -519,7 +527,7 @@ jobs:
       - name: Report release on PR
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.issue.number }}
           COMMENT_ID: ${{ needs.checkComment.outputs.comment-id }}
@@ -617,7 +625,7 @@ jobs:
       - name: Close patch release PR
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.issue.number }}
           RELEASE_VERSION: ${{ needs.prBranch.outputs.release-version }}
@@ -635,7 +643,7 @@ jobs:
       - name: Report failed release on PR
         if: failure() && steps.guard.outputs.stale != 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.issue.number }}
           COMMENT_ID: ${{ needs.checkComment.outputs.comment-id }}
@@ -725,7 +733,7 @@ jobs:
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
       YARN_ENABLE_IMMUTABLE_INSTALLS: false
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
       REPO: ${{ github.repository }}
       PR_NUMBER: ${{ github.event.issue.number }}
       COMMENT_ID: ${{ needs.checkComment.outputs.comment-id }}

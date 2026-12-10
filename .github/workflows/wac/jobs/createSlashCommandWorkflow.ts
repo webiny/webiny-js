@@ -15,6 +15,9 @@ interface CreateSlashCommandWorkflowParams {
     captureCommentId?: boolean;
     // Also run on pull requests from forks, which are refused otherwise. See checkCommandStep.
     allowForks?: boolean;
+    // Token the status comment is posted with. Defaults to `GITHUB_TOKEN`, which posts it as
+    // github-actions. A later job that edits the comment must use the same token.
+    commentToken?: string;
     // Extra `createWorkflow` properties merged into the workflow (e.g. `env`, `concurrency`).
     workflow?: Record<string, any>;
     // Jobs that run after `checkComment` (which is prepended automatically).
@@ -28,7 +31,16 @@ interface CreateSlashCommandWorkflowParams {
  * status comment), then appends the caller's `jobs`.
  */
 export const createSlashCommandWorkflow = (params: CreateSlashCommandWorkflowParams) => {
-    const { command, name, comment, captureCommentId, allowForks, workflow = {}, jobs } = params;
+    const {
+        command,
+        name,
+        comment,
+        captureCommentId,
+        allowForks,
+        commentToken,
+        workflow = {},
+        jobs
+    } = params;
 
     const checkComment = createJob({
         name: `Check comment for /${command}`,
@@ -52,7 +64,8 @@ export const createSlashCommandWorkflow = (params: CreateSlashCommandWorkflowPar
                 uses: ACTION.createOrUpdateComment,
                 with: {
                     "issue-number": "${{ github.event.issue.number }}",
-                    body: comment
+                    body: comment,
+                    ...(commentToken ? { token: commentToken } : {})
                 }
             }
         ]

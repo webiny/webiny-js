@@ -59,6 +59,7 @@ jobs:
             Alpha release has been initiated (for more information, click
             [here](https://github.com/webiny/webiny-js/actions/runs/${{
             github.run_id }})). :sparkles:
+          token: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: '--max_old_space_size=4096'
@@ -238,7 +239,7 @@ jobs:
       - name: Report alpha on PR
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.issue.number }}
           ALPHA_VERSION: ${{ steps.release.outputs.alpha-version }}

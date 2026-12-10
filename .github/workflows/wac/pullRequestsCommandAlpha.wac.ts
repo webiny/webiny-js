@@ -1,4 +1,5 @@
 import { DEFAULT_RUNNER } from "./utils/index.js";
+import { WEBINY_BOT_TOKEN } from "./utils/index.js";
 import { createJob, createSlashCommandWorkflow } from "./jobs/index.js";
 import {
     createInstallBuildSteps,
@@ -44,6 +45,8 @@ export const pullRequestsCommandAlpha = createSlashCommandWorkflow({
     name: "💬 PR Command - Alpha Release",
     comment:
         "Alpha release has been initiated (for more information, click [here](https://github.com/webiny/webiny-js/actions/runs/${{ github.run_id }})). :sparkles:",
+    // Posted as webiny-bot, the account that later edits the PR body.
+    commentToken: WEBINY_BOT_TOKEN,
     workflow: {
         concurrency: {
             group: "alpha-release-${{ github.event.issue.number }}",

@@ -71,7 +71,7 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                 ].join("\n")
             },
             ...createCheckWebinyBotTokenSteps({
-                opens: "recordings PR",
+                makes: "recordings PR",
                 if: "steps.recordings.outputs.count != '0'"
             }),
             {

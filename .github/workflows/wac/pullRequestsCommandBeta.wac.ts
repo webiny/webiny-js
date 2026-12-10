@@ -1,7 +1,9 @@
 import type { Permissions } from "github-actions-wac";
 import { DEFAULT_RUNNER } from "./utils/index.js";
+import { WEBINY_BOT_TOKEN } from "./utils/index.js";
 import { createJob, createSlackFailureJob, createSlashCommandWorkflow } from "./jobs/index.js";
 import {
+    createCheckWebinyBotTokenSteps,
     createInstallBuildSteps,
     createRunBuildArtifactDownloadSteps,
     createRunBuildArtifactUploadSteps,
@@ -59,6 +61,8 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
     comment:
         "Beta release has been initiated (for more information, click [here](https://github.com/webiny/webiny-js/actions/runs/${{ github.run_id }})). :sparkles:",
     captureCommentId: true,
+    // Posted as webiny-bot, the account that later edits it (see `statusEnv`).
+    commentToken: WEBINY_BOT_TOKEN,
     workflow: {
         concurrency: {
             group: "beta-release-${{ github.event.issue.number }}",
@@ -224,12 +228,13 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
             name: 'NPM release ("latest" tag)',
             environment: "release",
             permissions: statusPermissions,
+            // `WEBINY_BOT_TOKEN`, so the version tag and the GitHub Release show up as webiny-bot.
             env: {
-                GH_TOKEN: "${{ secrets.GH_TOKEN }}",
+                GH_TOKEN: WEBINY_BOT_TOKEN,
                 NPM_TOKEN: "${{ secrets.NPM_TOKEN }}",
                 SLACK_RELEASE_CHANNEL_WEBHOOK: "${{ secrets.SLACK_RELEASE_CHANNEL_WEBHOOK }}"
             },
-            // Checked out with the PAT, not the default token. `yarn release --type=latest
+            // Checked out with the bot token, not the default token. `yarn release --type=latest
             // --createGithubRelease` shells out to a raw `git tag` + `git push origin v<version>`,
             // which uses whatever credentials actions/checkout persisted - so with the default
             // token that push is made by github-actions[bot] and is refused:
@@ -242,9 +247,10 @@ export const pullRequestsCommandBeta = createSlashCommandWorkflow({
                 path: PR_BRANCH,
                 ref: PR_SHA,
                 "fetch-depth": 0,
-                token: "${{ secrets.GH_TOKEN }}"
+                token: WEBINY_BOT_TOKEN
             },
             steps: [
+                ...createCheckWebinyBotTokenSteps({ makes: "version tag and GitHub Release" }),
                 {
                     /*
                      * This job waits for a reviewer, often for days. Whatever lands on the branch

@@ -14,9 +14,8 @@ const BASE_BRANCH = "${{ needs.resolveSource.outputs.base-branch }}";
 
 /*
  * Pushes the release branches and opens the release PR with `WEBINY_BOT_TOKEN`, so both show up
- * as webiny-bot. The "Check webiny-bot token" step warns when the secret is not set. The npm
- * publish, the version tag and the GitHub Release (`pullRequestsCommandBeta.wac.ts`) still run
- * with `GH_TOKEN`.
+ * as webiny-bot. The "Check webiny-bot token" step warns when the secret is not set. The version
+ * tag and the GitHub Release (`pullRequestsCommandBeta.wac.ts`) are made as webiny-bot too.
  */
 
 export const v6_fullRelease = createWorkflow({
@@ -114,7 +113,7 @@ export const v6_fullRelease = createWorkflow({
                 SLACK_RELEASE_CHANNEL_WEBHOOK: "${{ secrets.SLACK_RELEASE_CHANNEL_WEBHOOK }}"
             },
             steps: [
-                ...createCheckWebinyBotTokenSteps({ opens: "release PR" }),
+                ...createCheckWebinyBotTokenSteps({ makes: "release PR" }),
                 {
                     name: "Set git email",
                     run: 'git config --global user.email "webiny-bot@webiny.com"'
