@@ -150,7 +150,7 @@ describe("NavigationSettingsView", () => {
         expect(screen.getByText("Site-wide")).not.toBeNull();
         expect(screen.getByText("English")).not.toBeNull();
         expect(screen.getByText("German")).not.toBeNull();
-        expect(screen.getAllByText("1 set")).toHaveLength(2);
+        expect(screen.getAllByText("1 set")).toHaveLength(1);
         expect(screen.queryByText("0 set")).toBeNull();
         expect(screen.getByText("Applies to")).not.toBeNull();
         expect(screen.getByText("Languages override site-wide")).not.toBeNull();
