@@ -156,6 +156,10 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         return this.registry.contextFor(this.contextInput(key));
     }
 
+    columnsFor(key: string): "half" | null {
+        return this.registry.columnsFor(key);
+    }
+
     levelLabel(level: SettingsLevelValues): string {
         const languageName = this.languageName(level.language ?? "");
         return SettingsLevelText.from(level.level, languageName).text;
@@ -437,7 +441,8 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             id,
             label: this.scopeLabel(id),
             setCount: Object.keys(draft.values(id)).length,
-            hasErrors: Object.keys(this.errors[id] ?? {}).length > 0
+            hasErrors: Object.keys(this.errors[id] ?? {}).length > 0,
+            isSiteWide: id === SettingsScopeId.GLOBAL
         }));
     }
 

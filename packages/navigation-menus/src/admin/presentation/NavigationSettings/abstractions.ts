@@ -13,6 +13,8 @@ export interface SettingsScopeItemVm {
     label: string;
     setCount: number;
     hasErrors: boolean;
+    /** The site-wide scope, not a language. */
+    isSiteWide: boolean;
 }
 
 export interface NavigationSettingsVm {
@@ -45,6 +47,8 @@ export interface INavigationSettingsPresenter {
     setRegistrations(configs: SettingsFieldConfig[]): void;
     inputFor(key: string): React.ComponentType<SettingInputProps>;
     contextFor(key: string): Record<string, unknown> | null;
+    /** `half` when the key's registration sits side by side with the next `half` field. */
+    columnsFor(key: string): "half" | null;
     /** The text of a level in the "Why this value?" list and the source tags. */
     levelLabel(level: SettingsLevelValues): string;
     selectScope(id: string): void;

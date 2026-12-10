@@ -241,6 +241,15 @@ describe("NavigationSettingsPresenter", () => {
             ]);
         });
 
+        it("marks only the site-wide scope as site-wide", () => {
+            expect(presenter.vm.scopes.map(scope => scope.isSiteWide)).toEqual([
+                true,
+                false,
+                false,
+                false
+            ]);
+        });
+
         it("titles the screen with the selected scope", () => {
             expect(presenter.vm.title).toBe("Navigation settings · Site-wide");
             presenter.selectScope("language:de");
@@ -318,6 +327,12 @@ describe("NavigationSettingsPresenter", () => {
                 modelId: "cms.models.article.entryUrlTemplate"
             });
             expect(presenter.contextFor("baseUrl")).toBeNull();
+        });
+
+        it("tells the columns of a registration", () => {
+            presenter.setRegistrations([{ key: "cms.models.*.entryUrlTemplate", columns: "half" }]);
+            expect(presenter.columnsFor("cms.models.article.entryUrlTemplate")).toBe("half");
+            expect(presenter.columnsFor("baseUrl")).toBeNull();
         });
 
         it("ranks the cascade keys of a registration", () => {
