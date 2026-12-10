@@ -22,6 +22,7 @@ export const SegmentItemsList = ({ section, segmentList, renderRows }: SegmentIt
             item={item}
             open={segmentList.openKey === item.key}
             isDefaults={item.key === defaults?.key}
+            canEdit={segmentList.canEdit}
             renderRows={renderRows}
             onOpen={segmentList.onOpen}
             onDone={segmentList.onDone}

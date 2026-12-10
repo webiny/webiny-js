@@ -2,6 +2,8 @@ import type { SegmentFilter } from "../SegmentFilter.js";
 
 /** What the list view of a section's segment items needs; its presence turns the list on. */
 export interface SegmentListProps {
+    /** Without edit permission the items have no "Use defaults" action. */
+    canEdit: boolean;
     /** The key of the one open item, else null. */
     openKey: string | null;
     filter: SegmentFilter;

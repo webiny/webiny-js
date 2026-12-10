@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
@@ -16,6 +16,7 @@ import { GetCodeChangesUseCase } from "~/admin/features/GetCodeChanges/abstracti
 import { LoadNavigationSettingsUseCase } from "~/admin/features/LoadNavigationSettings/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { RebuildAllMenusUseCase } from "~/admin/features/RebuildAllMenus/abstractions.js";
+import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigationSettings/abstractions.js";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 import { NavigationSettingsPresenterFeature } from "../feature.js";
@@ -39,6 +40,7 @@ interface ISetupOptions {
     baseUrl?: string;
     canEdit?: boolean;
     outdatedMenus?: number;
+    segmented?: boolean;
 }
 
 interface ISetupResult {
@@ -48,18 +50,35 @@ interface ISetupResult {
     updateSettings: ReturnType<typeof vi.fn>;
 }
 
-const createState = (baseUrl: string | undefined): NavigationSettingsState => ({
-    settings: {
-        global: baseUrl === undefined ? {} : { baseUrl },
-        languages: { de: { baseUrl: "https://de.example.com" } }
-    },
-    hash: "hash-1",
-    fields: [{ key: "baseUrl", label: "Base URL", group: "General", description: null }]
-});
+const ARTICLE_ENTRY = "cms.models.article.entryUrlTemplate";
+
+const createState = (baseUrl: string | undefined, segmented: boolean): NavigationSettingsState => {
+    const state: NavigationSettingsState = {
+        settings: {
+            global: baseUrl === undefined ? {} : { baseUrl },
+            languages: { de: { baseUrl: "https://de.example.com" } }
+        },
+        hash: "hash-1",
+        fields: [{ key: "baseUrl", label: "Base URL", group: "General", description: null }]
+    };
+    if (segmented) {
+        state.settings.global[ARTICLE_ENTRY] = "/a";
+        state.fields.push({
+            key: "cms.models.*.entryUrlTemplate",
+            label: "Entry URL template",
+            group: "CMS",
+            description: null
+        });
+    }
+    return state;
+};
 
 const setup = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
     const container = new Container();
-    const state = createState("baseUrl" in options ? options.baseUrl : "https://example.com");
+    const state = createState(
+        "baseUrl" in options ? options.baseUrl : "https://example.com",
+        options.segmented ?? false
+    );
     const loadSettings = vi.fn(async () => Result.ok(state));
     container.registerInstance(LoadNavigationSettingsUseCase, {
         execute: loadSettings
@@ -96,6 +115,14 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
             ])
         )
     } as unknown as ListLanguagesUseCase.Interface);
+
+    if (options.segmented) {
+        container.registerInstance(SettingKeySegments, {
+            prefix: "cms.models",
+            label: "Per model",
+            list: vi.fn(async () => Result.ok([{ value: "article", label: "Article" }]))
+        } as unknown as SettingKeySegments.Interface);
+    }
 
     LocalStorageFeature.register(container, { prefix: "test" });
 
@@ -173,6 +200,21 @@ describe("NavigationSettingsView", () => {
         expect(
             screen.getByRole("heading", { name: /Navigation settings · German/ })
         ).not.toBeNull();
+    });
+
+    it("wires the segment item footer to the presenter's cancel", async () => {
+        const { presenter } = await setup({ segmented: true });
+        fireEvent.click(await screen.findByText("Article"));
+        const done = screen.getByRole("button", { name: "Done" });
+        const footer = done.parentElement?.parentElement as HTMLElement;
+        act(() => {
+            presenter().setValue(ARTICLE_ENTRY, "/changed");
+        });
+        expect(presenter().vm.openSegmentItem).not.toBeNull();
+        fireEvent.click(within(footer).getByRole("button", { name: "Cancel" }));
+        expect(presenter().vm.openSegmentItem).toBeNull();
+        expect(presenter().vm.dirty).toBe(false);
+        expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
     });
 
     it("renders a section without segment groups as plain rows, not a list", async () => {

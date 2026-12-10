@@ -40,13 +40,19 @@ export class SegmentItemsState {
         this.snapshots = [];
     }
 
-    /** Restores the open item's keys and closes it; returns the restored keys. */
+    /** Closes the item and restores its keys; returns the keys whose value changed. */
     cancel(draft: SettingsDraft | null, scopeId: string): string[] {
         if (!draft) {
+            this.done();
             return [];
         }
-        const restored = this.snapshots.map(snapshot => snapshot.key);
+        const current = draft.values(scopeId);
+        const changed: string[] = [];
         for (const snapshot of this.snapshots) {
+            const owned = Object.hasOwn(current, snapshot.key);
+            if (owned !== snapshot.owned || !Object.is(current[snapshot.key], snapshot.value)) {
+                changed.push(snapshot.key);
+            }
             if (snapshot.owned) {
                 draft.set(scopeId, snapshot.key, snapshot.value);
             } else {
@@ -54,7 +60,7 @@ export class SegmentItemsState {
             }
         }
         this.done();
-        return restored;
+        return changed;
     }
 
     /** Removes this scope's values of the keys and closes the item; false without a draft. */

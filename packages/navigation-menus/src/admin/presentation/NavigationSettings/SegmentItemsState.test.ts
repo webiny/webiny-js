@@ -65,6 +65,13 @@ describe("SegmentItemsState", () => {
         expect(state.openKey).toBeNull();
     });
 
+    it("returns only the keys whose value changed on cancel", () => {
+        state.open(ARTICLE, [ENTRY, LIST], values());
+        draft.set(SCOPE, ENTRY, "/a");
+        draft.set(SCOPE, LIST, "/l");
+        expect(state.cancel(draft, SCOPE)).toEqual([LIST]);
+    });
+
     it("restores a removed value on cancel", () => {
         state.open(ARTICLE, [ENTRY, LIST], values());
         draft.remove(SCOPE, ENTRY);
@@ -90,9 +97,15 @@ describe("SegmentItemsState", () => {
         expect(state.openKey).toBeNull();
     });
 
-    it("does nothing on cancel and use defaults without a draft", () => {
+    it("closes on cancel without a draft and restores nothing", () => {
         state.open(ARTICLE, [ENTRY, LIST], values());
         expect(state.cancel(null, SCOPE)).toEqual([]);
+        expect(state.openKey).toBeNull();
+        expect(values()[ENTRY]).toBe("/a");
+    });
+
+    it("does nothing on use defaults without a draft", () => {
+        state.open(ARTICLE, [ENTRY, LIST], values());
         expect(state.useDefaults(null, SCOPE, [ENTRY])).toBe(false);
         expect(state.openKey).toBe(ARTICLE);
         expect(values()[ENTRY]).toBe("/a");
