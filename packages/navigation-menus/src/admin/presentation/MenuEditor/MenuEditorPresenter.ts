@@ -86,7 +86,6 @@ import { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
 import { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
 import type { CopyEditorHost } from "./CopyEditorHost.js";
-import type { NotBuiltMember } from "../NotBuiltReason.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
 import type {
     EditorDialog,
@@ -114,6 +113,8 @@ import { mapValidationIssues } from "./mapValidationIssues.js";
 import { MenuDraft } from "./MenuDraft.js";
 import type { MenuWriteError } from "./MenuWriteError.js";
 import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
+import { NotBuiltMembers } from "./NotBuiltMembers.js";
+import type { NotBuiltMembersHost } from "./NotBuiltMembersHost.js";
 import { QuietReload } from "./QuietReload.js";
 import type { QuietReloadHost } from "./QuietReloadHost.js";
 import { RevisionWrites } from "./RevisionWrites.js";
@@ -166,6 +167,7 @@ class MenuEditorPresenterImpl
     implements
         IMenuEditorPresenter,
         QuietReloadHost,
+        NotBuiltMembersHost,
         RevisionWritesHost,
         EditorCopiesHost,
         CopyEditorHost
@@ -191,9 +193,9 @@ class MenuEditorPresenterImpl
     viewingRevision: ViewedRevision | null = null;
     private serverNodeTypes: NodeTypeInfo[] = [];
     private nodeFields: NodeFieldsData = EMPTY_NODE_FIELDS;
-    private copies: MenuCopyItem[] = [];
+    copies: MenuCopyItem[] = [];
     /** The original as the load or the last copies answer names it (M9). */
-    private copyRoot: MenuCopyRoot | null = null;
+    copyRoot: MenuCopyRoot | null = null;
     /** The first build status read; the build status presenter starts with it. */
     private buildStatus: MenuBuildStatus | null = null;
     private languages: LanguageDto[] | null = null;
@@ -217,6 +219,7 @@ class MenuEditorPresenterImpl
     /** Watches the build end for the quiet reload (Decision 5); one per load. */
     private buildEndReaction: IReactionDisposer | null = null;
     private readonly quietReload: QuietReload;
+    readonly notBuiltMembers = new NotBuiltMembers(this);
     private readonly revisionWrites: RevisionWrites;
     private readonly editorCopies: EditorCopies;
 
@@ -307,6 +310,7 @@ class MenuEditorPresenterImpl
             draft: false,
             buildEndReaction: false,
             quietReload: false,
+            notBuiltMembers: false,
             revisionWrites: false,
             editorCopies: false,
             build: false,
@@ -1079,43 +1083,6 @@ class MenuEditorPresenterImpl
             return null;
         }
         return { ...item, syncMode: record.syncMode ?? item.syncMode };
-    }
-
-    /** Raw fields only: the build status view model calls this, and the editor `vm` reads that. */
-    notBuiltMember(menuId: string): NotBuiltMember | null {
-        const { group, record, token } = this;
-        const item = this.copies.find(copy => copy.menuId === menuId) ?? null;
-        const other = item ?? (this.copyRoot?.menuId === menuId ? this.copyRoot : null);
-        const flags = item?.flags;
-        const flagged = (flags?.needsTranslation ?? 0) + (flags?.missingTranslation ?? 0);
-        if (!group) {
-            return null;
-        }
-        if (record?.menuId === menuId) {
-            const hasPublished = (token?.publishedRevisionId ?? null) !== null;
-            const status = this.menu?.status ?? "";
-            const isCopy = record.source !== null;
-            const syncMode = record.syncMode;
-            return {
-                hasPublished,
-                status,
-                isCopy,
-                syncMode,
-                flagged,
-                duplicating: group.duplicating
-            };
-        }
-        if (!other) {
-            return null;
-        }
-        return {
-            hasPublished: other.status === "published",
-            status: other.status,
-            isCopy: item !== null,
-            syncMode: item?.syncMode ?? null,
-            flagged,
-            duplicating: group.duplicating
-        };
     }
 
     copyChanged(item: MenuCopyItem): void {

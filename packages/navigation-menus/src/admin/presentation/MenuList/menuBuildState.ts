@@ -50,13 +50,12 @@ export const menuBuildState = (summary: MenuSummary): MenuBuildState => {
     if (summary.build.builtAt) {
         return { kind: "built", builtAt: summary.build.builtAt };
     }
-    const translation = summary.translation;
     const reason = NotBuiltReason.from({
         hasPublished: summary.publishedRevisionId !== null,
         status: summary.status,
         isCopy: !summary.isRoot,
         syncMode: summary.syncMode,
-        flagged: (translation?.needsTranslation ?? 0) + (translation?.missingTranslation ?? 0),
+        flagged: NotBuiltReason.flagged(summary.translation),
         duplicating: summary.duplicating,
         slugConflict: summary.slugConflict,
         stopped: false

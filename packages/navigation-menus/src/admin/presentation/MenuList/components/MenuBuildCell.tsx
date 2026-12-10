@@ -1,7 +1,8 @@
 import React from "react";
-import { Tag, Text, Tooltip, TimeAgo } from "@webiny/admin-ui";
+import { Tag, Text, TimeAgo } from "@webiny/admin-ui";
 import type { MenuListRow } from "../abstractions.js";
 import type { MenuGroupBuildFailures } from "../menuBuildState.js";
+import { NotBuiltReasonTooltip } from "./NotBuiltReasonTooltip.js";
 
 export interface MenuBuildCellProps {
     row: MenuListRow;
@@ -20,19 +21,6 @@ const GroupFailures = ({ failures }: GroupFailuresProps) => {
         return null;
     }
     return <Tag variant={"destructive-light"} content={groupFailuresText(failures)} />;
-};
-
-interface NotBuiltReasonProps {
-    reason: string | null;
-    children: React.ReactNode;
-}
-
-/** The reason as a tooltip on "Not built" (as `CopyTag` does), when there is one. */
-const NotBuiltReasonTooltip = ({ reason, children }: NotBuiltReasonProps) => {
-    if (!reason) {
-        return <>{children}</>;
-    }
-    return <Tooltip content={reason} trigger={children} />;
 };
 
 /** A root kept as context: the same states as text, muted (designer answer 5). */
