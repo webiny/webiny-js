@@ -22,7 +22,7 @@ const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
     editable: true,
     readOnlyReason: null,
     filter: "all",
-    progress: { nodes: 6, translated: 3 },
+    progress: { nodes: 6, translated: 3, percent: 50 },
     flagCounts: [
         { text: "Needs translation", variant: "warning-light", count: 2 },
         { text: "Missing translation", variant: "destructive-light", count: 1 }
@@ -70,6 +70,7 @@ describe("CopyProgressStrip", () => {
         renderStrip(vmOf());
 
         expect(screen.getByText("3 of 6 nodes translated")).toBeTruthy();
+        expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("50");
         expect(screen.getByText("Needs translation · 2")).toBeTruthy();
         expect(screen.getByText("Missing translation · 1")).toBeTruthy();
     });
