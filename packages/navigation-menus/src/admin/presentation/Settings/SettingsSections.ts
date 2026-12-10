@@ -64,7 +64,8 @@ export class SettingsSections {
             setCount,
             scope: this.input.scope,
             levelLabel: level => this.input.levelLabel(level),
-            emptyText: "Not set"
+            emptyText: "Not set",
+            fallbackTagText: "Not set"
         }).toVm();
         return {
             key: `${title}:defaults`,
@@ -109,7 +110,8 @@ export class SettingsSections {
             setCount: owned.length,
             scope: this.input.scope,
             levelLabel: level => this.input.levelLabel(level),
-            emptyText: "Uses defaults"
+            emptyText: "Uses defaults",
+            fallbackTagText: "Uses defaults"
         }).toVm();
         return {
             key: `${keyPrefix}:${entry.value}`,

@@ -64,13 +64,15 @@ export class SegmentItemSummary {
             return { text: "Fix errors", variant: "destructive-light" };
         }
         if (input.setCount > 0) {
-            const text =
-                input.scope.level === "global" ? "Set site-wide" : `Set for ${input.scope.label}`;
+            let text = `Set for ${input.scope.label}`;
+            if (input.scope.level === "global") {
+                text = "Set site-wide";
+            }
             return { text, variant: "accent-light" };
         }
         if (inheritedFrom !== null) {
             return texts.inheritedTag(inheritedFrom);
         }
-        return { text: "Uses defaults", variant: "neutral-muted" };
+        return { text: input.fallbackTagText, variant: "neutral-muted" };
     }
 }
