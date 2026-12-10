@@ -18,7 +18,8 @@ class NavigationMenuSyncStateModelFactory implements ModelFactory.Interface {
             pendingStamp: fields.text().label("Pending Stamp"),
             nextStamp: fields.text().label("Next Stamp"),
             adoptHandledAt: fields.datetime().label("Adopt Handled At"),
-            systemSavedOn: fields.datetime().label("System Saved On")
+            systemSavedOn: fields.datetime().label("System Saved On"),
+            systemWrites: fields.text().label("System Writes")
         }));
 
         return [model];

@@ -15,7 +15,8 @@ class NavigationMenuSyncStateTransformerImpl implements TransformerAbstraction.I
             pendingStamp: entry.values.pendingStamp || undefined,
             nextStamp: entry.values.nextStamp || undefined,
             adoptHandledAt: entry.values.adoptHandledAt || undefined,
-            systemSavedOn: entry.values.systemSavedOn || undefined
+            systemSavedOn: entry.values.systemSavedOn || undefined,
+            systemWrites: entry.values.systemWrites ? JSON.parse(entry.values.systemWrites) : {}
         };
     }
 
@@ -42,6 +43,9 @@ class NavigationMenuSyncStateTransformerImpl implements TransformerAbstraction.I
         }
         if (record.systemSavedOn !== undefined) {
             values.systemSavedOn = record.systemSavedOn;
+        }
+        if (record.systemWrites !== undefined) {
+            values.systemWrites = JSON.stringify(record.systemWrites);
         }
 
         return values;

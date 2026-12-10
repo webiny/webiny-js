@@ -1,8 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { z } from "zod";
+import { Result } from "@webiny/feature/api";
 import { NavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
+import { useHandler } from "~tests/helpers/useHandler.js";
+import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { NavigationMenuSyncStatePatch } from "~/api/domain/NavigationMenuSyncState.js";
 import {
     CHANGE_MENU_SLUG,
     CREATE_MENU,
@@ -53,6 +58,59 @@ class ThrowingDescribeNodeTypeImpl
     public override async describe(): Promise<never> {
         throw new Error("Describe backend is down.");
     }
+}
+
+interface SyncStateReads {
+    /** Every `getMany` fails while set. */
+    fail: boolean;
+}
+
+const syncStateReads: SyncStateReads = { fail: false };
+
+class FailingSyncStateReads implements SyncStateRepository.Interface {
+    constructor(private readonly decoratee: SyncStateRepository.Interface) {}
+
+    async getMany(menuIds: string[]) {
+        if (syncStateReads.fail) {
+            return Result.fail(
+                NavigationMenuPersistenceError.from(new Error("State read failed."))
+            );
+        }
+        return this.decoratee.getMany(menuIds);
+    }
+
+    listByWatchIds(watchIds: string[]) {
+        return this.decoratee.listByWatchIds(watchIds);
+    }
+
+    update(menuId: string, patch: NavigationMenuSyncStatePatch) {
+        return this.decoratee.update(menuId, patch);
+    }
+
+    deleteMany(menuIds: string[]) {
+        return this.decoratee.deleteMany(menuIds);
+    }
+}
+
+const FailingSyncStateReadsDecorator = SyncStateRepository.createDecorator({
+    decorator: FailingSyncStateReads,
+    dependencies: []
+});
+
+interface RevisionRow {
+    id: string;
+    version: number;
+    savedOn: string;
+    bySync: boolean;
+}
+
+interface WrittenMenu extends RevisionRow {
+    menuId: string;
+}
+
+interface WrittenRevision {
+    menu: WrittenMenu;
+    token: Record<string, unknown>;
 }
 
 const ThrowingDescribeNodeType = NavigationNodeType.createImplementation({
@@ -470,5 +528,144 @@ describe("Navigation menus GraphQL", () => {
         const result = response.data.navigationMenus.listNodeFields;
         expect(result.error).toBeNull();
         expect(result.data).toEqual({ fields: [], layout: [] });
+    });
+});
+
+describe("Navigation menus GraphQL: revisions written by sync", () => {
+    const handler = useGraphQLHandler({
+        register: container => {
+            container.registerDecorator(FailingSyncStateReadsDecorator);
+        }
+    });
+
+    const run = async (query: string, variables?: Record<string, any>) => {
+        const [response] = await handler.invoke({ body: { query, variables } });
+        return response;
+    };
+
+    const syncStatesOf = async () => {
+        const { container } = await useHandler().handle();
+        return container.resolve(SyncStateRepository);
+    };
+
+    const listRevisions = async (menuId: string): Promise<RevisionRow[]> => {
+        const response = await run(LIST_MENU_REVISIONS, { menuId });
+        const result = response.data.navigationMenus.listMenuRevisions;
+        expect(result.error).toBeNull();
+        return result.data;
+    };
+
+    const bySyncOf = async (menuId: string) => {
+        const revisions = await listRevisions(menuId);
+        return revisions.map(revision => [revision.version, revision.bySync]);
+    };
+
+    /** Revision 1 published, revision 2 a draft saved by the editor. */
+    const createTwoRevisions = async (slug: string) => {
+        const created = await run(CREATE_MENU, { input: { title: "Main", slug, tree } });
+        const first: WrittenRevision = created.data.navigationMenus.createMenu.data;
+        const published = await run(PUBLISH_MENU, {
+            revisionId: first.menu.id,
+            token: first.token
+        });
+        const publishedResult: WrittenRevision = published.data.navigationMenus.publishMenu.data;
+        const updated = await run(UPDATE_MENU, {
+            input: { menuId: first.menu.menuId, title: "Main 2", token: publishedResult.token }
+        });
+        const second: WrittenRevision = updated.data.navigationMenus.updateMenu.data;
+        expect(second.menu.version).toBe(2);
+        return { menuId: first.menu.menuId, first, second };
+    };
+
+    it("marks the revision a sync wrote, not an editor-saved one, until an editor saves into it", async () => {
+        syncStateReads.fail = false;
+        const { menuId, second } = await createTwoRevisions("sync-written");
+        const syncStates = await syncStatesOf();
+        await syncStates.update(menuId, {
+            systemSavedOn: second.menu.savedOn,
+            systemWrite: { revisionId: second.menu.id, savedOn: second.menu.savedOn }
+        });
+
+        expect(await bySyncOf(menuId)).toEqual([
+            [2, true],
+            [1, false]
+        ]);
+
+        const edited = await run(UPDATE_MENU, {
+            input: { menuId, title: "Main 3", token: second.token }
+        });
+        const editedResult: WrittenRevision = edited.data.navigationMenus.updateMenu.data;
+        expect(editedResult.menu.id).toBe(second.menu.id);
+        expect(editedResult.menu.savedOn).not.toBe(second.menu.savedOn);
+
+        expect(await bySyncOf(menuId)).toEqual([
+            [2, false],
+            [1, false]
+        ]);
+    });
+
+    it("falls back to systemSavedOn for the latest revision only when no system write is stored", async () => {
+        syncStateReads.fail = false;
+        const { menuId, second } = await createTwoRevisions("sync-fallback");
+        const syncStates = await syncStatesOf();
+        await syncStates.update(menuId, { systemSavedOn: second.menu.savedOn });
+
+        expect(await bySyncOf(menuId)).toEqual([
+            [2, true],
+            [1, false]
+        ]);
+
+        // A rollback publish copies the latest `savedOn` onto the older revision.
+        const published = await run(PUBLISH_MENU, {
+            revisionId: second.menu.id,
+            token: second.token
+        });
+        const publishedResult: WrittenRevision = published.data.navigationMenus.publishMenu.data;
+        const rolledBack = await run(PUBLISH_MENU, {
+            revisionId: `${menuId}#0001`,
+            token: publishedResult.token
+        });
+        expect(rolledBack.data.navigationMenus.publishMenu.error).toBeNull();
+        const revisions = await listRevisions(menuId);
+        expect(revisions[1].savedOn).toBe(revisions[0].savedOn);
+        expect(revisions[0].savedOn).toBe(second.menu.savedOn);
+
+        expect(await bySyncOf(menuId)).toEqual([
+            [2, true],
+            [1, false]
+        ]);
+
+        // A stored system write of another revision turns the fallback off.
+        await syncStates.update(menuId, {
+            systemWrite: { revisionId: `${menuId}#0009`, savedOn: second.menu.savedOn }
+        });
+
+        expect(await bySyncOf(menuId)).toEqual([
+            [2, false],
+            [1, false]
+        ]);
+    });
+
+    it("marks no revision of a menu without a sync state", async () => {
+        syncStateReads.fail = false;
+        const { menuId } = await createTwoRevisions("sync-none");
+
+        expect(await bySyncOf(menuId)).toEqual([
+            [2, false],
+            [1, false]
+        ]);
+    });
+
+    it("fails when the sync state read fails", async () => {
+        syncStateReads.fail = false;
+        const { menuId } = await createTwoRevisions("sync-failed");
+        syncStateReads.fail = true;
+
+        const response = await run(LIST_MENU_REVISIONS, { menuId });
+        syncStateReads.fail = false;
+
+        const result = response.data.navigationMenus.listMenuRevisions;
+        expect(result.data).toBeNull();
+        expect(result.error.code).toBe("NavigationMenus/Menu/PersistenceError");
     });
 });

@@ -200,7 +200,8 @@ describe("NavigationMenuSyncStateTransformer", () => {
             pendingStamp: "p1",
             nextStamp: "n1",
             adoptHandledAt: "2026-01-01T00:00:00.000Z",
-            systemSavedOn: "2026-01-02T00:00:00.000Z"
+            systemSavedOn: "2026-01-02T00:00:00.000Z",
+            systemWrites: { "abc123#0002": "2026-01-02T00:00:00.000Z" }
         };
         const values = syncStates.toStorage(state);
         expect(
@@ -223,8 +224,16 @@ describe("NavigationMenuSyncStateTransformer", () => {
             pendingStamp: undefined,
             nextStamp: undefined,
             adoptHandledAt: undefined,
-            systemSavedOn: undefined
+            systemSavedOn: undefined,
+            systemWrites: {}
         });
+    });
+
+    it("reads an empty systemWrites value as an empty map", () => {
+        const record = syncStates.fromStorage(
+            createEntry<NavigationMenuSyncStateValues>({ menuId: "a", systemWrites: "" })
+        );
+        expect(record.systemWrites).toEqual({});
     });
 
     it("clears on null and skips undefined", () => {

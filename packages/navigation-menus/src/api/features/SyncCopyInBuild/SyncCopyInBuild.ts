@@ -290,7 +290,8 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             if (written) {
                 const doneResult = await this.syncStates.update(menuId, {
                     ...done,
-                    systemSavedOn: written.savedOn
+                    systemSavedOn: written.savedOn,
+                    systemWrite: { revisionId: written.id, savedOn: written.savedOn }
                 });
                 if (doneResult.isFail()) {
                     failure = doneResult.error.message;
@@ -355,7 +356,8 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             const healResult = await this.syncStates.update(menuId, {
                 pendingStamp: latest.systemStamp,
                 nextStamp: null,
-                systemSavedOn: latest.savedOn
+                systemSavedOn: latest.savedOn,
+                systemWrite: { revisionId: latest.id, savedOn: latest.savedOn }
             });
             if (healResult.isFail()) {
                 failure = healResult.error.message;

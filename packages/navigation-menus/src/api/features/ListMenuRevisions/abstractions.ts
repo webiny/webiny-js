@@ -6,12 +6,18 @@ import type {
     NavigationMenuPersistenceError
 } from "~/api/domain/errors.js";
 
-export interface NavigationMenuRevisionItem {
+/** A revision as the repository reads it. */
+export interface MenuRevisionRecord {
     id: string;
     version: number;
     status: NavigationMenuStatus;
     savedOn: string;
     savedBy: NavigationMenuIdentity;
+}
+
+export interface NavigationMenuRevisionItem extends MenuRevisionRecord {
+    /** The system's last write into the revision is its current `savedOn`. */
+    bySync: boolean;
 }
 
 type IListMenuRevisionsError =
@@ -40,7 +46,7 @@ type IListMenuRevisionsRepositoryError =
 export interface IListMenuRevisionsRepository {
     execute(
         menuId: string
-    ): Promise<Result<NavigationMenuRevisionItem[], IListMenuRevisionsRepositoryError>>;
+    ): Promise<Result<MenuRevisionRecord[], IListMenuRevisionsRepositoryError>>;
 }
 
 export const ListMenuRevisionsRepository = createAbstraction<IListMenuRevisionsRepository>(
