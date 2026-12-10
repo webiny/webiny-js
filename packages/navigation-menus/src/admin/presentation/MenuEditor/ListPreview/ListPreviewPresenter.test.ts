@@ -23,6 +23,7 @@ import { MenuDraft } from "../MenuDraft.js";
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import { GeneratedRowsPresenter as GeneratedRowsAbstraction } from "../GeneratedRows/abstractions.js";
 import { GeneratedRowsPresenter } from "../GeneratedRows/GeneratedRowsPresenter.js";
+import type { NotBuiltMembers } from "../NotBuiltMembers.js";
 import { ListPreviewPresenter as Abstraction } from "./abstractions.js";
 import { ListPreviewPresenter } from "./ListPreviewPresenter.js";
 
@@ -236,9 +237,7 @@ class FakeEditorHost implements EditorHost {
         // Not used here.
     }
 
-    notBuiltMember(): null {
-        return null;
-    }
+    readonly notBuiltMembers = { member: () => null } as unknown as NotBuiltMembers;
 
     select(id: string | null): void {
         this.selectedId = id;
