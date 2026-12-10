@@ -175,6 +175,13 @@ describe("NavigationSettingsView", () => {
         ).not.toBeNull();
     });
 
+    it("renders a section without segment groups as plain rows, not a list", async () => {
+        await setup();
+        expect(screen.getByText("Base URL")).not.toBeNull();
+        expect(screen.queryByText("Defaults")).toBeNull();
+        expect(screen.queryByText(/Items use the defaults/)).toBeNull();
+    });
+
     it("warns about a missing base URL until it is set", async () => {
         const { presenter } = await setup({ baseUrl: undefined });
         const text = "Base URL is not set, so menu URLs are relative.";
