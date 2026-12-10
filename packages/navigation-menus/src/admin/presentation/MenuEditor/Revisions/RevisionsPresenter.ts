@@ -3,14 +3,12 @@ import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
 import type { MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
+import { SHARED_REASONS } from "../../sharedReasons.js";
 import { RevisionsPresenter as Abstraction } from "./abstractions.js";
 import type { IRevisionsPresenter, RevisionRow, RevisionsVm } from "./abstractions.js";
 
 // Decision 6 and 17 texts of the editor's "Publish"; the others are placeholders (Decision 11).
-const PUBLISH_PERMISSION_REASON = "You are not allowed to publish menus.";
 const PUBLISH_BUILDING_REASON = "A build is running. Publish when it finishes.";
-const DUPLICATING_REASON =
-    "This menu is being duplicated. You can edit it when duplication finishes.";
 const PUBLISH_SAVING_REASON = "Wait for the save to finish.";
 const UNPUBLISH_PERMISSION_REASON = "You are not allowed to unpublish menus.";
 const DELETE_PERMISSION_REASON = "You are not allowed to delete menu revisions.";
@@ -140,13 +138,13 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
 
     private rollbackDisabledReason(editor: MenuEditorVm): string | null {
         if (!editor.canPublish) {
-            return PUBLISH_PERMISSION_REASON;
+            return SHARED_REASONS.notAllowedToPublish;
         }
         if (editor.building) {
             return PUBLISH_BUILDING_REASON;
         }
         if (editor.duplicating) {
-            return DUPLICATING_REASON;
+            return SHARED_REASONS.duplicatingReadOnly;
         }
         if (editor.saving) {
             return PUBLISH_SAVING_REASON;
@@ -159,7 +157,7 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
             return UNPUBLISH_PERMISSION_REASON;
         }
         if (editor.duplicating) {
-            return DUPLICATING_REASON;
+            return SHARED_REASONS.duplicatingReadOnly;
         }
         if (editor.saving) {
             return PUBLISH_SAVING_REASON;

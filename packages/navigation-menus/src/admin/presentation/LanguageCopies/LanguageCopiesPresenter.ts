@@ -12,6 +12,7 @@ import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChang
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import type { MenuLanguageOption } from "../MenuList/abstractions.js";
+import { SHARED_REASONS } from "../sharedReasons.js";
 import { LanguageCopiesPresenter as Abstraction } from "./abstractions.js";
 import type {
     CopyLineVm,
@@ -26,7 +27,6 @@ import type { CopyLineAction, SourceChangesState } from "./CopyLine.js";
 import { CreateCopyForm } from "./CreateCopyForm.js";
 
 const ANY_LANGUAGE_LABEL = "Any language";
-const CREATE_PERMISSION_REASON = "You are not allowed to create menus.";
 
 const IDLE: CopyLineAction = { busy: false, error: null };
 
@@ -132,7 +132,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             copies: this.lines(),
             createDisabledReason: this.permissions.canCreate("menu")
                 ? null
-                : CREATE_PERMISSION_REASON,
+                : SHARED_REASONS.notAllowedToCreate,
             create: form ? form.toVm(this.createLanguageOptions(), this.languagesLoading) : null
         };
     }

@@ -9,6 +9,7 @@ import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { Routes } from "~/admin/routes.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { SHARED_REASONS } from "../../sharedReasons.js";
 import { STATUS_TAGS } from "../../statusTag.js";
 import { BuildStatusControl } from "./BuildStatusControl.js";
 import { LanguageSwitcher } from "./LanguageSwitcher.js";
@@ -24,6 +25,25 @@ const ERRORS_TEXT = "Errors";
 export interface EditorToolbarProps {
     presenter: IMenuEditorPresenter;
 }
+
+/** Disabled with the list's reason while the group is being duplicated (Decision 12). */
+const LanguageCopiesButton = observer(({ presenter }: EditorToolbarProps) => {
+    const duplicating = presenter.vm.duplicating;
+    const button = (
+        <Button
+            variant={"ghost"}
+            size={"sm"}
+            icon={<LanguageIcon />}
+            text={LANGUAGE_COPIES_TEXT}
+            disabled={duplicating}
+            onClick={() => presenter.openLanguageCopies()}
+        />
+    );
+    if (!duplicating) {
+        return button;
+    }
+    return <DisabledWithReason reason={SHARED_REASONS.duplicating}>{button}</DisabledWithReason>;
+});
 
 const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
     const reason = presenter.vm.publishDisabledReason;
@@ -93,13 +113,7 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                         onClick={() => presenter.menuSettings.open()}
                     />
                     {hasErrors ? <Tag variant={"destructive-light"} content={ERRORS_TEXT} /> : null}
-                    <Button
-                        variant={"ghost"}
-                        size={"sm"}
-                        icon={<LanguageIcon />}
-                        text={LANGUAGE_COPIES_TEXT}
-                        onClick={() => presenter.openLanguageCopies()}
-                    />
+                    <LanguageCopiesButton presenter={presenter} />
                     {vm.readOnly ? null : (
                         <Button
                             variant={"secondary"}

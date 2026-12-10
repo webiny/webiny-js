@@ -486,6 +486,20 @@ describe("MenuEditorPresenter identifier", () => {
         expect(open).not.toHaveBeenCalled();
     });
 
+    it("the locked link is disabled in a revision view", async () => {
+        await setup({ slugLocked: true, revision: "main#0001" });
+        const open = vi.spyOn(editor.duplicate, "open");
+
+        expect(presenter.vm.identifier.duplicateDisabledReason).toBe(
+            "Open the latest revision to duplicate."
+        );
+        presenter.openDuplicate();
+        editor.openDuplicate();
+
+        expect(open).not.toHaveBeenCalled();
+        expect(editor.duplicate.vm.open).toBe(false);
+    });
+
     it("the editor's dispose disposes the duplicate presenter", async () => {
         await setup();
         const dispose = vi.spyOn(editor.duplicate, "dispose");

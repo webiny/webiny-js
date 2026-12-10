@@ -1,12 +1,10 @@
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
+import { SHARED_REASONS } from "../sharedReasons.js";
 import { STATUS_TAGS } from "../statusTag.js";
 import type { MenuDeleteBlockedCopy } from "./abstractions.js";
 import { menuActionState } from "./menuActionState.js";
 import { menuStatusState } from "./menuStatusState.js";
-
-const NOT_ALLOWED_TO_DELETE = "You are not allowed to delete menus.";
-const BEING_DUPLICATED = "This menu is being duplicated.";
 
 export interface MenuBlockedCopyPermissions {
     canCreate: boolean;
@@ -26,9 +24,9 @@ export const menuBlockedCopy = (
 ): MenuDeleteBlockedCopy => {
     let deleteDisabledReason: string | null = null;
     if (!permissions.canDelete) {
-        deleteDisabledReason = NOT_ALLOWED_TO_DELETE;
+        deleteDisabledReason = SHARED_REASONS.notAllowedToDelete;
     } else if (summary?.duplicating && summary.duplicate?.running !== false) {
-        deleteDisabledReason = BEING_DUPLICATED;
+        deleteDisabledReason = SHARED_REASONS.duplicating;
     }
     if (!summary) {
         return {
