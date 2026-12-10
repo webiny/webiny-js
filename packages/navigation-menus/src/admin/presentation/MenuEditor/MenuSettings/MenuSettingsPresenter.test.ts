@@ -43,6 +43,8 @@ import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.js";
 import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { LanguageCopiesPresenter } from "../../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter as EditorAbstraction } from "../abstractions.js";
 import { BuildStatusPresenter } from "../BuildStatus/BuildStatusPresenter.js";
 import { GeneratedRowsPresenter } from "../GeneratedRows/GeneratedRowsPresenter.js";
@@ -320,6 +322,8 @@ describe("MenuSettingsPresenter", () => {
         container.register(NodeFormPresenter);
         container.register(ListPreviewPresenter);
         container.register(MenuSettingsPresenter);
+        registerLanguageCopiesFakes(container);
+        container.register(LanguageCopiesPresenter);
         container.register(MenuEditorPresenter);
         editor = container.resolve(EditorAbstraction);
         editor.setSettingsFieldConfigs([CMS_FIELD, PER_MODEL_FIELD]);

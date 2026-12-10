@@ -42,6 +42,8 @@ import type { ModeSwitchDialogState } from "./abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "./BuildStatus/BuildStatusPresenter.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
@@ -86,6 +88,7 @@ interface INotifierMocks extends EditorNotifier {
     success: Mock;
     error: Mock;
     info: Mock;
+    infoWithAction: Mock;
     copyText: Mock;
 }
 
@@ -336,12 +339,15 @@ describe("MenuEditorPresenter revisions", () => {
             execute: vi.fn(async () => Result.ok({ levels: [], fields: [] }))
         } as unknown as LoadMenuSettingsUseCase.Interface);
         container.register(MenuSettingsPresenter);
+        registerLanguageCopiesFakes(container);
+        container.register(LanguageCopiesPresenter);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         notifier = {
             success: vi.fn(),
             error: vi.fn(),
             info: vi.fn(),
+            infoWithAction: vi.fn(),
             copyText: vi.fn(async () => undefined)
         };
         presenter.setNotifier(notifier);
@@ -445,7 +451,7 @@ describe("MenuEditorPresenter revisions", () => {
 
             expect(presenter.vm.dialog).toBeNull();
             expect(unpublishMenu).toHaveBeenCalledTimes(1);
-            expect(notifier.info).not.toHaveBeenCalled();
+            expect(notifier.infoWithAction).not.toHaveBeenCalled();
         });
 
         it("asks first on a publishWhenTranslated copy and shows the sync mode toast", async () => {
@@ -487,9 +493,10 @@ describe("MenuEditorPresenter revisions", () => {
                 "main-de",
                 createToken("main-de", { publishedRevisionId: "main-de#0006" })
             );
-            expect(notifier.info).toHaveBeenCalledWith(
+            expect(notifier.infoWithAction).toHaveBeenCalledWith(
                 "Sync mode is now Draft",
-                "Unpublishing stopped automatic publishing for Deutsch (de-DE)."
+                "Unpublishing stopped automatic publishing for Deutsch (de-DE).",
+                expect.objectContaining({ text: "Change mode" })
             );
         });
 
@@ -662,9 +669,10 @@ describe("MenuEditorPresenter revisions", () => {
                 createToken("main-de", { publishedRevisionId: "main-de#0006" })
             );
             expect(presenter.vm.status).toBe("changesPending");
-            expect(notifier.info).toHaveBeenCalledWith(
+            expect(notifier.infoWithAction).toHaveBeenCalledWith(
                 "Sync mode is now Draft",
-                "Rolling back to revision 5 stopped automatic publishing for Deutsch (de-DE)."
+                "Rolling back to revision 5 stopped automatic publishing for Deutsch (de-DE).",
+                expect.objectContaining({ text: "Change mode" })
             );
         });
 
@@ -740,7 +748,7 @@ describe("MenuEditorPresenter revisions", () => {
                 "main-de#0005",
                 createToken("main-de", { publishedRevisionId: null })
             );
-            expect(notifier.info).toHaveBeenCalledTimes(1);
+            expect(notifier.infoWithAction).toHaveBeenCalledTimes(1);
         });
 
         it("takes the Draft mode from a rollback, so the next unpublish asks nothing", async () => {

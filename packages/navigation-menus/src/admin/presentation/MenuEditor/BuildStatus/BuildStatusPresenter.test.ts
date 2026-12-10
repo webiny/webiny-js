@@ -24,6 +24,7 @@ interface INotifierMocks extends EditorNotifier {
     success: Mock;
     error: Mock;
     info: Mock;
+    infoWithAction: Mock;
     copyText: Mock;
 }
 
@@ -139,6 +140,7 @@ describe("BuildStatusPresenter", () => {
             success: vi.fn(),
             error: vi.fn(),
             info: vi.fn(),
+            infoWithAction: vi.fn(),
             copyText: vi.fn(async () => undefined)
         };
         presenter.attach({ vm: null, notifier, updateNode: vi.fn() } as unknown as EditorHost);

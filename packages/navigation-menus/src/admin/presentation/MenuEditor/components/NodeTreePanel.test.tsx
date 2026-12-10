@@ -33,6 +33,8 @@ import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstraction
 import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { LanguageCopiesPresenter } from "../../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter as Abstraction } from "../abstractions.js";
 import { MenuEditorPresenter } from "../MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "../BuildStatus/BuildStatusPresenter.js";
@@ -282,6 +284,8 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<Abstraction
         execute: vi.fn(async () => Result.ok({ levels: [], fields: [] }))
     } as unknown as LoadMenuSettingsUseCase.Interface);
     container.register(MenuSettingsPresenter);
+    registerLanguageCopiesFakes(container);
+    container.register(LanguageCopiesPresenter);
     container.register(MenuEditorPresenter);
     const presenter = container.resolve(Abstraction);
     presenter.setNodeTypeConfigs(CONFIGS);

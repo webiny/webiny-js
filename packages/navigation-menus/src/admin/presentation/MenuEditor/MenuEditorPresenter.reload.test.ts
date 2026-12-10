@@ -36,6 +36,8 @@ import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
+import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 
 interface IDeferred<T> {
@@ -238,6 +240,8 @@ describe("MenuEditorPresenter quiet reload", () => {
             execute: vi.fn(async () => Result.ok({ levels: [], fields: [] }))
         } as unknown as LoadMenuSettingsUseCase.Interface);
         container.register(MenuSettingsPresenter);
+        registerLanguageCopiesFakes(container);
+        container.register(LanguageCopiesPresenter);
         container.register(MenuEditorPresenter);
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);
         presenter = container.resolve(Abstraction);

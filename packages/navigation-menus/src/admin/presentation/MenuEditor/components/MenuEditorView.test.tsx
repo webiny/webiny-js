@@ -42,6 +42,7 @@ import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.j
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import { Routes } from "~/admin/routes.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
+import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { MenuEditorPresenterFeature } from "../feature.js";
 import { MenuEditorView } from "./MenuEditorView.js";
@@ -433,6 +434,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     container.registerInstance(NavigationMenuPermissions, {
         canRead: vi.fn(() => true),
         canEdit: vi.fn(() => canEdit),
+        canCreate: vi.fn(() => true),
         canPublish: vi.fn(() => canPublish),
         canUnpublish: vi.fn(() => true),
         canDelete: vi.fn(() => true)
@@ -446,6 +448,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     container.registerInstance(LoadMenuSettingsUseCase, {
         execute: loadMenuSettings
     } as unknown as LoadMenuSettingsUseCase.Interface);
+    registerLanguageCopiesFakes(container);
     container.register(MenuBuildMessages).inSingletonScope();
     LocalStorageFeature.register(container, { prefix: "test" });
     container.registerInstance(FormModelFactory, createTestFormModelFactory());
@@ -979,6 +982,39 @@ describe("MenuEditorView", () => {
         expect(within(drawer).getByText("Menu settings")).toBeTruthy();
         expect(within(drawer).getByRole("tab", { name: "General" })).toBeTruthy();
         expect(loadMenuSettings).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens the language copies drawer from the toolbar, after Menu settings", async () => {
+        await renderView();
+
+        const settings = screen.getByRole("button", { name: "Menu settings" });
+        const copies = screen.getByRole("button", { name: "Language copies" });
+        expect(
+            settings.compareDocumentPosition(copies) & Node.DOCUMENT_POSITION_FOLLOWING
+        ).not.toBe(0);
+
+        fireEvent.click(copies);
+
+        const drawer = await screen.findByRole("dialog");
+        expect(await within(drawer).findByText("English (US) · original")).toBeTruthy();
+        expect(within(drawer).getByText("Deutsch")).toBeTruthy();
+    });
+
+    it("asks before opening a copy from the language copies drawer while dirty; Stay keeps the route", async () => {
+        const { presenter, router } = await renderView();
+
+        makeDirty(presenter());
+        fireEvent.click(screen.getByRole("button", { name: "Language copies" }));
+        const drawer = await screen.findByRole("dialog");
+        fireEvent.click(await within(drawer).findByRole("button", { name: "Open" }));
+
+        expect(router.goToRoute).toHaveBeenCalledWith(Routes.Editor, { menuId: "main-de" });
+        expect(await screen.findByText("Leave without saving?")).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: "Stay", hidden: true }));
+        expect(screen.queryByText("Leave without saving?")).toBeNull();
+        expect(router.navigations).toEqual([]);
+        expect(presenter().vm.dirty).toBe(true);
     });
 
     it("shows the Errors tag on Menu settings while the title has a save issue", async () => {

@@ -13,7 +13,9 @@ import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { SettingsFieldConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus, MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuCopyRoot } from "~/admin/domain/MenuCopyItem.js";
 import type {
     MenuDetails,
     MenuEditToken,
@@ -80,6 +82,7 @@ import type { GeneratedRowsLoadInput } from "./GeneratedRows/abstractions.js";
 import { NodeFormPresenter } from "./NodeForm/abstractions.js";
 import { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
+import { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import type {
     EditorDialog,
     EditorNodeType,
@@ -95,6 +98,8 @@ import type {
     StaleCause,
     ViewedRevision
 } from "./abstractions.js";
+import { EditorCopies } from "./EditorCopies.js";
+import type { EditorCopiesHost } from "./EditorCopiesHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import { createNodeKinds } from "./editorNodeKinds.js";
 import { editorStatus, revisionStatus } from "./editorStatus.js";
@@ -153,7 +158,9 @@ const changeTypeTitle = (typeLabel: string): string => `Change to ${typeLabel}?`
 const changeTypeBody = (oldTypeLabel: string): string =>
     `Its ${oldTypeLabel} settings are cleared.`;
 
-class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, RevisionWritesHost {
+class MenuEditorPresenterImpl
+    implements IMenuEditorPresenter, QuietReloadHost, RevisionWritesHost, EditorCopiesHost
+{
     notifier: EditorNotifier | null = null;
     private configs: NodeTypeConfig[] = [];
     /** The route params of the last `load`; a delete of the latest revision loads them again. */
@@ -176,6 +183,8 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
     private serverNodeTypes: NodeTypeInfo[] = [];
     private nodeFields: NodeFieldsData = EMPTY_NODE_FIELDS;
     private copies: MenuCopyItem[] = [];
+    /** The original as the last copies answer names it (M9); null before one. */
+    private copyRoot: MenuCopyRoot | null = null;
     /** The first build status read; the build status presenter starts with it. */
     private buildStatus: MenuBuildStatus | null = null;
     private languages: LanguageDto[] | null = null;
@@ -200,6 +209,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
     private buildEndReaction: IReactionDisposer | null = null;
     private readonly quietReload: QuietReload;
     private readonly revisionWrites: RevisionWrites;
+    private readonly editorCopies: EditorCopies;
 
     constructor(
         private readonly getMenu: GetMenuUseCase.Interface,
@@ -218,6 +228,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         public readonly nodeForm: NodeFormPresenter.Interface,
         public readonly listPreview: ListPreviewPresenter.Interface,
         public readonly menuSettings: MenuSettingsPresenter.Interface,
+        public readonly languageCopies: LanguageCopiesPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
         this.draft = new MenuDraft();
@@ -228,12 +239,14 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             unpublishMenu,
             deleteMenuRevision
         );
+        this.editorCopies = new EditorCopies(this);
         makeAutoObservable<
             MenuEditorPresenterImpl,
             | "configs"
             | "serverNodeTypes"
             | "nodeFields"
             | "copies"
+            | "copyRoot"
             | "buildStatus"
             | "languages"
             | "loadedTree"
@@ -244,6 +257,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             | "buildEndReaction"
             | "quietReload"
             | "revisionWrites"
+            | "editorCopies"
             | "getMenu"
             | "listNodeTypes"
             | "listNodeFields"
@@ -268,6 +282,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             serverNodeTypes: observableRef,
             nodeFields: observableRef,
             copies: observableRef,
+            copyRoot: observableRef,
             buildStatus: observableRef,
             languages: observableRef,
             tree: observableRef,
@@ -283,12 +298,14 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
             buildEndReaction: false,
             quietReload: false,
             revisionWrites: false,
+            editorCopies: false,
             build: false,
             revisions: false,
             generated: false,
             nodeForm: false,
             listPreview: false,
             menuSettings: false,
+            languageCopies: false,
             getMenu: false,
             listNodeTypes: false,
             listNodeFields: false,
@@ -930,6 +947,12 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         this.nodeForm.dispose();
         this.listPreview.dispose();
         this.menuSettings.dispose();
+        this.languageCopies.dispose();
+    }
+
+    /** Opens the language copies drawer for the open menu (Decision 5). */
+    openLanguageCopies(): void {
+        this.editorCopies.open();
     }
 
     /** The list nodes go to one preview call; without `canEdit("menu")` none is made. */
@@ -978,6 +1001,11 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         this.record = record;
     }
 
+    adoptCopies(data: MenuCopiesData): void {
+        this.copies = data.copies;
+        this.copyRoot = data.root;
+    }
+
     /** A read of the load failed: the editor shows its message instead of the menu. */
     private failLoad(message: string): void {
         runInAction(() => {
@@ -1007,6 +1035,7 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         this.serverNodeTypes = [];
         this.nodeFields = EMPTY_NODE_FIELDS;
         this.copies = [];
+        this.copyRoot = null;
         this.buildStatus = null;
         this.languages = null;
         this.tree = [];
@@ -1395,11 +1424,14 @@ class MenuEditorPresenterImpl implements IMenuEditorPresenter, QuietReloadHost, 
         });
     }
 
-    /** The original's language comes from its build status entry (Decision 18). */
+    /** The original's language: the copies data's (M9), else its build status entry (Decision 18). */
     rootLanguage(): string | null {
         const group = this.group;
         if (!group) {
             return null;
+        }
+        if (this.copyRoot) {
+            return this.copyRoot.language;
         }
         const entry = this.buildStatus?.languages.find(item => item.menuId === group.rootMenuId);
         if (entry) {
@@ -1455,6 +1487,7 @@ export const MenuEditorPresenter = Abstraction.createImplementation({
         NodeFormPresenter,
         ListPreviewPresenter,
         MenuSettingsPresenter,
+        LanguageCopiesPresenter,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });
