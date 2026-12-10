@@ -3,12 +3,15 @@ import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions.js";
 import { IdentifierCheck } from "../../IdentifierCheck/IdentifierCheck.js";
+import { SHARED_REASONS } from "../../sharedReasons.js";
 import { DuplicateMenuPresenter as Abstraction } from "./abstractions.js";
 import type {
     DuplicateMenuOpenInput,
     DuplicateMenuVm,
     IDuplicateMenuPresenter
 } from "./abstractions.js";
+
+const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
 
 class DuplicateMenuPresenterImpl implements IDuplicateMenuPresenter {
     private isOpen = false;
@@ -94,6 +97,10 @@ class DuplicateMenuPresenterImpl implements IDuplicateMenuPresenter {
                 this.duplicating = false;
                 if (error.is("NavigationMenus/MenuGroup/SlugTaken")) {
                     this.identifierCheck.recheck();
+                    return;
+                }
+                if (error.is(DUPLICATING_CODE)) {
+                    this.error = SHARED_REASONS.duplicating;
                     return;
                 }
                 this.error = error.message;

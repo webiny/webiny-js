@@ -8,6 +8,8 @@ import type { MenuLanguageOption } from "../MenuList/abstractions.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
 import type { CreateCopyVm } from "./abstractions.js";
 
+const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
+
 export interface CreateCopyFormInput {
     rootMenuId: string;
     canPublish: boolean;
@@ -111,6 +113,10 @@ export class CreateCopyForm {
                 this.creating = false;
                 if (error.is("NavigationMenus/Menu/LanguageTaken")) {
                     this.languageTaken = true;
+                    return;
+                }
+                if (error.is(DUPLICATING_CODE)) {
+                    this.error = SHARED_REASONS.duplicating;
                     return;
                 }
                 this.error = error.message;
