@@ -307,6 +307,7 @@ describe("MenuSettingsDrawer", () => {
         expect(identifier.readOnly).toBe(false);
         expect(identifier.disabled).toBe(false);
         expect(change().disabled).toBe(true);
+        expect(screen.getByText("The website loads this menu by its identifier.")).toBeTruthy();
 
         fireEvent.change(identifier, { target: { value: "header-nav" } });
 

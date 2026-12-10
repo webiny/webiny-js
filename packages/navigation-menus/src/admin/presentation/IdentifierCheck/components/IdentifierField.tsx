@@ -6,6 +6,8 @@ const INVALID_IDENTIFIER = "Use lowercase letters, numbers and hyphens.";
 
 export interface IdentifierFieldProps {
     label: string;
+    /** Shown under the label (the `Input` `description` prop). */
+    description?: string;
     value: string;
     state: IdentifierState;
     disabled: boolean;
@@ -36,6 +38,7 @@ const identifierFeedback = (state: IdentifierState): IdentifierFeedback => {
 /** An identifier input with the live availability note or message. */
 export const IdentifierField = ({
     label,
+    description,
     value,
     state,
     disabled,
@@ -46,6 +49,7 @@ export const IdentifierField = ({
     return (
         <Input
             label={label}
+            description={description}
             required={true}
             value={value}
             disabled={disabled}

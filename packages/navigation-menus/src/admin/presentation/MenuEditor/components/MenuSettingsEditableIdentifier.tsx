@@ -4,8 +4,9 @@ import { Alert, Button } from "@webiny/admin-ui";
 import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 
-// 7e Decision 13.
+// 7e Decision 13; the description is the 7d text.
 const IDENTIFIER_LABEL = "Identifier";
+const IDENTIFIER_DESCRIPTION = "The website loads this menu by its identifier.";
 const CHANGE_IDENTIFIER_TEXT = "Change identifier";
 
 export interface MenuSettingsEditableIdentifierProps {
@@ -22,6 +23,7 @@ export const MenuSettingsEditableIdentifier = observer(
             <div className={"flex flex-col gap-sm"}>
                 <IdentifierField
                     label={IDENTIFIER_LABEL}
+                    description={IDENTIFIER_DESCRIPTION}
                     value={identifier.value}
                     state={identifier.state}
                     disabled={identifier.readOnly || identifier.changing}
