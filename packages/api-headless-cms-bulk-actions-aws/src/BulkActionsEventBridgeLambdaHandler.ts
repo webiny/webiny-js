@@ -5,7 +5,8 @@ import {
 } from "@webiny/api-kernel-aws/abstractions/handlers/EventBridgeInputHandler.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { TaskService } from "@webiny/api-core/features/task/TaskService/abstractions.js";
-import type { InputContext, NextFunction } from "@webiny/api-kernel-core";
+import type { InputContext } from "@webiny/api-kernel-core";
+import type { NextFunction } from "@webiny/api-kernel-core";
 
 const DETAIL_TYPE = "WebinyEmptyTrashBin";
 

@@ -1,6 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
 import type { FileAlreadyExistsError, FilePersistenceError } from "~/domain/file/errors.js";
+import type { FolderPrefix } from "~/domain/file/FolderPrefix.js";
 
 export interface FileContentsStoragePutInput {
     /** The file's key, relative to the current tenant's files (`<id>/<name>`). */
@@ -27,11 +28,11 @@ export interface IFileContentsStorage {
     delete(key: string): Promise<Result<void, DeleteError>>;
 
     /**
-     * Deletes everything stored under a folder of the current tenant's files. `prefix` names the
-     * folder and ends in `/` (`tmp/2026-12-01/`). Any other prefix fails, so a mistake can never
-     * delete all of a tenant's files. An empty folder is not an error.
+     * Deletes everything stored under a folder of the current tenant's files. An empty folder is
+     * not an error. `FolderPrefix` only holds a folder below the tenant's files, so a mistake can
+     * never delete all of them.
      */
-    deletePrefix(prefix: string): Promise<Result<void, DeleteError>>;
+    deletePrefix(prefix: FolderPrefix): Promise<Result<void, DeleteError>>;
 
     /**
      * The size and content type of what is stored under the key, or `null` when nothing is. Lets a

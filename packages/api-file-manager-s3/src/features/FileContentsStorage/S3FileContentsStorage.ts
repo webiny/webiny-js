@@ -1,10 +1,8 @@
 import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
 import { Result } from "@webiny/feature/api";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
-import {
-    FileContentsStorage,
-    isFolderPrefix
-} from "@webiny/api-file-manager/features/file/FileContentsStorage/index.js";
+import { FileContentsStorage } from "@webiny/api-file-manager/features/file/FileContentsStorage/index.js";
+import type { FolderPrefix } from "@webiny/api-file-manager/domain/file/FolderPrefix.js";
 import {
     FileAlreadyExistsError,
     FilePersistenceError
@@ -74,12 +72,11 @@ class S3FileContentsStorageImpl implements FileContentsStorage.Interface {
         }
     }
 
-    async deletePrefix(prefix: string): Promise<Result<void, FileContentsStorage.DeleteError>> {
-        if (!isFolderPrefix(prefix)) {
-            return Result.fail(toPersistenceError(new Error(`Not a folder prefix: "${prefix}".`)));
-        }
+    async deletePrefix(
+        prefix: FolderPrefix
+    ): Promise<Result<void, FileContentsStorage.DeleteError>> {
+        const objectPrefix = this.toObjectKey(prefix.toString());
         try {
-            const objectPrefix = this.toObjectKey(prefix);
             let continuationToken: string | undefined;
             do {
                 // oxlint-disable-next-line no-await-in-loop -- one page at a time.
@@ -98,18 +95,19 @@ class S3FileContentsStorageImpl implements FileContentsStorage.Interface {
                     });
                     const failed = deleted.Errors?.[0];
                     if (failed) {
-                        return Result.fail(
-                            toPersistenceError(
-                                new Error(`Could not delete "${failed.Key}": ${failed.Message}`)
-                            )
+                        const error = new Error(
+                            `Could not delete "${failed.Key}": ${failed.Message}`
                         );
+                        const persistenceError = toPersistenceError(error);
+                        return Result.fail(persistenceError);
                     }
                 }
                 continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
             } while (continuationToken);
             return Result.ok();
         } catch (error) {
-            return Result.fail(toPersistenceError(error));
+            const persistenceError = toPersistenceError(error);
+            return Result.fail(persistenceError);
         }
     }
 

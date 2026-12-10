@@ -49,10 +49,8 @@ import { ProcessOwner } from "@webiny/api-kernel-core";
 import { BackgroundTasksStandaloneFeature } from "@webiny/background-tasks-standalone";
 import { startTaskRecovery } from "@webiny/background-tasks-standalone";
 import { stopBackgroundTasks } from "@webiny/background-tasks-standalone";
-import {
-    DeleteTemporaryUploadsFeature,
-    FileManagerStandaloneFeature
-} from "@webiny/api-file-manager-standalone";
+import { DeleteTemporaryUploadsFeature } from "@webiny/api-file-manager-standalone";
+import { FileManagerStandaloneFeature } from "@webiny/api-file-manager-standalone";
 import { registerSchedulerServer, startSchedulerServer } from "~/scheduler/schedulerServer.js";
 import { startBulkActionsServer } from "~/bulkActions/bulkActionsServer.js";
 import { startFileManagerServer } from "~/fileManager/fileManagerServer.js";

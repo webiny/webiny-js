@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { open, readFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FolderPrefix } from "@webiny/api-file-manager/domain/file/FolderPrefix.js";
 import { ObjectFileContentsStorage } from "~/features/FileContentsStorage/ObjectFileContentsStorage.js";
 import { GetFileContentsByKeyUseCase } from "~/features/GetFileContentsByKey/GetFileContentsByKeyUseCase.js";
 import {
@@ -176,7 +177,7 @@ describe("delete a folder of file contents", () => {
         );
         await writeTestFile(`tenants/${TENANT_ID}/files/abc/report.txt`, Buffer.from("d"));
 
-        const result = await createStorage().deletePrefix("tmp/2026-12-01/");
+        const result = await createStorage().deletePrefix(FolderPrefix.from("tmp/2026-12-01/"));
 
         expect(result.isOk()).toBe(true);
         expect(existsSync(path.join(filesPath(), "tmp", "2026-12-01"))).toBe(false);
@@ -187,17 +188,8 @@ describe("delete a folder of file contents", () => {
     });
 
     it("should not fail for a folder with nothing in it", async () => {
-        const result = await createStorage().deletePrefix("tmp/2026-12-01/");
+        const result = await createStorage().deletePrefix(FolderPrefix.from("tmp/2026-12-01/"));
 
         expect(result.isOk()).toBe(true);
-    });
-
-    it.each(["", "/", "tmp", "../tmp/"])("should refuse the prefix %j", async prefix => {
-        await writeTestFile(`tenants/${TENANT_ID}/files/abc/report.txt`, Buffer.from("d"));
-
-        const result = await createStorage().deletePrefix(prefix);
-
-        expect(result.isFail()).toBe(true);
-        expect(existsSync(path.join(filesPath(), "abc", "report.txt"))).toBe(true);
     });
 });

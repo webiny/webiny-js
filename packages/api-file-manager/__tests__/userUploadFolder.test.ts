@@ -49,4 +49,16 @@ describe("UserUploadFolder", () => {
     ])("tells whether %s is temporary: %s", (key, temporary) => {
         expect(UserUploadFolder.isTemporaryKey(key)).toBe(temporary);
     });
+
+    it("names the expired temporary days: from 2 to 31 days ago, in UTC", () => {
+        // 00:30 in UTC+1 is still the previous day in UTC.
+        const prefixes = UserUploadFolder.expiredTemporaryDays(
+            new Date("2026-12-10T00:30:00.000+01:00")
+        );
+        const folders = prefixes.map(prefix => prefix.toString());
+
+        expect(folders).toHaveLength(30);
+        expect(folders[0]).toBe("tmp/2026-12-07/");
+        expect(folders[29]).toBe("tmp/2026-11-08/");
+    });
 });

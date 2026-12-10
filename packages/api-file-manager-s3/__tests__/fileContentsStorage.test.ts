@@ -3,6 +3,7 @@ import type { S3 } from "@webiny/aws-sdk/client-s3/index.js";
 import { Container } from "@webiny/di";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import { FileContentsStorage } from "@webiny/api-file-manager/features/file/FileContentsStorage/index.js";
+import { FolderPrefix } from "@webiny/api-file-manager/domain/file/FolderPrefix.js";
 import { FileContentsStorageFeature } from "~/features/FileContentsStorage/feature.js";
 import { S3Bucket, S3Client } from "~/assetDelivery/abstractions.js";
 
@@ -107,7 +108,7 @@ describe("S3 file contents storage", () => {
                 IsTruncated: false
             });
 
-        const result = await createStorage().deletePrefix("tmp/2026-12-01/");
+        const result = await createStorage().deletePrefix(FolderPrefix.from("tmp/2026-12-01/"));
 
         expect(result.isOk()).toBe(true);
         expect(s3.listObjectsV2.mock.calls).toEqual([
@@ -149,7 +150,7 @@ describe("S3 file contents storage", () => {
     });
 
     it("should send no delete for an empty folder", async () => {
-        const result = await createStorage().deletePrefix("tmp/2026-12-01/");
+        const result = await createStorage().deletePrefix(FolderPrefix.from("tmp/2026-12-01/"));
 
         expect(result.isOk()).toBe(true);
         expect(s3.deleteObjects).not.toHaveBeenCalled();
@@ -163,19 +164,9 @@ describe("S3 file contents storage", () => {
             Errors: [{ Key: "tenants/t1/files/tmp/2026-12-01/o/1/a.txt", Message: "Denied" }]
         });
 
-        const result = await createStorage().deletePrefix("tmp/2026-12-01/");
+        const result = await createStorage().deletePrefix(FolderPrefix.from("tmp/2026-12-01/"));
 
         expect(result.isFail()).toBe(true);
         expect(result.error.code).toBe("FileManager/File/PersistenceError");
     });
-
-    it.each(["", "/", "tmp", "../tmp/"])(
-        "should refuse the prefix %j without touching the bucket",
-        async prefix => {
-            const result = await createStorage().deletePrefix(prefix);
-
-            expect(result.isFail()).toBe(true);
-            expect(s3.listObjectsV2).not.toHaveBeenCalled();
-        }
-    );
 });

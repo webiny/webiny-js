@@ -1,4 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
@@ -6,7 +11,8 @@ import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/
 import { ListTenantsUseCase } from "@webiny/api-core/features/tenancy/ListTenants/index.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { FilePersistenceError } from "~/domain/file/errors.js";
-import { FileContentsStorage, isFolderPrefix } from "~/features/file/FileContentsStorage/index.js";
+import { FileContentsStorage } from "~/features/file/FileContentsStorage/index.js";
+import { FolderPrefix } from "~/domain/file/FolderPrefix.js";
 import { DeleteTemporaryUploadsTaskDefinition } from "~/features/userUpload/DeleteTemporaryUploads/DeleteTemporaryUploadsTask.js";
 import { DELETE_TEMPORARY_UPLOADS_TASK_ID } from "~/features/userUpload/DeleteTemporaryUploads/index.js";
 import type { DeleteTemporaryUploadsInput } from "~/features/userUpload/DeleteTemporaryUploads/index.js";
@@ -26,12 +32,15 @@ const createSetup = (tenantIds: string[]) => {
         put: async () => Result.ok(),
         delete: async () => Result.ok(),
         stat: async () => Result.ok(null),
-        async deletePrefix(prefix: string) {
-            if (failingPrefixes.has(prefix)) {
-                return Result.fail(new FilePersistenceError(new Error("S3 is down")));
+        async deletePrefix(prefix: FolderPrefix) {
+            const folder = prefix.toString();
+            if (failingPrefixes.has(folder)) {
+                const error = new Error("S3 is down");
+                const persistenceError = new FilePersistenceError(error);
+                return Result.fail(persistenceError);
             }
             for (const key of keys) {
-                if (key.startsWith(`${tenantId}:${prefix}`)) {
+                if (key.startsWith(`${tenantId}:${folder}`)) {
                     keys.delete(key);
                 }
             }
@@ -162,15 +171,15 @@ describe("Delete temporary uploads task", () => {
     });
 });
 
-describe("isFolderPrefix", () => {
+describe("FolderPrefix", () => {
     it.each(["tmp/", "tmp/2026-12-01/", "uploads/owner/avatar/"])("accepts %s", prefix => {
-        expect(isFolderPrefix(prefix)).toBe(true);
+        expect(FolderPrefix.from(prefix).toString()).toBe(prefix);
     });
 
     it.each(["", "/", "tmp", "/tmp/", "tmp//", "../tmp/", "tmp/../", "./tmp/"])(
         "refuses %j",
         prefix => {
-            expect(isFolderPrefix(prefix)).toBe(false);
+            expect(() => FolderPrefix.from(prefix)).toThrow("Not a folder prefix");
         }
     );
 });

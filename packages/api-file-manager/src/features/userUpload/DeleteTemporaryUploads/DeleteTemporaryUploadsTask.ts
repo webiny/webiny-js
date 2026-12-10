@@ -1,24 +1,11 @@
-import {
-    TaskDefinition,
-    TaskHandler
-} from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskDefinition } from "@webiny/api-core/features/task/TaskDefinition/index.js";
+import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { ListTenantsUseCase } from "@webiny/api-core/features/tenancy/ListTenants/index.js";
 import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/index.js";
 import { UserUploadFolder } from "~/domain/userUpload/UserUploadFolder.js";
 import { FileContentsStorage } from "~/features/file/FileContentsStorage/index.js";
 
 export const DELETE_TEMPORARY_UPLOADS_TASK_ID = "fileManagerDeleteTemporaryUploads";
-
-// Today and yesterday (UTC) are kept, so a temporary file lives for at least 24 hours.
-const KEPT_DAYS = 2;
-
-/*
- * How many days before the kept ones each run deletes. A run that is missed is made up by the
- * next one, as long as fewer than this many days pass between them.
- */
-const DELETED_DAYS = 30;
-
-const MS_IN_DAY = 24 * 60 * 60 * 1000;
 
 export interface DeleteTemporaryUploadsInput {
     // Tenants already done, when the task runs out of time and continues in a new iteration.
@@ -50,7 +37,8 @@ class DeleteTemporaryUploadsTaskHandlerImpl implements TaskHandler.Interface<Del
         const tenants = tenantsResult.value.filter(
             tenant => !executedTenantIds.includes(tenant.id)
         );
-        const prefixes = this.getDeletedDayPrefixes(new Date());
+        const now = new Date();
+        const prefixes = UserUploadFolder.expiredTemporaryDays(now);
 
         for (const tenant of tenants) {
             // Checked before a tenant, not during one: deleting a folder twice is harmless.
@@ -67,7 +55,7 @@ class DeleteTemporaryUploadsTaskHandlerImpl implements TaskHandler.Interface<Del
                     if (result.isFail()) {
                         // oxlint-disable-next-line no-await-in-loop -- logged where it fails.
                         await controller.logger.error({
-                            message: `Could not delete "${prefix}" of tenant "${tenant.id}".`,
+                            message: `Could not delete "${prefix.toString()}" of tenant "${tenant.id}".`,
                             error: result.error
                         });
                     }
@@ -77,15 +65,6 @@ class DeleteTemporaryUploadsTaskHandlerImpl implements TaskHandler.Interface<Del
         }
 
         return controller.response.done("Deleted the temporary uploads of past days.");
-    }
-
-    private getDeletedDayPrefixes(now: Date): string[] {
-        const prefixes: string[] = [];
-        for (let daysAgo = KEPT_DAYS; daysAgo < KEPT_DAYS + DELETED_DAYS; daysAgo++) {
-            const day = new Date(now.getTime() - daysAgo * MS_IN_DAY);
-            prefixes.push(UserUploadFolder.temporaryDayPrefix(day));
-        }
-        return prefixes;
     }
 }
 
