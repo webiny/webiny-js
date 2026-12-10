@@ -22,7 +22,7 @@ export const SettingsScopeList = observer(({ presenter }: SettingsScopeListProps
     const { vm } = presenter;
     return (
         <div className={"flex flex-col gap-md"}>
-            <div className={"flex flex-col gap-xxs px-md py-sm-plus"}>
+            <div className={"flex flex-col gap-xxs px-lg py-sm-plus"}>
                 <Heading level={6}>{HEADER_TITLE}</Heading>
                 <Text size={"sm"} className={"text-neutral-strong"}>
                     {HEADER_DESCRIPTION}
