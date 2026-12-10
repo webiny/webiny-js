@@ -33,13 +33,19 @@ export class IdentifierCheck {
     private timer: ReturnType<typeof setTimeout> | null = null;
     /** Bumped on every change, reset and dispose: an older response is ignored. */
     private sequence = 0;
+    /** A disposed check issues no request until the next reset. */
+    private disposed = false;
 
     constructor(private readonly checkMenuSlug: CheckMenuSlugUseCase.Interface) {
-        makeAutoObservable<IdentifierCheck, "checkMenuSlug" | "timer" | "sequence">(this, {
-            checkMenuSlug: false,
-            timer: false,
-            sequence: false
-        });
+        makeAutoObservable<IdentifierCheck, "checkMenuSlug" | "timer" | "sequence" | "disposed">(
+            this,
+            {
+                checkMenuSlug: false,
+                timer: false,
+                sequence: false,
+                disposed: false
+            }
+        );
     }
 
     get state(): IdentifierState {
@@ -61,6 +67,7 @@ export class IdentifierCheck {
 
     /** `current` is the group's own identifier; `groupId` goes to every check until the next reset. */
     reset(value: string, current: string | null, groupId: string | null): void {
+        this.disposed = false;
         this.edited = false;
         this.current = current;
         this.groupId = groupId;
@@ -81,6 +88,9 @@ export class IdentifierCheck {
 
     /** Checks the current value at once, e.g. after a write answered `SlugTaken`. */
     recheck(): void {
+        if (this.disposed) {
+            return;
+        }
         this.clearTimer();
         this.checkState = { kind: "pending" };
         const sequence = ++this.sequence;
@@ -91,6 +101,7 @@ export class IdentifierCheck {
     }
 
     dispose(): void {
+        this.disposed = true;
         this.clearTimer();
         this.sequence++;
     }

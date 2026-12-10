@@ -139,4 +139,15 @@ describe("DetachCopyDialog", () => {
         fireEvent.click(screen.getByRole("button", { name: "Detach" }));
         expect(await screen.findByText("This menu is no longer a copy.")).toBeTruthy();
     });
+
+    it("calls onClosed(false) exactly once on Cancel", async () => {
+        const onClosed = vi.fn();
+        const { presenter } = renderDialog();
+        openIt(presenter, onClosed);
+        await screen.findByText("Detach German copy?");
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(presenter.vm.open).toBe(false));
+        expect(onClosed).toHaveBeenCalledTimes(1);
+        expect(onClosed).toHaveBeenCalledWith(false);
+    });
 });
