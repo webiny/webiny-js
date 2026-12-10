@@ -1,9 +1,7 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Alert, Icon, List, Tag, Text } from "@webiny/admin-ui";
-import { ListView } from "@webiny/app-admin/components/ListView/index.js";
-import { ReactComponent as ScopeIcon } from "@webiny/icons/language.svg";
-import { ReactComponent as SiteWideIcon } from "@webiny/icons/public.svg";
+import { Alert, Heading, List, Tag, Text } from "@webiny/admin-ui";
+import { ReactComponent as SiteWideIcon } from "@webiny/icons/language.svg";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 import { SettingsScopeItemTexts } from "../SettingsScopeItemTexts.js";
 
@@ -24,8 +22,8 @@ export const SettingsScopeList = observer(({ presenter }: SettingsScopeListProps
     const { vm } = presenter;
     return (
         <div className={"flex flex-col gap-md"}>
-            <ListView.Header title={{ icon: <ScopeIcon />, text: HEADER_TITLE }} />
-            <div className={"px-lg"}>
+            <div className={"flex flex-col gap-xxs px-md py-sm-plus"}>
+                <Heading level={6}>{HEADER_TITLE}</Heading>
                 <Text size={"sm"} className={"text-neutral-strong"}>
                     {HEADER_DESCRIPTION}
                 </Text>
@@ -34,13 +32,14 @@ export const SettingsScopeList = observer(({ presenter }: SettingsScopeListProps
                 {vm.scopes.map(scope => {
                     const texts = SettingsScopeItemTexts.from(scope.setCount);
                     const isSiteWide = scope.id === SITE_WIDE_ID;
+                    const tag = isSiteWide ? null : texts.tag;
                     return (
                         <List.Item
                             key={scope.id}
                             sidePadding={"lg"}
                             icon={
                                 isSiteWide ? (
-                                    <Icon icon={<SiteWideIcon />} label={scope.label} />
+                                    <List.Item.Icon icon={<SiteWideIcon />} label={scope.label} />
                                 ) : undefined
                             }
                             title={scope.label}
@@ -52,9 +51,7 @@ export const SettingsScopeList = observer(({ presenter }: SettingsScopeListProps
                                     {scope.hasErrors ? (
                                         <Tag variant={"destructive-light"} content={ERRORS_TEXT} />
                                     ) : null}
-                                    {texts.tag ? (
-                                        <Tag variant={"accent-light"} content={texts.tag} />
-                                    ) : null}
+                                    {tag ? <Tag variant={"accent-light"} content={tag} /> : null}
                                 </>
                             }
                         />
