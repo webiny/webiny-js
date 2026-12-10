@@ -6,11 +6,21 @@ export interface SettingInputProps {
     description: string | null;
     value: unknown;
     error: string | null;
-    /** Really disabled: no permission or saving. */
+    /**
+     * The value cannot be changed: no permission, saving, or an inherited value. The input MUST
+     * NOT call `onChange` while it is true. It is true on every inherited row, so an input that
+     * ignores `inherited` still cannot change an inherited value.
+     */
     readOnly: boolean;
-    /** Shows the inherited value: read only with the secondary look, not the disabled one. */
+    /**
+     * Shows the inherited value. The input MUST render it read only, with the secondary look rather
+     * than the disabled one (`disabled={readOnly && !inherited}`).
+     */
     inherited: boolean;
-    /** The line under the input: the inherited value, the set / reset action. */
+    /**
+     * The line under the input: the inherited value, the set / reset action and the source chain.
+     * The input MUST render it under the control, or the row loses its set / reset action.
+     */
     note: React.ReactNode;
     context: Record<string, unknown> | null;
     onChange(value: unknown): void;

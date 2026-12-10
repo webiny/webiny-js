@@ -10,7 +10,6 @@ import {
     SimpleFormHeader
 } from "@webiny/app-admin/components/SimpleForm/index.js";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
-import { SettingsFieldRegistry } from "~/admin/config/SettingsFieldRegistry.js";
 import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.js";
 import { useNavigationMenusConfig } from "~/admin/config/useNavigationMenusConfig.js";
 import { useEditorLeaveGuard } from "../../MenuEditor/components/useEditorLeaveGuard.js";
@@ -59,17 +58,16 @@ const ScreenAlerts = observer(({ presenter }: ScreenProps) => {
 
 const ScopeForm = observer(({ presenter }: ScreenProps) => {
     const { vm } = presenter;
-    const { settingsFields } = useNavigationMenusConfig();
-    const registry = useMemo(() => SettingsFieldRegistry.from(settingsFields), [settingsFields]);
     return (
         <SimpleForm size={"lg"}>
             <SimpleFormHeader
                 className={"bg-neutral-base"}
                 title={
-                    <div className={"flex items-center gap-sm"}>
+                    // A `span`: the title sits inside the header's heading element.
+                    <span className={"flex items-center gap-sm"}>
                         <Icon label={SETTINGS_ICON_LABEL} icon={<SettingsIcon />} />
                         {vm.title}
-                    </div>
+                    </span>
                 }
             />
             <SimpleFormContent className={"flex flex-col gap-lg bg-neutral-base"}>
@@ -79,7 +77,7 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
                 <ScreenAlerts presenter={presenter} />
                 <SettingsSectionsView
                     sections={vm.sections}
-                    columnsFor={key => registry.columnsFor(key)}
+                    columnsFor={key => presenter.columnsFor(key)}
                     inputFor={key => presenter.inputFor(key)}
                     contextFor={key => presenter.contextFor(key)}
                     levelLabel={level => presenter.levelLabel(level)}

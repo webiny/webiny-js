@@ -43,6 +43,8 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
     }, [presenter]);
 
     const { vm } = presenter;
+    // An inherited row shows no preview: a result from before a reset would describe another value.
+    const showPreview = !inherited;
 
     return (
         <div className={"flex flex-col gap-sm"}>
@@ -52,7 +54,7 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
                 value={vm.value}
                 onChange={next => presenter.setValue(next)}
                 validation={error ? { isValid: false, message: error } : undefined}
-                disabled={readOnly}
+                disabled={readOnly && !inherited}
                 readOnly={inherited}
                 variant={inherited ? "secondary" : "primary"}
                 note={note}
@@ -106,9 +108,9 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
                     ) : null}
                 </div>
             )}
-            {vm.previewUrl ? <Code>{vm.previewUrl}</Code> : null}
-            {vm.previewMessage ? <Text>{vm.previewMessage}</Text> : null}
-            {vm.previewWarnings.length > 0 ? (
+            {showPreview && vm.previewUrl ? <Code>{vm.previewUrl}</Code> : null}
+            {showPreview && vm.previewMessage ? <Text>{vm.previewMessage}</Text> : null}
+            {showPreview && vm.previewWarnings.length > 0 ? (
                 <Alert type={"warning"}>{vm.previewWarnings.join(" ")}</Alert>
             ) : null}
         </div>

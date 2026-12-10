@@ -35,7 +35,10 @@ export interface SettingsFieldConfig {
     previewContext?: (input: SettingContextInput) => Record<string, unknown> | null;
     /** The keys a row checks at each level, most specific first (default `[settingKey]`). */
     cascadeKeys?: (input: SettingContextInput) => string[];
-    /** `half`: with the next `half` fields it sits side by side on the settings page. */
+    /**
+     * `half`: with the next `half` field it sits side by side, on the settings page only. A lone
+     * `half` renders full width.
+     */
     columns?: "half";
 }
 
@@ -66,6 +69,10 @@ export interface SettingsFieldProps {
     emptyValue?: unknown;
     previewContext?: (input: SettingContextInput) => Record<string, unknown> | null;
     cascadeKeys?: (input: SettingContextInput) => string[];
+    /**
+     * `half`: with the next `half` field it sits side by side, on the settings page only. A lone
+     * `half` renders full width.
+     */
     columns?: "half";
     remove?: boolean;
 }

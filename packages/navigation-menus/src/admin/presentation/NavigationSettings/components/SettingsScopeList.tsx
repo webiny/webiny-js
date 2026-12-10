@@ -9,7 +9,6 @@ import { SettingsScopeItemTexts } from "../SettingsScopeItemTexts.js";
 const ERRORS_TEXT = "Errors";
 const HEADER_TITLE = "Applies to";
 const HEADER_DESCRIPTION = "Languages override site-wide";
-const SITE_WIDE_ID = "global";
 const SITE_WIDE_DESCRIPTION = "Default for every language";
 const PRIORITY_TEXT = "The most specific wins: node, then menu, then language, then site-wide.";
 
@@ -31,7 +30,7 @@ export const SettingsScopeList = observer(({ presenter }: SettingsScopeListProps
             <List>
                 {vm.scopes.map(scope => {
                     const texts = SettingsScopeItemTexts.from(scope.setCount);
-                    const isSiteWide = scope.id === SITE_WIDE_ID;
+                    const isSiteWide = scope.isSiteWide;
                     const tag = isSiteWide ? null : texts.tag;
                     return (
                         <List.Item

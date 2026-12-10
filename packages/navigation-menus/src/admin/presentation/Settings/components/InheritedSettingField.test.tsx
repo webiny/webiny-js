@@ -32,7 +32,7 @@ const FakeInput = ({
         <input
             aria-label={`input ${settingKey}`}
             value={String(value)}
-            disabled={readOnly}
+            disabled={readOnly && !inherited}
             readOnly={inherited}
             onChange={event => onChange(event.target.value)}
         />
@@ -80,7 +80,7 @@ const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     ...overrides
 });
 
-const setup = (row: SettingRowVm, input = FakeInput) => {
+const setup = (row: SettingRowVm, input: React.ComponentType<SettingInputProps> = FakeInput) => {
     const props: InheritedSettingFieldProps = {
         row,
         input,
@@ -160,9 +160,9 @@ describe("InheritedSettingField", () => {
         expect(screen.getAllByText("Used")).toHaveLength(1);
     });
 
-    it("disables the input and the action when read only", () => {
+    it("keeps an inherited input read only and disables the action when read only", () => {
         setup(createRow({ readOnly: true }));
-        expect((screen.getByLabelText("input baseUrl") as HTMLInputElement).disabled).toBe(true);
+        expect((screen.getByLabelText("input baseUrl") as HTMLInputElement).readOnly).toBe(true);
         expect(
             (screen.getByRole("button", { name: "Override for this menu" }) as HTMLButtonElement)
                 .disabled
@@ -175,6 +175,22 @@ describe("InheritedSettingField", () => {
         expect((screen.getByRole("button", { name: "Reset" }) as HTMLButtonElement).disabled).toBe(
             true
         );
+    });
+
+    it("passes an inherited row to the input as read only, for an input that ignores `inherited`", () => {
+        const received: SettingInputProps[] = [];
+        const CaptureInput = (props: SettingInputProps) => {
+            received.push(props);
+            return null;
+        };
+        setup(createRow(), CaptureInput);
+        cleanup();
+        setup(createRow({ set: true, value: "v", actionText: "Reset" }), CaptureInput);
+
+        expect(received[0].inherited).toBe(true);
+        expect(received[0].readOnly).toBe(true);
+        expect(received[received.length - 1].inherited).toBe(false);
+        expect(received[received.length - 1].readOnly).toBe(false);
     });
 
     it("shows the error and warnings", () => {
