@@ -26,7 +26,8 @@ const isNextFlaggedKey = (event: KeyboardEvent): boolean => {
     ) {
         return false;
     }
-    if (event.key.toLowerCase() !== "j") {
+    // `code` is the physical key, so a non-Latin layout walks too.
+    if (event.key.toLowerCase() !== "j" && event.code !== "KeyJ") {
         return false;
     }
     return !(event.target instanceof Element && event.target.closest(KEY_OWNERS));
@@ -39,7 +40,8 @@ const isNextFlaggedKey = (event: KeyboardEvent): boolean => {
  * event time, so a dialog, the build details or the revisions drawer opening applies at once.
  * Read-only and saving are refused by `save()` itself. `j` selects the next flagged node of a copy
  * (7f Decision 5): not with a modifier, while typing, inside a dialog or a menu, after another
- * handler took the key, with a dialog open or in an editor that is not a copy's.
+ * handler took the key, with a dialog or the menu settings or language copies drawer open, or in an
+ * editor that is not a copy's.
  */
 export const useEditorHotkeys = ({ presenter }: EditorHotkeysInput): void => {
     useEffect(() => {
@@ -50,7 +52,10 @@ export const useEditorHotkeys = ({ presenter }: EditorHotkeysInput): void => {
             );
         const onKeyDown = (event: KeyboardEvent): void => {
             if (isNextFlaggedKey(event)) {
-                if (!isBlocked() && presenter.copyEditor.vm.active) {
+                // The menu settings and language copies drawers own the page while open.
+                const drawerOpen =
+                    presenter.menuSettings.vm.open || presenter.languageCopies.vm.open;
+                if (!isBlocked() && !drawerOpen && presenter.copyEditor.vm.active) {
                     presenter.copyEditor.selectFlagged("next");
                 }
                 return;

@@ -100,6 +100,12 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
         />
     );
 
+    const dismissTag = (event: React.SyntheticEvent<HTMLSpanElement>): void => {
+        // The row's own click selects the node; dismissing keeps it.
+        event.stopPropagation();
+        copyEditor.markReviewed([node.id]);
+    };
+
     return (
         <>
             {checkable ? (
@@ -128,15 +134,7 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
                     key={tag.text}
                     content={tag.text}
                     variant={tag.variant}
-                    onDismiss={
-                        tag.dismiss
-                            ? event => {
-                                  // The row's own click selects the node; dismissing keeps it.
-                                  event.stopPropagation();
-                                  copyEditor.markReviewed([node.id]);
-                              }
-                            : undefined
-                    }
+                    onDismiss={tag.dismiss ? dismissTag : undefined}
                 />
             ))}
             {nodeType === null ? (

@@ -526,6 +526,18 @@ describe("NodeTreePanel", () => {
             expect(screen.getByText("No nodes changed by sync.")).toBeTruthy();
         });
 
+        it("does not say no node is flagged when the search empties the Flagged filter", async () => {
+            await renderPanel({ copy: true, tree: reviewTree() });
+
+            fireEvent.click(screen.getByText("Flagged"));
+            fireEvent.change(screen.getByPlaceholderText("Search titles, targets, URLs"), {
+                target: { value: "nothing matches this" }
+            });
+
+            expect(screen.queryByText("No flagged nodes.")).toBeNull();
+            expect(screen.queryByText("PLC partners")).toBeNull();
+        });
+
         it("selects all shown checkable nodes from Select all", async () => {
             const presenter = await renderPanel({ copy: true, tree: reviewTree() });
 

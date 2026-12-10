@@ -3,7 +3,6 @@ import { observer } from "mobx-react-lite";
 import { DropdownMenu, IconButton, useToast } from "@webiny/admin-ui";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
-import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
 import { DisabledWithReason } from "~/admin/presentation/MenuList/components/DisabledWithReason.js";
 import type { IMenuEditorPresenter, MoveDirection } from "../abstractions.js";
 
@@ -50,12 +49,10 @@ export const NodeActionsMenu = observer(
         const moveReason = vm.moveDisabledReason;
         const toast = useToast();
         const { copyEditor } = presenter;
-        const target = findNode(vm.tree, nodeId);
+        const marks = copyEditor.marksFor(nodeId);
         // The form header has its own marks.
-        const markEnabled = placement === "row" && copyEditor.vm.active && copyEditor.vm.editable;
-        const canMarkTranslated = markEnabled && target?.needsTranslation === true;
-        const canMarkReviewed =
-            markEnabled && (target?.changedBySync === true || target?.movedBySync === true);
+        const canMarkTranslated = placement === "row" && marks.canMarkTranslated;
+        const canMarkReviewed = placement === "row" && marks.canMarkReviewed;
 
         const move = (direction: MoveDirection): void => {
             presenter.select(nodeId);
