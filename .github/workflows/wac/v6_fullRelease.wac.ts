@@ -1,4 +1,4 @@
-import { ACTION } from "./utils/index.js";
+import { ACTION, WEBINY_BOT_TOKEN } from "./utils/index.js";
 import { createWorkflow } from "github-actions-wac";
 import { createJob, createSlackFailureJob } from "./jobs/index.js";
 import { BETA_SECTION } from "./release/prBodySteps.js";
@@ -11,12 +11,11 @@ const SOURCE_REF = "${{ needs.resolveSource.outputs.source-ref }}";
 const BASE_BRANCH = "${{ needs.resolveSource.outputs.base-branch }}";
 
 /*
- * Pushes the release branches and opens the release PR, so both show up as webiny-bot rather
- * than as the owner of `GH_TOKEN`. Falls back to `GH_TOKEN` while the secret is not set; the
- * "Check webiny-bot token" step warns when that happens. The npm publish, the version tag and
- * the GitHub Release (`pullRequestsCommandBeta.wac.ts`) still run with `GH_TOKEN`.
+ * Pushes the release branches and opens the release PR with `WEBINY_BOT_TOKEN`, so both show up
+ * as webiny-bot. The "Check webiny-bot token" step warns when the secret is not set. The npm
+ * publish, the version tag and the GitHub Release (`pullRequestsCommandBeta.wac.ts`) still run
+ * with `GH_TOKEN`.
  */
-const WEBINY_BOT_TOKEN = "${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}";
 
 export const v6_fullRelease = createWorkflow({
     name: `📦 v6 Release`,

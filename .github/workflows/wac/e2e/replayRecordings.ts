@@ -1,5 +1,5 @@
 import { createJob } from "../jobs/index.js";
-import { ACTION } from "../utils/index.js";
+import { ACTION, WEBINY_BOT_TOKEN } from "../utils/index.js";
 
 /*
  * The branch the recordings are committed to, and the PR it is opened as. Rebuilt from `next` on
@@ -24,8 +24,9 @@ interface CreateRecordingsPullRequestJobParams {
  * The branch is rebuilt from `next` and force-pushed on every run. Recordings from an earlier run
  * that were never merged are not lost: `next` still lacks them, so this run recorded them again.
  *
- * Pushes and opens the PR with `GH_TOKEN`, not `GITHUB_TOKEN`: a push or PR made with
- * `GITHUB_TOKEN` starts no workflows, so the PR's required checks would never run.
+ * Pushes and opens the PR with `WEBINY_BOT_TOKEN`, so both show up as webiny-bot. Not with
+ * `GITHUB_TOKEN`: a push or PR made with `GITHUB_TOKEN` starts no workflows, so the PR's required
+ * checks would never run.
  */
 export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRequestJobParams) =>
     createJob({
@@ -51,6 +52,16 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                 ].join("\n")
             },
             {
+                name: "Check webiny-bot token",
+                if: "steps.recordings.outputs.count != '0'",
+                env: { WEBINY_BOT_GITHUB_TOKEN: "${{ secrets.WEBINY_BOT_GITHUB_TOKEN }}" },
+                run: [
+                    'if [ -z "$WEBINY_BOT_GITHUB_TOKEN" ]; then',
+                    '  echo "::warning::WEBINY_BOT_GITHUB_TOKEN is not set. The recordings PR will be opened with GH_TOKEN, as its owner."',
+                    "fi"
+                ].join("\n")
+            },
+            {
                 name: "Download recordings",
                 if: "steps.recordings.outputs.count != '0'",
                 uses: ACTION.downloadArtifact,
@@ -71,7 +82,7 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                 uses: ACTION.checkout,
                 with: {
                     ref: "next",
-                    token: "${{ secrets.GH_TOKEN }}",
+                    token: WEBINY_BOT_TOKEN,
                     path: BRANCH_DIR
                 }
             },
@@ -80,7 +91,7 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                 if: "steps.recordings.outputs.count != '0'",
                 "working-directory": BRANCH_DIR,
                 env: {
-                    GH_TOKEN: "${{ secrets.GH_TOKEN }}",
+                    GH_TOKEN: WEBINY_BOT_TOKEN,
                     BRANCH: RECORDINGS_BRANCH,
                     RECORDINGS: RECORDINGS_DIR,
                     RUN_URL:
@@ -138,7 +149,7 @@ export const createRecordingsPullRequestJob = ({ needs }: CreateRecordingsPullRe
                     'pr=$(gh pr list --head "$BRANCH" --base next --state open --json number --jq ".[0].number // empty")',
                     'if [ -n "$pr" ]; then',
                     "  # Not `gh pr edit`: it also reads the PR's teams and projects through GraphQL,",
-                    "  # which needs the read:org scope that GH_TOKEN doesn't have.",
+                    "  # which needs the read:org scope that the token may not have.",
                     '  url=$(gh api --method PATCH "repos/${{ github.repository }}/pulls/$pr" \\',
                     '    -f title="$title" -F body=@"$body_file" --jq .html_url)',
                     "else",

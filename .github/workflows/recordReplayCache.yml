@@ -660,6 +660,14 @@ jobs:
           if [ "$count" -eq 0 ]; then
             echo "::notice::Nothing was recorded. Every agent step already has a recording that replays."
           fi
+      - name: Check webiny-bot token
+        if: steps.recordings.outputs.count != '0'
+        env:
+          WEBINY_BOT_GITHUB_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN }}
+        run: |-
+          if [ -z "$WEBINY_BOT_GITHUB_TOKEN" ]; then
+            echo "::warning::WEBINY_BOT_GITHUB_TOKEN is not set. The recordings PR will be opened with GH_TOKEN, as its owner."
+          fi
       - name: Download recordings
         if: steps.recordings.outputs.count != '0'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
@@ -672,13 +680,13 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: next
-          token: ${{ secrets.GH_TOKEN }}
+          token: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           path: recordings-branch
       - name: Commit recordings and open the PR
         if: steps.recordings.outputs.count != '0'
         working-directory: recordings-branch
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.WEBINY_BOT_GITHUB_TOKEN || secrets.GH_TOKEN }}
           BRANCH: e2e/replay-recordings
           RECORDINGS: ${{ runner.temp }}/e2e-cache
           RUN_URL: >-
@@ -757,7 +765,7 @@ jobs:
 
           if [ -n "$pr" ]; then
             # Not `gh pr edit`: it also reads the PR's teams and projects through GraphQL,
-            # which needs the read:org scope that GH_TOKEN doesn't have.
+            # which needs the read:org scope that the token may not have.
             url=$(gh api --method PATCH "repos/${{ github.repository }}/pulls/$pr" \
               -f title="$title" -F body=@"$body_file" --jq .html_url)
           else
