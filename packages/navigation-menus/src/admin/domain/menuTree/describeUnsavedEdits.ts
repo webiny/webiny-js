@@ -25,6 +25,8 @@ interface IndexedNode {
 
 const EXTERNAL_TYPE = "external";
 const OVERRIDES_CHANGED_TEXT = "URL override changed";
+const MARKED_TRANSLATED_TEXT = "Marked as translated";
+const MARKED_REVIEWED_TEXT = "Marked as reviewed";
 
 const indexTree = (tree: EditorNode[]): Map<string, IndexedNode> => {
     const indexed = new Map<string, IndexedNode>();
@@ -108,6 +110,16 @@ export const describeUnsavedEdits = (input: UnsavedEditsInput): UnsavedEdit[] =>
         }
         if (!isEqual(node.overrides, previous.overrides)) {
             parts.push(OVERRIDES_CHANGED_TEXT);
+        }
+        // A `false` on a flag that was absent is not an edit.
+        if (previous.needsTranslation === true && node.needsTranslation === false) {
+            parts.push(MARKED_TRANSLATED_TEXT);
+        }
+        const reviewed =
+            (previous.changedBySync === true && node.changedBySync === false) ||
+            (previous.movedBySync === true && node.movedBySync === false);
+        if (reviewed) {
+            parts.push(MARKED_REVIEWED_TEXT);
         }
         return parts;
     };

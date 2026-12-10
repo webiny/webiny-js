@@ -1,0 +1,92 @@
+import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
+import type {
+    NavigationMenuNotAuthorizedError,
+    NavigationMenuNotFoundError,
+    NavigationMenuPersistenceError,
+    NavigationMenuStaleError,
+    NavigationMenuValidationError
+} from "~/admin/domain/errors.js";
+import type { MenuEditToken, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+
+export interface RestoreMenuNodesInput {
+    menuId: string;
+    nodeIds: string[];
+    token: MenuEditToken;
+}
+
+// Gateway
+
+export interface IRestoreMenuNodesGateway {
+    execute(input: RestoreMenuNodesInput): Promise<MenuWriteResult>;
+}
+
+export const RestoreMenuNodesGateway = createAbstraction<IRestoreMenuNodesGateway>(
+    "NavigationMenus/RestoreMenuNodesGateway"
+);
+
+export namespace RestoreMenuNodesGateway {
+    export type Interface = IRestoreMenuNodesGateway;
+    export type Params = RestoreMenuNodesInput;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<MenuWriteResult>;
+}
+
+// Repository
+
+export interface IRestoreMenuNodesRepositoryErrors {
+    notFound: NavigationMenuNotFoundError;
+    notAuthorized: NavigationMenuNotAuthorizedError;
+    stale: NavigationMenuStaleError;
+    validation: NavigationMenuValidationError;
+    persistence: NavigationMenuPersistenceError;
+    domain: DomainError;
+}
+
+type RepositoryError = IRestoreMenuNodesRepositoryErrors[keyof IRestoreMenuNodesRepositoryErrors];
+
+export interface IRestoreMenuNodesRepository {
+    execute(input: RestoreMenuNodesInput): Promise<Result<MenuWriteResult, RepositoryError>>;
+}
+
+export const RestoreMenuNodesRepository = createAbstraction<IRestoreMenuNodesRepository>(
+    "NavigationMenus/RestoreMenuNodesRepository"
+);
+
+export namespace RestoreMenuNodesRepository {
+    export type Interface = IRestoreMenuNodesRepository;
+    export type Params = RestoreMenuNodesInput;
+    export type Error = RepositoryError;
+    export type Return = Promise<Result<MenuWriteResult, RepositoryError>>;
+}
+
+// Use Case
+
+export interface IRestoreMenuNodesErrors {
+    notFound: NavigationMenuNotFoundError;
+    notAuthorized: NavigationMenuNotAuthorizedError;
+    stale: NavigationMenuStaleError;
+    validation: NavigationMenuValidationError;
+    persistence: NavigationMenuPersistenceError;
+    domain: DomainError;
+}
+
+type UseCaseError = IRestoreMenuNodesErrors[keyof IRestoreMenuNodesErrors];
+
+export interface IRestoreMenuNodesUseCase {
+    execute(input: RestoreMenuNodesInput): Promise<Result<MenuWriteResult, UseCaseError>>;
+}
+
+export const RestoreMenuNodesUseCase = createAbstraction<IRestoreMenuNodesUseCase>(
+    "NavigationMenus/RestoreMenuNodesUseCase"
+);
+
+export namespace RestoreMenuNodesUseCase {
+    export type Interface = IRestoreMenuNodesUseCase;
+    export type Params = RestoreMenuNodesInput;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<MenuWriteResult, UseCaseError>>;
+}

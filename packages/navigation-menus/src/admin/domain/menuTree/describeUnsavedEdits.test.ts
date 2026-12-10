@@ -30,6 +30,44 @@ const describeTrees = (
 describe("describeUnsavedEdits", () => {
     const fiveSiblings = (): EditorNode[] => names("Start", "Blog", "Preise", "Docs", "Kontakt");
 
+    it("describes marking a node as translated", () => {
+        const loaded = [{ ...make("a", "A"), needsTranslation: true }];
+        const working = [{ ...make("a", "A"), needsTranslation: false }];
+
+        expect(describeTrees(loaded, working)).toEqual([
+            { nodeId: "a", title: "A", description: "Marked as translated" }
+        ]);
+    });
+
+    it("describes marking a node as reviewed for either sync flag", () => {
+        const changed = [{ ...make("a", "A"), changedBySync: true }];
+        const moved = [{ ...make("b", "B"), movedBySync: true }];
+
+        expect(describeTrees(changed, [{ ...make("a", "A"), changedBySync: false }])).toEqual([
+            { nodeId: "a", title: "A", description: "Marked as reviewed" }
+        ]);
+        expect(describeTrees(moved, [{ ...make("b", "B"), movedBySync: false }])).toEqual([
+            { nodeId: "b", title: "B", description: "Marked as reviewed" }
+        ]);
+    });
+
+    it("lists a false on a flag that was absent as nothing", () => {
+        const working = [
+            { ...make("a", "A"), needsTranslation: false, changedBySync: false, movedBySync: false }
+        ];
+
+        expect(describeTrees([make("a", "A")], working)).toEqual([]);
+    });
+
+    it("joins a mark with a title edit into one item", () => {
+        const loaded = [{ ...make("a", "A"), needsTranslation: true }];
+        const working = [{ ...make("a", "Neu"), needsTranslation: false }];
+
+        expect(describeTrees(loaded, working)).toEqual([
+            { nodeId: "a", title: "Neu", description: "Title: Neu; Marked as translated" }
+        ]);
+    });
+
     it("returns nothing for an unchanged tree", () => {
         expect(describeTrees(fiveSiblings(), fiveSiblings())).toEqual([]);
     });
