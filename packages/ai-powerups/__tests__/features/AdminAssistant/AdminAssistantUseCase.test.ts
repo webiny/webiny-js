@@ -494,7 +494,8 @@ describe("AdminAssistantUseCase prompt context", () => {
                 projectId: "velo",
                 readerPersonaId: null,
                 writerPersonaId: "friendly",
-                additionalFileIds: ["schedule"]
+                additionalFileIds: ["schedule"],
+                uploadedFiles: []
             }
         ]);
         const system = requests[0].system as string;
