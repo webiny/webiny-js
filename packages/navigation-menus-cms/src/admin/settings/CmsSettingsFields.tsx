@@ -8,8 +8,6 @@ import { CmsCascadeKeys } from "./CmsCascadeKeys.js";
 const previewContext = (input: SettingContextInput) => CmsPreviewContext.from(input).toContext();
 const cascadeKeys = (input: SettingContextInput) => CmsCascadeKeys.from(input).toList();
 
-const HALF_KEYS = ["cms.entryUrlTemplate", "cms.modelUrlTemplate"];
-
 const KEYS = [
     "cms.entryUrlTemplate",
     "cms.modelUrlTemplate",
@@ -27,7 +25,7 @@ export const CmsSettingsFields = () => {
                     input={UrlTemplateSettingInput}
                     previewContext={previewContext}
                     cascadeKeys={cascadeKeys}
-                    columns={HALF_KEYS.includes(key) ? "half" : undefined}
+                    columns={"half"}
                 />
             ))}
         </NavigationMenusConfig>
