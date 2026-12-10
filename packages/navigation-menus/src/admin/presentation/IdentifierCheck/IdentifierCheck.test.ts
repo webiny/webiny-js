@@ -133,6 +133,72 @@ describe("IdentifierCheck", () => {
         expect(execute).not.toHaveBeenCalled();
     });
 
+    it("drops an answer that arrives after dispose", async () => {
+        const resolvers: Array<(check: MenuSlugCheck) => void> = [];
+        const { identifierCheck } = setup(
+            () => new Promise<CheckResult>(res => resolvers.push(check => res(Result.ok(check))))
+        );
+        identifierCheck.set("main");
+        await vi.advanceTimersByTimeAsync(300);
+
+        identifierCheck.dispose();
+        resolvers[0](AVAILABLE);
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(identifierCheck.state).toEqual({ kind: "checking" });
+    });
+
+    it("drops an answer that arrives after a reset", async () => {
+        const resolvers: Array<(check: MenuSlugCheck) => void> = [];
+        const { identifierCheck } = setup(
+            () => new Promise<CheckResult>(res => resolvers.push(check => res(Result.ok(check))))
+        );
+        identifierCheck.set("main");
+        await vi.advanceTimersByTimeAsync(300);
+
+        identifierCheck.reset("header", null, null);
+        resolvers[0]({ available: false, takenByTitle: "Main" });
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(identifierCheck.value).toBe("header");
+        expect(identifierCheck.state).toEqual({ kind: "checking" });
+    });
+
+    it("makes no request and starts no timer for an edit after dispose", async () => {
+        const { execute, identifierCheck } = setup();
+        identifierCheck.dispose();
+
+        identifierCheck.set("main");
+        identifierCheck.followTitle("Main menu");
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(vi.getTimerCount()).toBe(0);
+        expect(execute).not.toHaveBeenCalled();
+    });
+
+    it("recheck cancels a pending debounce and checks once", async () => {
+        const { execute, identifierCheck } = setup();
+        identifierCheck.set("main");
+
+        identifierCheck.recheck();
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(execute).toHaveBeenCalledTimes(1);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("recheck makes no request for the current or an invalid value", async () => {
+        const { execute, identifierCheck } = setup();
+        identifierCheck.reset("main", "main", "g1");
+        identifierCheck.recheck();
+        identifierCheck.set("Not Valid!");
+        identifierCheck.recheck();
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(execute).not.toHaveBeenCalled();
+        expect(identifierCheck.state).toEqual({ kind: "invalid" });
+    });
+
     it("follows the title until the identifier is edited", async () => {
         const { execute, identifierCheck } = setup();
         identifierCheck.followTitle("Main Menu");

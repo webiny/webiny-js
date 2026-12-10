@@ -108,8 +108,11 @@ class DuplicateMenuPresenterImpl implements IDuplicateMenuPresenter {
         return group;
     }
 
+    /** The host went away: the dialog closes. */
     dispose(): void {
         this.identifierCheck.dispose();
+        this.error = null;
+        this.isOpen = false;
     }
 }
 
