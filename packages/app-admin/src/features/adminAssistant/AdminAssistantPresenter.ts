@@ -128,6 +128,7 @@ class AdminAssistantPresenterImpl implements Abstraction.Interface {
             saveFailure: this.saveFailure,
             setupRequired: this.setupRequired,
             controlsPending: this.composerControls.pending(),
+            acceptsFiles: this.composerControls.acceptsFiles(),
             turns: this.turns.map(turn => {
                 const view: AiTurnViewModel = {
                     question: turn.question,
@@ -156,6 +157,10 @@ class AdminAssistantPresenterImpl implements Abstraction.Interface {
         }
 
         return vm;
+    }
+
+    addFiles(files: File[]): void {
+        this.composerControls.addFiles(files);
     }
 
     ask(question: string): void {

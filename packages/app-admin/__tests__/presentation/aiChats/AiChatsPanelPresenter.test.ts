@@ -28,13 +28,15 @@ const setup = (
             storageError: null,
             saveFailure: null,
             setupRequired: false,
-            controlsPending: false
+            controlsPending: false,
+            acceptsFiles: false
         },
         ask: vi.fn(),
         decide: vi.fn(),
         reset: vi.fn(),
         open: vi.fn(async () => {}),
-        retry: vi.fn()
+        retry: vi.fn(),
+        addFiles: vi.fn()
     };
 
     container.registerInstance(AiChatsRepository, chats.repository);

@@ -18,6 +18,11 @@ export interface AssistantComposerControl {
      * The composer takes no question until it is false. Absent means always ready.
      */
     pending?(): boolean;
+    /**
+     * Takes files the user dropped on the question box or pasted into it. A control without it
+     * takes none, and with no control taking them the question box ignores files.
+     */
+    acceptFiles?(files: File[]): void;
 }
 
 /** Identifies one `register`, so each screen removes only the controls it added. */
@@ -33,6 +38,10 @@ export interface IAssistantComposerControls {
     values(): Record<string, unknown>;
     /** Whether any control shown now is still pending. */
     pending(): boolean;
+    /** Whether a control shown now takes dropped or pasted files. */
+    acceptsFiles(): boolean;
+    /** Hands dropped or pasted files to the newest control that takes files. */
+    addFiles(files: File[]): void;
 }
 
 /**

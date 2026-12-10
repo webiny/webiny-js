@@ -109,4 +109,37 @@ describe("AdminAssistantPresenter composer controls", () => {
         await settle(presenter);
         expect(requests[0].controls).toEqual({ promptContext: { uploadedFiles: [{ key: "k" }] } });
     });
+
+    it("hands dropped or pasted files to the newest control that takes them", () => {
+        const { presenter, controls } = setup([answered]);
+        const older: File[][] = [];
+        const newer: File[][] = [];
+
+        expect(presenter.vm.acceptsFiles).toBe(false);
+
+        controls.register([
+            {
+                name: "older",
+                element: null,
+                value: () => undefined,
+                acceptFiles: f => older.push(f)
+            }
+        ]);
+        controls.register([
+            {
+                name: "newer",
+                element: null,
+                value: () => undefined,
+                acceptFiles: f => newer.push(f)
+            },
+            { name: "noFiles", element: null, value: () => undefined }
+        ]);
+        const file = new File(["x"], "notes.txt");
+        presenter.addFiles([file]);
+        presenter.addFiles([]);
+
+        expect(presenter.vm.acceptsFiles).toBe(true);
+        expect(newer).toEqual([[file]]);
+        expect(older).toEqual([]);
+    });
 });

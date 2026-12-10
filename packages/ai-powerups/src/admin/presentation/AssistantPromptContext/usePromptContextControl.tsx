@@ -23,7 +23,11 @@ export const usePromptContextControl = () => {
                 element: <PromptContextChips />,
                 value: () => promptContext.value(),
                 // A file still uploading would be left out of the question, so the composer waits.
-                pending: () => promptContext.vm.uploading
+                pending: () => promptContext.vm.uploading,
+                // Files dropped on the question box or pasted into it are uploaded for the chat.
+                acceptFiles: files => {
+                    void promptContext.uploadFiles(files);
+                }
             }
         ]);
         return () => composerControls.unregister(owner);

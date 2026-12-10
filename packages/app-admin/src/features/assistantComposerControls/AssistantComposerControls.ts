@@ -56,6 +56,23 @@ class AssistantComposerControlsImpl implements Abstraction.Interface {
     pending(): boolean {
         return this.list().some(control => control.pending?.() ?? false);
     }
+
+    acceptsFiles(): boolean {
+        return this.fileTaker() !== undefined;
+    }
+
+    addFiles(files: File[]): void {
+        if (files.length === 0) {
+            return;
+        }
+        this.fileTaker()?.acceptFiles?.(files);
+    }
+
+    private fileTaker(): Abstraction.Control | undefined {
+        return this.list()
+            .filter(control => control.acceptFiles !== undefined)
+            .pop();
+    }
 }
 
 export const AssistantComposerControls = Abstraction.createImplementation({
