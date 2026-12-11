@@ -8,6 +8,7 @@ export interface EditorNotifierAction {
 export interface EditorNotifier {
     success(message: string): void;
     error(message: string): void;
+    errorWithAction(message: string, action: EditorNotifierAction): void;
     info(title: string, message: string): void;
     infoWithAction(title: string, message: string, action: EditorNotifierAction): void;
     copyText(text: string): Promise<void>;

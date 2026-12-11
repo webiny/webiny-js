@@ -278,13 +278,15 @@ describe("ConditionBuilder", () => {
         expect(
             (screen.getByRole("button", { name: "Add condition" }) as HTMLButtonElement).disabled
         ).toBe(true);
+        expect(screen.getByText("A rule can have up to 50 conditions.")).toBeTruthy();
     });
 
-    it("disables everything when read-only", () => {
+    it("disables everything when read-only, without the cap tooltip", () => {
         renderBuilder({
             where: { AND: [{ title: "A" }, { price_between: [1, 2] }] },
             readOnly: true
         });
+        expect(screen.queryByText("A rule can have up to 50 conditions.")).toBeNull();
         expect(
             (screen.getByRole("button", { name: "Add condition" }) as HTMLButtonElement).disabled
         ).toBe(true);

@@ -170,6 +170,7 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
     }
 
     dispose(): void {
+        this.query.dispose();
         this.describeSequence += 1;
         this.folderSequence += 1;
         this.loading = false;

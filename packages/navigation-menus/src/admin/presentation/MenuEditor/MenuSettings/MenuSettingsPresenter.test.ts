@@ -615,11 +615,11 @@ describe("MenuSettingsPresenter", () => {
 
         await failSave();
         expect(presenter.vm.titleError).toBe("The menu needs a title.");
-        expect(presenter.vm.hasErrors).toBe(true);
+        expect(presenter.vm.errorCount).toBe(2);
 
         presenter.setTitle("Header");
         expect(presenter.vm.titleError).toBeNull();
-        expect(presenter.vm.hasErrors).toBe(true);
+        expect(presenter.vm.errorCount).toBe(1);
     });
 
     it("shows a setting's save issue on its row; an edit clears it", async () => {
