@@ -10,6 +10,7 @@ import { InheritedSettingField } from "./InheritedSettingField.js";
 import type { SegmentListProps } from "./SegmentListProps.js";
 import { SegmentItemsList } from "./SegmentItemsList.js";
 import { SegmentToolbar } from "./SegmentToolbar.js";
+import type { OpenSettingsLevel } from "../OpenSettingsLevel.js";
 
 // Placeholders (settings CMS URL patterns plan, Decisions 2 and 8).
 const SEGMENT_HINT = "Items use the defaults unless they have their own pattern";
@@ -35,7 +36,7 @@ export interface SettingsSectionsViewProps {
     focusKey?: string | null;
     onFocused?(): void;
     /** Opens the settings of a scope id from a row's "Why this value?"; no link without it. */
-    onOpenLevel?: ((scopeId: string) => void) | null;
+    onOpenLevel?: OpenSettingsLevel;
     /** Renders the segment items as a list with one open item; flat rows without it. */
     segmentList?: SegmentListProps;
 }
