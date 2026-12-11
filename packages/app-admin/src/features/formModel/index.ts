@@ -8,6 +8,7 @@ import "./renderers.js";
 export {
     FormModelFactory,
     RuleEvaluator,
+    AccessControlRuleMatcher,
     FieldType,
     FieldValueFormatter,
     FieldBuilderRegistry
@@ -79,6 +80,7 @@ export type {
     IFormModifier,
     IRule,
     IRuleEvaluator,
+    IAccessControlRuleMatcher,
     RuleAction,
     BeforeChangeCallback,
     AfterChangeCallback,

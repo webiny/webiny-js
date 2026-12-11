@@ -41,12 +41,10 @@ export class ContentEntryFormToActivityEntryMapper {
             revision: entry.id,
             status,
             revisionStatuses,
-            /*
-             * Field access rules aren't applied yet. The CMS evaluates them only against a live
-             * form model, which the form presenter keeps to itself, so the timeline names every
-             * field for now.
-             */
-            hiddenFieldIds: [],
+            model: {
+                fields: form.model.fields,
+                layout: form.model.layout
+            },
             written: {
                 id: entry.id,
                 savedOn: entry.savedOn,

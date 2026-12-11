@@ -8,7 +8,12 @@ import { autorun } from "mobx";
 import { observableRef } from "mobx";
 import { makeAutoObservable } from "mobx";
 import { Container } from "@webiny/di";
+import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
+import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
+import { Identity } from "@webiny/app-admin/domain/Identity.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
+import type { FieldAccessRule } from "~/admin/domain/HiddenFields.js";
+import type { PermissionedField } from "~/admin/domain/HiddenFields.js";
 import { RowDisclosure } from "~/admin/domain/RowDisclosure.js";
 import type { TimelineRecordDto } from "~/admin/domain/TimelineRecordDto.js";
 import { ListActivityRecordsFeature } from "~/admin/features/listActivityRecords/feature.js";
@@ -70,8 +75,37 @@ const scriptedGateway = (responses: Response[]) => {
     return { execute };
 };
 
-const createPresenter = (gateway: ListActivityRecordsGateway.Interface) => {
+const reader = (id: string, teamSlugs: string[] = []) => {
+    const teams = teamSlugs.map(slug => ({ id: `${slug}-id`, slug, name: slug }));
+
+    return Identity.createAuthenticated({
+        id,
+        type: "admin",
+        displayName: id,
+        roles: [],
+        teams,
+        permissions: [],
+        profile: { external: false },
+        currentTenant: { id: "root", name: "Root" },
+        defaultTenant: { id: "root", name: "Root" }
+    } as Identity.Data);
+};
+
+/**
+ * The real presenter, with only the gateway and the signed-in reader replaced. Field access rules
+ * go through the form model's own matcher, registered the way the admin registers it.
+ */
+const createPresenter = (
+    gateway: ListActivityRecordsGateway.Interface,
+    identity: Identity = reader("u-reader")
+) => {
     const container = new Container();
+    FormModelFeature.register(container);
+    container.registerInstance(IdentityContext, {
+        getIdentity: () => identity,
+        setIdentity: () => {},
+        clear: () => {}
+    });
     ListActivityRecordsFeature.register(container);
     container.registerInstance(ListActivityRecordsGateway, gateway);
     ActivityPanelFeature.register(container);
@@ -89,7 +123,7 @@ const entry = (
         revision: "abc#0001",
         status: "draft",
         revisionStatuses: {},
-        hiddenFieldIds: [],
+        model: { fields: [] },
         written: { id: "abc#0001", savedOn },
         ...overrides
     };
@@ -675,9 +709,27 @@ describe("another entry", () => {
 });
 
 describe("fields the reader may not see", () => {
-    it("withholds them from a row, says how many, and drops the row's summary", async () => {
-        // The summary is one sentence about the whole save, and a field can't be taken out of it.
-        const touched = record({
+    const noAccess = (value: string): FieldAccessRule => ({
+        type: "accessControl",
+        target: "identity",
+        operator: "matches",
+        value,
+        action: "hide"
+    });
+
+    const modelField = (fieldId: string, rules: FieldAccessRule[] = []): PermissionedField => ({
+        id: `${fieldId}-id`,
+        fieldId,
+        rules
+    });
+
+    const owner = reader("u-reader");
+    const intern = reader("u-intern", ["interns"]);
+    const editor = reader("u-editor", ["editors"]);
+
+    /** A save that changed the title and the salary, with a sentence quoting the salary. */
+    const salarySave = () =>
+        record({
             changeset: [
                 { path: "title", label: "Title" },
                 { path: "salary", label: "Salary" }
@@ -685,20 +737,102 @@ describe("fields the reader may not see", () => {
             summary: "Changed Salary from “1” to “2”.",
             summaryKind: "deterministic"
         });
-        const gateway = scriptedGateway([page([touched])]);
-        const presenter = createPresenter(gateway);
 
-        const shown = entry("v1", { hiddenFieldIds: ["salary"] });
+    const openOn = async (model: ActivityPanelPresenter.Entry["model"], identity: Identity) => {
+        const saved = salarySave();
+        const gateway = scriptedGateway([page([saved])]);
+        const presenter = createPresenter(gateway, identity);
+
+        const shown = entry("v1", { model });
         presenter.setEntry(shown);
         presenter.show();
         await advance(0);
 
-        const row = presenter.vm.groups[0]!.rows[0]!;
+        return presenter.vm.groups[0]!.rows[0]!;
+    };
+
+    it("withholds them from a row, says how many, and drops the row's summary", async () => {
+        // The summary is one sentence about the whole save, and a field can't be taken out of it.
+        const hide = [noAccess("admin:u-reader")];
+        const fields = [modelField("title"), modelField("salary", hide)];
+
+        const row = await openOn({ fields }, owner);
+
         expect(row.changedFieldCount).toBe(1);
         expect(row.hiddenFieldCount).toBe(1);
         expect(row.fieldsLine).toBe("Title");
         expect(row.summary).toBeNull();
         expect(row.truncated).toBe(true);
+    });
+
+    it("withholds a field a team rule hides from a member, and shows it to another reader", async () => {
+        const hide = [noAccess("team:interns")];
+        const fields = [modelField("title"), modelField("salary", hide)];
+
+        const internRow = await openOn({ fields }, intern);
+        const editorRow = await openOn({ fields }, editor);
+
+        expect(internRow.fieldsLine).toBe("Title");
+        expect(internRow.hiddenFieldCount).toBe(1);
+        expect(internRow.summary).toBeNull();
+
+        expect(editorRow.fieldsLine).toBe("Title and Salary");
+        expect(editorRow.hiddenFieldCount).toBe(0);
+        expect(editorRow.summary?.text).toBe("Changed Salary from “1” to “2”.");
+    });
+
+    it("withholds a field placed in a tab hidden from the reader", async () => {
+        const fields = [modelField("title"), modelField("salary")];
+        const layout = [
+            [
+                {
+                    type: "tabs",
+                    tabs: [
+                        { layout: [["title-id"]] },
+                        { rules: [noAccess("team:interns")], layout: [["salary-id"]] }
+                    ]
+                }
+            ]
+        ];
+
+        const internRow = await openOn({ fields, layout }, intern);
+        const editorRow = await openOn({ fields, layout }, editor);
+
+        expect(internRow.fieldsLine).toBe("Title");
+        expect(internRow.hiddenFieldCount).toBe(1);
+        expect(internRow.summary).toBeNull();
+
+        expect(editorRow.fieldsLine).toBe("Title and Salary");
+        expect(editorRow.summary).not.toBeNull();
+    });
+
+    it("withholds every field of a tabs block hidden from the reader", async () => {
+        const fields = [modelField("title"), modelField("salary")];
+        const layout = [
+            [
+                {
+                    type: "tabs",
+                    rules: [noAccess("admin:u-intern")],
+                    tabs: [{ layout: [["title-id"]] }, { layout: [["salary-id"]] }]
+                }
+            ]
+        ];
+
+        const internRow = await openOn({ fields, layout }, intern);
+
+        expect(internRow.changedFieldCount).toBe(0);
+        expect(internRow.hiddenFieldCount).toBe(2);
+        expect(internRow.summary).toBeNull();
+    });
+
+    it("shows a field whose rule only makes it read-only", async () => {
+        const readOnly: FieldAccessRule = { ...noAccess("admin:u-reader"), action: "disable" };
+        const fields = [modelField("title"), modelField("salary", [readOnly])];
+
+        const row = await openOn({ fields }, owner);
+
+        expect(row.fieldsLine).toBe("Title and Salary");
+        expect(row.hiddenFieldCount).toBe(0);
     });
 });
 

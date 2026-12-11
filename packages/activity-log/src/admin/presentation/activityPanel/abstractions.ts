@@ -2,6 +2,7 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { ActionBadge } from "~/admin/domain/ActionDescription.js";
 import type { ActorKind } from "~/admin/domain/ActorDescription.js";
 import type { MachineIcon } from "~/admin/domain/ActorDescription.js";
+import type { PermissionedModel } from "~/admin/domain/HiddenFields.js";
 import type { SentenceKind } from "~/admin/domain/TimelineSentence.js";
 import type { SentenceSegment } from "~/admin/domain/TimelineSentence.js";
 import type { TimelineStatus } from "~/admin/domain/TimelineState.js";
@@ -18,8 +19,11 @@ export interface IActivityPanelEntry {
     status: string | null;
     /** Publishing status per revision id, from the form's own revision list. */
     revisionStatuses: Record<string, string>;
-    /** Fields this reader has no access to, withheld from the timeline the way the form does. */
-    hiddenFieldIds: string[];
+    /**
+     * The model's fields and layout, with their access rules. The fields they hide from this
+     * reader are withheld from the timeline, the way the form beside it hides them.
+     */
+    model: PermissionedModel;
     /** The entry as last saved. A change to it means a save, which refreshes the timeline. */
     written: WrittenTarget;
 }

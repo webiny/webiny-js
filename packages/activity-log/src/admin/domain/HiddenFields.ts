@@ -3,19 +3,60 @@ import { FieldPath } from "~/shared/FieldPath.js";
 /** The rule shape the model editor writes, reduced to what this decision reads. */
 export interface FieldAccessRule {
     type: string;
+    target: string;
+    operator: string;
+    value: string | number | boolean | null;
     action: string;
-    [key: string]: unknown;
 }
 
-/** A model field, reduced the same way. Nested containers carry their own fields. */
+/** The only rule the timeline applies: one that takes a field away from whoever it names. */
+export interface HidingAccessRule extends FieldAccessRule {
+    type: "accessControl";
+    action: "hide";
+}
+
+/**
+ * Decides whether a rule names the current reader. The CMS form's own matcher fits it, so the
+ * timeline and the form beside it reach the same answer.
+ */
+export interface AccessRuleMatcher {
+    matches(rule: HidingAccessRule): boolean;
+}
+
+/** One tab of a tabs block, with the rows placed in it. */
+export interface PermissionedTab {
+    rules?: FieldAccessRule[] | null;
+    layout: PermissionedLayout;
+}
+
+/** A layout cell that isn't a field: a separator, an alert, or a block of tabs. */
+export interface PermissionedLayoutBlock {
+    type: string;
+    rules?: FieldAccessRule[] | null;
+    tabs?: PermissionedTab[] | null;
+}
+
+/** Rows of cells, each a field's `id` or a block, as the model editor stores a layout. */
+export type PermissionedLayout = (string | PermissionedLayoutBlock)[][];
+
+/** A model field, reduced the same way. Nested containers carry their own fields and layout. */
 export interface PermissionedField {
+    id: string;
     fieldId: string;
     rules?: FieldAccessRule[] | null;
-    fields?: PermissionedField[] | null;
     settings?: {
         fields?: PermissionedField[] | null;
-        templates?: { fields?: PermissionedField[] | null }[] | null;
+        layout?: PermissionedLayout | null;
+        templates?:
+            | { fields?: PermissionedField[] | null; layout?: PermissionedLayout | null }[]
+            | null;
     } | null;
+}
+
+/** A model's fields and where its layout places them. */
+export interface PermissionedModel {
+    fields: PermissionedField[];
+    layout?: PermissionedLayout | null;
 }
 
 /**
@@ -40,18 +81,16 @@ export class HiddenFields {
     }
 
     /**
-     * Every field of a model whose access rules hide it from this reader.
+     * Every field of a model that the form hides from this reader: by a rule on the field itself,
+     * or by a rule on a tab, or a whole tabs block, that the layout places it in.
      *
-     * `matches` decides whether a rule applies to the current identity. That is the CMS's
+     * `matcher` decides whether a rule applies to the current identity. That is the CMS's
      * judgement, passed in so this package never owns a second implementation of field
      * permissions that could disagree with the form's.
      */
-    static fromModelFields(
-        fields: PermissionedField[],
-        matches: (rule: FieldAccessRule) => boolean
-    ): HiddenFields {
+    static fromModel(model: PermissionedModel, matcher: AccessRuleMatcher): HiddenFields {
         const hidden = new Set<string>();
-        HiddenFields.collect(fields, matches, hidden);
+        HiddenFields.collect(model.fields, model.layout ?? [], matcher, hidden);
         return new HiddenFields(hidden);
     }
 
@@ -75,29 +114,82 @@ export class HiddenFields {
         return [...this.fieldIds].sort().join("|");
     }
 
+    /** One level of fields: the model's own, an object's, or a dynamic zone template's. */
     private static collect(
         fields: PermissionedField[],
-        matches: (rule: FieldAccessRule) => boolean,
+        layout: PermissionedLayout,
+        matcher: AccessRuleMatcher,
         hidden: Set<string>
     ): void {
-        for (const field of fields) {
-            const rules = field.rules ?? [];
-            const denies = rules.some(
-                rule => rule.type === "accessControl" && rule.action === "hide" && matches(rule)
-            );
+        const fieldIdsById = new Map<string, string>();
 
-            if (denies) {
+        for (const field of fields) {
+            fieldIdsById.set(field.id, field.fieldId);
+
+            if (HiddenFields.denies(field.rules, matcher)) {
                 hidden.add(field.fieldId);
             }
 
             // A container's children carry their own rules, and a hidden container says nothing
             // about them, so the walk continues either way.
-            HiddenFields.collect(field.fields ?? [], matches, hidden);
-            HiddenFields.collect(field.settings?.fields ?? [], matches, hidden);
+            const settings = field.settings;
+            HiddenFields.collect(settings?.fields ?? [], settings?.layout ?? [], matcher, hidden);
 
-            for (const template of field.settings?.templates ?? []) {
-                HiddenFields.collect(template.fields ?? [], matches, hidden);
+            for (const template of settings?.templates ?? []) {
+                HiddenFields.collect(template.fields ?? [], template.layout ?? [], matcher, hidden);
             }
         }
+
+        HiddenFields.collectFromLayout(layout, fieldIdsById, false, matcher, hidden);
+    }
+
+    /**
+     * The fields a layout places under a hidden tab. A rule on a tabs block applies to every tab
+     * in it, and a tab's rules add to it, the same way the form passes them down to its rows.
+     * Separators and alerts hide only themselves.
+     */
+    private static collectFromLayout(
+        layout: PermissionedLayout,
+        fieldIdsById: ReadonlyMap<string, string>,
+        inHiddenTab: boolean,
+        matcher: AccessRuleMatcher,
+        hidden: Set<string>
+    ): void {
+        for (const row of layout) {
+            for (const cell of row) {
+                if (typeof cell === "string") {
+                    const fieldId = fieldIdsById.get(cell);
+
+                    if (inHiddenTab && fieldId) {
+                        hidden.add(fieldId);
+                    }
+                    continue;
+                }
+
+                const blockDenies = inHiddenTab || HiddenFields.denies(cell.rules, matcher);
+
+                for (const tab of cell.tabs ?? []) {
+                    const tabDenies = blockDenies || HiddenFields.denies(tab.rules, matcher);
+                    HiddenFields.collectFromLayout(
+                        tab.layout,
+                        fieldIdsById,
+                        tabDenies,
+                        matcher,
+                        hidden
+                    );
+                }
+            }
+        }
+    }
+
+    private static denies(
+        rules: FieldAccessRule[] | null | undefined,
+        matcher: AccessRuleMatcher
+    ): boolean {
+        return (rules ?? []).some(rule => HiddenFields.isHidingRule(rule) && matcher.matches(rule));
+    }
+
+    private static isHidingRule(rule: FieldAccessRule): rule is HidingAccessRule {
+        return rule.type === "accessControl" && rule.action === "hide";
     }
 }

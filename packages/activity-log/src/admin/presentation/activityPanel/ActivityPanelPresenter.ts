@@ -3,6 +3,7 @@ import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
 import { reaction } from "mobx";
 import type { IReactionDisposer } from "mobx";
+import { AccessControlRuleMatcher } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { EntryKey } from "~/admin/domain/EntryKey.js";
 import { HiddenFields } from "~/admin/domain/HiddenFields.js";
 import { RevisionStatuses } from "~/admin/domain/RevisionStatuses.js";
@@ -95,12 +96,22 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
     /** Stops following the form's entry. */
     private unfollow: IReactionDisposer | null = null;
 
-    constructor(private listRecords: ListActivityRecordsUseCase.Interface) {
+    constructor(
+        private listRecords: ListActivityRecordsUseCase.Interface,
+        private ruleMatcher: AccessControlRuleMatcher.Interface
+    ) {
         makeAutoObservable<
             ActivityPanelPresenterImpl,
-            "listRecords" | "ticket" | "retryTimer" | "pollTimer" | "unfollow" | "entry"
+            | "listRecords"
+            | "ruleMatcher"
+            | "ticket"
+            | "retryTimer"
+            | "pollTimer"
+            | "unfollow"
+            | "entry"
         >(this, {
             listRecords: false,
+            ruleMatcher: false,
             ticket: false,
             retryTimer: false,
             pollTimer: false,
@@ -292,9 +303,20 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         return TimelineToViewModelMapper.toGroups(this.timeline, this.overrides);
     }
 
+    /**
+     * The fields the model's access rules hide from this reader. Its own computed, so the model is
+     * walked again only when the form's entry changes, not every time the timeline is rebuilt.
+     */
+    private get hidden(): HiddenFields {
+        if (!this.entry) {
+            return HiddenFields.none();
+        }
+
+        return HiddenFields.fromModel(this.entry.model, this.ruleMatcher);
+    }
+
     private get timeline(): Timeline {
-        const hidden = HiddenFields.of(this.entry?.hiddenFieldIds ?? []);
-        const records = this.records.visibleTo(hidden);
+        const records = this.records.visibleTo(this.hidden);
         const statuses = RevisionStatuses.of({
             currentRevision: this.entry?.revision,
             currentStatus: this.entry?.status,
@@ -643,5 +665,5 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
 
 export const ActivityPanelPresenter = PresenterAbstraction.createImplementation({
     implementation: ActivityPanelPresenterImpl,
-    dependencies: [ListActivityRecordsUseCase]
+    dependencies: [ListActivityRecordsUseCase, AccessControlRuleMatcher]
 });

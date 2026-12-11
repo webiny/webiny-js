@@ -15,6 +15,7 @@ import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { Container } from "@webiny/di";
+import { AccessControlRuleMatcher } from "@webiny/app-admin/features/formModel/abstractions.js";
 import type { TimelineRecordDto } from "~/admin/domain/TimelineRecordDto.js";
 import { ListActivityRecordsFeature } from "~/admin/features/listActivityRecords/feature.js";
 import { ListActivityRecordsGateway } from "~/admin/features/listActivityRecords/index.js";
@@ -113,6 +114,8 @@ const settle = async () => {
 
 const renderState = async (records: TimelineRecordDto[], options: RenderOptions = {}) => {
     const container = new Container();
+    // These states are about records, not field access: no rule names this reader.
+    container.registerInstance(AccessControlRuleMatcher, { matches: () => false });
     ListActivityRecordsFeature.register(container);
     container.registerInstance(ListActivityRecordsGateway, gatewayFor(records, options));
     ActivityPanelFeature.register(container);
@@ -126,7 +129,7 @@ const renderState = async (records: TimelineRecordDto[], options: RenderOptions 
         revision: options.currentRevision ?? "",
         status: options.currentStatus ?? null,
         revisionStatuses: {},
-        hiddenFieldIds: [],
+        model: { fields: [] },
         written: { id: "abc#0002", savedOn: "v1" }
     };
 

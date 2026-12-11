@@ -13,6 +13,9 @@ import { screen } from "@testing-library/react";
 import { makeAutoObservable } from "mobx";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { DiContainerProvider } from "@webiny/app";
+import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
+import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
+import { Identity } from "@webiny/app-admin/domain/Identity.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
 import type { CmsContentEntryRevision } from "@webiny/app-headless-cms/types.js";
 import type { CmsModel } from "@webiny/app-headless-cms/types.js";
@@ -37,6 +40,18 @@ afterEach(() => {
 });
 
 const MODEL = { modelId: "article", name: "Article", fields: [] } as unknown as CmsModel;
+
+const READER = Identity.createAuthenticated({
+    id: "u-reader",
+    type: "admin",
+    displayName: "Ada Reader",
+    roles: [],
+    teams: [{ id: "interns-id", slug: "interns", name: "Interns" }],
+    permissions: [],
+    profile: { external: false },
+    currentTenant: { id: "root", name: "Root" },
+    defaultTenant: { id: "root", name: "Root" }
+} as Identity.Data);
 
 const savedEntry = (savedOn: string): CmsContentEntry => {
     return {
@@ -68,13 +83,13 @@ class FakeFormPresenter implements ContentEntryFormPresenter.Interface {
     patchEntryMeta = vi.fn();
     reset = vi.fn();
 
-    constructor(entry: CmsContentEntry | null) {
+    constructor(entry: CmsContentEntry | null, model: CmsModel) {
         this.vm = {
             loading: null,
             loadError: null,
             entry,
             canCreateNewRevision: false,
-            model: MODEL,
+            model,
             form: null,
             status: "draft",
             canSave: true,
@@ -147,15 +162,24 @@ const settle = async () => {
 const renderEditor = (options: {
     entry: CmsContentEntry | null;
     revisions?: CmsContentEntryRevision[];
+    model?: CmsModel;
+    records?: TimelineRecordDto[];
 }) => {
-    const form = new FakeFormPresenter(options.entry);
+    const form = new FakeFormPresenter(options.entry, options.model ?? MODEL);
+    const records = options.records ?? [record()];
     const gateway = {
         execute: vi.fn(async (_params: ListActivityRecordsGateway.Params) => {
-            return { records: [record()], cursor: null, hasMore: false };
+            return { records, cursor: null, hasMore: false };
         })
     };
 
     const container = new Container();
+    FormModelFeature.register(container);
+    container.registerInstance(IdentityContext, {
+        getIdentity: () => READER,
+        setIdentity: () => {},
+        clear: () => {}
+    });
     ListActivityRecordsFeature.register(container);
     container.registerInstance(ListActivityRecordsGateway, gateway);
     ActivityPanelFeature.register(container);
@@ -263,5 +287,55 @@ describe("the activity panel in the entry editor", () => {
         await settle();
 
         expect(gateway.execute).toHaveBeenCalledTimes(1);
+    });
+    it("leaves out a field the form's model hides from the reader", async () => {
+        // The model is the one the form shows, rules and layout as the model editor stores them.
+        const model = {
+            modelId: "article",
+            name: "Article",
+            fields: [
+                { id: "title-id", fieldId: "title", label: "Title", type: "text" },
+                { id: "budget-id", fieldId: "budget", label: "Budget", type: "number" }
+            ],
+            layout: [
+                ["title-id"],
+                [
+                    {
+                        id: "tabs-1",
+                        type: "tabs",
+                        label: "More",
+                        tabs: [
+                            {
+                                id: "tab-1",
+                                label: "Finance",
+                                layout: [["budget-id"]],
+                                rules: [
+                                    {
+                                        type: "accessControl",
+                                        target: "identity",
+                                        operator: "matches",
+                                        value: "team:interns",
+                                        action: "hide"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            ]
+        } as unknown as CmsModel;
+        const changed = record({
+            changeset: [
+                { path: "title", label: "Title" },
+                { path: "budget", label: "Budget" }
+            ]
+        });
+        const { text } = renderEditor({ entry: savedEntry("v1"), model, records: [changed] });
+
+        fireEvent.click(screen.getByTestId("cms.content-form.header.activity"));
+        await settle();
+
+        expect(text()).toContain("Title");
+        expect(text()).not.toContain("Budget");
     });
 });
