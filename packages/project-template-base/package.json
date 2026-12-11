@@ -13,6 +13,7 @@
   "description": "Shared base config extensions for Webiny project templates (aws + standalone flavours).",
   "license": "MIT",
   "dependencies": {
+    "@webiny/activity-log": "0.0.0",
     "@webiny/ai-powerups": "0.0.0",
     "@webiny/bug-reporter": "0.0.0",
     "@webiny/collaboration": "0.0.0",

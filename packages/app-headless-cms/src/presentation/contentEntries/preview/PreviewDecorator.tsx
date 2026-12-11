@@ -99,9 +99,14 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                             {/*
                              * The header stays white; the body is gray with the form as a white card
                              * in it. 16px around the card and 16px inside it at the sides, to leave
-                             * the nested blocks room.
+                             * the nested blocks room. The card is the last child; the notice above it
+                             * keeps the card's outer width.
                              */}
-                            <Original {...props} width={"100%"} className={"p-md [&>div]:px-md"} />
+                            <Original
+                                {...props}
+                                width={"100%"}
+                                className={"p-md [&>div:last-child]:px-md"}
+                            />
                         </div>
                     </div>
                 </CollapsibleSidePanel>

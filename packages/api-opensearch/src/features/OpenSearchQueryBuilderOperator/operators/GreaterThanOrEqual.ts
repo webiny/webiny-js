@@ -9,10 +9,10 @@ class GreaterThanOrEqualImpl implements OpenSearchQueryBuilderOperator.Interface
         query: OpenSearchQueryBuilderOperator.Query,
         params: OpenSearchQueryBuilderOperator.Params
     ): void {
-        const { value, basePath } = params;
+        const { value, path } = params;
         query.filter.push({
             range: {
-                [basePath]: {
+                [path]: {
                     gte: value
                 }
             }

@@ -55,6 +55,14 @@ const EVENTS: Array<{ transport: string; event: Record<string, any> }> = [
         }
     },
     {
+        transport: "EventBridge rule (activity log sweep)",
+        event: {
+            source: "webiny.events",
+            "detail-type": "WebinyActivityLogSweep",
+            detail: {}
+        }
+    },
+    {
         transport: "Step Functions background task",
         // The SFN transport wraps the task as `{ name, payload }`; the event type unwraps `payload`.
         event: {
