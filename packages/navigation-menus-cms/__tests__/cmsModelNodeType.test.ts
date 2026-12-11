@@ -124,7 +124,7 @@ describe("cmsModel node type", () => {
         const node = createNode("n", "article");
 
         expect(nodeType.label).toBe("CMS model");
-        expect(nodeType.group).toBe("Headless CMS");
+        expect(nodeType.group).toBe("CMS");
         expect(nodeType.languageAware).toBe(false);
         expect(nodeType.expands).toBe(false);
         expect(nodeType.linkless).toBeFalsy();
