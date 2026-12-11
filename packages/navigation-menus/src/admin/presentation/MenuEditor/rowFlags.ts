@@ -40,7 +40,7 @@ export const FIX_ERRORS_TEXT = "Fix errors";
 export const UNKNOWN_TYPE_TEXT = "Unknown type";
 export const BROKEN_TEXT = "Broken";
 export const URL_NOT_BUILT_TEXT = "URL not built";
-export const QUERY_INVALID_TEXT = "Query invalid";
+export const RULE_INVALID_TEXT = "Rule invalid";
 export const NEEDS_TRANSLATION_TEXT = "Needs translation";
 export const MISSING_TRANSLATION_TEXT = "Missing translation";
 export const MOVED_BY_SYNC_TEXT = "Moved by sync";
@@ -55,23 +55,23 @@ const URL_OVERRIDE_TEXT = "URL override";
 export const PREVIEW_TAG: RowTag = { text: "Preview", variant: "neutral-light", dismiss: null };
 
 /**
- * "Query invalid: <reason>"; a reason Decision 15 does not name shows "Query invalid" alone, and
+ * "Rule invalid: <reason>"; a reason Decision 15 does not name shows "Rule invalid" alone, and
  * an empty field name leaves the field part out.
  */
 const queryInvalidText = (reason: string | undefined, field: string | undefined): string => {
     const name = field ? ` ${field}` : "";
     if (reason === "fieldRemoved") {
-        return `${QUERY_INVALID_TEXT}: field${name} removed`;
+        return `${RULE_INVALID_TEXT}: field${name} removed`;
     }
     if (reason === "fieldTypeChanged") {
-        return `${QUERY_INVALID_TEXT}: field${name} changed type`;
+        return `${RULE_INVALID_TEXT}: field${name} changed type`;
     }
     if (reason === "operatorNotAllowed") {
         return field
-            ? `${QUERY_INVALID_TEXT}: operator not allowed on ${field}`
-            : `${QUERY_INVALID_TEXT}: operator not allowed`;
+            ? `${RULE_INVALID_TEXT}: operator not allowed on ${field}`
+            : `${RULE_INVALID_TEXT}: operator not allowed`;
     }
-    return QUERY_INVALID_TEXT;
+    return RULE_INVALID_TEXT;
 };
 
 /** `unknownType` is the `known` flag's tag (Decision 8); codes not in Decision 16 show nothing. */

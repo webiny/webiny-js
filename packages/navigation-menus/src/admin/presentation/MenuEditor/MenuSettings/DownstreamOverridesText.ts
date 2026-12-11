@@ -3,7 +3,7 @@ const MAX_TITLES = 3;
 /**
  * The drawer row's line about the nodes that override the setting further (Decision 9,
  * placeholder): "1 node overrides this further: <title>", "<n> nodes override this further:
- * <first 3 titles>, …".
+ * <first 3 titles> and <n> more".
  */
 export class DownstreamOverridesText {
     private constructor(private readonly titles: string[]) {}
@@ -22,7 +22,8 @@ export class DownstreamOverridesText {
             return `1 node overrides this further: ${this.titles[0]}`;
         }
         const shown = this.titles.slice(0, MAX_TITLES);
-        const more = count > MAX_TITLES ? ", …" : "";
+        const rest = count - MAX_TITLES;
+        const more = rest > 0 ? ` and ${rest} more` : "";
         return `${count} nodes override this further: ${shown.join(", ")}${more}`;
     }
 }

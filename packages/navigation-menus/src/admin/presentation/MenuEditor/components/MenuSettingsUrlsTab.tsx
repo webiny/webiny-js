@@ -30,7 +30,11 @@ export const MenuSettingsUrlsTab = observer(({ presenter }: MenuSettingsUrlsTabP
     }
     return (
         <div className={"flex flex-col gap-md"}>
-            {vm.baseUrlMissing ? <Alert type={"warning"}>{BASE_URL_TEXT}</Alert> : null}
+            {vm.baseUrlMissing ? (
+                <Alert type={"warning"} variant={"subtle"} size={"sm"}>
+                    {BASE_URL_TEXT}
+                </Alert>
+            ) : null}
             <SettingsSectionsView
                 sections={vm.sections}
                 notes={vm.downstream}

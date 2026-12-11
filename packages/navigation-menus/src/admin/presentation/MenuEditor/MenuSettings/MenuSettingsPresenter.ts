@@ -42,6 +42,8 @@ import type { MenuSettingsTab } from "./abstractions.js";
 import type { MenuSettingsVm } from "./abstractions.js";
 import { DownstreamOverridesText } from "./DownstreamOverridesText.js";
 
+export const MENU_SETTINGS_LOAD_FAILED_TEXT = "Couldn't load the menu settings.";
+
 const BASE_URL_KEY = "baseUrl";
 const MENU_WARNING_LEVEL = "menu";
 const THIS_MENU_TEXT = "this menu";
@@ -351,7 +353,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         this.startLoad();
         const result = await this.loadMenuSettings.execute(menuId);
         if (result.isFail()) {
-            this.failLoad(result.error.message);
+            this.failLoad();
             return;
         }
         // The providers need the loaded fields; one `list()` per provider a field uses.
@@ -364,12 +366,12 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         this.error = null;
     }
 
-    private failLoad(message: string): void {
+    private failLoad(): void {
         if (this.disposed) {
             return;
         }
         this.loading = false;
-        this.error = message;
+        this.error = MENU_SETTINGS_LOAD_FAILED_TEXT;
     }
 
     private adoptContext(context: MenuSettingsContext, segments: SettingSegmentList[]): void {

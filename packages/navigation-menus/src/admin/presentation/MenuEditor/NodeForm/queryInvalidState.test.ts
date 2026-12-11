@@ -22,7 +22,7 @@ describe("queryInvalidState", () => {
     it("names the placement's effect, with the item noun", () => {
         expect(queryInvalidState(input())).toEqual({
             confirmed: true,
-            tag: "Query invalid",
+            tag: "Rule invalid",
             alertTitle: "This rule is no longer valid",
             alertText: CHILDREN_TEXT
         });
@@ -77,10 +77,10 @@ describe("queryInvalidState", () => {
     describe("unconfirmed (no preview, not the unchanged published latest)", () => {
         const SOFT = {
             confirmed: false,
-            tag: "Check query",
+            tag: "Check rule",
             alertTitle: "This rule may no longer be valid",
             alertText:
-                "The last build skipped this node because its query stopped working. Your changes may have fixed it."
+                "The last build skipped this node because its rule stopped working. Your changes may have fixed it."
         };
 
         it("shows the softer notice for a draft", () => {

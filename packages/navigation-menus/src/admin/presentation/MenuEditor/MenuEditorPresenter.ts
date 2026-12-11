@@ -147,8 +147,8 @@ const NOTHING_TO_PUBLISH_REASON = "Nothing to publish: the latest revision is li
 // Placeholders (Decisions 7, 9).
 const SAVED_TEXT = "Menu saved.";
 // Placeholders: the loader over the editor while a write runs.
-const SAVING_TEXT = "Saving...";
-const PUBLISHING_TEXT = "Publishing...";
+const SAVING_TEXT = "Saving…";
+const PUBLISHING_TEXT = "Publishing…";
 const PUBLISHED_TEXT = "Menu published.";
 const FIX_ERRORS_TEXT = "Fix the errors before saving.";
 const EDITS_COPIED_TEXT = "Edits copied.";
