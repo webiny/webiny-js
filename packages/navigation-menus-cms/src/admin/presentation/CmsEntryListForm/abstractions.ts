@@ -19,8 +19,8 @@ export interface CmsEntryListFormVm {
     modelId: string;
     /** The describe answer is pending. */
     loading: boolean;
-    /** The `modelId` save error, else the failed describe's text. */
-    modelError: string | null;
+    /** The failed describe's text; the `modelId` save error is the lead form's. */
+    describeError: string | null;
     /**
      * The described fields: the folder field as a choice of folders with its note, every other
      * field with `emptyOperators`.
@@ -53,7 +53,10 @@ export interface ICmsEntryListFormPresenter {
     update(input: ListFormInput): void;
     /** Writes the query's `where` after an edit of `vm.query`; nothing when it is unchanged. */
     writeQuery(): void;
-    /** Resets `where`, `sort` and the rows to the defaults and describes the new model. */
+    /**
+     * Writes `ListModelChange.next()`, resets the rows and describes the new model. A `modelId`
+     * that arrives through `update` (the lead form) resets the rows and describes it the same way.
+     */
     setModel(modelId: string): void;
     setSortField(fieldId: string): void;
     setSortDirection(direction: CmsEntryListSortDirection): void;

@@ -15,6 +15,7 @@ import { ORDER_UNAVAILABLE_TEXT } from "@webiny/navigation-menus/admin/presentat
 import { rawWhereErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/rawWhereErrors.js";
 import { withLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/withLimitText.js";
 import { withWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery/withWhere.js";
+import { ListModelChange } from "~/admin/domain/ListModelChange.js";
 import { CmsEntryListFormPresenter as Abstraction } from "./abstractions.js";
 import type {
     CmsEntryListErrors,
@@ -28,7 +29,7 @@ const MODEL_NOT_FOUND = "NavigationMenusCms/Model/NotFound";
 const MODEL_NOT_FOUND_TEXT = "This model can't be used in menus.";
 const FOLDER_FIELD = "folderId";
 const FOLDER_NOTE = "This folder only. Entries in its subfolders are not included.";
-/** The server default when no `sort` is stored, and the sort a model change writes. */
+/** The server default when no `sort` is stored (`ListModelChange` writes it on a model change). */
 const DEFAULT_SORT_FIELD = "firstPublishedOn";
 const DEFAULT_SORT_DIRECTION: CmsEntryListSortDirection = "DESC";
 const SORT_TEXT = /^(.+)_(ASC|DESC)$/;
@@ -145,7 +146,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
         return {
             modelId: this.modelId,
             loading: this.loading,
-            modelError: this.errors.modelId ?? this.describeError,
+            describeError: this.describeError,
             fields,
             sortFields: fields.filter(field => field.sortable),
             maxLimit: this.description ? this.description.maxLimit : 0,
@@ -168,9 +169,11 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
 
     update(input: ListFormInput): void {
         this.limitText = followLimitText(this.limitText, input.data.limit);
-        // Load first: it forgets the old model's fields before the rows are read.
+        // Load first: it forgets the old model's fields before the rows are read. A model change
+        // (the lead form's `ListModelChange`) starts the query over, as `setModel` does.
         const modelId = storedModelId(input.data);
         if (modelId !== this.modelId) {
+            this.query.reset();
             this.load(modelId);
         }
         this.follow(input);
@@ -184,17 +187,13 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
     }
 
     setModel(modelId: string): void {
-        if (modelId === storedModelId(this.data)) {
+        const change = ListModelChange.from(this.data, modelId);
+        const next = change.next();
+        if (next === this.data) {
             return;
         }
         this.query.reset();
         this.load(modelId);
-        const next: Record<string, unknown> = {
-            ...this.data,
-            modelId,
-            sort: [`${DEFAULT_SORT_FIELD}_${DEFAULT_SORT_DIRECTION}`]
-        };
-        delete next.where;
         this.write(next);
     }
 

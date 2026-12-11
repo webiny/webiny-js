@@ -9,6 +9,11 @@ export interface NodeTypeConfig {
     icon?: React.ReactElement;
     description?: string;
     form?: React.ComponentType<NodeDataFormProps>;
+    /**
+     * A form right after the Node type select, before Title and placement; the same props as
+     * `form`.
+     */
+    leadForm?: React.ComponentType<NodeDataFormProps>;
     titleRequired?: (node: EditorNode) => boolean;
     linkless?: boolean;
     defaultData?: () => Record<string, unknown>;
@@ -47,6 +52,11 @@ export interface NodeTypeProps {
     icon?: React.ReactElement;
     description?: string;
     form?: React.ComponentType<NodeDataFormProps>;
+    /**
+     * A form right after the Node type select, before Title and placement; the same props as
+     * `form`.
+     */
+    leadForm?: React.ComponentType<NodeDataFormProps>;
     titleRequired?: (node: EditorNode) => boolean;
     linkless?: boolean;
     defaultData?: () => Record<string, unknown>;
