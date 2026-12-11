@@ -8,6 +8,8 @@ import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js
 import { RetryMenuGroupDuplicateUseCase } from "~/admin/features/RetryMenuGroupDuplicate/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
+import { GetCodeChangesUseCase } from "~/admin/features/GetCodeChanges/abstractions.js";
+import { CodeChangedText } from "../NavigationSettings/CodeChangedText.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import type { LanguageCopiesListener } from "../LanguageCopies/abstractions.js";
 import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
@@ -50,6 +52,8 @@ class MenuListPresenterImpl implements IMenuListPresenter {
     private unsubscribe: (() => void) | null = null;
     /** Set by `dispose`, cleared by `init`: a load finishing in between schedules nothing. */
     private disposed = false;
+    /** The one-line "Code changed" text; `null` without settings access, a read or a change. */
+    private codeChanged: string | null = null;
 
     constructor(
         private readonly listPresenter: ListPresenter.Interface<MenuListRow>,
@@ -59,6 +63,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         private readonly retryMenuGroupDuplicate: RetryMenuGroupDuplicateUseCase.Interface,
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly buildMessages: MenuBuildMessages.Interface,
+        private readonly getCodeChanges: GetCodeChangesUseCase.Interface,
         readonly languageCopies: LanguageCopiesPresenter.Interface,
         readonly detach: DetachCopyPresenter.Interface,
         readonly duplicate: DuplicateMenuPresenter.Interface,
@@ -74,6 +79,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             | "retryMenuGroupDuplicate"
             | "permissions"
             | "buildMessages"
+            | "getCodeChanges"
             | "listLanguages"
             | "languageCopies"
             | "detach"
@@ -92,6 +98,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             retryMenuGroupDuplicate: false,
             permissions: false,
             buildMessages: false,
+            getCodeChanges: false,
             listLanguages: false,
             languageCopies: false,
             detach: false,
@@ -116,7 +123,8 @@ class MenuListPresenterImpl implements IMenuListPresenter {
                 canReadSettings: this.permissions.canRead("settings")
             },
             deleteDialog: this.deleteDialog,
-            expanded: this.expanded(list.rows)
+            expanded: this.expanded(list.rows),
+            codeChanged: this.codeChanged
         };
     }
 
@@ -148,6 +156,23 @@ class MenuListPresenterImpl implements IMenuListPresenter {
                 rowId: row => row.id
             }
         });
+        void this.loadCodeChanged();
+    }
+
+    /** One read per visit, only for those who can open the settings the line points to. */
+    private async loadCodeChanged(): Promise<void> {
+        this.codeChanged = null;
+        if (!this.permissions.canEdit("settings")) {
+            return;
+        }
+        const result = await this.getCodeChanges.execute();
+        if (this.disposed || result.isFail() || result.value.outdatedMenus <= 0) {
+            return;
+        }
+        const text = CodeChangedText.from(result.value);
+        runInAction(() => {
+            this.codeChanged = text.title();
+        });
     }
 
     dispose(): void {
@@ -162,6 +187,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         this.deleteDialog = null;
         this.userExpanded = {};
         this.collapsed = new Set<string>();
+        this.codeChanged = null;
     }
 
     async refresh(): Promise<void> {
@@ -504,6 +530,7 @@ export const MenuListPresenter = Abstraction.createImplementation({
         RetryMenuGroupDuplicateUseCase,
         NavigationMenuPermissions,
         MenuBuildMessages,
+        GetCodeChangesUseCase,
         LanguageCopiesPresenter,
         DetachCopyPresenter,
         DuplicateMenuPresenter,

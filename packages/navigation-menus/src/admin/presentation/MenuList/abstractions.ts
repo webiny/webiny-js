@@ -124,6 +124,8 @@ export interface MenuListViewModel {
     deleteDialog: MenuDeleteDialogState | null;
     /** DataTable `expanded` (controlled); groups with a context root are expanded. */
     expanded: Record<string, boolean>;
+    /** The "Code changed" line above the list; `null` when there is nothing to show. */
+    codeChanged: string | null;
 }
 
 /** The outcome of a row "Rebuild": the error message, or `null` when the rebuild was requested. */

@@ -81,7 +81,7 @@ export const DeleteMenuBlockedDialog = observer(
                                     </OptionalDisabledReason>
                                     <OptionalDisabledReason reason={copy.deleteDisabledReason}>
                                         <Button
-                                            variant={"ghost"}
+                                            variant={"secondary"}
                                             text={"Delete"}
                                             disabled={!copy.canDelete}
                                             onClick={() => presenter.requestCopyDelete(copy.menuId)}

@@ -59,7 +59,7 @@ describe("DuplicateMenuPresenter", () => {
         expect(presenter.vm.open).toBe(false);
         presenter.open({ menuId: "menu-1", title: "Main" });
         expect(presenter.vm.open).toBe(true);
-        expect(presenter.vm.title).toBe("Main copy");
+        expect(presenter.vm.title).toBe("Main (copy)");
         expect(presenter.vm.identifier).toBe("main-copy");
         await settle();
         expect(presenter.vm.identifierState.kind).toBe("available");
