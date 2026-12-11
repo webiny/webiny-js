@@ -16,6 +16,8 @@ export interface SettingRowInput {
     levelLabel(level: SettingsLevelValues): string;
     /** The registration's value to label map; null without one. */
     valueLabels: Record<string, string> | null;
+    /** The effective base URL of the row's scope, for the preview; null without one. */
+    baseUrl: string | null;
     error: string | null;
     warnings: string[];
     readOnly: boolean;

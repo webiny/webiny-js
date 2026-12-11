@@ -92,6 +92,7 @@ export const InheritedSettingField = ({
             inherited={!row.set}
             note={fieldNote}
             context={context}
+            baseUrl={row.baseUrl}
             onChange={value => onChange(row.key, value)}
         />
     );

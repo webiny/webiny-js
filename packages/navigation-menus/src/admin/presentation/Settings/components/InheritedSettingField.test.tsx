@@ -78,6 +78,7 @@ const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     fallbackText: null,
     chain,
     valueLabels: null,
+    baseUrl: null,
     error: null,
     warnings: [],
     readOnly: false,
@@ -119,6 +120,12 @@ describe("InheritedSettingField", () => {
         expect(screen.getByTestId("note").textContent).toBe("Override for this menu");
         fireEvent.click(screen.getByRole("button", { name: "Override for this menu" }));
         expect(props.onSet).toHaveBeenCalledWith("baseUrl");
+    });
+
+    it("gives the input the row's base URL", () => {
+        const input = vi.fn((_props: SettingInputProps) => null);
+        setup(createRow({ baseUrl: "https://site.com" }), input);
+        expect(input.mock.calls[0][0].baseUrl).toBe("https://site.com");
     });
 
     it("shows an inherited select value as its option label", () => {

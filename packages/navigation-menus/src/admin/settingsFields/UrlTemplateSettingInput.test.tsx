@@ -7,6 +7,7 @@ import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { DiContainerProvider } from "@webiny/app";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
+import type { SettingPlaceholder } from "~/admin/domain/settings/SettingPlaceholder.js";
 import { ListSettingPlaceholdersUseCase } from "~/admin/features/ListSettingPlaceholders/abstractions.js";
 import { PreviewSettingUseCase } from "~/admin/features/PreviewSetting/abstractions.js";
 import { UrlTemplateInputPresenterFeature } from "~/admin/presentation/UrlTemplateInput/feature.js";
@@ -31,13 +32,15 @@ afterEach(() => {
     cleanup();
 });
 
-const EXTRA_PLACEHOLDERS = ["year", "month", "day", "id", "language"].map(key => ({
-    key,
-    label: key,
-    kind: "field",
-    uniquePerEntry: false,
-    warning: null
-}));
+const EXTRA_PLACEHOLDERS: SettingPlaceholder[] = ["year", "month", "day", "id", "language"].map(
+    key => ({
+        key,
+        label: key,
+        kind: "field",
+        uniquePerEntry: false,
+        warning: null
+    })
+);
 
 // Hidden too: an open modal menu hides the rest of the page from the accessibility tree.
 const textbox = (): HTMLInputElement => screen.getByRole("textbox", { hidden: true });
@@ -60,23 +63,30 @@ const wait = async (ms: number): Promise<void> => {
     });
 };
 
-const setup = (props: Partial<SettingInputProps> = {}) => {
+interface ISetupOptions {
+    placeholders?: SettingPlaceholder[];
+    previewUrl?: string;
+}
+
+const setup = (props: Partial<SettingInputProps> = {}, options: ISetupOptions = {}) => {
     const list = vi.fn(async () =>
-        Result.ok([
-            { key: "slug", label: "Slug", kind: "field", uniquePerEntry: true, warning: null },
-            {
-                key: "title",
-                label: "Title",
-                kind: "field",
-                uniquePerEntry: false,
-                warning: { code: "w", message: "Titles can repeat." }
-            },
-            ...EXTRA_PLACEHOLDERS
-        ])
+        Result.ok(
+            options.placeholders ?? [
+                { key: "slug", label: "Slug", kind: "field", uniquePerEntry: true, warning: null },
+                {
+                    key: "title",
+                    label: "Title",
+                    kind: "field",
+                    uniquePerEntry: false,
+                    warning: { code: "w", message: "Titles can repeat." }
+                },
+                ...EXTRA_PLACEHOLDERS
+            ]
+        )
     );
     const preview = vi.fn(async () =>
         Result.ok({
-            url: "https://a.b/blog",
+            url: options.previewUrl ?? "https://a.b/blog",
             reason: null,
             placeholder: null,
             errors: [],
@@ -106,6 +116,7 @@ const setup = (props: Partial<SettingInputProps> = {}) => {
                     inherited={false}
                     note={null}
                     context={{ modelId: "article" }}
+                    baseUrl={null}
                     onChange={onChange}
                     {...props}
                     {...overrides}
@@ -161,6 +172,100 @@ describe("UrlTemplateSettingInput", () => {
             fireEvent.click(button);
         });
         expect(onChange).toHaveBeenCalledWith("/blog{slug}");
+    });
+
+    it("inserts a placeholder at the caret and puts the caret after it", async () => {
+        const { onChange } = setup();
+        await focusInput();
+        const button = await screen.findByRole("button", { name: "{slug}" });
+        await act(async () => {
+            textbox().setSelectionRange(1, 1);
+        });
+        await act(async () => {
+            fireEvent.click(button);
+        });
+        expect(onChange).toHaveBeenCalledWith("/{slug}blog");
+        expect(textbox().value).toBe("/{slug}blog");
+        expect(textbox().selectionStart).toBe(7);
+        expect(textbox().selectionEnd).toBe(7);
+    });
+
+    it("replaces the selected text with the placeholder", async () => {
+        const { onChange } = setup();
+        await focusInput();
+        const button = await screen.findByRole("button", { name: "{slug}" });
+        await act(async () => {
+            textbox().setSelectionRange(1, 5);
+        });
+        await act(async () => {
+            fireEvent.click(button);
+        });
+        expect(onChange).toHaveBeenCalledWith("/{slug}");
+    });
+
+    it("orders the quick placeholders and inserts a date one with the year format", async () => {
+        const { onChange } = setup(
+            {},
+            {
+                placeholders: [
+                    ...EXTRA_PLACEHOLDERS,
+                    {
+                        key: "entry.firstPublishedOn",
+                        label: "First published on",
+                        kind: "date",
+                        uniquePerEntry: false,
+                        warning: null
+                    },
+                    {
+                        key: "entry.entryId",
+                        label: "Entry ID",
+                        kind: "text",
+                        uniquePerEntry: true,
+                        warning: null
+                    },
+                    {
+                        key: "entry.values.slug",
+                        label: "Slug",
+                        kind: "text",
+                        uniquePerEntry: false,
+                        warning: null
+                    }
+                ]
+            }
+        );
+        await focusInput();
+        await screen.findByRole("button", { name: "{entry.values.slug}" });
+        const row = screen.getByText("Insert").parentElement as HTMLElement;
+        const names = Array.from(row.querySelectorAll("button")).map(button => button.textContent);
+        expect(names).toEqual([
+            "{entry.values.slug}",
+            "{entry.entryId}",
+            "{entry.firstPublishedOn:date:YYYY}",
+            "{year}",
+            "{month}",
+            "All 8"
+        ]);
+        await act(async () => {
+            textbox().setSelectionRange(5, 5);
+        });
+        await act(async () => {
+            fireEvent.click(
+                screen.getByRole("button", { name: "{entry.firstPublishedOn:date:YYYY}" })
+            );
+        });
+        expect(onChange).toHaveBeenCalledWith("/blog{entry.firstPublishedOn:date:YYYY}");
+    });
+
+    it("shows the placeholder's label in a tooltip on a quick button", async () => {
+        setup();
+        await focusInput();
+        const button = await screen.findByRole("button", { name: "{slug}" });
+        await act(async () => {
+            fireEvent.pointerMove(button);
+            fireEvent.focus(button);
+        });
+        const tooltip = await screen.findByRole("tooltip");
+        expect(tooltip.textContent).toContain("Slug");
     });
 
     it("keeps the row while the All menu is open and inserts the picked one", async () => {
@@ -291,6 +396,20 @@ describe("UrlTemplateSettingInput", () => {
         });
         expect(await screen.findByText("Preview: https://a.b/blog")).toBeTruthy();
         expect(screen.getByText("Careful.")).toBeTruthy();
+    });
+
+    it("puts the base URL before the previewed path", async () => {
+        setup({ baseUrl: "https://site.com/" }, { previewUrl: "/blog/hello" });
+        await focusInput();
+        expect(await screen.findByText("Preview: https://site.com/blog/hello")).toBeTruthy();
+    });
+
+    it("shows a loader with Updating preview… while the preview loads", async () => {
+        const { preview } = setup();
+        preview.mockImplementationOnce(() => new Promise(() => undefined));
+        await focusInput();
+        expect(screen.getByText("Updating preview\u2026")).toBeTruthy();
+        expect(screen.queryByText("Preview: https://a.b/blog")).toBeNull();
     });
 
     it("shows the preview warnings only while focused", async () => {

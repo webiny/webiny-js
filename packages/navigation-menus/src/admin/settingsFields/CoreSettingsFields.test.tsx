@@ -35,6 +35,7 @@ const createProps = (overrides: Partial<SettingInputProps> = {}): SettingInputPr
     inherited: false,
     note: null,
     context: null,
+    baseUrl: null,
     onChange: vi.fn(),
     ...overrides
 });

@@ -105,6 +105,11 @@ export interface IMenuSettingsPresenter {
     nodeEmptyValue(settingKey: string): unknown;
     /** The registration's value to label map of the key; null without one. */
     valueLabelsFor(settingKey: string): Record<string, string> | null;
+    /**
+     * The effective base URL for a URL preview: the node's cascade, or the menu's without a node
+     * (working draft, language, site-wide); null when none is set.
+     */
+    baseUrlFor(node: EditorNode | null): string | null;
     dispose(): void;
 }
 

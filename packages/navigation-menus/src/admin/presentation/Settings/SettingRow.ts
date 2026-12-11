@@ -33,6 +33,7 @@ export class SettingRow {
             fallbackText: set && !siteWide ? this.fallbackText() : null,
             chain: input.chain,
             valueLabels: input.valueLabels,
+            baseUrl: input.baseUrl,
             error: input.error,
             warnings: input.warnings,
             readOnly: input.readOnly

@@ -120,6 +120,7 @@ const createRow = (options: IRowOptions = {}): SettingRowVm => {
         chain,
         levelLabel: labelFor,
         valueLabels: null,
+        baseUrl: null,
         error: options.error ?? null,
         warnings: options.warnings ?? [],
         readOnly: options.readOnly ?? false

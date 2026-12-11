@@ -17,6 +17,8 @@ export interface SettingRowVm {
     chain: SettingChainEntry[];
     /** The registration's value to label map, for the texts that print a value; else null. */
     valueLabels: Record<string, string> | null;
+    /** The effective base URL of the row's scope, for the preview; null without one. */
+    baseUrl: string | null;
     error: string | null;
     warnings: string[];
     readOnly: boolean;
