@@ -15,7 +15,8 @@ import { ORDER_UNAVAILABLE_TEXT } from "@webiny/navigation-menus/admin/presentat
 import { rawWhereErrors } from "@webiny/navigation-menus/admin/presentation/ListQuery/rawWhereErrors.js";
 import { withLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/withLimitText.js";
 import { withWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery/withWhere.js";
-import { ListModelChange } from "~/admin/domain/ListModelChange.js";
+import { LIST_DEFAULT_SORT_DIRECTION } from "~/admin/domain/listDefaultSort.js";
+import { LIST_DEFAULT_SORT_FIELD } from "~/admin/domain/listDefaultSort.js";
 import { CmsEntryListFormPresenter as Abstraction } from "./abstractions.js";
 import type {
     CmsEntryListErrors,
@@ -29,9 +30,6 @@ const MODEL_NOT_FOUND = "NavigationMenusCms/Model/NotFound";
 const MODEL_NOT_FOUND_TEXT = "This model can't be used in menus.";
 const FOLDER_FIELD = "folderId";
 const FOLDER_NOTE = "This folder only. Entries in its subfolders are not included.";
-/** The server default when no `sort` is stored (`ListModelChange` writes it on a model change). */
-const DEFAULT_SORT_FIELD = "firstPublishedOn";
-const DEFAULT_SORT_DIRECTION: CmsEntryListSortDirection = "DESC";
 const SORT_TEXT = /^(.+)_(ASC|DESC)$/;
 
 interface StoredSort {
@@ -50,12 +48,12 @@ const storedModelId = (data: Record<string, unknown>): string => {
 /** No `sort`, or an empty one, reads as the default order (the server rejects `[]` on save). */
 const storedSort = (data: Record<string, unknown>): StoredSort => {
     if (data.sort === undefined || (Array.isArray(data.sort) && data.sort.length === 0)) {
-        return { field: DEFAULT_SORT_FIELD, direction: DEFAULT_SORT_DIRECTION };
+        return { field: LIST_DEFAULT_SORT_FIELD, direction: LIST_DEFAULT_SORT_DIRECTION };
     }
     const first = Array.isArray(data.sort) ? data.sort[0] : undefined;
     const match = typeof first === "string" ? SORT_TEXT.exec(first) : null;
     if (!match) {
-        return { field: null, direction: DEFAULT_SORT_DIRECTION };
+        return { field: null, direction: LIST_DEFAULT_SORT_DIRECTION };
     }
     return { field: match[1], direction: match[2] === "ASC" ? "ASC" : "DESC" };
 };
@@ -170,7 +168,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
     update(input: ListFormInput): void {
         this.limitText = followLimitText(this.limitText, input.data.limit);
         // Load first: it forgets the old model's fields before the rows are read. A model change
-        // (the lead form's `ListModelChange`) starts the query over, as `setModel` does.
+        // (the lead form's `ListModelChange`) starts the query over.
         const modelId = storedModelId(input.data);
         if (modelId !== this.modelId) {
             this.query.reset();
@@ -184,17 +182,6 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
         if (next) {
             this.write(next);
         }
-    }
-
-    setModel(modelId: string): void {
-        const change = ListModelChange.from(this.data, modelId);
-        const next = change.next();
-        if (next === this.data) {
-            return;
-        }
-        this.query.reset();
-        this.load(modelId);
-        this.write(next);
     }
 
     setSortField(fieldId: string): void {

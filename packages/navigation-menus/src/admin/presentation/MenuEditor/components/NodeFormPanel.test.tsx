@@ -834,13 +834,15 @@ describe("NodeFormPanel", () => {
             const { presenter } = await renderPanels();
             selectNode(presenter, "news");
 
+            const type = typeSelect();
             const lead = form().getByRole("textbox", { name: "Lead" });
-            expect(isBefore(typeSelect(), lead)).toBe(true);
-            expect(isBefore(lead, textInput(/Title/))).toBe(true);
-            expect(isBefore(lead, form().getByRole("radiogroup", { name: "Show pages" }))).toBe(
-                true
-            );
-            expect(isBefore(lead, form().getByRole("textbox", { name: "Draft" }))).toBe(true);
+            const title = textInput(/Title/);
+            const placement = form().getByRole("radiogroup", { name: "Show pages" });
+            const data = form().getByRole("textbox", { name: "Draft" });
+            expect(isBefore(type, lead)).toBe(true);
+            expect(isBefore(lead, title)).toBe(true);
+            expect(isBefore(lead, placement)).toBe(true);
+            expect(isBefore(lead, data)).toBe(true);
         });
 
         it("hands the lead form the node's data and the same onChange as the data form", async () => {
