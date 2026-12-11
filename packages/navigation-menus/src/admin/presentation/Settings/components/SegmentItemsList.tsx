@@ -8,7 +8,8 @@ import { SegmentItem } from "./SegmentItem.js";
 export interface SegmentItemsListProps {
     section: SettingsSectionVm;
     segmentList: SegmentListProps;
-    renderRows(rows: SettingRowVm[]): React.ReactNode;
+    /** `preview` false: the rows' fields show no URL preview. */
+    renderRows(rows: SettingRowVm[], preview: boolean): React.ReactNode;
 }
 
 /** Defaults, then the segment items of every group: one open at a time, the rest one line each. */
@@ -16,20 +17,24 @@ export const SegmentItemsList = ({ section, segmentList, renderRows }: SegmentIt
     const { defaults } = section;
     const items = section.segmentGroups.flatMap(group => group.items);
 
-    const renderItem = (item: SettingSegmentItemVm) => (
-        <SegmentItem
-            key={item.key}
-            item={item}
-            open={segmentList.openKey === item.key}
-            isDefaults={item.key === defaults?.key}
-            canEdit={segmentList.canEdit}
-            renderRows={renderRows}
-            onOpen={segmentList.onOpen}
-            onDone={segmentList.onDone}
-            onCancel={segmentList.onCancel}
-            onUseDefaults={segmentList.onUseDefaults}
-        />
-    );
+    const renderItem = (item: SettingSegmentItemVm) => {
+        const isDefaults = item.key === defaults?.key;
+        return (
+            <SegmentItem
+                key={item.key}
+                item={item}
+                open={segmentList.openKey === item.key}
+                isDefaults={isDefaults}
+                note={isDefaults ? section.defaultsNote : null}
+                canEdit={segmentList.canEdit}
+                renderRows={renderRows}
+                onOpen={segmentList.onOpen}
+                onDone={segmentList.onDone}
+                onCancel={segmentList.onCancel}
+                onUseDefaults={segmentList.onUseDefaults}
+            />
+        );
+    };
 
     return (
         <Accordion variant={"container"} border={"accent"}>

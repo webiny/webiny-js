@@ -28,7 +28,8 @@ describe("SettingSegmentsLoader", () => {
                 prefix: "cms.models",
                 label: "cms.models",
                 segments: [{ value: "article", label: "Article" }],
-                error: null
+                error: null,
+                defaultsNote: null
             }
         ]);
         expect(unused).not.toHaveBeenCalled();
@@ -50,7 +51,8 @@ describe("SettingSegmentsLoader", () => {
             prefix: "cms.models",
             label: "cms.models",
             segments: [{ value: "page", label: "Page" }],
-            error: null
+            error: null,
+            defaultsNote: null
         });
         await loader.retry("cms.models");
         expect(list).toHaveBeenCalledTimes(3);
@@ -65,6 +67,18 @@ describe("SettingSegmentsLoader", () => {
         ]);
         const lists = await loader.listUsed(FIELDS);
         expect(lists[0].error).toBe("Couldn't load the models.");
+    });
+
+    it("carries the provider's defaults note, also on a failed list", async () => {
+        const list = vi.fn<SettingKeySegments.Interface["list"]>(async () => Result.ok([]));
+        const loader = new SettingSegmentsLoader([
+            { ...provider("cms.models", list), defaultsNote: "Each model previews." }
+        ]);
+        const lists = await loader.listUsed(FIELDS);
+        expect(lists[0].defaultsNote).toBe("Each model previews.");
+        list.mockResolvedValue(Result.fail(new DomainError({ message: "Failed." })));
+        const failed = await loader.listUsed(FIELDS);
+        expect(failed[0].defaultsNote).toBe("Each model previews.");
     });
 
     it("ignores an unknown prefix", async () => {
