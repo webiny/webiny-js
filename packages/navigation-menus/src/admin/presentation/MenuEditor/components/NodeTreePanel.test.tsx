@@ -646,12 +646,37 @@ describe("NodeTreePanel", () => {
             expect(screen.getByText("Flagged")).toBeTruthy();
         });
 
-        it("shows neither checkboxes, dismiss nor filter in an original", async () => {
+        it("shows neither checkboxes nor dismiss in an original, and the filter without sync", async () => {
             await renderPanel({ tree: reviewTree() });
 
             expect(checkboxes()).toHaveLength(0);
             expect(screen.queryByText("Mark as reviewed")).toBeNull();
-            expect(screen.queryByText("Flagged")).toBeNull();
+            expect(screen.getByText("Flagged")).toBeTruthy();
+            expect(screen.queryByText("Changed by sync")).toBeNull();
+        });
+
+        it("filters an original to its flagged nodes (A93)", async () => {
+            const presenter = await renderPanel({
+                tree: [
+                    node("about", "About", [node("legacy", "Legacy", [], { type: "removedType" })]),
+                    node("contact", "Contact")
+                ]
+            });
+
+            fireEvent.click(screen.getByText("Flagged"));
+
+            expect(presenter.copyEditor.vm.filter).toBe("flagged");
+            expect(screen.queryByText("Contact")).toBeNull();
+            expect(screen.getByText("About").className).toContain(MUTED_CLASS);
+            expect(screen.getByText("Legacy")).toBeTruthy();
+        });
+
+        it("says no node is flagged under an empty Flagged filter in an original", async () => {
+            await renderPanel({ tree: [node("contact", "Contact")] });
+
+            fireEvent.click(screen.getByText("Flagged"));
+
+            expect(screen.getByText("No flagged nodes.")).toBeTruthy();
         });
     });
 

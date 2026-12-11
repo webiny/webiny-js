@@ -22,7 +22,6 @@ export class NodeCopy {
             canMarkReviewed: node.changedBySync === true || node.movedBySync === true,
             marksDisabled: !editable,
             readOnlyReason: this.input.readOnlyReason,
-            flaggedText: this.flaggedText(),
             problem: this.problem(),
             lockNonTranslatable: node.sourceNodeId !== undefined
         };
@@ -54,17 +53,6 @@ export class NodeCopy {
             return null;
         }
         return `${sourceLanguageLabel} changed in the last sync (was "${node.sourceTitleBefore}").`;
-    }
-
-    private flaggedText(): string {
-        const position = this.input.flaggedPosition;
-        if (!position || position.total === 0) {
-            return "";
-        }
-        if (position.index === null) {
-            return `${position.total} flagged`;
-        }
-        return `Node ${position.index} of ${position.total} flagged`;
     }
 
     /** Picking is an edit: no action while the editor does not accept edits. */

@@ -54,12 +54,19 @@ export interface NodeMarksVm {
 export interface CopyEditorVm {
     /** The open menu is a copy's latest revision. */
     active: boolean;
+    /**
+     * Any menu's latest revision (A93): the flag Tags, "Next flagged" and the filter. An original
+     * has no bar, mode note, sync kinds or checkboxes.
+     */
+    reviewActive: boolean;
+    /** The filter's modes: All and Flagged in an original, plus Changed by sync in a copy. */
+    filterItems: CopyTreeFilter[];
     /** Marks, restore, mode and "Sync now" work: active, not read-only and not saving. */
     editable: boolean;
     /** Why the editor is read-only; null when it is not, and while it is saving. */
     readOnlyReason: string | null;
     filter: CopyTreeFilter;
-    /** Null without nodes. */
+    /** Null without nodes and in an original. */
     progress: CopyProgress | null;
     flagCounts: CopyFlagCount[];
     /** What the copy's sync mode does, for the strip; null without a copy line. */
@@ -84,7 +91,10 @@ export interface CopyEditorVm {
     sourceLanguageLabel: string;
 }
 
-/** The review of a copy: flags, filter, selection, marks, sync mode and restore (7f Decision 14). */
+/**
+ * The review of a copy: flags, filter, selection, marks, sync mode and restore (7f Decision 14);
+ * an original gets the flags, the walk and the filter only (A93).
+ */
 export interface ICopyEditorPresenter {
     vm: CopyEditorVm;
     /** Called by the editor presenter's constructor. */

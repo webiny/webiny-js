@@ -161,8 +161,8 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
     );
 
     const hasActions = addNodeButton !== null;
-    // Only the copy filter's own empty result; a search that empties it shows like any search.
-    const filtered = copyEditor.vm.active ? copyEditor.filter() : null;
+    // Only the filter's own empty result; a search that empties it shows like any search.
+    const filtered = copyEditor.vm.reviewActive ? copyEditor.filter() : null;
     const filterEmpty = filtered !== null && filtered.ids.length === 0;
     const filterEmptyText =
         copyEditor.vm.filter === "flagged" ? EMPTY_FLAGGED_TEXT : EMPTY_SYNC_CHANGED_TEXT;

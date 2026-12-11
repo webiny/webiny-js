@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
-import type { FlaggedPositionVm } from "../CopyEditor/abstractions.js";
 import { NodeCopy } from "./NodeCopy.js";
 import type { NodeCopyInput } from "./NodeCopyVm.js";
 
@@ -24,8 +23,7 @@ const originals = (title: string): OriginalTitles =>
 
 const input = (
     extra: Partial<NodeCopyInput> = {},
-    issues: MenuNodeIssue[] = [],
-    position: FlaggedPositionVm | null = null
+    issues: MenuNodeIssue[] = []
 ): NodeCopyInput => ({
     node: node(),
     editable: true,
@@ -35,16 +33,12 @@ const input = (
     languageLabel: "German",
     typeLabel: type => (type === "link" ? "Link" : type),
     issues,
-    flaggedPosition: position,
     pickText: null,
     ...extra
 });
 
-const vmOf = (
-    extra: Partial<NodeCopyInput> = {},
-    issues: MenuNodeIssue[] = [],
-    position: FlaggedPositionVm | null = null
-) => NodeCopy.from(input(extra, issues, position)).toVm();
+const vmOf = (extra: Partial<NodeCopyInput> = {}, issues: MenuNodeIssue[] = []) =>
+    NodeCopy.from(input(extra, issues)).toVm();
 
 describe("NodeCopy", () => {
     it("shows the original's title for a source-linked node", () => {
@@ -101,16 +95,6 @@ describe("NodeCopy", () => {
         expect(vmOf({ editable: false, readOnlyReason: "No permission." }).readOnlyReason).toBe(
             "No permission."
         );
-    });
-
-    it("words the flagged position", () => {
-        expect(vmOf({}, [], { index: 2, total: 5 }).flaggedText).toBe("Node 2 of 5 flagged");
-        expect(vmOf({}, [], { index: null, total: 5 }).flaggedText).toBe("5 flagged");
-        expect(vmOf({}, [], null).flaggedText).toBe("");
-    });
-
-    it("hides the walk when no node is flagged", () => {
-        expect(vmOf({}, [], { index: null, total: 0 }).flaggedText).toBe("");
     });
 
     it("turns a node that is not live into a warning", () => {
