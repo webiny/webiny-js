@@ -203,7 +203,7 @@ describe("UrlTemplateSettingInput", () => {
             expect(await screen.findByText("Insert")).toBeTruthy();
 
             await act(async () => {
-                fireEvent.pointerDown(outside);
+                fireEvent.pointerDown(outside, { button: 0 });
                 fireEvent.mouseDown(outside);
                 outside.focus();
             });
@@ -222,6 +222,56 @@ describe("UrlTemplateSettingInput", () => {
             expect(preview).toHaveBeenCalledTimes(1);
         } finally {
             outside.remove();
+        }
+    });
+
+    it("a non-primary press does not defer the blur", async () => {
+        setup();
+        await focusInput();
+        expect(await screen.findByText("Insert")).toBeTruthy();
+        await act(async () => {
+            fireEvent.pointerDown(document.body, { button: 2 });
+        });
+        await blurInput(document.body);
+        expect(screen.queryByText("Insert")).toBeNull();
+    });
+
+    it("a context menu ends the press: a later blur hides the row at once", async () => {
+        setup();
+        await focusInput();
+        expect(await screen.findByText("Insert")).toBeTruthy();
+        await act(async () => {
+            fireEvent.pointerDown(document.body, { button: 0, ctrlKey: true });
+            fireEvent.contextMenu(document.body);
+        });
+        await wait(10);
+        await blurInput(document.body);
+        expect(screen.queryByText("Insert")).toBeNull();
+    });
+
+    it("a pointercancel ends the press", async () => {
+        setup();
+        await focusInput();
+        expect(await screen.findByText("Insert")).toBeTruthy();
+        await act(async () => {
+            fireEvent.pointerDown(document.body, { button: 0 });
+            fireEvent.pointerCancel(document.body);
+        });
+        await blurInput(document.body);
+        expect(screen.queryByText("Insert")).toBeNull();
+    });
+
+    it("removes its document listeners on unmount", () => {
+        const remove = vi.spyOn(document, "removeEventListener");
+        try {
+            setup();
+            cleanup();
+            const types = remove.mock.calls.map(call => call[0]);
+            for (const type of ["pointerdown", "pointerup", "pointercancel", "contextmenu"]) {
+                expect(types).toContain(type);
+            }
+        } finally {
+            remove.mockRestore();
         }
     });
 
