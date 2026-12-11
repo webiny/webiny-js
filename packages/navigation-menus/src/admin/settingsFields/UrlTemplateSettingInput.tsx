@@ -15,7 +15,7 @@ import { PlaceholderToken } from "~/admin/presentation/UrlTemplateInput/Placehol
 // Decision 7 (placeholders).
 const INSERT_TEXT = "Insert";
 const ALL_TEXT = "All";
-const UPDATING_PREVIEW_TEXT = "Updating preview\u2026";
+const UPDATING_PREVIEW_TEXT = "Updating preview…";
 
 /**
  * The URL template input. Resolve it only inside the settings screen's or the menu editor's scoped
@@ -90,22 +90,53 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
     const fieldRef = useRef<HTMLDivElement>(null);
     // Where the caret goes once the inserted value is rendered; null: leave it.
     const caretRef = useRef<number | null>(null);
+    // A quick button reached by keyboard has the focus: the input takes it back with the caret.
+    const refocusRef = useRef(false);
+    // The caret of an insert from the full menu, set once the menu has closed.
+    const menuCaretRef = useRef<number | null>(null);
 
     useLayoutEffect(() => {
         const caret = caretRef.current;
         caretRef.current = null;
-        if (caret === null) {
+        const element = fieldRef.current?.querySelector("input");
+        if (caret === null || !element) {
             return;
         }
-        fieldRef.current?.querySelector("input")?.setSelectionRange(caret, caret);
+        if (refocusRef.current) {
+            refocusRef.current = false;
+            element.focus();
+        }
+        element.setSelectionRange(caret, caret);
     }, [vm.value]);
 
     // The input keeps its selection while a placeholder button or the menu has the focus.
-    const insert = (key: string): void => {
+    const insert = (key: string, fromMenu: boolean): void => {
         const element = fieldRef.current?.querySelector("input");
         const start = element?.selectionStart ?? vm.value.length;
         const end = element?.selectionEnd ?? start;
-        caretRef.current = presenter.insert(key, start, end);
+        const before = vm.value;
+        const caret = presenter.insert(key, start, end);
+        if (presenter.vm.value === before) {
+            caretRef.current = null;
+            menuCaretRef.current = null;
+            return;
+        }
+        caretRef.current = caret;
+        refocusRef.current = !fromMenu && document.activeElement !== element;
+        menuCaretRef.current = fromMenu ? caret : null;
+    };
+
+    // The menu would return the focus to its trigger: after an insert it goes to the input.
+    const onMenuCloseAutoFocus = (event: Event): void => {
+        const caret = menuCaretRef.current;
+        menuCaretRef.current = null;
+        const element = fieldRef.current?.querySelector("input");
+        if (caret === null || !element) {
+            return;
+        }
+        event.preventDefault();
+        element.focus();
+        element.setSelectionRange(caret, caret);
     };
 
     // Only the input and the placeholder row start a focus visit, not the note's actions.
@@ -185,7 +216,7 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
                                         variant={"secondary"}
                                         size={"sm"}
                                         text={token.text()}
-                                        onClick={() => insert(placeholder.key)}
+                                        onClick={() => insert(placeholder.key, false)}
                                     />
                                 }
                             />
@@ -195,6 +226,7 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
                         <DropdownMenu
                             open={vm.menuOpen}
                             onOpenChange={open => presenter.setMenuOpen(open)}
+                            onCloseAutoFocus={onMenuCloseAutoFocus}
                             trigger={
                                 <Button
                                     variant={"link"}
@@ -211,7 +243,7 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
                                 return (
                                     <DropdownMenu.Item
                                         key={placeholder.key}
-                                        onClick={() => insert(placeholder.key)}
+                                        onClick={() => insert(placeholder.key, true)}
                                         text={
                                             <>
                                                 <Text>{`${placeholder.label} ${token.text()}`}</Text>
