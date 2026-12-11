@@ -77,6 +77,8 @@ interface IRowOptions {
     readOnly?: boolean;
     error?: string | null;
     warnings?: string[];
+    /** A site-wide level after the menu level. */
+    global?: string;
 }
 
 /** A node row built the way the presenter builds it. */
@@ -96,6 +98,14 @@ const createRow = (options: IRowOptions = {}): SettingRowVm => {
             used: !owned && options.menu !== undefined
         }
     ];
+    if (options.global !== undefined) {
+        chain.push({
+            level: level("global", { "cms.entryUrlTemplate": options.global }),
+            key: "cms.entryUrlTemplate",
+            value: options.global,
+            used: !owned && options.menu === undefined
+        });
+    }
     return SettingRow.from({
         key: OVERRIDE_KEY,
         field: {
@@ -109,6 +119,7 @@ const createRow = (options: IRowOptions = {}): SettingRowVm => {
         owned,
         chain,
         levelLabel: labelFor,
+        valueLabels: null,
         error: options.error ?? null,
         warnings: options.warnings ?? [],
         readOnly: options.readOnly ?? false
@@ -231,7 +242,24 @@ describe("NodeOverridesSection", () => {
         );
 
         expect(screen.getByText("The template is invalid.")).not.toBeNull();
+        expect(screen.queryByText("The template looks wrong.")).toBeNull();
+        fireEvent.focus(screen.getByLabelText(`input ${OVERRIDE_KEY}`));
         expect(screen.getByText("The template looks wrong.")).not.toBeNull();
+    });
+
+    it("opens the site-wide settings from the winning level of the chain", () => {
+        const { goToRoute } = setup(createVm({ rows: [createRow({ global: "/g/{slug}" })] }));
+
+        fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
+        fireEvent.click(screen.getByRole("button", { name: "Open site-wide settings" }));
+        expect(goToRoute).toHaveBeenCalledWith(Routes.Settings, { scope: "global" });
+    });
+
+    it("has no settings link in the chain without canOpenSettings", () => {
+        setup(createVm({ rows: [createRow({ global: "/g/{slug}" })], canOpenSettings: false }));
+
+        fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
+        expect(screen.queryByRole("button", { name: "Open site-wide settings" })).toBeNull();
     });
 
     it("prompts when nothing is set and opens the navigation settings", () => {

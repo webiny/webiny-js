@@ -13,4 +13,6 @@ export interface SegmentItemSummaryInput {
     emptyText: string;
     /** The source tag text when nothing is set and nothing is inherited. */
     fallbackTagText: string;
+    /** The item is open and a value changed since it opened: "Unsaved changes". */
+    changed: boolean;
 }

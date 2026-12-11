@@ -1,7 +1,7 @@
 import { compareStructural, makeAutoObservable, observableRef } from "mobx";
 import type { NavigationSettingsData } from "~/admin/domain/settings/NavigationSettingsData.js";
 import type { UpdateNavigationSettingsInput } from "~/admin/features/UpdateNavigationSettings/abstractions.js";
-import { SettingsScopeId } from "./SettingsScopeId.js";
+import { SettingsScopeId } from "~/admin/domain/settings/SettingsScopeId.js";
 
 type SettingsMap = Record<string, unknown>;
 

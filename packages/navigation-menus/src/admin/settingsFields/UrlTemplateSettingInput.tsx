@@ -165,7 +165,7 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
                     )}
                 </div>
             )}
-            {showPreview && vm.previewWarnings.length > 0 && (
+            {showPreview && vm.focused && vm.previewWarnings.length > 0 && (
                 <Alert type={"warning"} variant={"subtle"} size={"sm"}>
                     {vm.previewWarnings.join(" ")}
                 </Alert>

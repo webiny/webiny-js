@@ -24,6 +24,12 @@ const MenuEditorRoute = () => {
     );
 };
 
+/** The settings route's scope param; the view selects that scope after the load (A21). */
+const NavigationSettingsRoute = () => {
+    const { route } = useRoute(Routes.Settings);
+    return <NavigationSettingsView scope={route.params.scope ?? null} />;
+};
+
 export const NavigationMenusRoutes = () => {
     const { getLink } = useRouter();
 
@@ -74,7 +80,7 @@ export const NavigationMenusRoutes = () => {
                         <AdminLayout title="Navigation settings">
                             <NavigationBreadcrumbsRoot />
                             <AdminConfig.Breadcrumb name="navigation.settings" label="Settings" />
-                            <NavigationSettingsView />
+                            <NavigationSettingsRoute />
                         </AdminLayout>
                     }
                 />

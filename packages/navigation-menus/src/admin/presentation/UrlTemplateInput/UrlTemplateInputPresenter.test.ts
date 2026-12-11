@@ -206,6 +206,14 @@ describe("UrlTemplateInputPresenter", () => {
             expect(presenter.vm.showPlaceholders).toBe(false);
         });
 
+        it("reports the focus visit as focused", () => {
+            expect(presenter.vm.focused).toBe(false);
+            presenter.focus();
+            expect(presenter.vm.focused).toBe(true);
+            presenter.blur();
+            expect(presenter.vm.focused).toBe(false);
+        });
+
         it("a blur during a pointer press hides the row only after the press", async () => {
             presenter.focus();
             presenter.pointerDown();

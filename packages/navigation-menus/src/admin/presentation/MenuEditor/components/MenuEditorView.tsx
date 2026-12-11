@@ -143,6 +143,12 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
         );
     }
 
+    // "Why this value?" links a site-wide or language winner to its settings scope (A21).
+    let openLevel: ((scopeId: string) => void) | null = null;
+    if (vm.canReadSettings) {
+        openLevel = scope => goToRoute(Routes.Settings, { scope });
+    }
+
     return (
         <>
             {/* Inert while a write runs; the overlay is outside it. */}
@@ -164,7 +170,7 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
                 </SplitView>
                 <EditorDialogs presenter={presenter} />
                 <RevisionsDrawer presenter={presenter} />
-                <MenuSettingsDrawer presenter={presenter} />
+                <MenuSettingsDrawer presenter={presenter} onOpenLevel={openLevel} />
                 {/* "Open" goes through the route, so a dirty editor asks first (leave guard). */}
                 <LanguageCopiesDrawer
                     presenter={presenter.languageCopies}

@@ -120,6 +120,28 @@ describe("SegmentItemsState", () => {
         expect(values()[ENTRY]).toBe("/saved");
     });
 
+    it("reports the open item changed once a value differs from its snapshot", () => {
+        expect(state.isChanged(draft, SCOPE)).toBe(false);
+        state.open(ARTICLE, [ENTRY, LIST], values());
+        expect(state.isChanged(draft, SCOPE)).toBe(false);
+        draft.set(SCOPE, OTHER, "/other item");
+        expect(state.isChanged(draft, SCOPE)).toBe(false);
+        draft.set(SCOPE, LIST, "/l");
+        expect(state.isChanged(draft, SCOPE)).toBe(true);
+        draft.remove(SCOPE, LIST);
+        expect(state.isChanged(draft, SCOPE)).toBe(false);
+        draft.remove(SCOPE, ENTRY);
+        expect(state.isChanged(draft, SCOPE)).toBe(true);
+        state.cancel(draft, SCOPE);
+        expect(state.isChanged(draft, SCOPE)).toBe(false);
+    });
+
+    it("reports nothing changed without a draft", () => {
+        state.open(ARTICLE, [ENTRY, LIST], values());
+        draft.set(SCOPE, ENTRY, "/changed");
+        expect(state.isChanged(null, SCOPE)).toBe(false);
+    });
+
     it("keeps the filter and the search on reset", () => {
         state.setFilter("own");
         state.setSearch("art");

@@ -15,6 +15,8 @@ export interface SettingRowVm {
     /** "<Level>: <value>" of the next lower level that has a value; set rows only, else null. */
     fallbackText: string | null;
     chain: SettingChainEntry[];
+    /** The registration's value to label map, for the texts that print a value; else null. */
+    valueLabels: Record<string, string> | null;
     error: string | null;
     warnings: string[];
     readOnly: boolean;

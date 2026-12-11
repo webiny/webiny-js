@@ -14,6 +14,8 @@ export interface UrlTemplateInputInit {
 export interface UrlTemplateInputVm {
     value: string;
     readOnly: boolean;
+    /** The focus is in the input or its placeholder row; the preview warnings show only then. */
+    focused: boolean;
     /** The inline placeholder row shows: focused or the full menu open, and not read only. */
     showPlaceholders: boolean;
     menuOpen: boolean;

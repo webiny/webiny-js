@@ -45,6 +45,8 @@ export interface SettingsFieldConfig {
      * `half` renders full width.
      */
     columns?: "half";
+    /** Value to label: texts that print a value show its label (the select's option labels). */
+    valueLabels?: Record<string, string>;
 }
 
 export interface NodeTypeProps {
@@ -84,6 +86,8 @@ export interface SettingsFieldProps {
      * `half` renders full width.
      */
     columns?: "half";
+    /** Value to label: texts that print a value show its label (the select's option labels). */
+    valueLabels?: Record<string, string>;
     remove?: boolean;
 }
 
