@@ -156,23 +156,19 @@ class MenuListPresenterImpl implements IMenuListPresenter {
                 rowId: row => row.id
             }
         });
-        void this.loadCodeChanged();
-    }
-
-    /** One read per visit, only for those who can open the settings the line points to. */
-    private async loadCodeChanged(): Promise<void> {
         this.codeChanged = null;
-        if (!this.permissions.canEdit("settings")) {
-            return;
+        // One read per visit, only for those who can open the settings the line points to.
+        if (this.permissions.canEdit("settings")) {
+            void this.getCodeChanges.execute().then(result => {
+                if (this.disposed || result.isFail() || result.value.outdatedMenus <= 0) {
+                    return;
+                }
+                const text = CodeChangedText.from(result.value);
+                runInAction(() => {
+                    this.codeChanged = text.title();
+                });
+            });
         }
-        const result = await this.getCodeChanges.execute();
-        if (this.disposed || result.isFail() || result.value.outdatedMenus <= 0) {
-            return;
-        }
-        const text = CodeChangedText.from(result.value);
-        runInAction(() => {
-            this.codeChanged = text.title();
-        });
     }
 
     dispose(): void {
