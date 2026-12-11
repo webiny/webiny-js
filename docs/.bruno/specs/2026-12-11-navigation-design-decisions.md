@@ -128,7 +128,7 @@ DONE: A 20, B 40, C 10, D 56, E 21, F 26. OPEN: B 1 (A18). Counts as of plan 7g 
 - Dec Info Alert subtle small in 16 px — DONE — SettingsScopeList.tsx:57-61
 - Dec RightPanel subtle + 24 px, one SimpleForm lg, no extra card — DONE — NavigationSettingsView.tsx:159,61; aa/components/SimpleForm/SimpleForm.tsx:27
 - Dec Form gap 24 px — DONE — `gap-lg` = 24px — NavigationSettingsView.tsx:72
-- Dec Sections start with Separator, label left, small padding — DONE (1027f8ae3a) — add small margin (`margin="sm"`) — nm/presentation/Settings/components/SettingsSectionsView.tsx:72
+- Dec Sections start with Separator, label left, small padding — DS (moved by 7g): Separator ignores margin with a label — add small margin (`margin="sm"`) — nm/presentation/Settings/components/SettingsSectionsView.tsx:72
 - Dec Field errors via error prop — DONE — components/InheritedSettingField.tsx:56
 - Dec URL list toolbar >5 models — DONE — SettingsSectionsView.tsx:17,92-100
 - Dec Accordion spacing small — DS — Accordion has no spacing prop (container gap fixed) — aui/Accordion/Accordion.tsx:14,23-28
@@ -157,7 +157,7 @@ DONE: A 20, B 40, C 10, D 56, E 21, F 26. OPEN: B 1 (A18). Counts as of plan 7g 
 - A33 (cursor) — DONE (bb8573bfef) — insert at cursor replacing selection (now appends) — nm/presentation/UrlTemplateInput/UrlTemplateInputPresenter.ts:193-198
 - A33 (failure text) — DONE (1027f8ae3a) — "Couldn't load the placeholders." — nm/presentation/UrlTemplateInput/previewMessages.ts:4
 - A34 (auto preview) — DONE — 600 ms after edits, no Preview URL button — UrlTemplateInputPresenter.ts:20
-- A34 (defaults note) — DONE (bb8573bfef) — default templates: note "Each model that uses this shows its own preview." — UrlTemplateSettingInput.tsx
+- A34 (defaults note) — DONE (26eb8989ea) — default templates: note "Each model that uses this shows its own preview." — UrlTemplateSettingInput.tsx
 - A35 — DONE (1027f8ae3a) — failure text "Couldn't load the preview." — previewMessages.ts:3
 - A36 — DONE — warning, no fix action
 - A37 — DONE (1027f8ae3a) — "Leave as built" → "Keep as built" — nm/settingsFields/TrailingSlashSettingInput.tsx:6
