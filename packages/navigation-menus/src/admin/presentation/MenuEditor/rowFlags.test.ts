@@ -69,24 +69,35 @@ describe("rowFlags", () => {
     });
 
     it("tags changedBySync without movedBySync as changed by sync", () => {
-        expect(rowFlags(input({ node: node({ changedBySync: true }) }))).toEqual([
-            { text: "Changed by sync", variant: "neutral-muted", dismiss: null }
-        ]);
+        expect(
+            rowFlags(
+                input({ isCopy: true, node: node({ sourceNodeId: "s", changedBySync: true }) })
+            )
+        ).toEqual([{ text: "Changed by sync", variant: "neutral-muted", dismiss: null }]);
     });
 
     it("tags both flags only as moved by sync", () => {
-        expect(rowFlags(input({ node: node({ changedBySync: true, movedBySync: true }) }))).toEqual(
-            [{ text: "Moved by sync", variant: "neutral-base-outline", dismiss: null }]
-        );
+        expect(
+            rowFlags(
+                input({
+                    isCopy: true,
+                    node: node({ sourceNodeId: "s", changedBySync: true, movedBySync: true })
+                })
+            )
+        ).toEqual([{ text: "Moved by sync", variant: "neutral-base-outline", dismiss: null }]);
     });
 
     it("dismisses the sync tags only when dismissible", () => {
-        const moved = node({ movedBySync: true });
-        const changed = node({ changedBySync: true });
+        const moved = node({ sourceNodeId: "s", movedBySync: true });
+        const changed = node({ sourceNodeId: "s", changedBySync: true });
 
-        expect(rowFlags(input({ node: moved, dismissible: true }))[0].dismiss).toBe("reviewed");
-        expect(rowFlags(input({ node: changed, dismissible: true }))[0].dismiss).toBe("reviewed");
-        expect(rowFlags(input({ node: moved }))[0].dismiss).toBeNull();
+        expect(rowFlags(input({ isCopy: true, node: moved, dismissible: true }))[0].dismiss).toBe(
+            "reviewed"
+        );
+        expect(rowFlags(input({ isCopy: true, node: changed, dismissible: true }))[0].dismiss).toBe(
+            "reviewed"
+        );
+        expect(rowFlags(input({ isCopy: true, node: moved }))[0].dismiss).toBeNull();
     });
 
     it("gives every other tag dismiss null even when dismissible", () => {
@@ -214,7 +225,9 @@ describe("rowFlags", () => {
     it("tags the copy flags", () => {
         const tags = rowFlags(
             input({
+                isCopy: true,
                 node: node({
+                    sourceNodeId: "s",
                     needsTranslation: true,
                     missingTranslation: true,
                     movedBySync: true
@@ -302,6 +315,7 @@ describe("rowFlags", () => {
     it("orders the tags", () => {
         const tags = rowFlags(
             input({
+                isCopy: true,
                 node: node({
                     type: "testList",
                     expandPlacement: "inline",
@@ -323,11 +337,29 @@ describe("rowFlags", () => {
             "Unknown type",
             "Broken",
             "Rule invalid: field Region removed",
+            "Added in this copy",
             "Moved by sync",
             "List · in line",
             "URL override",
             "Hidden"
         ]);
+    });
+
+    it("shows no copy-only tag for an original", () => {
+        const tags = rowFlags(
+            input({
+                isCopy: false,
+                dismissible: true,
+                node: node({
+                    needsTranslation: true,
+                    missingTranslation: true,
+                    movedBySync: true,
+                    changedBySync: true
+                })
+            })
+        );
+
+        expect(tags).toEqual([]);
     });
 
     it("tags preview rows as preview", () => {
@@ -337,6 +369,7 @@ describe("rowFlags", () => {
     it("uses admin-ui Tag variants only", () => {
         const tags = rowFlags(
             input({
+                isCopy: true,
                 node: node({
                     expandPlacement: "inline",
                     hidden: true,

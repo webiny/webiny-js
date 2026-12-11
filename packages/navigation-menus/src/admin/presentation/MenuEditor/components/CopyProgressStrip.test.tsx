@@ -147,6 +147,20 @@ describe("CopyProgressStrip", () => {
         expect(row?.contains(screen.getByText("Needs translation · 2"))).toBe(true);
     });
 
+    it("caps the bar at a token width inside the row and pads the strip like the panels", () => {
+        renderStrip(vmOf());
+
+        const row: HTMLElement | null = screen
+            .getByText("Needs translation · 2")
+            .closest(".flex-wrap");
+        const barWrapper: HTMLElement | null | undefined =
+            screen.getByRole("progressbar").parentElement;
+        expect(barWrapper?.className).toContain("w-80");
+        expect(barWrapper?.className.split(" ")).not.toContain("w-full");
+        expect(barWrapper?.parentElement).toBe(row);
+        expect(row?.className).toContain("px-lg");
+    });
+
     it("announces J on Next flagged and hides the key cap from the name", () => {
         renderStrip(vmOf());
 
