@@ -1,5 +1,7 @@
 import React from "react";
-import { Accordion, Tag } from "@webiny/admin-ui";
+import { Accordion } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import type { SettingRowVm } from "../SettingRowVm.js";
 import type { SettingSegmentItemVm } from "../SettingsSectionVm.js";
 import { SegmentItemFooter } from "./SegmentItemFooter.js";
@@ -9,9 +11,12 @@ export interface SegmentItemProps {
     open: boolean;
     /** The Defaults item has no "Use defaults" action. */
     isDefaults: boolean;
+    /** A line above the item's fields; null for none. */
+    note: string | null;
     /** Without edit permission there is no "Use defaults" action. */
     canEdit: boolean;
-    renderRows(rows: SettingRowVm[]): React.ReactNode;
+    /** `preview` false: the rows' fields show no URL preview; the Defaults item has none (A34). */
+    renderRows(rows: SettingRowVm[], preview: boolean): React.ReactNode;
     onOpen(key: string): void;
     onDone(): void;
     onCancel(): void;
@@ -23,6 +28,7 @@ export const SegmentItem = ({
     item,
     open,
     isDefaults,
+    note,
     canEdit,
     renderRows,
     onOpen,
@@ -53,7 +59,8 @@ export const SegmentItem = ({
         >
             {open && (
                 <div className={"flex flex-col gap-md"}>
-                    {renderRows(rows)}
+                    {note ? <Text size={"sm"}>{note}</Text> : null}
+                    {renderRows(rows, !isDefaults)}
                     <SegmentItemFooter
                         title={summary.title}
                         canUseDefaults={canEdit && !isDefaults && item.setCount > 0}

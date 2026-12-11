@@ -47,12 +47,15 @@ export class SettingsSections {
         });
         const rows = plain.map(field => this.row(field, field.key));
         const segmentTotal = segmentGroups.reduce((sum, group) => sum + group.total, 0);
+        const lists = prefixes.map(prefix => this.listFor(prefix));
+        const noted = lists.find(list => list.defaultsNote !== null);
         return {
             title,
             rows,
             segmentGroups,
             segmentTotal,
-            defaults: segmentGroups.length > 0 ? this.defaultsItem(title, rows) : null
+            defaults: segmentGroups.length > 0 ? this.defaultsItem(title, rows) : null,
+            defaultsNote: noted?.defaultsNote ?? null
         };
     }
 
@@ -157,7 +160,7 @@ export class SettingsSections {
 
     private listFor(prefix: string): SettingSegmentList {
         const found = this.input.segments.find(list => list.prefix === prefix);
-        return found ?? { prefix, label: prefix, segments: [], error: null };
+        return found ?? { prefix, label: prefix, segments: [], error: null, defaultsNote: null };
     }
 
     private static prefixOf(field: SettingsFieldInfo): string {

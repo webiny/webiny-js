@@ -76,14 +76,16 @@ export class SettingSegmentsLoader {
                 prefix: provider.prefix,
                 label: provider.label,
                 segments: [],
-                error: provider.loadErrorText ?? result.error.message
+                error: provider.loadErrorText ?? result.error.message,
+                defaultsNote: provider.defaultsNote ?? null
             };
         }
         return {
             prefix: provider.prefix,
             label: provider.label,
             segments: result.value,
-            error: null
+            error: null,
+            defaultsNote: provider.defaultsNote ?? null
         };
     }
 }

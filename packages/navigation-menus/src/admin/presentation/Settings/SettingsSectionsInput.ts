@@ -8,6 +8,8 @@ export interface SettingSegmentList {
     label: string;
     segments: SettingKeySegment[];
     error: string | null;
+    /** The provider's line for the Defaults item; null without one. */
+    defaultsNote: string | null;
 }
 
 export interface SettingsSectionsInput {

@@ -31,6 +31,7 @@ const section = (...groups: SettingSegmentItemVm[][]): SettingsSectionVm => ({
     rows: [],
     segmentTotal: groups.reduce((sum, items) => sum + items.length, 0),
     defaults: item("Defaults"),
+    defaultsNote: null,
     segmentGroups: groups.map((items, index) => ({
         prefix: `group${index}`,
         label: `Group ${index}`,

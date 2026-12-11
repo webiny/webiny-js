@@ -29,6 +29,7 @@ describe("CmsModelSegments", () => {
         expect(provider.prefix).toBe("cms.models");
         expect(provider.label).toBe("Per model");
         expect(provider.loadErrorText).toBe("Couldn't load the models.");
+        expect(provider.defaultsNote).toBe("Each model that uses this shows its own preview.");
 
         const result = await provider.list();
 
