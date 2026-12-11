@@ -123,6 +123,7 @@ describe("RevisionsPresenter", () => {
                 statusText: "Draft",
                 savedBy: "Ana Horvat",
                 bySync: false,
+                syncedFrom: null,
                 savedOn: SAVED_ON,
                 isLatest: true,
                 isViewed: true,
@@ -139,6 +140,7 @@ describe("RevisionsPresenter", () => {
                 statusText: "Published",
                 savedBy: "Ana Horvat",
                 bySync: false,
+                syncedFrom: null,
                 savedOn: SAVED_ON,
                 isLatest: false,
                 isViewed: false,
@@ -155,6 +157,7 @@ describe("RevisionsPresenter", () => {
                 statusText: "Unpublished",
                 savedBy: "Ana Horvat",
                 bySync: false,
+                syncedFrom: null,
                 savedOn: SAVED_ON,
                 isLatest: false,
                 isViewed: false,
@@ -172,6 +175,16 @@ describe("RevisionsPresenter", () => {
 
         expect(row(3).bySync).toBe(true);
         expect(row(2).bySync).toBe(false);
+    });
+
+    it("words a sync-written revision as synced from the source language", async () => {
+        await setup({ sourceLanguageLabel: "English" }, [
+            { ...item(3, "draft"), bySync: true },
+            item(2, "published")
+        ]);
+
+        expect(row(3).syncedFrom).toBe("Synced from English");
+        expect(row(2).syncedFrom).toBeNull();
     });
 
     it("shows a missing savedBy as null", async () => {

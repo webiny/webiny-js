@@ -1,6 +1,6 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Accordion, Alert, List, Loader, Tag } from "@webiny/admin-ui";
+import { Accordion, Alert, List, Loader, Tag, Text } from "@webiny/admin-ui";
 import type { CopyLineVm, ILanguageCopiesPresenter } from "../abstractions.js";
 
 export interface SourceChangesItemProps {
@@ -14,6 +14,7 @@ export const SourceChangesItem = observer(({ presenter, line }: SourceChangesIte
     if (!changes) {
         return null;
     }
+    const noChanges = !changes.loading && !changes.error && changes.items.length === 0;
     return (
         <Accordion>
             <Accordion.Item
@@ -27,6 +28,7 @@ export const SourceChangesItem = observer(({ presenter, line }: SourceChangesIte
                         {changes.error}
                     </Alert>
                 ) : null}
+                {noChanges ? <Text as={"div"}>{"No changes since the last sync."}</Text> : null}
                 <List>
                     {changes.items.map((item, index) => (
                         <List.Item

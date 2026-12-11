@@ -221,7 +221,8 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         }
         const line = this.copyLine(host);
         const option = line?.syncModeOptions.find(item => item.value === mode);
-        if (!line || !option || option.disabled || line.syncModeDisabled) {
+        // A blocked publishing mode is ignored; the note shows why (Decision 7).
+        if (!line || !option || line.blockedSyncModes.includes(mode) || line.syncModeDisabled) {
             return;
         }
         const session = this.session;

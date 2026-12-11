@@ -49,10 +49,8 @@ const tagTexts = (options: ILineOptions) => {
     return line(options).tags.map(tag => tag.text);
 };
 
-const disabledOptions = (options: ILineOptions) => {
-    return line(options)
-        .syncModeOptions.filter(option => option.disabled)
-        .map(option => option.value);
+const blockedOptions = (options: ILineOptions) => {
+    return line(options).blockedSyncModes;
 };
 
 describe("CopyLine", () => {
@@ -71,6 +69,14 @@ describe("CopyLine", () => {
         expect(tagTexts({ copy: { status: "published", flags } })).toEqual([
             "Live with 3 untranslated titles"
         ]);
+        expect(
+            tagTexts({
+                copy: {
+                    status: "published",
+                    flags: { nodes: 4, translated: 3, needsTranslation: 1, missingTranslation: 0 }
+                }
+            })
+        ).toEqual(["Live with 1 untranslated title"]);
         expect(tagTexts({ copy: { status: "draft", flags } })).toEqual([]);
         expect(
             tagTexts({
@@ -92,11 +98,36 @@ describe("CopyLine", () => {
             "Original has changes",
             "Sync recommended"
         ]);
+        expect(line({ copy: { ...copy, syncMode: "manual" } }).tags[0].variant).toBe(
+            "neutral-base-outline"
+        );
         expect(tagTexts({ copy: { ...copy, syncMode: "draft" } })).toEqual([]);
         const recommended = line({ copy: { ...copy, syncMode: "manual" } }).tags[1];
         expect(recommended.tooltip).toBe(
             "A revision of this copy was deleted, so synced changes may be missing."
         );
+    });
+
+    it("orders the tags with the live untranslated count last", () => {
+        expect(
+            tagTexts({
+                copy: {
+                    status: "published",
+                    syncMode: "manual",
+                    sourceHasChanges: true,
+                    syncRecommended: true,
+                    syncPending: true,
+                    publishPending: true,
+                    flags: { nodes: 4, translated: 1, needsTranslation: 3, missingTranslation: 0 }
+                }
+            })
+        ).toEqual([
+            "Original has changes",
+            "Sync recommended",
+            "Sync requested",
+            "Publish pending",
+            "Live with 3 untranslated titles"
+        ]);
     });
 
     it("shows a requested sync and a pending publish", () => {
@@ -122,7 +153,7 @@ describe("CopyLine", () => {
         expect(
             line({ copy: { syncError: { message: "Source missing.", at: "2026-12-10" } } })
                 .syncError
-        ).toBe("Sync failed: Source missing.");
+        ).toEqual({ message: "Source missing.", at: "2026-12-10" });
     });
 
     it("describes the selected mode", () => {
@@ -142,16 +173,16 @@ describe("CopyLine", () => {
             "publish",
             "publishWhenTranslated"
         ]);
-        expect(disabledOptions({})).toEqual([]);
+        expect(blockedOptions({})).toEqual([]);
         expect(vm.syncModeNote).toBeNull();
         expect(vm.syncModeDisabled).toBe(false);
     });
 
-    it("disables the publishing modes with a note without canPublish", () => {
-        expect(disabledOptions({ canPublish: false })).toEqual([
-            "publish",
-            "publishWhenTranslated"
-        ]);
+    it("blocks the publishing modes with a note without canPublish, never disabling them", () => {
+        expect(blockedOptions({ canPublish: false })).toEqual(["publish", "publishWhenTranslated"]);
+        expect(line({ canPublish: false }).syncModeOptions.some(option => option.disabled)).toBe(
+            false
+        );
         expect(line({ canPublish: false }).syncModeNote).toBe(
             "You are not allowed to publish menus."
         );
@@ -170,20 +201,20 @@ describe("CopyLine", () => {
         expect(line({ canPublish: false }).syncModeSelectOptions).toEqual([
             { label: "Manual", value: "manual", disabled: false },
             { label: "Draft", value: "draft", disabled: false },
-            { label: "Publish (with original)", value: "publish", disabled: true },
-            { label: "Publish when translated", value: "publishWhenTranslated", disabled: true }
+            { label: "Publish (with original)", value: "publish", disabled: false },
+            { label: "Publish when translated", value: "publishWhenTranslated", disabled: false }
         ]);
         expect(line({ copy: { syncMode: "somethingNew" } }).syncModeSelectOptions).toEqual([
             { label: "somethingNew", value: "somethingNew", disabled: false }
         ]);
     });
 
-    it("on a dirty line disables Sync now and the publishing modes, manual and draft stay", () => {
+    it("on a dirty line disables Sync now and blocks the publishing modes, manual and draft stay", () => {
         const vm = line({ dirty: true });
 
         expect(vm.syncNowDisabledReason).toBe("Save or discard your changes first.");
-        expect(disabledOptions({ dirty: true })).toEqual(["publish", "publishWhenTranslated"]);
-        expect(vm.syncModeNote).toBe("Save or discard your changes first.");
+        expect(blockedOptions({ dirty: true })).toEqual(["publish", "publishWhenTranslated"]);
+        expect(vm.syncModeNote).toBe("Publishing modes need your changes saved first.");
         expect(vm.syncModeDisabled).toBe(false);
     });
 
