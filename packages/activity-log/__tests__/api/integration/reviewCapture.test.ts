@@ -14,7 +14,7 @@ import { ReviewRequestedEvent } from "@webiny/api-workflows/features/review/Requ
 import { ReviewStepReachedEvent } from "@webiny/api-workflows/features/review/ReviewStepReacher/events.js";
 import type { ReviewEvent } from "@webiny/api-workflows/features/review/shared/events.js";
 import type { ActivityRecord } from "~/api/domain/ActivityRecord.js";
-import { ListActivityRecordsUseCase } from "~/api/features/activityRecords/ListActivityRecords/index.js";
+import { ListActivityRecordsRepository } from "~/api/features/activityRecords/ListActivityRecords/index.js";
 import { ReviewFixture } from "../features/captureReviewActivity/ReviewFixture.js";
 import { ARTICLE_TEST_MODEL_ID } from "./ArticleTestModel.js";
 import { useCaptureRequest } from "./useCaptureRequest.js";
@@ -45,7 +45,7 @@ const createEntry = async (container: Container, title: string): Promise<CmsEntr
 };
 
 const activityOf = async (container: Container, entryId: string): Promise<ActivityRecord[]> => {
-    const result = await container.resolve(ListActivityRecordsUseCase).execute({
+    const result = await container.resolve(ListActivityRecordsRepository).execute({
         target: { type: "cms-entry", id: entryId },
         limit: 100
     });

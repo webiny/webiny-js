@@ -1,3 +1,4 @@
+import { ActivityActor } from "./ActivityActor.js";
 import type { ActivityActorDto } from "./types.js";
 import type { ActivityRecordDto } from "./types.js";
 import type { ActivitySubject } from "./types.js";
@@ -23,6 +24,14 @@ export interface SummaryPendingOptions {
  * changes what the record says about the change.
  */
 export class ActivityRecord {
+    /**
+     * How long a reader is told a summary is coming. The realistic wait is the job's dispatch delay
+     * plus one run, a minute or so. Past this the record stops claiming one, because a job can fail
+     * to run at all, and a row that promises a sentence forever is worse than one that says nothing.
+     * A job that takes longer still writes its summary.
+     */
+    static readonly PENDING_SUMMARY_GRACE_MS = 5 * 60 * 1000;
+
     private constructor(private readonly dto: ActivityRecordDto) {}
 
     static fromStored(dto: ActivityRecordDto): ActivityRecord {
@@ -136,6 +145,32 @@ export class ActivityRecord {
         }
 
         return writtenOn < instant;
+    }
+
+    /**
+     * The record as a reader without `activityLog.actor` sees it: everything but who did it.
+     *
+     * The record itself stays. Hiding it would leave a gap in the timeline, and a reader would
+     * conclude nothing happened then. A redacted record says something true: this changed, then,
+     * in these fields, by someone.
+     */
+    withRedactedActor(): ActivityRecord {
+        const actor = ActivityActor.redacted();
+
+        return new ActivityRecord({ ...this.dto, actor: actor.toDto() });
+    }
+
+    /**
+     * The record with its summary withheld, and every sign that one was coming.
+     *
+     * The summary state goes too: left in place, a record could still report a summary as pending,
+     * and a row saying a sentence is on its way that never arrives gives the withholding away. The
+     * record then reads like the many records that never had a summary.
+     */
+    withoutSummary(): ActivityRecord {
+        const { summary: _summary, summaryKind: _kind, summaryState: _state, ...rest } = this.dto;
+
+        return new ActivityRecord(rest);
     }
 
     toDto(): ActivityRecordDto {

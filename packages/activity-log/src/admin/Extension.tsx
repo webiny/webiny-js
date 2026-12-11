@@ -1,5 +1,10 @@
 import React from "react";
+import { AdminConfig } from "@webiny/app-admin";
 import { useFeatureFlags } from "@webiny/app-admin";
+import { ReactComponent as ActivityLogIcon } from "@webiny/icons/history.svg";
+import { ACTIVITY_LOG_PERMISSIONS_SCHEMA } from "~/admin/domain/permissionsSchema.js";
+
+const { Security } = AdminConfig;
 
 export const Extension = () => {
     const featureFlags = useFeatureFlags();
@@ -13,5 +18,15 @@ export const Extension = () => {
         return null;
     }
 
-    return <></>;
+    return (
+        <AdminConfig>
+            <Security.Permissions
+                name={"activityLog"}
+                title={"Activity log"}
+                description={"Who may read entries' activity timelines, and see who did what."}
+                icon={<ActivityLogIcon />}
+                schema={ACTIVITY_LOG_PERMISSIONS_SCHEMA}
+            />
+        </AdminConfig>
+    );
 };

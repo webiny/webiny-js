@@ -21,7 +21,7 @@ import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import type { ActivityRecord } from "~/api/domain/ActivityRecord.js";
 import { ActivityRecordPersistenceError } from "~/api/domain/ActivityRecordPersistenceError.js";
 import { AppendActivityRecordRepository } from "~/api/features/activityRecords/AppendActivityRecord/index.js";
-import { ListActivityRecordsUseCase } from "~/api/features/activityRecords/ListActivityRecords/index.js";
+import { ListActivityRecordsRepository } from "~/api/features/activityRecords/ListActivityRecords/index.js";
 import { PURGE_ACTIVITY_RECORDS_TASK_ID } from "~/api/features/purgeActivity/PurgeActivityRecordsTask.js";
 import type { IPurgeActivityRecordsInput } from "~/api/features/purgeActivity/PurgeActivityRecordsTask.js";
 import { ARTICLE_TEST_MODEL_ID } from "./ArticleTestModel.js";
@@ -122,7 +122,7 @@ class Cms {
 
     /** Every record for the entry, newest first. */
     async activity(entryId: string): Promise<ActivityRecord[]> {
-        const result = await this.container.resolve(ListActivityRecordsUseCase).execute({
+        const result = await this.container.resolve(ListActivityRecordsRepository).execute({
             target: { type: "cms-entry", id: entryId },
             limit: 100
         });

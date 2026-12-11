@@ -6,15 +6,15 @@ import type { AppendActivityRecordUseCase } from "~/api/features/activityRecords
 import type { DeleteActivityRecordsUseCase } from "~/api/features/activityRecords/DeleteActivityRecords/index.js";
 import type { ExtendActivitySummaryValuesUseCase } from "~/api/features/activityRecords/ExtendActivitySummaryValues/index.js";
 import type { FindStaleActivityRecordsUseCase } from "~/api/features/activityRecords/FindStaleActivityRecords/index.js";
-import type { ListActivityRecordsUseCase } from "~/api/features/activityRecords/ListActivityRecords/index.js";
+import type { ListActivityRecordsRepository } from "~/api/features/activityRecords/ListActivityRecords/index.js";
 import type { SettleActivitySummaryUseCase } from "~/api/features/activityRecords/SettleActivitySummary/index.js";
 import type { ActivityRecordInput } from "~/api/domain/types.js";
 
 /**
  * The contract every store behind the activity record use cases must satisfy.
  *
- * Written against the six use cases and nothing else, and about no CMS concept whatsoever — no
- * models, no entries, no cursors it can read. The private-model repositories run it today; the
+ * Written against the five use cases and the list repository, and about no CMS concept whatsoever:
+ * no models, no entries, no cursors it can read. The private-model repositories run it today; the
  * lighter store runs the same file unchanged when it arrives, so the replacement is verified
  * rather than assumed.
  *
@@ -26,10 +26,14 @@ import type { ActivityRecordInput } from "~/api/domain/types.js";
  *     the same millisecond have any particular order beyond what the implementation reports.
  */
 
-/** The six use cases, resolved from one live request. */
+/**
+ * The store's operations, resolved from one live request: the use cases, and the list repository.
+ * Listing through its use case is a permission-checked read of an entry's timeline, so the store's
+ * own listing is the repository.
+ */
 export interface ActivityRecordStore {
     append: AppendActivityRecordUseCase.Interface;
-    list: ListActivityRecordsUseCase.Interface;
+    list: ListActivityRecordsRepository.Interface;
     delete: DeleteActivityRecordsUseCase.Interface;
     settleSummary: SettleActivitySummaryUseCase.Interface;
     extendSummaryValues: ExtendActivitySummaryValuesUseCase.Interface;
@@ -37,7 +41,7 @@ export interface ActivityRecordStore {
 }
 
 export interface StoreUnderTest {
-    /** Runs the callback with the use cases of a live store. */
+    /** Runs the callback with the operations of a live store. */
     run<T>(callback: (store: ActivityRecordStore) => Promise<T>): Promise<T>;
 }
 
@@ -222,7 +226,7 @@ export const describeStoreConformance = (name: string, subject: StoreUnderTest):
                          * the assignment below, which depends on this call, and TypeScript reads
                          * that as circular and falls back to `any`.
                          */
-                        const page: ListActivityRecordsUseCase.Output = unwrap(
+                        const page: ListActivityRecordsRepository.Output = unwrap(
                             await store.list.execute({
                                 target: { type: "cms-entry", id: targetId },
                                 limit: 3,
@@ -798,7 +802,7 @@ export const describeStoreConformance = (name: string, subject: StoreUnderTest):
                     let cursor: string | null = null;
                     let guard = 0;
                     do {
-                        const page: ListActivityRecordsUseCase.Output = unwrap(
+                        const page: ListActivityRecordsRepository.Output = unwrap(
                             await store.list.execute({
                                 target: { type: "cms-entry", id: targetId },
                                 limit: 2,

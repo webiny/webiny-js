@@ -8,6 +8,7 @@ import { CmsWhereMapper } from "@webiny/api-headless-cms";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { GetEntryByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntryById/index.js";
+import { GetLatestRevisionByEntryIdIncludingDeletedUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
@@ -28,6 +29,7 @@ export const PLATFORM_DEPENDENCIES = [
     "CmsWhereMapper",
     "CreateEntryUseCase",
     "GetEntryByIdUseCase",
+    "GetLatestRevisionByEntryIdIncludingDeletedUseCase",
     "ListLatestEntriesUseCase",
     "UpdateEntryUseCase",
     "DeleteEntryUseCase"
@@ -49,6 +51,9 @@ export const minimalContainer = (options: { licensed?: boolean } = {}): Containe
     container.registerInstance(CmsWhereMapper, { map: vi.fn() } as never);
     container.registerInstance(CreateEntryUseCase, { execute } as never);
     container.registerInstance(GetEntryByIdUseCase, { execute } as never);
+    container.registerInstance(GetLatestRevisionByEntryIdIncludingDeletedUseCase, {
+        execute
+    } as never);
     container.registerInstance(ListLatestEntriesUseCase, { execute } as never);
     container.registerInstance(UpdateEntryUseCase, { execute } as never);
     container.registerInstance(DeleteEntryUseCase, { execute } as never);

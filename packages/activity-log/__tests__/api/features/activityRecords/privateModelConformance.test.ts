@@ -3,7 +3,7 @@ import { AppendActivityRecordUseCase } from "~/api/features/activityRecords/Appe
 import { DeleteActivityRecordsUseCase } from "~/api/features/activityRecords/DeleteActivityRecords/index.js";
 import { ExtendActivitySummaryValuesUseCase } from "~/api/features/activityRecords/ExtendActivitySummaryValues/index.js";
 import { FindStaleActivityRecordsUseCase } from "~/api/features/activityRecords/FindStaleActivityRecords/index.js";
-import { ListActivityRecordsUseCase } from "~/api/features/activityRecords/ListActivityRecords/index.js";
+import { ListActivityRecordsRepository } from "~/api/features/activityRecords/ListActivityRecords/index.js";
 import { SettleActivitySummaryUseCase } from "~/api/features/activityRecords/SettleActivitySummary/index.js";
 import { ActivityRecordsFeature } from "~/api/features/activityRecords/feature.js";
 import { useTestRequest } from "../../support/useTestRequest.js";
@@ -26,7 +26,7 @@ describeStoreConformance("private CMS model", {
         return request.withContainer(container => {
             return callback({
                 append: container.resolve(AppendActivityRecordUseCase),
-                list: container.resolve(ListActivityRecordsUseCase),
+                list: container.resolve(ListActivityRecordsRepository),
                 delete: container.resolve(DeleteActivityRecordsUseCase),
                 settleSummary: container.resolve(SettleActivitySummaryUseCase),
                 extendSummaryValues: container.resolve(ExtendActivitySummaryValuesUseCase),

@@ -46,6 +46,15 @@ export class ActivityActor {
         return new ActivityActor(stored.id, stored.type, stored.displayName ?? "");
     }
 
+    /**
+     * The actor a reader without `activityLog.actor` sees: no identity at all, not even a stable
+     * pseudonym. A pseudonym could be matched to a person by anyone who knows who did one of the
+     * things on the timeline.
+     */
+    static redacted(): ActivityActor {
+        return new ActivityActor("", "", "");
+    }
+
     toDto(): ActivityActorDto {
         return { id: this.id, type: this.type, displayName: this.displayName };
     }

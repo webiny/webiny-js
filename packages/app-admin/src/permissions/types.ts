@@ -34,6 +34,11 @@ export interface EntityDefinition {
     id: string;
     /** Display title for the UI renderer (e.g. "Files", "Settings") */
     title?: string;
+    /**
+     * Shown under the title while a role is configured. For a permission whose limits aren't
+     * obvious from its name, so whoever grants it can see what it does and doesn't cover.
+     */
+    description?: string;
     /** Permission name emitted for this entity (e.g. "fm.file") */
     permission: string;
     /** Available access scopes */

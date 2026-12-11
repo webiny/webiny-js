@@ -2,6 +2,10 @@ import type { Container } from "@webiny/di";
 import { createTestHttpHandler } from "@webiny/api-kernel-core/features/testing";
 import { registerHttpRouteInstance } from "@webiny/api-kernel-core/features/testing";
 import { ApiCoreFeature } from "@webiny/api-core";
+import { GraphQLEngineFeature } from "@webiny/api-graphql";
+import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader.js";
+import type { DecryptedWcpProjectLicense } from "@webiny/wcp/types.js";
+import type { ILicense } from "@webiny/wcp/types.js";
 import { registerApiCoreStorageOperations } from "@webiny/api-core";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { NullLogger } from "@webiny/api-core/features/logger/index.js";
@@ -21,7 +25,9 @@ const ROUTE_PATH = "/activity-log-test";
 
 export interface UseTestRequestParams {
     identity?: IdentityData;
-    permissions?: { name: string }[];
+    permissions?: { name: string; [key: string]: unknown }[];
+    /** The licence requests run under. Without one, the platform's own default. */
+    licence?: DecryptedWcpProjectLicense;
     /** Registrations made after the CMS, in each request's container. Where the activity log goes. */
     setup: (container: Container) => void;
 }
@@ -33,6 +39,8 @@ export interface UseTestRequestParams {
  * The callback runs inside the request rather than after it, because CMS use cases depend on what
  * only exists while a request is being handled: identity, tenant, access control. A test route
  * captures the request's container, and invoking the route runs the callback with all of it wired.
+ *
+ * `query` sends a GraphQL request to the same handler, so it sees whatever the setup registered.
  *
  * Each `withContainer` call is a separate request with its own container. The storage behind them
  * is shared, so what one call writes the next can read.
@@ -62,9 +70,15 @@ export const useTestRequest = (params: UseTestRequestParams) => {
             container.registerDecorator(RootTenantInitializer);
         },
         child: async container => {
+            let wcpLicense: ILicense | undefined;
+
+            if (params.licence) {
+                wcpLicense = await WcpLicenseLoader.load(params.licence);
+            }
+
             registerApiCoreStorageOperations(container, apiCoreStorage.storageOperations);
             container.registerInstance(Logger, new NullLogger());
-            ApiCoreFeature.register(container, {});
+            ApiCoreFeature.register(container, { wcpLicense });
             processLegacyPlugins(container, cmsStorage.plugins);
             HeadlessCmsFeature.register(container, { type: "manage" });
 
@@ -85,6 +99,8 @@ export const useTestRequest = (params: UseTestRequestParams) => {
                     }
                 }
             });
+
+            GraphQLEngineFeature.register(container);
         }
     });
 
@@ -111,6 +127,17 @@ export const useTestRequest = (params: UseTestRequestParams) => {
             }
 
             return outcome.value as T;
+        },
+        /** Sends a query to the request's `/graphql`, and returns the response body. */
+        async query<T = any>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+            const response = await handler({
+                method: "POST",
+                path: "/graphql",
+                headers: { "x-tenant": "root", "content-type": "application/json" },
+                body: { query, variables }
+            });
+
+            return response.body as unknown as T;
         }
     };
 };
