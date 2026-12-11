@@ -176,7 +176,8 @@ describe("CmsModelForm", () => {
         });
 
         expect(await screen.findByText("No access.")).toBeTruthy();
-        expect(onTargetTitle).toHaveBeenLastCalledWith(null);
+        // A failed read reports no name at all (it is not "no such model").
+        expect(onTargetTitle).not.toHaveBeenCalled();
     });
 
     it("disables the model select when read-only", async () => {

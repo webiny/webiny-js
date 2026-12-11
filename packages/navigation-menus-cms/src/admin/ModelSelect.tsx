@@ -11,7 +11,10 @@ export interface ModelSelectProps {
     /** The stored model id; empty when none is picked. */
     value: string;
     onChange(modelId: string): void;
-    /** The picked model's name, `null` when none is picked, it is not listed or the read failed. */
+    /**
+     * The picked model's name, `null` when none is picked or it is not listed. Not called while
+     * the models could not be read: nothing is known about the stored model then.
+     */
     onNameChange(name: string | null): void;
     error?: string;
     readOnly: boolean;
@@ -38,13 +41,13 @@ export const ModelSelect = observer((props: ModelSelectProps) => {
 
     useEffect(() => {
         // Read live: the render's `vm` predates the `load` started above.
-        const { loading, models } = presenter.vm;
-        if (loading) {
+        const { loading, models, error: readError } = presenter.vm;
+        if (loading || readError) {
             return;
         }
         const model = models.find(item => item.modelId === value);
         onNameChange(model ? model.name : null);
-    }, [presenter, vm.loading, vm.models, value, onNameChange]);
+    }, [presenter, vm.loading, vm.models, vm.error, value, onNameChange]);
 
     const message = error ?? vm.error;
 

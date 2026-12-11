@@ -30,7 +30,7 @@ const isSort = (value: string): value is WbPageListSort => {
     return ORDER_ITEMS.some(item => item.value === value);
 };
 
-/** "All folders" and "Home" first, then the folders, then a stored folder they cannot show (once loaded). */
+/** "All folders" and "Home", the folders, then a stored folder they cannot show (once loaded). */
 const folderOptions = (vm: WbPageListFormVm): SelectOptionDto[] => {
     const options = [
         { label: "All folders", value: ALL_FOLDERS },
