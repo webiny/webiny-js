@@ -340,7 +340,7 @@ describe("MenuSettingsDrawer", () => {
         fireEvent.click(screen.getByRole("button", { name: "Duplicate as new menu" }));
 
         await waitFor(() => expect(presenter.duplicate.vm.open).toBe(true));
-        expect(presenter.duplicate.vm.title).toBe("Main menu copy");
+        expect(presenter.duplicate.vm.title).toBe("Main menu (copy)");
     });
 
     it("disables the duplicate link while the editor is dirty", async () => {
