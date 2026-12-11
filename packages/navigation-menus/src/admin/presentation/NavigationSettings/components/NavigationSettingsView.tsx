@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { Alert, Button, EmptyState, Icon, OverlayLoader, Text } from "@webiny/admin-ui";
 import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
@@ -76,6 +76,7 @@ const ScreenAlerts = observer(({ presenter }: ScreenProps) => {
 
 const ScopeForm = observer(({ presenter }: ScreenProps) => {
     const { vm } = presenter;
+    const onFocused = useCallback(() => presenter.focusDone(), [presenter]);
     return (
         <SimpleForm size={"lg"}>
             <SimpleFormHeader
@@ -103,7 +104,7 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
                     onSet={key => presenter.setOwn(key)}
                     onReset={key => presenter.reset(key)}
                     focusKey={vm.focusKey}
-                    onFocused={() => presenter.focusDone()}
+                    onFocused={onFocused}
                     onRetrySegments={prefix => void presenter.retrySegments(prefix)}
                     segmentList={{
                         canEdit: vm.canEdit,
