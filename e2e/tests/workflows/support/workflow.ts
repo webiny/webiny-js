@@ -1,6 +1,5 @@
 import type { ApiSession } from "../../../support/apiSession.ts";
 import { callGraphql, requireData } from "../../../support/callGraphql.ts";
-import type { RolePermission } from "../../../support/role.ts";
 import type { TestModel } from "../../../support/contentModel.ts";
 import type { TestTeam } from "../../../support/team.ts";
 
@@ -186,12 +185,4 @@ export const deleteTestWorkflow = async (
         result.data?.cms.deleteCmsEntryWorkflow.error?.message ??
         null
     );
-};
-
-/**
- * The `workflows` permission that lets a role force publish `targets` of `app` (`["*"]` for every
- * target of the app), to pass as an extra permission of a role.
- */
-export const createForcePublishPermission = (app: string, targets: string[]): RolePermission => {
-    return { name: "workflows", forcePublish: [{ app, targets }] };
 };

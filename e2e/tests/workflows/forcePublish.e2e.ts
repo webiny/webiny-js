@@ -16,7 +16,8 @@ import type { ReviewCast } from "./support/reviewCast.ts";
 import { createReviewWorkflow } from "./support/reviewWorkflow.ts";
 import type { ReviewWorkflow } from "./support/reviewWorkflow.ts";
 import { signInAs } from "../../support/signIn.ts";
-import { createForcePublishPermission, deleteTestWorkflow } from "./support/workflow.ts";
+import { deleteTestWorkflow } from "./support/workflow.ts";
+import type { RolePermission } from "../../support/role.ts";
 import { createRunId } from "../../support/createRunId.ts";
 
 /*
@@ -78,9 +79,12 @@ describe(
             await app.open("/");
             admin = await waitForApiSession(captured);
             model = await createTestModel(admin, runId);
-            cast = await createReviewCast(admin, runId, [
-                createForcePublishPermission("cms", [model.modelId])
-            ]);
+            // The cast's role may force publish entries of this model.
+            const forcePublish: RolePermission = {
+                name: "workflows",
+                forcePublish: [{ app: "cms", targets: [model.modelId] }]
+            };
+            cast = await createReviewCast(admin, runId, [forcePublish]);
             workflow = await createReviewWorkflow(admin, model, cast, runId);
             entry = await createDraftEntry(admin, model, entryTitle);
 
