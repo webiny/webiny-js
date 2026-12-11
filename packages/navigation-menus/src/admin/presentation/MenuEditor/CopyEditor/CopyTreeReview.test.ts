@@ -59,8 +59,8 @@ describe("CopyTreeReview", () => {
             { text: "Needs translation", variant: "warning-light", count: 1 },
             { text: "Missing translation", variant: "accent-light", count: 1 },
             { text: "URL not built", variant: "destructive-light", count: 2 },
-            { text: "Moved by sync", variant: "neutral-muted", count: 1 },
-            { text: "Changed by sync", variant: "neutral-muted", count: 1 }
+            { text: "Moved by sync", variant: "neutral-base-outline", count: 1 },
+            { text: "Changed by sync", variant: "neutral-base-outline", count: 1 }
         ]);
     });
 
@@ -70,7 +70,7 @@ describe("CopyTreeReview", () => {
         const review = CopyTreeReview.from(input(tree));
 
         expect(review.flagCounts()).toEqual([
-            { text: "Moved by sync", variant: "neutral-muted", count: 1 }
+            { text: "Moved by sync", variant: "neutral-base-outline", count: 1 }
         ]);
     });
 

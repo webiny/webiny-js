@@ -101,6 +101,13 @@ describe("NavigationMenusWbAdmin", () => {
         expect(list.defaultData?.()).toEqual({ sort: ["publishedOn_DESC"], limit: 10 });
     });
 
+    it("gives only the page type a pick text", async () => {
+        const config = await readConfig();
+        const [page, list] = config.nodeTypes;
+        expect(page.pickText).toBe("Pick a page");
+        expect(list.pickText).toBeUndefined();
+    });
+
     it("never requires a page title, requires a list title only as children", async () => {
         const [page, list] = (await readConfig()).nodeTypes;
         expect(page.titleRequired?.(createNode({}))).toBe(false);

@@ -26,6 +26,8 @@ import { NodeActionsMenu } from "./NodeActionsMenu.js";
 const ROW_ACTIONS_LABEL = "Row actions";
 const MUTED = "text-neutral-strong";
 const ADD_CHILD_LABEL = "Add child node";
+// Placeholder (7g, answer 76).
+const MARK_REVIEWED_TEXT = "Mark as reviewed";
 // Placeholder (designer list, plan 7c Task 15).
 const REFRESH_TEXT = "Refresh";
 
@@ -83,6 +85,8 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
     }, [current]);
     const addChildReason = selected ? presenter.addChildDisabledReason(node.id) : null;
     const checkable = copyEditor.vm.checkableIds.includes(node.id);
+    // A row that cannot be checked keeps the checkbox's place, so the icons line up.
+    const showSpacer = !checkable && copyEditor.vm.active && !vm.readOnly;
     const muted = copyEditor.vm.mutedIds.includes(node.id);
 
     const addChild = (
@@ -118,6 +122,7 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
                     />
                 </span>
             ) : null}
+            {showSpacer ? <span aria-hidden={"true"} className={"w-md shrink-0"} /> : null}
             <Tree.Item.Icon
                 label={typeLabel}
                 element={nodeType ? (nodeType.icon ?? <CategoryIcon />) : <ErrorIcon />}
@@ -135,6 +140,7 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
                     content={tag.text}
                     variant={tag.variant}
                     onDismiss={tag.dismiss ? dismissTag : undefined}
+                    dismissIconLabel={tag.dismiss ? MARK_REVIEWED_TEXT : undefined}
                 />
             ))}
             {nodeType === null ? (

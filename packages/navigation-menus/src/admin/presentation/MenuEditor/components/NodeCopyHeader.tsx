@@ -1,8 +1,8 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Button, IconButton, Text } from "@webiny/admin-ui";
-import { ReactComponent as PreviousIcon } from "@webiny/icons/keyboard_arrow_up.svg";
-import { ReactComponent as NextIcon } from "@webiny/icons/keyboard_arrow_down.svg";
+import { ReactComponent as PreviousIcon } from "@webiny/icons/arrow_upward.svg";
+import { ReactComponent as NextIcon } from "@webiny/icons/arrow_downward.svg";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";

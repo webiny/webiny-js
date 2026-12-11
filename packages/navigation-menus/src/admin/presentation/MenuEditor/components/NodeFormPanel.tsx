@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useRef } from "react";
 import { observer } from "mobx-react-lite";
 import {
     Alert,
@@ -33,6 +33,8 @@ import { NodeOriginalTitle } from "./NodeOriginalTitle.js";
 import { NodeOverridesSection } from "./NodeOverridesSection.js";
 
 const MUTED = "text-neutral-strong";
+// The fields a picker can take the focus on (7g Decision 5).
+const PICKER_SELECTOR = "input,textarea,[role=combobox]";
 // Placeholders (Decisions 4, 8; brief task 18).
 const EMPTY_TEXT = "Select a node to edit it.";
 const NO_FORM_TEXT = "This node type has no settings.";
@@ -276,13 +278,23 @@ const CopyNote = observer(({ vm }: NodeFormProps) =>
     ) : null
 );
 
-const DataFormColumn = observer((props: NodeFormProps) =>
-    props.vm.kind === "noForm" ? null : (
+interface DataFormColumnProps extends NodeFormProps {
+    /** The wrapper the "Pick a ..." action looks in. */
+    wrapper: React.RefObject<HTMLDivElement | null>;
+}
+
+const DataFormColumn = observer(({ wrapper, ...props }: DataFormColumnProps) => {
+    if (props.vm.kind === "noForm") {
+        return null;
+    }
+    return (
         <Grid.Column span={12}>
-            <DataForm {...props} slot={"form"} />
+            <div ref={wrapper}>
+                <DataForm {...props} slot={"form"} />
+            </div>
         </Grid.Column>
-    )
-);
+    );
+});
 
 /**
  * The fields of every node type after Title, as `Grid` columns: the switches side by side (`Main`
@@ -370,10 +382,16 @@ const QueryInvalidAlert = observer(({ presenter, vm }: NodeFormProps) => {
 
 const NodeFormFields = observer((props: NodeFormProps) => {
     const { vm } = props;
+    const dataFormWrapper = useRef<HTMLDivElement>(null);
+    // A form lists its picker last: the CMS entry form has the model select before it.
+    const onPick = (): void => {
+        const fields = dataFormWrapper.current?.querySelectorAll<HTMLElement>(PICKER_SELECTOR);
+        fields?.[fields.length - 1]?.focus();
+    };
     const issues = (
         <>
             <QueryInvalidAlert {...props} />
-            {vm.copy ? <NodeCopyProblemAlert copy={vm.copy} /> : null}
+            {vm.copy ? <NodeCopyProblemAlert copy={vm.copy} onPick={onPick} /> : null}
             {vm.issues.other.length > 0 ? (
                 <Grid.Column span={12}>
                     <Alert type={"danger"}>
@@ -415,13 +433,13 @@ const NodeFormFields = observer((props: NodeFormProps) => {
                     <TitleFields {...props} />
                     <CopyNote {...props} />
                     <PlacementField {...props} />
-                    <DataFormColumn {...props} />
+                    <DataFormColumn {...props} wrapper={dataFormWrapper} />
                 </>
             ) : (
                 // Other types keep the 7b order: the data form, then Title.
                 <>
                     <CopyNote {...props} />
-                    <DataFormColumn {...props} />
+                    <DataFormColumn {...props} wrapper={dataFormWrapper} />
                     <TitleFields {...props} />
                 </>
             )}
