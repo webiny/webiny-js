@@ -467,9 +467,9 @@ const selectNode = (presenter: Abstraction.Interface, id: string): void => {
 /** Queries inside the node form only (the tree panel has its own inputs). */
 const form = () => within(screen.getByTestId("form"));
 
-/** Clicks the list preview widget's "Load preview" button (the last one; the form's alert may have its own). */
+/** Clicks the one "Load preview" button: the widget's, or the form alert's while a rule is unconfirmed. */
 const loadPreview = (): void => {
-    fireEvent.click(form().getAllByRole("button", { name: "Load preview" }).at(-1)!);
+    fireEvent.click(form().getByRole("button", { name: "Load preview" }));
 };
 
 const formHeading = (): HTMLElement => form().getByRole("heading", { level: 4 });
@@ -1268,9 +1268,9 @@ describe("NodeFormPanel", () => {
             expect(form().queryByText("Rule invalid")).toBeNull();
             expect(previewListNodes).not.toHaveBeenCalled();
 
-            const buttons = form().getAllByRole("button", { name: "Load preview" });
-            expect(buttons).toHaveLength(2);
-            fireEvent.click(buttons[0]);
+            const button = form().getByRole("button", { name: "Load preview" });
+            expect(button.closest("[role='alert']")).not.toBeNull();
+            fireEvent.click(button);
 
             expect(await form().findByText("Rule invalid")).toBeTruthy();
             expect(form().queryByText("Check rule")).toBeNull();

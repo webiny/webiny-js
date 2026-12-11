@@ -4,6 +4,7 @@ import { Container } from "@webiny/di";
 import { DomainError, Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
+import type { EditorNotifierAction } from "./EditorNotifier.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type {
     MenuDetails,
@@ -501,7 +502,7 @@ describe("MenuEditorPresenter menu draft", () => {
         expect(notifier.errorWithAction).toHaveBeenCalledTimes(1);
         const [message, action] = notifier.errorWithAction.mock.calls[0] as [
             string,
-            { text: string; onClick(): void }
+            EditorNotifierAction
         ];
         expect(message).toBe("Fix the errors in Menu settings before saving.");
         expect(action.text).toBe("Open");

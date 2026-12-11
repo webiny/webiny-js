@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
+import { observer } from "mobx-react-lite";
+import { ListQueryState } from "./ListQueryState.js";
 import type { RawWhereEditorProps } from "./RawWhereEditor.js";
 import { RawWhereEditor } from "./RawWhereEditor.js";
 
@@ -66,5 +68,52 @@ describe("RawWhereEditor", () => {
     it("is disabled when read-only", () => {
         renderEditor({ readOnly: true });
         expect(textarea().disabled).toBe(true);
+    });
+
+    describe("with a ListQueryState", () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        const Connected = observer(({ state }: { state: ListQueryState }) => (
+            <AdminUiProvider>
+                <RawWhereEditor
+                    text={state.rawText}
+                    error={state.rawError}
+                    serverErrors={[]}
+                    readOnly={false}
+                    onChange={text => state.setRawText(text)}
+                    onBlur={() => state.commitRaw()}
+                />
+            </AdminUiProvider>
+        ));
+
+        it("shows the parse error 400 ms after typing without blur; applies only on blur", () => {
+            const state = new ListQueryState({ extractFolder: false, matchFixed: null });
+            state.sync({ title: "A" });
+            state.setMode("raw");
+            render(<Connected state={state} />);
+
+            fireEvent.change(textarea(), { target: { value: "{ nope" } });
+            expect(screen.queryByText("This is not valid JSON.")).toBeNull();
+            act(() => {
+                vi.advanceTimersByTime(400);
+            });
+            expect(screen.getByText("This is not valid JSON.")).toBeTruthy();
+
+            fireEvent.change(textarea(), { target: { value: '{ "price_gte": 5 }' } });
+            act(() => {
+                vi.advanceTimersByTime(400);
+            });
+            expect(screen.queryByText("This is not valid JSON.")).toBeNull();
+            expect(state.written().where).toEqual({ title: "A" });
+
+            fireEvent.blur(textarea());
+            expect(state.written().where).toEqual({ price_gte: 5 });
+        });
     });
 });
