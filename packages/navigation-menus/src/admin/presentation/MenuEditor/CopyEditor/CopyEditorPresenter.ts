@@ -100,7 +100,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
             readOnlyReason: this.readOnlyReason,
             filter: this.filterMode,
             progress: this.progress(),
-            flagCounts: this.review?.flagCounts("copy") ?? [],
+            flagCounts: this.review?.flagCounts() ?? [],
             modeNote: this.controls(host).modeNote(),
             nextFlaggedDisabledReason: shownFlagged.length === 0 ? NO_FLAGGED_REASON : null,
             flaggedPosition: this.walkOver(shownFlagged).position(),
@@ -367,7 +367,8 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
             tree: host.tree,
             kinds: host.kinds(),
             issuesOf: id => host.nodeBuildIssues(id),
-            validationIds: host.validationIds()
+            validationIds: host.validationIds(),
+            scope: host.isCopy() ? "copy" : "original"
         });
     }
 
@@ -466,14 +467,15 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
     /** The flags, the walk and the filter; nothing of a copy (Decision 8). */
     private originalVm(): CopyEditorVm {
         const shownFlagged = this.shownFlaggedIds;
-        const vm = this.inactiveVm();
-        vm.reviewActive = true;
-        vm.filterItems = ORIGINAL_FILTERS;
-        vm.flagCounts = this.review?.flagCounts("original") ?? [];
-        vm.nextFlaggedDisabledReason = shownFlagged.length === 0 ? NO_FLAGGED_REASON : null;
-        vm.flaggedPosition = this.walkOver(shownFlagged).position();
-        vm.mutedIds = this.filter()?.mutedIds ?? [];
-        return vm;
+        return {
+            ...this.inactiveVm(),
+            reviewActive: true,
+            filterItems: ORIGINAL_FILTERS,
+            flagCounts: this.review?.flagCounts() ?? [],
+            nextFlaggedDisabledReason: shownFlagged.length === 0 ? NO_FLAGGED_REASON : null,
+            flaggedPosition: this.walkOver(shownFlagged).position(),
+            mutedIds: this.filter()?.mutedIds ?? []
+        };
     }
 
     private inactiveVm(): CopyEditorVm {

@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
-import { NodeCopyHeader } from "./NodeCopyHeader.js";
+import { NodeFlagHeader } from "./NodeFlagHeader.js";
 
 vi.mock("@webiny/icons/arrow_upward.svg", () => ({
     ReactComponent: () => <svg data-testid={"arrow_upward"} />
@@ -32,7 +32,7 @@ const COPY: NodeCopyVm = {
 const renderHeader = (copy: Partial<NodeCopyVm>, flaggedText = ""): void => {
     render(
         <AdminUiProvider>
-            <NodeCopyHeader
+            <NodeFlagHeader
                 copy={{ ...COPY, ...copy }}
                 flaggedText={flaggedText}
                 nodeId={"n1"}
@@ -47,7 +47,7 @@ const marks = (): HTMLButtonElement[] => [
     screen.getByRole("button", { name: "Mark as reviewed" }) as HTMLButtonElement
 ];
 
-describe("NodeCopyHeader", () => {
+describe("NodeFlagHeader", () => {
     it("disables the marks with the read-only reason", () => {
         renderHeader({ marksDisabled: true, readOnlyReason: "No permission." });
 
@@ -76,7 +76,7 @@ describe("NodeCopyHeader", () => {
         const copyEditor = { selectFlagged } as unknown as CopyEditorPresenter.Interface;
         render(
             <AdminUiProvider>
-                <NodeCopyHeader
+                <NodeFlagHeader
                     copy={null}
                     flaggedText={"Node 1 of 1 flagged"}
                     nodeId={"n1"}

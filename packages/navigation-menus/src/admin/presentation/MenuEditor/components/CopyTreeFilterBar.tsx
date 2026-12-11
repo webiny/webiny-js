@@ -18,11 +18,15 @@ export interface CopyTreeFilterBarProps {
 
 /**
  * The tree filter beside the search, and "Select all (n)" under a filter (7f Decisions 6, 7); an
- * original offers All and Flagged (A93).
+ * original offers All and Flagged, and only with flags (A93).
  */
 export const CopyTreeFilterBar = observer(({ presenter }: CopyTreeFilterBarProps) => {
     const { vm } = presenter;
     if (!vm.reviewActive) {
+        return null;
+    }
+    // Like the strip, an original without flags has no filter; under Flagged it stays to leave it.
+    if (!vm.active && vm.flagCounts.length === 0 && vm.filter === "all") {
         return null;
     }
     const items = vm.filterItems.map(value => ({ label: FILTER_LABELS[value], value }));

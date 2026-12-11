@@ -64,12 +64,36 @@ describe("CopyTreeFilterBar", () => {
     });
 
     it("offers All and Flagged only in an original (A93)", () => {
-        const presenter = renderBar(vmOf({ active: false, filterItems: ["all", "flagged"] }));
+        const presenter = renderBar(
+            vmOf({
+                active: false,
+                filterItems: ["all", "flagged"],
+                flagCounts: [{ text: "Broken", variant: "destructive-light", count: 1 }]
+            })
+        );
 
         expect(screen.getByText("All")).toBeTruthy();
         expect(screen.queryByText("Changed by sync")).toBeNull();
         fireEvent.click(screen.getByText("Flagged"));
         expect(presenter.setFilter).toHaveBeenCalledWith("flagged");
+    });
+
+    it("hides in an original without flags under All", () => {
+        renderBar(vmOf({ active: false, filterItems: ["all", "flagged"] }));
+
+        expect(screen.queryByText("Flagged")).toBeNull();
+    });
+
+    it("stays in an original without flags while Flagged is on, so it can be turned off", () => {
+        renderBar(vmOf({ active: false, filterItems: ["all", "flagged"], filter: "flagged" }));
+
+        expect(screen.getByText("All")).toBeTruthy();
+    });
+
+    it("stays in a copy without flags", () => {
+        renderBar(vmOf());
+
+        expect(screen.getByText("Flagged")).toBeTruthy();
     });
 
     it("switches the mode", () => {

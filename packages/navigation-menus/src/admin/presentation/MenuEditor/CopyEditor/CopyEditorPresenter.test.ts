@@ -163,6 +163,8 @@ describe("CopyEditorPresenter", () => {
             error,
             success,
             rootMenuId: () => "root",
+            // The record, like the editor's; never the vm.
+            isCopy: () => state.vm.isCopy === true,
             copyItem: () => state.copy,
             validationIds: () => new Set<string>(),
             nodeBuildIssues: (id: string) => state.issues[id] ?? [],
@@ -356,6 +358,23 @@ describe("CopyEditorPresenter", () => {
             expect(host.select).toHaveBeenLastCalledWith("a");
             expect(presenter.vm.flaggedPosition).toEqual({ index: 1, total: 2 });
             expect(presenter.vm.nextFlaggedDisabledReason).toBeNull();
+        });
+
+        it("ignores the copy-only flags a detached copy still carries", () => {
+            host.state.tree = [
+                node("a", { needsTranslation: true }),
+                node("b", { movedBySync: true })
+            ];
+            host.state.issues = {};
+            host.state.vm = { ...host.state.vm, selectedId: "a" };
+
+            expect(presenter.vm.flagCounts).toEqual([]);
+            expect(presenter.vm.nextFlaggedDisabledReason).toBe("No flagged nodes.");
+            expect(presenter.vm.flaggedPosition).toEqual({ index: null, total: 0 });
+            presenter.selectFlagged("next");
+            expect(host.select).not.toHaveBeenCalled();
+            presenter.setFilter("flagged");
+            expect(presenter.filter()?.matchIds).toEqual([]);
         });
 
         it("offers no marks and refuses them", () => {
