@@ -5,9 +5,8 @@ import type { ActivityRecord } from "~/api/domain/ActivityRecord.js";
 import { ActivitySummarySweepStalledError } from "~/api/domain/ActivitySummarySweepStalledError.js";
 import { FindStaleActivityRecordsUseCase } from "~/api/features/activityRecords/FindStaleActivityRecords/index.js";
 import { SettleActivitySummaryUseCase } from "~/api/features/activityRecords/SettleActivitySummary/index.js";
+import { SWEEP_STALE_SUMMARY_VALUES_TASK_ID } from "~/shared/constants.js";
 import { ActivitySummaryConfig } from "./abstractions.js";
-
-export const SWEEP_STALE_SUMMARY_VALUES_TASK_ID = "activityLogSweepStaleValues";
 
 export interface ISweepStaleSummaryValuesInput {
     /** Carried across continuations, so the output reports the whole sweep. */

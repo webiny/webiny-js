@@ -10984,6 +10984,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@webiny/api-composition-aws@workspace:packages/api-composition-aws"
   dependencies:
+    "@webiny/activity-log": "npm:0.0.0"
     "@webiny/api-composition-core": "npm:0.0.0"
     "@webiny/api-core": "npm:0.0.0"
     "@webiny/api-file-manager-s3": "npm:0.0.0"

@@ -19,7 +19,7 @@ import type { ActivityRecord } from "~/api/domain/ActivityRecord.js";
 import { ListActivityRecordsRepository } from "~/api/features/activityRecords/ListActivityRecords/index.js";
 import { DEFAULT_ACTIVITY_SUMMARY_CONFIG } from "~/api/features/summariseActivity/DefaultActivitySummaryConfig.js";
 import { SUMMARISE_ACTIVITY_TASK_ID } from "~/api/features/summariseActivity/SummariseActivityTask.js";
-import { SWEEP_STALE_SUMMARY_VALUES_TASK_ID } from "~/api/features/summariseActivity/SweepStaleSummaryValuesTask.js";
+import { SWEEP_STALE_SUMMARY_VALUES_TASK_ID } from "~/shared/constants.js";
 import { ActivitySummaryConfig } from "~/api/features/summariseActivity/index.js";
 import { FakeTaskController } from "../support/FakeTaskController.js";
 import { ARTICLE_TEST_MODEL_ID } from "./ArticleTestModel.js";
