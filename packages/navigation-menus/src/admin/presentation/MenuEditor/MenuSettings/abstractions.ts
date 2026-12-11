@@ -52,6 +52,8 @@ export interface MenuSettingsVm {
     readOnly: boolean;
     /** The title and the menu settings with a save issue: the toolbar shows "<n> errors". */
     errorCount: number;
+    /** The toolbar Tag text for `errorCount`: "1 error", "2 errors". */
+    errorCountText: string;
 }
 
 /**

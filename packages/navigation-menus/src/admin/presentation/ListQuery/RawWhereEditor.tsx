@@ -14,7 +14,7 @@ export interface RawWhereEditorProps {
     onBlur(): void;
 }
 
-/** The whole `where` as JSON, parsed on blur. */
+/** The whole `where` as JSON: checked while typing (the owner debounces), applied on blur. */
 export const RawWhereEditor = (props: RawWhereEditorProps) => {
     const validation = props.error ? { isValid: false, message: props.error } : undefined;
     return (

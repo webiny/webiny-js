@@ -66,14 +66,13 @@ const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
  * The editor's toolbar (`Main` artboard): back, title, status, language switcher; build status,
  * Revisions, Menu settings, Language copies (7e Decision 5), Save and Publish. The title is the
  * draft title, or the loaded one while the draft title is blank (`vm.title`, 7d Decision 9); it is
- * edited in the menu settings drawer, whose button shows the Tag "<n> errors" while the title or a menu
- * setting has a save issue, as "<n> errors". Read-only has no Save (Decision 17).
+ * edited in the menu settings drawer, whose button shows the Tag "<n> errors" while the title or
+ * a menu setting has a save issue. Read-only has no Save (Decision 17).
  */
 export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     const { goToRoute } = useRouter();
     const { vm } = presenter;
-    const { errorCount } = presenter.menuSettings.vm;
-    const errorsText = errorCount === 1 ? "1 error" : `${errorCount} errors`;
+    const { errorCount, errorCountText } = presenter.menuSettings.vm;
     const status = STATUS_TAGS[vm.status];
     // A menu without copies shows the switcher only when it has a language (Decision 18).
     const showLanguages = vm.language !== null || vm.languageOptions.length > 1;
@@ -116,7 +115,7 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                         onClick={() => presenter.menuSettings.open()}
                     />
                     {errorCount > 0 ? (
-                        <Tag variant={"destructive-light"} content={errorsText} />
+                        <Tag variant={"destructive-light"} content={errorCountText} />
                     ) : null}
                     <LanguageCopiesButton presenter={presenter} />
                     {vm.readOnly ? null : (
