@@ -273,6 +273,31 @@ describe("NavigationSettingsPresenter", () => {
         });
     });
 
+    describe("base URL of the preview", () => {
+        it("is the site-wide draft value on the site-wide scope", () => {
+            expect(findRow(presenter, ARTICLE_ENTRY).baseUrl).toBe("https://example.com");
+            presenter.setValue("baseUrl", "https://changed.com");
+            expect(findRow(presenter, ARTICLE_ENTRY).baseUrl).toBe("https://changed.com");
+        });
+
+        it("is the site-wide value on a language without its own", () => {
+            presenter.selectScope("language:de");
+            expect(findRow(presenter, ARTICLE_ENTRY).baseUrl).toBe("https://example.com");
+        });
+
+        it("is the language's own value when it has one", () => {
+            presenter.selectScope("language:it");
+            expect(findRow(presenter, ARTICLE_ENTRY).baseUrl).toBe("https://it.example.com");
+        });
+
+        it("is null without any", async () => {
+            const state = createState();
+            state.settings.global = {};
+            await setup({ state });
+            expect(findRow(presenter, ARTICLE_ENTRY).baseUrl).toBeNull();
+        });
+    });
+
     describe("scopes", () => {
         it("lists site-wide, the languages and the stored-only codes with their set counts", () => {
             expect(shapeScopes(presenter)).toEqual([

@@ -23,6 +23,17 @@ const PLACEHOLDERS: SettingPlaceholder[] = [
     }
 ];
 
+const DATED: SettingPlaceholder[] = [
+    ...PLACEHOLDERS,
+    {
+        key: "entry.firstPublishedOn",
+        label: "First published on",
+        kind: "date",
+        uniquePerEntry: false,
+        warning: null
+    }
+];
+
 const preview = (overrides: Partial<SettingPreview> = {}): SettingPreview => ({
     url: "https://a.b/x",
     reason: null,
@@ -58,6 +69,7 @@ describe("UrlTemplateInputPresenter", () => {
         value: "/blog",
         context: CONTEXT,
         readOnly: false,
+        baseUrl: null,
         onChange: onChange as unknown as (value: string) => void,
         ...overrides
     });
@@ -169,10 +181,32 @@ describe("UrlTemplateInputPresenter", () => {
     });
 
     describe("insert and edit", () => {
-        it("appends {key} and reports the change", () => {
-            presenter.insert("slug");
+        it("appends {key} at the end and returns the caret after it", () => {
+            const caret = presenter.insert("slug", 5, 5);
             expect(onChange).toHaveBeenCalledWith("/blog{slug}");
             expect(presenter.vm.value).toBe("/blog{slug}");
+            expect(caret).toBe(11);
+        });
+
+        it("inserts {key} at the caret", () => {
+            const caret = presenter.insert("slug", 1, 1);
+            expect(presenter.vm.value).toBe("/{slug}blog");
+            expect(caret).toBe(7);
+        });
+
+        it("replaces the selection with {key}", () => {
+            const caret = presenter.insert("slug", 1, 5);
+            expect(onChange).toHaveBeenCalledWith("/{slug}");
+            expect(caret).toBe(7);
+        });
+
+        it("inserts a date placeholder with the year format", async () => {
+            list.mockResolvedValueOnce(Result.ok(DATED));
+            presenter.openPlaceholders();
+            await vi.advanceTimersByTimeAsync(0);
+            const caret = presenter.insert("entry.firstPublishedOn", 5, 5);
+            expect(presenter.vm.value).toBe("/blog{entry.firstPublishedOn:date:YYYY}");
+            expect(caret).toBe(39);
         });
 
         it("setValue reports the change", () => {
@@ -183,7 +217,7 @@ describe("UrlTemplateInputPresenter", () => {
 
         it("read-only: insert does nothing and the vm says read-only", () => {
             presenter.init(input({ readOnly: true }));
-            presenter.insert("slug");
+            presenter.insert("slug", 5, 5);
             expect(onChange).not.toHaveBeenCalled();
             expect(presenter.vm.readOnly).toBe(true);
         });
@@ -279,6 +313,43 @@ describe("UrlTemplateInputPresenter", () => {
             expect(list).toHaveBeenCalledWith("cms.entryUrlTemplate", CONTEXT);
         });
 
+        it("offers the slug, the entry ID and the first published date first", async () => {
+            const ordered: SettingPlaceholder[] = [
+                ...MANY,
+                {
+                    key: "entry.firstPublishedOn",
+                    label: "First published on",
+                    kind: "date",
+                    uniquePerEntry: false,
+                    warning: null
+                },
+                {
+                    key: "entry.entryId",
+                    label: "Entry ID",
+                    kind: "text",
+                    uniquePerEntry: true,
+                    warning: null
+                },
+                {
+                    key: "entry.values.slug",
+                    label: "Slug",
+                    kind: "text",
+                    uniquePerEntry: false,
+                    warning: null
+                }
+            ];
+            list.mockResolvedValueOnce(Result.ok(ordered));
+            presenter.focus();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.quickPlaceholders.map(placeholder => placeholder.key)).toEqual([
+                "entry.values.slug",
+                "entry.entryId",
+                "entry.firstPublishedOn",
+                "a",
+                "b"
+            ]);
+        });
+
         it("offers the first five placeholders in endpoint order", async () => {
             list.mockResolvedValueOnce(Result.ok(MANY));
             presenter.focus();
@@ -322,6 +393,21 @@ describe("UrlTemplateInputPresenter", () => {
             expect(presenter.vm.previewUrl).toBe("https://a.b/x");
             expect(presenter.vm.previewMessage).toBeNull();
             expect(presenter.vm.previewLine).toBe("Preview: https://a.b/x");
+        });
+
+        it("puts the base URL before the previewed path", async () => {
+            previewUseCase.mockResolvedValueOnce(Result.ok(preview({ url: "/blog/hello" })));
+            presenter.init(input({ baseUrl: "https://site.com/" }));
+            presenter.focus();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.previewLine).toBe("Preview: https://site.com/blog/hello");
+        });
+
+        it("shows the path alone without a base URL", async () => {
+            previewUseCase.mockResolvedValueOnce(Result.ok(preview({ url: "/blog/hello" })));
+            presenter.focus();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.previewLine).toBe("Preview: /blog/hello");
         });
 
         it("a re-focus with the same value makes no second call", async () => {
@@ -373,7 +459,7 @@ describe("UrlTemplateInputPresenter", () => {
         it("an inserted placeholder re-runs it", async () => {
             presenter.focus();
             await vi.advanceTimersByTimeAsync(0);
-            presenter.insert("slug");
+            presenter.insert("slug", 5, 5);
             await vi.advanceTimersByTimeAsync(600);
             expect(previewUseCase).toHaveBeenLastCalledWith(
                 "cms.entryUrlTemplate",

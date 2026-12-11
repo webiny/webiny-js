@@ -342,6 +342,21 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         return this.registry.valueLabelsFor(settingKey);
     }
 
+    baseUrlFor(node: EditorNode | null): string | null {
+        if (!this.context) {
+            return null;
+        }
+        let keys = this.menuCascadeKeys(BASE_URL_KEY);
+        if (node) {
+            keys = this.nodeCascadeKeys(node, BASE_URL_KEY);
+        }
+        const value = SettingsLevelChain.from(this.menuLevels()).resolve(keys)?.value;
+        if (typeof value !== "string" || value === "") {
+            return null;
+        }
+        return value;
+    }
+
     nodeEmptyValue(settingKey: string): unknown {
         return this.registry.emptyValue(settingKey);
     }
@@ -521,6 +536,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
             inherited: this.inheritedLevels(),
             cascadeKeys: key => this.menuCascadeKeys(key),
             valueLabels: key => this.registry.valueLabelsFor(key),
+            baseUrl: this.baseUrlFor(null),
             // The drawer shows the segment items as plain rows: no open item.
             changedItemKey: null,
             levelLabel: level => this.levelLabel(level),

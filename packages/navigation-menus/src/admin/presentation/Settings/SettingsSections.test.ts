@@ -50,6 +50,7 @@ const create = (overrides: Partial<SettingsSectionsInput> = {}): SettingsSection
     inherited: [],
     cascadeKeys: key => [key],
     valueLabels: () => null,
+    baseUrl: null,
     changedItemKey: null,
     levelLabel: labelFor,
     errors: {},

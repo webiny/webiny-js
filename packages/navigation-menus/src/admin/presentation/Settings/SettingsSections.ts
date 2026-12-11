@@ -182,6 +182,7 @@ export class SettingsSections {
             chain: chain.entries(cascade),
             levelLabel: level => input.levelLabel(level),
             valueLabels: input.valueLabels(key),
+            baseUrl: input.baseUrl,
             error: input.errors[key] ?? null,
             warnings: input.warnings[key] ?? [],
             readOnly: input.readOnly
