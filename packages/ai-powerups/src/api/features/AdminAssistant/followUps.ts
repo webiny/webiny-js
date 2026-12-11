@@ -28,15 +28,20 @@ const inputSchema = z.object({
  * Defined here, not registered as an `AiSdkToolDefinition`. Those are offered to every AI caller,
  * and suggesting a next question only means something in the palette.
  *
- * The loop stops as soon as this is called (see `AdminAssistantUseCase`), so it costs no extra model
- * step. `execute` exists only because the SDK needs a result to record in the history the client
- * replays.
+ * Once the answer is written, the loop stops as soon as this is called (see
+ * `stopOnFollowUpsAfterAnswer`), so it costs no extra model step.
  */
 export const followUpsTool = tool({
     description:
-        "Call once, last, after you have answered, with up to three follow-up questions. Do not call it when your answer is an error, or when you have proposed a change that waits for approval.",
+        "Call once, last, after you have written your answer as text, with up to three follow-up questions. Do not call it when your answer is an error, or when you have proposed a change that waits for approval.",
     inputSchema,
-    execute: async () => "Shown to the user."
+    /*
+     * The model reads this only when it called the tool with no text after its last tool results,
+     * since the loop stops on the call otherwise (see `stopOnFollowUpsAfterAnswer`). Text from
+     * before those results may already be on screen, so it asks for the answer without a repeat.
+     */
+    execute: async () =>
+        "Shown to the user. You have not answered since your last tool results: write the answer now as text, for the question the user asked. Do not repeat what you wrote before those results."
 });
 
 /** The questions from a call's input, or none when the model sent something else. */
