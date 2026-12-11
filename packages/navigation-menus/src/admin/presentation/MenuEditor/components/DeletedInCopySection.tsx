@@ -79,7 +79,11 @@ export const DeletedInCopySection = observer(({ presenter }: DeletedInCopySectio
                 {vm.restored.map(item => (
                     <List.Item
                         key={item.id}
-                        title={<Text>{item.title}</Text>}
+                        title={
+                            <Text className={item.titleIsTypeLabel ? MUTED : undefined}>
+                                {item.title}
+                            </Text>
+                        }
                         actions={<Tag content={RESTORE_PENDING_TEXT} variant={SYNC_OUTLINE} />}
                     />
                 ))}

@@ -93,7 +93,7 @@ describe("DeletedInCopySection", () => {
         renderSection(
             vmOf({
                 tombstones: [tombstone("b", "News")],
-                restored: [{ id: "a", title: "About" }]
+                restored: [{ id: "a", title: "About", titleIsTypeLabel: false }]
             })
         );
 
@@ -104,8 +104,14 @@ describe("DeletedInCopySection", () => {
         expect(screen.queryByRole("button", { name: "Restore all" })).toBeNull();
     });
 
+    it("mutes the type label of an untitled restored node", () => {
+        renderSection(vmOf({ restored: [{ id: "a", title: "Link", titleIsTypeLabel: true }] }));
+
+        expect(screen.getByText("Link").className).toContain("text-neutral-strong");
+    });
+
     it("stays while only restored nodes are left", () => {
-        renderSection(vmOf({ restored: [{ id: "a", title: "About" }] }));
+        renderSection(vmOf({ restored: [{ id: "a", title: "About", titleIsTypeLabel: false }] }));
 
         expect(screen.getByText("Deleted in this copy (1)")).toBeTruthy();
         expect(screen.getByText("Restore pending")).toBeTruthy();
