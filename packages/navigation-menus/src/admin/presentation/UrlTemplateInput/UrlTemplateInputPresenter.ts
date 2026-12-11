@@ -199,11 +199,16 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
         if (this.readOnly) {
             return end;
         }
-        const from = Math.min(Math.max(start, 0), this.value.length);
-        const to = Math.min(Math.max(end, from), this.value.length);
+        const length = this.value.length;
+        const startInValue = Math.max(start, 0);
+        const from = Math.min(startInValue, length);
+        const endInValue = Math.max(end, from);
+        const to = Math.min(endInValue, length);
         const placeholder = this.placeholders.find(item => item.key === key);
         const token = PlaceholderToken.from(key, placeholder?.kind ?? null).text();
-        this.setValue(`${this.value.slice(0, from)}${token}${this.value.slice(to)}`);
+        const before = this.value.slice(0, from);
+        const after = this.value.slice(to);
+        this.setValue(`${before}${token}${after}`);
         return from + token.length;
     }
 

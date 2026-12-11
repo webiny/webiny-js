@@ -12,6 +12,7 @@ import {
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.js";
 import { useNavigationMenusConfig } from "~/admin/config/useNavigationMenusConfig.js";
+import { EffectiveBaseUrl } from "~/admin/domain/settings/EffectiveBaseUrl.js";
 import { useEditorLeaveGuard } from "../../MenuEditor/components/useEditorLeaveGuard.js";
 import { useEditorNotifier } from "../../MenuEditor/components/useEditorNotifier.js";
 import { SettingsSectionsView } from "../../Settings/components/SettingsSectionsView.js";
@@ -25,7 +26,6 @@ import { SettingsStaleDialog } from "./SettingsStaleDialog.js";
 const LOAD_ERROR_TITLE = "The navigation settings couldn't be loaded.";
 const BASE_URL_TEXT = "Base URL is not set, so menu URLs are relative.";
 const SET_BASE_URL_TEXT = "Set base URL";
-const BASE_URL_KEY = "baseUrl";
 const LEAVE_CONTENT = "Your changes to the navigation settings will be lost.";
 const FORM_DESCRIPTION =
     "Empty values come from site-wide. Menus and single nodes can override these.";
@@ -49,22 +49,19 @@ export interface NavigationSettingsViewProps {
 /** The base URL warning and the issues that belong to no row. */
 const ScreenAlerts = observer(({ presenter }: ScreenProps) => {
     const { vm } = presenter;
+    let actions: React.ReactNode = undefined;
+    if (vm.canEdit) {
+        actions = (
+            <Alert.Action
+                text={SET_BASE_URL_TEXT}
+                onClick={() => presenter.focusSetting(EffectiveBaseUrl.KEY)}
+            />
+        );
+    }
     return (
         <>
             {vm.baseUrlMissing ? (
-                <Alert
-                    type={"warning"}
-                    variant={"subtle"}
-                    size={"sm"}
-                    actions={
-                        vm.canEdit ? (
-                            <Alert.Action
-                                text={SET_BASE_URL_TEXT}
-                                onClick={() => presenter.focusSetting(BASE_URL_KEY)}
-                            />
-                        ) : undefined
-                    }
-                >
+                <Alert type={"warning"} variant={"subtle"} size={"sm"} actions={actions}>
                     {BASE_URL_TEXT}
                 </Alert>
             ) : null}

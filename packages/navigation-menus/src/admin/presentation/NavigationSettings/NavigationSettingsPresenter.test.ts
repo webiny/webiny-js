@@ -654,6 +654,18 @@ describe("NavigationSettingsPresenter", () => {
             presenter.focusDone();
             expect(presenter.vm.focusKey).toBeNull();
         });
+
+        it("drops an unfocused key when the scope changes", () => {
+            presenter.focusSetting("baseUrl");
+            presenter.selectScope("language:de");
+            expect(presenter.vm.focusKey).toBeNull();
+        });
+
+        it("drops an unfocused key on a reload", async () => {
+            presenter.focusSetting("baseUrl");
+            await presenter.reloadAfterStale();
+            expect(presenter.vm.focusKey).toBeNull();
+        });
     });
 
     describe("code changes and rebuild all", () => {

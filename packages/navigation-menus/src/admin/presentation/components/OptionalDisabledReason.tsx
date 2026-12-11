@@ -1,5 +1,5 @@
 import React from "react";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
+import { DisabledWithReason } from "./DisabledWithReason.js";
 
 export interface OptionalDisabledReasonProps {
     reason: string | null;
