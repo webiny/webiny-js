@@ -112,9 +112,15 @@ const RevisionActions = ({ presenter, row, onDelete }: ActionsProps) => {
 
 const RevisionItem = ({ presenter, row, onDelete }: ActionsProps) => {
     const status = STATUS_TAGS[row.status === "published" ? "published" : "draft"];
+    let by: string | null = null;
+    if (row.syncedFrom) {
+        by = `${row.syncedFrom} · `;
+    } else if (row.savedBy) {
+        by = `${row.savedBy} · `;
+    }
     const saved = (
         <>
-            {row.bySync ? "Sync · " : row.savedBy ? `${row.savedBy} · ` : null}
+            {by}
             <TimeAgo datetime={row.savedOn} />
         </>
     );

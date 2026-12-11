@@ -123,6 +123,9 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
             statusText: statusText(item.status),
             savedBy: item.savedBy?.displayName ?? null,
             bySync: item.bySync,
+            syncedFrom: item.bySync
+                ? `Synced from ${editor.sourceLanguageLabel ?? "the original"}`
+                : null,
             savedOn: item.savedOn,
             isLatest,
             isViewed: editor.viewingRevision ? item.id === editor.viewingRevision.id : isLatest,

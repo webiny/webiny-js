@@ -1,8 +1,9 @@
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuSourceChange, MenuSourceChangeKind } from "~/admin/domain/MenuSourceChange.js";
+import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
-import { STATUS_TAGS } from "../statusTag.js";
+import { STATUS_TAGS, SYNC_OUTLINE } from "../statusTag.js";
 import type { StatusTag } from "../statusTag.js";
 import type {
     CopyLineVm,
@@ -90,6 +91,7 @@ export class CopyLine {
             progress: this.progress(),
             syncMode: copy.syncMode,
             syncModeOptions,
+            blockedSyncModes: this.blockedSyncModes(),
             syncModeSelectOptions: this.syncModeSelectOptions(
                 syncModeOptions,
                 option !== undefined
@@ -100,7 +102,7 @@ export class CopyLine {
             syncNowDisabledReason: this.syncNowDisabledReason(),
             busy: action.busy,
             actionError: action.error,
-            syncError: copy.syncError ? `Sync failed: ${copy.syncError.message}` : null,
+            syncError: copy.syncError,
             changes: this.changes()
         };
     }
@@ -108,16 +110,8 @@ export class CopyLine {
     private tags(): CopyTagVm[] {
         const copy = this.input.copy;
         const tags: CopyTagVm[] = [];
-        // The live tree is the flagged one whatever the mode (Decision 6, answer 16).
-        if (copy.status === "published" && copy.flags.needsTranslation > 0) {
-            tags.push({
-                text: `Live with ${copy.flags.needsTranslation} untranslated titles`,
-                variant: "warning-light",
-                tooltip: null
-            });
-        }
         if (copy.syncMode === "manual" && copy.sourceHasChanges) {
-            tags.push({ text: "Original has changes", variant: "warning-light", tooltip: null });
+            tags.push({ text: "Original has changes", variant: SYNC_OUTLINE, tooltip: null });
         }
         if (copy.syncMode === "manual" && copy.syncRecommended) {
             tags.push({
@@ -131,6 +125,16 @@ export class CopyLine {
         }
         if (copy.publishPending) {
             tags.push({ text: "Publish pending", variant: "neutral-muted", tooltip: null });
+        }
+        // The live tree is the flagged one whatever the mode (Decision 6, answer 16); the tag goes last.
+        if (copy.status === "published" && copy.flags.needsTranslation > 0) {
+            const count = copy.flags.needsTranslation;
+            const noun = count === 1 ? "title" : "titles";
+            tags.push({
+                text: `Live with ${count} untranslated ${noun}`,
+                variant: "warning-light",
+                tooltip: null
+            });
         }
         return tags;
     }
@@ -151,19 +155,27 @@ export class CopyLine {
             return SHARED_REASONS.notAllowedToPublish;
         }
         if (this.input.dirty) {
-            return SHARED_REASONS.saveOrDiscardFirst;
+            return SHARED_REASONS.publishingNeedsSave;
         }
         return null;
     }
 
     private syncModeOptions(): SyncModeOptionVm[] {
-        const publishingDisabled = this.publishingDisabledReason() !== null;
+        // Never disabled: picking a blocked mode is ignored and the note says why (Decision 7).
         return SYNC_MODE_OPTIONS.map(option => ({
             value: option.value,
             label: option.label,
             description: option.description,
-            disabled: option.publishing && publishingDisabled
+            disabled: false
         }));
+    }
+
+    private blockedSyncModes(): SyncMode[] {
+        if (this.publishingDisabledReason() === null) {
+            return [];
+        }
+        const publishing = SYNC_MODE_OPTIONS.filter(option => option.publishing);
+        return publishing.map(option => option.value);
     }
 
     private syncModeSelectOptions(

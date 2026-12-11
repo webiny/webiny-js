@@ -11,6 +11,8 @@ export interface RevisionRow {
     savedBy: string | null;
     /** Written by a sync: the view shows "Sync" instead of the name. */
     bySync: boolean;
+    /** "Synced from <source language label>" for a sync-written revision; null otherwise. */
+    syncedFrom: string | null;
     savedOn: string;
     isLatest: boolean;
     /** The revision the editor shows: the viewed one in a revision view, else the latest. */

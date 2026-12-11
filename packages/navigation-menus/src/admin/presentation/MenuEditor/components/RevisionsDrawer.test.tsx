@@ -180,15 +180,17 @@ describe("RevisionsDrawer", () => {
         ).toHaveLength(2);
     });
 
-    it("reads a sync-written revision as Sync instead of the editor name", async () => {
+    it("reads a sync-written revision as synced from the source language", async () => {
         await setup({
+            host: { sourceLanguageLabel: "English" },
             items: [{ ...item(3, "draft", true), bySync: true }, item(2, "published", true)]
         });
 
         expect(
             screen.getAllByText(
                 (_, element) =>
-                    element?.children.length === 1 && /^Sync · /.test(element.textContent ?? "")
+                    element?.children.length === 1 &&
+                    /^Synced from English · /.test(element.textContent ?? "")
             )
         ).toHaveLength(1);
         expect(

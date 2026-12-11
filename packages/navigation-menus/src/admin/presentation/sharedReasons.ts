@@ -10,6 +10,8 @@ export interface SharedReasons {
     duplicatingReadOnly: string;
     /** A sync write or restore would make the editor's next Save stale (7e Decision 6). */
     saveOrDiscardFirst: string;
+    /** Why a publishing mode can't be picked while the host has unsaved changes (Decision 7). */
+    publishingNeedsSave: string;
 }
 
 /** The texts the menu list, the editor and the drawers share; one text per rule. */
@@ -24,5 +26,6 @@ export const SHARED_REASONS: SharedReasons = {
     duplicatingReadOnly:
         "This menu is being duplicated. You can edit it when duplication finishes.",
     // Placeholder (7e Decision 6).
-    saveOrDiscardFirst: "Save or discard your changes first."
+    saveOrDiscardFirst: "Save or discard your changes first.",
+    publishingNeedsSave: "Publishing modes need your changes saved first."
 };

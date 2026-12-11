@@ -70,6 +70,13 @@ export interface SyncModeSelectOptionVm {
     disabled: boolean;
 }
 
+/** The sync error of a copy, as the view words it. */
+export interface SyncErrorVm {
+    message: string;
+    /** An ISO date; the view formats it with `TimeAgo`. */
+    at: string;
+}
+
 export interface CopyLineVm {
     menuId: string;
     languageLabel: string;
@@ -79,6 +86,8 @@ export interface CopyLineVm {
     /** The raw mode; an unknown one is shown as it is, with the `Select` disabled. */
     syncMode: string;
     syncModeOptions: SyncModeOptionVm[];
+    /** The publishing modes a pick is ignored for now; the options themselves are never disabled. */
+    blockedSyncModes: SyncMode[];
     /** The `Select` options: the known modes, or the unknown mode alone. */
     syncModeSelectOptions: SyncModeSelectOptionVm[];
     /** The selected mode's description (the `Select` `description` prop). */
@@ -89,7 +98,7 @@ export interface CopyLineVm {
     syncNowDisabledReason: string | null;
     busy: boolean;
     actionError: string | null;
-    syncError: string | null;
+    syncError: SyncErrorVm | null;
     /** `null` when the original has no changes for this copy. */
     changes: SourceChangesVm | null;
 }
