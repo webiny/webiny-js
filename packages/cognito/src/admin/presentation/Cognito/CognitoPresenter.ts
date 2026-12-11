@@ -169,7 +169,7 @@ class CognitoPresenterImpl implements CognitoPresenterAbstraction.Interface {
         const usernameOrPassword = ["UserNotFoundException", "NotAuthorizedException"];
 
         try {
-            const result = await signIn({ username, password });
+            const result = await this.signInToCognito(username, password);
             const { nextStep } = result;
 
             if (nextStep.signInStep === "CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED") {
@@ -408,6 +408,21 @@ class CognitoPresenterImpl implements CognitoPresenterAbstraction.Interface {
     }
 
     // Private/internal methods
+    private async signInToCognito(username: string, password: string) {
+        try {
+            return await signIn({ username, password });
+        } catch (error) {
+            if (error.name !== "UserAlreadyAuthenticatedException") {
+                throw error;
+            }
+            // Amplify keeps the stored tokens when a token refresh fails for a transient reason,
+            // or when signing out after a failed login fails. The sign-in form then shows while
+            // Cognito still holds a session. Close it and sign in with the entered credentials.
+            await signOut();
+            return signIn({ username, password });
+        }
+    }
+
     private async handleSignedIn(): Promise<void> {
         runInAction(() => {
             this.isLoggingIn = true;

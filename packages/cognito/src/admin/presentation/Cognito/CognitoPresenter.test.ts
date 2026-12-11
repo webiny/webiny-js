@@ -156,4 +156,21 @@ describe("CognitoPresenter: signing in to a tenant", () => {
         // The Cognito session is closed, so the user can sign in again.
         expect(amplify.signOut).toHaveBeenCalled();
     });
+
+    it("closes a leftover Cognito session and signs in with the entered credentials", async () => {
+        execute.mockResolvedValue(loginResponse({ data: identityDto }));
+        // Amplify keeps the stored tokens when a refresh fails for a transient reason, so the
+        // sign-in form can show while Cognito still holds a session.
+        const alreadySignedIn = Object.assign(new Error("There is already a signed in user."), {
+            name: "UserAlreadyAuthenticatedException"
+        });
+        amplify.signIn.mockRejectedValueOnce(alreadySignedIn);
+
+        await presenter().signIn("user-1@webiny.local", "password");
+
+        expect(amplify.signOut).toHaveBeenCalledTimes(1);
+        expect(amplify.signIn).toHaveBeenCalledTimes(2);
+        expect(presenter().vm.signIn.message).toBeNull();
+        expect(presenter().vm.authState).toBe("signedIn");
+    });
 });
