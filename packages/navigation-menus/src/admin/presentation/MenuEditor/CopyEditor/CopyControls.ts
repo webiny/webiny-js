@@ -1,3 +1,5 @@
+import type { SyncMode } from "~/admin/domain/SyncMode.js";
+import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
 import type { CopyLineVm } from "../../LanguageCopies/abstractions.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import type { CopySyncModeVm } from "./abstractions.js";
@@ -13,7 +15,7 @@ export interface CopyControlsInput {
 }
 
 // Placeholders (7g Decision 6; the designer list).
-const MODE_NOTES: Record<string, string> = {
+const MODE_NOTES: Record<SyncMode, string> = {
     manual: "Syncs when you use Sync now",
     draft: "Changes arrive as a draft",
     publish: "Publishes with the original",
@@ -46,10 +48,12 @@ export class CopyControls {
     /** What the copy's sync mode does; null without a copy line and for a mode with no note. */
     modeNote(): string | null {
         const { line } = this.input;
-        if (!line || !Object.hasOwn(MODE_NOTES, line.syncMode)) {
+        // An unknown stored mode has no option, so no note.
+        const option = SYNC_MODE_OPTIONS.find(item => item.value === line?.syncMode);
+        if (!option) {
             return null;
         }
-        return MODE_NOTES[line.syncMode];
+        return MODE_NOTES[option.value];
     }
 
     /** Null when Restore is enabled, and while saving or restoring (the view reads `editable`). */

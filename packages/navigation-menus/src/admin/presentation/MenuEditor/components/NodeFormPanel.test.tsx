@@ -201,6 +201,7 @@ const TestListForm = (props: NodeDataFormProps) => {
     const [draft, setDraft] = useState("");
     return (
         <>
+            <button type={"button"} role={"combobox"} aria-label={"Model"} />
             <label>
                 {"Draft"}
                 <input
@@ -263,6 +264,7 @@ const CONFIGS: NodeTypeConfig[] = [
         type: "testList",
         form: TestListForm,
         leadForm: TestListLeadForm,
+        pickText: "Pick an entry",
         placementLabel: "Show pages",
         titleDescription: () => "Shown only when pages appear as children.",
         itemNoun: "pages"
@@ -1182,16 +1184,31 @@ describe("NodeFormPanel", () => {
 
             fireEvent.click(form().getByRole("button", { name: "Pick a page" }));
 
-            const active = document.activeElement as HTMLElement;
+            const active: Element | null = document.activeElement;
             expect(form().getByRole("textbox", { name: /URL/i })).toBe(active);
         });
 
-        it("has no action on the not-live alert of a type without pick text", async () => {
+        it("focuses the last field of the form, after a select before it", async () => {
             const { presenter } = await renderPanels({
                 ...COPY,
                 buildNodeIssues: { news: [{ code: "notLive" }] }
             });
             selectNode(presenter, "news");
+
+            fireEvent.click(form().getByRole("button", { name: "Pick an entry" }));
+
+            expect(document.activeElement).toBe(form().getByRole("textbox", { name: "Draft" }));
+            expect(document.activeElement).not.toBe(
+                form().getByRole("combobox", { name: "Model" })
+            );
+        });
+
+        it("has no action on the not-live alert of a type without pick text", async () => {
+            const { presenter } = await renderPanels({
+                ...COPY,
+                buildNodeIssues: { pricing: [{ code: "notLive" }] }
+            });
+            selectNode(presenter, "pricing");
 
             expect(form().getByText(/is unpublished or deleted/)).toBeTruthy();
             expect(form().queryByRole("button", { name: /^Pick/ })).toBeNull();

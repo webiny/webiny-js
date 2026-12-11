@@ -41,6 +41,8 @@ export interface TombstoneVm {
 export interface RestoredEntry {
     id: string;
     title: string;
+    /** The title is the node type's label, because the node has no title. */
+    titleIsTypeLabel: boolean;
 }
 
 /** The marks one node offers outside the node form; both false when the copy is not editable. */

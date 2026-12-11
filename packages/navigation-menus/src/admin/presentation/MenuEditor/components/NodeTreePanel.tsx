@@ -24,6 +24,7 @@ import { countNodes } from "~/admin/domain/menuTree/treeQueries.js";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { createNodeKinds } from "../editorNodeKinds.js";
+import { searchNodes } from "../searchNodes.js";
 import { listPreviewStates } from "../GeneratedRows/listPreviewStates.js";
 import { CopySelectionBar } from "./CopySelectionBar.js";
 import { CopyTreeFilterBar } from "./CopyTreeFilterBar.js";
@@ -166,8 +167,14 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
     const filterEmptyText =
         copyEditor.vm.filter === "flagged" ? EMPTY_FLAGGED_TEXT : EMPTY_SYNC_CHANGED_TEXT;
 
-    const searchEmpty =
-        vm.search.trim() !== "" && vm.filterIds !== null && vm.filterIds.length === 0;
+    // The search alone matches nothing; a copy filter that hides its matches says its own text.
+    const searchMatches = searchNodes(
+        vm.tree,
+        vm.search,
+        type => vm.nodeTypes.find(item => item.type === type)?.label ?? type,
+        null
+    );
+    const searchEmpty = searchMatches !== null && searchMatches.length === 0;
 
     let treeBody: React.ReactNode;
     if (vm.tree.length === 0) {

@@ -39,9 +39,9 @@ const flaggedDirection = (event: KeyboardEvent): FlaggedDirection | null => {
  * event time, so a dialog, the build details or the revisions drawer opening applies at once.
  * Read-only and saving are refused by `save()` itself; while saving, the key is only prevented
  * (also with a drawer open) and `j` does nothing. `j` selects the next flagged node of a copy and
- * Shift+`j` the previous one (7f Decision 5): not with Ctrl, Meta or Alt, while typing, inside a dialog or a menu, after another
- * handler took the key, with a dialog or the menu settings or language copies drawer open, or in an
- * editor that is not a copy's.
+ * Shift+`j` the previous one (7f Decision 5): not with Ctrl, Meta or Alt, while typing, inside a
+ * dialog or a menu, after another handler took the key, with a dialog or the menu settings or
+ * language copies drawer open, or in an editor that is not a copy's.
  */
 export const useEditorHotkeys = ({ presenter }: EditorHotkeysInput): void => {
     useEffect(() => {

@@ -29,7 +29,11 @@ export class CopyTombstones {
     restoredEntries(ids: string[]): RestoredEntry[] {
         return this.toVms()
             .filter(item => ids.includes(item.id))
-            .map(item => ({ id: item.id, title: item.title }));
+            .map(item => ({
+                id: item.id,
+                title: item.title,
+                titleIsTypeLabel: item.titleIsTypeLabel
+            }));
     }
 
     restoredText(ids: string[]): string {
