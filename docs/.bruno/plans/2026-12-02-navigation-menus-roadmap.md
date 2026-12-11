@@ -40,6 +40,7 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Plan 7f (Copy editor): implemented on 2026-12-10, commits `072f6472c4`..HEAD on `bruno/feat/headless-cms/tree-structure-field` (plus the docs commits). Plan: `2026-12-10-navigation-menus-7f-copy-editor.md`. No API change. The editor of a language copy now has: the sync mode `Select` and "Sync now" in the toolbar, a progress strip with flag counts, "Next flagged" and the J key, a tree filter All / Flagged / Changed by sync, bulk and per-node "Mark as translated" and "Mark as reviewed", dismissible "Moved by sync" and "Changed by sync" tags, "Added in this copy" rows, "Deleted in this copy" with Restore, and in the node form the original title, the "was ..." text, problem alerts and "Not translated" fields. It also says why a menu is "Not built" (list, toolbar tag, build details). Settings page layout work was done on user request (see "Notes from plan 7f"). Dev check done 2026-12-10 (browser PASS). Final review (two Opus reviewers) and one fix wave done; re-review clean (final commit `65fcc247ae`). See "Notes from plan 7f" and the 7f designer questions (70 to 95) at the end of this file.
 - Settings: CMS URL patterns list (side plan): implemented on 2026-12-10, commits `43e6c923c9`..HEAD on `bruno/feat/headless-cms/tree-structure-field`. Plan: `2026-12-10-navigation-menus-settings-cms-patterns.md`. The CMS URL patterns section is a list: a Defaults item and one item per model, one open at a time, with Cancel, Use defaults and Done. A filter shows above 5 items. A placeholder row shows only on focus. The preview line runs automatically. Separators are back to the default colour. The menu settings drawer is unchanged. Final review and fix wave done (`4de128927a`); dev browser check passed. Follow-up fixes 2026-12-11: one click works on controls under a focused URL template field (`dba22494aa`, `61887fbf50`); CMS node types grouped under "CMS" (`fecc2ba3d1`, user: editors don't know "Headless CMS").
 - Designer answers 1–111 received 2026-12-11: `docs/.bruno/specs/2026-12-11-navigation-menus-designer-answers-111.md`, with the user's decisions after the brief (`2026-12-11-navigation-menus-decisions-after-brief.md`) and the status of every item against the code (`2026-12-11-navigation-design-decisions.md`: 74 CHANGE, 6 API, 12 DS, 5 CONFLICT). The user approved the change list with these conflict rulings: settings LeftPanel stays a 300 px maximum; the admin left navigation stays as admin-ui does it; "Rebuild all menus" stays only in the Code changed alert; `SimpleFormHeader` is not changed (description stays in the form); originals get the strip, "Next flagged" and the Flagged filter (answer 93 overrides User decision 3 of plan 7f). **Next:** a plan for the CHANGE items (screen by screen: menu list, then settings page, then copy editor), reviewed by a subagent before execution; API items planned separately; DS gaps to the designer.
+- Plan 7g (Design changes from designer answers 1–111): implemented on 2026-12-11, 27 commits `47ad5ae44c`..HEAD on `bruno/feat/headless-cms/tree-structure-field` (plus the docs commits). Plan: `2026-12-11-navigation-menus-7g-design-changes.md`. No API change. Admin only: menu list, menu editor texts and behaviour, node type lead form, pickers, settings page texts and behaviour, URL template input, language copies drawer, detach in the editor and drawer, copy editor, and the strip, "Next flagged" and Flagged filter in originals. Every shipped CHANGE line in `2026-12-11-navigation-design-decisions.md` is marked DONE with its commit. Static chain green, 82 touched test files pass by path, dev browser checks done (menu list and editor, settings page and drawer, copies drawer and copy editor). See "Notes from plan 7g", "API items after 7g" and the 7g designer questions at the end of this file.
 - Admin Result pattern (2026-12-07, after the rebase on `next` `7be2eefe73`): plan `2026-12-07-navigation-menus-admin-result-pattern.md`. Error codes follow `App/Entity/Error` on API and admin (`NavigationMenus/Menu/Stale`, …; `41f8a136b2`); the 17 admin features are gateway → repository → use case returning `Result` (`35e24e8900`); presenters check every result (`df2aa2ac44`); the editor opens with one `LoadMenuEditor` request (menu, copies, build status) and caches node types and fields for the session (`4f452d88f2`). Checked on dev: a reopen sends one request.
 - Contracts move (2026-12-06): the menu contracts (`NodeType`, `WatchTrigger`, `SettingsField`, `urlTemplate`, `isSafeMenuUrl`) moved from `api-core` into `@webiny/navigation-menus` (`api/contracts`); the bridges depend on it. Plan: `2026-12-06-navigation-menus-contracts-out-of-api-core.md`.
 
@@ -724,6 +725,76 @@ The user asked for the settings page to match the design screenshot. This was si
 - Task 6: the prev and next layout in the node form header (designer).
 - Task 6b: a real 700 ms sleep in the built-row tooltip test; the revision view status.
 
+## Notes from plan 7g
+
+Plan: `2026-12-11-navigation-menus-7g-design-changes.md`. Commits `47ad5ae44c`..HEAD. Admin only, no API change. Paths are under `packages/navigation-menus/src/admin/` unless stated.
+
+### New contracts
+
+- `NodeTypeConfig` / `NodeTypeProps` (`config/types.ts`): `leadForm` is an optional component rendered before Title and placement (Decision 9). Only the CMS list type uses it (`navigation-menus-cms`, `CmsEntryListLeadForm`). `pickText` is the text of the "Pick a page" / "Pick an entry" action of the not-live warning (Decision 12). The wb `wbPage` and cms `cmsEntry` registrations set it; core never names bridge type ids.
+- `ListModelChange` (`navigation-menus-cms/src/admin/domain/ListModelChange.ts`): value object with the next data for a new list model (`modelId`, default sort, `where` dropped). The lead form and the list form presenter both use it.
+- `EditorNotifier.errorWithAction(message, action)`: like `infoWithAction`, for the "Fix the errors in Menu settings before saving." toast with "Open". `MenuSettingsVm.errorCount` replaces `hasErrors`.
+- `SettingsField.valueLabels` (`Record<string, string>`, on `SettingsFieldProps` and `SettingsFieldConfig`): option labels shown in chain popovers and summaries instead of raw values. It sits once on `SettingRowVm`.
+- `ISettingKeySegments.loadErrorText` and `defaultsNote` (optional): the CMS provider gives the text for "Couldn't load the models." and the note of the Defaults item ("Each model that uses this shows its own preview.").
+- `Routes.Settings` has an optional `scope` param. The settings view passes it as `init({ scope })`. `NavigationSettingsPresenter` selects it when it is a known scope id, else site-wide. `OpenSettingsLevel` (`presentation/Settings/OpenSettingsLevel.ts`) maps the winning level to the scope id. `SettingsScopeId` moved to `domain/settings/`.
+- `EffectiveBaseUrl` (`domain/settings/`), `PreviewUrl`, `QuickPlaceholders` and `PlaceholderToken` (`presentation/UrlTemplateInput/`): the preview is prefixed with the effective base URL when set, the quick buttons come in the A103 order (slug-like, `entry.entryId`, `entry.firstPublishedOn:date:YYYY`, then API order, max 5), and a token is inserted at the cursor replacing the selection.
+- `CopyEditorVm.reviewActive` (`viewingRevision === null`, any menu) and `filterItems` (All / Flagged in an original, plus Changed by sync in a copy). `vm.active` still means "copy editor". `CopyEditorHost.isCopy()` tells the presenter and `CopyTreeReview` which flag kinds apply.
+- `menuActionState` moved to `presentation/` root. Its dirty rule: the reason "Publishing modes need your changes saved first." (`SHARED_REASONS.publishingNeedsSave`).
+- `NodeFlagHeader` (`MenuEditor/components/`) is the renamed node form header: in a copy it has the translation part, in an original only "Node i of n flagged" and prev/next.
+- `SYNC_OUTLINE = "neutral-base-outline"` in `presentation/statusTag.ts` for the A53, A73 and A80 outline Tags.
+
+### Rulings made during execution
+
+- `SYNC_OUTLINE` is created by Task 9 (first user), Task 11 reuses it.
+- The `MenuSettingsDrawer` duplicate-prefill test failure was a Task 1 leftover and fixed in Task 2 as its own test commit.
+- A16 kept: the Website Builder root folder ("Home") maps from `folderId` root in the build; no move to the API plan.
+- A15 "show stored id until the missing text replaces it" is satisfied by the Alert: a missing page or entry keeps its stored id in the field and the Alert carries the missing text. A failed describe gives the missing-model card.
+- The picker focus of A89 takes the last input match (the CMS entry form has `ModelSelect` first). This deviates from the wording of Decision 5 and serves its intent.
+- A93: the filter bar of an original is hidden when it has no flags and the filter is All (same rule as the strip). The walk and filter in an original are scoped to the shared kinds (Broken, URL not built, Rule invalid, Unknown type, Fix errors). A detached copy no longer shows copy-only tags in its rows.
+- Interim for "Rule invalid": the reason suffix stays and is reworded. The area needs the API (see below).
+- `Separator` ignores `margin` when it has a label: no change possible in admin-ui (DS list). The Separator keeps its default.
+- The A31 and A89 actions focus the field through a `ref` on the owning wrapper (`querySelector("input,textarea,[role=combobox]")`). No new props on `SettingInputProps` or `NodeDataFormProps`.
+- "Open <level> settings" shows only in the chain popover, so only the drawer and node overrides have it.
+
+### Known limits
+
+- Warnings of the URL template field show while focus is anywhere in the field wrapper, including its buttons and the row action or trigger (designer note below).
+- The `scope` URL param stays after an in-page scope switch. "Open it settings" shows for an unnamed stored language.
+- The URL preview ignores the trailing-slash mode.
+- The drawer detach of the open copy rereads the copy as its own root (the drawer then shows it as a new original). Untested.
+- A detached copy keeps its `needsTranslation`, `missingTranslation`, `changedBySync` and `movedBySync` flags in the tree (API item below). The admin hides copy-only tags in an original.
+- "Restore pending" lives for the editor session only (Decision 13). It does not survive a reload (API item A85).
+- Dev check: not checked on dev for lack of data (covered by tests): code-changed line, Unsafe URL, Rule invalid, the no-settings text, inert while saving, the base URL Alert, the code-changed Alert, warnings focus, the scope errors Tag, "Open settings" link in overrides, copy-tag hiding in a detached original.
+- Root `yarn validate-packages` crashes (`scripts/validatePackages.js`, reserved word `package`). Pre-existing, not plan 7g.
+
+### Dev data
+
+No data from 7g remains on dev. The Task 12c check created a throwaway French copy of the Webiny footer menu, detached it (identifier `zz-throwaway-fr`) and deleted it. A stray `01-menu-list.png` in the repo root was removed.
+
+### Deferred minors (ledger of plan 7g)
+
+- Task 2: the drawer base URL test checks the size only; a stale mock error string in `NodeFormPresenter.test` (~1350); "Placeholders" comments.
+- Task 3: `EditorToolbar.tsx:83` comment is 101 characters; the JSX transform stderr warning predates the task.
+- Task 4: the presenter test harness mirrors the lead form logic; `NodeData` naming; `query.reset` on undo or redo of a model change is tested only for the lead-form path.
+- Task 7: see Known limits.
+- Task 8: the preview ignores the trailing-slash mode.
+- Task 10: an unhandled rejection in `MenuEditorPresenter.load.test` (`CopyEditorPresenter.ts:546`, predates the task); a redundant `DetachCopyPresenter` registration; `detachCopyText` is a free-standing helper (matches the `*Text.ts` pattern); `CopyLine` has `duplicating: false` hard-coded.
+- Task 11: `searchEmpty` is derived in the component (follows the `filterEmpty` pattern); `noSearchMatchText` is a module helper (precedent `listUsageText`).
+
+## API items after 7g
+
+The CHANGE lines that need API work, in `2026-12-11-navigation-design-decisions.md` (marked API or "API (moved by 7g)"):
+
+- Rule invalid area (line 61): build issues carry `reason` / `field` only. "Rule invalid: <area>" (conditions, order, limit) needs an area in `MenuNodeIssue` (`domain/MenuBuildStatus.ts`).
+- A9b: a date-only vs date-time field value type, and between / not between for dates. Then the admin labels (on, not on, between) follow.
+- A15 language filter: `WbPagesListWhereInput` has no language, so the page picker cannot list only pages of the menu's language.
+- A15 published title: the picker and the inherited title need the published revision's title (WB reads return latest revisions only), plus a "Draft" Tag when never published.
+- A41: the model-named override label "Entry URL (Article)" needs A107.
+- A47 deploy date: `CodeChanges` has no deploy date.
+- A85 Restore pending: restore removes the tombstone at once and returns no pending state, so the Tag cannot survive a reload.
+- A107: short labels "Entry URL" / "Model URL" come from the API field registrations (`ModelEntryUrlTemplateSettingsField`, `ModelModelUrlTemplateSettingsField`).
+- NEW: detach must clear `needsTranslation`, `missingTranslation`, `changedBySync` and `movedBySync` from the tree. `DetachMenuCopyUseCase` only resets the settings record, so a detached original keeps the flags (found in the Task 12c dev check).
+
 ## Designer questions (from plan 7c and its follow-ups)
 
 One list, to send through design-ask. Every text is a placeholder until answered.
@@ -900,3 +971,22 @@ The input is used for the entry and model URL templates (site-wide, per language
 109. The generic texts "Items use the defaults unless they have their own pattern" and "Filter <n> items": core cannot name models. Right wording?
 110. The quick placeholder buttons show `{key}`, not the label. Right?
 111. There is no loading cue while the preview runs. Should there be one?
+
+### Plan 7g: DS gaps (for the designer)
+
+These are admin-ui gaps we cannot close (we never edit `packages/admin-ui` or `packages/app-admin`). The earlier items are in `2026-12-11-navigation-design-decisions.md` (lines marked DS).
+
+- `ListViewHeader` "Applies to" (moved by 7g): it renders an `h1` of level 4, a fixed `w-5/12` title, an empty actions row and its own Separator, and has no description. The settings page would get a second `h1`. The custom heading stays.
+- `Separator` ignores `margin` when it has a label (A96 and the section margin of the settings page).
+- Already listed: Alert area (full-bleed), Accordion spacing, Accordion accent border per item, `SegmentedControl` item tooltip, Button / Alert.Action `loading`, toggle Tag, Tag dismiss tooltip, `Select` read-only look, `FieldBuilder` read-only look.
+
+### Plan 7g: placeholder copy to confirm
+
+112. The tooltips of a row without a usable URL: "This item has no URL." and "This item's URL is not safe to link to." Right wording?
+113. The mode notes at the right end of the copy strip: manual "Syncs when you use Sync now", draft "Changes arrive as a draft", publish "Publishes with the original" (publish when translated keeps "Publishes by itself at 100%"). Right wording?
+114. The Tag "Restore pending" in "Deleted in this copy" after a restore (it is gone after the next build or reload). Right wording and variant?
+115. The empty tree after a search alone: `No nodes match "<query>".` Right wording?
+116. The copy ⋯ menu in the editor toolbar: label "Copy actions", placed after Publish. Right label and place?
+117. An original's filter bar is hidden when it has no flags (same rule as the strip). Right?
+118. The warnings of the URL template field show while focus is anywhere in the field wrapper, including its buttons (the row action and trigger too). Should they show only while the input has focus?
+119. The progress bar in the copy strip is `w-80` (320 px) because admin-ui has no 360 px width; the design shows 360 px. Is 320 px right?
