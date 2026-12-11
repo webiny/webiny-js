@@ -122,19 +122,20 @@ export const rowFlags = (input: RowFlagsInput): RowTag[] => {
     if (input.queryError && input.expands && input.previewLoaded) {
         add(queryInvalidText(input.queryError.code, input.queryError.field), DESTRUCTIVE);
     }
-    if (node.needsTranslation) {
+    // Copy-only flags: a detached copy keeps them in its tree, so an original never shows them.
+    if (input.isCopy && node.needsTranslation) {
         add(NEEDS_TRANSLATION_TEXT, WARNING);
     }
-    if (node.missingTranslation) {
+    if (input.isCopy && node.missingTranslation) {
         add(MISSING_TRANSLATION_TEXT, ACCENT);
     }
     if (input.isCopy && !node.sourceNodeId) {
         add(ADDED_IN_COPY_TEXT, SUCCESS);
     }
     const dismiss = input.dismissible ? "reviewed" : null;
-    if (node.movedBySync) {
+    if (input.isCopy && node.movedBySync) {
         add(MOVED_BY_SYNC_TEXT, SYNC_OUTLINE, dismiss);
-    } else if (node.changedBySync) {
+    } else if (input.isCopy && node.changedBySync) {
         add(CHANGED_BY_SYNC_TEXT, MUTED, dismiss);
     }
     if (input.expands && node.expandPlacement === "inline") {

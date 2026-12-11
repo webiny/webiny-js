@@ -654,6 +654,15 @@ describe("NodeTreePanel", () => {
             expect(screen.queryByText("Flagged")).toBeNull();
         });
 
+        it("shows no copy-only Tag on the rows of an original", async () => {
+            await renderPanel({ tree: reviewTree() });
+
+            expect(screen.queryByText("Needs translation")).toBeNull();
+            expect(screen.queryByText("Missing translation")).toBeNull();
+            expect(screen.queryByText("Moved by sync")).toBeNull();
+            expect(screen.queryByText("Changed by sync")).toBeNull();
+        });
+
         it("shows the filter without sync in an original with a flagged node", async () => {
             await renderPanel({
                 tree: [...reviewTree(), node("legacy", "Legacy", [], { type: "removedType" })]
@@ -712,7 +721,7 @@ describe("NodeTreePanel", () => {
                 .getAllByText("External link")
                 .some(element => element.classList.contains("text-neutral-strong"))
         ).toBe(true);
-        expect(screen.getByText("Needs translation")).toBeTruthy();
+        expect(screen.queryByText("Needs translation")).toBeNull();
         expect(within(rowOf("Legacy")).getByText("Unknown type")).toBeTruthy();
         expect(
             within(rowOf("Legacy")).getByText("Hidden on the website with its 1 children")
