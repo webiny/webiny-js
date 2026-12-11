@@ -11,7 +11,7 @@ import {
     MOVED_BY_SYNC_TEXT,
     MUTED,
     NEEDS_TRANSLATION_TEXT,
-    QUERY_INVALID_TEXT,
+    RULE_INVALID_TEXT,
     UNKNOWN_TYPE_TEXT,
     URL_NOT_BUILT_TEXT,
     WARNING
@@ -75,7 +75,7 @@ const FLAG_KINDS: FlagKind[] = [
     { text: MISSING_TRANSLATION_TEXT, variant: ACCENT },
     { text: BROKEN_TEXT, variant: DESTRUCTIVE },
     { text: URL_NOT_BUILT_TEXT, variant: DESTRUCTIVE },
-    { text: QUERY_INVALID_TEXT, variant: DESTRUCTIVE },
+    { text: RULE_INVALID_TEXT, variant: DESTRUCTIVE },
     { text: UNKNOWN_TYPE_TEXT, variant: DESTRUCTIVE },
     { text: FIX_ERRORS_TEXT, variant: DESTRUCTIVE },
     { text: MOVED_BY_SYNC_TEXT, variant: MUTED },
@@ -87,7 +87,7 @@ const ISSUE_FLAG_TEXTS: Record<string, string> = {
     notLive: BROKEN_TEXT,
     urlNotBuilt: URL_NOT_BUILT_TEXT,
     generatedUrlNotBuilt: URL_NOT_BUILT_TEXT,
-    queryInvalid: QUERY_INVALID_TEXT
+    queryInvalid: RULE_INVALID_TEXT
 };
 
 /** What the copy editor shows about the translation and sync state of a copy's tree. */

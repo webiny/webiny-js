@@ -205,7 +205,7 @@ describe("ListPreviewWidget", () => {
     it("says the preview could not load and keeps refresh", () => {
         const preview = renderWidget({ failed: true, rows: [] });
 
-        expect(screen.getByText("The preview could not load.")).toBeTruthy();
+        expect(screen.getByText("Couldn't load the preview.")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Refresh preview" }));
         expect(preview.load).toHaveBeenCalledTimes(1);
     });

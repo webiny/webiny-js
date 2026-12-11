@@ -20,7 +20,7 @@ const LOAD_TEXT = "Load preview";
 const IDLE_TEXT = "Load the preview to see what this list returns now.";
 const LOADING_LABEL = "Loading the preview";
 const NOTHING_TEXT = "Nothing matches yet.";
-const FAILED_TEXT = "The preview could not load.";
+const FAILED_TEXT = "Couldn't load the preview.";
 const FIX_FIELDS_TEXT = "Fix the marked fields to see a preview.";
 const NOT_READY_TEXT: Record<ListPreviewNotReady, string> = {
     title: "Add a title to see a preview.",

@@ -3,15 +3,15 @@ import type { QueryInvalidPreviewSignal } from "../ListPreview/abstractions.js";
 import type { NodePlacement, QueryInvalidVm } from "./abstractions.js";
 
 const QUERY_INVALID = "queryInvalid";
-// Placeholders (Decision 10; "Rule invalid" vs "Query invalid" is a designer question).
-const TAG = "Query invalid";
+// Placeholders (Decision 10).
+const TAG = "Rule invalid";
 const ALERT_TITLE = "This rule is no longer valid";
 const childrenText = (itemNoun: string): string =>
     `The last build skipped it, so the live menu shows none of its ${itemNoun}. The whole node is hidden on the website until you fix the field marked below.`;
-const UNCONFIRMED_TAG = "Check query";
+const UNCONFIRMED_TAG = "Check rule";
 const UNCONFIRMED_ALERT_TITLE = "This rule may no longer be valid";
 const UNCONFIRMED_ALERT_TEXT =
-    "The last build skipped this node because its query stopped working. Your changes may have fixed it.";
+    "The last build skipped this node because its rule stopped working. Your changes may have fixed it.";
 const inlineText = (itemNoun: string): string =>
     `The last build skipped it, so its ${itemNoun} are missing from the live menu. The nodes around it are not affected. Fix the field marked below.`;
 

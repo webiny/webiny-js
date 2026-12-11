@@ -455,12 +455,12 @@ describe("MenuSettingsPresenter", () => {
     });
 
     it("shows a failed load and loads again on retry", async () => {
-        await setup({ loadError: "The settings could not load." });
+        await setup({ loadError: "Couldn't load the menu settings." });
         await openLoaded();
 
-        expect(presenter.vm.contextError).toBe("The settings could not load.");
+        expect(presenter.vm.contextError).toBe("Couldn't load the menu settings.");
         expect(presenter.vm.contextReady).toBe(false);
-        expect(presenter.contextError).toBe("The settings could not load.");
+        expect(presenter.contextError).toBe("Couldn't load the menu settings.");
         expect(presenter.contextReady).toBe(false);
 
         loadMenuSettings.mockResolvedValueOnce(
@@ -566,10 +566,10 @@ describe("MenuSettingsPresenter", () => {
 
         const { downstream } = presenter.vm;
         expect(downstream[ARTICLE_KEY]).toBe(
-            "4 nodes override this further: Alpha, Beta, Entry, …"
+            "4 nodes override this further: Alpha, Beta, Entry and 1 more"
         );
         expect(downstream[DEFAULT_KEY]).toBe(
-            "4 nodes override this further: Alpha, Beta, Entry, …"
+            "4 nodes override this further: Alpha, Beta, Entry and 1 more"
         );
         expect(downstream.baseUrl).toBeUndefined();
     });

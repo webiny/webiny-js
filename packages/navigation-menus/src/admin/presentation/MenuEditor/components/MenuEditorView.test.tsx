@@ -870,11 +870,11 @@ describe("MenuEditorView", () => {
 
         fireEvent.click(saveButton());
 
-        expect(await screen.findByText("Saving...")).toBeTruthy();
+        expect(await screen.findByText("Saving…")).toBeTruthy();
         await act(async () => {
             finish();
         });
-        await waitFor(() => expect(screen.queryByText("Saving...")).toBeNull());
+        await waitFor(() => expect(screen.queryByText("Saving…")).toBeNull());
     });
 
     it("removes the loader after a failed save and keeps the editor editable", async () => {
@@ -887,7 +887,7 @@ describe("MenuEditorView", () => {
         fireEvent.click(saveButton());
 
         await waitFor(() => expect(updateMenu).toHaveBeenCalledTimes(1));
-        await waitFor(() => expect(screen.queryByText("Saving...")).toBeNull());
+        await waitFor(() => expect(screen.queryByText("Saving…")).toBeNull());
         expect(presenter().vm.saving).toBe(false);
         expect(saveButton().disabled).toBe(false);
     });
@@ -911,11 +911,11 @@ describe("MenuEditorView", () => {
             void presenter().publish();
         });
 
-        expect(await screen.findByText("Publishing...")).toBeTruthy();
+        expect(await screen.findByText("Publishing…")).toBeTruthy();
         await act(async () => {
             finish();
         });
-        await waitFor(() => expect(screen.queryByText("Publishing...")).toBeNull());
+        await waitFor(() => expect(screen.queryByText("Publishing…")).toBeNull());
     });
 
     it("asks before switching the language while dirty; Stay keeps the route", async () => {

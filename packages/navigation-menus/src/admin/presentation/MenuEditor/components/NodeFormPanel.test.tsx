@@ -664,7 +664,8 @@ describe("NodeFormPanel", () => {
         const { presenter } = await renderPanels();
         selectNode(presenter, "shop");
 
-        expect(screen.getByText("This node type has no form in the admin yet.")).toBeTruthy();
+        const note = screen.getByText("This node type has no settings.");
+        expect(note.closest("[role=alert]")).toBeNull();
         expect(formHeading().textContent).toBe("Test page");
         expect(typeSelect().textContent).toContain("Test page");
         expect(screen.getByText("Provided by Website Builder")).toBeTruthy();
@@ -1175,10 +1176,12 @@ describe("NodeFormPanel", () => {
             selectNode(presenter, "news");
             loadPreview();
 
-            const tag = await form().findByText("Query invalid");
+            const tag = await form().findByText("Rule invalid");
             expect(isBefore(formHeading(), tag)).toBe(true);
             expect(isBefore(form().getByText("Updates by itself"), tag)).toBe(true);
             expect(form().getByText(ALERT_TITLE)).toBeTruthy();
+            expect(form().queryByRole("heading", { level: 6 })).toBeNull();
+            expect(form().getByText(ALERT_TITLE).className).toContain("font-semibold");
             expect(form().getByText(CHILDREN_TEXT)).toBeTruthy();
             expect(form().getByText(`limit: ${LIMIT_MESSAGE}`)).toBeTruthy();
         });
@@ -1232,7 +1235,7 @@ describe("NodeFormPanel", () => {
             loadPreview();
 
             expect(await form().findByText("Nothing matches yet.")).toBeTruthy();
-            expect(form().queryByText("Query invalid")).toBeNull();
+            expect(form().queryByText("Rule invalid")).toBeNull();
             expect(form().queryByText(ALERT_TITLE)).toBeNull();
         });
 
@@ -1240,7 +1243,7 @@ describe("NodeFormPanel", () => {
             const draft = await renderPanels({ ...LIMIT_STATE, canEdit: false });
             await settle();
             selectNode(draft.presenter, "news");
-            expect(form().queryByText("Query invalid")).toBeNull();
+            expect(form().queryByText("Rule invalid")).toBeNull();
             cleanup();
 
             const published = await renderPanels({
@@ -1250,7 +1253,7 @@ describe("NodeFormPanel", () => {
             });
             await settle();
             selectNode(published.presenter, "news");
-            expect(form().getByText("Query invalid")).toBeTruthy();
+            expect(form().getByText("Rule invalid")).toBeTruthy();
             expect(form().getByText(CHILDREN_TEXT)).toBeTruthy();
         });
 
@@ -1260,17 +1263,17 @@ describe("NodeFormPanel", () => {
             selectNode(presenter, "news");
             await settle();
 
-            expect(form().getByText("Check query")).toBeTruthy();
+            expect(form().getByText("Check rule")).toBeTruthy();
             expect(form().getByText("This rule may no longer be valid")).toBeTruthy();
-            expect(form().queryByText("Query invalid")).toBeNull();
+            expect(form().queryByText("Rule invalid")).toBeNull();
             expect(previewListNodes).not.toHaveBeenCalled();
 
             const buttons = form().getAllByRole("button", { name: "Load preview" });
             expect(buttons).toHaveLength(2);
             fireEvent.click(buttons[0]);
 
-            expect(await form().findByText("Query invalid")).toBeTruthy();
-            expect(form().queryByText("Check query")).toBeNull();
+            expect(await form().findByText("Rule invalid")).toBeTruthy();
+            expect(form().queryByText("Check rule")).toBeNull();
             expect(previewListNodes).toHaveBeenCalledTimes(1);
         });
 

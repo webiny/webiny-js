@@ -136,7 +136,7 @@ describe("rowFlags", () => {
             { text: "URL not built", variant: "destructive-light", dismiss: null },
             { text: "3 URLs not built", variant: "destructive-light", dismiss: null },
             {
-                text: "Query invalid: field Date changed type",
+                text: "Rule invalid: field Date changed type",
                 variant: "destructive-light",
                 dismiss: null
             }
@@ -158,7 +158,7 @@ describe("rowFlags", () => {
             )
         ).toEqual([
             {
-                text: "Query invalid: field Region removed",
+                text: "Rule invalid: field Region removed",
                 variant: "destructive-light",
                 dismiss: null
             }
@@ -177,7 +177,7 @@ describe("rowFlags", () => {
                     })
                 )
             )
-        ).toEqual(["Query invalid: operator not allowed on Tags"]);
+        ).toEqual(["Rule invalid: operator not allowed on Tags"]);
     });
 
     it("leaves the field part out of a query reason without a field name", () => {
@@ -192,9 +192,9 @@ describe("rowFlags", () => {
         );
 
         expect(texts(tags)).toEqual([
-            "Query invalid: field removed",
-            "Query invalid: field changed type",
-            "Query invalid: operator not allowed"
+            "Rule invalid: field removed",
+            "Rule invalid: field changed type",
+            "Rule invalid: operator not allowed"
         ]);
     });
 
@@ -208,7 +208,7 @@ describe("rowFlags", () => {
             })
         );
 
-        expect(texts(tags)).toEqual(["Query invalid: field Region removed"]);
+        expect(texts(tags)).toEqual(["Rule invalid: field Region removed"]);
     });
 
     it("tags the copy flags", () => {
@@ -296,7 +296,7 @@ describe("rowFlags", () => {
                     })
                 )
             )
-        ).toEqual(["3 URLs not built", "Query invalid: field Region removed"]);
+        ).toEqual(["3 URLs not built", "Rule invalid: field Region removed"]);
     });
 
     it("orders the tags", () => {
@@ -322,7 +322,7 @@ describe("rowFlags", () => {
             "Fix errors",
             "Unknown type",
             "Broken",
-            "Query invalid: field Region removed",
+            "Rule invalid: field Region removed",
             "Moved by sync",
             "List · in line",
             "URL override",
