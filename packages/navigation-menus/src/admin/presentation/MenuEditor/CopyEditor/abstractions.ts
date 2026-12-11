@@ -37,6 +37,12 @@ export interface TombstoneVm {
     titleIsTypeLabel: boolean;
 }
 
+/** A node restored in this session; it comes back with the next sync (Decision 13). */
+export interface RestoredEntry {
+    id: string;
+    title: string;
+}
+
 /** The marks one node offers outside the node form; both false when the copy is not editable. */
 export interface NodeMarksVm {
     canMarkTranslated: boolean;
@@ -54,7 +60,8 @@ export interface CopyEditorVm {
     /** Null without nodes. */
     progress: CopyProgress | null;
     flagCounts: CopyFlagCount[];
-    publishesAtFull: boolean;
+    /** What the copy's sync mode does, for the strip; null without a copy line. */
+    modeNote: string | null;
     nextFlaggedDisabledReason: string | null;
     flaggedPosition: FlaggedPositionVm | null;
     selectedIds: string[];
@@ -66,6 +73,8 @@ export interface CopyEditorVm {
     selectAllCount: number | null;
     syncMode: CopySyncModeVm | null;
     tombstones: TombstoneVm[];
+    /** The nodes restored since the last build or reload, still waiting for the next sync. */
+    restored: RestoredEntry[];
     /** Why Restore is disabled; null when enabled or while saving or restoring (see `editable`). */
     restoreDisabledReason: string | null;
     restoring: boolean;

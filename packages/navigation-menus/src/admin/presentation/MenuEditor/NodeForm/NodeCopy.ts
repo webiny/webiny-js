@@ -67,15 +67,24 @@ export class NodeCopy {
         return `Node ${position.index} of ${position.total} flagged`;
     }
 
+    /** Picking is an edit: no action while the editor does not accept edits. */
+    private pickActionText(): string | null {
+        if (!this.input.editable) {
+            return null;
+        }
+        return this.input.pickText;
+    }
+
     private problem(): NodeProblemVm | null {
         const { issues, node, languageLabel, sourceLanguageLabel } = this.input;
         if (issues.some(issue => issue.code === "notLive")) {
-            return { variant: "warning", text: NOT_LIVE_TEXT };
+            return { variant: "warning", text: NOT_LIVE_TEXT, actionText: this.pickActionText() };
         }
         if (issues.some(issue => issue.code === "missingTranslation") || node.missingTranslation) {
             return {
                 variant: "info",
-                text: `There is no ${languageLabel} version of this target yet. It links to the ${sourceLanguageLabel} one until there is.`
+                text: `There is no ${languageLabel} version of this target yet. It links to the ${sourceLanguageLabel} one until there is.`,
+                actionText: null
             };
         }
         return null;

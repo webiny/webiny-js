@@ -9,13 +9,13 @@ import {
     FIX_ERRORS_TEXT,
     MISSING_TRANSLATION_TEXT,
     MOVED_BY_SYNC_TEXT,
-    MUTED,
     NEEDS_TRANSLATION_TEXT,
     RULE_INVALID_TEXT,
     UNKNOWN_TYPE_TEXT,
     URL_NOT_BUILT_TEXT,
     WARNING
 } from "../rowFlags.js";
+import { SYNC_OUTLINE } from "../../statusTag.js";
 
 export type CopyTreeFilter = "all" | "flagged" | "syncChanged";
 
@@ -78,8 +78,8 @@ const FLAG_KINDS: FlagKind[] = [
     { text: RULE_INVALID_TEXT, variant: DESTRUCTIVE },
     { text: UNKNOWN_TYPE_TEXT, variant: DESTRUCTIVE },
     { text: FIX_ERRORS_TEXT, variant: DESTRUCTIVE },
-    { text: MOVED_BY_SYNC_TEXT, variant: MUTED },
-    { text: CHANGED_BY_SYNC_TEXT, variant: MUTED }
+    { text: MOVED_BY_SYNC_TEXT, variant: SYNC_OUTLINE },
+    { text: CHANGED_BY_SYNC_TEXT, variant: SYNC_OUTLINE }
 ];
 
 /** The build issue codes that flag a node, and the flag kind each one counts under. */

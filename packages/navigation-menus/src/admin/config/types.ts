@@ -14,6 +14,8 @@ export interface NodeTypeConfig {
      * `form`.
      */
     leadForm?: React.ComponentType<NodeDataFormProps>;
+    /** The not-live action's text ("Pick a page"); the action focuses the type's picker. */
+    pickText?: string;
     titleRequired?: (node: EditorNode) => boolean;
     linkless?: boolean;
     defaultData?: () => Record<string, unknown>;
@@ -59,6 +61,8 @@ export interface NodeTypeProps {
      * `form`.
      */
     leadForm?: React.ComponentType<NodeDataFormProps>;
+    /** The not-live action's text ("Pick a page"); the action focuses the type's picker. */
+    pickText?: string;
     titleRequired?: (node: EditorNode) => boolean;
     linkless?: boolean;
     defaultData?: () => Record<string, unknown>;

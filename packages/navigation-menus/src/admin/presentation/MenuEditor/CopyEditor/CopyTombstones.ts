@@ -1,5 +1,5 @@
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { TombstoneVm } from "./abstractions.js";
+import type { RestoredEntry, TombstoneVm } from "./abstractions.js";
 
 // Placeholders (7f Decision 13).
 const RESTORED_ONE_SUFFIX = "is restored with the next sync.";
@@ -23,6 +23,13 @@ export class CopyTombstones {
             const title = node.title ? node.title : this.typeLabel(node.type);
             return { id: node.id, title, titleIsTypeLabel };
         });
+    }
+
+    /** The nodes with these ids, as they are listed after a restore. */
+    restoredEntries(ids: string[]): RestoredEntry[] {
+        return this.toVms()
+            .filter(item => ids.includes(item.id))
+            .map(item => ({ id: item.id, title: item.title }));
     }
 
     restoredText(ids: string[]): string {

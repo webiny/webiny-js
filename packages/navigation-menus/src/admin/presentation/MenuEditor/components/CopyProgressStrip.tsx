@@ -4,8 +4,7 @@ import { Button, Kbd, ProgressBar, Tag, Text } from "@webiny/admin-ui";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 
-// Placeholders (7f Decision 4).
-const PUBLISHES_AT_FULL_TEXT = "Publishes by itself at 100%";
+// Placeholder (7f Decision 4).
 const NEXT_FLAGGED_TEXT = "Next flagged";
 
 export interface CopyProgressStripProps {
@@ -25,8 +24,9 @@ export const CopyProgressStrip = observer(({ presenter }: CopyProgressStripProps
             variant={"ghost"}
             size={"sm"}
             text={NEXT_FLAGGED_TEXT}
-            icon={<Kbd keys={"J"} />}
+            icon={<Kbd keys={"J"} aria-hidden={"true"} />}
             iconPosition={"end"}
+            aria-keyshortcuts={"J"}
             disabled={vm.nextFlaggedDisabledReason !== null}
             onClick={() => presenter.selectFlagged("next")}
         />
@@ -54,20 +54,19 @@ export const CopyProgressStrip = observer(({ presenter }: CopyProgressStripProps
     }
 
     return (
-        <div className={"flex flex-col gap-sm"}>
+        <div className={"flex flex-wrap items-center gap-sm"}>
             {progressBar}
-            <div className={"flex flex-wrap items-center gap-sm"}>
-                {vm.flagCounts.map(flag => (
-                    <Tag
-                        key={flag.text}
-                        variant={flag.variant}
-                        className={"shrink-0"}
-                        content={`${flag.text} · ${flag.count}`}
-                    />
-                ))}
-                {vm.publishesAtFull ? <Text>{PUBLISHES_AT_FULL_TEXT}</Text> : null}
-                {nextFlaggedControl}
-            </div>
+            {vm.flagCounts.map(flag => (
+                <Tag
+                    key={flag.text}
+                    variant={flag.variant}
+                    className={"shrink-0"}
+                    content={`${flag.text} · ${flag.count}`}
+                />
+            ))}
+            <span className={"ml-auto"} />
+            {vm.modeNote ? <Text>{vm.modeNote}</Text> : null}
+            {nextFlaggedControl}
         </div>
     );
 });

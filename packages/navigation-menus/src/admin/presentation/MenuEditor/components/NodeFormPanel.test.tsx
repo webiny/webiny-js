@@ -67,6 +67,8 @@ vi.mock("@webiny/icons/drag_indicator.svg", () => ({ ReactComponent: () => null 
 vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/arrow_upward.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/arrow_downward.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/content_copy.svg", () => ({ ReactComponent: () => null }));
@@ -251,7 +253,12 @@ const TestLinkForm = (props: NodeDataFormProps) => {
 
 const CONFIGS: NodeTypeConfig[] = [
     { type: "group", linkless: true },
-    { type: "external", form: ExternalNodeForm, defaultData: () => ({ url: "" }) },
+    {
+        type: "external",
+        form: ExternalNodeForm,
+        pickText: "Pick a page",
+        defaultData: () => ({ url: "" })
+    },
     {
         type: "testList",
         form: TestListForm,
@@ -1164,6 +1171,53 @@ describe("NodeFormPanel", () => {
                     "The target of this node is unpublished or deleted. Pick another one."
                 )
             ).toBeTruthy();
+        });
+
+        it("focuses the picker from the not-live alert's action", async () => {
+            const { presenter } = await renderPanels({
+                ...COPY,
+                buildNodeIssues: { contact: [{ code: "notLive" }] }
+            });
+            selectNode(presenter, "contact");
+
+            fireEvent.click(form().getByRole("button", { name: "Pick a page" }));
+
+            const active = document.activeElement as HTMLElement;
+            expect(form().getByRole("textbox", { name: /URL/i })).toBe(active);
+        });
+
+        it("has no action on the not-live alert of a type without pick text", async () => {
+            const { presenter } = await renderPanels({
+                ...COPY,
+                buildNodeIssues: { news: [{ code: "notLive" }] }
+            });
+            selectNode(presenter, "news");
+
+            expect(form().getByText(/is unpublished or deleted/)).toBeTruthy();
+            expect(form().queryByRole("button", { name: /^Pick/ })).toBeNull();
+        });
+
+        it("has no action on the missing-translation alert", async () => {
+            const { presenter } = await renderPanels({
+                ...COPY,
+                buildNodeIssues: { contact: [{ code: "missingTranslation" }] }
+            });
+            selectNode(presenter, "contact");
+
+            expect(form().getByText(/There is no .* version of this target yet/)).toBeTruthy();
+            expect(form().queryByRole("button", { name: "Pick a page" })).toBeNull();
+        });
+
+        it("has no pick action in a read-only copy", async () => {
+            const { presenter } = await renderPanels({
+                ...COPY,
+                canEdit: false,
+                buildNodeIssues: { contact: [{ code: "notLive" }] }
+            });
+            selectNode(presenter, "contact");
+
+            expect(form().getByText(/is unpublished or deleted/)).toBeTruthy();
+            expect(form().queryByRole("button", { name: "Pick a page" })).toBeNull();
         });
 
         it("disables the non-translatable fields of a node from the original", async () => {

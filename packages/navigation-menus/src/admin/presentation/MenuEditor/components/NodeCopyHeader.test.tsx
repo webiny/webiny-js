@@ -7,8 +7,12 @@ import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
 import { NodeCopyHeader } from "./NodeCopyHeader.js";
 
-vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
-vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/arrow_upward.svg", () => ({
+    ReactComponent: () => <svg data-testid={"arrow_upward"} />
+}));
+vi.mock("@webiny/icons/arrow_downward.svg", () => ({
+    ReactComponent: () => <svg data-testid={"arrow_downward"} />
+}));
 
 afterEach(cleanup);
 
@@ -56,5 +60,14 @@ describe("NodeCopyHeader", () => {
 
         expect(marks().every(button => button.disabled)).toBe(true);
         expect(screen.queryByText("No permission.")).toBeNull();
+    });
+
+    it("walks with the up and down arrows", () => {
+        renderHeader({ flaggedText: "Node 1 of 2 flagged" });
+
+        const previous = screen.getByRole("button", { name: "Previous flagged node" });
+        const next = screen.getByRole("button", { name: "Next flagged node" });
+        expect(previous.querySelector("[data-testid='arrow_upward']")).not.toBeNull();
+        expect(next.querySelector("[data-testid='arrow_downward']")).not.toBeNull();
     });
 });

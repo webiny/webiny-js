@@ -15,11 +15,15 @@ export interface NodeCopyInput {
     typeLabel: (type: string) => string;
     issues: MenuNodeIssue[];
     flaggedPosition: FlaggedPositionVm | null;
+    /** The registration's `pickText` ("Pick a page"); null when the type has none. */
+    pickText: string | null;
 }
 
 export interface NodeProblemVm {
     variant: "warning" | "info";
     text: string;
+    /** The alert's action ("Pick a page"); null for none. */
+    actionText: string | null;
 }
 
 /** The copy parts of the node form (7f Decision 11). */

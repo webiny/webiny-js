@@ -3,6 +3,7 @@ import type { Mock } from "vitest";
 import { observable, observableRef } from "mobx";
 import { Container } from "@webiny/di";
 import { DomainError, Result } from "@webiny/feature/admin";
+import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import type { MenuCopiesData, MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuDetails, MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
@@ -244,17 +245,25 @@ describe("CopyEditorPresenter", () => {
             expect(presenter.vm.editable).toBe(false);
         });
 
-        it("reports progress, flag counts and publishing at full", () => {
+        it("reports progress and flag counts", () => {
             expect(presenter.vm.progress).toEqual({ nodes: 7, translated: 2, percent: 29 });
             expect(presenter.vm.flagCounts).toEqual([
                 { text: "Needs translation", variant: "warning-light", count: 5 },
-                { text: "Changed by sync", variant: "neutral-muted", count: 1 }
+                { text: "Changed by sync", variant: "neutral-base-outline", count: 1 }
             ]);
-            expect(presenter.vm.publishesAtFull).toBe(false);
-            host.state.copy = copyItem({ syncMode: "publishWhenTranslated" });
-            expect(presenter.vm.publishesAtFull).toBe(true);
-            host.state.copy = copyItem({ syncMode: "publish" });
-            expect(presenter.vm.publishesAtFull).toBe(false);
+        });
+
+        it("notes what each sync mode does", () => {
+            const notes: Record<string, string> = {
+                manual: "Syncs when you use Sync now",
+                draft: "Changes arrive as a draft",
+                publish: "Publishes with the original",
+                publishWhenTranslated: "Publishes by itself at 100%"
+            };
+            for (const [mode, note] of Object.entries(notes)) {
+                host.state.copy = copyItem({ syncMode: mode as SyncMode });
+                expect(presenter.vm.modeNote).toBe(note);
+            }
         });
 
         it("leaves the progress out without nodes", () => {
@@ -724,6 +733,40 @@ describe("CopyEditorPresenter", () => {
             expect(host.adoptPublish).toHaveBeenCalledTimes(1);
             expect(host.copyChanged).toHaveBeenCalledWith(copyItem({ syncPending: true }));
             expect(host.success).toHaveBeenCalledWith("2 nodes are restored with the next sync.");
+        });
+
+        it("keeps the restored nodes for the session until a build ends", async () => {
+            await presenter.restore(["t1"]);
+            host.state.tombstones = [node("t2", { title: "Gone" })];
+
+            expect(presenter.vm.restored).toEqual([{ id: "t1", title: "Old" }]);
+
+            presenter.buildEnded();
+
+            expect(presenter.vm.restored).toEqual([]);
+        });
+
+        it("keeps the restored nodes of several restores and clears them on a reload", async () => {
+            await presenter.restore(["t1"]);
+            await presenter.restore(["t2"]);
+
+            expect(presenter.vm.restored).toEqual([
+                { id: "t1", title: "Old" },
+                { id: "t2", title: "Gone" }
+            ]);
+
+            presenter.treeReloaded();
+
+            expect(presenter.vm.restored).toEqual([]);
+        });
+
+        it("lists no restored node after a failed restore", async () => {
+            restoreMenuNodes.mockResolvedValueOnce(
+                Result.fail(new NavigationMenuStaleError({ cause: "editor" }))
+            );
+            await presenter.restore(["t1"]);
+
+            expect(presenter.vm.restored).toEqual([]);
         });
 
         it("names the node when one is restored", async () => {
