@@ -40,6 +40,7 @@ import { SettingsSaveIssues } from "./SettingsSaveIssues.js";
 import { SettingsSaveWarnings } from "./SettingsSaveWarnings.js";
 import { SettingsScopeId } from "~/admin/domain/settings/SettingsScopeId.js";
 
+const BASE_URL_KEY = "baseUrl";
 const SITE_WIDE_TEXT = "site-wide";
 const SITE_WIDE_LABEL = "Site-wide";
 const TITLE_PREFIX = "Navigation settings";
@@ -592,12 +593,28 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             inherited,
             cascadeKeys: key => this.cascadeKeys(key),
             valueLabels: key => this.registry.valueLabelsFor(key),
+            baseUrl: this.baseUrl(draft),
             changedItemKey: this.changedItemKey(draft),
             levelLabel: level => this.levelLabel(level),
             errors: this.errors[this.selectedScopeId] ?? {},
             warnings: this.warnings[this.selectedScopeId] ?? {},
             readOnly: !this.canEdit()
         }).toList();
+    }
+
+    /** The site-wide draft value, overridden by the selected language's own value when set. */
+    private baseUrl(draft: SettingsDraft): string | null {
+        const scopes = [SettingsScopeId.GLOBAL];
+        if (this.selectedScopeId !== SettingsScopeId.GLOBAL) {
+            scopes.unshift(this.selectedScopeId);
+        }
+        for (const scopeId of scopes) {
+            const value = draft.values(scopeId)[BASE_URL_KEY];
+            if (typeof value === "string" && value !== "") {
+                return value;
+            }
+        }
+        return null;
     }
 
     private changedItemKey(draft: SettingsDraft): string | null {

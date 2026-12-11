@@ -9,6 +9,9 @@ import type {
     UrlTemplateInputInit,
     UrlTemplateInputVm
 } from "./abstractions.js";
+import { PlaceholderToken } from "./PlaceholderToken.js";
+import { PreviewUrl } from "./PreviewUrl.js";
+import { QuickPlaceholders } from "./QuickPlaceholders.js";
 import {
     PLACEHOLDERS_FAILED_TEXT,
     PREVIEW_FAILED_TEXT,
@@ -18,8 +21,6 @@ import {
 
 /** After the last change of the value, while focused. */
 const DEBOUNCE_MS = 600;
-/** Placeholders offered as buttons in the inline row; the rest are in the full menu. */
-const QUICK_PLACEHOLDERS = 5;
 
 type Context = Record<string, unknown> | null;
 
@@ -28,6 +29,7 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
     private value = "";
     private context: Context = null;
     private readOnly = false;
+    private baseUrl: string | null = null;
     private onChange: (value: string) => void = () => undefined;
 
     private focused = false;
@@ -84,7 +86,7 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
             showPlaceholders: (this.focused || this.menuOpen) && !this.readOnly,
             menuOpen: this.menuOpen,
             placeholders: this.placeholders,
-            quickPlaceholders: this.placeholders.slice(0, QUICK_PLACEHOLDERS),
+            quickPlaceholders: QuickPlaceholders.from(this.placeholders),
             placeholdersLoading: this.placeholdersLoading,
             placeholdersError: this.placeholdersError,
             previewLoading: this.previewLoading,
@@ -97,7 +99,8 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
 
     private get previewLine(): string | null {
         if (this.previewUrl) {
-            return `${PREVIEW_LINE_PREFIX}${this.previewUrl}`;
+            const url = PreviewUrl.from(this.baseUrl, this.previewUrl);
+            return `${PREVIEW_LINE_PREFIX}${url.text()}`;
         }
         return this.previewMessage;
     }
@@ -113,6 +116,7 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
             this.context = input.context;
         }
         this.readOnly = input.readOnly;
+        this.baseUrl = input.baseUrl;
         this.onChange = input.onChange;
 
         if (!sameScope) {
@@ -191,11 +195,16 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
         void this.loadPlaceholders();
     }
 
-    insert(key: string): void {
+    insert(key: string, start: number, end: number): number {
         if (this.readOnly) {
-            return;
+            return end;
         }
-        this.setValue(`${this.value}{${key}}`);
+        const from = Math.min(Math.max(start, 0), this.value.length);
+        const to = Math.min(Math.max(end, from), this.value.length);
+        const placeholder = this.placeholders.find(item => item.key === key);
+        const token = PlaceholderToken.from(key, placeholder?.kind ?? null).text();
+        this.setValue(`${this.value.slice(0, from)}${token}${this.value.slice(to)}`);
+        return from + token.length;
     }
 
     setValue(value: string): void {

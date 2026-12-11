@@ -8,6 +8,8 @@ export interface UrlTemplateInputInit {
     context: Record<string, unknown> | null;
     /** True on read-only and inherited rows: no placeholder row, no preview. */
     readOnly: boolean;
+    /** The effective base URL of the field's scope, put before the previewed path; null: none. */
+    baseUrl: string | null;
     onChange(value: string): void;
 }
 
@@ -20,14 +22,14 @@ export interface UrlTemplateInputVm {
     showPlaceholders: boolean;
     menuOpen: boolean;
     placeholders: SettingPlaceholder[];
-    /** The first placeholders in endpoint order, shown as buttons in the row. */
+    /** Up to five placeholders shown as buttons in the row, in the `QuickPlaceholders` order. */
     quickPlaceholders: SettingPlaceholder[];
     placeholdersLoading: boolean;
     placeholdersError: string | null;
     previewLoading: boolean;
     previewUrl: string | null;
     previewMessage: string | null;
-    /** "Preview: <url>", or the message of a preview without a URL; `null` without a result. */
+    /** "Preview: <base URL>/<path>", or the message of a preview without a URL; `null` without a result. */
     previewLine: string | null;
     previewWarnings: string[];
 }
@@ -56,7 +58,11 @@ export interface IUrlTemplateInputPresenter {
     setMenuOpen(open: boolean): void;
     /** Loads the placeholders on the first open for the current key and context. */
     openPlaceholders(): void;
-    insert(key: string): void;
+    /**
+     * Replaces `start`..`end` of the value with the placeholder (a date one with `:date:YYYY`) and
+     * returns the caret after it; `start === end === value.length` appends.
+     */
+    insert(key: string, start: number, end: number): number;
     /** Reports the change; while focused, the preview re-runs 600 ms after the last change. */
     setValue(value: string): void;
     dispose(): void;

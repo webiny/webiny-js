@@ -43,6 +43,7 @@ const row = (
         chain: SettingsLevelChain.from(levels).entries([key, DEFAULT_ENTRY]),
         levelLabel,
         valueLabels,
+        baseUrl: null,
         error,
         warnings: [],
         readOnly: false

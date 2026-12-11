@@ -36,6 +36,7 @@ const row = (key: string, overrides: Partial<SettingRowVm> = {}): SettingRowVm =
     fallbackText: null,
     chain: [],
     valueLabels: null,
+    baseUrl: null,
     error: null,
     warnings: [],
     readOnly: false,

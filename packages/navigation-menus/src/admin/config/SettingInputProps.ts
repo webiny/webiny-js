@@ -23,5 +23,10 @@ export interface SettingInputProps {
      */
     note: React.ReactNode;
     context: Record<string, unknown> | null;
+    /**
+     * The effective base URL of the field's scope (site-wide, overridden by the language, menu or
+     * node cascade), for a preview of the whole URL; null without one.
+     */
+    baseUrl: string | null;
     onChange(value: unknown): void;
 }

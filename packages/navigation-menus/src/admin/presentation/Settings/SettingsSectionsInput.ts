@@ -21,6 +21,8 @@ export interface SettingsSectionsInput {
     cascadeKeys(key: string): string[];
     /** The registration's value to label map of the key; null without one. */
     valueLabels(key: string): Record<string, string> | null;
+    /** The effective base URL of the scope, for the URL previews; null without one. */
+    baseUrl: string | null;
     /** The key of the open segment item when its values changed since it opened, else null. */
     changedItemKey: string | null;
     levelLabel(level: SettingsLevelValues): string;

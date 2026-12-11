@@ -544,6 +544,38 @@ describe("MenuSettingsPresenter", () => {
         expect(presenter.vm.baseUrlMissing).toBe(false);
     });
 
+    it("gives the rows the menu's effective base URL for the preview", async () => {
+        const node = entryNode("e1", "Alpha", true);
+        await setup({ tree: [node] });
+        await openLoaded();
+
+        expect(rowOf(ARTICLE_KEY).baseUrl).toBe("https://a.io");
+        expect(presenter.baseUrlFor(node)).toBe("https://a.io");
+        presenter.setValue("baseUrl", "https://b.io");
+        expect(rowOf(ARTICLE_KEY).baseUrl).toBe("https://b.io");
+        presenter.reset("baseUrl");
+        expect(rowOf(ARTICLE_KEY).baseUrl).toBe("https://site.io");
+        expect(presenter.baseUrlFor(node)).toBe("https://site.io");
+    });
+
+    it("takes the language's base URL over the site-wide one", async () => {
+        const language: MenuSettingsLevel = {
+            level: "language",
+            values: { baseUrl: "https://de.site.io" }
+        };
+        await setup({ settings: {}, levels: [language, GLOBAL] });
+        await openLoaded();
+
+        expect(rowOf(ARTICLE_KEY).baseUrl).toBe("https://de.site.io");
+    });
+
+    it("gives no base URL when no level has one", async () => {
+        await setup({ settings: {}, levels: [LANGUAGE] });
+        await openLoaded();
+
+        expect(rowOf(ARTICLE_KEY).baseUrl).toBeNull();
+    });
+
     it("does not warn about baseUrl while one level has it", async () => {
         await setup({ settings: {} });
         await openLoaded();

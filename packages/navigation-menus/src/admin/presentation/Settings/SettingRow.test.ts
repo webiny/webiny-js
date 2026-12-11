@@ -60,6 +60,7 @@ const input = (
         chain: SettingsLevelChain.from(chainLevels).entries([KEY, DEFAULT_KEY]),
         levelLabel: labels,
         valueLabels: null,
+        baseUrl: null,
         error: null,
         warnings: [],
         readOnly: false,
@@ -185,6 +186,12 @@ describe("SettingRow", () => {
         expect(vm.error).toBe("Bad");
         expect(vm.warnings).toEqual(["W"]);
         expect(vm.readOnly).toBe(true);
+    });
+
+    it("passes the scope's base URL on", () => {
+        const rowInput = input(menuScope, [levels.menu({})], { baseUrl: "https://a.b" });
+        const vm = SettingRow.from(rowInput).toVm();
+        expect(vm.baseUrl).toBe("https://a.b");
     });
 
     it("carries the value labels and prints the fallback value as its label", () => {

@@ -1,13 +1,21 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
-import { Alert, Button, DropdownMenu, Input, Loader, Text } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import { UrlTemplateInputPresenterFeature } from "~/admin/presentation/UrlTemplateInput/feature.js";
+import { PlaceholderToken } from "~/admin/presentation/UrlTemplateInput/PlaceholderToken.js";
 
 // Decision 7 (placeholders).
 const INSERT_TEXT = "Insert";
 const ALL_TEXT = "All";
+const UPDATING_PREVIEW_TEXT = "Updating preview\u2026";
 
 /**
  * The URL template input. Resolve it only inside the settings screen's or the menu editor's scoped
@@ -23,6 +31,7 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
     inherited,
     note,
     context,
+    baseUrl,
     onChange
 }: SettingInputProps) {
     const { presenter } = useFeature(UrlTemplateInputPresenterFeature);
@@ -34,9 +43,19 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
             value: text,
             context,
             readOnly: readOnly || inherited,
+            baseUrl,
             onChange: next => onChange(next)
         });
-    }, [presenter, settingKey, text, JSON.stringify(context), readOnly, inherited, onChange]);
+    }, [
+        presenter,
+        settingKey,
+        text,
+        JSON.stringify(context),
+        readOnly,
+        inherited,
+        baseUrl,
+        onChange
+    ]);
 
     useEffect(() => {
         return () => presenter.dispose();
@@ -68,6 +87,26 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
     const showPreview = !inherited;
 
     const rowRef = useRef<HTMLDivElement>(null);
+    const fieldRef = useRef<HTMLDivElement>(null);
+    // Where the caret goes once the inserted value is rendered; null: leave it.
+    const caretRef = useRef<number | null>(null);
+
+    useLayoutEffect(() => {
+        const caret = caretRef.current;
+        caretRef.current = null;
+        if (caret === null) {
+            return;
+        }
+        fieldRef.current?.querySelector("input")?.setSelectionRange(caret, caret);
+    }, [vm.value]);
+
+    // The input keeps its selection while a placeholder button or the menu has the focus.
+    const insert = (key: string): void => {
+        const element = fieldRef.current?.querySelector("input");
+        const start = element?.selectionStart ?? vm.value.length;
+        const end = element?.selectionEnd ?? start;
+        caretRef.current = presenter.insert(key, start, end);
+    };
 
     // Only the input and the placeholder row start a focus visit, not the note's actions.
     const onFocus = (event: React.FocusEvent<HTMLDivElement>): void => {
@@ -92,18 +131,29 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
     };
 
     // The preview line sits above the incoming note, which carries the inherited row's action.
+    let previewLine: React.ReactNode = null;
+    if (showPreview && vm.previewLoading) {
+        previewLine = (
+            <span className={"flex items-center gap-xs"}>
+                <Loader size={"xs"} />
+                {UPDATING_PREVIEW_TEXT}
+            </span>
+        );
+    } else if (showPreview && vm.previewLine) {
+        previewLine = <div>{vm.previewLine}</div>;
+    }
     let fieldNote: React.ReactNode = note;
-    if (showPreview && vm.previewLine) {
+    if (previewLine) {
         fieldNote = (
             <div className={"flex flex-col gap-xs"}>
-                <div>{vm.previewLine}</div>
+                {previewLine}
                 {note}
             </div>
         );
     }
 
     return (
-        <div className={"flex flex-col gap-sm"} onFocus={onFocus} onBlur={onBlur}>
+        <div ref={fieldRef} className={"flex flex-col gap-sm"} onFocus={onFocus} onBlur={onBlur}>
             <Input
                 label={label}
                 description={description ?? undefined}
@@ -124,15 +174,23 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
                     <Text size={"sm"}>{INSERT_TEXT}</Text>
                     {vm.placeholdersLoading && <Loader size={"sm"} />}
                     {vm.placeholdersError && <Text size={"sm"}>{vm.placeholdersError}</Text>}
-                    {vm.quickPlaceholders.map(placeholder => (
-                        <Button
-                            key={placeholder.key}
-                            variant={"secondary"}
-                            size={"sm"}
-                            text={`{${placeholder.key}}`}
-                            onClick={() => presenter.insert(placeholder.key)}
-                        />
-                    ))}
+                    {vm.quickPlaceholders.map(placeholder => {
+                        const token = PlaceholderToken.from(placeholder.key, placeholder.kind);
+                        return (
+                            <Tooltip
+                                key={placeholder.key}
+                                content={placeholder.label}
+                                trigger={
+                                    <Button
+                                        variant={"secondary"}
+                                        size={"sm"}
+                                        text={token.text()}
+                                        onClick={() => insert(placeholder.key)}
+                                    />
+                                }
+                            />
+                        );
+                    })}
                     {vm.placeholders.length > 0 && (
                         <DropdownMenu
                             open={vm.menuOpen}
@@ -145,22 +203,28 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
                                 />
                             }
                         >
-                            {vm.placeholders.map(placeholder => (
-                                <DropdownMenu.Item
-                                    key={placeholder.key}
-                                    onClick={() => presenter.insert(placeholder.key)}
-                                    text={
-                                        <>
-                                            <Text>{`${placeholder.label} {${placeholder.key}}`}</Text>
-                                            {placeholder.warning && (
-                                                <Text size={"sm"} as={"div"}>
-                                                    {placeholder.warning.message}
-                                                </Text>
-                                            )}
-                                        </>
-                                    }
-                                />
-                            ))}
+                            {vm.placeholders.map(placeholder => {
+                                const token = PlaceholderToken.from(
+                                    placeholder.key,
+                                    placeholder.kind
+                                );
+                                return (
+                                    <DropdownMenu.Item
+                                        key={placeholder.key}
+                                        onClick={() => insert(placeholder.key)}
+                                        text={
+                                            <>
+                                                <Text>{`${placeholder.label} ${token.text()}`}</Text>
+                                                {placeholder.warning && (
+                                                    <Text size={"sm"} as={"div"}>
+                                                        {placeholder.warning.message}
+                                                    </Text>
+                                                )}
+                                            </>
+                                        }
+                                    />
+                                );
+                            })}
                         </DropdownMenu>
                     )}
                 </div>
