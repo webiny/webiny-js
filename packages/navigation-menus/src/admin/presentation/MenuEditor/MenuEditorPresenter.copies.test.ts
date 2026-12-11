@@ -435,10 +435,7 @@ describe("MenuEditorPresenter language copies", () => {
         return line;
     };
 
-    const publishingOptionsDisabled = (): boolean[] =>
-        germanLine()
-            .syncModeOptions.filter(option => option.value.startsWith("publish"))
-            .map(option => option.disabled);
+    const blockedModes = (): string[] => germanLine().blockedSyncModes;
 
     beforeEach(() => {
         vi.restoreAllMocks();
@@ -555,7 +552,7 @@ describe("MenuEditorPresenter language copies", () => {
         await openDrawer();
 
         expect(germanLine().syncNowDisabledReason).toBeNull();
-        expect(publishingOptionsDisabled()).toEqual([false, false]);
+        expect(blockedModes()).toEqual([]);
 
         runInAction(() => {
             presenter.updateNode("a", { title: "Start" });
@@ -563,7 +560,7 @@ describe("MenuEditorPresenter language copies", () => {
 
         expect(presenter.vm.dirty).toBe(true);
         expect(germanLine().syncNowDisabledReason).toBe("Save or discard your changes first.");
-        expect(publishingOptionsDisabled()).toEqual([true, true]);
+        expect(blockedModes()).toEqual(["publish", "publishWhenTranslated"]);
     });
 
     it("does not treat another copy as dirty", async () => {
@@ -588,7 +585,7 @@ describe("MenuEditorPresenter language copies", () => {
 
         expect(presenter.vm.dirty).toBe(true);
         expect(germanLine().syncNowDisabledReason).toBe("Save or discard your changes first.");
-        expect(publishingOptionsDisabled()).toEqual([true, true]);
+        expect(blockedModes()).toEqual(["publish", "publishWhenTranslated"]);
     });
 
     it("disposes the drawer presenter with the editor", async () => {

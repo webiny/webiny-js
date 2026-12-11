@@ -123,9 +123,7 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
             statusText: statusText(item.status),
             savedBy: item.savedBy?.displayName ?? null,
             bySync: item.bySync,
-            syncedFrom: item.bySync
-                ? `Synced from ${editor.sourceLanguageLabel ?? "the original"}`
-                : null,
+            syncedFrom: this.syncedFrom(item, editor),
             savedOn: item.savedOn,
             isLatest,
             isViewed: editor.viewingRevision ? item.id === editor.viewingRevision.id : isLatest,
@@ -137,6 +135,14 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
             unpublishDisabledReason: this.unpublishDisabledReason(editor),
             deleteDisabledReason: this.deleteDisabledReason(isLatest, isPublished, editor)
         };
+    }
+
+    private syncedFrom(item: MenuRevisionItem, editor: MenuEditorVm): string | null {
+        if (!item.bySync) {
+            return null;
+        }
+        const source = editor.sourceLanguageLabel ?? "the original";
+        return `Synced from ${source}`;
     }
 
     private rollbackDisabledReason(editor: MenuEditorVm): string | null {

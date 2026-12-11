@@ -191,8 +191,9 @@ describe("LanguageCopiesDrawer", () => {
             copies: [copyItem({ syncError: { message: "Boom", at: "2026-12-10T10:00:00.000Z" } })]
         });
 
-        expect(screen.getByText(/Sync failed/)).toBeTruthy();
-        expect(screen.getByText(/Boom/)).toBeTruthy();
+        const alert = screen.getByRole("alert");
+        expect(alert.textContent).toMatch(/Sync failed .+: Boom/);
+        expect(alert.textContent).not.toContain("Sync failed: Boom");
     });
 
     it("retries a failed sync with Try again, disabled by the Sync now reason", async () => {
@@ -268,6 +269,16 @@ describe("LanguageCopiesDrawer", () => {
         fireEvent.click(screen.getByText("What changed in English since the last sync"));
 
         expect(await screen.findByText("No changes since the last sync.")).toBeTruthy();
+    });
+
+    it("does not say there are no changes before the first load finished", async () => {
+        const sourceChanges = vi.fn(() => new Promise<never>(() => undefined));
+        await renderDrawer({ copies: [copyItem({ sourceHasChanges: true })], sourceChanges });
+
+        fireEvent.click(screen.getByText("What changed in English since the last sync"));
+        await waitFor(() => expect(sourceChanges).toHaveBeenCalledTimes(1));
+
+        expect(screen.queryByText("No changes since the last sync.")).toBeNull();
     });
 
     it("disables the footer button with its reason without canCreate", async () => {
