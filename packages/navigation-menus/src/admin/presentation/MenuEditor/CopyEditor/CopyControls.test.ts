@@ -6,7 +6,7 @@ import type { CopyControlsInput } from "./CopyControls.js";
 const line = (extra: Partial<CopyLineVm> = {}): CopyLineVm =>
     ({
         syncMode: "manual",
-        syncModeSelectOptions: [{ label: "Manual", value: "manual", disabled: false }],
+        syncModeSelectOptions: [{ label: "Manual", value: "manual" }],
         syncModeDisabled: false,
         syncModeNote: "line note",
         syncNowDisabledReason: "line reason",
@@ -31,7 +31,7 @@ describe("CopyControls", () => {
     it("takes the line's own values when editable", () => {
         expect(controls().syncModeVm()).toEqual({
             value: "manual",
-            options: [{ label: "Manual", value: "manual", disabled: false }],
+            options: [{ label: "Manual", value: "manual" }],
             disabled: false,
             note: "line note",
             syncNowDisabledReason: "line reason",

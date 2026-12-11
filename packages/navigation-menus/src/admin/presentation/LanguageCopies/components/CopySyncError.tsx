@@ -21,17 +21,16 @@ export const CopySyncError = ({ presenter, line }: CopySyncErrorProps) => {
             onClick={() => void presenter.syncNow(line.menuId)}
         />
     );
-    const action = line.syncNowDisabledReason ? (
-        <DisabledWithReason reason={line.syncNowDisabledReason}>{retry}</DisabledWithReason>
-    ) : (
-        retry
-    );
+    let action = retry;
+    if (line.syncNowDisabledReason) {
+        action = (
+            <DisabledWithReason reason={line.syncNowDisabledReason}>{retry}</DisabledWithReason>
+        );
+    }
 
     return (
         <Alert type={"danger"} variant={"subtle"} actions={action}>
-            <>
-                Sync failed <TimeAgo datetime={syncError.at} />: {syncError.message}
-            </>
+            Sync failed <TimeAgo datetime={syncError.at} />: {syncError.message}
         </Alert>
     );
 };

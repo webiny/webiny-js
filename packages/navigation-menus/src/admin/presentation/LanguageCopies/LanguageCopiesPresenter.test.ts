@@ -392,7 +392,6 @@ describe("LanguageCopiesPresenter", () => {
             const line = lineOf(presenter, "copy-de");
             expect(line.syncModeNote).toBe("You are not allowed to publish menus.");
             expect(line.blockedSyncModes).toEqual(["publish", "publishWhenTranslated"]);
-            expect(line.syncModeOptions.some(option => option.disabled)).toBe(false);
         });
 
         it("sends no write without canEdit", async () => {
@@ -415,13 +414,11 @@ describe("LanguageCopiesPresenter", () => {
             expect(dirtyLine.syncNowDisabledReason).toBe("Save or discard your changes first.");
             expect(dirtyLine.syncModeNote).toBe("Publishing modes need your changes saved first.");
             expect(lineOf(presenter, "copy-fr").syncNowDisabledReason).toBeNull();
-            expect(
-                dirtyLine.syncModeOptions.map(option => [option.value, option.disabled])
-            ).toEqual([
-                ["manual", false],
-                ["draft", false],
-                ["publish", false],
-                ["publishWhenTranslated", false]
+            expect(dirtyLine.syncModeSelectOptions.map(option => option.value)).toEqual([
+                "manual",
+                "draft",
+                "publish",
+                "publishWhenTranslated"
             ]);
             expect(dirtyLine.blockedSyncModes).toEqual(["publish", "publishWhenTranslated"]);
 
@@ -579,6 +576,7 @@ describe("LanguageCopiesPresenter", () => {
                 title: "What changed in English since the last sync",
                 open: true,
                 loading: false,
+                loaded: true,
                 error: null,
                 items: [{ kindText: "Added", variant: "success-light", title: "Blog" }]
             });
@@ -624,6 +622,7 @@ describe("LanguageCopiesPresenter", () => {
                 title: "What changed in English since the last sync",
                 open: false,
                 loading: false,
+                loaded: false,
                 error: null,
                 items: []
             });
@@ -679,6 +678,7 @@ describe("LanguageCopiesPresenter", () => {
                 title: "What changed in English since the last sync",
                 open: false,
                 loading: false,
+                loaded: false,
                 error: null,
                 items: []
             });

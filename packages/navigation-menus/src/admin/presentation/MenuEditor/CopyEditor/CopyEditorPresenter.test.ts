@@ -631,7 +631,6 @@ describe("CopyEditorPresenter", () => {
             expect(mode?.disabled).toBe(false);
             expect(mode?.syncNowDisabledReason).toBe("Save or discard your changes first.");
             expect(mode?.note).toBe("Publishing modes need your changes saved first.");
-            expect(mode?.options.some(option => option.disabled)).toBe(false);
         });
 
         it("sends nothing when a publishing mode is picked on a dirty copy", async () => {
@@ -655,7 +654,7 @@ describe("CopyEditorPresenter", () => {
         it("keeps the publishing options enabled without canPublish and sends nothing", async () => {
             host.state.vm = { ...host.state.vm, canPublish: false };
             const publish = presenter.vm.syncMode?.options.find(item => item.value === "publish");
-            expect(publish?.disabled).toBe(false);
+            expect(publish).toBeDefined();
             expect(presenter.vm.syncMode?.disabled).toBe(false);
             expect(presenter.vm.syncMode?.note).toBe("You are not allowed to publish menus.");
             await presenter.setSyncMode("publish");

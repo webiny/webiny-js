@@ -167,7 +167,7 @@ describe("CopyLine", () => {
 
     it("lists the four modes, all enabled with every permission", () => {
         const vm = line();
-        expect(vm.syncModeOptions.map(option => option.value)).toEqual([
+        expect(vm.syncModeSelectOptions.map(option => option.value)).toEqual([
             "manual",
             "draft",
             "publish",
@@ -180,9 +180,6 @@ describe("CopyLine", () => {
 
     it("blocks the publishing modes with a note without canPublish, never disabling them", () => {
         expect(blockedOptions({ canPublish: false })).toEqual(["publish", "publishWhenTranslated"]);
-        expect(line({ canPublish: false }).syncModeOptions.some(option => option.disabled)).toBe(
-            false
-        );
         expect(line({ canPublish: false }).syncModeNote).toBe(
             "You are not allowed to publish menus."
         );
@@ -199,13 +196,13 @@ describe("CopyLine", () => {
 
     it("gives the select the four modes, or only an unknown mode as it is", () => {
         expect(line({ canPublish: false }).syncModeSelectOptions).toEqual([
-            { label: "Manual", value: "manual", disabled: false },
-            { label: "Draft", value: "draft", disabled: false },
-            { label: "Publish (with original)", value: "publish", disabled: false },
-            { label: "Publish when translated", value: "publishWhenTranslated", disabled: false }
+            { label: "Manual", value: "manual" },
+            { label: "Draft", value: "draft" },
+            { label: "Publish (with original)", value: "publish" },
+            { label: "Publish when translated", value: "publishWhenTranslated" }
         ]);
         expect(line({ copy: { syncMode: "somethingNew" } }).syncModeSelectOptions).toEqual([
-            { label: "somethingNew", value: "somethingNew", disabled: false }
+            { label: "somethingNew", value: "somethingNew" }
         ]);
     });
 
@@ -240,9 +237,15 @@ describe("CopyLine", () => {
             title: "What changed in English since the last sync",
             open: false,
             loading: false,
+            loaded: false,
             error: null,
             items: []
         });
+        const loaded = line({
+            copy: { sourceHasChanges: true },
+            changes: { open: true, loading: false, error: null, items: [] }
+        });
+        expect(loaded.changes?.loaded).toBe(true);
     });
 
     it("lists the loaded changes with a tag per kind", () => {
