@@ -26,7 +26,9 @@ import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
 import type { CreateMenuCopyInput } from "~/admin/features/CreateMenuCopy/abstractions.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
+import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
@@ -52,6 +54,7 @@ import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.j
 import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFake.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
+import { DetachCopyPresenter } from "~/admin/presentation/Lifecycle/DetachCopy/DetachCopyPresenter.js";
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
 import type { CopyLineVm } from "../LanguageCopies/abstractions.js";
@@ -403,6 +406,18 @@ describe("MenuEditorPresenter language copies", () => {
         container.register(MenuSettingsPresenter);
         container.register(LanguageCopiesPresenter);
         registerIdentifierFakes(container);
+        container.registerInstance(CheckMenuSlugUseCase, {
+            execute: vi.fn(async () => Result.ok({ available: true, takenByTitle: null }))
+        } as unknown as CheckMenuSlugUseCase.Interface);
+        // A detach takes the copy out of the group: the next copies read no longer lists it.
+        container.registerInstance(DetachMenuCopyUseCase, {
+            execute: vi.fn(async (menuId: string) => {
+                const rest = copies.copies.filter(copy => copy.menuId !== menuId);
+                copies = { ...copies, copies: rest };
+                return Result.ok({});
+            })
+        } as unknown as DetachMenuCopyUseCase.Interface);
+        container.register(DetachCopyPresenter);
         container.register(DuplicateMenuPresenter);
         container.register(CopyEditorPresenter);
         container.register(MenuEditorPresenter);
@@ -512,6 +527,26 @@ describe("MenuEditorPresenter language copies", () => {
             "Français · copy"
         ]);
         expect(getMenu).toHaveBeenCalledTimes(getMenuCalls);
+    });
+
+    it("drops a copy detached in the drawer from the language switcher without a getMenu", async () => {
+        await setup();
+        const getMenuCalls = getMenu.mock.calls.length;
+        await openDrawer();
+
+        presenter.languageCopies.openDetach("main-de");
+        presenter.languageCopies.detach.setIdentifier("main-de");
+        await vi.waitFor(() => expect(presenter.languageCopies.detach.vm.canSubmit).toBe(true));
+        await presenter.languageCopies.detach.submit();
+
+        await vi.waitFor(() =>
+            expect(presenter.vm.languageOptions.map(option => option.label)).toEqual([
+                "English (US) · original"
+            ])
+        );
+        expect(getMenuCopies).toHaveBeenCalledTimes(3);
+        expect(getMenu).toHaveBeenCalledTimes(getMenuCalls);
+        expect(presenter.vm.isCopy).toBe(false);
     });
 
     it("labels the original in a copy's editor with the language from the load's copies data", async () => {

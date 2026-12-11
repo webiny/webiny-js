@@ -309,6 +309,7 @@ describe("MenuEditorPresenter save and publish", () => {
         container.registerInstance(NavigationMenuPermissions, {
             canRead: vi.fn(() => true),
             canEdit: vi.fn(() => canEdit),
+            canCreate: vi.fn(() => true),
             canPublish: vi.fn(() => canPublish),
             canUnpublish: vi.fn(() => true),
             canDelete: vi.fn(() => true)

@@ -12,6 +12,7 @@ import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { STATUS_TAGS } from "../../statusTag.js";
 import { BuildStatusControl } from "./BuildStatusControl.js";
+import { CopyActionsMenu } from "./CopyActionsMenu.js";
 import { CopySyncControls } from "./CopySyncControls.js";
 import { LanguageSwitcher } from "./LanguageSwitcher.js";
 
@@ -64,10 +65,10 @@ const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
 
 /**
  * The editor's toolbar (`Main` artboard): back, title, status, language switcher; build status,
- * Revisions, Menu settings, Language copies (7e Decision 5), Save and Publish. The title is the
- * draft title, or the loaded one while the draft title is blank (`vm.title`, 7d Decision 9); it is
- * edited in the menu settings drawer, whose button shows the Tag "<n> errors" while the title or
- * a menu setting has a save issue. Read-only has no Save (Decision 17).
+ * Revisions, Menu settings, Language copies (7e Decision 5), Save, Publish and a copy's ⋯ (A63).
+ * The title is the draft title, or the loaded one while the draft title is blank (`vm.title`, 7d
+ * Decision 9); it is edited in the menu settings drawer, whose button shows the Tag "<n> errors"
+ * while the title or a menu setting has a save issue. Read-only has no Save (Decision 17).
  */
 export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     const { goToRoute } = useRouter();
@@ -128,6 +129,8 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                         />
                     )}
                     <PublishButton presenter={presenter} />
+                    {/* A copy's ⋯: Detach (A63). */}
+                    <CopyActionsMenu presenter={presenter} />
                 </ButtonGroup>
             }
         />

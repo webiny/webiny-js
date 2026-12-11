@@ -7,7 +7,7 @@ import type { EditorCopiesHost } from "./EditorCopiesHost.js";
  * The editor as a host of the language copies drawer (Decision 5): every copies answer, and a
  * create or mode change, replaces the language switcher's copies and original and, when the open
  * menu is a listed copy, its `record.syncMode` (preflight F3); the drawer asks the editor's dirty
- * state for its own menu (Decision 6).
+ * state for its own menu (Decision 6); a detach of the open copy reloads the editor (A63).
  */
 export class EditorCopies implements LanguageCopiesListener {
     constructor(private readonly host: EditorCopiesHost) {}
@@ -28,6 +28,18 @@ export class EditorCopies implements LanguageCopiesListener {
 
     copiesChanged(data: MenuCopiesData): void {
         this.adopt(data);
+    }
+
+    /**
+     * The drawer's read before this already gave the copies (`copiesRead`); a detach of the open
+     * copy loads it again, as an original (A63).
+     */
+    copyDetached(menuId: string): void {
+        const host = this.host;
+        if (host.disposed || host.vm.menuId !== menuId) {
+            return;
+        }
+        void host.reload();
     }
 
     hasUnsavedChanges(menuId: string): boolean {

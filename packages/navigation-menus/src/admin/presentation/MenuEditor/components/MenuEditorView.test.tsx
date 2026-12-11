@@ -22,7 +22,9 @@ import type { MenuDetails, MenuWriteResult } from "~/admin/domain/MenuDetails.js
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
+import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
 import { LoadMenuEditorUseCase } from "~/admin/features/LoadMenuEditor/abstractions.js";
@@ -74,6 +76,7 @@ vi.mock("@webiny/icons/error_outline.svg", () => ({ ReactComponent: () => null }
 vi.mock("@webiny/icons/settings.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/notifications_active.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/link_off.svg", () => ({ ReactComponent: () => null }));
 
 interface ISetupOptions {
     menuId?: string;
@@ -120,6 +123,7 @@ interface ISetupResult {
     publishMenu: ReturnType<typeof vi.fn>;
     rebuildMenu: ReturnType<typeof vi.fn>;
     loadMenuSettings: ReturnType<typeof vi.fn>;
+    detachMenuCopy: ReturnType<typeof vi.fn>;
     paletteKey: ReturnType<typeof vi.fn>;
     rerender: (props: IViewProps) => void;
 }
@@ -358,6 +362,8 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     const container = new Container();
     const canEdit = options.canEdit ?? true;
     const canPublish = options.canPublish ?? true;
+    // A detached copy reads as an original of its own group from then on.
+    const detachedIds = new Set<string>();
     const readDetails = (menuId: string, revision: string): MenuDetails => {
         const language = menuId === "main" ? (options.language ?? "en-US") : "de-DE";
         if (menuId === "main" && options.language === null) {
@@ -371,6 +377,9 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     };
     const getMenu = vi.fn(async (menuId: string, revision: string) => {
         const details = readDetails(menuId, revision);
+        if (detachedIds.has(menuId)) {
+            details.record = { ...details.record, source: null, syncMode: null };
+        }
         if (options.duplicating) {
             details.group = { ...details.group, duplicating: true };
         }
@@ -459,6 +468,22 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     registerLanguageCopiesFakes(container);
     registerCopyEditorFakes(container);
     registerIdentifierFakes(container);
+    container.registerInstance(CheckMenuSlugUseCase, {
+        execute: vi.fn(async () => Result.ok({ available: true, takenByTitle: null }))
+    } as unknown as CheckMenuSlugUseCase.Interface);
+    const detachMenuCopy = vi.fn(async (menuId: string, slug: string) => {
+        detachedIds.add(menuId);
+        return Result.ok({
+            groupId: menuId,
+            rootMenuId: menuId,
+            slug,
+            duplicating: false,
+            slugLocked: false
+        });
+    });
+    container.registerInstance(DetachMenuCopyUseCase, {
+        execute: detachMenuCopy
+    } as unknown as DetachMenuCopyUseCase.Interface);
     container.register(MenuBuildMessages).inSingletonScope();
     LocalStorageFeature.register(container, { prefix: "test" });
     container.registerInstance(FormModelFactory, createTestFormModelFactory());
@@ -524,6 +549,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         publishMenu,
         rebuildMenu,
         loadMenuSettings,
+        detachMenuCopy,
         paletteKey,
         rerender: (props: IViewProps) => result.rerender(tree(props))
     };
@@ -1172,6 +1198,97 @@ describe("MenuEditorView", () => {
             expect(screen.getByText(/nodes translated/)).toBeTruthy();
             expect(syncNowButton().disabled).toBe(true);
             expect(describedReason(syncNowButton())).toBeTruthy();
+        });
+    });
+
+    describe("detach", () => {
+        const openCopyActions = async (): Promise<HTMLElement> => {
+            const trigger = screen.getByRole("button", { name: "Copy actions" });
+            fireEvent.keyDown(trigger, { key: "Enter" });
+            await screen.findByRole("menu");
+            return screen.getByRole("menuitem", { name: "Detach" });
+        };
+
+        it("detaches the open copy from the toolbar, toasts and reloads it as an original", async () => {
+            const { presenter, detachMenuCopy, getMenu } = await renderView({ menuId: "main-de" });
+            expect(presenter().vm.isCopy).toBe(true);
+            const reads = getMenu.mock.calls.length;
+
+            const item = await openCopyActions();
+            fireEvent.click(within(item).getByText("Detach"));
+            const title = await screen.findByText("Detach Deutsch copy?");
+            const dialog = title.closest("[role=dialog]") as HTMLElement;
+            fireEvent.change(within(dialog).getByRole("textbox", { name: /New identifier/ }), {
+                target: { value: "main-de" }
+            });
+            await waitFor(() =>
+                expect(
+                    (within(dialog).getByRole("button", { name: "Detach" }) as HTMLButtonElement)
+                        .disabled
+                ).toBe(false)
+            );
+            fireEvent.click(within(dialog).getByRole("button", { name: "Detach" }));
+
+            await waitFor(() => expect(detachMenuCopy).toHaveBeenCalledWith("main-de", "main-de"));
+            expect(
+                await screen.findByText("Hauptmenü (Deutsch) is now its own menu.")
+            ).toBeTruthy();
+            await waitFor(() => expect(getMenu.mock.calls.length).toBe(reads + 1));
+            await waitFor(() => expect(presenter().vm.isCopy).toBe(false));
+            expect(screen.queryByRole("button", { name: "Copy actions" })).toBeNull();
+        });
+
+        it("has no copy actions in an original's toolbar", async () => {
+            await renderView();
+
+            expect(screen.queryByRole("button", { name: "Copy actions" })).toBeNull();
+        });
+
+        it("disables Detach with its reason while the copy has unsaved changes", async () => {
+            const { presenter } = await renderView({ menuId: "main-de" });
+            act(() => {
+                presenter().updateNode("produkte", { title: "Produkte neu" });
+            });
+
+            const item = await openCopyActions();
+
+            expect(item.getAttribute("aria-disabled")).toBe("true");
+            expect(describedReason(item)).toBe("Save or discard your changes first.");
+        });
+
+        it("disables Detach with the list's reason without canEdit", async () => {
+            await renderView({ menuId: "main-de", canEdit: false });
+
+            const item = await openCopyActions();
+
+            expect(item.getAttribute("aria-disabled")).toBe("true");
+            expect(describedReason(item)).toBe("You are not allowed to edit menus.");
+        });
+
+        it("reloads as an original when the open copy is detached from the drawer", async () => {
+            const { presenter, detachMenuCopy } = await renderView({ menuId: "main-de" });
+
+            fireEvent.click(screen.getByRole("button", { name: "Language copies" }));
+            const trigger = await screen.findByRole("button", { name: "Deutsch copy actions" });
+            fireEvent.keyDown(trigger, { key: "Enter" });
+            await screen.findByRole("menu");
+            const item = screen.getByRole("menuitem", { name: "Detach" });
+            fireEvent.click(within(item).getByText("Detach"));
+            const title = await screen.findByText("Detach Deutsch copy?");
+            const dialog = title.closest("[role=dialog]") as HTMLElement;
+            fireEvent.change(within(dialog).getByRole("textbox", { name: /New identifier/ }), {
+                target: { value: "main-de" }
+            });
+            await waitFor(() =>
+                expect(
+                    (within(dialog).getByRole("button", { name: "Detach" }) as HTMLButtonElement)
+                        .disabled
+                ).toBe(false)
+            );
+            fireEvent.click(within(dialog).getByRole("button", { name: "Detach" }));
+
+            await waitFor(() => expect(detachMenuCopy).toHaveBeenCalledWith("main-de", "main-de"));
+            await waitFor(() => expect(presenter().vm.isCopy).toBe(false));
         });
     });
 

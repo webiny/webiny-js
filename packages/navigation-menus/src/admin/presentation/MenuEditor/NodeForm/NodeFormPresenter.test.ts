@@ -304,10 +304,13 @@ class FakeEditorHost implements EditorHost {
             menuIssues: this.menuIssues,
             listNodeCount: 0,
             listLimitReached: false,
+            canCreate: true,
             canEdit: !this.readOnly,
             canPublish: true,
             canUnpublish: true,
             canDelete: true,
+            canDetach: false,
+            detachDisabledReason: null,
             canReadSettings: this.canReadSettings
         };
     }
