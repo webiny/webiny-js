@@ -34,6 +34,8 @@ export interface SettingsSectionsViewProps {
     /** The key of the row whose input takes the focus; `onFocused` reports that it did. */
     focusKey?: string | null;
     onFocused?(): void;
+    /** Opens the settings of a scope id from a row's "Why this value?"; no link without it. */
+    onOpenLevel?: ((scopeId: string) => void) | null;
     /** Renders the segment items as a list with one open item; flat rows without it. */
     segmentList?: SegmentListProps;
 }
@@ -50,6 +52,7 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
             note={props.notes?.[row.key] ?? null}
             focus={props.focusKey === row.key}
             onFocused={props.onFocused}
+            onOpenLevel={props.onOpenLevel ?? null}
             onChange={props.onChange}
             onSet={props.onSet}
             onReset={props.onReset}

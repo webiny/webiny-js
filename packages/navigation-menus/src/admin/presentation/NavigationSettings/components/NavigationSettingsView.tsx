@@ -41,6 +41,11 @@ interface ScreenProps {
     presenter: INavigationSettingsPresenter;
 }
 
+export interface NavigationSettingsViewProps {
+    /** The scope to select after the load, from the route; site-wide when null or unknown. */
+    scope: string | null;
+}
+
 /** The base URL warning and the issues that belong to no row. */
 const ScreenAlerts = observer(({ presenter }: ScreenProps) => {
     const { vm } = presenter;
@@ -138,7 +143,7 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
     );
 });
 
-const NavigationSettingsContent = observer(() => {
+const NavigationSettingsContent = observer(({ scope }: NavigationSettingsViewProps) => {
     const { presenter } = useFeature(NavigationSettingsPresenterFeature);
     const notifier = useEditorNotifier();
     const { settingsFields } = useNavigationMenusConfig();
@@ -151,10 +156,10 @@ const NavigationSettingsContent = observer(() => {
         presenter.setRegistrations(settingsFields);
     }, [presenter, settingsFields]);
 
-    // One presenter per visit: the scope's container is made once.
+    // One presenter per visit: the scope's container is made once. A new route scope loads again.
     useEffect(() => {
-        void presenter.load();
-    }, [presenter]);
+        void presenter.init({ scope });
+    }, [presenter, scope]);
 
     useEffect(() => {
         return () => presenter.dispose();
@@ -189,7 +194,7 @@ const NavigationSettingsContent = observer(() => {
 });
 
 /** The navigation settings screen: a transient presenter in a child container per visit. */
-export const NavigationSettingsView = () => {
+export const NavigationSettingsView = ({ scope }: NavigationSettingsViewProps) => {
     const container = useContainer();
 
     const scopedContainer = useMemo(() => {
@@ -201,7 +206,7 @@ export const NavigationSettingsView = () => {
     return (
         <NavigationMenusWithConfig>
             <DiContainerProvider container={scopedContainer}>
-                <NavigationSettingsContent />
+                <NavigationSettingsContent scope={scope} />
             </DiContainerProvider>
         </NavigationMenusWithConfig>
     );

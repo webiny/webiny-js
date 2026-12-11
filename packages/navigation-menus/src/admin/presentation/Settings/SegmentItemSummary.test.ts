@@ -30,7 +30,8 @@ const row = (
     key: string,
     label: string,
     levels: SettingsLevelValues[],
-    error: string | null = null
+    error: string | null = null,
+    valueLabels: Record<string, string> | null = null
 ): SettingRowVm => {
     const own = levels[0].values;
     return SettingRow.from({
@@ -41,6 +42,7 @@ const row = (
         owned: Object.hasOwn(own, key),
         chain: SettingsLevelChain.from(levels).entries([key, DEFAULT_ENTRY]),
         levelLabel,
+        valueLabels,
         error,
         warnings: [],
         readOnly: false
@@ -52,7 +54,8 @@ const summarize = (
     levels: SettingsLevelValues[],
     errors: Record<string, string> = {},
     emptyText = "Uses defaults",
-    fallbackTagText = "Uses defaults"
+    fallbackTagText = "Uses defaults",
+    changed = false
 ) => {
     const rows = [
         row(scope, ENTRY, "Entry", levels, errors[ENTRY] ?? null),
@@ -66,7 +69,8 @@ const summarize = (
         scope,
         levelLabel,
         emptyText,
-        fallbackTagText
+        fallbackTagText,
+        changed
     }).toVm();
 };
 
@@ -132,5 +136,28 @@ describe("SegmentItemSummary", () => {
     it("tags an item without a value with the fallback tag text", () => {
         const summary = summarize(siteWide, [level("global", {})], {}, "Not set", "Not set");
         expect(summary.sourceTag).toEqual({ text: "Not set", variant: "neutral-muted" });
+    });
+
+    it("says Unsaved changes for a changed item", () => {
+        const levels = [level("language", { [ENTRY]: "/a" })];
+        const summary = summarize(german, levels, {}, "Uses defaults", "Uses defaults", true);
+        expect(summary.description).toBe("Unsaved changes");
+        expect(summary.sourceTag).toEqual({ text: "Set for German", variant: "accent-light" });
+    });
+
+    it("prints a labelled value as its label", () => {
+        const labels: Record<string, string> = { always: "Always add" };
+        const levels = [level("global", { [ENTRY]: "always" })];
+        const summary = SegmentItemSummary.from({
+            title: "Defaults",
+            rows: [row(siteWide, ENTRY, "Entry", levels, null, labels)],
+            setCount: 1,
+            scope: siteWide,
+            levelLabel,
+            emptyText: "Not set",
+            fallbackTagText: "Not set",
+            changed: false
+        }).toVm();
+        expect(summary.description).toBe("Entry Always add");
     });
 });

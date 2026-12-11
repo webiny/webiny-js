@@ -41,6 +41,7 @@ interface ISetupOptions {
     canEdit?: boolean;
     outdatedMenus?: number;
     segmented?: boolean;
+    scope?: string | null;
 }
 
 interface ISetupResult {
@@ -136,13 +137,13 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
                         <NavigationMenusConfig>
                             <NavigationMenusConfig.SettingsField settingKey={"baseUrl"} />
                         </NavigationMenusConfig>
-                        <NavigationSettingsView />
+                        <NavigationSettingsView scope={options.scope ?? null} />
                     </DiContainerProvider>
                 </AdminUiProvider>
             </Properties>
         </CompositionProvider>
     );
-    await screen.findByRole("heading", { name: /Navigation settings · Site-wide/ });
+    await screen.findByRole("heading", { name: /Navigation settings · / });
 
     return {
         presenter: () =>
@@ -171,6 +172,13 @@ describe("NavigationSettingsView", () => {
     afterEach(() => {
         cleanup();
         leaveGuard.mockClear();
+    });
+
+    it("opens the scope of the route", async () => {
+        await setup({ scope: "language:de" });
+        expect(
+            screen.getByRole("heading", { name: /Navigation settings · German/ })
+        ).not.toBeNull();
     });
 
     it("shows the scopes, the info alert and the scope's title", async () => {

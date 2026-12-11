@@ -1,5 +1,5 @@
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
-import { SettingsScopeId } from "./SettingsScopeId.js";
+import { SettingsScopeId } from "~/admin/domain/settings/SettingsScopeId.js";
 
 /** The warnings of a saved settings update by scope and key; only site-wide and language ones. */
 export class SettingsSaveWarnings {

@@ -1,12 +1,7 @@
 import React from "react";
 import { Select } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
-
-const OPTIONS = [
-    { label: "Keep as built", value: "leave" },
-    { label: "Always add", value: "add" },
-    { label: "Always remove", value: "remove" }
-];
+import { TRAILING_SLASH_OPTIONS } from "./TrailingSlashOptions.js";
 
 export const TrailingSlashSettingInput = ({
     label,
@@ -24,7 +19,7 @@ export const TrailingSlashSettingInput = ({
             description={description ?? undefined}
             value={typeof value === "string" && value !== "" ? value : "leave"}
             onChange={next => onChange(next)}
-            options={OPTIONS}
+            options={TRAILING_SLASH_OPTIONS}
             validation={error ? { isValid: false, message: error } : undefined}
             // The select has no read only mode: an inherited value is shown disabled.
             disabled={readOnly || inherited}

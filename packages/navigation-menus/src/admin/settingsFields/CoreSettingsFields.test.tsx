@@ -64,6 +64,12 @@ describe("CoreSettingsFields", () => {
         expect(baseUrl.input).toBe(TextSettingInput);
         expect(trailingSlash.input).toBe(TrailingSlashSettingInput);
         expect(trailingSlash.emptyValue).toBe("leave");
+        expect(trailingSlash.valueLabels).toEqual({
+            leave: "Keep as built",
+            add: "Always add",
+            remove: "Always remove"
+        });
+        expect(baseUrl.valueLabels).toBeUndefined();
     });
 
     it("TextSettingInput writes strings and disables when read-only", () => {

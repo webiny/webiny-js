@@ -35,6 +35,7 @@ const row = (key: string, overrides: Partial<SettingRowVm> = {}): SettingRowVm =
     actionText: null,
     fallbackText: null,
     chain: [],
+    valueLabels: null,
     error: null,
     warnings: [],
     readOnly: false,

@@ -80,6 +80,7 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
         return {
             value: this.value,
             readOnly: this.readOnly,
+            focused: this.focused,
             showPlaceholders: (this.focused || this.menuOpen) && !this.readOnly,
             menuOpen: this.menuOpen,
             placeholders: this.placeholders,

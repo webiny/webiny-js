@@ -41,6 +41,11 @@ export interface NavigationSettingsVm {
     dialog: "stale" | null;
 }
 
+export interface NavigationSettingsInit {
+    /** The scope to select after the load, from the route; site-wide when unknown or null. */
+    scope: string | null;
+}
+
 /** What the screen tells the user; the view supplies it once through `setNotifier`. */
 export interface SettingsNotifier {
     success(message: string): void;
@@ -50,7 +55,8 @@ export interface SettingsNotifier {
 export interface INavigationSettingsPresenter {
     readonly vm: NavigationSettingsVm;
     setNotifier(notifier: SettingsNotifier): void;
-    load(): Promise<void>;
+    /** Loads the screen and selects `scope` when it is a listed scope. */
+    init(params: NavigationSettingsInit): Promise<void>;
     setRegistrations(configs: SettingsFieldConfig[]): void;
     inputFor(key: string): React.ComponentType<SettingInputProps>;
     contextFor(key: string): Record<string, unknown> | null;

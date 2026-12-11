@@ -57,6 +57,7 @@ export class SettingsSections {
     }
 
     private defaultsItem(title: string, rows: SettingRowVm[]): SettingSegmentItemVm {
+        const key = `${title}:defaults`;
         const setCount = rows.filter(row => Object.hasOwn(this.input.values, row.key)).length;
         const summary = SegmentItemSummary.from({
             title: DEFAULTS_TITLE,
@@ -65,10 +66,11 @@ export class SettingsSections {
             scope: this.input.scope,
             levelLabel: level => this.input.levelLabel(level),
             emptyText: "Not set",
-            fallbackTagText: "Not set"
+            fallbackTagText: "Not set",
+            changed: key === this.input.changedItemKey
         }).toVm();
         return {
-            key: `${title}:defaults`,
+            key,
             value: "",
             label: DEFAULTS_TITLE,
             setCount,
@@ -103,6 +105,7 @@ export class SettingsSections {
             const label = fields.length > 1 ? `${entry.label} · ${field.label}` : entry.label;
             return { ...row, label };
         });
+        const key = `${keyPrefix}:${entry.value}`;
         const owned = rows.filter(row => Object.hasOwn(this.input.values, row.key));
         const summary = SegmentItemSummary.from({
             title: entry.label,
@@ -111,10 +114,11 @@ export class SettingsSections {
             scope: this.input.scope,
             levelLabel: level => this.input.levelLabel(level),
             emptyText: "Uses defaults",
-            fallbackTagText: "Uses defaults"
+            fallbackTagText: "Uses defaults",
+            changed: key === this.input.changedItemKey
         }).toVm();
         return {
-            key: `${keyPrefix}:${entry.value}`,
+            key,
             value: entry.value,
             label: entry.label,
             setCount: owned.length,
@@ -177,6 +181,7 @@ export class SettingsSections {
             owned: Object.hasOwn(input.values, key),
             chain: chain.entries(cascade),
             levelLabel: level => input.levelLabel(level),
+            valueLabels: input.valueLabels(key),
             error: input.errors[key] ?? null,
             warnings: input.warnings[key] ?? [],
             readOnly: input.readOnly

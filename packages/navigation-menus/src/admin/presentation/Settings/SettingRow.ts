@@ -32,6 +32,7 @@ export class SettingRow {
             actionText: set ? texts.setAction : texts.inheritedAction,
             fallbackText: set && !siteWide ? this.fallbackText() : null,
             chain: input.chain,
+            valueLabels: input.valueLabels,
             error: input.error,
             warnings: input.warnings,
             readOnly: input.readOnly
@@ -44,7 +45,7 @@ export class SettingRow {
             return null;
         }
         const label = this.input.levelLabel(lower.level);
-        const value = SettingValueText.from(lower.value);
+        const value = SettingValueText.from(lower.value, this.input.valueLabels);
         return `${label.charAt(0).toUpperCase()}${label.slice(1)}: ${value.toString()}`;
     }
 

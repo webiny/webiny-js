@@ -103,6 +103,8 @@ export interface IMenuSettingsPresenter {
     nodeInputFor(settingKey: string): React.ComponentType<SettingInputProps>;
     nodeContextFor(node: EditorNode, settingKey: string): Record<string, unknown> | null;
     nodeEmptyValue(settingKey: string): unknown;
+    /** The registration's value to label map of the key; null without one. */
+    valueLabelsFor(settingKey: string): Record<string, string> | null;
     dispose(): void;
 }
 

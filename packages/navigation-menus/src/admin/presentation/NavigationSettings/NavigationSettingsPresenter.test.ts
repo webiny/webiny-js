@@ -36,6 +36,7 @@ interface ISetupOptions {
     codeChanges?: CodeChanges;
     segmentsFail?: boolean;
     models?: Array<{ value: string; label: string }>;
+    scope?: string | null;
 }
 
 interface IScopeShape {
@@ -210,7 +211,7 @@ describe("NavigationSettingsPresenter", () => {
         presenter = container.resolve(Abstraction);
         notifier = { success: vi.fn(), error: vi.fn() };
         presenter.setNotifier(notifier as unknown as SettingsNotifier);
-        await presenter.load();
+        await presenter.init({ scope: options.scope ?? null });
     };
 
     beforeEach(async () => {
@@ -253,6 +254,22 @@ describe("NavigationSettingsPresenter", () => {
             expect(listUsed).toHaveBeenCalledTimes(2);
             const group = presenter.vm.sections.find(s => s.title === "CMS")?.segmentGroups[0];
             expect(group?.error).toBeNull();
+        });
+    });
+
+    describe("route scope", () => {
+        it("selects the scope given on init", async () => {
+            await setup({ scope: "language:de" });
+            expect(presenter.vm.selectedScopeId).toBe("language:de");
+        });
+
+        it("selects site-wide for an unknown scope", async () => {
+            await setup({ scope: "language:xx" });
+            expect(presenter.vm.selectedScopeId).toBe("global");
+        });
+
+        it("selects site-wide without a scope", () => {
+            expect(presenter.vm.selectedScopeId).toBe("global");
         });
     });
 
@@ -719,6 +736,22 @@ describe("NavigationSettingsPresenter", () => {
             presenter.doneSegmentItem();
             expect(presenter.vm.openSegmentItem).toBeNull();
             expect(findRow(presenter, ARTICLE_ENTRY).value).toBe("/changed");
+        });
+
+        it("describes the open item as Unsaved changes after a change, the summary after Cancel", () => {
+            const item = (key: string) =>
+                cmsSection(presenter)
+                    .segmentGroups.flatMap(group => group.items)
+                    .find(entry => entry.key === key);
+            presenter.openSegmentItem(ARTICLE);
+            expect(item(ARTICLE)?.summary.description).toBe("Entry URL template /a");
+            presenter.setValue(PAGE_ENTRY, "/other");
+            expect(item(ARTICLE)?.summary.description).toBe("Entry URL template /a");
+            presenter.setValue(ARTICLE_ENTRY, "/changed");
+            expect(item(ARTICLE)?.summary.description).toBe("Unsaved changes");
+            expect(item(PAGE)?.summary.description).toBe("Entry URL template /other");
+            presenter.cancelSegmentItem();
+            expect(item(ARTICLE)?.summary.description).toBe("Entry URL template /a");
         });
 
         it("restores only the open item's keys on cancel", () => {

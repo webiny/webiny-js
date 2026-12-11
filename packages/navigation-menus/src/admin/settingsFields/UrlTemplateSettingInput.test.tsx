@@ -293,6 +293,21 @@ describe("UrlTemplateSettingInput", () => {
         expect(screen.getByText("Careful.")).toBeTruthy();
     });
 
+    it("shows the preview warnings only while focused", async () => {
+        setup();
+        await focusInput();
+        expect(await screen.findByText("Careful.")).toBeTruthy();
+        await blurInput(document.body);
+        expect(screen.getByText("Preview: https://a.b/blog")).toBeTruthy();
+        expect(screen.queryByText("Careful.")).toBeNull();
+        // The fired focus out leaves the input the active element: blur it before the next focus.
+        await act(async () => {
+            textbox().blur();
+        });
+        await focusInput();
+        expect(screen.getByText("Careful.")).toBeTruthy();
+    });
+
     it("makes no preview without context", async () => {
         const { preview } = setup({ context: null });
         await focusInput();

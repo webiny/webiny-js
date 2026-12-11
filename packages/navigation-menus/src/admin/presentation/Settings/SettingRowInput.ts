@@ -14,6 +14,8 @@ export interface SettingRowInput {
     /** Most specific first; a node entry is keyed by its `overrideKey`. */
     chain: SettingChainEntry[];
     levelLabel(level: SettingsLevelValues): string;
+    /** The registration's value to label map; null without one. */
+    valueLabels: Record<string, string> | null;
     error: string | null;
     warnings: string[];
     readOnly: boolean;

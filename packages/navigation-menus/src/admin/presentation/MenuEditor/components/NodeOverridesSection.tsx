@@ -38,6 +38,11 @@ export const NodeOverridesSection = observer(
                 {OPEN_SETTINGS_TEXT}
             </Link>
         ) : null;
+        // "Why this value?" links a site-wide or language winner to its settings scope (A21).
+        let openLevel: ((scopeId: string) => void) | null = null;
+        if (vm.canOpenSettings) {
+            openLevel = scope => goToRoute(Routes.Settings, { scope });
+        }
         return (
             <Grid.Column span={12}>
                 <div className={"flex flex-col gap-md"}>
@@ -70,6 +75,7 @@ export const NodeOverridesSection = observer(
                             input={nodeForm.inputFor(row.key)}
                             context={nodeForm.contextFor(row.key)}
                             levelLabel={level => menuSettings.levelLabel(level)}
+                            onOpenLevel={openLevel}
                             onChange={(key, value) => nodeForm.setOverride(key, value)}
                             onSet={key => nodeForm.setOwnOverride(key)}
                             onReset={key => nodeForm.setOverride(key, undefined)}

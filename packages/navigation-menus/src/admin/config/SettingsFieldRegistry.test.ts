@@ -39,6 +39,15 @@ describe("SettingsFieldRegistry", () => {
         expect(registry.contextFor(input)).toBeNull();
         expect(registry.cascadeKeys(input)).toEqual([input.settingKey]);
         expect(registry.emptyValue("x")).toBe("");
+        expect(registry.valueLabelsFor("x")).toBeNull();
+    });
+
+    it("returns the registration's value labels", () => {
+        const labels: Record<string, string> = { add: "Always add" };
+        const registry = SettingsFieldRegistry.from([
+            { key: "trailingSlash", valueLabels: labels }
+        ]);
+        expect(registry.valueLabelsFor("trailingSlash")).toBe(labels);
     });
 
     it("defaults for a registration without the optional members", () => {

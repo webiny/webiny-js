@@ -19,6 +19,10 @@ export interface SettingsSectionsInput {
     /** The less specific levels, most specific first. */
     inherited: SettingsLevelValues[];
     cascadeKeys(key: string): string[];
+    /** The registration's value to label map of the key; null without one. */
+    valueLabels(key: string): Record<string, string> | null;
+    /** The key of the open segment item when its values changed since it opened, else null. */
+    changedItemKey: string | null;
     levelLabel(level: SettingsLevelValues): string;
     errors: Record<string, string>;
     warnings: Record<string, string[]>;

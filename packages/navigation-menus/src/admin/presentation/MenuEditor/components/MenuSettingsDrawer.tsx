@@ -13,45 +13,54 @@ const URLS_TAB = "urls";
 
 export interface MenuSettingsDrawerProps {
     presenter: IMenuEditorPresenter;
+    /** Opens the navigation settings of a scope id; null shows no link. */
+    onOpenLevel: ((scopeId: string) => void) | null;
 }
 
 /**
  * The menu settings drawer (Decision 9), opened by the toolbar's "Menu settings" button. Edits
  * apply to the menu draft at once; the editor's Save saves them with the revision.
  */
-export const MenuSettingsDrawer = observer(({ presenter }: MenuSettingsDrawerProps) => {
-    const { menuSettings } = presenter;
-    const { vm } = menuSettings;
-    return (
-        <Drawer
-            open={vm.open}
-            onOpenChange={open => {
-                if (!open) {
-                    menuSettings.close();
-                }
-            }}
-            title={DRAWER_TITLE}
-        >
-            <Tabs
-                value={vm.tab}
-                onValueChange={value =>
-                    menuSettings.setTab(value === URLS_TAB ? "urls" : "general")
-                }
-                tabs={[
-                    <Tabs.Tab
-                        key={"general"}
-                        value={"general"}
-                        trigger={GENERAL_TEXT}
-                        content={<MenuSettingsGeneralTab presenter={menuSettings} />}
-                    />,
-                    <Tabs.Tab
-                        key={URLS_TAB}
-                        value={URLS_TAB}
-                        trigger={URLS_TEXT}
-                        content={<MenuSettingsUrlsTab presenter={menuSettings} />}
-                    />
-                ]}
-            />
-        </Drawer>
-    );
-});
+export const MenuSettingsDrawer = observer(
+    ({ presenter, onOpenLevel }: MenuSettingsDrawerProps) => {
+        const { menuSettings } = presenter;
+        const { vm } = menuSettings;
+        return (
+            <Drawer
+                open={vm.open}
+                onOpenChange={open => {
+                    if (!open) {
+                        menuSettings.close();
+                    }
+                }}
+                title={DRAWER_TITLE}
+            >
+                <Tabs
+                    value={vm.tab}
+                    onValueChange={value =>
+                        menuSettings.setTab(value === URLS_TAB ? "urls" : "general")
+                    }
+                    tabs={[
+                        <Tabs.Tab
+                            key={"general"}
+                            value={"general"}
+                            trigger={GENERAL_TEXT}
+                            content={<MenuSettingsGeneralTab presenter={menuSettings} />}
+                        />,
+                        <Tabs.Tab
+                            key={URLS_TAB}
+                            value={URLS_TAB}
+                            trigger={URLS_TEXT}
+                            content={
+                                <MenuSettingsUrlsTab
+                                    presenter={menuSettings}
+                                    onOpenLevel={onOpenLevel}
+                                />
+                            }
+                        />
+                    ]}
+                />
+            </Drawer>
+        );
+    }
+);

@@ -77,6 +77,7 @@ const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     actionText: "Override for this menu",
     fallbackText: null,
     chain,
+    valueLabels: null,
     error: null,
     warnings: [],
     readOnly: false,
@@ -223,9 +224,85 @@ describe("InheritedSettingField", () => {
         expect(received[received.length - 1].readOnly).toBe(false);
     });
 
-    it("shows the error and warnings", () => {
+    it("shows the error at once and the warnings only while the field has the focus", () => {
         setup(createRow({ error: "Broken.", warnings: ["Careful."] }));
         expect(screen.getByText("Broken.")).toBeTruthy();
+        expect(screen.queryByText("Careful.")).toBeNull();
+        const input = screen.getByLabelText("input baseUrl");
+        fireEvent.focus(input);
         expect(screen.getByText("Careful.")).toBeTruthy();
+        fireEvent.blur(input, {
+            relatedTarget: screen.getByRole("button", { name: "Override for this menu" })
+        });
+        expect(screen.getByText("Careful.")).toBeTruthy();
+        fireEvent.blur(input, { relatedTarget: document.body });
+        expect(screen.queryByText("Careful.")).toBeNull();
+    });
+
+    it("shows the warnings of a field focused on request", () => {
+        setup(createRow({ set: true, value: "v", warnings: ["Careful."] }), FakeInput, {
+            focus: true,
+            onFocused: vi.fn()
+        });
+        expect(screen.getByText("Careful.")).toBeTruthy();
+    });
+
+    it("links a site-wide winner to the site-wide settings", () => {
+        const onOpenLevel = vi.fn();
+        setup(createRow({ chain: threeLevelChain }), FakeInput, { onOpenLevel });
+        fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
+        fireEvent.click(screen.getByRole("button", { name: "Open site-wide settings" }));
+        expect(onOpenLevel).toHaveBeenCalledWith("global");
+    });
+
+    it("links a language winner to that language's settings", () => {
+        const onOpenLevel = vi.fn();
+        const languageChain: SettingChainEntry[] = [
+            { level: level("menu"), key: null, value: undefined, used: false },
+            {
+                level: { level: "language", language: "de", values: {} },
+                key: "baseUrl",
+                value: "https://de.b",
+                used: true
+            },
+            { level: level("global"), key: "baseUrl", value: "https://a.b", used: false }
+        ];
+        setup(createRow({ chain: languageChain }), FakeInput, { onOpenLevel });
+        fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
+        fireEvent.click(screen.getByRole("button", { name: "Open German settings" }));
+        expect(onOpenLevel).toHaveBeenCalledWith("language:de");
+    });
+
+    it("has no link for a menu winner or without the callback", () => {
+        const menuChain: SettingChainEntry[] = [
+            { level: level("node"), key: null, value: undefined, used: false },
+            { level: level("menu"), key: "baseUrl", value: "https://m.b", used: true },
+            { level: level("global"), key: "baseUrl", value: "https://a.b", used: false }
+        ];
+        setup(createRow({ chain: menuChain }), FakeInput, { onOpenLevel: vi.fn() });
+        fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
+        expect(screen.queryByRole("button", { name: /^Open / })).toBeNull();
+        cleanup();
+        setup(createRow({ chain: threeLevelChain }));
+        fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
+        expect(screen.queryByRole("button", { name: "Open site-wide settings" })).toBeNull();
+    });
+
+    it("shows a labelled chain value as its label", () => {
+        const slashChain: SettingChainEntry[] = [
+            { level: level("node"), key: null, value: undefined, used: false },
+            { level: level("menu"), key: null, value: undefined, used: false },
+            { level: level("global"), key: "trailingSlash", value: "add", used: true }
+        ];
+        setup(
+            createRow({
+                key: "trailingSlash",
+                chain: slashChain,
+                valueLabels: { add: "Always add" }
+            })
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
+        expect(screen.getByText("Always add")).toBeTruthy();
+        expect(screen.queryByText("add")).toBeNull();
     });
 });

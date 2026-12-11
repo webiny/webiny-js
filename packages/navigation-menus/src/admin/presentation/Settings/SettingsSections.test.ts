@@ -49,6 +49,8 @@ const create = (overrides: Partial<SettingsSectionsInput> = {}): SettingsSection
     values: {},
     inherited: [],
     cascadeKeys: key => [key],
+    valueLabels: () => null,
+    changedItemKey: null,
     levelLabel: labelFor,
     errors: {},
     warnings: {},
@@ -283,6 +285,31 @@ describe("SettingsSections", () => {
             expect(cms.defaults?.summary.title).toBe("Defaults");
             expect(cms.defaults?.summary.description).toBe("Default entry URL template /d");
             expect(cms.defaults?.summary.sourceTag.text).toBe("Set site-wide");
+        });
+
+        it("says Unsaved changes only on the changed item", () => {
+            const [, cms] = SettingsSections.from(
+                create({
+                    values: { "cms.models.a.entryUrlTemplate": "/a" },
+                    segments,
+                    changedItemKey: "CMS:cms.models:a"
+                })
+            ).toList();
+            const [article, blog] = cms.segmentGroups[0].items;
+            expect(article.summary.description).toBe("Unsaved changes");
+            expect(blog.summary.description).toBe("Uses defaults");
+            expect(cms.defaults?.summary.description).toBe("Not set");
+        });
+
+        it("gives each row the value labels of its key", () => {
+            const labels: Record<string, string> = { add: "Always add" };
+            const [general] = SettingsSections.from(
+                create({ valueLabels: key => (key === "trailingSlash" ? labels : null) })
+            ).toList();
+            const slash = general.rows.find(row => row.key === "trailingSlash");
+            const base = general.rows.find(row => row.key === "baseUrl");
+            expect(slash?.valueLabels).toBe(labels);
+            expect(base?.valueLabels).toBeNull();
         });
 
         it("says Not set on an empty Defaults item", () => {

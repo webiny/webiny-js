@@ -27,6 +27,7 @@ import type { SettingSegmentItemVm, SettingsSectionVm } from "../Settings/Settin
 import { NavigationSettingsPresenter as Abstraction } from "./abstractions.js";
 import type {
     INavigationSettingsPresenter,
+    NavigationSettingsInit,
     NavigationSettingsVm,
     SettingsNotifier,
     SettingsScopeItemVm
@@ -37,7 +38,7 @@ import { SegmentItemsState } from "./SegmentItemsState.js";
 import { SettingsDraft } from "./SettingsDraft.js";
 import { SettingsSaveIssues } from "./SettingsSaveIssues.js";
 import { SettingsSaveWarnings } from "./SettingsSaveWarnings.js";
-import { SettingsScopeId } from "./SettingsScopeId.js";
+import { SettingsScopeId } from "~/admin/domain/settings/SettingsScopeId.js";
 
 const SITE_WIDE_TEXT = "site-wide";
 const SITE_WIDE_LABEL = "Site-wide";
@@ -176,8 +177,9 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         return SettingsLevelText.from(level.level, languageName).text;
     }
 
-    async load(): Promise<void> {
-        await this.fetch(SettingsScopeId.GLOBAL);
+    async init(params: NavigationSettingsInit): Promise<void> {
+        // An unknown scope falls back to site-wide once the scopes are listed.
+        await this.fetch(params.scope ?? SettingsScopeId.GLOBAL);
     }
 
     async reloadAfterStale(): Promise<void> {
@@ -589,11 +591,18 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             values: draft.values(this.selectedScopeId),
             inherited,
             cascadeKeys: key => this.cascadeKeys(key),
+            valueLabels: key => this.registry.valueLabelsFor(key),
+            changedItemKey: this.changedItemKey(draft),
             levelLabel: level => this.levelLabel(level),
             errors: this.errors[this.selectedScopeId] ?? {},
             warnings: this.warnings[this.selectedScopeId] ?? {},
             readOnly: !this.canEdit()
         }).toList();
+    }
+
+    private changedItemKey(draft: SettingsDraft): string | null {
+        const changed = this.segmentItems.isChanged(draft, this.selectedScopeId);
+        return changed ? this.segmentItems.openKey : null;
     }
 
     private baseUrlMissing(): boolean {

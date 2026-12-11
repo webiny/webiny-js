@@ -37,6 +37,10 @@ export class SettingsFieldRegistry {
         return this.find(key)?.columns ?? null;
     }
 
+    valueLabelsFor(key: string): Record<string, string> | null {
+        return this.find(key)?.valueLabels ?? null;
+    }
+
     emptyValue(key: string): unknown {
         const config = this.find(key);
         return config && config.emptyValue !== undefined ? config.emptyValue : "";

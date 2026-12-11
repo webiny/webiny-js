@@ -562,6 +562,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             owned,
             chain: [nodeEntry, ...inherited],
             levelLabel: level => menuSettings.levelLabel(level),
+            valueLabels: menuSettings.valueLabelsFor(settingKey),
             error: issues.overrides[overrideKey] ?? null,
             warnings,
             readOnly
