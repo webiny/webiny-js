@@ -205,14 +205,23 @@ export class FieldPath {
             return [...ancestors, label].join(" › ");
         }
 
+        const leaf = this.leafName();
+        return [...ancestors, leaf].join(" › ");
+    }
+
+    /**
+     * The last segment written for a reader, for a change recorded without a label: a field id
+     * humanised, an item segment as it is encoded.
+     */
+    leafName(): string {
         const last = this.segments.at(-1);
-        let leaf = this.toString();
-        if (last) {
-            const lastSegment = FieldPath.encodeSegment(last);
-            leaf = FieldName.fromFieldId(lastSegment).toString();
+
+        if (!last) {
+            return this.toString();
         }
 
-        return [...ancestors, leaf].join(" › ");
+        const lastSegment = FieldPath.encodeSegment(last);
+        return FieldName.fromFieldId(lastSegment).toString();
     }
 
     equals(other: FieldPath): boolean {

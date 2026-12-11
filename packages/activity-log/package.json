@@ -21,12 +21,14 @@
     "@webiny/api-headless-cms": "0.0.0",
     "@webiny/api-headless-cms-workflows": "0.0.0",
     "@webiny/api-workflows": "0.0.0",
+    "@webiny/app": "0.0.0",
     "@webiny/app-admin": "0.0.0",
     "@webiny/background-tasks": "0.0.0",
     "@webiny/feature": "0.0.0",
     "@webiny/icons": "0.0.0",
     "@webiny/project-extensions": "0.0.0",
     "@webiny/utils": "0.0.0",
+    "mobx": "^7.1.8",
     "react": "19.3.1"
   },
   "devDependencies": {
