@@ -16,6 +16,7 @@ import { CmsEntryFormPresenterFeature } from "./presentation/CmsEntryForm/featur
 import { CmsEntryListFormPresenterFeature } from "./presentation/CmsEntryListForm/feature.js";
 import { SettingKeySegments } from "@webiny/navigation-menus/admin/features/SettingKeySegments/abstractions.js";
 import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
+import { CmsEntryListLeadForm } from "./nodeTypes/CmsEntryListLeadForm.js";
 
 interface ProbeProps {
     onConfig: (config: NavigationMenusConfigData) => void;
@@ -140,6 +141,9 @@ describe("NavigationMenusCmsAdmin", () => {
         expect(list.titleFallbackTag).toBeUndefined();
         expect(list.linkless).toBe(false);
         expect(list.defaultData?.()).toEqual({ sort: ["firstPublishedOn_DESC"], limit: 10 });
+        expect(list.leadForm).toBe(CmsEntryListLeadForm);
+        expect(entry.leadForm).toBeUndefined();
+        expect(model.leadForm).toBeUndefined();
     });
 
     it("never requires an entry or model title, requires a list title only as children", async () => {

@@ -1,0 +1,32 @@
+/** The sort a model change writes: the server default when no `sort` is stored. */
+const DEFAULT_SORT = "firstPublishedOn_DESC";
+
+/**
+ * A `cmsEntryList` node's data after picking a model: the new `modelId`, the default sort and no
+ * `where` (the old model's conditions do not apply); the rest is kept.
+ */
+export class ListModelChange {
+    private constructor(
+        private readonly data: Record<string, unknown>,
+        private readonly modelId: string
+    ) {}
+
+    static from(data: Record<string, unknown>, modelId: string): ListModelChange {
+        return new ListModelChange(data, modelId);
+    }
+
+    /** The full next data; the same `data` when the model is the stored one. */
+    next(): Record<string, unknown> {
+        const stored = typeof this.data.modelId === "string" ? this.data.modelId : "";
+        if (stored === this.modelId) {
+            return this.data;
+        }
+        const next: Record<string, unknown> = {
+            ...this.data,
+            modelId: this.modelId,
+            sort: [DEFAULT_SORT]
+        };
+        delete next.where;
+        return next;
+    }
+}

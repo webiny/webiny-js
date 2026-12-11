@@ -14,6 +14,7 @@ import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderO
 import { ModelOptionsPresenterFeature } from "~/admin/presentation/ModelOptions/feature.js";
 import { CmsEntryListFormPresenterFeature } from "~/admin/presentation/CmsEntryListForm/feature.js";
 import { CmsEntryListForm } from "./CmsEntryListForm.js";
+import { CmsEntryListLeadForm } from "./CmsEntryListLeadForm.js";
 
 /* No SVG transform in the test runner. */
 vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
@@ -53,6 +54,7 @@ const deferred = <T,>(): IDeferred<T> => {
 
 interface ISetup {
     onChange: ReturnType<typeof vi.fn>;
+    describe: ReturnType<typeof vi.fn>;
 }
 
 interface IHarnessProps {
@@ -87,6 +89,21 @@ const DESCRIPTION = {
         },
         { id: "folderId", label: "Folder", valueType: "text", operators: ["eq"], sortable: false },
         {
+            id: "price",
+            label: "Price",
+            valueType: "number",
+            operators: ["eq"],
+            sortable: true
+        },
+        {
+            id: "category",
+            label: "Category",
+            valueType: "choice",
+            operators: ["eq"],
+            sortable: true,
+            options: [{ label: "News", value: "news" }]
+        },
+        {
             id: "firstPublishedOn",
             label: "First published on",
             valueType: "date",
@@ -114,7 +131,10 @@ afterEach(() => {
     cleanup();
 });
 
-/** Feeds every change back as the next props, as the editor does. */
+/**
+ * The lead form, then the data form, with the same props; feeds every change back as the next
+ * props, as the editor does.
+ */
 const Harness = (props: IHarnessProps) => {
     const [data, setData] = useState(props.initial);
     const { onChange: report } = props;
@@ -133,18 +153,24 @@ const Harness = (props: IHarnessProps) => {
         readOnly: props.readOnly,
         onTargetTitle: () => undefined
     };
-    return <CmsEntryListForm {...formProps} />;
+    return (
+        <>
+            <CmsEntryListLeadForm {...formProps} />
+            <CmsEntryListForm {...formProps} />
+        </>
+    );
 };
 
 const setup = (options: ISetupOptions = {}): ISetup => {
     const container = new Container();
-    container.registerInstance(DescribeNodeTypeUseCase, {
-        execute: async (type: string) => {
-            if (type === "cmsModel") {
-                return Result.ok(MODELS);
-            }
-            return options.describe ?? Result.ok(DESCRIPTION);
+    const describe = vi.fn(async (type: string) => {
+        if (type === "cmsModel") {
+            return Result.ok(MODELS);
         }
+        return options.describe ?? Result.ok(DESCRIPTION);
+    });
+    container.registerInstance(DescribeNodeTypeUseCase, {
+        execute: describe
     } as unknown as DescribeNodeTypeUseCase.Interface);
     const folders = async (): Promise<FoldersResult> => Result.ok(FOLDERS);
     container.registerInstance(ListFolderOptionsUseCase, {
@@ -165,7 +191,7 @@ const setup = (options: ISetupOptions = {}): ISetup => {
             </DiContainerProvider>
         </AdminUiProvider>
     );
-    return { onChange };
+    return { onChange, describe };
 };
 
 const radio = (name: string): HTMLButtonElement =>
@@ -188,6 +214,10 @@ const pick = async (select: RegExp, label: string): Promise<void> => {
     });
 };
 
+/** `a` comes before `b` in the document. */
+const isBefore = (a: HTMLElement, b: HTMLElement): boolean =>
+    (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
 const described = async (): Promise<void> => {
     await screen.findByText("Default 10, up to 100");
 };
@@ -197,6 +227,7 @@ describe("CmsEntryListForm", () => {
         setup();
         await described();
 
+        expect(isBefore(combobox(/Model/), screen.getByText("Filter"))).toBe(true);
         expect(screen.getByText("Filter")).toBeTruthy();
         expect(screen.getByText("Entries matching")).toBeTruthy();
         expect(screen.getByText("of these conditions")).toBeTruthy();
@@ -219,39 +250,65 @@ describe("CmsEntryListForm", () => {
     it("words Order by the sort field's type", async () => {
         const { onChange } = setup();
         await described();
+        expect(combobox(/Order/).textContent).toContain("Newest first");
 
         await pick(/Sort by/, "Title");
         expect(onChange).toHaveBeenLastCalledWith({ ...STORED, sort: ["title_DESC"] });
-        await waitFor(() => expect(combobox(/Order/).textContent).toContain("Descending"));
+        await waitFor(() => expect(combobox(/Order/).textContent).toContain("Z to A"));
 
-        await pick(/Order/, "Ascending");
+        await pick(/Order/, "A to Z");
         expect(onChange).toHaveBeenLastCalledWith({ ...STORED, sort: ["title_ASC"] });
+
+        await pick(/Sort by/, "Category");
+        await waitFor(() => expect(combobox(/Order/).textContent).toContain("A to Z"));
+
+        await pick(/Sort by/, "Price");
+        await waitFor(() => expect(combobox(/Order/).textContent).toContain("Smallest first"));
+        await pick(/Order/, "Largest first");
+        expect(onChange).toHaveBeenLastCalledWith({ ...STORED, sort: ["price_DESC"] });
     });
 
-    it("resets where and sort when the model changes", async () => {
-        const { onChange } = setup({
+    it("resets where and sort when the model changes in the lead form", async () => {
+        const { onChange, describe } = setup({
             data: { ...STORED, where: { title_contains: "a" }, sort: ["title_ASC"] }
         });
         await described();
+        expect(screen.getByDisplayValue("a")).toBeTruthy();
 
         await pick(/Model/, "Product");
 
+        expect(onChange).toHaveBeenCalledTimes(1);
         expect(onChange).toHaveBeenLastCalledWith({
             modelId: "product",
             sort: ["firstPublishedOn_DESC"],
             limit: 10
         });
+        await waitFor(() =>
+            expect(describe).toHaveBeenLastCalledWith("cmsEntryList", { modelId: "product" })
+        );
+        await described();
+        expect(screen.queryByDisplayValue("a")).toBeNull();
+        expect(screen.getByText("Filter")).toBeTruthy();
+        expect(combobox(/Sort by/).textContent).toContain("First published on");
     });
 
-    it("shows the not-found model's text under Model", async () => {
+    it("shows the not-found model's text as an Alert where Filter would be", async () => {
         setup({
             describe: Result.fail(
                 new DomainError({ message: "Gone.", code: "NavigationMenusCms/Model/NotFound" })
             )
         });
 
-        expect(await screen.findByText("This model can't be used in menus.")).toBeTruthy();
+        const text = await screen.findByText("This model can't be used in menus.");
+        expect(text.closest("[role='alert']")).not.toBeNull();
         expect(screen.queryByText("Filter")).toBeNull();
+        expect(isBefore(combobox(/Model/), text)).toBe(true);
+    });
+
+    it("shows the modelId save error under Model", async () => {
+        setup({ errors: { modelId: "Pick a model." } });
+
+        expect(await screen.findByText("Pick a model.")).toBeTruthy();
     });
 
     it("writes any of the conditions", async () => {

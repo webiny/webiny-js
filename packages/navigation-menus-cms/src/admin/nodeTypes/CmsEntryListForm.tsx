@@ -11,7 +11,7 @@ import { ListLimitField } from "@webiny/navigation-menus/admin/presentation/List
 import { RawWhereEditor } from "@webiny/navigation-menus/admin/presentation/ListQuery/RawWhereEditor.js";
 import { notAvailableOptions } from "@webiny/navigation-menus/admin/presentation/ListQuery/notAvailableOptions.js";
 import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryMode.js";
-import { ModelSelect } from "~/admin/ModelSelect.js";
+import type { QueryFieldValueType } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
 import { CmsEntryListFormPresenterFeature } from "~/admin/presentation/CmsEntryListForm/feature.js";
 import type { CmsEntryListFormVm } from "~/admin/presentation/CmsEntryListForm/abstractions.js";
 
@@ -22,11 +22,26 @@ const MATCH_OPTIONS: SelectOptionDto[] = [
     { label: "any", value: "any" }
 ];
 
-// Placeholders (Decision 11).
+// Placeholders (Decision 11; A13). Boolean fields are not sortable.
 const DATE_ORDER_OPTIONS: SelectOptionDto[] = [
     { label: "Newest first", value: "DESC" },
     { label: "Oldest first", value: "ASC" }
 ];
+const NUMBER_ORDER_OPTIONS: SelectOptionDto[] = [
+    { label: "Smallest first", value: "ASC" },
+    { label: "Largest first", value: "DESC" }
+];
+const TEXT_ORDER_OPTIONS: SelectOptionDto[] = [
+    { label: "A to Z", value: "ASC" },
+    { label: "Z to A", value: "DESC" }
+];
+const ORDER_OPTIONS_BY_TYPE: Partial<Record<QueryFieldValueType, SelectOptionDto[]>> = {
+    date: DATE_ORDER_OPTIONS,
+    number: NUMBER_ORDER_OPTIONS,
+    text: TEXT_ORDER_OPTIONS,
+    choice: TEXT_ORDER_OPTIONS
+};
+/** A sort field the description does not list. */
 const ORDER_OPTIONS: SelectOptionDto[] = [
     { label: "Ascending", value: "ASC" },
     { label: "Descending", value: "DESC" }
@@ -38,18 +53,18 @@ const sortOptions = (vm: CmsEntryListFormVm): SelectOptionDto[] => {
     return notAvailableOptions(options, vm.sortField ? [vm.sortField] : []);
 };
 
-/** "Newest first" / "Oldest first" for a date field, "Ascending" / "Descending" otherwise. */
+/** The order words of the sort field's type; "Ascending" / "Descending" for an unlisted field. */
 const orderOptions = (vm: CmsEntryListFormVm): SelectOptionDto[] => {
     const field = vm.sortFields.find(item => item.id === vm.sortField);
-    return field?.valueType === "date" ? DATE_ORDER_OPTIONS : ORDER_OPTIONS;
+    if (!field) {
+        return ORDER_OPTIONS;
+    }
+    return ORDER_OPTIONS_BY_TYPE[field.valueType] ?? ORDER_OPTIONS;
 };
 
 const invalid = (message: string | null) => {
     return message ? { isValid: false, message } : undefined;
 };
-
-/** The target title is the entries', not the model's name. */
-const ignoreModelName = (): void => undefined;
 
 export const CmsEntryListForm = observer((props: NodeDataFormProps) => {
     const { data, onChange, errors, readOnly } = props;
@@ -83,13 +98,12 @@ export const CmsEntryListForm = observer((props: NodeDataFormProps) => {
 
     return (
         <div className={"flex flex-col gap-lg"}>
-            <ModelSelect
-                value={vm.modelId}
-                onChange={modelId => presenter.setModel(modelId)}
-                onNameChange={ignoreModelName}
-                error={vm.modelError ?? undefined}
-                readOnly={readOnly}
-            />
+            {/* The Model select is the lead form's (Decision 9). */}
+            {vm.describeError ? (
+                <Alert type={"danger"} variant={"subtle"} size={"sm"}>
+                    {vm.describeError}
+                </Alert>
+            ) : null}
             {described ? (
                 <>
                     <Separator>{"Filter"}</Separator>

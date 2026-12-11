@@ -8,6 +8,7 @@ import { ReactComponent as EntryListIcon } from "@webiny/icons/dynamic_feed.svg"
 import { CmsEntryForm } from "./nodeTypes/CmsEntryForm.js";
 import { CmsModelForm } from "./nodeTypes/CmsModelForm.js";
 import { CmsEntryListForm } from "./nodeTypes/CmsEntryListForm.js";
+import { CmsEntryListLeadForm } from "./nodeTypes/CmsEntryListLeadForm.js";
 import { ModelOptionsPresenterFeature } from "./presentation/ModelOptions/feature.js";
 import { SearchEntriesFeature } from "./features/SearchEntries/index.js";
 import { GetEntriesByIdsFeature } from "./features/GetEntriesByIds/index.js";
@@ -79,6 +80,7 @@ export const NavigationMenusCmsAdmin = () => {
                     icon={<EntryListIcon />}
                     description={"Entries of a model by query: conditions, order and limit."}
                     form={CmsEntryListForm}
+                    leadForm={CmsEntryListLeadForm}
                     titleRequired={entryListTitleRequired}
                     titleDescription={entryListTitleDescription}
                     defaultData={createEntryListData}

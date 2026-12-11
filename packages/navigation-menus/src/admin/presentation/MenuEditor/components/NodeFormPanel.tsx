@@ -190,6 +190,39 @@ const DataForm = observer(({ presenter, node, vm }: NodeFormProps) => {
     );
 });
 
+/**
+ * The registration's lead form, right after Node type (A6): the same props as the data form, so
+ * both write through one `onChange`. Keyed by node id, as the data form.
+ */
+const LeadForm = observer(({ presenter, node, vm }: NodeFormProps) => {
+    const nodeId = node.id;
+    const onChange = useCallback(
+        (data: Record<string, unknown>) => presenter.nodeForm.setData(data),
+        [presenter]
+    );
+    const onTargetTitle = useCallback(
+        (title: string | null) => presenter.nodeForm.setTargetTitle(nodeId, title),
+        [presenter, nodeId]
+    );
+    const Form = presenter.vm.nodeTypes.find(item => item.type === node.type)?.config?.leadForm;
+    if (!Form) {
+        return null;
+    }
+    return (
+        <Grid.Column span={12}>
+            <Form
+                key={node.id}
+                node={node}
+                data={node.data}
+                onChange={onChange}
+                errors={vm.issues.data}
+                readOnly={vm.kind === "readOnly"}
+                onTargetTitle={onTargetTitle}
+            />
+        </Grid.Column>
+    );
+});
+
 /** The Title, with the inherited title's tag, placeholder and description (Decision 5). */
 const TitleField = observer(({ presenter, node, vm }: NodeFormProps) => (
     <Grid.Column span={12}>
@@ -387,6 +420,7 @@ const NodeFormFields = observer((props: NodeFormProps) => {
             <Grid.Column span={6}>
                 <TypeSelect {...props} />
             </Grid.Column>
+            <LeadForm {...props} />
             {vm.placement ? (
                 // Expanding types: Title, the copy note, placement, then the data form (Decision 4).
                 <>
