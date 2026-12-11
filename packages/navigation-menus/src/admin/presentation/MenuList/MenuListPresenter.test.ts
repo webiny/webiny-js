@@ -47,6 +47,8 @@ interface ISetupOptions {
     canCreate?: boolean;
     canEditSettings?: boolean;
     codeChanges?: CodeChanges | Error;
+    /** The code changes read waits for `releaseCodeChanges`. */
+    deferCodeChanges?: boolean;
 }
 
 interface IRowShape {
@@ -222,6 +224,7 @@ describe("MenuListPresenter", () => {
     let getMenuCopies: Mock;
     let buildMessages: MenuBuildMessagesAbstraction.Interface;
     let getCodeChanges: Mock;
+    let releaseCodeChanges: () => void = () => undefined;
 
     const setup = async (options: ISetupOptions = {}): Promise<void> => {
         const container = new Container();
@@ -316,7 +319,13 @@ describe("MenuListPresenter", () => {
         } as unknown as NavigationMenuPermissions.Interface);
 
         const codeChanges = options.codeChanges ?? OUTDATED;
+        const codeChangesGate = new Promise<void>(resolve => {
+            releaseCodeChanges = resolve;
+        });
         getCodeChanges = vi.fn(async () => {
+            if (options.deferCodeChanges) {
+                await codeChangesGate;
+            }
             if (codeChanges instanceof Error) {
                 return Result.fail(new DomainError({ message: codeChanges.message }));
             }
@@ -391,6 +400,15 @@ describe("MenuListPresenter", () => {
 
         it("stays empty when the read fails", async () => {
             await setup({ canEditSettings: true, codeChanges: new Error("Read failed.") });
+            await settle();
+            expect(getCodeChanges).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.codeChanged).toBeNull();
+        });
+
+        it("ignores a read that resolves after dispose", async () => {
+            await setup({ canEditSettings: true, deferCodeChanges: true });
+            presenter.dispose();
+            releaseCodeChanges();
             await settle();
             expect(getCodeChanges).toHaveBeenCalledTimes(1);
             expect(presenter.vm.codeChanged).toBeNull();
