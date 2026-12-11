@@ -79,6 +79,22 @@ export class TimelineRecord {
     }
 
     /**
+     * Whether `other` is this record in the same state. A record is written once, and afterwards
+     * only its summary changes, when the background job fills it in. So the id, the summary and
+     * the count of withheld fields are all that can differ between two reads of one record.
+     */
+    sameAs(other: TimelineRecord): boolean {
+        return (
+            this.id === other.id &&
+            this.summary === other.summary &&
+            this.summaryKind === other.summaryKind &&
+            this.summaryRunId === other.summaryRunId &&
+            this.summaryPending === other.summaryPending &&
+            this.hiddenFieldCount === other.hiddenFieldCount
+        );
+    }
+
+    /**
      * The record as a reader who may not see some of its fields reads it.
      *
      * The changeset loses only the hidden paths, and the count of what went is kept, so "edited 3

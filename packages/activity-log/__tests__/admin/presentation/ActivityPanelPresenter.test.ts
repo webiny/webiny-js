@@ -4,8 +4,12 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { autorun } from "mobx";
+import { observableRef } from "mobx";
+import { makeAutoObservable } from "mobx";
 import { Container } from "@webiny/di";
 import { GatewayError } from "@webiny/app/errors/index.js";
+import { RowDisclosure } from "~/admin/domain/RowDisclosure.js";
 import type { TimelineRecordDto } from "~/admin/domain/TimelineRecordDto.js";
 import { ListActivityRecordsFeature } from "~/admin/features/listActivityRecords/feature.js";
 import { ListActivityRecordsGateway } from "~/admin/features/listActivityRecords/index.js";
@@ -729,5 +733,431 @@ describe("disposing", () => {
 
         expect(presenter.vm.groups).toEqual([]);
         expect(presenter.vm.loading).toBe(false);
+    });
+});
+
+/** Stands in for the CMS form: an observable entry, as the form presenter's `vm` is. */
+class FormSource {
+    current: ActivityPanelPresenter.Entry | null;
+    /** Something else the form changes, which isn't news to the panel. */
+    unrelated = 0;
+
+    constructor(initial: ActivityPanelPresenter.Entry | null) {
+        this.current = initial;
+        makeAutoObservable<FormSource>(this, { current: observableRef });
+    }
+
+    read(): ActivityPanelPresenter.Entry | null {
+        // A new object on every read, as a mapper over the form's `vm` builds.
+        void this.unrelated;
+
+        if (!this.current) {
+            return null;
+        }
+
+        return { ...this.current };
+    }
+
+    show(next: ActivityPanelPresenter.Entry | null): void {
+        this.current = next;
+    }
+
+    touch(): void {
+        this.unrelated++;
+    }
+}
+
+describe("following the form's entry", () => {
+    it("is unavailable until the form has a saved entry", async () => {
+        const gateway = scriptedGateway([page([record()])]);
+        const presenter = createPresenter(gateway);
+        const form = new FormSource(null);
+
+        presenter.follow(() => form.read());
+
+        expect(presenter.vm.available).toBe(false);
+
+        form.show(entry("v1"));
+
+        expect(presenter.vm.available).toBe(true);
+        // Following fetches nothing: the first open does.
+        expect(gateway.execute).not.toHaveBeenCalled();
+    });
+
+    it("loads the followed entry when the panel opens", async () => {
+        const gateway = scriptedGateway([page([record()])]);
+        const presenter = createPresenter(gateway);
+        const form = new FormSource(entry("v1"));
+
+        presenter.follow(() => form.read());
+        presenter.show();
+        await advance(0);
+
+        expect(gateway.execute).toHaveBeenCalledTimes(1);
+        expect(gateway.execute.mock.calls[0]![0]).toMatchObject({
+            targetId: "abc",
+            modelId: "article"
+        });
+        expect(presenter.vm.groups).toHaveLength(1);
+    });
+
+    it("doesn't read again when the form changes something other than the entry", async () => {
+        const gateway = scriptedGateway([page([record()])]);
+        const presenter = createPresenter(gateway);
+        const form = new FormSource(entry("v1"));
+
+        presenter.follow(() => form.read());
+        presenter.show();
+        await advance(0);
+        form.touch();
+        await advance(10_000);
+
+        expect(gateway.execute).toHaveBeenCalledTimes(1);
+    });
+
+    it("refreshes when the form's entry is saved", async () => {
+        const created = record({ id: "first" });
+        const updated = record({ id: "second", timestamp: "2026-09-10T11:00:00.000Z" });
+        const gateway = scriptedGateway([page([created]), page([updated, created])]);
+        const presenter = createPresenter(gateway);
+        const form = new FormSource(entry("v1"));
+
+        presenter.follow(() => form.read());
+        presenter.show();
+        await advance(0);
+        form.show(entry("v2"));
+        await advance(0);
+
+        expect(gateway.execute).toHaveBeenCalledTimes(2);
+        expect(presenter.vm.groups[0]!.rows[0]!.id).toBe("second");
+    });
+
+    it("starts over on another entry, and forgets the timeline when the entry goes", async () => {
+        const gateway = scriptedGateway([page([record()])]);
+        const presenter = createPresenter(gateway);
+        const form = new FormSource(entry("v1"));
+
+        presenter.follow(() => form.read());
+        presenter.show();
+        await advance(0);
+        form.show(entry("v1", { entryId: "other" }));
+        await advance(0);
+
+        expect(gateway.execute.mock.calls[1]![0]).toMatchObject({ targetId: "other" });
+
+        form.show(null);
+
+        expect(presenter.vm.available).toBe(false);
+        expect(presenter.vm.groups).toEqual([]);
+        expect(presenter.vm.loading).toBe(false);
+    });
+
+    it("stops following once disposed", async () => {
+        const gateway = scriptedGateway([page([record()])]);
+        const presenter = createPresenter(gateway);
+        const form = new FormSource(entry("v1"));
+
+        presenter.follow(() => form.read());
+        presenter.dispose();
+        form.show(entry("v2", { entryId: "other" }));
+        presenter.show();
+        await advance(0);
+
+        expect(presenter.vm.available).toBe(false);
+        expect(gateway.execute).not.toHaveBeenCalled();
+    });
+});
+
+describe("the filter menus", () => {
+    it("names the selected choice, counts rows, and says what the choices are drawn from", async () => {
+        const gateway = scriptedGateway([
+            page([
+                record({ revision: "abc#0002" }),
+                record({ revision: "abc#0002" }),
+                record({
+                    revision: "abc#0001",
+                    actor: { id: "key-1", type: "api-key", displayName: "content-sync" }
+                })
+            ])
+        ]);
+        const presenter = createPresenter(gateway);
+
+        await open(presenter);
+
+        const before = presenter.vm.filterMenus;
+        expect(before.revision.label).toBe("All revisions");
+        expect(before.revision.set).toBe(false);
+        expect(before.revision.note).toBe("2 revisions have recorded activity.");
+        expect(before.revision.choices.map(choice => choice.rowsLabel)).toEqual([
+            "2 rows",
+            "1 row"
+        ]);
+        expect(before.actor.offered).toBe(true);
+        expect(before.actor.note).toBe("2 people and keys have touched this entry.");
+
+        const machine = before.actor.choices.find(choice => choice.value === "key-1");
+        expect(machine?.actorKind).toBe("machine");
+
+        presenter.setRevisionFilter("abc#0001");
+        await advance(0);
+
+        const after = presenter.vm.filterMenus.revision;
+        expect(after.set).toBe(true);
+        expect(after.label).toBe("Revision 1");
+        expect(after.choices.find(choice => choice.selected)?.value).toBe("abc#0001");
+    });
+});
+
+describe("times on a row", () => {
+    it("gives a run of saves its span on hover, and a single save its moment", async () => {
+        const gateway = scriptedGateway([
+            page([
+                record({
+                    timestamp: "2026-09-10T10:20:00.000Z",
+                    changeset: [{ path: "a", label: "A" }]
+                }),
+                record({
+                    timestamp: "2026-09-10T10:10:00.000Z",
+                    changeset: [{ path: "b", label: "B" }]
+                })
+            ])
+        ]);
+        const presenter = createPresenter(gateway);
+
+        await open(presenter);
+
+        const row = presenter.vm.groups[0]!.rows[0]!;
+        expect(row.timeIsValid).toBe(true);
+        expect(row.expandable).toBe(true);
+        expect(row.exactTime).toContain(" — ");
+        // Neither save joined a summary run, so each is a run of its own, timed by its clock.
+        expect(row.runs).toHaveLength(2);
+        expect(row.runs[0]!.clock).not.toBe("");
+        expect(row.runs[0]!.saves[0]!.clock).not.toBe("");
+    });
+
+    it("shows a time that doesn't parse as it came", async () => {
+        const gateway = scriptedGateway([page([record({ timestamp: "not a time" })])]);
+        const presenter = createPresenter(gateway);
+
+        await open(presenter);
+
+        const row = presenter.vm.groups[0]!.rows[0]!;
+        expect(row.timeIsValid).toBe(false);
+        expect(row.exactTime).toBe("not a time");
+        expect(row.expandable).toBe(false);
+    });
+});
+
+describe("a read that supersedes another", () => {
+    /**
+     * Serves older pages to a read with a cursor and the scripted newest pages to the rest, so the
+     * order two overlapping reads reach the gateway in doesn't matter.
+     */
+    const pagingGateway = (newest: Response[], older: TimelineRecordDto[]) => {
+        const newestReads = scriptedGateway(newest);
+        const execute = vi.fn(async (params: ListActivityRecordsGateway.Params) => {
+            if (params.after) {
+                return page(older);
+            }
+
+            return newestReads.execute(params);
+        });
+
+        return { execute };
+    };
+
+    it("clears the refreshing state when the reader loads older activity during a refresh", async () => {
+        // The refresh is still waiting to retry when the click lands, and never comes back to
+        // clear its own flag: the reload button would stay disabled for good.
+        const first = record({ action: "entry.publish" });
+        const older = record({ action: "entry.create" });
+        const newest = page([first], { cursor: "cursor-1", hasMore: true });
+        const gateway = pagingGateway([newest], [older]);
+        const presenter = createPresenter(gateway);
+
+        await open(presenter);
+        const afterSave = entry("v2");
+        presenter.setEntry(afterSave);
+        await advance(0);
+        expect(presenter.vm.refreshing).toBe(true);
+
+        await presenter.loadMore();
+
+        expect(presenter.vm.refreshing).toBe(false);
+        expect(presenter.vm.loadingMore).toBe(false);
+        const rows = presenter.vm.groups[0]!.rows.map(row => row.action);
+        expect(rows).toEqual(["entry.publish", "entry.create"]);
+    });
+
+    it("leaves load-older usable when a save supersedes it", async () => {
+        // The older page's response is dropped. Left raised, `loadingMore` would make every later
+        // click return early, with the button stuck on "Loading…".
+        const first = record({ action: "entry.publish" });
+        const saved = record({ action: "entry.unpublish", timestamp: "2026-09-12T10:00:00.000Z" });
+        const older = record({ action: "entry.create", timestamp: "2026-09-09T10:00:00.000Z" });
+        const gateway = pagingGateway(
+            [
+                page([first], { cursor: "cursor-1", hasMore: true }),
+                page([saved, first], { cursor: "cursor-1", hasMore: true })
+            ],
+            [older]
+        );
+        const presenter = createPresenter(gateway);
+
+        await open(presenter);
+        const superseded = presenter.loadMore();
+        const afterSave = entry("v2");
+        presenter.setEntry(afterSave);
+        await superseded;
+        await advance(0);
+
+        expect(presenter.vm.loadingMore).toBe(false);
+        expect(presenter.vm.refreshing).toBe(false);
+
+        await presenter.loadMore();
+
+        const rows = presenter.vm.groups[0]!.rows.map(row => row.action);
+        expect(rows).toEqual(["entry.unpublish", "entry.publish", "entry.create"]);
+    });
+
+    it("clears the loading state when a save supersedes a first load", async () => {
+        const gateway = scriptedGateway([page([record()])]);
+        const presenter = createPresenter(gateway);
+
+        await open(presenter);
+        presenter.setActorFilter("u-1");
+        expect(presenter.vm.loading).toBe(true);
+
+        const afterSave = entry("v2");
+        presenter.setEntry(afterSave);
+        await advance(10_000);
+
+        expect(presenter.vm.loading).toBe(false);
+        expect(presenter.vm.refreshing).toBe(false);
+    });
+});
+
+describe("while the panel is closed", () => {
+    it("doesn't read for a save, and reads it once on reopening", async () => {
+        // On DynamoDB with OpenSearch, every refresh attempt is an OpenSearch query nobody would
+        // see the result of.
+        const first = record({ action: "entry.create" });
+        const saved = record({ action: "entry.update" });
+        const gateway = scriptedGateway([page([first]), page([saved, first])]);
+        const presenter = createPresenter(gateway);
+
+        await open(presenter);
+        presenter.hide();
+        const afterSave = entry("v2");
+        presenter.setEntry(afterSave);
+        await advance(10_000);
+
+        expect(gateway.execute).toHaveBeenCalledTimes(1);
+
+        presenter.show();
+        await advance(0);
+
+        expect(gateway.execute).toHaveBeenCalledTimes(2);
+        expect(presenter.vm.groups[0]!.rows).toHaveLength(2);
+    });
+
+    it("stops a refresh still retrying when the panel closes", async () => {
+        const gateway = scriptedGateway([page([record()])]);
+        const presenter = createPresenter(gateway);
+
+        await open(presenter);
+        const afterSave = entry("v2");
+        presenter.setEntry(afterSave);
+        await advance(0);
+        expect(gateway.execute).toHaveBeenCalledTimes(2);
+
+        presenter.hide();
+        await advance(10_000);
+
+        expect(gateway.execute).toHaveBeenCalledTimes(2);
+        expect(presenter.vm.refreshing).toBe(false);
+    });
+
+    it("stops polling for a summary, and looks once on reopening", async () => {
+        const gateway = scriptedGateway([page([record({ summaryPending: true })])]);
+        const presenter = createPresenter(gateway);
+
+        await open(presenter);
+        presenter.hide();
+        await advance(60_000);
+
+        expect(gateway.execute).toHaveBeenCalledTimes(1);
+
+        presenter.show();
+        await advance(0);
+        expect(gateway.execute).toHaveBeenCalledTimes(2);
+
+        // Open again, so the poll picks up where it left off.
+        await advance(10_000);
+        expect(gateway.execute).toHaveBeenCalledTimes(3);
+    });
+
+    it("reads nothing on reopening when it missed nothing", async () => {
+        const gateway = scriptedGateway([page([record()])]);
+        const presenter = createPresenter(gateway);
+
+        await open(presenter);
+        presenter.hide();
+        presenter.show();
+        await advance(10_000);
+
+        expect(gateway.execute).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("rebuilding the rows", () => {
+    it("keeps the rows when only the filter bar or a loading flag changes", async () => {
+        const gateway = scriptedGateway([page([record()])]);
+        const presenter = createPresenter(gateway);
+        // Observed, as the panel's components observe it, so MobX keeps what it computed.
+        const stop = autorun(() => presenter.vm);
+
+        await open(presenter);
+        const groups = presenter.vm.groups;
+        presenter.toggleFilterBar();
+
+        expect(presenter.vm.filterBar.open).toBe(true);
+        expect(presenter.vm.groups).toBe(groups);
+        stop();
+    });
+
+    it("keeps the rows when a summary poll brings the same records back", async () => {
+        // Nearly every poll: a summary takes about a minute, and the poll looks every ten seconds.
+        const gateway = scriptedGateway([page([record({ id: "rec-a", summaryPending: true })])]);
+        const presenter = createPresenter(gateway);
+        const stop = autorun(() => presenter.vm);
+
+        await open(presenter);
+        const groups = presenter.vm.groups;
+        await advance(10_000);
+
+        expect(gateway.execute).toHaveBeenCalledTimes(2);
+        expect(presenter.vm.groups).toBe(groups);
+        stop();
+    });
+
+    it("builds what a row shows once opened only when it is read, and only once", async () => {
+        const disclose = vi.spyOn(RowDisclosure, "of");
+        const saved = record({ changeset: [{ path: "title", label: "Title" }] });
+        const gateway = scriptedGateway([page([saved])]);
+        const presenter = createPresenter(gateway);
+
+        await open(presenter);
+        const row = presenter.vm.groups[0]!.rows[0]!;
+        expect(disclose).not.toHaveBeenCalled();
+
+        const runs = row.runs;
+        const again = row.runs;
+
+        expect(runs).toHaveLength(1);
+        expect(again).toBe(runs);
+        expect(disclose).toHaveBeenCalledTimes(1);
+        disclose.mockRestore();
     });
 });

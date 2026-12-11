@@ -1,6 +1,7 @@
 import { ActionDescription } from "~/admin/domain/ActionDescription.js";
 import { ActorDescription } from "~/admin/domain/ActorDescription.js";
 import type { ChangeGroup } from "~/admin/domain/ChangeGroup.js";
+import type { FilterOptions } from "~/admin/domain/FilterOptions.js";
 import type { DisclosedRun } from "~/admin/domain/RowDisclosure.js";
 import type { DisclosedSave } from "~/admin/domain/RowDisclosure.js";
 import { RowDisclosure } from "~/admin/domain/RowDisclosure.js";
@@ -9,7 +10,11 @@ import type { Timeline } from "~/admin/domain/Timeline.js";
 import type { TimelineGroup } from "~/admin/domain/TimelineGroup.js";
 import type { TimelineItem } from "~/admin/domain/TimelineItem.js";
 import type { TimelineSentence } from "~/admin/domain/TimelineSentence.js";
+import type { TimelineCoverage } from "~/admin/domain/TimelineState.js";
+import type { TimelineFilters } from "~/admin/domain/TimelineFilters.js";
+import { Timestamp } from "~/admin/domain/Timestamp.js";
 import type { IActivityFieldGroupVm } from "./abstractions.js";
+import type { IActivityFilterMenuVm } from "./abstractions.js";
 import type { IActivityRevisionGroupVm } from "./abstractions.js";
 import type { IActivityRowVm } from "./abstractions.js";
 import type { IActivityRunVm } from "./abstractions.js";
@@ -28,6 +33,101 @@ export class TimelineToViewModelMapper {
         }
 
         return "Open the filter bar and set either dropdown back to All to widen the timeline.";
+    }
+
+    /** Says where the timeline starts when it doesn't cover the entry's whole life. */
+    static coverageNotice(coverage: TimelineCoverage): string | null {
+        if (coverage.kind === "complete") {
+            return null;
+        }
+
+        const recordedFrom = Timestamp.of(coverage.recordedFrom).exact();
+        return `History before ${recordedFrom} was not recorded. Activity began being captured at that point.`;
+    }
+
+    static revisionMenu(options: FilterOptions, filters: TimelineFilters): IActivityFilterMenuVm {
+        const count = options.revisions.length;
+        const allLabel = "All revisions";
+        let note = `${count} revisions have recorded activity.`;
+        let label = allLabel;
+
+        if (count === 1) {
+            note = "1 revision has recorded activity.";
+        }
+
+        const choices = options.revisions.map(option => {
+            const selected = option.revision === filters.revision;
+
+            if (selected) {
+                label = option.label;
+            }
+
+            return {
+                value: option.revision,
+                label: option.label,
+                selected,
+                rowsLabel: TimelineToViewModelMapper.rowsLabel(option.rows),
+                status: option.status,
+                actorKind: null
+            };
+        });
+
+        return {
+            offered: true,
+            label,
+            allLabel,
+            set: filters.revision !== null,
+            clearLabel: "Clear revision filter",
+            note,
+            choices
+        };
+    }
+
+    /**
+     * Not offered when every actor is withheld: a reader who may not see who acted can't filter by
+     * who acted, and the API refuses the attempt.
+     */
+    static actorMenu(options: FilterOptions, filters: TimelineFilters): IActivityFilterMenuVm {
+        const count = options.actors.length;
+        const allLabel = "All actors";
+        let note = `${count} people and keys have touched this entry.`;
+        let label = allLabel;
+
+        if (count === 1) {
+            note = "1 person or key has touched this entry.";
+        }
+
+        const choices = options.actors.map(option => {
+            const selected = option.id === filters.actorId;
+            let actorKind: "person" | "machine" = "person";
+
+            if (selected) {
+                label = option.displayName;
+            }
+
+            if (option.isMachine) {
+                actorKind = "machine";
+            }
+
+            return {
+                value: option.id,
+                label: option.displayName,
+                selected,
+                rowsLabel: TimelineToViewModelMapper.rowsLabel(option.rows),
+                status: null,
+                actorKind
+            };
+        });
+
+        return {
+            offered: count > 0,
+            label,
+            allLabel,
+            set: filters.actorId !== null,
+            clearLabel: "Clear person filter",
+            note,
+            choices
+        };
     }
 
     static toGroups(
@@ -64,7 +164,18 @@ export class TimelineToViewModelMapper {
         const action = ActionDescription.of(item);
         const actor = ActorDescription.of({ actor: latest.actor, source: latest.source });
         const summary = RowSummary.of(item);
-        const disclosure = RowDisclosure.of(item);
+        const latestTime = Timestamp.of(latest.timestamp);
+        const earliestTime = Timestamp.of(item.earliestTimestamp);
+        let exactTime = latestTime.exact();
+
+        if (item.spansTime()) {
+            exactTime = earliestTime.exactUntil(latestTime);
+        }
+
+        // What an opened row shows is built the first time something reads it, and kept. Most
+        // rows are never opened, and every save in one costs its clocks and field groups.
+        let disclosure: RowDisclosure | null = null;
+        let runs: IActivityRunVm[] | null = null;
 
         return {
             id: latest.id,
@@ -84,6 +195,8 @@ export class TimelineToViewModelMapper {
             timestamp: latest.timestamp,
             earliestTimestamp: item.earliestTimestamp,
             spansTime: item.spansTime(),
+            timeIsValid: latestTime.isValid(),
+            exactTime,
             occurrences: item.occurrences,
             subjectLabel: summary.subjectLabel,
             hasNote: summary.hasNote,
@@ -91,16 +204,36 @@ export class TimelineToViewModelMapper {
             hiddenFieldCount: summary.hiddenFieldCount,
             fieldsLine: summary.fieldsLine,
             truncated: summary.truncated,
+            expandable: summary.changedFieldCount > 0,
             summary: TimelineToViewModelMapper.toSentence(summary.sentence),
             summaryPending: summary.sentencePending,
-            runs: disclosure.runs.map(run => TimelineToViewModelMapper.toRun(run)),
-            valuesAvailable: disclosure.valuesAvailable()
+            get runs(): IActivityRunVm[] {
+                if (runs === null) {
+                    disclosure ??= RowDisclosure.of(item);
+                    runs = disclosure.runs.map(run => TimelineToViewModelMapper.toRun(run));
+                }
+
+                return runs;
+            },
+            get valuesAvailable(): false {
+                disclosure ??= RowDisclosure.of(item);
+                return disclosure.valuesAvailable();
+            }
         };
     }
 
     private static toRun(run: DisclosedRun): IActivityRunVm {
+        // Saves are newest first, so the last one is where the run began.
+        const firstSave = run.saves[run.saves.length - 1];
+        let clock = "";
+
+        if (firstSave) {
+            clock = Timestamp.of(firstSave.timestamp).clock();
+        }
+
         return {
             id: run.id,
+            clock,
             sentence: TimelineToViewModelMapper.toSentence(run.sentence),
             pending: run.pending,
             showSaveTimes: run.showSaveTimes,
@@ -113,6 +246,7 @@ export class TimelineToViewModelMapper {
         return {
             id: save.id,
             timestamp: save.timestamp,
+            clock: Timestamp.of(save.timestamp).preciseClock(),
             truncated: save.truncated,
             groups: save.groups.map(group => TimelineToViewModelMapper.toFieldGroup(group))
         };
@@ -131,6 +265,14 @@ export class TimelineToViewModelMapper {
                 operation: field.operation
             }))
         };
+    }
+
+    private static rowsLabel(rows: number): string {
+        if (rows === 1) {
+            return "1 row";
+        }
+
+        return `${rows} rows`;
     }
 
     private static toSentence(sentence: TimelineSentence | null): IActivitySentenceVm | null {

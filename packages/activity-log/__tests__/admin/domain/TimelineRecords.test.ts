@@ -166,3 +166,55 @@ describe("what a withheld field does to a row", () => {
         expect(row).toBe(untouched);
     });
 });
+
+describe("comparing two reads of the timeline", () => {
+    it("reads equal when a second read brought the same records back", () => {
+        // What a summary poll returns until the summary lands. Equal, so the panel keeps the
+        // records it holds rather than redraw every row for nothing.
+        const held = record({ id: "rec-a", summaryPending: true });
+        const again = TimelineRecord.create({
+            id: "rec-a",
+            targetType: held.targetType,
+            targetId: held.targetId,
+            revision: held.revision,
+            timestamp: held.timestamp,
+            actor: held.actor,
+            action: held.action,
+            source: held.source,
+            correlationId: held.correlationId,
+            changeset: [...held.changeset],
+            truncated: held.truncated,
+            summaryPending: true
+        });
+
+        const first = TimelineRecords.of([held]);
+        const second = TimelineRecords.of([again]);
+
+        expect(first.equals(second)).toBe(true);
+    });
+
+    it("differs once a summary arrives on a record it holds", () => {
+        const pending = record({ id: "rec-b", summaryPending: true });
+        const settled = record({
+            id: "rec-b",
+            summaryPending: false,
+            summary: "Rewrote the intro.",
+            summaryKind: "ai"
+        });
+
+        const first = TimelineRecords.of([pending]);
+        const second = TimelineRecords.of([settled]);
+
+        expect(first.equals(second)).toBe(false);
+    });
+
+    it("differs when a record was added", () => {
+        const held = record();
+        const added = record();
+
+        const first = TimelineRecords.of([held]);
+        const second = TimelineRecords.of([added, held]);
+
+        expect(first.equals(second)).toBe(false);
+    });
+});

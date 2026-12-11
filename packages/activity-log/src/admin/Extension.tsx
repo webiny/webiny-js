@@ -2,12 +2,17 @@ import React from "react";
 import { AdminConfig } from "@webiny/app-admin";
 import { RegisterFeature } from "@webiny/app-admin";
 import { useFeatureFlags } from "@webiny/app-admin";
+import { InternalContentEntryEditorConfig } from "@webiny/app-headless-cms";
 import { ReactComponent as ActivityLogIcon } from "@webiny/icons/history.svg";
 import { ACTIVITY_LOG_PERMISSIONS_SCHEMA } from "~/admin/domain/permissionsSchema.js";
 import { ListActivityRecordsFeature } from "~/admin/features/listActivityRecords/feature.js";
+import { ActivityPanel } from "~/admin/presentation/activityPanel/components/ActivityPanel.js";
+import { ActivityToggleButton } from "~/admin/presentation/activityPanel/components/ActivityToggleButton.js";
 import { ActivityPanelFeature } from "~/admin/presentation/activityPanel/feature.js";
 
 const { Security } = AdminConfig;
+const { Actions } = InternalContentEntryEditorConfig;
+const { Panel } = InternalContentEntryEditorConfig;
 
 export const Extension = () => {
     const featureFlags = useFeatureFlags();
@@ -34,6 +39,19 @@ export const Extension = () => {
                     schema={ACTIVITY_LOG_PERMISSIONS_SCHEMA}
                 />
             </AdminConfig>
+            <InternalContentEntryEditorConfig>
+                {/*
+                  Beside comments. `before` resolves by name, and an unknown name puts the action at
+                  the end of the toolbar, so a project that removes comments gets the toggle after
+                  the save actions.
+                */}
+                <Actions.ButtonAction
+                    before={"comments"}
+                    name={"activityLog"}
+                    element={<ActivityToggleButton />}
+                />
+                <Panel name={"activityLog"} element={<ActivityPanel />} />
+            </InternalContentEntryEditorConfig>
         </>
     );
 };

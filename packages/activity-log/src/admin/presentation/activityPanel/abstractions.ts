@@ -63,12 +63,16 @@ export interface IActivityFieldGroupVm {
 export interface IActivitySaveVm {
     id: string;
     timestamp: string;
+    /** The save's clock time to the second, shown when a run holds several saves. */
+    clock: string;
     truncated: boolean;
     groups: IActivityFieldGroupVm[];
 }
 
 export interface IActivityRunVm {
     id: string;
+    /** The clock time of the run's first save, which heads the run in the ledger. */
+    clock: string;
     sentence: IActivitySentenceVm | null;
     pending: boolean;
     showSaveTimes: boolean;
@@ -89,6 +93,10 @@ export interface IActivityRowVm {
     timestamp: string;
     earliestTimestamp: string;
     spansTime: boolean;
+    /** Whether `timestamp` parses, so it can be shown as a relative time. */
+    timeIsValid: boolean;
+    /** The exact time on hover: a span from the first save when the row covers several. */
+    exactTime: string;
     occurrences: number;
     subjectLabel: string | null;
     hasNote: boolean;
@@ -96,12 +104,14 @@ export interface IActivityRowVm {
     hiddenFieldCount: number;
     fieldsLine: string;
     truncated: boolean;
+    /** Whether the row opens: only a row that changed fields has anything to disclose. */
+    expandable: boolean;
     summary: IActivitySentenceVm | null;
     summaryPending: boolean;
-    /** What the row shows once opened. */
-    runs: IActivityRunVm[];
+    /** What the row shows once opened. Built the first time it is read, so read it only then. */
+    readonly runs: IActivityRunVm[];
     /** Always false: a changeset records which fields changed, never what they became. */
-    valuesAvailable: false;
+    readonly valuesAvailable: false;
 }
 
 export interface IActivityRevisionGroupVm {
@@ -132,7 +142,41 @@ export interface IActivityRevisionOptionVm {
     rows: number;
 }
 
+/** One choice in a filter menu. */
+export interface IActivityFilterChoiceVm {
+    /** What the presenter's filter command takes. */
+    value: string;
+    label: string;
+    selected: boolean;
+    /** "3 rows". */
+    rowsLabel: string;
+    /** A revision's publishing status, where the form knows it. */
+    status: string | null;
+    /** An actor's kind, for its icon. Null on a revision. */
+    actorKind: "person" | "machine" | null;
+}
+
+/** One filter menu: the control naming the current value, and what else the history offers. */
+export interface IActivityFilterMenuVm {
+    /** False when there is nothing to filter by, as for actors when every one is withheld. */
+    offered: boolean;
+    /** The selected choice's label, or `allLabel`. */
+    label: string;
+    allLabel: string;
+    /** Whether this filter narrows the timeline. */
+    set: boolean;
+    clearLabel: string;
+    /** Said once at the foot of the menu: what the choices are drawn from. */
+    note: string;
+    choices: IActivityFilterChoiceVm[];
+}
+
 export interface IActivityPanelViewModel {
+    /**
+     * Whether there is an entry to show the activity of. A new entry has none until it is saved,
+     * so the panel and its toggle stay away.
+     */
+    available: boolean;
     /** Whether the panel is showing. Shared by the header toggle and the panel. */
     open: boolean;
     /**
@@ -152,6 +196,8 @@ export interface IActivityPanelViewModel {
     headline: string;
     /** Set when the timeline doesn't cover the entry's whole life: history before it is unknown. */
     recordedFrom: string | null;
+    /** What the panel says about `recordedFrom`, in the reader's locale. */
+    coverageNotice: string | null;
     /** What to tell a reader whose filters matched nothing. */
     emptyFilteredHint: string;
     filterBar: {
@@ -166,6 +212,10 @@ export interface IActivityPanelViewModel {
     filtersActive: boolean;
     actorOptions: IActivityActorOptionVm[];
     revisionOptions: IActivityRevisionOptionVm[];
+    filterMenus: {
+        revision: IActivityFilterMenuVm;
+        actor: IActivityFilterMenuVm;
+    };
     groups: IActivityRevisionGroupVm[];
 }
 
@@ -176,6 +226,12 @@ export interface IActivityPanelPresenter {
      * a new save of the same entry refreshes the timeline in place.
      */
     setEntry(entry: IActivityPanelEntry): void;
+    /**
+     * Follows an entry the form shows, calling `setEntry` whenever what `source` reads changes.
+     * `source` returns `null` while there is no saved entry, which forgets the timeline. Stopped by
+     * `dispose()`, or by following another source.
+     */
+    follow(source: () => IActivityPanelEntry | null): void;
     show(): void;
     hide(): void;
     toggle(): void;
@@ -201,4 +257,14 @@ export namespace ActivityPanelPresenter {
     export type Entry = IActivityPanelEntry;
     export type Row = IActivityRowVm;
     export type RevisionGroup = IActivityRevisionGroupVm;
+    export type Run = IActivityRunVm;
+    export type Save = IActivitySaveVm;
+    export type FieldGroup = IActivityFieldGroupVm;
+    export type Field = IActivityFieldVm;
+    export type Sentence = IActivitySentenceVm;
+    export type Actor = IActivityActorVm;
+    export type ActorOption = IActivityActorOptionVm;
+    export type RevisionOption = IActivityRevisionOptionVm;
+    export type FilterMenu = IActivityFilterMenuVm;
+    export type FilterChoice = IActivityFilterChoiceVm;
 }

@@ -1,5 +1,9 @@
+import { compareStructural } from "mobx";
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
+import { reaction } from "mobx";
+import type { IReactionDisposer } from "mobx";
+import { EntryKey } from "~/admin/domain/EntryKey.js";
 import { HiddenFields } from "~/admin/domain/HiddenFields.js";
 import { RevisionStatuses } from "~/admin/domain/RevisionStatuses.js";
 import { Timeline } from "~/admin/domain/Timeline.js";
@@ -8,9 +12,16 @@ import { TimelineRecords } from "~/admin/domain/TimelineRecords.js";
 import { WriteSignature } from "~/admin/domain/WriteSignature.js";
 import { ListActivityRecordsUseCase } from "~/admin/features/listActivityRecords/index.js";
 import { ActivityPanelPresenter as PresenterAbstraction } from "./abstractions.js";
+import type { IActivityRevisionGroupVm } from "./abstractions.js";
 import { TimelineToViewModelMapper } from "./TimelineToViewModelMapper.js";
 
 type ListOutput = ListActivityRecordsUseCase.Output;
+
+/**
+ * A read the timeline skipped while the panel was closed: a save to refresh for, or a summary to
+ * look for. A save outranks a summary, because the refresh after it reads the summaries too.
+ */
+type MissedRead = "save" | "summaries";
 
 /**
  * The activity panel beside an entry form: whether it is open, and the timeline inside it.
@@ -19,7 +30,9 @@ type ListOutput = ListActivityRecordsUseCase.Output;
  * content, and neither owns the other. A singleton, so `dispose()` resets everything.
  *
  * The panel is closed by default and fetches nothing until it is first opened: an entry's history
- * is the feature's most expensive read, and it waits for a deliberate click.
+ * is the feature's most expensive read, and it waits for a deliberate click. Closed again, it stops
+ * reading in the background: a save or a summary it would have read for is noted, and read once
+ * when the panel opens.
  */
 class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
     private static readonly TARGET_TYPE = "cms-entry";
@@ -49,8 +62,10 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
     private opened = false;
     private mounted = false;
     private entry: PresenterAbstraction.Entry | null = null;
-    /** The entry the records on screen belong to, as `modelId/entryId`. */
-    private loadedKey: string | null = null;
+    /** The entry the records on screen belong to. */
+    private loadedKey: EntryKey | null = null;
+    /** What the timeline skipped reading while the panel was closed. */
+    private missed: MissedRead | null = null;
     /** The entry as it was when the timeline last caught up with it. */
     private signature = WriteSignature.of(null);
     private records = TimelineRecords.empty();
@@ -77,16 +92,19 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
     private ticket = 0;
     private retryTimer: ReturnType<typeof setTimeout> | null = null;
     private pollTimer: ReturnType<typeof setTimeout> | null = null;
+    /** Stops following the form's entry. */
+    private unfollow: IReactionDisposer | null = null;
 
     constructor(private listRecords: ListActivityRecordsUseCase.Interface) {
         makeAutoObservable<
             ActivityPanelPresenterImpl,
-            "listRecords" | "ticket" | "retryTimer" | "pollTimer" | "entry"
+            "listRecords" | "ticket" | "retryTimer" | "pollTimer" | "unfollow" | "entry"
         >(this, {
             listRecords: false,
             ticket: false,
             retryTimer: false,
             pollTimer: false,
+            unfollow: false,
             entry: observableRef
         });
     }
@@ -101,6 +119,7 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         }
 
         return {
+            available: this.entry !== null,
             open: this.opened,
             mounted: this.mounted,
             loading: this.loading,
@@ -111,6 +130,7 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
             status: timeline.state.status,
             headline: timeline.headline.toString(),
             recordedFrom,
+            coverageNotice: TimelineToViewModelMapper.coverageNotice(coverage),
             emptyFilteredHint: TimelineToViewModelMapper.emptyFilteredHint(this.filterBarOpen),
             filterBar: {
                 open: this.filterBarOpen,
@@ -123,18 +143,22 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
             filtersActive: timeline.filtersActive,
             actorOptions: timeline.options.actors.map(option => ({ ...option })),
             revisionOptions: timeline.options.revisions.map(option => ({ ...option })),
-            groups: TimelineToViewModelMapper.toGroups(timeline, this.overrides)
+            filterMenus: {
+                revision: TimelineToViewModelMapper.revisionMenu(timeline.options, this.filters),
+                actor: TimelineToViewModelMapper.actorMenu(timeline.options, this.filters)
+            },
+            groups: this.groups
         };
     }
 
     setEntry(entry: PresenterAbstraction.Entry): void {
-        const key = `${entry.modelId}/${entry.entryId}`;
+        const key = EntryKey.of(entry);
         const signature = WriteSignature.of(entry.written);
-        const previousKey = this.entry ? `${this.entry.modelId}/${this.entry.entryId}` : null;
+        const previousKey = this.entry ? EntryKey.of(this.entry) : null;
 
         this.entry = entry;
 
-        if (key !== previousKey) {
+        if (!key.equals(previousKey)) {
             this.forgetTimeline();
             this.signature = signature;
 
@@ -151,15 +175,34 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         this.signature = signature;
 
         // Before the first load there is nothing on screen to refresh: that load reads the save.
-        if (this.loadedKey === key) {
-            void this.refresh();
+        if (!key.equals(this.loadedKey)) {
+            return;
         }
+
+        if (!this.opened) {
+            this.owe("save");
+            return;
+        }
+
+        void this.refresh();
+    }
+
+    follow(source: () => PresenterAbstraction.Entry | null): void {
+        this.stopFollowing();
+
+        // Structural: the source builds a new entry object on every read, and only a different
+        // entry, or the same one written again, is news to `setEntry`.
+        this.unfollow = reaction(source, entry => this.receive(entry), {
+            fireImmediately: true,
+            equals: compareStructural
+        });
     }
 
     show(): void {
         this.opened = true;
 
         if (this.mounted) {
+            this.catchUp();
             return;
         }
 
@@ -172,6 +215,7 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
 
     hide(): void {
         this.opened = false;
+        this.pauseBackgroundReads();
     }
 
     toggle(): void {
@@ -230,6 +274,7 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
     }
 
     dispose(): void {
+        this.stopFollowing();
         this.nextTicket();
         this.opened = false;
         this.mounted = false;
@@ -237,6 +282,14 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         this.signature = WriteSignature.of(null);
         this.filterBarOpen = false;
         this.forgetTimeline();
+    }
+
+    /**
+     * Its own computed, so the flags the panel flips most (loading, the filter bar) rebuild the
+     * view model around the rows and not the rows themselves.
+     */
+    private get groups(): IActivityRevisionGroupVm[] {
+        return TimelineToViewModelMapper.toGroups(this.timeline, this.overrides);
     }
 
     private get timeline(): Timeline {
@@ -262,6 +315,32 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         });
     }
 
+    private receive(entry: PresenterAbstraction.Entry | null): void {
+        if (entry) {
+            this.setEntry(entry);
+            return;
+        }
+
+        this.leaveEntry();
+    }
+
+    /** No saved entry on the form: nothing to show, and nothing left from the last one. */
+    private leaveEntry(): void {
+        this.nextTicket();
+        this.entry = null;
+        this.signature = WriteSignature.of(null);
+        this.forgetTimeline();
+    }
+
+    private stopFollowing(): void {
+        if (!this.unfollow) {
+            return;
+        }
+
+        this.unfollow();
+        this.unfollow = null;
+    }
+
     private applyFilters(filters: TimelineFilters): void {
         if (filters.equals(this.filters)) {
             return;
@@ -279,7 +358,7 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         }
 
         const ticket = this.nextTicket();
-        const key = `${this.entry.modelId}/${this.entry.entryId}`;
+        const key = EntryKey.of(this.entry);
         this.startLoading();
 
         const params = this.pageParams(null);
@@ -374,10 +453,54 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         };
     }
 
+    /**
+     * The read this one supersedes will never settle, so the state it raised goes with it. Each
+     * read raises its own flag after taking its ticket.
+     */
     private nextTicket(): number {
         this.ticket++;
         this.clearTimers();
+        this.loading = false;
+        this.loadingMore = false;
+        this.refreshing = false;
         return this.ticket;
+    }
+
+    /** A refresh still retrying, or a poll waiting to fire, stops and is owed to the next open. */
+    private pauseBackgroundReads(): void {
+        if (this.refreshing) {
+            this.owe("save");
+            this.nextTicket();
+            return;
+        }
+
+        if (this.pollTimer) {
+            this.owe("summaries");
+            this.nextTicket();
+        }
+    }
+
+    /** Reads once what the timeline skipped while the panel was closed. */
+    private catchUp(): void {
+        const missed = this.missed;
+        this.missed = null;
+
+        if (missed === "save") {
+            void this.refresh();
+            return;
+        }
+
+        if (missed === "summaries") {
+            void this.pollForSummaries();
+        }
+    }
+
+    private owe(read: MissedRead): void {
+        if (this.missed === "save") {
+            return;
+        }
+
+        this.missed = read;
     }
 
     private wait(ms: number): Promise<void> {
@@ -412,6 +535,11 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
             return;
         }
 
+        if (!this.opened) {
+            this.owe("summaries");
+            return;
+        }
+
         this.pollTimer = setTimeout(() => {
             this.pollTimer = null;
             void this.pollForSummaries();
@@ -421,6 +549,7 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
     private forgetTimeline(): void {
         this.clearTimers();
         this.loadedKey = null;
+        this.missed = null;
         this.records = TimelineRecords.empty();
         this.catalog = TimelineRecords.empty();
         this.cursor = null;
@@ -455,7 +584,7 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         this.refreshing = refreshing;
     }
 
-    private replacePage(page: ListOutput, key: string): void {
+    private replacePage(page: ListOutput, key: EntryKey): void {
         this.loadedKey = key;
         const records = TimelineRecords.of(page.records);
         this.setRecords(records);
@@ -495,12 +624,20 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         this.schedulePoll();
     }
 
+    /**
+     * Keeps the records held when a read brought the same ones back, as most summary polls do, so
+     * nothing downstream of them is rebuilt for nothing.
+     */
     private setRecords(records: TimelineRecords): void {
-        this.records = records;
-
-        if (!this.filters.isActive()) {
-            this.catalog = records;
+        if (!records.equals(this.records)) {
+            this.records = records;
         }
+
+        if (this.filters.isActive() || records.equals(this.catalog)) {
+            return;
+        }
+
+        this.catalog = records;
     }
 }
 

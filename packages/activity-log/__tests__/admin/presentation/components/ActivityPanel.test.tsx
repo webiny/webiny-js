@@ -1,0 +1,267 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { makeAutoObservable } from "mobx";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import { DiContainerProvider } from "@webiny/app";
+import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
+import type { CmsContentEntryRevision } from "@webiny/app-headless-cms-common/types/index.js";
+import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
+import { ContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
+import { RevisionsListPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/revisionsList/abstractions.js";
+import { Container } from "@webiny/di";
+import type { TimelineRecordDto } from "~/admin/domain/TimelineRecordDto.js";
+import { ListActivityRecordsFeature } from "~/admin/features/listActivityRecords/feature.js";
+import { ListActivityRecordsGateway } from "~/admin/features/listActivityRecords/index.js";
+import { ActivityPanel } from "~/admin/presentation/activityPanel/components/ActivityPanel.js";
+import { ActivityToggleButton } from "~/admin/presentation/activityPanel/components/ActivityToggleButton.js";
+import { ActivityPanelFeature } from "~/admin/presentation/activityPanel/feature.js";
+
+/*
+ * The panel and its header toggle in the entry editor, against stand-ins for the CMS form and its
+ * revision list: that the panel follows the entry the form shows, opens from either control, and
+ * reads nothing until it does.
+ */
+
+afterEach(() => {
+    cleanup();
+});
+
+const MODEL = { modelId: "article", name: "Article", fields: [] } as unknown as CmsModel;
+
+const savedEntry = (savedOn: string): CmsContentEntry => {
+    return {
+        id: "entry-1#0002",
+        entryId: "entry-1",
+        modelId: "article",
+        savedOn,
+        revisionSavedOn: savedOn,
+        revisionLastPublishedOn: null,
+        meta: { title: "Hello", status: "draft", version: 2, locked: false },
+        values: {}
+    } as unknown as CmsContentEntry;
+};
+
+const revision = (id: string, status: string): CmsContentEntryRevision => {
+    return { id, meta: { status, version: 1 } } as unknown as CmsContentEntryRevision;
+};
+
+/** The CMS form presenter, reduced to its `vm`, which is observable as the real one's is. */
+class FakeFormPresenter implements ContentEntryFormPresenter.Interface {
+    vm: ContentEntryFormPresenter.ViewModel;
+    loadRevision = vi.fn();
+    saveRevision = vi.fn();
+    publishRevision = vi.fn();
+    unpublishRevision = vi.fn();
+    deleteEntry = vi.fn();
+    setFolderId = vi.fn();
+    newEntry = vi.fn();
+    patchEntryMeta = vi.fn();
+    reset = vi.fn();
+
+    constructor(entry: CmsContentEntry | null) {
+        this.vm = {
+            loading: null,
+            loadError: null,
+            entry,
+            canCreateNewRevision: false,
+            model: MODEL,
+            form: null,
+            status: "draft",
+            canSave: true,
+            canPublish: true,
+            canUnpublish: false,
+            canDelete: true,
+            isNewEntry: entry === null,
+            isDirty: false
+        };
+
+        makeAutoObservable(this, {
+            loadRevision: false,
+            saveRevision: false,
+            publishRevision: false,
+            unpublishRevision: false,
+            deleteEntry: false,
+            setFolderId: false,
+            newEntry: false,
+            patchEntryMeta: false,
+            reset: false
+        });
+    }
+
+    save(entry: CmsContentEntry): void {
+        this.vm.entry = entry;
+        this.vm.isNewEntry = false;
+    }
+}
+
+const revisionsPresenter = (
+    revisions: CmsContentEntryRevision[]
+): RevisionsListPresenter.Interface => {
+    return {
+        vm: { loading: false, revisions, items: [], visible: false },
+        init: vi.fn(),
+        show: vi.fn(),
+        hide: vi.fn(),
+        createRevision: vi.fn(),
+        publishRevision: vi.fn(),
+        unpublishRevision: vi.fn(),
+        updateRevisionNote: vi.fn(),
+        deleteRevision: vi.fn(),
+        dispose: vi.fn()
+    };
+};
+
+const record = (overrides: Partial<TimelineRecordDto> = {}): TimelineRecordDto => {
+    return {
+        id: "rec-1",
+        targetType: "cms-entry",
+        targetId: "entry-1",
+        revision: "entry-1#0001",
+        timestamp: "2026-09-10T10:00:00.000Z",
+        actor: { id: "u-1", type: "admin", displayName: "Ada Editor" },
+        action: "entry.update",
+        source: "admin",
+        correlationId: "corr-1",
+        changeset: [{ path: "title", label: "Title" }],
+        truncated: false,
+        ...overrides
+    };
+};
+
+const settle = async () => {
+    await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 0));
+    });
+};
+
+const renderEditor = (options: {
+    entry: CmsContentEntry | null;
+    revisions?: CmsContentEntryRevision[];
+}) => {
+    const form = new FakeFormPresenter(options.entry);
+    const gateway = {
+        execute: vi.fn(async (_params: ListActivityRecordsGateway.Params) => {
+            return { records: [record()], cursor: null, hasMore: false };
+        })
+    };
+
+    const container = new Container();
+    ListActivityRecordsFeature.register(container);
+    container.registerInstance(ListActivityRecordsGateway, gateway);
+    ActivityPanelFeature.register(container);
+    container.registerInstance(ContentEntryFormPresenter, form);
+    container.registerInstance(RevisionsListPresenter, revisionsPresenter(options.revisions ?? []));
+
+    const rendered = render(
+        <DiContainerProvider container={container}>
+            <AdminUiProvider>
+                <ActivityToggleButton />
+                <ActivityPanel />
+            </AdminUiProvider>
+        </DiContainerProvider>
+    );
+
+    return {
+        ...rendered,
+        form,
+        gateway,
+        text: () => rendered.container.textContent ?? ""
+    };
+};
+
+describe("the activity panel in the entry editor", () => {
+    it("offers neither the toggle nor the panel on an unsaved entry", async () => {
+        const { gateway, text } = renderEditor({ entry: null });
+        await settle();
+
+        expect(screen.queryByTestId("cms.content-form.header.activity")).toBeNull();
+        expect(text()).not.toContain("Activity");
+        expect(gateway.execute).not.toHaveBeenCalled();
+    });
+
+    it("reads nothing until it is opened", async () => {
+        const { gateway } = renderEditor({ entry: savedEntry("v1") });
+        await settle();
+
+        expect(screen.getByTestId("cms.content-form.header.activity")).toBeTruthy();
+        expect(gateway.execute).not.toHaveBeenCalled();
+    });
+
+    it("opens from the header toggle and lists the entry's activity", async () => {
+        const { gateway, text } = renderEditor({ entry: savedEntry("v1") });
+
+        fireEvent.click(screen.getByTestId("cms.content-form.header.activity"));
+        await settle();
+
+        expect(gateway.execute).toHaveBeenCalledTimes(1);
+        expect(gateway.execute.mock.calls[0]![0]).toMatchObject({
+            targetType: "cms-entry",
+            targetId: "entry-1",
+            modelId: "article"
+        });
+        expect(text()).toContain("Ada Editor");
+        expect(text()).toContain("Revision 1");
+    });
+
+    it("opens from its rail, and collapses from its header", async () => {
+        const { container, gateway } = renderEditor({ entry: savedEntry("v1") });
+        const rail = container.querySelector<HTMLElement>('[data-role="side-panel-rail-expand"]');
+
+        fireEvent.click(rail!);
+        await settle();
+
+        expect(gateway.execute).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(screen.getByRole("button", { name: "Collapse Activity" }));
+
+        const panel = container.querySelector('[data-role="collapsible-side-panel"]');
+        expect(panel?.querySelector("aside")?.closest("[inert]")).not.toBeNull();
+    });
+
+    it("labels revisions with the form's own revision list", async () => {
+        const { text } = renderEditor({
+            entry: savedEntry("v1"),
+            revisions: [revision("entry-1#0001", "published")]
+        });
+
+        fireEvent.click(screen.getByTestId("cms.content-form.header.activity"));
+        await settle();
+
+        expect(text()).toContain("published");
+    });
+
+    it("refreshes when the form saves the entry", async () => {
+        const { form, gateway } = renderEditor({ entry: savedEntry("v1") });
+
+        fireEvent.click(screen.getByTestId("cms.content-form.header.activity"));
+        await settle();
+
+        act(() => form.save(savedEntry("v2")));
+        await settle();
+
+        expect(gateway.execute.mock.calls.length).toBeGreaterThan(1);
+    });
+
+    it("stops following the form when the editor closes", async () => {
+        const { form, gateway, unmount } = renderEditor({ entry: savedEntry("v1") });
+
+        fireEvent.click(screen.getByTestId("cms.content-form.header.activity"));
+        await settle();
+        unmount();
+
+        form.save(savedEntry("v2"));
+        await settle();
+
+        expect(gateway.execute).toHaveBeenCalledTimes(1);
+    });
+});

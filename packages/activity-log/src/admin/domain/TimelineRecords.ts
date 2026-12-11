@@ -31,6 +31,18 @@ export class TimelineRecords {
         return new TimelineRecords([...page, ...older]);
     }
 
+    /**
+     * Whether `other` holds the same records in the same order and state. A poll that brought
+     * nothing new reads equal, so the panel can keep what it holds instead of redrawing.
+     */
+    equals(other: TimelineRecords): boolean {
+        if (other.items.length !== this.items.length) {
+            return false;
+        }
+
+        return this.items.every((record, index) => record.sameAs(other.items[index]!));
+    }
+
     newestId(): string | null {
         return this.items[0]?.id ?? null;
     }
