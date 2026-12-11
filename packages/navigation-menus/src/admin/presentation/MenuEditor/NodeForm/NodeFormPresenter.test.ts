@@ -1057,7 +1057,7 @@ describe("NodeFormPresenter", () => {
         const OVERRIDE_KEY = "entryUrlTemplate";
 
         const CMS_ENTRY_TYPE: EditorNodeType = {
-            ...nodeType("cmsEntry", "CMS entry", "Headless CMS", { type: "cmsEntry" }),
+            ...nodeType("cmsEntry", "CMS entry", "CMS", { type: "cmsEntry" }),
             overridableSettings: [{ overrideKey: OVERRIDE_KEY, settingKey: DEFAULT_KEY }]
         };
 
