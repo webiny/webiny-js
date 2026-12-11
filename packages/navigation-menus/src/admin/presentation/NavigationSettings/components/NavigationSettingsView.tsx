@@ -28,7 +28,7 @@ const LEAVE_CONTENT = "Your changes to the navigation settings will be lost.";
 const FORM_DESCRIPTION =
     "Empty values come from site-wide. Menus and single nodes can override these.";
 const SETTINGS_ICON_LABEL = "Settings";
-const SAVING_TEXT = "Saving...";
+const SAVING_TEXT = "Saving…";
 const SAVE_TEXT = "Save";
 const CANCEL_TEXT = "Cancel";
 const SPLIT_VIEW_NAMESPACE = "navigationMenus.settings";

@@ -86,7 +86,7 @@ describe("CopyTreeReview", () => {
 
         expect(review.flagCounts().map(flag => flag.text)).toEqual([
             "Broken",
-            "Query invalid",
+            "Rule invalid",
             "Unknown type",
             "Fix errors"
         ]);

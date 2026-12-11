@@ -54,12 +54,12 @@ describe("RawWhereEditor", () => {
         renderEditor({
             error: "This is not valid JSON.",
             serverErrors: ["where.AND.0.region: Unknown field."],
-            note: "This filter is too complex for conditions. Edit it as raw JSON."
+            note: "These conditions can't be shown as a list. Edit them here."
         });
         expect(screen.getByText("This is not valid JSON.")).toBeTruthy();
         expect(screen.getByText("where.AND.0.region: Unknown field.")).toBeTruthy();
         expect(
-            screen.getByText("This filter is too complex for conditions. Edit it as raw JSON.")
+            screen.getByText("These conditions can't be shown as a list. Edit them here.")
         ).toBeTruthy();
     });
 

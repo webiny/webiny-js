@@ -35,7 +35,7 @@ import { NodeOverridesSection } from "./NodeOverridesSection.js";
 const MUTED = "text-neutral-strong";
 // Placeholders (Decisions 4, 8; brief task 18).
 const EMPTY_TEXT = "Select a node to edit it.";
-const NO_FORM_TEXT = "This node type has no form in the admin yet.";
+const NO_FORM_TEXT = "This node type has no settings.";
 const UNKNOWN_TEXT =
     "This node type is not available. The node is hidden on the website with everything under it. You can move or delete it.";
 // Placeholder (user decision 2026-12-09); the same label as the preview widget's button.
@@ -317,7 +317,9 @@ const QueryInvalidAlert = observer(({ presenter, vm }: NodeFormProps) => {
         return (
             <Grid.Column span={12}>
                 <Alert type={"danger"}>
-                    <Heading level={6}>{vm.queryInvalid.alertTitle}</Heading>
+                    <Text size={"md"} className={"font-semibold"} as={"div"}>
+                        {vm.queryInvalid.alertTitle}
+                    </Text>
                     <div>{vm.queryInvalid.alertText}</div>
                 </Alert>
             </Grid.Column>
@@ -336,7 +338,9 @@ const QueryInvalidAlert = observer(({ presenter, vm }: NodeFormProps) => {
                     />
                 }
             >
-                <Heading level={6}>{vm.queryInvalid.alertTitle}</Heading>
+                <Text size={"md"} className={"font-semibold"} as={"div"}>
+                    {vm.queryInvalid.alertTitle}
+                </Text>
                 <div>{vm.queryInvalid.alertText}</div>
             </Alert>
         </Grid.Column>
@@ -375,7 +379,9 @@ const NodeFormFields = observer((props: NodeFormProps) => {
             {issues}
             {vm.kind === "noForm" ? (
                 <Grid.Column span={12}>
-                    <Alert type={"info"}>{NO_FORM_TEXT}</Alert>
+                    <Text size={"sm"} className={MUTED}>
+                        {NO_FORM_TEXT}
+                    </Text>
                 </Grid.Column>
             ) : null}
             <Grid.Column span={6}>

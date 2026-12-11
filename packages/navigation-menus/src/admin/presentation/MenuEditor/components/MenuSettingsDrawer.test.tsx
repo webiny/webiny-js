@@ -388,16 +388,19 @@ describe("MenuSettingsDrawer", () => {
 
         await openUrlsTab();
 
-        expect(
-            await screen.findByText("Base URL is not set, so menu URLs are relative.")
-        ).toBeTruthy();
+        const text = await screen.findByText("Base URL is not set, so menu URLs are relative.");
+        expect(text).toBeTruthy();
+        const alert = text.closest("[role=alert]");
+        expect(alert?.className).toContain("text-sm");
     });
 
     it("shows a failed load and tries again", async () => {
-        const { loadMenuSettings } = await renderDrawer({ loadError: "The settings failed." });
+        const { loadMenuSettings } = await renderDrawer({
+            loadError: "Couldn't load the menu settings."
+        });
 
         await openUrlsTab();
-        expect(await screen.findByText("The settings failed.")).toBeTruthy();
+        expect(await screen.findByText("Couldn't load the menu settings.")).toBeTruthy();
         loadMenuSettings.mockResolvedValueOnce(Result.ok(CONTEXT));
 
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));

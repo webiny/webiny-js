@@ -994,7 +994,7 @@ describe("NodeFormPresenter", () => {
 
             expect(presenter.vm.queryInvalid).toEqual({
                 confirmed: true,
-                tag: "Query invalid",
+                tag: "Rule invalid",
                 alertTitle: "This rule is no longer valid",
                 alertText: CHILDREN_TEXT
             });
@@ -1357,7 +1357,7 @@ describe("NodeFormPresenter", () => {
             expect(presenter.vm.overrides).toMatchObject({ loading: true, rows: [] });
             await vi.waitFor(() => expect(presenter.vm.overrides?.loading).toBe(false));
             expect(presenter.vm.overrides).toMatchObject({
-                error: "Could not load the settings.",
+                error: "Couldn't load the menu settings.",
                 rows: [],
                 missing: []
             });

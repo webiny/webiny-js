@@ -91,9 +91,7 @@ describe("ListQueryState", () => {
 
         expect(state.representable).toBe(false);
         expect(state.mode).toBe("raw");
-        expect(state.rawNote).toBe(
-            "This filter is too complex for conditions. Edit it as raw JSON."
-        );
+        expect(state.rawNote).toBe("These conditions can't be shown as a list. Edit them here.");
         expect(JSON.parse(state.rawText)).toEqual(where);
         expect(state.written().where).toEqual(where);
 
