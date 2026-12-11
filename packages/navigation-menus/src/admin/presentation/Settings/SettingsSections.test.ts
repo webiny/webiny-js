@@ -109,7 +109,8 @@ describe("SettingsSections", () => {
                         prefix: "cms.models",
                         label: "Per model",
                         segments: [{ value: "a", label: "Article" }],
-                        error: null
+                        error: null,
+                        defaultsNote: null
                     }
                 ],
                 cascadeKeys: next => (next === key ? [key, "cms.entryUrlTemplate"] : [next])
@@ -136,7 +137,8 @@ describe("SettingsSections", () => {
                         prefix: "cms.models",
                         label: "Per model",
                         segments: [{ value: "a", label: "Article" }],
-                        error: null
+                        error: null,
+                        defaultsNote: null
                     }
                 ]
             })
@@ -163,7 +165,8 @@ describe("SettingsSections", () => {
                             { value: "a", label: "Article" },
                             { value: "b", label: "Blog" }
                         ],
-                        error: null
+                        error: null,
+                        defaultsNote: null
                     }
                 ]
             })
@@ -186,7 +189,13 @@ describe("SettingsSections", () => {
             create({
                 values: { "cms.models.a.entryUrlTemplate": "/a" },
                 segments: [
-                    { prefix: "cms.models", label: "Per model", segments: [], error: "Failed." }
+                    {
+                        prefix: "cms.models",
+                        label: "Per model",
+                        segments: [],
+                        error: "Failed.",
+                        defaultsNote: null
+                    }
                 ]
             })
         ).toList();
@@ -203,7 +212,13 @@ describe("SettingsSections", () => {
                 scope: german,
                 inherited: [globalLevel({ [key]: "/g" })],
                 segments: [
-                    { prefix: "cms.models", label: "Per model", segments: [], error: "Failed." }
+                    {
+                        prefix: "cms.models",
+                        label: "Per model",
+                        segments: [],
+                        error: "Failed.",
+                        defaultsNote: null
+                    }
                 ]
             })
         ).toList();
@@ -237,7 +252,8 @@ describe("SettingsSections", () => {
                     { value: "a", label: "Article" },
                     { value: "b", label: "Blog" }
                 ],
-                error: null
+                error: null,
+                defaultsNote: null
             }
         ];
 
@@ -286,6 +302,15 @@ describe("SettingsSections", () => {
             expect(cms.defaults?.summary.title).toBe("Defaults");
             expect(cms.defaults?.summary.description).toBe("Default entry URL template /d");
             expect(cms.defaults?.summary.sourceTag.text).toBe("Set site-wide");
+        });
+
+        it("carries the segment provider's defaults note; none without", () => {
+            const noted = [{ ...segments[0], defaultsNote: "Each model previews." }];
+            const [general, cms] = SettingsSections.from(create({ segments: noted })).toList();
+            expect(cms.defaultsNote).toBe("Each model previews.");
+            expect(general.defaultsNote).toBeNull();
+            const [, plain] = SettingsSections.from(create({ segments })).toList();
+            expect(plain.defaultsNote).toBeNull();
         });
 
         it("says Unsaved changes only on the changed item", () => {

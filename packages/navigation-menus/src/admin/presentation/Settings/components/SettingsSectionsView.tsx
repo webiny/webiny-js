@@ -43,12 +43,13 @@ export interface SettingsSectionsViewProps {
 
 /** The sections of a settings scope: plain rows, then each wildcard field's rows as plain fields. */
 export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
-    const renderRow = (row: SettingRowVm) => (
+    // `preview` false: the field gets no context, so a URL template shows no preview (A34).
+    const renderRow = (row: SettingRowVm, preview: boolean) => (
         <InheritedSettingField
             key={row.key}
             row={row}
             input={props.inputFor(row.key)}
-            context={props.contextFor(row.key)}
+            context={preview ? props.contextFor(row.key) : null}
             levelLabel={props.levelLabel}
             note={props.notes?.[row.key] ?? null}
             focus={props.focusKey === row.key}
@@ -59,20 +60,21 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
             onReset={props.onReset}
         />
     );
-    const renderGroup = (group: SettingRowGroup) => {
+    const renderGroup = (group: SettingRowGroup, preview: boolean) => {
+        const fields = group.rows.map(row => renderRow(row, preview));
         if (group.half) {
             return (
                 <div key={group.rows[0].key} className={"grid grid-cols-1 md:grid-cols-2 gap-lg"}>
-                    {group.rows.map(renderRow)}
+                    {fields}
                 </div>
             );
         }
-        return group.rows.map(renderRow);
+        return fields;
     };
-    const renderRows = (rows: SettingRowVm[]) =>
+    const renderRows = (rows: SettingRowVm[], preview = true) =>
         SettingRowGroups.from(rows, key => props.columnsFor?.(key) === "half")
             .toList()
-            .map(renderGroup);
+            .map(group => renderGroup(group, preview));
     const renderSection = (section: SettingsSectionVm) => {
         const { segmentList } = props;
         const asList = segmentList !== undefined && section.defaults !== null;

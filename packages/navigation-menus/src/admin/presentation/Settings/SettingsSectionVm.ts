@@ -28,4 +28,6 @@ export interface SettingsSectionVm {
     segmentTotal: number;
     /** The plain rows as an item; null without segment groups. */
     defaults: SettingSegmentItemVm | null;
+    /** The first segment provider's line for the Defaults item; null without one. */
+    defaultsNote: string | null;
 }

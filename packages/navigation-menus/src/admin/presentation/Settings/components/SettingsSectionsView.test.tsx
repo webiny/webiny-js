@@ -49,13 +49,15 @@ const sections = (): SettingsSectionVm[] => [
         rows: [row("baseUrl")],
         segmentGroups: [],
         segmentTotal: 0,
-        defaults: null
+        defaults: null,
+        defaultsNote: null
     },
     {
         title: "CMS",
         rows: [],
         segmentTotal: 1,
         defaults: null,
+        defaultsNote: null,
         segmentGroups: [
             {
                 prefix: "cms.models",
@@ -146,6 +148,7 @@ const listSections = (items: SettingSegmentItemVm[], error: string | null = null
         rows: defaults.rows,
         segmentTotal: items.length,
         defaults,
+        defaultsNote: "Each model shows its own preview.",
         segmentGroups: [
             {
                 prefix: "cms.models",
@@ -161,6 +164,8 @@ const listSections = (items: SettingSegmentItemVm[], error: string | null = null
 
 interface ListOptions {
     items?: SettingSegmentItemVm[];
+    contextFor?(key: string): Record<string, unknown> | null;
+    inputFor?(key: string): React.ComponentType<SettingInputProps>;
     segmentList?: Partial<SegmentListProps>;
     error?: string | null;
 }
@@ -182,8 +187,8 @@ const setupList = (options: ListOptions = {}) => {
     const items = options.items ?? [item("b", "Blog"), item("a", "Article")];
     const props: SettingsSectionsViewProps = {
         sections: listSections(items, options.error ?? null),
-        inputFor: () => FakeInput,
-        contextFor: () => null,
+        inputFor: options.inputFor ?? (() => FakeInput),
+        contextFor: options.contextFor ?? (() => null),
         levelLabel: () => "site-wide",
         onChange: vi.fn(),
         onSet: vi.fn(),
@@ -225,7 +230,8 @@ describe("SettingsSectionsView", () => {
                             rows: keys.map(key => row(key)),
                             segmentGroups: [],
                             segmentTotal: 0,
-                            defaults: null
+                            defaults: null,
+                            defaultsNote: null
                         }
                     ]}
                     inputFor={() => FakeInput}
@@ -347,6 +353,31 @@ describe("SettingsSectionsView", () => {
             expect(screen.getByText("Entry URL")).toBeTruthy();
             expect(screen.queryByText("Blog · Entry URL")).toBeNull();
             expect(screen.queryByLabelText("input cms.models.a.entryUrlTemplate")).toBeNull();
+        });
+
+        it("shows the defaults note in the open Defaults item only", () => {
+            setupList({ segmentList: { openKey: "Lists:defaults" } });
+            expect(screen.getByText("Each model shows its own preview.")).toBeTruthy();
+            cleanup();
+            setupList({ segmentList: { openKey: "Lists:cms.models:b" } });
+            expect(screen.queryByText("Each model shows its own preview.")).toBeNull();
+        });
+
+        it("gives the Defaults item's fields no preview context, a model item's its own", () => {
+            const contexts: Record<string, Record<string, unknown> | null> = {};
+            const RecordingInput = ({ settingKey, context }: SettingInputProps) => {
+                contexts[settingKey] = context;
+                return null;
+            };
+            const options: ListOptions = {
+                contextFor: () => ({ modelId: "x" }),
+                inputFor: () => RecordingInput
+            };
+            setupList({ ...options, segmentList: { openKey: "Lists:defaults" } });
+            expect(contexts["cms.defaults.entryUrlTemplate"]).toBeNull();
+            cleanup();
+            setupList({ ...options, segmentList: { openKey: "Lists:cms.models:b" } });
+            expect(contexts["cms.models.b.entryUrlTemplate"]).toEqual({ modelId: "x" });
         });
 
         it("shows Cancel and Done in the footer and calls them", () => {
