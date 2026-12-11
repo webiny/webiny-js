@@ -240,9 +240,7 @@ describe("NavigationSettingsView", () => {
         const alert = text.closest("[class*='bg-warning-subtle']");
         expect(alert?.className).toContain("text-sm");
         fireEvent.click(button("Set base URL"));
-        const input = document.activeElement as HTMLElement;
-        expect(input.tagName).toBe("INPUT");
-        expect(input.closest("div")?.parentElement?.textContent).toContain("Base URL");
+        expect(document.activeElement).toBe(screen.getByLabelText(/Base URL/));
         expect(presenter().vm.focusKey).toBeNull();
     });
 
