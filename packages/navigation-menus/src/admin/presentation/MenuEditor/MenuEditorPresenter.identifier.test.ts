@@ -460,7 +460,7 @@ describe("MenuEditorPresenter identifier", () => {
 
         expect(open).toHaveBeenCalledWith({ menuId: "main", title: "Main menu" });
         expect(editor.duplicate.vm.open).toBe(true);
-        expect(editor.duplicate.vm.title).toBe("Main menu copy");
+        expect(editor.duplicate.vm.title).toBe("Main menu (copy)");
     });
 
     it("the locked link is disabled while the editor is dirty", async () => {
