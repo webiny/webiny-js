@@ -24,7 +24,7 @@ interface ParsedNode {
 class CmsEntryNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "cmsEntry";
     public readonly label = "CMS entry";
-    public readonly group = "Headless CMS";
+    public readonly group = "CMS";
     public readonly languageAware = false;
     public readonly expands = false;
     public readonly dataSchema = cmsEntryNodeDataSchema;
