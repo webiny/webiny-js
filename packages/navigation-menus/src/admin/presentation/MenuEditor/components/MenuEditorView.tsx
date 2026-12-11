@@ -24,6 +24,7 @@ import { RevisionsDrawer } from "./RevisionsDrawer.js";
 import { useEditorHotkeys } from "./useEditorHotkeys.js";
 import { useEditorLeaveGuard } from "./useEditorLeaveGuard.js";
 import { useEditorNotifier } from "./useEditorNotifier.js";
+import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
 
 // Placeholders (Decisions 11, 17; load error).
 const LOAD_ERROR_TITLE = "This menu couldn't be loaded.";
@@ -144,7 +145,7 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
     }
 
     // "Why this value?" links a site-wide or language winner to its settings scope (A21).
-    let openLevel: ((scopeId: string) => void) | null = null;
+    let openLevel: OpenSettingsLevel = null;
     if (vm.canReadSettings) {
         openLevel = scope => goToRoute(Routes.Settings, { scope });
     }

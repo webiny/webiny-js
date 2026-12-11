@@ -4,6 +4,7 @@ import { Drawer, Tabs } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { MenuSettingsGeneralTab } from "./MenuSettingsGeneralTab.js";
 import { MenuSettingsUrlsTab } from "./MenuSettingsUrlsTab.js";
+import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
 
 // Decision 9.
 const DRAWER_TITLE = "Menu settings";
@@ -14,7 +15,7 @@ const URLS_TAB = "urls";
 export interface MenuSettingsDrawerProps {
     presenter: IMenuEditorPresenter;
     /** Opens the navigation settings of a scope id; null shows no link. */
-    onOpenLevel: ((scopeId: string) => void) | null;
+    onOpenLevel: OpenSettingsLevel;
 }
 
 /**
