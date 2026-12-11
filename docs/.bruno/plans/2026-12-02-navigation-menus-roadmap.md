@@ -736,10 +736,10 @@ Plan: `2026-12-11-navigation-menus-7g-design-changes.md`. Commits `47ad5ae44c`..
 - `EditorNotifier.errorWithAction(message, action)`: like `infoWithAction`, for the "Fix the errors in Menu settings before saving." toast with "Open". `MenuSettingsVm.errorCount` replaces `hasErrors`.
 - `SettingsField.valueLabels` (`Record<string, string>`, on `SettingsFieldProps` and `SettingsFieldConfig`): option labels shown in chain popovers and summaries instead of raw values. It sits once on `SettingRowVm`.
 - `ISettingKeySegments.loadErrorText` and `defaultsNote` (optional): the CMS provider gives the text for "Couldn't load the models." and the note of the Defaults item ("Each model that uses this shows its own preview.").
-- `Routes.Settings` has an optional `scope` param. The settings view passes it as `init({ scope })`. `NavigationSettingsPresenter` selects it when it is a known scope id, else site-wide. `OpenSettingsLevel` (`presentation/Settings/OpenSettingsLevel.ts`) maps the winning level to the scope id. `SettingsScopeId` moved to `domain/settings/`.
+- `Routes.Settings` has an optional `scope` param. The settings view passes it as `init({ scope })`. `NavigationSettingsPresenter` selects it when it is a known scope id, else site-wide. `SettingsScopeId.fromLevel` (`domain/settings/SettingsScopeId.ts:18`) maps the winning level to the scope id. `OpenSettingsLevel` (`presentation/Settings/OpenSettingsLevel.ts`) is only the callback type. `SettingsScopeId` moved to `domain/settings/`.
 - `EffectiveBaseUrl` (`domain/settings/`), `PreviewUrl`, `QuickPlaceholders` and `PlaceholderToken` (`presentation/UrlTemplateInput/`): the preview is prefixed with the effective base URL when set, the quick buttons come in the A103 order (slug-like, `entry.entryId`, `entry.firstPublishedOn:date:YYYY`, then API order, max 5), and a token is inserted at the cursor replacing the selection.
 - `CopyEditorVm.reviewActive` (`viewingRevision === null`, any menu) and `filterItems` (All / Flagged in an original, plus Changed by sync in a copy). `vm.active` still means "copy editor". `CopyEditorHost.isCopy()` tells the presenter and `CopyTreeReview` which flag kinds apply.
-- `menuActionState` moved to `presentation/` root. Its dirty rule: the reason "Publishing modes need your changes saved first." (`SHARED_REASONS.publishingNeedsSave`).
+- `menuActionState` moved to `presentation/` root. Its dirty rule gives Detach `SHARED_REASONS.saveOrDiscardFirst` (`presentation/menuActionState.ts:62-63`). `SHARED_REASONS.publishingNeedsSave` ("Publishing modes need your changes saved first.") belongs to the `CopyLine` publishing modes (Decision 7).
 - `NodeFlagHeader` (`MenuEditor/components/`) is the renamed node form header: in a copy it has the translation part, in an original only "Node i of n flagged" and prev/next.
 - `SYNC_OUTLINE = "neutral-base-outline"` in `presentation/statusTag.ts` for the A53, A73 and A80 outline Tags.
 
@@ -752,14 +752,14 @@ Plan: `2026-12-11-navigation-menus-7g-design-changes.md`. Commits `47ad5ae44c`..
 - The picker focus of A89 takes the last input match (the CMS entry form has `ModelSelect` first). This deviates from the wording of Decision 5 and serves its intent.
 - A93: the filter bar of an original is hidden when it has no flags and the filter is All (same rule as the strip). The walk and filter in an original are scoped to the shared kinds (Broken, URL not built, Rule invalid, Unknown type, Fix errors). A detached copy no longer shows copy-only tags in its rows.
 - Interim for "Rule invalid": the reason suffix stays and is reworded. The area needs the API (see below).
-- `Separator` ignores `margin` when it has a label: no change possible in admin-ui (DS list). The Separator keeps its default.
+- `Separator` ignores `margin` when it has a label: no change possible in admin-ui (DS list). The Separator keeps its default; the dead `margin` prop was removed in the final review fixes.
 - The A31 and A89 actions focus the field through a `ref` on the owning wrapper (`querySelector("input,textarea,[role=combobox]")`). No new props on `SettingInputProps` or `NodeDataFormProps`.
 - "Open <level> settings" shows only in the chain popover, so only the drawer and node overrides have it.
 
 ### Known limits
 
 - Warnings of the URL template field show while focus is anywhere in the field wrapper, including its buttons and the row action or trigger (designer note below).
-- The `scope` URL param stays after an in-page scope switch. "Open it settings" shows for an unnamed stored language.
+- The `scope` URL param stays after an in-page scope switch. An unnamed stored language links as "Open language settings" (final review fixes).
 - The URL preview ignores the trailing-slash mode.
 - The drawer detach of the open copy rereads the copy as its own root (the drawer then shows it as a new original). Untested.
 - A detached copy keeps its `needsTranslation`, `missingTranslation`, `changedBySync` and `movedBySync` flags in the tree (API item below). The admin hides copy-only tags in an original.
@@ -774,11 +774,11 @@ No data from 7g remains on dev. The Task 12c check created a throwaway French co
 ### Deferred minors (ledger of plan 7g)
 
 - Task 2: the drawer base URL test checks the size only; a stale mock error string in `NodeFormPresenter.test` (~1350); "Placeholders" comments.
-- Task 3: `EditorToolbar.tsx:83` comment is 101 characters; the JSX transform stderr warning predates the task.
+- Task 3: `EditorToolbar.tsx:83` comment is 101 characters (wrapped in the final review fixes); the JSX transform stderr warning predates the task.
 - Task 4: the presenter test harness mirrors the lead form logic; `NodeData` naming; `query.reset` on undo or redo of a model change is tested only for the lead-form path.
 - Task 7: see Known limits.
 - Task 8: the preview ignores the trailing-slash mode.
-- Task 10: an unhandled rejection in `MenuEditorPresenter.load.test` (`CopyEditorPresenter.ts:546`, predates the task); a redundant `DetachCopyPresenter` registration; `detachCopyText` is a free-standing helper (matches the `*Text.ts` pattern); `CopyLine` has `duplicating: false` hard-coded.
+- Task 10: an unhandled rejection in `MenuEditorPresenter.load.test` (`CopyEditorPresenter.ts:546`, predates the task; fixed in the final review fixes: the test's `getMenu` fake answered `ok(undefined)` for an unknown menu); a redundant `DetachCopyPresenter` registration; `detachCopyText` is a free-standing helper (matches the `*Text.ts` pattern); `CopyLine` has `duplicating: false` hard-coded.
 - Task 11: `searchEmpty` is derived in the component (follows the `filterEmpty` pattern); `noSearchMatchText` is a module helper (precedent `listUsageText`).
 
 ## API items after 7g
@@ -977,7 +977,7 @@ The input is used for the entry and model URL templates (site-wide, per language
 These are admin-ui gaps we cannot close (we never edit `packages/admin-ui` or `packages/app-admin`). The earlier items are in `2026-12-11-navigation-design-decisions.md` (lines marked DS).
 
 - `ListViewHeader` "Applies to" (moved by 7g): it renders an `h1` of level 4, a fixed `w-5/12` title, an empty actions row and its own Separator, and has no description. The settings page would get a second `h1`. The custom heading stays.
-- `Separator` ignores `margin` when it has a label (A96 and the section margin of the settings page).
+- `Separator` ignores `margin` when it has a label (A96 and the section margin of the settings page). The settings page passes no `margin`; the decisions doc marks the section margin DS (moved by 7g).
 - Already listed: Alert area (full-bleed), Accordion spacing, Accordion accent border per item, `SegmentedControl` item tooltip, Button / Alert.Action `loading`, toggle Tag, Tag dismiss tooltip, `Select` read-only look, `FieldBuilder` read-only look.
 
 ### Plan 7g: placeholder copy to confirm
@@ -990,3 +990,5 @@ These are admin-ui gaps we cannot close (we never edit `packages/admin-ui` or `p
 117. An original's filter bar is hidden when it has no flags (same rule as the strip). Right?
 118. The warnings of the URL template field show while focus is anywhere in the field wrapper, including its buttons (the row action and trigger too). Should they show only while the input has focus?
 119. The progress bar in the copy strip is `w-80` (320 px) because admin-ui has no 360 px width; the design shows 360 px. Is 320 px right?
+120. A59 in the create-copy dialog: the drawer and the toolbar never disable a publishing mode (a blocked pick shows the reason in the note), but the "Create language copy" dialog still disables the publishing modes without the publish permission. Does A59 cover the create dialog too?
+121. While the editor saves, the menu settings drawer is read-only and the language copies drawer's writes are disabled with the reason "Wait for the save to finish." Right wording?
