@@ -49,9 +49,11 @@ import { ProcessOwner } from "@webiny/api-kernel-core";
 import { BackgroundTasksStandaloneFeature } from "@webiny/background-tasks-standalone";
 import { startTaskRecovery } from "@webiny/background-tasks-standalone";
 import { stopBackgroundTasks } from "@webiny/background-tasks-standalone";
+import { DeleteTemporaryUploadsFeature } from "@webiny/api-file-manager-standalone";
 import { FileManagerStandaloneFeature } from "@webiny/api-file-manager-standalone";
 import { registerSchedulerServer, startSchedulerServer } from "~/scheduler/schedulerServer.js";
 import { startBulkActionsServer } from "~/bulkActions/bulkActionsServer.js";
+import { startFileManagerServer } from "~/fileManager/fileManagerServer.js";
 import { createWebsocketsAuthenticator } from "~/websockets/createWebsocketsAuthenticator.js";
 import { EmptyTrashBinsFeature } from "@webiny/api-headless-cms-bulk-actions-standalone";
 import { ConfigPublicUrlsFeature } from "~/publicUrls/feature.js";
@@ -241,6 +243,11 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
             // (startBulkActionsServer, onServer below) dispatches.
             EmptyTrashBinsFeature.register(rootContainer);
 
+            // ── File Manager (root) ───────────────────────────────────
+            // Registers the DeleteTemporaryUploadsEvent handler that the periodic trigger
+            // (startFileManagerServer, onServer below) dispatches.
+            DeleteTemporaryUploadsFeature.register(rootContainer);
+
             // ── CORS allowed headers (root) ────────────────────────────
             // The request headers extensions allow in the CORS preflight: read once, at start, for
             // the CORS step, which runs at request level, before any tenant scope (where extensions
@@ -304,6 +311,9 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
 
             // Start the periodic empty-trash-bin trigger.
             startBulkActionsServer(rootContainer);
+
+            // Start the periodic trigger that deletes old temporary uploads.
+            startFileManagerServer(rootContainer);
 
             /*
              * Take over tasks a restart or another process left behind, at boot and then every
