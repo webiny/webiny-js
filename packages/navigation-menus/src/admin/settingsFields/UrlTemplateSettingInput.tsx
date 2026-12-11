@@ -44,15 +44,22 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
 
     // A press outside blurs the input before its click: the presenter keeps the row until it ends.
     useEffect(() => {
-        const onPointerDown = (): void => presenter.pointerDown();
+        // Only a primary press clicks; a context menu often swallows the release, so it ends the press.
+        const onPointerDown = (event: PointerEvent): void => {
+            if (event.button === 0) {
+                presenter.pointerDown();
+            }
+        };
         const onPointerUp = (): void => presenter.pointerUp();
         document.addEventListener("pointerdown", onPointerDown, true);
         document.addEventListener("pointerup", onPointerUp, true);
         document.addEventListener("pointercancel", onPointerUp, true);
+        document.addEventListener("contextmenu", onPointerUp, true);
         return () => {
             document.removeEventListener("pointerdown", onPointerDown, true);
             document.removeEventListener("pointerup", onPointerUp, true);
             document.removeEventListener("pointercancel", onPointerUp, true);
+            document.removeEventListener("contextmenu", onPointerUp, true);
         };
     }, [presenter]);
 

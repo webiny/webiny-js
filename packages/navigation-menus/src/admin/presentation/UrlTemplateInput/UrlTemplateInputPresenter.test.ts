@@ -235,6 +235,16 @@ describe("UrlTemplateInputPresenter", () => {
             expect(presenter.vm.showPlaceholders).toBe(false);
         });
 
+        it("dispose cancels a pending blur", async () => {
+            presenter.focus();
+            presenter.pointerDown();
+            presenter.blur();
+            presenter.pointerUp();
+            presenter.dispose();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.showPlaceholders).toBe(true);
+        });
+
         it("stays while the full menu is open after focus left", () => {
             presenter.focus();
             presenter.setMenuOpen(true);
