@@ -46,6 +46,7 @@ export const CopyProgressStrip = observer(({ presenter }: CopyProgressStripProps
                 value={progress.percent}
                 getValueLabel={() => progressText}
                 valuePosition={"end"}
+                className={"w-80 max-w-full"}
             />
         );
     }
@@ -60,7 +61,11 @@ export const CopyProgressStrip = observer(({ presenter }: CopyProgressStripProps
     }
 
     return (
-        <div className={"flex flex-wrap items-center gap-sm"}>
+        <div
+            className={
+                "flex flex-wrap items-center gap-x-lg gap-y-sm px-lg py-sm-extra border-b-sm border-neutral-dimmed bg-neutral-light"
+            }
+        >
             {progressBar}
             {vm.flagCounts.map(flag => (
                 <Tag
