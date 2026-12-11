@@ -129,6 +129,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         const issues = host?.menuIssues;
         const settingIssues = issues ? Object.keys(issues.settings).length : 0;
         const titleIssues = (issues?.title ?? null) !== null ? 1 : 0;
+        const errorCount = titleIssues + settingIssues;
         return {
             open: this.isOpen,
             tab: this.tab,
@@ -142,7 +143,8 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
             sections: this.sections,
             downstream: this.downstream(),
             readOnly: this.readOnly(),
-            errorCount: titleIssues + settingIssues
+            errorCount,
+            errorCountText: errorCount === 1 ? "1 error" : `${errorCount} errors`
         };
     }
 

@@ -389,6 +389,7 @@ describe("ListQueryState", () => {
             state.setMode("raw");
             state.setRawText("{ nope");
             vi.advanceTimersByTime(400);
+            expect(state.rawError).toBe("This is not valid JSON.");
             state.setRawText('{ "price_gte": 5 }');
             vi.advanceTimersByTime(400);
             expect(state.rawError).toBeNull();
@@ -403,13 +404,43 @@ describe("ListQueryState", () => {
             expect(state.rawError).toBe("This is not valid JSON.");
         });
 
-        it("commitRaw and dispose cancel the pending validation", () => {
+        it("commitRaw with invalid text keeps its error and cancels the pending validation", () => {
             const state = createState();
             state.setMode("raw");
-            state.setRawText('{ "title": "B" }');
+            state.setRawText("{ nope");
             state.commitRaw();
+            expect(state.rawError).toBe("This is not valid JSON.");
+
+            state.rawError = null;
+            vi.advanceTimersByTime(1000);
+            expect(state.rawError).toBeNull();
+        });
+
+        it("dispose cancels the pending validation", () => {
+            const state = createState();
+            state.setMode("raw");
             state.setRawText("{ nope");
             state.dispose();
+            vi.advanceTimersByTime(1000);
+            expect(state.rawError).toBeNull();
+        });
+
+        it("setMode, sync and reset cancel the pending validation", () => {
+            const state = createState();
+            state.setMode("raw");
+            state.setRawText("{ nope");
+            state.setMode("conditions");
+            vi.advanceTimersByTime(1000);
+            expect(state.rawError).toBeNull();
+
+            state.setMode("raw");
+            state.setRawText("{ nope");
+            state.sync({ title: "Z" });
+            vi.advanceTimersByTime(1000);
+            expect(state.rawError).toBeNull();
+
+            state.setRawText("{ nope");
+            state.reset();
             vi.advanceTimersByTime(1000);
             expect(state.rawError).toBeNull();
         });

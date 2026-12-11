@@ -281,7 +281,16 @@ describe("ConditionBuilder", () => {
         expect(screen.getByText("A rule can have up to 50 conditions.")).toBeTruthy();
     });
 
-    it("disables everything when read-only, without the cap tooltip", () => {
+    it("disables add when read-only at 50 rows, without the cap tooltip", () => {
+        const conditions = Array.from({ length: 50 }, () => ({ title: "A" }));
+        renderBuilder({ where: { AND: conditions }, readOnly: true });
+        expect(
+            (screen.getByRole("button", { name: "Add condition" }) as HTMLButtonElement).disabled
+        ).toBe(true);
+        expect(screen.queryByText("A rule can have up to 50 conditions.")).toBeNull();
+    });
+
+    it("disables everything when read-only", () => {
         renderBuilder({
             where: { AND: [{ title: "A" }, { price_between: [1, 2] }] },
             readOnly: true

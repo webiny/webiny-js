@@ -151,6 +151,7 @@ export class ListQueryState {
             return;
         }
         this.lastWhere = key;
+        this.clearRawTimer();
         this.inputErrors = {};
         this.rawError = null;
         this.rawText = prettyJson(where);
@@ -161,6 +162,7 @@ export class ListQueryState {
     }
 
     public reset(): void {
+        this.clearRawTimer();
         this.rows = [];
         this.match = "all";
         this.mode = "conditions";
