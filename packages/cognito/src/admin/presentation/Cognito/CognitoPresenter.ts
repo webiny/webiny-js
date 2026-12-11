@@ -492,7 +492,14 @@ class CognitoPresenterImpl implements CognitoPresenterAbstraction.Interface {
                 this.handleSignedIn();
             }
         } catch {
-            // Not authenticated, stay on signIn
+            // Amplify keeps the stored tokens when a token refresh fails for a transient reason.
+            // Sign-in, with credentials or a federated provider, refuses to run while they are
+            // stored, so close the session before the sign-in form shows.
+            try {
+                await signOut();
+            } catch {
+                // The sign-in form shows either way.
+            }
         } finally {
             runInAction(() => {
                 this.checkingSession = false;

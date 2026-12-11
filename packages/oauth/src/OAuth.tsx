@@ -8,6 +8,7 @@ import { ExtensionDefinitions } from "@webiny/project/extensions/index.js";
 import { FeatureFlag } from "@webiny/project";
 import { OAUTH_BUILD_PARAM } from "~/api/domain/constants.js";
 import type { OAuthConfigInput } from "~/api/domain/OAuthConfig.js";
+import { IssuerDomain } from "~/api/domain/IssuerDomain.js";
 
 /**
  * Webiny as an OAuth 2.1 authorization server, so apps (MCP clients and others) can sign in to the
@@ -20,6 +21,11 @@ import type { OAuthConfigInput } from "~/api/domain/OAuthConfig.js";
  * Mounting it twice is safe: both mounts add the same API and Admin extensions, which the build adds
  * once, and only a mount with props writes the `OAuth` build param, so the project never names that
  * param or its shape. Mount it with props only once.
+ *
+ * Behind a tunnel or on another domain, `<OAuth issuerDomain="abc.ngrok.app" />` makes the issuer
+ * (and every endpoint apps are sent to) `https://abc.ngrok.app` plus the path Webiny uses anyway:
+ * `https://abc.ngrok.app/api` behind the standalone dev proxy, `https://abc.ngrok.app` on AWS. Give
+ * the domain only, optionally with a port.
  *
  * To turn it off, use the feature flags, `<Project.FeatureFlags features={{ oauth: false }} />`,
  * which keeps it out of both builds. A mount can't remove what `DefaultExtensions` already added.
@@ -70,13 +76,26 @@ export const OAuth = defineExtension({
             .optional()
             .describe(
                 "Which apps may connect. Open by default; the person still approves each app."
+            ),
+        issuerDomain: z
+            .string()
+            .superRefine((value, ctx) => {
+                const domain = IssuerDomain.parse(value);
+                if (domain.isFail()) {
+                    ctx.addIssue({ code: "custom", message: domain.error.message });
+                }
+            })
+            .optional()
+            .describe(
+                "The domain apps reach the API on, e.g. an ngrok tunnel's `abc.ngrok.app`, optionally with a port. The issuer becomes `https://` + it + the path Webiny uses anyway (`/api` behind the standalone dev proxy). The domain only: no scheme, no path. Defaults to the deployment's API URL."
             )
     }),
     render: props => {
         const settings: Omit<OAuthConfigInput, "signingKey"> = {
             grantLifetime: props.grantLifetime,
             accessTokenLifetime: props.accessTokenLifetime,
-            clients: props.clients
+            clients: props.clients,
+            issuerDomain: props.issuerDomain
         };
         // Unset settings are left out, so the build param holds only what the project sets.
         const value = Object.fromEntries(
