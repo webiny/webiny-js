@@ -30,6 +30,8 @@ vi.mock("@webiny/icons/search.svg", () => ({ ReactComponent: () => null }));
 type EntriesResult = Result<CmsEntryOption[], DomainError>;
 
 interface ISetupOptions {
+    /** The models' describe fails with this message. */
+    describeError?: string;
     data?: Record<string, unknown>;
     errors?: Record<string, string>;
     readOnly?: boolean;
@@ -123,7 +125,12 @@ const setup = (options: ISetupOptions = {}): ISetup => {
     });
     const container = new Container();
     container.registerInstance(DescribeNodeTypeUseCase, {
-        execute: async () => Result.ok(MODELS)
+        execute: async () => {
+            if (options.describeError) {
+                return Result.fail(new DomainError({ message: options.describeError }));
+            }
+            return Result.ok(MODELS);
+        }
     } as unknown as DescribeNodeTypeUseCase.Interface);
     container.registerInstance(SearchEntriesUseCase, {
         execute: search
@@ -332,6 +339,15 @@ describe("CmsEntryForm", () => {
         await waitFor(() => expect(modelSelect().disabled).toBe(false));
         expect(screen.queryByText("The model of this entry no longer exists.")).toBeNull();
         expect(entryInput().disabled).toBe(true);
+    });
+
+    it("shows the describe error, no card and keeps the stored model when the models fail", async () => {
+        const { onChange } = setup({ data: STORED, describeError: "No access." });
+
+        expect(await screen.findByText("No access.")).toBeTruthy();
+        expect(screen.queryByText("The model of this entry no longer exists.")).toBeNull();
+        expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
+        expect(onChange).not.toHaveBeenCalled();
     });
 
     it("shows no card for a listed model or for no model", async () => {
