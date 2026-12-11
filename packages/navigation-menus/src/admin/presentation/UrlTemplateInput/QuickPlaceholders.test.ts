@@ -47,6 +47,31 @@ describe("QuickPlaceholders", () => {
         expect(keys(list)).toEqual(["entry.values.code", "entry.entryId", "entry.values.title"]);
     });
 
+    it("keeps unique system keys like entry.id in the API-order tail", () => {
+        const list = [
+            placeholder("entry.id", { uniquePerEntry: true }),
+            placeholder("entry.values.slug"),
+            placeholder("entry.entryId", { uniquePerEntry: true }),
+            placeholder("entry.firstPublishedOn", { kind: "date" }),
+            placeholder("modelId")
+        ];
+        expect(keys(list)).toEqual([
+            "entry.values.slug",
+            "entry.entryId",
+            "entry.firstPublishedOn",
+            "entry.id",
+            "modelId"
+        ]);
+    });
+
+    it("puts the .slug entry values before other unique entry values", () => {
+        const list = [
+            placeholder("entry.values.code", { uniquePerEntry: true }),
+            placeholder("entry.values.slug")
+        ];
+        expect(keys(list)).toEqual(["entry.values.slug", "entry.values.code"]);
+    });
+
     it("offers no first published date that is not in the list", () => {
         const list = [placeholder("entry.values.slug"), placeholder("entry.values.title")];
         expect(keys(list)).toEqual(["entry.values.slug", "entry.values.title"]);
