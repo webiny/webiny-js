@@ -58,6 +58,16 @@ export class TimelineRecords {
             return [...this.items];
         }
 
-        return this.items.map(record => record.withoutHiddenFields(hidden));
+        const visible: TimelineRecord[] = [];
+
+        for (const record of this.items) {
+            const shown = record.withoutHiddenFields(hidden);
+
+            if (shown) {
+                visible.push(shown);
+            }
+        }
+
+        return visible;
     }
 }

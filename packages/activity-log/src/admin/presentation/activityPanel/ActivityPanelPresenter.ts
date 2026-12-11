@@ -9,6 +9,7 @@ import { HiddenFields } from "~/admin/domain/HiddenFields.js";
 import { RevisionStatuses } from "~/admin/domain/RevisionStatuses.js";
 import { Timeline } from "~/admin/domain/Timeline.js";
 import { TimelineFilters } from "~/admin/domain/TimelineFilters.js";
+import type { TimelineRecord } from "~/admin/domain/TimelineRecord.js";
 import { TimelineRecords } from "~/admin/domain/TimelineRecords.js";
 import { WriteSignature } from "~/admin/domain/WriteSignature.js";
 import { ListActivityRecordsUseCase } from "~/admin/features/listActivityRecords/index.js";
@@ -60,6 +61,13 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
      */
     private static readonly SUMMARY_POLL_MS = 10_000;
 
+    /**
+     * How many older pages one load reads on its own when nothing it holds is visible to the
+     * reader. Bounded, so an entry with a long run of saves the reader can't see costs a few reads
+     * and then offers "load older", rather than walking the whole history behind a spinner.
+     */
+    private static readonly HIDDEN_PAGE_BUDGET = 3;
+
     private opened = false;
     private mounted = false;
     private entry: PresenterAbstraction.Entry | null = null;
@@ -74,6 +82,8 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
     private catalog = TimelineRecords.empty();
     private cursor: string | null = null;
     private hasMore = false;
+    /** Older pages this load may still read on its own to get past records the reader can't see. */
+    private hiddenPagesLeft = ActivityPanelPresenterImpl.HIDDEN_PAGE_BUDGET;
     /** Whether the reader paged past the first page, which changes what a refresh may replace. */
     private paged = false;
     private loading = false;
@@ -133,7 +143,7 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
             available: this.entry !== null,
             open: this.opened,
             mounted: this.mounted,
-            loading: this.loading,
+            loading: this.loading || this.readingPastHiddenRecords,
             loadingMore: this.loadingMore,
             refreshing: this.refreshing,
             error: this.error,
@@ -258,26 +268,8 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
     }
 
     async loadMore(): Promise<void> {
-        if (!this.hasMore || this.loadingMore || this.cursor === null) {
-            return;
-        }
-
-        const ticket = this.nextTicket();
-        this.startLoadingMore();
-
-        const params = this.pageParams(this.cursor);
-        const result = await this.listRecords.execute(params);
-
-        if (ticket !== this.ticket) {
-            return;
-        }
-
-        if (result.isFail()) {
-            this.failLoading(result.error.message);
-            return;
-        }
-
-        this.appendPage(result.value);
+        this.hiddenPagesLeft = ActivityPanelPresenterImpl.HIDDEN_PAGE_BUDGET;
+        await this.readOlderPage();
     }
 
     async reload(): Promise<void> {
@@ -315,17 +307,32 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         return HiddenFields.fromModel(this.entry.model, this.ruleMatcher);
     }
 
+    /** The records on screen, without the fields this reader may not see. */
+    private get visibleRecords(): TimelineRecord[] {
+        return this.records.visibleTo(this.hidden);
+    }
+
+    /**
+     * True while an older page is read only because nothing held is visible to the reader. The
+     * panel shows its loading state, not an empty timeline with older activity still unread.
+     */
+    private get readingPastHiddenRecords(): boolean {
+        return this.loadingMore && this.visibleRecords.length === 0;
+    }
+
     private get timeline(): Timeline {
-        const records = this.records.visibleTo(this.hidden);
+        const records = this.visibleRecords;
         const statuses = RevisionStatuses.of({
             currentRevision: this.entry?.revision,
             currentStatus: this.entry?.status,
             statuses: this.entry?.revisionStatuses
         });
-        let catalog = this.records.items;
+        // Built from visible records too: a save that touched only hidden fields would otherwise
+        // offer its actor and revision in the menus, and lead to an empty timeline.
+        let catalog = records;
 
         if (this.filters.isActive()) {
-            catalog = this.catalog.items;
+            catalog = this.catalog.visibleTo(this.hidden);
         }
 
         return Timeline.build({
@@ -374,6 +381,29 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         void this.loadFirstPage();
     }
 
+    private async readOlderPage(): Promise<void> {
+        if (!this.hasMore || this.loadingMore || this.cursor === null) {
+            return;
+        }
+
+        const ticket = this.nextTicket();
+        this.startLoadingMore();
+
+        const params = this.pageParams(this.cursor);
+        const result = await this.listRecords.execute(params);
+
+        if (ticket !== this.ticket) {
+            return;
+        }
+
+        if (result.isFail()) {
+            this.failLoading(result.error.message);
+            return;
+        }
+
+        this.appendPage(result.value);
+    }
+
     private async loadFirstPage(): Promise<void> {
         if (!this.entry) {
             return;
@@ -381,6 +411,7 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
 
         const ticket = this.nextTicket();
         const key = EntryKey.of(this.entry);
+        this.hiddenPagesLeft = ActivityPanelPresenterImpl.HIDDEN_PAGE_BUDGET;
         this.startLoading();
 
         const params = this.pageParams(null);
@@ -429,9 +460,13 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
             }
         }
 
-        if (ticket === this.ticket) {
-            this.setRefreshing(false);
+        if (ticket !== this.ticket) {
+            return;
         }
+
+        this.setRefreshing(false);
+        // Only now: reading an older page takes a new ticket, which would end the retries above.
+        this.readPastHiddenRecords();
     }
 
     /**
@@ -576,6 +611,7 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         this.catalog = TimelineRecords.empty();
         this.cursor = null;
         this.hasMore = false;
+        this.hiddenPagesLeft = ActivityPanelPresenterImpl.HIDDEN_PAGE_BUDGET;
         this.paged = false;
         this.loading = false;
         this.loadingMore = false;
@@ -616,6 +652,7 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         this.loading = false;
         this.loadingMore = false;
         this.schedulePoll();
+        this.readPastHiddenRecords();
     }
 
     private appendPage(page: ListOutput): void {
@@ -626,6 +663,23 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
         this.paged = true;
         this.loadingMore = false;
         this.schedulePoll();
+        this.readPastHiddenRecords();
+    }
+
+    /**
+     * Reads the next page when every record held touched only fields hidden from the reader. Those
+     * records show nothing, so the panel would look empty while visible activity waits on a later
+     * page. Once the budget is spent, the reader is offered "load older" instead.
+     *
+     * Not run after a summary poll: a poll only brings sentences to records already held.
+     */
+    private readPastHiddenRecords(): void {
+        if (!this.hasMore || this.hiddenPagesLeft === 0 || this.visibleRecords.length > 0) {
+            return;
+        }
+
+        this.hiddenPagesLeft--;
+        void this.readOlderPage();
     }
 
     /**

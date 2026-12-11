@@ -29,12 +29,7 @@ export class TimelineRecord {
         readonly summary: string | null,
         readonly summaryKind: TimelineSummaryKind | null,
         readonly summaryRunId: string | null,
-        readonly summaryPending: boolean,
-        /**
-         * How many of this record's changed fields the reader has no access to. Never set by the
-         * API: field permissions are evaluated in the browser, the way the entry form does it.
-         */
-        readonly hiddenFieldCount: number
+        readonly summaryPending: boolean
     ) {}
 
     static create(dto: TimelineRecordDto): TimelineRecord {
@@ -55,8 +50,7 @@ export class TimelineRecord {
             dto.summary ?? null,
             dto.summaryKind ?? null,
             dto.summaryRunId ?? null,
-            dto.summaryPending === true,
-            0
+            dto.summaryPending === true
         );
     }
 
@@ -78,10 +72,14 @@ export class TimelineRecord {
         return this.action === "entry.create";
     }
 
+    isSave(): boolean {
+        return this.action === "entry.update";
+    }
+
     /**
      * Whether `other` is this record in the same state. A record is written once, and afterwards
-     * only its summary changes, when the background job fills it in. So the id, the summary and
-     * the count of withheld fields are all that can differ between two reads of one record.
+     * only its summary changes, when the background job fills it in. So the id and the summary are
+     * all that can differ between two reads of one record.
      */
     sameAs(other: TimelineRecord): boolean {
         return (
@@ -89,27 +87,33 @@ export class TimelineRecord {
             this.summary === other.summary &&
             this.summaryKind === other.summaryKind &&
             this.summaryRunId === other.summaryRunId &&
-            this.summaryPending === other.summaryPending &&
-            this.hiddenFieldCount === other.hiddenFieldCount
+            this.summaryPending === other.summaryPending
         );
     }
 
     /**
-     * The record as a reader who may not see some of its fields reads it.
+     * The record as a reader who may not see some of its fields reads it, or null when nothing of
+     * it is left for them.
      *
-     * The changeset loses only the hidden paths, and the count of what went is kept, so "edited 3
-     * fields" never silently becomes "edited 1 field". The summary goes entirely: it is one sentence
-     * about the whole save, and a field can't be taken out of the middle of it. The record itself
-     * always stays: its actor, time and place in the history are not the hidden field's.
+     * A field the reader may not see is not theirs to act on, so whether it changed is not theirs
+     * to know either: the record reads as though the hidden paths were never in it, with no count
+     * of what went and no hint that more changed than is listed. A save that touched only hidden
+     * fields is left out entirely. Every other action stays, because publishing, a new revision or
+     * a review decision is about the entry, not the hidden field.
+     *
+     * The summary goes whenever a path does: it is one sentence about the whole save, and a field
+     * can't be taken out of the middle of it.
      */
-    withoutHiddenFields(hidden: HiddenFields): TimelineRecord {
+    withoutHiddenFields(hidden: HiddenFields): TimelineRecord | null {
         const visible = this.changeset.filter(change => !hidden.touches(change.path));
 
         if (visible.length === this.changeset.length) {
             return this;
         }
 
-        const withheld = this.changeset.length - visible.length;
+        if (visible.length === 0 && this.isSave()) {
+            return null;
+        }
 
         return new TimelineRecord(
             this.id,
@@ -122,15 +126,13 @@ export class TimelineRecord {
             this.source,
             this.correlationId,
             visible,
-            // The row stands for more changes than it lists, the same as a capped changeset.
-            true,
+            this.truncated,
             this.subject,
             this.hasNote,
             null,
             null,
             this.summaryRunId,
-            false,
-            this.hiddenFieldCount + withheld
+            false
         );
     }
 }

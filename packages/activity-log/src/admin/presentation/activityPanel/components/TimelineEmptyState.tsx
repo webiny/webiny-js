@@ -2,6 +2,7 @@ import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { EmptyState } from "@webiny/admin-ui";
 import type { ActivityPanelPresenter } from "../abstractions.js";
+import { LoadOlderActivity } from "./LoadOlderActivity.js";
 
 interface TimelineEmptyStateProps {
     presenter: ActivityPanelPresenter.Interface;
@@ -14,10 +15,26 @@ interface TimelineEmptyStateProps {
  * The second explains rather than asserts. All the panel has is zero records, and a capture that
  * failed is one of the reasons for zero: the recorder swallows its own errors so that a failure to
  * record never fails a save.
+ *
+ * With older pages still unread, neither holds yet, so the reader is offered those pages instead.
  */
 export const TimelineEmptyState = createReactiveComponent(
     ({ presenter }: TimelineEmptyStateProps) => {
         const { vm } = presenter;
+
+        if (vm.hasMore) {
+            return (
+                <>
+                    <EmptyState
+                        size={"sm"}
+                        type={"content"}
+                        title={"No activity to show yet"}
+                        description={"Older activity hasn't been loaded."}
+                    />
+                    <LoadOlderActivity presenter={presenter} />
+                </>
+            );
+        }
 
         if (vm.status === "empty-filtered") {
             return (

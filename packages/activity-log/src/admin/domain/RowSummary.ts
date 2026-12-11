@@ -17,8 +17,6 @@ export class RowSummary {
         /** True when a review decision carried a note. The note itself is never available. */
         readonly hasNote: boolean,
         readonly changedFieldCount: number,
-        /** How many changed fields the reader may not see, across the row's records. */
-        readonly hiddenFieldCount: number,
         /** The fields as one phrase, three names at most, for a row with no sentence. */
         readonly fieldsLine: string,
         readonly truncated: boolean,
@@ -50,17 +48,11 @@ export class RowSummary {
         const pending = item.records.some(record => record.isAwaitingSummary());
         const labels = ChangeDescription.ofAll(item.changeset).map(change => change.label);
         const fieldsLine = NameList.of(labels).toString();
-        let hiddenFieldCount = 0;
-
-        for (const record of item.records) {
-            hiddenFieldCount += record.hiddenFieldCount;
-        }
 
         return new RowSummary(
             latest.subject?.label ?? null,
             latest.hasNote,
             item.changeset.length,
-            hiddenFieldCount,
             fieldsLine,
             item.truncated,
             sentence,

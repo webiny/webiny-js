@@ -7,9 +7,9 @@ import type { TimelineRecordDto } from "~/admin/domain/TimelineRecordDto.js";
 import { TimelineRecords } from "~/admin/domain/TimelineRecords.js";
 
 /*
- * What a withheld field does to a row.
+ * What a field hidden from the reader does to a row.
  *
- * Like deciding which fields are withheld, this is presentation rather than access control, and
+ * Like deciding which fields are hidden, this is presentation rather than access control, and
  * what these tests assert is *what withholding means*, not where it happens.
  */
 
@@ -34,7 +34,7 @@ const record = (overrides: Partial<TimelineRecordDto> = {}): TimelineRecord => {
     return TimelineRecord.create(dto);
 };
 
-describe("what a withheld field does to a row", () => {
+describe("what a hidden field does to a row", () => {
     const hidden = HiddenFields.of(["salary"]);
 
     // The records as a reader who may not see `salary` reads them.
@@ -64,7 +64,10 @@ describe("what a withheld field does to a row", () => {
     it("takes the pending flag with it, so nothing promises a sentence that cannot come", () => {
         const records = [
             record({
-                changeset: [{ path: "salary", label: "Salary" }],
+                changeset: [
+                    { path: "title", label: "Title" },
+                    { path: "salary", label: "Salary" }
+                ],
                 summaryPending: true
             })
         ];
@@ -88,7 +91,7 @@ describe("what a withheld field does to a row", () => {
         expect(row!.summary).toBe("Changed Title from “Old” to “New”.");
     });
 
-    it("removes the withheld path and keeps the ones the reader may see", () => {
+    it("removes the hidden path and keeps the ones the reader may see", () => {
         const records = [
             record({
                 changeset: [
@@ -104,11 +107,10 @@ describe("what a withheld field does to a row", () => {
         expect(paths).toEqual(["title"]);
     });
 
-    it("says the row stands for more than it lists", () => {
+    it("leaves no sign that a hidden field changed", () => {
         /*
-         * Without this the row reads as complete, and a save that touched three fields would
-         * report one. A timeline that lies about how much happened is worse than one that admits
-         * it is not showing everything.
+         * A field the reader may not see is not theirs to act on, so whether it changed is not
+         * theirs to know either. The row reads as a complete save of the fields they can see.
          */
         const records = [
             record({
@@ -121,30 +123,73 @@ describe("what a withheld field does to a row", () => {
 
         const [row] = visible(records);
 
-        expect(row!.truncated).toBe(true);
-        expect(row!.hiddenFieldCount).toBe(1);
+        expect(row!.truncated).toBe(false);
     });
 
-    it("never removes the record itself", () => {
-        /*
-         * Even when every field it touched is withheld. A gap in a timeline tells a reader nothing
-         * happened when something did, which is the failure this feature is most careful about.
-         */
-        const records = [record({ changeset: [{ path: "salary", label: "Salary" }] })];
+    it("keeps a capped changeset marked as capped", () => {
+        // The cap is about the fields the reader can see too, so it still says more changed.
+        const records = [
+            record({
+                changeset: [
+                    { path: "title", label: "Title" },
+                    { path: "salary", label: "Salary" }
+                ],
+                truncated: true
+            })
+        ];
+
+        const [row] = visible(records);
+
+        expect(row!.truncated).toBe(true);
+    });
+
+    it("leaves out a save that touched only hidden fields", () => {
+        const records = [
+            record({ changeset: [{ path: "title", label: "Title" }] }),
+            record({ changeset: [{ path: "salary", label: "Salary" }] })
+        ];
+
+        const rows = visible(records);
+
+        expect(rows).toEqual([records[0]]);
+    });
+
+    it("keeps every other action whose changes were all hidden", () => {
+        // Creating the entry happened to the entry, not to the hidden field.
+        const records = [
+            record({ action: "entry.create", changeset: [{ path: "salary", label: "Salary" }] })
+        ];
 
         const rows = visible(records);
 
         expect(rows).toHaveLength(1);
-        expect(rows[0]!.actor.displayName).toBe("Ada");
+        expect(rows[0]!.action).toBe("entry.create");
         expect(rows[0]!.changeset).toEqual([]);
     });
 
+    it("keeps a save that changed no field at all", () => {
+        // Nothing was hidden from it, so there is nothing to leave out.
+        const records = [record({ changeset: [] })];
+
+        const rows = visible(records);
+
+        expect(rows).toEqual(records);
+    });
+
     it("withholds a nested path by the field it is nested in", () => {
-        const records = [record({ changeset: [{ path: "hero.salary", label: "Salary" }] })];
+        const records = [
+            record({
+                changeset: [
+                    { path: "title", label: "Title" },
+                    { path: "hero.salary", label: "Salary" }
+                ]
+            })
+        ];
 
         const [row] = visible(records);
+        const paths = row!.changeset.map(change => change.path);
 
-        expect(row!.changeset).toEqual([]);
+        expect(paths).toEqual(["title"]);
     });
 
     it("changes nothing at all when the reader may see everything", () => {

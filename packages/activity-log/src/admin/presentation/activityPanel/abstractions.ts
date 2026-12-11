@@ -21,7 +21,8 @@ export interface IActivityPanelEntry {
     revisionStatuses: Record<string, string>;
     /**
      * The model's fields and layout, with their access rules. The fields they hide from this
-     * reader are withheld from the timeline, the way the form beside it hides them.
+     * reader are left out of the timeline as though they never changed, the way the form beside
+     * it leaves them out.
      */
     model: PermissionedModel;
     /** The entry as last saved. A change to it means a save, which refreshes the timeline. */
@@ -105,7 +106,6 @@ export interface IActivityRowVm {
     subjectLabel: string | null;
     hasNote: boolean;
     changedFieldCount: number;
-    hiddenFieldCount: number;
     fieldsLine: string;
     truncated: boolean;
     /** Whether the row opens: only a row that changed fields has anything to disclose. */

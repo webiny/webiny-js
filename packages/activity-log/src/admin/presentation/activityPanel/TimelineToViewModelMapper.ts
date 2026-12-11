@@ -201,7 +201,6 @@ export class TimelineToViewModelMapper {
             subjectLabel: summary.subjectLabel,
             hasNote: summary.hasNote,
             changedFieldCount: summary.changedFieldCount,
-            hiddenFieldCount: summary.hiddenFieldCount,
             fieldsLine: summary.fieldsLine,
             truncated: summary.truncated,
             expandable: summary.changedFieldCount > 0,

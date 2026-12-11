@@ -321,6 +321,14 @@ describe("the eight states", () => {
         expect(text()).not.toContain("no record of this entry");
     });
 
+    it("7c. with older activity still unread, it offers that activity instead of either message", async () => {
+        const { text } = await renderState([], { hasMore: true });
+
+        expect(text()).toContain("No activity to show yet");
+        expect(text()).toContain("Load older activity");
+        expect(text()).not.toContain("no record of this entry");
+    });
+
     it("8. an entry predating the feature shows its activity and the boundary", async () => {
         // The common case after an upgrade: created before the feature, edited since. Both the
         // activity and the boundary have to appear — one without the other is misleading.

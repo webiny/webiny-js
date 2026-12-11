@@ -738,7 +738,7 @@ describe("fields the reader may not see", () => {
             summaryKind: "deterministic"
         });
 
-    const openOn = async (model: ActivityPanelPresenter.Entry["model"], identity: Identity) => {
+    const rowsOn = async (model: ActivityPanelPresenter.Entry["model"], identity: Identity) => {
         const saved = salarySave();
         const gateway = scriptedGateway([page([saved])]);
         const presenter = createPresenter(gateway, identity);
@@ -748,21 +748,27 @@ describe("fields the reader may not see", () => {
         presenter.show();
         await advance(0);
 
-        return presenter.vm.groups[0]!.rows[0]!;
+        return presenter.vm.groups.flatMap(group => group.rows);
     };
 
-    it("withholds them from a row, says how many, and drops the row's summary", async () => {
+    const openOn = async (model: ActivityPanelPresenter.Entry["model"], identity: Identity) => {
+        const rows = await rowsOn(model, identity);
+        return rows[0]!;
+    };
+
+    it("leaves them out of a row as though they never changed, and drops the row's summary", async () => {
         // The summary is one sentence about the whole save, and a field can't be taken out of it.
         const hide = [noAccess("admin:u-reader")];
         const fields = [modelField("title"), modelField("salary", hide)];
 
         const row = await openOn({ fields }, owner);
 
+        expect(row.sentence).toBe("edited Title");
         expect(row.changedFieldCount).toBe(1);
-        expect(row.hiddenFieldCount).toBe(1);
         expect(row.fieldsLine).toBe("Title");
         expect(row.summary).toBeNull();
-        expect(row.truncated).toBe(true);
+        expect(row.truncated).toBe(false);
+        expect(row.runs[0]!.saves[0]!.truncated).toBe(false);
     });
 
     it("withholds a field a team rule hides from a member, and shows it to another reader", async () => {
@@ -773,11 +779,9 @@ describe("fields the reader may not see", () => {
         const editorRow = await openOn({ fields }, editor);
 
         expect(internRow.fieldsLine).toBe("Title");
-        expect(internRow.hiddenFieldCount).toBe(1);
         expect(internRow.summary).toBeNull();
 
         expect(editorRow.fieldsLine).toBe("Title and Salary");
-        expect(editorRow.hiddenFieldCount).toBe(0);
         expect(editorRow.summary?.text).toBe("Changed Salary from “1” to “2”.");
     });
 
@@ -799,14 +803,13 @@ describe("fields the reader may not see", () => {
         const editorRow = await openOn({ fields, layout }, editor);
 
         expect(internRow.fieldsLine).toBe("Title");
-        expect(internRow.hiddenFieldCount).toBe(1);
         expect(internRow.summary).toBeNull();
 
         expect(editorRow.fieldsLine).toBe("Title and Salary");
         expect(editorRow.summary).not.toBeNull();
     });
 
-    it("withholds every field of a tabs block hidden from the reader", async () => {
+    it("leaves out a save whose every field sits in a tabs block hidden from the reader", async () => {
         const fields = [modelField("title"), modelField("salary")];
         const layout = [
             [
@@ -818,11 +821,157 @@ describe("fields the reader may not see", () => {
             ]
         ];
 
-        const internRow = await openOn({ fields, layout }, intern);
+        const internRows = await rowsOn({ fields, layout }, intern);
+        const editorRows = await rowsOn({ fields, layout }, editor);
 
-        expect(internRow.changedFieldCount).toBe(0);
-        expect(internRow.hiddenFieldCount).toBe(2);
-        expect(internRow.summary).toBeNull();
+        expect(internRows).toEqual([]);
+        expect(editorRows).toHaveLength(1);
+    });
+
+    it("reads on past a page of saves the reader can't see, to the activity they can", async () => {
+        const hide = [noAccess("admin:u-reader")];
+        const fields = [modelField("title"), modelField("salary", hide)];
+        const hiddenSave = record({ changeset: [{ path: "salary", label: "Salary" }] });
+        const visibleSave = record({ changeset: [{ path: "title", label: "Title" }] });
+        const gateway = scriptedGateway([
+            page([hiddenSave], { cursor: "cursor-1", hasMore: true }),
+            page([visibleSave])
+        ]);
+        const presenter = createPresenter(gateway, owner);
+
+        const shown = entry("v1", { model: { fields } });
+        presenter.setEntry(shown);
+        presenter.show();
+        await advance(0);
+
+        const lastCall = gateway.execute.mock.calls.at(-1)!;
+        expect(lastCall[0].after).toBe("cursor-1");
+        expect(presenter.vm.status).toBe("populated");
+        const rows = presenter.vm.groups.flatMap(group => group.rows);
+        expect(rows.map(row => row.fieldsLine)).toEqual(["Title"]);
+    });
+
+    it("stays loading while it reads past saves the reader can't see", async () => {
+        const hide = [noAccess("admin:u-reader")];
+        const fields = [modelField("salary", hide)];
+        const hiddenSave = record({ changeset: [{ path: "salary", label: "Salary" }] });
+        const first = page([hiddenSave], { cursor: "cursor-1", hasMore: true });
+        let releaseOlder: (output: ListActivityRecordsGateway.Output) => void = () => {};
+        const older = new Promise<ListActivityRecordsGateway.Output>(resolve => {
+            releaseOlder = resolve;
+        });
+        const execute = vi.fn(async (params: ListActivityRecordsGateway.Params) => {
+            if (params.after) {
+                return older;
+            }
+
+            return first;
+        });
+        const presenter = createPresenter({ execute }, owner);
+
+        const shown = entry("v1", { model: { fields } });
+        presenter.setEntry(shown);
+        presenter.show();
+        await advance(0);
+
+        expect(presenter.vm.loading).toBe(true);
+
+        const last = page([]);
+        releaseOlder(last);
+        await advance(0);
+
+        expect(presenter.vm.loading).toBe(false);
+        expect(presenter.vm.status).toBe("empty-unrecorded");
+    });
+
+    it("reads at most three older pages on its own, then leaves the rest to the reader", async () => {
+        const hide = [noAccess("admin:u-reader")];
+        const fields = [modelField("salary", hide)];
+        const hiddenSave = record({ changeset: [{ path: "salary", label: "Salary" }] });
+        const hiddenPage = page([hiddenSave], { cursor: "cursor-1", hasMore: true });
+        const gateway = scriptedGateway([hiddenPage]);
+        const presenter = createPresenter(gateway, owner);
+
+        const shown = entry("v1", { model: { fields } });
+        presenter.setEntry(shown);
+        presenter.show();
+        await advance(0);
+
+        expect(gateway.execute).toHaveBeenCalledTimes(4);
+        expect(presenter.vm.loading).toBe(false);
+        expect(presenter.vm.hasMore).toBe(true);
+
+        await presenter.loadMore();
+        await advance(0);
+
+        expect(gateway.execute).toHaveBeenCalledTimes(8);
+    });
+
+    it("lets a refresh retry while nothing held is visible, and shows the save it waited for", async () => {
+        const hide = [noAccess("admin:u-reader")];
+        const fields = [modelField("title"), modelField("salary", hide)];
+        const hiddenSave = record({ changeset: [{ path: "salary", label: "Salary" }] });
+        const visibleSave = record({ changeset: [{ path: "title", label: "Title" }] });
+        const hiddenPage = page([hiddenSave], { cursor: "cursor-1", hasMore: true });
+        const landed = page([visibleSave, hiddenSave], { cursor: "cursor-1", hasMore: true });
+        // The first load and its three older pages, then two stale refresh reads.
+        const gateway = scriptedGateway([
+            hiddenPage,
+            hiddenPage,
+            hiddenPage,
+            hiddenPage,
+            hiddenPage,
+            hiddenPage,
+            landed
+        ]);
+        const presenter = createPresenter(gateway, owner);
+
+        const shown = entry("v1", { model: { fields } });
+        presenter.setEntry(shown);
+        presenter.show();
+        await advance(0);
+
+        const saved = entry("v2", { model: { fields } });
+        presenter.setEntry(saved);
+        await advance(5_000);
+
+        const refreshCalls = gateway.execute.mock.calls.slice(4);
+        const cursors = refreshCalls.map(call => call[0].after);
+        expect(cursors).toEqual([null, null, null]);
+        const rows = presenter.vm.groups.flatMap(group => group.rows);
+        expect(rows.map(row => row.fieldsLine)).toEqual(["Title"]);
+        expect(presenter.vm.refreshing).toBe(false);
+    });
+
+    it("leaves a save's actor and revision out of the filter menus when it changed only hidden fields", async () => {
+        const hide = [noAccess("admin:u-reader")];
+        const fields = [modelField("title"), modelField("salary", hide)];
+        const visibleSave = record({ changeset: [{ path: "title", label: "Title" }] });
+        const hiddenSave = record({
+            revision: "abc#0002",
+            actor: { id: "u-2", type: "admin", displayName: "Grace" },
+            changeset: [{ path: "salary", label: "Salary" }]
+        });
+        const gateway = scriptedGateway([page([hiddenSave, visibleSave])]);
+        const presenter = createPresenter(gateway, owner);
+
+        const shown = entry("v1", { model: { fields } });
+        presenter.setEntry(shown);
+        presenter.show();
+        await advance(0);
+
+        const actors = presenter.vm.actorOptions.map(option => option.id);
+        const revisions = presenter.vm.revisionOptions.map(option => option.revision);
+        expect(actors).toEqual(["u-1"]);
+        expect(revisions).not.toContain("abc#0002");
+
+        presenter.setActorFilter("u-1");
+        await advance(0);
+
+        const filteredActors = presenter.vm.actorOptions.map(option => option.id);
+        const filteredRevisions = presenter.vm.revisionOptions.map(option => option.revision);
+        expect(filteredActors).toEqual(["u-1"]);
+        expect(filteredRevisions).not.toContain("abc#0002");
     });
 
     it("shows a field whose rule only makes it read-only", async () => {
@@ -832,7 +981,6 @@ describe("fields the reader may not see", () => {
         const row = await openOn({ fields }, owner);
 
         expect(row.fieldsLine).toBe("Title and Salary");
-        expect(row.hiddenFieldCount).toBe(0);
     });
 });
 
