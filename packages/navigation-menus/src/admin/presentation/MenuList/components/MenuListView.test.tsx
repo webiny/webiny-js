@@ -28,6 +28,8 @@ import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstrac
 import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
 import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
+import { GetCodeChangesUseCase } from "~/admin/features/GetCodeChanges/abstractions.js";
+import { Routes } from "~/admin/routes.js";
 import { MenuListView } from "./MenuListView.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 
@@ -35,6 +37,7 @@ import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildM
 vi.mock("@webiny/icons/account_tree.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/settings.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/warning_amber.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/edit.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/delete.svg", () => ({ ReactComponent: () => null }));
@@ -62,6 +65,7 @@ interface IRenderOptions {
     canCreate?: boolean;
     slugCheck?: MenuSlugCheck;
     retryError?: DomainError;
+    outdatedMenus?: number;
 }
 
 interface IRenderResult {
@@ -231,6 +235,16 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
         canDelete: vi.fn(() => canDelete),
         canPublish: vi.fn(() => true)
     } as unknown as NavigationMenuPermissions.Interface);
+    container.registerInstance(GetCodeChangesUseCase, {
+        execute: vi.fn(async () =>
+            Result.ok({
+                builtMenus: 5,
+                outdatedMenus: options.outdatedMenus ?? 0,
+                changes: [],
+                truncated: false
+            })
+        )
+    } as unknown as GetCodeChangesUseCase.Interface);
     container.registerInstance(RouterPresenter, {
         goToRoute,
         goBack: vi.fn(),
@@ -340,6 +354,20 @@ describe("MenuListView", () => {
         expect(
             screen.getByText("Showing the first 1,000 menus. Search or filter to find the others.")
         ).toBeTruthy();
+    });
+
+    it("shows the code-changed line with an Open settings action", async () => {
+        const { goToRoute } = await renderView({ summaries: [footer], outdatedMenus: 2 });
+
+        await screen.findByText("Code changed since the last build");
+        fireEvent.click(screen.getByRole("button", { name: "Open settings" }));
+        expect(goToRoute).toHaveBeenCalledWith(Routes.Settings);
+    });
+
+    it("shows no code-changed line when nothing is outdated", async () => {
+        await renderView({ summaries: [footer], outdatedMenus: 0 });
+
+        expect(screen.queryByText("Code changed since the last build")).toBeNull();
     });
 
     it("keeps the original as muted context without a status tag when a filter matches only a copy", async () => {
@@ -891,7 +919,7 @@ describe("MenuListView", () => {
 
                 const dialog = await screen.findByRole("dialog");
                 expect((within(dialog).getByLabelText(/Title/) as HTMLInputElement).value).toBe(
-                    "Footer copy"
+                    "Footer (copy)"
                 );
                 await waitFor(() => expect(within(dialog).getByText("Available")).toBeTruthy());
                 fireEvent.click(within(dialog).getByRole("button", { name: "Duplicate" }));
@@ -899,7 +927,7 @@ describe("MenuListView", () => {
                 await waitFor(() => expect(duplicateMenuGroup).toHaveBeenCalledTimes(1));
                 expect(
                     await screen.findByText(
-                        "Footer copy is being duplicated. It opens from the menu list once it's ready."
+                        "Footer (copy) is being duplicated. It opens from the menu list once it's ready."
                     )
                 ).toBeTruthy();
                 await waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));

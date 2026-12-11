@@ -14,6 +14,8 @@ import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abs
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import { GetCodeChangesUseCase } from "~/admin/features/GetCodeChanges/abstractions.js";
+import type { CodeChanges } from "~/admin/domain/settings/CodeChanges.js";
 import { MenuBuildMessages as MenuBuildMessagesAbstraction } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
@@ -43,6 +45,8 @@ interface ISetupOptions {
     canDelete?: boolean;
     canEdit?: boolean;
     canCreate?: boolean;
+    canEditSettings?: boolean;
+    codeChanges?: CodeChanges | Error;
 }
 
 interface IRowShape {
@@ -168,6 +172,13 @@ const COPIES: MenuCopiesData = {
     ]
 };
 
+const OUTDATED: CodeChanges = {
+    builtMenus: 5,
+    outdatedMenus: 2,
+    changes: [{ part: "settings", names: [] }],
+    truncated: false
+};
+
 const blockedCopy = (
     menuId: string,
     title: string,
@@ -210,6 +221,7 @@ describe("MenuListPresenter", () => {
     let detachMenuCopy: Mock;
     let getMenuCopies: Mock;
     let buildMessages: MenuBuildMessagesAbstraction.Interface;
+    let getCodeChanges: Mock;
 
     const setup = async (options: ISetupOptions = {}): Promise<void> => {
         const container = new Container();
@@ -296,10 +308,23 @@ describe("MenuListPresenter", () => {
         container.registerInstance(NavigationMenuPermissions, {
             canRead: vi.fn(() => true),
             canCreate: vi.fn(() => options.canCreate ?? true),
-            canEdit: vi.fn(() => options.canEdit ?? true),
+            canEdit: vi.fn((area: string) =>
+                area === "settings" ? (options.canEditSettings ?? false) : (options.canEdit ?? true)
+            ),
             canDelete: vi.fn(() => canDelete),
             canPublish: vi.fn(() => true)
         } as unknown as NavigationMenuPermissions.Interface);
+
+        const codeChanges = options.codeChanges ?? OUTDATED;
+        getCodeChanges = vi.fn(async () => {
+            if (codeChanges instanceof Error) {
+                return Result.fail(new DomainError({ message: codeChanges.message }));
+            }
+            return Result.ok(codeChanges);
+        });
+        container.registerInstance(GetCodeChangesUseCase, {
+            execute: getCodeChanges
+        } as unknown as GetCodeChangesUseCase.Interface);
 
         container.register(LanguageCopiesPresenter);
         container.register(DetachCopyPresenter);
@@ -339,6 +364,37 @@ describe("MenuListPresenter", () => {
 
     beforeEach(() => {
         vi.restoreAllMocks();
+    });
+
+    describe("code changed line", () => {
+        it("has the title text with settings access and outdated menus", async () => {
+            await setup({ canEditSettings: true });
+            await vi.waitFor(() =>
+                expect(presenter.vm.codeChanged).toBe("Code changed since the last build")
+            );
+            expect(getCodeChanges).toHaveBeenCalledTimes(1);
+        });
+
+        it("reads nothing and shows nothing without settings access", async () => {
+            await setup({ canEditSettings: false });
+            await settle();
+            expect(getCodeChanges).not.toHaveBeenCalled();
+            expect(presenter.vm.codeChanged).toBeNull();
+        });
+
+        it("stays empty when no menu is outdated", async () => {
+            await setup({ canEditSettings: true, codeChanges: { ...OUTDATED, outdatedMenus: 0 } });
+            await settle();
+            expect(getCodeChanges).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.codeChanged).toBeNull();
+        });
+
+        it("stays empty when the read fails", async () => {
+            await setup({ canEditSettings: true, codeChanges: new Error("Read failed.") });
+            await settle();
+            expect(getCodeChanges).toHaveBeenCalledTimes(1);
+            expect(presenter.vm.codeChanged).toBeNull();
+        });
     });
 
     describe("grouping", () => {
@@ -1739,7 +1795,7 @@ describe("MenuListPresenter", () => {
                 presenter.openDuplicate("main-de");
 
                 expect(presenter.duplicate.vm.open).toBe(true);
-                expect(presenter.duplicate.vm.title).toBe("Hauptmenü copy");
+                expect(presenter.duplicate.vm.title).toBe("Hauptmenü (copy)");
             });
 
             it("does not open it while the group duplicates or without the permission", async () => {
