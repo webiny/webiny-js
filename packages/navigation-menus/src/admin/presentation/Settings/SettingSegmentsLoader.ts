@@ -76,7 +76,7 @@ export class SettingSegmentsLoader {
                 prefix: provider.prefix,
                 label: provider.label,
                 segments: [],
-                error: result.error.message
+                error: provider.loadErrorText ?? result.error.message
             };
         }
         return {

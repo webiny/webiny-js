@@ -56,6 +56,17 @@ describe("SettingSegmentsLoader", () => {
         expect(list).toHaveBeenCalledTimes(3);
     });
 
+    it("shows the provider's own load error text instead of the raw message", async () => {
+        const list = vi.fn<SettingKeySegments.Interface["list"]>(async () =>
+            Result.fail(new DomainError({ message: "Failed." }))
+        );
+        const loader = new SettingSegmentsLoader([
+            { ...provider("cms.models", list), loadErrorText: "Couldn't load the models." }
+        ]);
+        const lists = await loader.listUsed(FIELDS);
+        expect(lists[0].error).toBe("Couldn't load the models.");
+    });
+
     it("ignores an unknown prefix", async () => {
         const list = vi.fn(async () => Result.ok([]));
         const loader = new SettingSegmentsLoader([provider("cms.models", list)]);

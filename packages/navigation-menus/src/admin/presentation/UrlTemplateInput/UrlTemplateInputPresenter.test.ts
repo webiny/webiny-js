@@ -119,7 +119,7 @@ describe("UrlTemplateInputPresenter", () => {
             list.mockResolvedValueOnce(Result.fail(new DomainError({ message: "boom" })));
             presenter.openPlaceholders();
             await vi.advanceTimersByTimeAsync(0);
-            expect(presenter.vm.placeholdersError).toBe("The placeholders could not load.");
+            expect(presenter.vm.placeholdersError).toBe("Couldn't load the placeholders.");
 
             presenter.openPlaceholders();
             await vi.advanceTimersByTimeAsync(0);
@@ -475,8 +475,8 @@ describe("UrlTemplateInputPresenter", () => {
             presenter.focus();
             await vi.advanceTimersByTimeAsync(0);
             expect(presenter.vm.previewUrl).toBeNull();
-            expect(presenter.vm.previewMessage).toBe("The preview could not load.");
-            expect(presenter.vm.previewLine).toBe("The preview could not load.");
+            expect(presenter.vm.previewMessage).toBe("Couldn't load the preview.");
+            expect(presenter.vm.previewLine).toBe("Couldn't load the preview.");
         });
 
         it("a re-focus retries a failed preview of the same value", async () => {
@@ -516,7 +516,7 @@ describe("UrlTemplateInputPresenter", () => {
                 { errors: ["Bad one.", "Bad two."], placeholder: null },
                 "Bad one. Bad two."
             ],
-            ["invalidTemplate", { errors: [], placeholder: null }, "The preview could not load."],
+            ["invalidTemplate", { errors: [], placeholder: null }, "Couldn't load the preview."],
             [
                 "missingValue",
                 { errors: [], placeholder: "slug" },

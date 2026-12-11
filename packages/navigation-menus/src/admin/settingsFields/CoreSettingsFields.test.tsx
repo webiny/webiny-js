@@ -83,11 +83,11 @@ describe("CoreSettingsFields", () => {
         const props = createProps();
         render(<TrailingSlashSettingInput {...props} />);
         const select = screen.getByRole("combobox", { name: /Trailing slash/ });
-        expect(select.textContent).toContain("Leave as built");
+        expect(select.textContent).toContain("Keep as built");
         act(() => {
             fireEvent.keyDown(select, { key: "Enter" });
         });
-        expect(await screen.findByRole("option", { name: "Leave as built" })).toBeTruthy();
+        expect(await screen.findByRole("option", { name: "Keep as built" })).toBeTruthy();
         expect(screen.getByRole("option", { name: "Always remove" })).toBeTruthy();
         act(() => {
             fireEvent.keyDown(screen.getByRole("option", { name: "Always add" }), {

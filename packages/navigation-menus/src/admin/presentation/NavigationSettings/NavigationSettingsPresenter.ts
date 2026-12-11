@@ -65,6 +65,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
     private loading = true;
     private loadError: string | null = null;
     private selectedScopeId: string = SettingsScopeId.GLOBAL;
+    private focusKey: string | null = null;
     private saving = false;
     private rebuildStarted = false;
     private rebuilding = false;
@@ -138,6 +139,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             openSegmentItem: this.segmentItems.openKey,
             segmentFilter: this.segmentItems.filter,
             segmentSearch: this.segmentItems.search,
+            focusKey: this.focusKey,
             baseUrlMissing: this.baseUrlMissing(),
             generalErrors: this.generalErrors,
             dirty: this.draft?.dirty ?? false,
@@ -193,6 +195,16 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             this.selectedScopeId = id;
             this.segmentItems.reset();
         }
+    }
+
+    /** Selects site-wide, where the setting lives, and asks the view to focus its input. */
+    focusSetting(key: string): void {
+        this.selectScope(SettingsScopeId.GLOBAL);
+        this.focusKey = key;
+    }
+
+    focusDone(): void {
+        this.focusKey = null;
     }
 
     setValue(key: string, value: unknown): void {
@@ -347,8 +359,10 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         const segments = settings.then(result =>
             result.isOk() ? this.segments.listUsed(result.value.fields) : []
         );
+        // Only those who can open the settings and rebuild the menus read the code changes.
+        const codeChanges = this.canEdit() ? this.getCodeChanges.execute() : null;
         const [settingsResult, codeChangesResult, languagesResult, segmentLists] =
-            await Promise.all([settings, this.getCodeChanges.execute(), languages, segments]);
+            await Promise.all([settings, codeChanges, languages, segments]);
         if (this.disposed) {
             return;
         }
@@ -363,7 +377,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             this.draft = SettingsDraft.from(state.settings);
             this.segmentItems.reset();
             this.segments.adopt(segmentLists);
-            this.codeChanges = codeChangesResult.isOk() ? codeChangesResult.value : null;
+            this.codeChanges = codeChangesResult?.isOk() ? codeChangesResult.value : null;
             // A failed language read leaves the codes as labels.
             this.languages = languagesResult?.isOk() ? languagesResult.value : null;
             this.errors = {};
@@ -419,10 +433,10 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
 
     private selectFirstScopeWithErrors(): void {
         const items = this.scopeItems();
-        if (items.find(scope => scope.id === this.selectedScopeId)?.hasErrors) {
+        if (items.find(scope => scope.id === this.selectedScopeId)?.errorCount) {
             return;
         }
-        const first = items.find(scope => scope.hasErrors);
+        const first = items.find(scope => scope.errorCount > 0);
         if (first) {
             this.selectedScopeId = first.id;
         }
@@ -461,7 +475,12 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             return null;
         }
         const text = CodeChangedText.from(this.codeChanges);
-        return { title: text.title(), lines: text.lines(), actionText: text.action() };
+        return {
+            title: text.title(),
+            lines: text.lines(),
+            note: text.note(),
+            actionText: text.action()
+        };
     }
 
     private rebuildDisabledReason(): string | null {
@@ -527,7 +546,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             id,
             label: this.scopeLabel(id),
             setCount: Object.keys(draft.values(id)).length,
-            hasErrors: Object.keys(this.errors[id] ?? {}).length > 0,
+            errorCount: Object.keys(this.errors[id] ?? {}).length,
             isSiteWide: id === SettingsScopeId.GLOBAL
         }));
     }

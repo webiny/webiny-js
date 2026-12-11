@@ -26,7 +26,6 @@ describe("CodeChangedText", () => {
             "Node types: link, page",
             "Node fields",
             "Settings",
-            "Content the menus use: article, page",
             "2 of 3 menus were built with older code."
         ]);
     });
@@ -38,12 +37,21 @@ describe("CodeChangedText", () => {
         expect(text.lines()).toEqual(["Settings", "1 of 3 menus were built with older code."]);
     });
 
-    it("adds the truncated line last", () => {
+    it("leaves out the content the menus use", () => {
+        const text = CodeChangedText.from(
+            changes({ changes: [{ part: "contributions", names: ["cms:article"] }] })
+        );
+        expect(text.lines()).toEqual(["2 of 3 menus were built with older code."]);
+    });
+
+    it("keeps the truncated line out of the lines and gives it as the note", () => {
         const text = CodeChangedText.from(changes({ truncated: true }));
-        expect(text.lines()).toEqual([
-            "2 of 3 menus were built with older code.",
-            "Only the latest 500 builds were checked."
-        ]);
+        expect(text.lines()).toEqual(["2 of 3 menus were built with older code."]);
+        expect(text.note()).toBe("Only the latest 500 builds were checked.");
+    });
+
+    it("has no note when the builds were not truncated", () => {
+        expect(CodeChangedText.from(changes()).note()).toBeNull();
     });
 
     it("words the action with the outdated count", () => {

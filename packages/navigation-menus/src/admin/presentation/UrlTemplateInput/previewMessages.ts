@@ -1,7 +1,7 @@
 import type { SettingPreview } from "~/admin/domain/settings/SettingPreview.js";
 
-export const PREVIEW_FAILED_TEXT = "The preview could not load.";
-export const PLACEHOLDERS_FAILED_TEXT = "The placeholders could not load.";
+export const PREVIEW_FAILED_TEXT = "Couldn't load the preview.";
+export const PLACEHOLDERS_FAILED_TEXT = "Couldn't load the placeholders.";
 // Decision 7 (placeholder).
 export const PREVIEW_LINE_PREFIX = "Preview: ";
 

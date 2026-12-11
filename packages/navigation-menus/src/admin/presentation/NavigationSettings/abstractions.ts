@@ -13,7 +13,7 @@ export interface SettingsScopeItemVm {
     id: string;
     label: string;
     setCount: number;
-    hasErrors: boolean;
+    errorCount: number;
     /** The site-wide scope, not a language. */
     isSiteWide: boolean;
 }
@@ -29,6 +29,8 @@ export interface NavigationSettingsVm {
     openSegmentItem: string | null;
     segmentFilter: SegmentFilter;
     segmentSearch: string;
+    /** The key of the setting the view focuses next, else null. */
+    focusKey: string | null;
     baseUrlMissing: boolean;
     generalErrors: string[];
     dirty: boolean;
@@ -57,6 +59,10 @@ export interface INavigationSettingsPresenter {
     /** The text of a level in the "Why this value?" list and the source tags. */
     levelLabel(level: SettingsLevelValues): string;
     selectScope(id: string): void;
+    /** Selects site-wide and sets `vm.focusKey`, for the view to focus that setting's input. */
+    focusSetting(key: string): void;
+    /** The view focused the input: clears `vm.focusKey`. */
+    focusDone(): void;
     setValue(key: string, value: unknown): void;
     setOwn(key: string): void;
     reset(key: string): void;

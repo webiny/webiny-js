@@ -3,7 +3,7 @@ import { Select } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 
 const OPTIONS = [
-    { label: "Leave as built", value: "leave" },
+    { label: "Keep as built", value: "leave" },
     { label: "Always add", value: "add" },
     { label: "Always remove", value: "remove" }
 ];

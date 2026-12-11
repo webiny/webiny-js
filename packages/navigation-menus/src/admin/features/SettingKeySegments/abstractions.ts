@@ -6,6 +6,8 @@ export interface ISettingKeySegments {
     /** The settings key up to the `*` ("cms.models"). */
     prefix: string;
     label: string;
+    /** What the screen says when the list fails; the error's own message without it. */
+    loadErrorText?: string;
     list(): Promise<Result<SettingKeySegment[], DomainError>>;
 }
 
