@@ -6,7 +6,6 @@ import type { INavigationSettingsPresenter } from "../abstractions.js";
 import { SettingsScopeItemTexts } from "../SettingsScopeItemTexts.js";
 
 // Placeholders (plan 7d Decision 10).
-const ERRORS_TEXT = "Errors";
 const HEADER_TITLE = "Applies to";
 const HEADER_DESCRIPTION = "Languages override site-wide";
 const SITE_WIDE_DESCRIPTION = "Default for every language";
@@ -29,7 +28,7 @@ export const SettingsScopeList = observer(({ presenter }: SettingsScopeListProps
             </div>
             <List>
                 {vm.scopes.map(scope => {
-                    const texts = SettingsScopeItemTexts.from(scope.setCount);
+                    const texts = SettingsScopeItemTexts.from(scope.setCount, scope.errorCount);
                     const isSiteWide = scope.isSiteWide;
                     const tag = isSiteWide ? null : texts.tag;
                     return (
@@ -47,8 +46,11 @@ export const SettingsScopeList = observer(({ presenter }: SettingsScopeListProps
                             onClick={() => presenter.selectScope(scope.id)}
                             actions={
                                 <>
-                                    {scope.hasErrors ? (
-                                        <Tag variant={"destructive-light"} content={ERRORS_TEXT} />
+                                    {texts.errorTag ? (
+                                        <Tag
+                                            variant={"destructive-light"}
+                                            content={texts.errorTag}
+                                        />
                                     ) : null}
                                     {tag ? <Tag variant={"accent-light"} content={tag} /> : null}
                                 </>

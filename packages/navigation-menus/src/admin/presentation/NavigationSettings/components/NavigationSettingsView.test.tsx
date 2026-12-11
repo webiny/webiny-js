@@ -234,6 +234,18 @@ describe("NavigationSettingsView", () => {
         expect(screen.queryByText(text)).toBeNull();
     });
 
+    it("sets the base URL warning as a small subtle alert whose action focuses the input", async () => {
+        const { presenter } = await setup({ baseUrl: undefined });
+        const text = screen.getByText("Base URL is not set, so menu URLs are relative.");
+        const alert = text.closest("[class*='bg-warning-subtle']");
+        expect(alert?.className).toContain("text-sm");
+        fireEvent.click(button("Set base URL"));
+        const input = document.activeElement as HTMLElement;
+        expect(input.tagName).toBe("INPUT");
+        expect(input.closest("div")?.parentElement?.textContent).toContain("Base URL");
+        expect(presenter().vm.focusKey).toBeNull();
+    });
+
     it("enables Save and Cancel while dirty and guards leaving", async () => {
         const { presenter, updateSettings } = await setup();
         expect(button("Save").disabled).toBe(true);
@@ -309,8 +321,9 @@ describe("NavigationSettingsView", () => {
         expect(screen.queryByRole("button", { name: "Rebuild all menus" })).toBeNull();
     });
 
-    it("has no rebuild button without edit permission", async () => {
+    it("has no banner without edit permission", async () => {
         await setup({ canEdit: false, outdatedMenus: 3 });
+        expect(screen.queryByText("Code changed since the last build")).toBeNull();
         expect(screen.queryByRole("button", { name: "Rebuild all 3 menus" })).toBeNull();
     });
 

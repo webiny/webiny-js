@@ -488,12 +488,7 @@ describe("NavigationSettingsPresenter", () => {
             await presenter.save();
             expect(presenter.vm.dirty).toBe(true);
             expect(findRow(presenter, "baseUrl").error).toBe("Not a URL.");
-            expect(presenter.vm.scopes.map(scope => scope.hasErrors)).toEqual([
-                true,
-                false,
-                true,
-                false
-            ]);
+            expect(presenter.vm.scopes.map(scope => scope.errorCount)).toEqual([1, 0, 1, 0]);
             expect(presenter.vm.generalErrors).toEqual([
                 "Bad global",
                 "Bad languages",
@@ -519,20 +514,15 @@ describe("NavigationSettingsPresenter", () => {
 
             presenter.setValue("baseUrl", "https://fixed.example.com");
             expect(findRow(presenter, "baseUrl").error).toBeNull();
-            expect(presenter.vm.scopes.map(scope => scope.hasErrors)).toEqual([
-                false,
-                false,
-                true,
-                false
-            ]);
+            expect(presenter.vm.scopes.map(scope => scope.errorCount)).toEqual([0, 0, 2, 0]);
 
             presenter.selectScope("language:de");
             presenter.reset("trailingSlash");
             expect(findRow(presenter, "trailingSlash").error).toBeNull();
-            expect(presenter.vm.scopes[2].hasErrors).toBe(true);
+            expect(presenter.vm.scopes[2].errorCount).toBe(1);
             presenter.setOwn("baseUrl");
             expect(findRow(presenter, "baseUrl").error).toBeNull();
-            expect(presenter.vm.scopes[2].hasErrors).toBe(false);
+            expect(presenter.vm.scopes[2].errorCount).toBe(0);
         });
 
         it("selects site-wide when the selected stored-only language is emptied and saved", async () => {
@@ -612,11 +602,24 @@ describe("NavigationSettingsPresenter", () => {
         });
     });
 
+    describe("focusing a setting", () => {
+        it("asks the view to focus the key, on site-wide, until it reports back", () => {
+            presenter.selectScope("language:de");
+            expect(presenter.vm.focusKey).toBeNull();
+            presenter.focusSetting("baseUrl");
+            expect(presenter.vm.focusKey).toBe("baseUrl");
+            expect(presenter.vm.selectedScopeId).toBe("global");
+            presenter.focusDone();
+            expect(presenter.vm.focusKey).toBeNull();
+        });
+    });
+
     describe("code changes and rebuild all", () => {
         it("builds the banner while menus are outdated", () => {
             expect(presenter.vm.codeChanges).toEqual({
                 title: "Code changed since the last build",
                 lines: ["Settings", "1 of 3 menus were built with older code."],
+                note: null,
                 actionText: "Rebuild all 1 menus"
             });
             expect(presenter.vm.rebuildAllDisabledReason).toBeNull();
@@ -927,6 +930,11 @@ describe("NavigationSettingsPresenter", () => {
     describe("without edit permission", () => {
         beforeEach(async () => {
             await setup({ canEdit: false });
+        });
+
+        it("does not read the code changes and has no banner", () => {
+            expect(getCodeChanges).not.toHaveBeenCalled();
+            expect(presenter.vm.codeChanges).toBeNull();
         });
 
         it("refuses every command and marks the rows read-only", async () => {

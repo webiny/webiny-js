@@ -1,9 +1,19 @@
 /** The texts of one scope list item. */
 export class SettingsScopeItemTexts {
-    private constructor(private readonly setCount: number) {}
+    private constructor(
+        private readonly setCount: number,
+        private readonly errorCount: number
+    ) {}
 
-    static from(setCount: number): SettingsScopeItemTexts {
-        return new SettingsScopeItemTexts(setCount);
+    static from(setCount: number, errorCount = 0): SettingsScopeItemTexts {
+        return new SettingsScopeItemTexts(setCount, errorCount);
+    }
+
+    get errorTag(): string | null {
+        if (this.errorCount === 0) {
+            return null;
+        }
+        return this.errorCount === 1 ? "1 error" : `${this.errorCount} errors`;
     }
 
     get description(): string {

@@ -31,6 +31,9 @@ export interface SettingsSectionsViewProps {
     notes?: Record<string, string>;
     /** `half` for a row that shares a line with the next `half` rows; full width without it. */
     columnsFor?(key: string): "half" | null;
+    /** The key of the row whose input takes the focus; `onFocused` reports that it did. */
+    focusKey?: string | null;
+    onFocused?(): void;
     /** Renders the segment items as a list with one open item; flat rows without it. */
     segmentList?: SegmentListProps;
 }
@@ -45,6 +48,8 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
             context={props.contextFor(row.key)}
             levelLabel={props.levelLabel}
             note={props.notes?.[row.key] ?? null}
+            focus={props.focusKey === row.key}
+            onFocused={props.onFocused}
             onChange={props.onChange}
             onSet={props.onSet}
             onReset={props.onReset}
@@ -69,12 +74,16 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
         const asList = segmentList !== undefined && section.defaults !== null;
         return (
             <div key={section.title} className={"flex flex-col gap-lg"}>
-                <Separator labelPosition={"start"}>{section.title}</Separator>
-                {asList && (
-                    <Text size={"sm"} className={"text-neutral-strong"}>
-                        {SEGMENT_HINT}
-                    </Text>
-                )}
+                <div className={"flex flex-col gap-xs"}>
+                    <Separator labelPosition={"start"} margin={"sm"}>
+                        {section.title}
+                    </Separator>
+                    {asList && (
+                        <Text size={"sm"} className={"text-neutral-strong"}>
+                            {SEGMENT_HINT}
+                        </Text>
+                    )}
+                </div>
                 {!asList && renderRows(section.rows)}
                 {section.segmentGroups.map(group => (
                     <React.Fragment key={group.prefix}>

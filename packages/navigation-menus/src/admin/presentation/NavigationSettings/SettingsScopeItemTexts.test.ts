@@ -19,4 +19,10 @@ describe("SettingsScopeItemTexts", () => {
         expect(texts.description).toBe("3 values set");
         expect(texts.tag).toBe("3 set");
     });
+
+    it("words the errors tag with the count, singular for one", () => {
+        expect(SettingsScopeItemTexts.from(2, 0).errorTag).toBeNull();
+        expect(SettingsScopeItemTexts.from(2, 1).errorTag).toBe("1 error");
+        expect(SettingsScopeItemTexts.from(2, 3).errorTag).toBe("3 errors");
+    });
 });
