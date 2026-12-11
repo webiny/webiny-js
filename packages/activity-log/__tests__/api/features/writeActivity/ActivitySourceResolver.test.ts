@@ -41,7 +41,9 @@ const resolve = (options: Options = {}): string => {
 
     container.register(ActivitySourceResolverImpl);
 
-    return container.resolve(ActivitySourceResolver).resolve();
+    const source = container.resolve(ActivitySourceResolver).resolve();
+
+    return source.toString();
 };
 
 describe("ActivitySourceResolver", () => {

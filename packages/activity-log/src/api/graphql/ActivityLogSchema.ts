@@ -3,6 +3,7 @@ import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js"
 import { ErrorResponse } from "@webiny/api-graphql";
 import { ListResponse } from "@webiny/api-graphql";
 import { ListActivityRecordsUseCase } from "~/api/features/activityRecords/ListActivityRecords/index.js";
+import { ActivitySummaryConfig } from "~/api/features/summariseActivity/index.js";
 import { ActivityRecordToGraphQLMapper } from "./ActivityRecordToGraphQLMapper.js";
 
 interface ListRecordsArgs {
@@ -162,8 +163,11 @@ class ActivityLogSchemaImpl implements GraphQLSchemaFactory.Interface {
 
         builder.addResolver<ListRecordsArgs>({
             path: "ActivityLogQuery.listRecords",
-            dependencies: [ListActivityRecordsUseCase],
-            resolver: (listRecords: ListActivityRecordsUseCase.Interface) => {
+            dependencies: [ListActivityRecordsUseCase, ActivitySummaryConfig],
+            resolver: (
+                listRecords: ListActivityRecordsUseCase.Interface,
+                summaryConfig: ActivitySummaryConfig.Interface
+            ) => {
                 return async ({ args }) => {
                     const result = await listRecords.execute({
                         target: { type: args.targetType, id: args.targetId },
@@ -179,7 +183,10 @@ class ActivityLogSchemaImpl implements GraphQLSchemaFactory.Interface {
                     }
 
                     const records = result.value.records.map(record =>
-                        ActivityRecordToGraphQLMapper.toGraphQL(record)
+                        ActivityRecordToGraphQLMapper.toGraphQL(
+                            record,
+                            summaryConfig.pendingGraceMs
+                        )
                     );
 
                     return new ListResponse(records, {

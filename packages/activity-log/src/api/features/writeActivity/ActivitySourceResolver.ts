@@ -1,5 +1,6 @@
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { TaskExecutionContext } from "@webiny/background-tasks/api/features/TaskExecutionContext/index.js";
+import { ActivitySource } from "~/api/domain/ActivitySource.js";
 import { ActivitySourceResolver as Abstraction } from "./abstractions.js";
 
 /**
@@ -19,7 +20,7 @@ class ActivitySourceResolverImpl implements Abstraction.Interface {
         private readonly taskContext?: TaskExecutionContext.Interface
     ) {}
 
-    resolve(): string {
+    resolve(): ActivitySource {
         const taskSource = this.resolveTaskSource();
         if (taskSource) {
             return taskSource;
@@ -28,24 +29,21 @@ class ActivitySourceResolverImpl implements Abstraction.Interface {
         const identity = this.identityContext.getIdentity();
         if (identity.isAnonymous()) {
             // No person and no task: an internal write.
-            return "system";
+            return ActivitySource.system();
         }
 
         // "admin" for people signed in to the admin, "api-key" for tokens.
-        return identity.type;
+        return ActivitySource.identity(identity.type);
     }
 
-    private resolveTaskSource(): string | null {
+    private resolveTaskSource(): ActivitySource | null {
         if (!this.taskContext) {
             return null;
         }
 
         try {
             const definitionId = this.taskContext.store.getTask().definitionId;
-            if (!definitionId) {
-                return "task";
-            }
-            return `task:${definitionId}`;
+            return ActivitySource.task(definitionId);
         } catch {
             // No task is running: the getters throw rather than return undefined.
             return null;

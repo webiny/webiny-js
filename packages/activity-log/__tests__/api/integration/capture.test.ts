@@ -185,9 +185,10 @@ describe("capture, through a real entry write", () => {
         expect(record!.changeset).toEqual([{ path: "title", label: "Title" }]);
     });
 
-    it("keeps every value out of the record", async () => {
-        // The feature's central rule, against a real write: a record holds paths and labels,
-        // never what a field held or became.
+    it("keeps every value out of the record but its summary sentence", async () => {
+        // The feature's central rule, against a real write: a record holds paths and labels, never
+        // what a field held or became. The one exception is the summary, a sentence about the
+        // change that quotes short values on purpose; the values it was written from are not kept.
         const records = await withCms(async cms => {
             const entry = await cms.create({ title: "Public", author: { name: "Lovelace" } });
             await cms.update(entry.id, {
@@ -197,11 +198,17 @@ describe("capture, through a real entry write", () => {
             return cms.activity(entry.entryId);
         });
 
-        const stored = JSON.stringify(records.map(record => record.toDto()));
+        const withoutSummaries = records.map(record => record.withoutSummary().toDto());
+        const stored = JSON.stringify(withoutSummaries);
         for (const value of ["Public", "Lovelace", "Board pay rise", "Grace Hopper"]) {
             expect(stored).not.toContain(value);
         }
         expect(pathsOf(records[0])).toEqual(["title", "author.name"]);
+
+        const update = records[0]!;
+        expect(update.summary).toContain("Board pay rise");
+        expect(update.summaryKind).toBe("deterministic");
+        expect(update.summaryState?.values).toBeUndefined();
     });
 
     it("records a nested change at its full path", async () => {

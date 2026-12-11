@@ -14,6 +14,7 @@ import { ModelFields } from "~/api/domain/ModelFields.js";
 import type { ActivityRecordInput } from "~/api/domain/types.js";
 import { AppendActivityRecordUseCase } from "~/api/features/activityRecords/AppendActivityRecord/index.js";
 import { ActivitySourceResolver } from "~/api/features/writeActivity/index.js";
+import { ActivitySource } from "~/api/domain/ActivitySource.js";
 import { ActivityWriter } from "~/api/features/writeActivity/index.js";
 import { ActivityWriter as ActivityWriterImpl } from "~/api/features/writeActivity/ActivityWriter.js";
 import { RecordingLogger } from "../../support/RecordingLogger.js";
@@ -51,7 +52,7 @@ const harness = (append: (input: ActivityRecordInput) => unknown, options: Harne
             if (options.sourceThrows) {
                 throw new Error("source exploded");
             }
-            return "admin";
+            return ActivitySource.from("admin");
         }
     });
     container.registerInstance(Logger, logger);

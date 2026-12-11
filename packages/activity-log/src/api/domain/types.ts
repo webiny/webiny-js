@@ -135,6 +135,12 @@ export interface SummaryValueEntry {
     after: unknown;
 }
 
+/**
+ * What a new save does with the newest record before it: join its pending run, clear its abandoned
+ * values, or leave it alone.
+ */
+export type PreviousSaveDisposition = "run" | "reclaim" | "ignore";
+
 /** The summary job's bookkeeping. Never exposed to a reader. */
 export interface ActivitySummaryState {
     /** The dispatched task, so a later save can tell whether the job is still pending. */

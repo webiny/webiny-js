@@ -5,7 +5,17 @@ import type { ActivitySubject } from "./types.js";
 import type { ActivitySummaryState } from "./types.js";
 import type { ActivityTarget } from "./types.js";
 import type { ChangesetEntry } from "./types.js";
+import type { PreviousSaveDisposition } from "./types.js";
 import type { SummaryKind } from "./types.js";
+
+export interface PreviousSaveOptions {
+    /** Milliseconds since the epoch. */
+    now: number;
+    /** How long a run stays open for further saves to join. */
+    debounceWindowMs: number;
+    /** How old values must be before they count as abandoned. */
+    sweepThresholdMs: number;
+}
 
 export interface SummaryPendingOptions {
     /**
@@ -24,14 +34,6 @@ export interface SummaryPendingOptions {
  * changes what the record says about the change.
  */
 export class ActivityRecord {
-    /**
-     * How long a reader is told a summary is coming. The realistic wait is the job's dispatch delay
-     * plus one run, a minute or so. Past this the record stops claiming one, because a job can fail
-     * to run at all, and a row that promises a sentence forever is worse than one that says nothing.
-     * A job that takes longer still writes its summary.
-     */
-    static readonly PENDING_SUMMARY_GRACE_MS = 5 * 60 * 1000;
-
     private constructor(private readonly dto: ActivityRecordDto) {}
 
     static fromStored(dto: ActivityRecordDto): ActivityRecord {
@@ -145,6 +147,42 @@ export class ActivityRecord {
         }
 
         return writtenOn < instant;
+    }
+
+    /**
+     * What a new save by the same person to the same revision does with this record, its newest
+     * one: join its run, clear its abandoned values, or leave it alone.
+     *
+     * Inside the debounce window the job can't have run yet, so the save joins the run. Past the
+     * sweep threshold the job has had several times its worst realistic life, so its values are
+     * abandoned. Between the two is a job plausibly still running, and clearing it would race the
+     * job for its own values; the scheduled sweep picks it up later at no risk.
+     *
+     * A timestamp that can't be read is left alone: guessing wrong destroys values a running job
+     * still needs. One from the future (clock skew) is inside the window.
+     */
+    asPreviousSave(options: PreviousSaveOptions): PreviousSaveDisposition {
+        const writtenOn = this.dto.summaryState?.valuesWrittenOn;
+
+        if (!this.isSummaryPending() || !writtenOn) {
+            return "ignore";
+        }
+
+        const age = options.now - new Date(writtenOn).getTime();
+
+        if (!Number.isFinite(age)) {
+            return "ignore";
+        }
+
+        if (age <= options.debounceWindowMs) {
+            return "run";
+        }
+
+        if (age >= options.sweepThresholdMs) {
+            return "reclaim";
+        }
+
+        return "ignore";
     }
 
     /**

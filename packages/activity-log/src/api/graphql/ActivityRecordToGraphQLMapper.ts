@@ -1,4 +1,4 @@
-import { ActivityRecord } from "~/api/domain/ActivityRecord.js";
+import type { ActivityRecord } from "~/api/domain/ActivityRecord.js";
 import type { ActivityActorDto } from "~/api/domain/types.js";
 import type { ActivitySubject } from "~/api/domain/types.js";
 import type { ChangesetEntry } from "~/api/domain/types.js";
@@ -30,10 +30,12 @@ export interface ActivityRecordGraphQL {
  * holds content values while a job is pending, can only reach a client by someone adding it here.
  */
 export class ActivityRecordToGraphQLMapper {
-    static toGraphQL(record: ActivityRecord): ActivityRecordGraphQL {
-        const summaryPending = record.isSummaryPending({
-            graceMs: ActivityRecord.PENDING_SUMMARY_GRACE_MS
-        });
+    /**
+     * @param pendingGraceMs How long a record may claim a summary is coming. Past it the record
+     * stops claiming one, because a job can fail to run at all.
+     */
+    static toGraphQL(record: ActivityRecord, pendingGraceMs: number): ActivityRecordGraphQL {
+        const summaryPending = record.isSummaryPending({ graceMs: pendingGraceMs });
 
         return {
             id: record.id,

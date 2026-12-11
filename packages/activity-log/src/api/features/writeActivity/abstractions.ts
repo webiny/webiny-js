@@ -1,7 +1,9 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { ActivityRecord } from "~/api/domain/ActivityRecord.js";
+import type { ActivitySource } from "~/api/domain/ActivitySource.js";
 import type { Changeset } from "~/api/domain/Changeset.js";
 import type { EntryTarget } from "~/api/domain/EntryTarget.js";
+import type { SummaryPlan } from "~/api/domain/SummaryPlan.js";
 import type { ActivityAction } from "~/api/domain/types.js";
 import type { ActivityActor } from "~/api/domain/ActivityActor.js";
 import type { ActivitySubject } from "~/api/domain/types.js";
@@ -23,6 +25,8 @@ export interface IWriteActivityParams {
     subject?: ActivitySubject;
     /** Whether the actor attached a note. The note itself is never passed in. */
     hasNote?: boolean;
+    /** The save's summary, decided before the write so its values land in the same one. */
+    summaryPlan?: SummaryPlan;
 }
 
 /**
@@ -43,12 +47,9 @@ export namespace ActivityWriter {
     export type Params = IWriteActivityParams;
 }
 
-/**
- * Where a write came from: `task:<definition id>` inside a background task, the identity's type
- * (`admin`, `api-key`) for a signed-in caller, `system` for neither.
- */
+/** Where the current write came from. */
 export interface IActivitySourceResolver {
-    resolve(): string;
+    resolve(): ActivitySource;
 }
 
 export const ActivitySourceResolver = createAbstraction<IActivitySourceResolver>(

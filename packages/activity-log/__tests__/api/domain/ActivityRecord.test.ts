@@ -129,3 +129,64 @@ describe("ActivityRecord", () => {
         });
     });
 });
+
+describe("asPreviousSave", () => {
+    const NOW = Date.UTC(2026, 9, 26, 12, 0, 0);
+    const DEBOUNCE = 60 * 1000;
+    const SWEEP = 60 * 60 * 1000;
+
+    const writtenAgo = (msAgo: number) => new Date(NOW - msAgo).toISOString();
+
+    const disposition = (summaryState: ActivitySummaryState) => {
+        return pending(summaryState).asPreviousSave({
+            now: NOW,
+            debounceWindowMs: DEBOUNCE,
+            sweepThresholdMs: SWEEP
+        });
+    };
+
+    const waiting = (valuesWrittenOn: string | undefined) =>
+        disposition({ values, valuesWrittenOn });
+
+    it("joins a run inside the debounce window", () => {
+        expect(waiting(writtenAgo(0))).toBe("run");
+        expect(waiting(writtenAgo(DEBOUNCE))).toBe("run");
+    });
+
+    it("reclaims values that outlived any job that could consume them", () => {
+        expect(waiting(writtenAgo(SWEEP))).toBe("reclaim");
+        expect(waiting(writtenAgo(SWEEP * 10))).toBe("reclaim");
+    });
+
+    it("leaves a job that is plausibly still running alone", () => {
+        // Clearing here would race a live job for its own values. The sweep comes later.
+        expect(waiting(writtenAgo(DEBOUNCE + 1))).toBe("ignore");
+        expect(waiting(writtenAgo(SWEEP / 2))).toBe("ignore");
+        expect(waiting(writtenAgo(SWEEP - 1))).toBe("ignore");
+    });
+
+    it("ignores a record that is not waiting for a job", () => {
+        // Its values are gone, or a result is already on it: clearing it again changes nothing.
+        expect(disposition({ reason: "abandoned" })).toBe("ignore");
+        expect(
+            record({
+                summary: "Already written.",
+                summaryState: { values, valuesWrittenOn: writtenAgo(0) }
+            }).asPreviousSave({ now: NOW, debounceWindowMs: DEBOUNCE, sweepThresholdMs: SWEEP })
+        ).toBe("ignore");
+    });
+
+    it("ignores values with no timestamp to age", () => {
+        expect(waiting(undefined)).toBe("ignore");
+    });
+
+    it("ignores an unparseable timestamp rather than guessing", () => {
+        // Guessing wrong destroys values a running job still needs.
+        expect(waiting("not a date")).toBe("ignore");
+    });
+
+    it("joins rather than clears a record from the future", () => {
+        // Clock skew between writers: a negative age is inside the window.
+        expect(waiting(writtenAgo(-5000))).toBe("run");
+    });
+});

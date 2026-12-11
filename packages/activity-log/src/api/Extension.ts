@@ -7,6 +7,7 @@ import { CaptureReviewActivityFeature } from "./features/captureReviewActivity/f
 import { DiffEntryFeature } from "./features/diffEntry/feature.js";
 import { ActivityLogPermissionsFeature } from "./features/permissions/feature.js";
 import { PurgeActivityFeature } from "./features/purgeActivity/feature.js";
+import { SummariseActivityFeature } from "./features/summariseActivity/feature.js";
 import { WriteActivityFeature } from "./features/writeActivity/feature.js";
 import { ActivityLogSchema } from "./graphql/ActivityLogSchema.js";
 
@@ -28,6 +29,7 @@ export const Extension = createFeature({
         ActivityRecordsFeature.register(container);
         DiffEntryFeature.register(container);
         WriteActivityFeature.register(container);
+        SummariseActivityFeature.register(container);
         CaptureEntryActivityFeature.register(container);
         CaptureReviewActivityFeature.register(container);
         PurgeActivityFeature.register(container);

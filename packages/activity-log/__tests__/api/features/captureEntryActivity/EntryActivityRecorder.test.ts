@@ -7,9 +7,11 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { ACTIVITY_RECORD_MODEL_ID } from "~/api/domain/ActivityRecordModel.js";
+import { SummaryPlan } from "~/api/domain/SummaryPlan.js";
 import { EntryActivityRecorder } from "~/api/features/captureEntryActivity/index.js";
 import { EntryActivityRecorder as EntryActivityRecorderImpl } from "~/api/features/captureEntryActivity/EntryActivityRecorder.js";
 import { DiffEntryFeature } from "~/api/features/diffEntry/feature.js";
+import { SummaryDispatcher } from "~/api/features/summariseActivity/index.js";
 import { ActivityWriter } from "~/api/features/writeActivity/index.js";
 import { RecordingLogger } from "../../support/RecordingLogger.js";
 
@@ -23,17 +25,32 @@ const entry = (overrides: Partial<CmsEntry> = {}): CmsEntry => {
 
 const titleField = { fieldId: "title", type: "text", label: "Title", list: false };
 
-const harness = (write: (params: ActivityWriter.Params) => unknown = async () => null) => {
+interface HarnessOptions {
+    write?: (params: ActivityWriter.Params) => unknown;
+    plan?: () => Promise<SummaryPlan>;
+    follow?: () => Promise<void>;
+}
+
+const harness = (options: HarnessOptions = {}) => {
     const container = new Container();
-    const writeSpy = vi.fn(write);
+    const writeSpy = vi.fn(options.write ?? (async () => null));
+    const plan = vi.fn(options.plan ?? (async () => SummaryPlan.none()));
+    const follow = vi.fn(options.follow ?? (async () => undefined));
     const logger = new RecordingLogger();
 
     container.registerInstance(ActivityWriter, { write: writeSpy } as never);
+    container.registerInstance(SummaryDispatcher, { plan, follow });
     container.registerInstance(Logger, logger);
     DiffEntryFeature.register(container);
     container.register(EntryActivityRecorderImpl);
 
-    return { recorder: container.resolve(EntryActivityRecorder), write: writeSpy, logger };
+    return {
+        recorder: container.resolve(EntryActivityRecorder),
+        write: writeSpy,
+        plan,
+        follow,
+        logger
+    };
 };
 
 const written = (write: ReturnType<typeof vi.fn>) => {
@@ -81,8 +98,10 @@ describe("EntryActivityRecorder containment", () => {
 
     it("resolves when the writer throws, and logs the failure", async () => {
         const error = new Error("boom");
-        const { recorder, logger } = harness(() => {
-            throw error;
+        const { recorder, logger } = harness({
+            write: () => {
+                throw error;
+            }
         });
 
         await expect(
@@ -221,5 +240,64 @@ describe("EntryActivityRecorder record", () => {
         const serialised = JSON.stringify(written(write).changeset);
         expect(serialised).not.toContain("Board pay rise");
         expect(serialised).not.toContain("Quarterly results");
+    });
+});
+
+describe("EntryActivityRecorder summary", () => {
+    const stored = { id: "rec-1", target: { type: "cms-entry", id: "abc" } };
+
+    it("plans before the write and hands the plan to the writer", async () => {
+        const plan = SummaryPlan.skipped("too-few-text-fields");
+        const { recorder, write } = harness({ plan: async () => plan });
+
+        await recorder.record({ model: model(), entry: entry(), action: "entry.update" });
+
+        const params = write.mock.calls[0]![0] as ActivityWriter.Params;
+        expect(params.summaryPlan).toBe(plan);
+    });
+
+    it("follows the plan with the stored record", async () => {
+        const plan = SummaryPlan.skipped("too-few-text-fields");
+        const { recorder, follow } = harness({ write: async () => stored, plan: async () => plan });
+
+        await recorder.record({ model: model(), entry: entry(), action: "entry.update" });
+
+        expect(follow).toHaveBeenCalledWith(plan, stored);
+    });
+
+    it("follows nothing when the write failed", async () => {
+        const { recorder, follow } = harness({ write: async () => null });
+
+        await recorder.record({ model: model(), entry: entry(), action: "entry.update" });
+
+        expect(follow).not.toHaveBeenCalled();
+    });
+
+    it("still writes the record when planning throws, and logs the failure", async () => {
+        // Inside the outer containment alone, a planning failure would cost the record too.
+        const { recorder, write, logger } = harness({
+            plan: async () => {
+                throw new Error("the lookup is down");
+            }
+        });
+
+        await recorder.record({ model: model(), entry: entry(), action: "entry.update" });
+
+        expect(write).toHaveBeenCalledTimes(1);
+        expect(logger.errors()).toHaveLength(1);
+    });
+
+    it("resolves when following the plan throws, and logs the failure", async () => {
+        const { recorder, logger } = harness({
+            write: async () => stored,
+            follow: async () => {
+                throw new Error("dispatch failed");
+            }
+        });
+
+        await expect(
+            recorder.record({ model: model(), entry: entry(), action: "entry.update" })
+        ).resolves.toBeUndefined();
+        expect(logger.errors()).toHaveLength(1);
     });
 });

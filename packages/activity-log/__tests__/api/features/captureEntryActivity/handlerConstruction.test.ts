@@ -51,7 +51,10 @@ const SELF_REGISTERED = [
     "ActivitySourceResolver",
     "EntryActivityRecorder",
     "ReviewActivityRecorder",
-    "ActivityPurgeScheduler"
+    "ActivityPurgeScheduler",
+    "ActivitySummaryConfig",
+    "SummaryModelAvailability",
+    "SummaryDispatcher"
 ];
 
 describe("guard 3: everything constructs against the bare minimum", () => {
@@ -61,9 +64,11 @@ describe("guard 3: everything constructs against the bare minimum", () => {
         const container = minimalContainer();
         const definitions = container.resolveAll(TaskDefinition);
 
-        expect(definitions.map(definition => definition.id)).toContain(
-            "activityLogPurgeTargetRecords"
-        );
+        const ids = definitions.map(definition => definition.id);
+
+        expect(ids).toContain("activityLogPurgeTargetRecords");
+        expect(ids).toContain("activityLogSummariseSave");
+        expect(ids).toContain("activityLogSweepStaleValues");
         for (const definition of definitions) {
             const handler = definition.handler as Constructor<TaskHandler.Interface>;
             expect(() => container.resolveImplementation(handler)).not.toThrow();

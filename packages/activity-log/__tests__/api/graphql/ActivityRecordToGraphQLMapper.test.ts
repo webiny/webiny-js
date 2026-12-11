@@ -4,6 +4,7 @@ import { it } from "vitest";
 import { ActivityRecord } from "~/api/domain/ActivityRecord.js";
 import type { ActivityRecordDto } from "~/api/domain/types.js";
 import type { SummaryValueEntry } from "~/api/domain/types.js";
+import { DEFAULT_ACTIVITY_SUMMARY_CONFIG } from "~/api/features/summariseActivity/DefaultActivitySummaryConfig.js";
 import { ActivityRecordToGraphQLMapper } from "~/api/graphql/ActivityRecordToGraphQLMapper.js";
 
 /*
@@ -32,7 +33,9 @@ const values = (before = "a", after = "b"): SummaryValueEntry[] => {
     return [{ path: "body", label: "Body", before, after }];
 };
 
-const toWire = (each: ActivityRecord) => ActivityRecordToGraphQLMapper.toGraphQL(each);
+const GRACE_MS = DEFAULT_ACTIVITY_SUMMARY_CONFIG.pendingGraceMs;
+
+const toWire = (each: ActivityRecord) => ActivityRecordToGraphQLMapper.toGraphQL(each, GRACE_MS);
 
 describe("what a record looks like on the wire", () => {
     it("carries the record's own fields", () => {
@@ -108,7 +111,7 @@ describe("a summary that is never coming", () => {
 
     it("stops claiming one once the wait is too long", () => {
         // A job can fail to run at all, and nothing else would ever clear the claim.
-        const row = toWire(writtenAgo(ActivityRecord.PENDING_SUMMARY_GRACE_MS + 1000));
+        const row = toWire(writtenAgo(GRACE_MS + 1000));
 
         expect(row).toMatchObject({ summaryPending: false, summary: null });
     });

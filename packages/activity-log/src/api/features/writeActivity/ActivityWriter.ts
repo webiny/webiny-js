@@ -44,6 +44,8 @@ class ActivityWriterImpl implements Abstraction.Interface {
     private toInput(params: Abstraction.Params): ActivityRecordInput {
         const changeset = params.changeset ?? Changeset.empty();
 
+        const source = this.sourceResolver.resolve();
+
         const input: ActivityRecordInput = {
             targetType: "cms-entry",
             targetId: params.target.id,
@@ -51,7 +53,7 @@ class ActivityWriterImpl implements Abstraction.Interface {
             timestamp: new Date().toISOString(),
             actor: (params.actor ?? this.resolveActor()).toDto(),
             action: params.action,
-            source: this.sourceResolver.resolve(),
+            source: source.toString(),
             correlationId: params.correlationId ?? CorrelationId.generate(),
             changeset: changeset.entries,
             truncated: changeset.truncated
@@ -62,6 +64,9 @@ class ActivityWriterImpl implements Abstraction.Interface {
         }
         if (params.hasNote !== undefined) {
             input.hasNote = params.hasNote;
+        }
+        if (params.summaryPlan) {
+            return params.summaryPlan.appliedTo(input);
         }
 
         return input;
