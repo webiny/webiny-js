@@ -254,15 +254,16 @@ describe("CopyEditorPresenter", () => {
         });
 
         it("notes what each sync mode does", () => {
-            const notes: Record<string, string> = {
+            const notes: Record<SyncMode, string> = {
                 manual: "Syncs when you use Sync now",
                 draft: "Changes arrive as a draft",
                 publish: "Publishes with the original",
                 publishWhenTranslated: "Publishes by itself at 100%"
             };
-            for (const [mode, note] of Object.entries(notes)) {
-                host.state.copy = copyItem({ syncMode: mode as SyncMode });
-                expect(presenter.vm.modeNote).toBe(note);
+            const modes: SyncMode[] = ["manual", "draft", "publish", "publishWhenTranslated"];
+            for (const mode of modes) {
+                host.state.copy = copyItem({ syncMode: mode });
+                expect(presenter.vm.modeNote).toBe(notes[mode]);
             }
         });
 
@@ -739,7 +740,9 @@ describe("CopyEditorPresenter", () => {
             await presenter.restore(["t1"]);
             host.state.tombstones = [node("t2", { title: "Gone" })];
 
-            expect(presenter.vm.restored).toEqual([{ id: "t1", title: "Old" }]);
+            expect(presenter.vm.restored).toEqual([
+                { id: "t1", title: "Old", titleIsTypeLabel: false }
+            ]);
 
             presenter.buildEnded();
 
@@ -751,13 +754,22 @@ describe("CopyEditorPresenter", () => {
             await presenter.restore(["t2"]);
 
             expect(presenter.vm.restored).toEqual([
-                { id: "t1", title: "Old" },
-                { id: "t2", title: "Gone" }
+                { id: "t1", title: "Old", titleIsTypeLabel: false },
+                { id: "t2", title: "Gone", titleIsTypeLabel: false }
             ]);
 
             presenter.treeReloaded();
 
             expect(presenter.vm.restored).toEqual([]);
+        });
+
+        it("keeps the type label flag of an untitled restored node", async () => {
+            host.state.tombstones = [node("t3", { title: "" })];
+            await presenter.restore(["t3"]);
+
+            expect(presenter.vm.restored).toEqual([
+                { id: "t3", title: "Type link", titleIsTypeLabel: true }
+            ]);
         });
 
         it("lists no restored node after a failed restore", async () => {

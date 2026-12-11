@@ -583,6 +583,30 @@ describe("NodeTreePanel", () => {
             expect(screen.queryByText("PLC partners")).toBeNull();
         });
 
+        it("keeps the filter's empty text when the search alone would match", async () => {
+            await renderPanel({ copy: true, tree: [node("about", "About")] });
+
+            fireEvent.click(screen.getByText("Flagged"));
+            fireEvent.change(screen.getByPlaceholderText("Search titles, targets, URLs"), {
+                target: { value: "About" }
+            });
+
+            expect(screen.getByText("No flagged nodes.")).toBeTruthy();
+            expect(screen.queryByText('No nodes match "About".')).toBeNull();
+        });
+
+        it("says no node matches a search that matches nothing under a filter", async () => {
+            await renderPanel({ copy: true, tree: [node("about", "About")] });
+
+            fireEvent.click(screen.getByText("Flagged"));
+            fireEvent.change(screen.getByPlaceholderText("Search titles, targets, URLs"), {
+                target: { value: "zzz" }
+            });
+
+            expect(screen.getByText('No nodes match "zzz".')).toBeTruthy();
+            expect(screen.queryByText("No flagged nodes.")).toBeNull();
+        });
+
         it("selects all shown checkable nodes from Select all", async () => {
             const presenter = await renderPanel({ copy: true, tree: reviewTree() });
 

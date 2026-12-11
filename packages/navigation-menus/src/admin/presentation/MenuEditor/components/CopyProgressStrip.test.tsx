@@ -101,11 +101,13 @@ describe("CopyProgressStrip", () => {
     it("lays the bar, the tags and the controls out as one wrapping row", () => {
         renderStrip(vmOf({ modeNote: "Changes arrive as a draft" }));
 
-        const row = screen.getByText("Needs translation · 2").closest(".flex-wrap") as HTMLElement;
+        const row: HTMLElement | null = screen
+            .getByText("Needs translation · 2")
+            .closest(".flex-wrap");
         expect(row).not.toBeNull();
-        expect(row.contains(nextButton())).toBe(true);
-        expect(row.contains(screen.getByRole("progressbar"))).toBe(true);
-        expect(row.contains(screen.getByText("Needs translation · 2"))).toBe(true);
+        expect(row?.contains(nextButton())).toBe(true);
+        expect(row?.contains(screen.getByRole("progressbar"))).toBe(true);
+        expect(row?.contains(screen.getByText("Needs translation · 2"))).toBe(true);
     });
 
     it("announces J on Next flagged and hides the key cap from the name", () => {
