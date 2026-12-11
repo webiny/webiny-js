@@ -17,6 +17,8 @@ export interface CmsEntryFormVm {
     searchError: string | null;
     picked: CmsEntryOption | null;
     pickedState: CmsEntryPickedState;
+    /** The stored model is not among the described models. */
+    modelMissing: boolean;
 }
 
 export interface CmsEntryFormInput {
@@ -37,6 +39,10 @@ export interface ICmsEntryFormPresenter {
     pick(option: CmsEntryOption): CmsEntryData;
     /** Takes another model: the entry and the search are cleared; returns the data to store. */
     setModel(modelId: string): CmsEntryData;
+    /** Takes the form's finding on whether the stored model is gone. */
+    setModelMissing(missing: boolean): void;
+    /** Drops a gone model with its entry and the search; the form stores no data. */
+    clearModel(): void;
     dispose(): void;
 }
 

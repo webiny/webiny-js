@@ -240,11 +240,18 @@ describe("WbPageForm", () => {
         expect(screen.queryByRole("option", { name: /About/ })).toBeNull();
     });
 
-    it("shows the loading placeholder while the stored page is read", async () => {
+    it("shows the loading placeholder and the stored id while the stored page is read", async () => {
         setup({ data: { entryId: "about", rootEntryId: "about" }, readPending: true });
 
-        await waitFor(() => expect(pageInput().placeholder).toBe("Loading page…"));
-        expect(pageInput().value).toBe("");
+        await waitFor(() => expect(pageInput().placeholder).toBe("Loading…"));
+        expect(pageInput().value).toBe("about");
+    });
+
+    it("replaces the stored id with the title once the page is read", async () => {
+        setup({ data: { entryId: "about", rootEntryId: "about" } });
+
+        await waitFor(() => expect(pageInput().value).toBe("About"));
+        expect(pageInput().placeholder).not.toBe("Loading…");
     });
 
     it("is disabled when read-only", async () => {

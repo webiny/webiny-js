@@ -338,6 +338,34 @@ describe("CmsEntryFormPresenter", () => {
         });
     });
 
+    describe("missing model", () => {
+        it("follows the form's missing flag", () => {
+            const { presenter, onTargetTitle } = setup();
+            presenter.init({ modelId: "gone", entryId: "about", onTargetTitle });
+            expect(presenter.vm.modelMissing).toBe(false);
+
+            presenter.setModelMissing(true);
+            expect(presenter.vm.modelMissing).toBe(true);
+
+            presenter.setModelMissing(false);
+            expect(presenter.vm.modelMissing).toBe(false);
+        });
+
+        it("clearModel drops the flag, the entry, the search and the title", async () => {
+            const { presenter, onTargetTitle } = setup();
+            presenter.init({ modelId: "gone", entryId: "about", onTargetTitle });
+            await flush();
+            presenter.setModelMissing(true);
+
+            presenter.clearModel();
+
+            expect(presenter.vm.modelMissing).toBe(false);
+            expect(presenter.vm.picked).toBeNull();
+            expect(presenter.vm.pickedState).toBe("none");
+            expect(onTargetTitle).toHaveBeenLastCalledWith(null);
+        });
+    });
+
     describe("setModel", () => {
         it("clears the entry, the search and the title and returns the new model without an entry", async () => {
             const { presenter, read, search, onTargetTitle } = setup();
