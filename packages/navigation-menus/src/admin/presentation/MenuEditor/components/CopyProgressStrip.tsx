@@ -11,10 +11,16 @@ export interface CopyProgressStripProps {
     presenter: CopyEditorPresenter.Interface;
 }
 
-/** The copy's progress, its flag counts and "Next flagged" above the panels (7f Decision 4). */
+/**
+ * The copy's progress, its flag counts and "Next flagged" above the panels (7f Decision 4). An
+ * original shows only its flag counts and "Next flagged", and nothing without flags (A93).
+ */
 export const CopyProgressStrip = observer(({ presenter }: CopyProgressStripProps) => {
     const { vm } = presenter;
-    if (!vm.active) {
+    if (!vm.reviewActive) {
+        return null;
+    }
+    if (!vm.active && vm.flagCounts.length === 0) {
         return null;
     }
     const { progress } = vm;

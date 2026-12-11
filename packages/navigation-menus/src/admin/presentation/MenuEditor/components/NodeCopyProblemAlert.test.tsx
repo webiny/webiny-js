@@ -17,7 +17,6 @@ const COPY: NodeCopyVm = {
     canMarkReviewed: false,
     marksDisabled: false,
     readOnlyReason: null,
-    flaggedText: "",
     problem: null,
     lockNonTranslatable: false
 };

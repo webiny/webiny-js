@@ -160,7 +160,7 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
                 <Breadcrumb name="navigation.editor" label={vm.title} />
                 <EditorToolbar presenter={presenter} />
                 <ReadOnlyAlerts presenter={presenter} />
-                {/* A copy's progress and "Next flagged" (7f Decision 4). */}
+                {/* A copy's progress, any menu's flags and "Next flagged" (7f Decision 4, A93). */}
                 <CopyProgressStrip presenter={presenter.copyEditor} />
                 <SplitView namespace={SPLIT_VIEW_NAMESPACE}>
                     <LeftPanel span={5}>

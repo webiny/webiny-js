@@ -14,7 +14,10 @@ const PREVIOUS_FLAGGED_TEXT = "Previous flagged node";
 const NEXT_FLAGGED_TEXT = "Next flagged node";
 
 export interface NodeCopyHeaderProps {
-    copy: NodeCopyVm;
+    /** Null in an original: only the walk shows (A93). */
+    copy: NodeCopyVm | null;
+    /** "Node 2 of 5 flagged"; "" hides the walk. */
+    flaggedText: string;
     nodeId: string;
     copyEditor: CopyEditorPresenter.Interface;
     /** False in a read-only editor: only the walk shows. */
@@ -36,12 +39,12 @@ const MarkButton = ({ copy, children }: MarkButtonProps) => {
 
 /** The marks of the node and the walk over the flagged nodes, in the node form header. */
 export const NodeCopyHeader = observer(
-    ({ copy, nodeId, copyEditor, showMarks = true }: NodeCopyHeaderProps) => {
+    ({ copy, flaggedText, nodeId, copyEditor, showMarks = true }: NodeCopyHeaderProps) => {
         let walk: React.ReactNode = null;
-        if (copy.flaggedText) {
+        if (flaggedText) {
             walk = (
                 <>
-                    <Text size={"sm"}>{copy.flaggedText}</Text>
+                    <Text size={"sm"}>{flaggedText}</Text>
                     <IconButton
                         icon={<PreviousIcon />}
                         variant={"ghost"}
@@ -61,7 +64,7 @@ export const NodeCopyHeader = observer(
         }
 
         let markTranslated: React.ReactNode = null;
-        if (showMarks && copy.canMarkTranslated) {
+        if (copy && showMarks && copy.canMarkTranslated) {
             markTranslated = (
                 <MarkButton copy={copy}>
                     <Button
@@ -76,7 +79,7 @@ export const NodeCopyHeader = observer(
         }
 
         let markReviewed: React.ReactNode = null;
-        if (showMarks && copy.canMarkReviewed) {
+        if (copy && showMarks && copy.canMarkReviewed) {
             markReviewed = (
                 <MarkButton copy={copy}>
                     <Button

@@ -198,6 +198,7 @@ class FakeEditorHost implements EditorHost {
     // Only the URL overrides tests attach a real one.
     menuSettings = {} as unknown as MenuSettingsAbstraction.Interface;
     copyActive = false;
+    reviewActive = true;
     copyEditable = true;
     originalTitles = OriginalTitles.empty();
     flaggedPosition: FlaggedPositionVm | null = null;
@@ -232,6 +233,7 @@ class FakeEditorHost implements EditorHost {
         return {
             vm: {
                 active: this.copyActive,
+                reviewActive: this.reviewActive,
                 editable: this.copyEditable,
                 readOnlyReason: null,
                 originalTitles: this.originalTitles,
@@ -835,6 +837,37 @@ describe("NodeFormPresenter", () => {
                 host.originalTitles = OriginalTitles.from([node("src-1", "external")]);
             });
         };
+
+        it("walks the flagged nodes of an original without the copy parts (A93)", () => {
+            runInAction(() => {
+                host.flaggedPosition = { index: 1, total: 1 };
+            });
+            host.select("synced");
+
+            expect(presenter.vm.copy).toBeNull();
+            expect(presenter.vm.flaggedText).toBe("Node 1 of 1 flagged");
+        });
+
+        it("has no walk outside review mode or without flagged nodes", () => {
+            host.select("synced");
+            expect(presenter.vm.flaggedText).toBe("");
+
+            runInAction(() => {
+                host.flaggedPosition = { index: 1, total: 1 };
+                host.reviewActive = false;
+            });
+            expect(presenter.vm.flaggedText).toBe("");
+        });
+
+        it("walks the flagged nodes of a copy", () => {
+            startCopy();
+            runInAction(() => {
+                host.flaggedPosition = { index: 2, total: 5 };
+            });
+            host.select("synced");
+
+            expect(presenter.vm.flaggedText).toBe("Node 2 of 5 flagged");
+        });
 
         it("is null when the copy editor is not active", () => {
             host.select("synced");

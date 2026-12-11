@@ -20,6 +20,8 @@ afterEach(cleanup);
 
 const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
     active: true,
+    reviewActive: true,
+    filterItems: ["all", "flagged", "syncChanged"],
     editable: true,
     readOnlyReason: null,
     filter: "all",
@@ -55,10 +57,19 @@ const renderBar = (vm: CopyEditorVm) => {
 };
 
 describe("CopyTreeFilterBar", () => {
-    it("renders nothing when the copy editor is not active", () => {
-        renderBar(vmOf({ active: false }));
+    it("renders nothing outside review mode", () => {
+        renderBar(vmOf({ active: false, reviewActive: false, filterItems: [] }));
 
         expect(screen.queryByText("Flagged")).toBeNull();
+    });
+
+    it("offers All and Flagged only in an original (A93)", () => {
+        const presenter = renderBar(vmOf({ active: false, filterItems: ["all", "flagged"] }));
+
+        expect(screen.getByText("All")).toBeTruthy();
+        expect(screen.queryByText("Changed by sync")).toBeNull();
+        fireEvent.click(screen.getByText("Flagged"));
+        expect(presenter.setFilter).toHaveBeenCalledWith("flagged");
     });
 
     it("switches the mode", () => {

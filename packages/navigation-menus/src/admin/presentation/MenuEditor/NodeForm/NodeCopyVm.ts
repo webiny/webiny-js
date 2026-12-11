@@ -1,6 +1,5 @@
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { FlaggedPositionVm } from "../CopyEditor/abstractions.js";
 import type { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
 
 /** What `NodeCopy` is built from. */
@@ -14,7 +13,6 @@ export interface NodeCopyInput {
     languageLabel: string;
     typeLabel: (type: string) => string;
     issues: MenuNodeIssue[];
-    flaggedPosition: FlaggedPositionVm | null;
     /** The registration's `pickText` ("Pick a page"); null when the type has none. */
     pickText: string | null;
 }
@@ -37,12 +35,10 @@ export interface NodeCopyVm {
     wasText: string | null;
     canMarkTranslated: boolean;
     canMarkReviewed: boolean;
-    /** The marks and the walk are shown but the editor does not accept edits. */
+    /** The marks are shown but the editor does not accept edits. */
     marksDisabled: boolean;
     /** Why the marks are disabled; null while saving. */
     readOnlyReason: string | null;
-    /** "Node 2 of 5 flagged", "5 flagged" or "" without flagged nodes. */
-    flaggedText: string;
     problem: NodeProblemVm | null;
     /** A node from the original: its non-translatable fields are replaced by the next sync. */
     lockNonTranslatable: boolean;
