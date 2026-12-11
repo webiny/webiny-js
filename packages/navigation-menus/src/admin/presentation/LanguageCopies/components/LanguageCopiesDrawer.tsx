@@ -2,7 +2,7 @@ import React from "react";
 import { observer } from "mobx-react-lite";
 import { Alert, Button, Drawer, List, Loader, Tag } from "@webiny/admin-ui";
 import type { ILanguageCopiesPresenter } from "../abstractions.js";
-import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CopyLineItem } from "./CopyLineItem.js";
 import { CreateCopyDialog } from "./CreateCopyDialog.js";
 

@@ -145,34 +145,37 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
 
     return (
         <>
-            {/* The trail ends with the menu's title (`Main` artboard: "Navigation › Main header");
-                `vm.title` falls back to the loaded title while the draft title is blank. */}
-            <Breadcrumb name="navigation.editor" label={vm.title} />
-            <EditorToolbar presenter={presenter} />
-            <ReadOnlyAlerts presenter={presenter} />
-            {/* A copy's progress and "Next flagged" (7f Decision 4). */}
-            <CopyProgressStrip presenter={presenter.copyEditor} />
-            <SplitView namespace={SPLIT_VIEW_NAMESPACE}>
-                <LeftPanel span={5}>
-                    <NodeTreePanel presenter={presenter} />
-                </LeftPanel>
-                <RightPanel span={7}>
-                    <NodeFormPanel presenter={presenter} />
-                </RightPanel>
-            </SplitView>
-            <EditorDialogs presenter={presenter} />
-            <RevisionsDrawer presenter={presenter} />
-            <MenuSettingsDrawer presenter={presenter} />
-            {/* "Open" goes through the route, so a dirty editor asks first (leave guard). */}
-            <LanguageCopiesDrawer
-                presenter={presenter.languageCopies}
-                onOpenMenu={copyMenuId => goToRoute(Routes.Editor, { menuId: copyMenuId })}
-            />
-            {/* The locked identifier's "Duplicate as new menu" (7e Decision 13). */}
-            <DuplicateMenuDialog
-                presenter={presenter.duplicate}
-                onDuplicated={(_group, title) => notifier.success(duplicatedText(title))}
-            />
+            {/* Inert while a write runs; the overlay is outside it. */}
+            <div className={"contents"} inert={vm.savingText !== null}>
+                {/* The trail ends with the menu's title (`Main` artboard: "Navigation › Main header");
+                    `vm.title` falls back to the loaded title while the draft title is blank. */}
+                <Breadcrumb name="navigation.editor" label={vm.title} />
+                <EditorToolbar presenter={presenter} />
+                <ReadOnlyAlerts presenter={presenter} />
+                {/* A copy's progress and "Next flagged" (7f Decision 4). */}
+                <CopyProgressStrip presenter={presenter.copyEditor} />
+                <SplitView namespace={SPLIT_VIEW_NAMESPACE}>
+                    <LeftPanel span={5}>
+                        <NodeTreePanel presenter={presenter} />
+                    </LeftPanel>
+                    <RightPanel span={7}>
+                        <NodeFormPanel presenter={presenter} />
+                    </RightPanel>
+                </SplitView>
+                <EditorDialogs presenter={presenter} />
+                <RevisionsDrawer presenter={presenter} />
+                <MenuSettingsDrawer presenter={presenter} />
+                {/* "Open" goes through the route, so a dirty editor asks first (leave guard). */}
+                <LanguageCopiesDrawer
+                    presenter={presenter.languageCopies}
+                    onOpenMenu={copyMenuId => goToRoute(Routes.Editor, { menuId: copyMenuId })}
+                />
+                {/* The locked identifier's "Duplicate as new menu" (7e Decision 13). */}
+                <DuplicateMenuDialog
+                    presenter={presenter.duplicate}
+                    onDuplicated={(_group, title) => notifier.success(duplicatedText(title))}
+                />
+            </div>
             {/* A write blocks the editor until it returns: no route change or edit meanwhile. */}
             {vm.savingText ? <OverlayLoader text={vm.savingText} /> : null}
         </>

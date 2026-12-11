@@ -1,7 +1,7 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Button, Kbd, ProgressBar, Tag, Text } from "@webiny/admin-ui";
-import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 
 // Placeholders (7f Decision 4).

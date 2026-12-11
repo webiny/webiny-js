@@ -2,7 +2,7 @@ import React from "react";
 import { observer } from "mobx-react-lite";
 import { Button, Select } from "@webiny/admin-ui";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
-import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 
 export interface CopySyncControlsProps {

@@ -4,7 +4,7 @@ import { Button, Link, Tag, Tooltip } from "@webiny/admin-ui";
 import type { ButtonProps, TagProps } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import type { BuildStatusKind } from "../BuildStatus/abstractions.js";
-import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { TextWithTimeView } from "./TextWithTimeView.js";
 
 // Decision 14; "Details", "Rebuild", "Stop" and "Building…" as the artboard names them.

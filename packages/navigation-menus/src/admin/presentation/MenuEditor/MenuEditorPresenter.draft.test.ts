@@ -73,6 +73,7 @@ interface INotifierMocks extends EditorNotifier {
     success: Mock;
     error: Mock;
     info: Mock;
+    errorWithAction: Mock;
     infoWithAction: Mock;
     copyText: Mock;
 }
@@ -292,6 +293,7 @@ describe("MenuEditorPresenter menu draft", () => {
             success: vi.fn(),
             error: vi.fn(),
             info: vi.fn(),
+            errorWithAction: vi.fn(),
             infoWithAction: vi.fn(),
             copyText: vi.fn(async () => undefined)
         };
@@ -495,7 +497,40 @@ describe("MenuEditorPresenter menu draft", () => {
             entryUrlTemplate: "Template is invalid."
         });
         expect(presenter.vm.generalIssues).toEqual([]);
+        expect(notifier.error).not.toHaveBeenCalled();
+        expect(notifier.errorWithAction).toHaveBeenCalledTimes(1);
+        const [message, action] = notifier.errorWithAction.mock.calls[0] as [
+            string,
+            { text: string; onClick(): void }
+        ];
+        expect(message).toBe("Fix the errors in Menu settings before saving.");
+        expect(action.text).toBe("Open");
+        expect(presenter.menuSettings.vm.open).toBe(false);
+        expect(presenter.menuSettings.vm.errorCount).toBe(3);
+        action.onClick();
+        expect(presenter.menuSettings.vm.open).toBe(true);
+    });
+
+    it("keeps the plain toast when only nodes have issues", async () => {
+        await setup();
+        updateMenu.mockResolvedValueOnce(
+            Result.fail(
+                validationError([
+                    {
+                        path: "nodes.n1.overrides.entryUrlTemplate",
+                        nodeId: "n1",
+                        code: "invalid",
+                        message: "Template is invalid."
+                    }
+                ])
+            )
+        );
+        presenter.setTitle("Other");
+
+        await presenter.save();
+
         expect(notifier.error).toHaveBeenCalledWith("Fix the errors before saving.");
+        expect(notifier.errorWithAction).not.toHaveBeenCalled();
     });
 
     it("each setter clears only its own issue entry", async () => {

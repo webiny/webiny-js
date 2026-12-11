@@ -1,7 +1,7 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Alert } from "@webiny/admin-ui";
-import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 
 interface CodeChangedAlertProps {

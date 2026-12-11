@@ -220,6 +220,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
     }
 
     dispose(): void {
+        this.query.dispose();
         this.describeSequence += 1;
         this.folderSequence += 1;
         this.loading = false;

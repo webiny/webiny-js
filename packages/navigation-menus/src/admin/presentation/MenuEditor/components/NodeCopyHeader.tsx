@@ -3,7 +3,7 @@ import { observer } from "mobx-react-lite";
 import { Button, IconButton, Text } from "@webiny/admin-ui";
 import { ReactComponent as PreviousIcon } from "@webiny/icons/keyboard_arrow_up.svg";
 import { ReactComponent as NextIcon } from "@webiny/icons/keyboard_arrow_down.svg";
-import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
 

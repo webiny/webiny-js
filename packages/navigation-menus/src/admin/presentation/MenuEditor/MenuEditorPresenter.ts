@@ -151,6 +151,8 @@ const SAVING_TEXT = "Saving…";
 const PUBLISHING_TEXT = "Publishing…";
 const PUBLISHED_TEXT = "Menu published.";
 const FIX_ERRORS_TEXT = "Fix the errors before saving.";
+const FIX_SETTINGS_ERRORS_TEXT = "Fix the errors in Menu settings before saving.";
+const OPEN_SETTINGS_TEXT = "Open";
 const EDITS_COPIED_TEXT = "Edits copied.";
 const EDITS_NOT_COPIED_TEXT = "Couldn't copy your edits.";
 // Placeholders (Decision 23).
@@ -1278,6 +1280,16 @@ class MenuEditorPresenterImpl
             const firstNode = this.firstNodeWithIssues();
             if (firstNode !== null) {
                 this.select(firstNode);
+            }
+            const hasSettingsErrors =
+                mapped.menu.title !== null || Object.keys(mapped.menu.settings).length > 0;
+            if (hasSettingsErrors) {
+                // The drawer does not open by itself: the toast offers it.
+                this.notifier?.errorWithAction(FIX_SETTINGS_ERRORS_TEXT, {
+                    text: OPEN_SETTINGS_TEXT,
+                    onClick: () => this.menuSettings.open()
+                });
+                return;
             }
             this.notifier?.error(FIX_ERRORS_TEXT);
             return;

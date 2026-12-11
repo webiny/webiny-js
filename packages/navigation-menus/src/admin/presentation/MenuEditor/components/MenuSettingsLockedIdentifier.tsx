@@ -1,7 +1,7 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Button, Input } from "@webiny/admin-ui";
-import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 
 // 7e Decisions 11 and 13; the note is a placeholder.

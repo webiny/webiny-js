@@ -1,11 +1,15 @@
 import React from "react";
-import { List, Tag } from "@webiny/admin-ui";
+import { List, Tag, Tooltip } from "@webiny/admin-ui";
 import type { ListPreviewRow, ListPreviewRowReason } from "../ListPreview/abstractions.js";
 
-const NO_URL_TAG = "URL could not be built";
-const REASON_TEXT: Record<ListPreviewRowReason, string> = {
+// Placeholders (plan 7g Decision 6; to the designer).
+const REASON_TAG: Record<ListPreviewRowReason, string> = {
     noUrl: "No URL",
     unsafeUrl: "Unsafe URL"
+};
+const REASON_TOOLTIP: Record<ListPreviewRowReason, string> = {
+    noUrl: "This item has no URL.",
+    unsafeUrl: "This item's URL is not safe to link to."
 };
 
 export interface ListPreviewRowItemProps {
@@ -17,15 +21,18 @@ export const ListPreviewRowItem = ({ row }: ListPreviewRowItemProps) => {
     if (row.url !== null) {
         return <List.Item title={row.title} description={row.url} />;
     }
+    const reason = row.reason ?? "noUrl";
     return (
         <List.Item
             title={
                 <span className={"flex items-center gap-sm"}>
                     {row.title}
-                    <Tag content={NO_URL_TAG} variant={"destructive-light"} />
+                    <Tooltip
+                        content={REASON_TOOLTIP[reason]}
+                        trigger={<Tag content={REASON_TAG[reason]} variant={"destructive-light"} />}
+                    />
                 </span>
             }
-            description={REASON_TEXT[row.reason ?? "noUrl"]}
         />
     );
 };

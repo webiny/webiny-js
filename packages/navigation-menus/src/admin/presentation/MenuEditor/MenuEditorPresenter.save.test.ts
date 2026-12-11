@@ -93,6 +93,7 @@ interface INotifierMocks extends EditorNotifier {
     success: Mock;
     error: Mock;
     info: Mock;
+    errorWithAction: Mock;
     infoWithAction: Mock;
     copyText: Mock;
 }
@@ -362,6 +363,7 @@ describe("MenuEditorPresenter save and publish", () => {
             success: vi.fn(),
             error: vi.fn(),
             info: vi.fn(),
+            errorWithAction: vi.fn(),
             infoWithAction: vi.fn(),
             copyText: vi.fn(async () => undefined)
         };
@@ -708,7 +710,10 @@ describe("MenuEditorPresenter save and publish", () => {
             });
             expect(presenter.vm.selectedId).toBe("c");
             expect(presenter.vm.expandedIds).toEqual(["a", "b"]);
-            expect(notifier.error).toHaveBeenCalledWith("Fix the errors before saving.");
+            expect(notifier.errorWithAction).toHaveBeenCalledWith(
+                "Fix the errors in Menu settings before saving.",
+                { text: "Open", onClick: expect.any(Function) }
+            );
             expect(presenter.vm.dirty).toBe(true);
         });
 

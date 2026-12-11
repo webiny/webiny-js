@@ -7,7 +7,7 @@ import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import type { AddNodeDialogState, EditorNodeType, IMenuEditorPresenter } from "../abstractions.js";
 import { groupNodeTypes } from "../nodeTypeGroups.js";
-import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 
 // Decision 20.
 const TITLE = "Add node";

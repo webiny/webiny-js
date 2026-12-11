@@ -91,6 +91,7 @@ interface INotifierMocks extends EditorNotifier {
     success: Mock;
     error: Mock;
     info: Mock;
+    errorWithAction: Mock;
     infoWithAction: Mock;
     copyText: Mock;
 }
@@ -353,6 +354,7 @@ describe("MenuEditorPresenter revisions", () => {
             success: vi.fn(),
             error: vi.fn(),
             info: vi.fn(),
+            errorWithAction: vi.fn(),
             infoWithAction: vi.fn(),
             copyText: vi.fn(async () => undefined)
         };

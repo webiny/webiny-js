@@ -3,7 +3,7 @@ import { observer } from "mobx-react-lite";
 import { DropdownMenu, IconButton, useToast } from "@webiny/admin-ui";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
-import { DisabledWithReason } from "~/admin/presentation/MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
 import type { IMenuEditorPresenter, MoveDirection } from "../abstractions.js";
 
 export interface NodeActionsMenuProps {

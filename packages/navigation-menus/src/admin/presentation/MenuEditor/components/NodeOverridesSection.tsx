@@ -1,6 +1,6 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Alert, Grid, Loader, Separator } from "@webiny/admin-ui";
+import { Alert, Grid, Link, Loader, Separator } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { Routes } from "~/admin/routes.js";
 import { InheritedSettingField } from "../../Settings/components/InheritedSettingField.js";
@@ -22,14 +22,22 @@ export interface NodeOverridesSectionProps {
 /** The node form's URL overrides, after the data form (7d Decision 8); nothing without any. */
 export const NodeOverridesSection = observer(
     ({ nodeForm, menuSettings }: NodeOverridesSectionProps) => {
-        const { goToRoute } = useRouter();
+        const { goToRoute, getLink } = useRouter();
         const vm = nodeForm.vm.overrides;
         if (!vm) {
             return null;
         }
         const openSettings = vm.canOpenSettings ? (
-            <Alert.Action text={OPEN_SETTINGS_TEXT} onClick={() => goToRoute(Routes.Settings)} />
-        ) : undefined;
+            <Link
+                to={getLink(Routes.Settings)}
+                onClick={event => {
+                    event.preventDefault();
+                    goToRoute(Routes.Settings);
+                }}
+            >
+                {OPEN_SETTINGS_TEXT}
+            </Link>
+        ) : null;
         return (
             <Grid.Column span={12}>
                 <div className={"flex flex-col gap-md"}>
@@ -51,8 +59,8 @@ export const NodeOverridesSection = observer(
                         </Alert>
                     ) : null}
                     {vm.missing.map(label => (
-                        <Alert key={label} type={"warning"} actions={openSettings}>
-                            {missingText(label)}
+                        <Alert key={label} type={"warning"}>
+                            {missingText(label)} {openSettings}
                         </Alert>
                     ))}
                     {vm.rows.map(row => (

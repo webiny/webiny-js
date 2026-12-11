@@ -17,7 +17,7 @@ import { ReactComponent as ErrorIcon } from "@webiny/icons/error_outline.svg";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
 import { countDescendants } from "~/admin/domain/menuTree/treeQueries.js";
-import { DisabledWithReason } from "~/admin/presentation/MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { listPreviewStates } from "../GeneratedRows/listPreviewStates.js";
 import { PREVIEW_TAG, rowFlags } from "../rowFlags.js";

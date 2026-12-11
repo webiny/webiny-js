@@ -60,7 +60,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-const renderWidget = (overrides: Partial<ListPreviewVm> = {}): IFakePreview => {
+const renderWidget = (overrides: Partial<ListPreviewVm> = {}, hideLoad = false): IFakePreview => {
     const preview: IFakePreview = {
         vm: { ...VM, ...overrides },
         load: vi.fn(),
@@ -69,7 +69,10 @@ const renderWidget = (overrides: Partial<ListPreviewVm> = {}): IFakePreview => {
     };
     render(
         <AdminUiProvider>
-            <ListPreviewWidget preview={preview as unknown as ListPreviewPresenter.Interface} />
+            <ListPreviewWidget
+                preview={preview as unknown as ListPreviewPresenter.Interface}
+                hideLoad={hideLoad}
+            />
         </AdminUiProvider>
     );
     return preview;
@@ -184,9 +187,35 @@ describe("ListPreviewWidget", () => {
             ]
         });
 
-        expect(screen.getAllByText("URL could not be built")).toHaveLength(2);
         expect(screen.getByText("No URL")).toBeTruthy();
         expect(screen.getByText("Unsafe URL")).toBeTruthy();
+    });
+
+    it("explains a row without a URL in a tooltip on its tag", async () => {
+        renderWidget({ rows: [row(1, { url: null, reason: "noUrl" })] });
+
+        fireEvent.pointerMove(screen.getByText("No URL"));
+
+        const tooltip = await screen.findByRole("tooltip", {}, { timeout: 2000 });
+        expect(tooltip.textContent).toContain("This item has no URL.");
+    });
+
+    it("explains an unsafe URL in a tooltip on its tag", async () => {
+        renderWidget({ rows: [row(1, { url: null, reason: "unsafeUrl" })] });
+
+        fireEvent.pointerMove(screen.getByText("Unsafe URL"));
+
+        const tooltip = await screen.findByRole("tooltip", {}, { timeout: 2000 });
+        expect(tooltip.textContent).toContain("This item's URL is not safe to link to.");
+    });
+
+    it("has no Load preview button when the form's Alert carries the action", () => {
+        renderWidget({ requested: false }, true);
+
+        expect(screen.queryByRole("button", { name: "Load preview" })).toBeNull();
+        expect(
+            screen.getByText("Load the preview to see what this list returns now.")
+        ).toBeTruthy();
     });
 
     it("shows a loader while loading", () => {

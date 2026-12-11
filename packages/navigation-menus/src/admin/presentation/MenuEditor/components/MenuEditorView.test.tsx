@@ -877,6 +877,32 @@ describe("MenuEditorView", () => {
         await waitFor(() => expect(screen.queryByText("Saving…")).toBeNull());
     });
 
+    it("makes the editor inert while a save runs, the overlay outside it", async () => {
+        const { presenter, updateMenu } = await renderView();
+        const original = updateMenu.getMockImplementation() as (
+            input: UpdateMenuInput
+        ) => Promise<unknown>;
+        let finish: () => void = () => undefined;
+        updateMenu.mockImplementationOnce(
+            (input: UpdateMenuInput) =>
+                new Promise(resolve => {
+                    finish = () => resolve(original(input));
+                })
+        );
+        makeDirty(presenter());
+        expect(saveButton().closest("[inert]")).toBeNull();
+
+        fireEvent.click(saveButton());
+
+        const overlay = await screen.findByText("Saving…");
+        expect(saveButton().closest("[inert]")).not.toBeNull();
+        expect(overlay.closest("[inert]")).toBeNull();
+        await act(async () => {
+            finish();
+        });
+        await waitFor(() => expect(saveButton().closest("[inert]")).toBeNull());
+    });
+
     it("removes the loader after a failed save and keeps the editor editable", async () => {
         const { presenter, updateMenu } = await renderView();
         updateMenu.mockResolvedValueOnce(
@@ -1037,9 +1063,9 @@ describe("MenuEditorView", () => {
         expect(presenter().vm.dirty).toBe(true);
     });
 
-    it("shows the Errors tag on Menu settings while the title has a save issue", async () => {
+    it("shows the error count tag on Menu settings while the title has a save issue", async () => {
         const { presenter, updateMenu } = await renderView();
-        expect(screen.queryByText("Errors")).toBeNull();
+        expect(screen.queryByText("1 error")).toBeNull();
         updateMenu.mockResolvedValueOnce(
             Result.fail(
                 new DomainError({
@@ -1055,7 +1081,32 @@ describe("MenuEditorView", () => {
             await presenter().save();
         });
 
-        expect(screen.getByText("Errors")).toBeTruthy();
+        expect(screen.getByText("1 error")).toBeTruthy();
+    });
+
+    it("counts the title and each setting with a save issue in the toolbar tag", async () => {
+        const { presenter, updateMenu } = await renderView();
+        updateMenu.mockResolvedValueOnce(
+            Result.fail(
+                new DomainError({
+                    code: "NavigationMenus/Menu/ValidationError",
+                    message: "Validation failed.",
+                    data: {
+                        issues: [
+                            { path: "title", code: "required", message: "Required." },
+                            { path: "settings.baseUrl", code: "invalid", message: "Invalid." }
+                        ]
+                    }
+                })
+            )
+        );
+        makeDirty(presenter());
+
+        await act(async () => {
+            await presenter().save();
+        });
+
+        expect(screen.getByText("2 errors")).toBeTruthy();
     });
 
     it("opens the drawer once after the first load and drops drawer from the route", async () => {

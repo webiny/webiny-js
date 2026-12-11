@@ -10,12 +10,16 @@ interface IPresenterOptions {
     dialog?: boolean;
     settingsOpen?: boolean;
     copiesOpen?: boolean;
+    saving?: boolean;
 }
 
 const createPresenter = (options: IPresenterOptions = {}) => {
     const selectFlagged = vi.fn();
     const presenter = {
-        vm: { dialog: options.dialog ? { type: "stale" } : null },
+        vm: {
+            dialog: options.dialog ? { type: "stale" } : null,
+            savingText: options.saving ? "Saving…" : null
+        },
         build: { vm: { detailsOpen: false } },
         revisions: { vm: { open: false } },
         menuSettings: { vm: { open: options.settingsOpen ?? false } },
@@ -170,5 +174,32 @@ describe("useEditorHotkeys: J", () => {
         press(target("plain"), "j");
 
         expect(selectFlagged).not.toHaveBeenCalled();
+    });
+});
+
+describe("useEditorHotkeys: while saving", () => {
+    it("J does nothing", () => {
+        const { selectFlagged, target } = setup({ saving: true });
+
+        press(target("plain"), "j");
+
+        expect(selectFlagged).not.toHaveBeenCalled();
+    });
+
+    it("the save key is prevented and starts no second save, also with the settings drawer open", () => {
+        const { presenter, target } = setup({ saving: true, settingsOpen: true });
+        const event = new KeyboardEvent("keydown", {
+            key: "s",
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true
+        });
+
+        act(() => {
+            target("plain").dispatchEvent(event);
+        });
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(presenter.save).not.toHaveBeenCalled();
     });
 });

@@ -240,8 +240,16 @@ describe("NodeOverridesSection", () => {
         );
 
         expect(screen.getByText(MISSING_TEXT)).not.toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "Open settings" }));
+        fireEvent.click(screen.getByRole("link", { name: "Open settings" }));
         expect(goToRoute).toHaveBeenCalledWith(Routes.Settings);
+    });
+
+    it("shows Open settings as a link inside the Alert text", () => {
+        setup(createVm({ rows: [createRow()], missing: ["Entry URL template"] }));
+
+        const link = screen.getByRole("link", { name: "Open settings" });
+        expect(link.getAttribute("href")).toBe("/navigation/settings");
+        expect(link.parentElement?.textContent).toContain(MISSING_TEXT);
     });
 
     it("has no Open settings without canReadSettings", () => {
@@ -254,7 +262,7 @@ describe("NodeOverridesSection", () => {
         );
 
         expect(screen.getByText(MISSING_TEXT)).not.toBeNull();
-        expect(screen.queryByRole("button", { name: "Open settings" })).toBeNull();
+        expect(screen.queryByRole("link", { name: "Open settings" })).toBeNull();
     });
 
     it("shows a loader while the settings context loads", () => {

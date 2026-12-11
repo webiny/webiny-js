@@ -29,6 +29,8 @@ const NOT_READY_TEXT: Record<ListPreviewNotReady, string> = {
 };
 export interface ListPreviewWidgetProps {
     preview: ListPreviewPresenter.Interface;
+    /** An unconfirmed rule-invalid state: its Alert action loads the preview instead. */
+    hideLoad: boolean;
 }
 
 interface PreviewBodyProps {
@@ -99,7 +101,7 @@ const PreviewBody = observer(({ preview, vm }: PreviewBodyProps) => {
 });
 
 /** The selected list node's preview beside its form (Decision 9, `NodeList` artboard). */
-export const ListPreviewWidget = observer(({ preview }: ListPreviewWidgetProps) => {
+export const ListPreviewWidget = observer(({ preview, hideLoad }: ListPreviewWidgetProps) => {
     const { vm } = preview;
     if (!vm.visible) {
         return null;
@@ -115,12 +117,14 @@ export const ListPreviewWidget = observer(({ preview }: ListPreviewWidgetProps) 
                 icon={<Widget.Icon icon={<VisibilityIcon />} label={ICON_LABEL} />}
                 description={IDLE_TEXT}
             >
-                <Button
-                    variant={"secondary"}
-                    size={"sm"}
-                    text={LOAD_TEXT}
-                    onClick={() => preview.load()}
-                />
+                {hideLoad ? null : (
+                    <Button
+                        variant={"secondary"}
+                        size={"sm"}
+                        text={LOAD_TEXT}
+                        onClick={() => preview.load()}
+                    />
+                )}
             </Widget>
         );
     }

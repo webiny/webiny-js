@@ -4,7 +4,7 @@ import { Button, Dialog, List, Tag, Text, TimeAgo } from "@webiny/admin-ui";
 import type { TagProps } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import type { BuildLanguageLine, BuildLanguageState } from "../BuildStatus/abstractions.js";
-import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 
 // Decision 14; the title is a placeholder.
 const TITLE = "Build details";

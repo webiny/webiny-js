@@ -50,8 +50,8 @@ export interface MenuSettingsVm {
     /** The downstream overrides line by row key; rows without node overrides are not listed. */
     downstream: Record<string, string>;
     readOnly: boolean;
-    /** The title or a menu setting has a save issue: the toolbar shows the Tag "Errors". */
-    hasErrors: boolean;
+    /** The title and the menu settings with a save issue: the toolbar shows "<n> errors". */
+    errorCount: number;
 }
 
 /**

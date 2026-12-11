@@ -23,7 +23,7 @@ import { CodeChangedLine } from "./CodeChangedLine.js";
 import { MenuListEmpty } from "./MenuListEmpty.js";
 import { DeleteMenuDialog } from "./DeleteMenuDialog.js";
 import { DeleteMenuBlockedDialog } from "./DeleteMenuBlockedDialog.js";
-import { DisabledWithReason } from "./DisabledWithReason.js";
+import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 
 const TRUNCATED = "Showing the first 1,000 menus. Search or filter to find the others.";
 
