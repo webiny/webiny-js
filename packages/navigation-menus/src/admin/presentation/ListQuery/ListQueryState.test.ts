@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import { createQueryFields } from "~/admin/testing/createQueryFields.js";
 import type { ListQueryStateOptions } from "./ListQueryState.js";
@@ -347,5 +347,71 @@ describe("ListQueryState", () => {
         state.setRawText("");
         state.commitRaw();
         expect(state.written().where).toBeUndefined();
+    });
+
+    describe("raw validation", () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it("shows the parse error 400 ms after the last keystroke, without applying", () => {
+            const state = createState();
+            state.sync({ title: "A" });
+            state.setMode("raw");
+            state.setRawText("{ nope");
+            vi.advanceTimersByTime(399);
+            expect(state.rawError).toBeNull();
+
+            vi.advanceTimersByTime(1);
+            expect(state.rawError).toBe("This is not valid JSON.");
+            expect(state.written().where).toEqual({ title: "A" });
+        });
+
+        it("restarts the delay on each keystroke", () => {
+            const state = createState();
+            state.setMode("raw");
+            state.setRawText("{");
+            vi.advanceTimersByTime(300);
+            state.setRawText("{ n");
+            vi.advanceTimersByTime(300);
+            expect(state.rawError).toBeNull();
+            vi.advanceTimersByTime(100);
+            expect(state.rawError).toBe("This is not valid JSON.");
+        });
+
+        it("clears the error while typing valid JSON, still without applying", () => {
+            const state = createState();
+            state.sync({ title: "A" });
+            state.setMode("raw");
+            state.setRawText("{ nope");
+            vi.advanceTimersByTime(400);
+            state.setRawText('{ "price_gte": 5 }');
+            vi.advanceTimersByTime(400);
+            expect(state.rawError).toBeNull();
+            expect(state.written().where).toEqual({ title: "A" });
+        });
+
+        it("validateRaw sets the error without applying", () => {
+            const state = createState();
+            state.setMode("raw");
+            state.setRawText("{ nope");
+            state.validateRaw();
+            expect(state.rawError).toBe("This is not valid JSON.");
+        });
+
+        it("commitRaw and dispose cancel the pending validation", () => {
+            const state = createState();
+            state.setMode("raw");
+            state.setRawText('{ "title": "B" }');
+            state.commitRaw();
+            state.setRawText("{ nope");
+            state.dispose();
+            vi.advanceTimersByTime(1000);
+            expect(state.rawError).toBeNull();
+        });
     });
 });

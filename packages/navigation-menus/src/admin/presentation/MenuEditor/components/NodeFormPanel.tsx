@@ -21,7 +21,7 @@ import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { SimpleForm } from "@webiny/app-admin/components/SimpleForm/index.js";
 import { FormView } from "@webiny/app-admin/features/formModel/index.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { DisabledWithReason } from "~/admin/presentation/MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import type { NodeFormVm, NodeTypeOption } from "../NodeForm/abstractions.js";
 import { BASIC_GROUP } from "../nodeTypeGroups.js";
@@ -466,7 +466,10 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
             <div className={"flex flex-wrap gap-md items-start"}>
                 <div className={"flex-[3_1_520px] min-w-0"}>{card}</div>
                 <div className={"flex-[2_1_300px] min-w-0"}>
-                    <ListPreviewWidget preview={presenter.listPreview} />
+                    <ListPreviewWidget
+                        preview={presenter.listPreview}
+                        hideLoad={vm.queryInvalid?.confirmed === false}
+                    />
                 </div>
             </div>
         </SimpleForm>

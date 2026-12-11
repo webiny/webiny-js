@@ -298,6 +298,7 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetup> => {
         success: vi.fn(),
         error: vi.fn(),
         info: vi.fn(),
+        errorWithAction: vi.fn(),
         infoWithAction: vi.fn(),
         copyText: vi.fn(async () => undefined)
     };

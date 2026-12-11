@@ -3,7 +3,7 @@ import { observer } from "mobx-react-lite";
 import { Alert, Button, ProgressBar, Select, Separator, Tag, Text } from "@webiny/admin-ui";
 import type { CopyLineVm, ILanguageCopiesPresenter } from "../abstractions.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
-import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CopyTag } from "./CopyTag.js";
 import { SourceChangesItem } from "./SourceChangesItem.js";
 

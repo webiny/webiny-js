@@ -17,6 +17,21 @@ export const useEditorNotifier = (): EditorNotifier => {
             info: (title, message) => {
                 toast.showToast({ title, description: message });
             },
+            errorWithAction: (message, action) => {
+                toast.showWarningToast({
+                    title: message,
+                    actions: (
+                        <Toast.Actions>
+                            <Button
+                                variant={"secondary"}
+                                size={"sm"}
+                                text={action.text}
+                                onClick={() => action.onClick()}
+                            />
+                        </Toast.Actions>
+                    )
+                });
+            },
             infoWithAction: (title, message, action) => {
                 toast.showToast({
                     title,

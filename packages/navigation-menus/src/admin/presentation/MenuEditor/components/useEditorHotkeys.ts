@@ -38,7 +38,8 @@ const isNextFlaggedKey = (event: KeyboardEvent): boolean => {
  * only the highest layer, so the admin command palette's layer (`zIndex` 90) neither blocks it nor
  * is blocked by it. The browser's save dialog is always prevented; the open state is read at
  * event time, so a dialog, the build details or the revisions drawer opening applies at once.
- * Read-only and saving are refused by `save()` itself. `j` selects the next flagged node of a copy
+ * Read-only and saving are refused by `save()` itself; while saving, the key is only prevented
+ * (also with a drawer open) and `j` does nothing. `j` selects the next flagged node of a copy
  * (7f Decision 5): not with a modifier, while typing, inside a dialog or a menu, after another
  * handler took the key, with a dialog or the menu settings or language copies drawer open, or in an
  * editor that is not a copy's.
@@ -51,7 +52,12 @@ export const useEditorHotkeys = ({ presenter }: EditorHotkeysInput): void => {
                 presenter.vm.dialog || presenter.build.vm.detailsOpen || presenter.revisions.vm.open
             );
         const onKeyDown = (event: KeyboardEvent): void => {
+            // A write blocks the editor, drawers included (they portal out of the inert content).
+            const saving = presenter.vm.savingText !== null;
             if (isNextFlaggedKey(event)) {
+                if (saving) {
+                    return;
+                }
                 // The menu settings and language copies drawers own the page while open.
                 const drawerOpen =
                     presenter.menuSettings.vm.open || presenter.languageCopies.vm.open;
@@ -64,7 +70,7 @@ export const useEditorHotkeys = ({ presenter }: EditorHotkeysInput): void => {
                 return;
             }
             event.preventDefault();
-            if (isBlocked()) {
+            if (saving || isBlocked()) {
                 return;
             }
             void presenter.save();

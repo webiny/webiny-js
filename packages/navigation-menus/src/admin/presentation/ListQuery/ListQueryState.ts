@@ -54,6 +54,9 @@ const markRow = (row: QueryRow, fields: QueryField[]): QueryRow => {
 
 const unmarkRow = (row: QueryRow): QueryRow => ({ ...row, unavailable: null });
 
+// How long typing in Raw must pause before the text is checked.
+const RAW_VALIDATION_DELAY = 400;
+
 /**
  * The rows, match and mode of one list form's `where`, owned by the bridge's form presenter. Its
  * own rows win over a `where` it wrote itself, so an unfilled row survives edits of other rows.
@@ -78,11 +81,19 @@ export class ListQueryState {
     private edited = false;
     /** The `where` last read or written; `null` before the first `sync`. */
     private lastWhere: string | null = null;
+    /** The pending raw validation: it runs once typing pauses. */
+    private rawTimer: ReturnType<typeof setTimeout> | null = null;
 
     public constructor(private readonly options: ListQueryStateOptions) {
         makeAutoObservable<
             ListQueryState,
-            "fields" | "rawWhere" | "inputErrors" | "lastWhere" | "options" | "readLayout"
+            | "fields"
+            | "rawWhere"
+            | "inputErrors"
+            | "lastWhere"
+            | "options"
+            | "readLayout"
+            | "rawTimer"
         >(this, {
             rows: observableRef,
             extra: observableRef,
@@ -91,6 +102,7 @@ export class ListQueryState {
             inputErrors: observableRef,
             readLayout: observableRef,
             lastWhere: false,
+            rawTimer: false,
             options: false,
             written: false,
             errorsFor: false
@@ -273,6 +285,7 @@ export class ListQueryState {
         if (mode === this.mode) {
             return;
         }
+        this.clearRawTimer();
         if (mode === "conditions") {
             if (!this.representable) {
                 return;
@@ -292,12 +305,35 @@ export class ListQueryState {
         this.mode = "raw";
     }
 
+    /** Every keystroke lands here; the parse error shows once typing pauses. */
     public setRawText(text: string): void {
         this.rawText = text;
+        this.clearRawTimer();
+        this.rawTimer = setTimeout(() => this.validateRaw(), RAW_VALIDATION_DELAY);
+    }
+
+    /** Sets `rawError` from the raw text; never applies the `where`. */
+    public validateRaw(): void {
+        this.rawTimer = null;
+        const result = parseRawWhere(this.rawText);
+        this.rawError = result.ok ? null : result.error;
+    }
+
+    /** Cancels the pending validation. */
+    public dispose(): void {
+        this.clearRawTimer();
+    }
+
+    private clearRawTimer(): void {
+        if (this.rawTimer !== null) {
+            clearTimeout(this.rawTimer);
+            this.rawTimer = null;
+        }
     }
 
     /** Parses the raw text; invalid text shows its error and keeps the old `where`. */
     public commitRaw(): void {
+        this.clearRawTimer();
         const result = parseRawWhere(this.rawText);
         if (!result.ok) {
             this.rawError = result.error;

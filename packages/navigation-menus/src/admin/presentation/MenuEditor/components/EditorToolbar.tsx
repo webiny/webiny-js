@@ -8,7 +8,7 @@ import { ReactComponent as ScheduleIcon } from "@webiny/icons/schedule.svg";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { Routes } from "~/admin/routes.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
-import { DisabledWithReason } from "../../MenuList/components/DisabledWithReason.js";
+import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { STATUS_TAGS } from "../../statusTag.js";
 import { BuildStatusControl } from "./BuildStatusControl.js";
@@ -21,7 +21,6 @@ const MENU_SETTINGS_TEXT = "Menu settings";
 // Decision 5; its place in the toolbar is a designer question.
 const LANGUAGE_COPIES_TEXT = "Language copies";
 // Placeholder (Decision 9).
-const ERRORS_TEXT = "Errors";
 
 export interface EditorToolbarProps {
     presenter: IMenuEditorPresenter;
@@ -67,13 +66,14 @@ const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
  * The editor's toolbar (`Main` artboard): back, title, status, language switcher; build status,
  * Revisions, Menu settings, Language copies (7e Decision 5), Save and Publish. The title is the
  * draft title, or the loaded one while the draft title is blank (`vm.title`, 7d Decision 9); it is
- * edited in the menu settings drawer, whose button shows the Tag "Errors" while the title or a menu
- * setting has a save issue. Read-only has no Save (Decision 17).
+ * edited in the menu settings drawer, whose button shows the Tag "<n> errors" while the title or a menu
+ * setting has a save issue, as "<n> errors". Read-only has no Save (Decision 17).
  */
 export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     const { goToRoute } = useRouter();
     const { vm } = presenter;
-    const { hasErrors } = presenter.menuSettings.vm;
+    const { errorCount } = presenter.menuSettings.vm;
+    const errorsText = errorCount === 1 ? "1 error" : `${errorCount} errors`;
     const status = STATUS_TAGS[vm.status];
     // A menu without copies shows the switcher only when it has a language (Decision 18).
     const showLanguages = vm.language !== null || vm.languageOptions.length > 1;
@@ -115,7 +115,9 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                         text={MENU_SETTINGS_TEXT}
                         onClick={() => presenter.menuSettings.open()}
                     />
-                    {hasErrors ? <Tag variant={"destructive-light"} content={ERRORS_TEXT} /> : null}
+                    {errorCount > 0 ? (
+                        <Tag variant={"destructive-light"} content={errorsText} />
+                    ) : null}
                     <LanguageCopiesButton presenter={presenter} />
                     {vm.readOnly ? null : (
                         <Button
