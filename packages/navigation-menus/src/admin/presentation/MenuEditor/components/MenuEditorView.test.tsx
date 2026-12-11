@@ -1168,6 +1168,7 @@ describe("MenuEditorView", () => {
             await renderView({ menuId: "main-de" });
 
             expect(syncNowButton().disabled).toBe(false);
+            expect(screen.getByText("Changed by sync")).toBeTruthy();
             expect(screen.getByRole("button", { name: "Next flagged" })).toBeTruthy();
             expect(screen.getByText(/nodes translated/)).toBeTruthy();
         });
@@ -1180,13 +1181,15 @@ describe("MenuEditorView", () => {
             expect(screen.queryByText(/nodes translated/)).toBeNull();
         });
 
-        it("shows neither in a revision view of a copy", async () => {
+        it("shows neither, nor the filter bar, in a revision view of a copy", async () => {
             const { presenter } = await renderView({
                 menuId: "main-de",
                 revision: "main-de#0001"
             });
 
             expect(presenter().vm.viewingRevision).not.toBeNull();
+            expect(screen.queryByText("Flagged")).toBeNull();
+            expect(screen.queryByText("Changed by sync")).toBeNull();
             expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
             expect(screen.queryByRole("button", { name: "Next flagged" })).toBeNull();
             expect(screen.queryByText(/nodes translated/)).toBeNull();

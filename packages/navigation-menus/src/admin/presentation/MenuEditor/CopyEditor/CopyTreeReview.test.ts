@@ -42,6 +42,7 @@ const input = (
     kinds,
     issuesOf: id => issueMap[id] ?? [],
     validationIds: new Set(),
+    scope: "copy",
     ...extra
 });
 
@@ -55,7 +56,7 @@ describe("CopyTreeReview", () => {
     it("counts flags in order, once per node and kind", () => {
         const review = CopyTreeReview.from(input(small()));
 
-        expect(review.flagCounts("copy")).toEqual([
+        expect(review.flagCounts()).toEqual([
             { text: "Needs translation", variant: "warning-light", count: 1 },
             { text: "Missing translation", variant: "accent-light", count: 1 },
             { text: "URL not built", variant: "destructive-light", count: 2 },
@@ -69,7 +70,7 @@ describe("CopyTreeReview", () => {
 
         const review = CopyTreeReview.from(input(tree));
 
-        expect(review.flagCounts("copy")).toEqual([
+        expect(review.flagCounts()).toEqual([
             { text: "Moved by sync", variant: "neutral-base-outline", count: 1 }
         ]);
     });
@@ -84,7 +85,7 @@ describe("CopyTreeReview", () => {
             input(tree, { issuesOf: id => issues[id] ?? [], validationIds: new Set(["c"]) })
         );
 
-        expect(review.flagCounts("copy").map(flag => flag.text)).toEqual([
+        expect(review.flagCounts().map(flag => flag.text)).toEqual([
             "Broken",
             "Rule invalid",
             "Unknown type",
@@ -102,10 +103,17 @@ describe("CopyTreeReview", () => {
         };
 
         const review = CopyTreeReview.from(
-            input(tree, { issuesOf: id => issues[id] ?? [], validationIds: new Set(["n7"]) })
+            input(tree, {
+                issuesOf: id => issues[id] ?? [],
+                validationIds: new Set(["n7"]),
+                scope: "original"
+            })
         );
 
-        expect(review.flagCounts("original")).toEqual([
+        // n2 (missing translation), n3 (moved) and n4 (changed) carry copy flags only.
+        expect(review.flaggedIds()).toEqual(["n1", "n5", "n6", "n7", "m"]);
+        expect(review.filter("flagged")?.matchIds).toEqual(["n1", "n5", "n6", "n7", "m"]);
+        expect(review.flagCounts()).toEqual([
             { text: "Broken", variant: "destructive-light", count: 1 },
             { text: "URL not built", variant: "destructive-light", count: 1 },
             { text: "Rule invalid", variant: "destructive-light", count: 1 },
@@ -133,7 +141,7 @@ describe("CopyTreeReview", () => {
         const review = CopyTreeReview.from(input(tree, { issuesOf: () => [{ code: "other" }] }));
 
         expect(review.flaggedIds()).toEqual([]);
-        expect(review.flagCounts("copy")).toEqual([]);
+        expect(review.flagCounts()).toEqual([]);
     });
 
     it("lists sync-changed ids", () => {

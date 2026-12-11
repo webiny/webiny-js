@@ -19,6 +19,8 @@ export interface CopyEditorHost {
     readonly build: BuildStatusPresenter.Interface;
     /** The group's root menu, the original every sync reads; null before the load. */
     rootMenuId(): string | null;
+    /** The open menu's record has a source; read from the record, never the view model. */
+    isCopy(): boolean;
     /** The open copy's entry of the editor's copies, with the record's sync mode. */
     copyItem(): MenuCopyItem | null;
     validationIds(): ReadonlySet<string>;

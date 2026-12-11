@@ -27,7 +27,7 @@ import type { NodeFormVm, NodeTypeOption } from "../NodeForm/abstractions.js";
 import { BASIC_GROUP } from "../nodeTypeGroups.js";
 import { ListPreviewWidget } from "./ListPreviewWidget.js";
 import { NodeActionsMenu } from "./NodeActionsMenu.js";
-import { NodeCopyHeader } from "./NodeCopyHeader.js";
+import { NodeFlagHeader } from "./NodeFlagHeader.js";
 import { NodeCopyProblemAlert } from "./NodeCopyProblemAlert.js";
 import { NodeOriginalTitle } from "./NodeOriginalTitle.js";
 import { NodeOverridesSection } from "./NodeOverridesSection.js";
@@ -94,14 +94,14 @@ const customFieldsText = (count: number): string =>
 
 const HeaderActions = observer(({ presenter, node, vm }: NodeFormProps) => {
     // The walk shows in any menu, the marks only in a copy (A93).
-    const showCopyHeader = vm.copy !== null || vm.flaggedText !== "";
+    const showFlagHeader = vm.copy !== null || vm.flaggedText !== "";
     // A read-only editor keeps only the flagged walk.
     if (presenter.vm.readOnly) {
-        if (!showCopyHeader) {
+        if (!showFlagHeader) {
             return null;
         }
         return (
-            <NodeCopyHeader
+            <NodeFlagHeader
                 copy={vm.copy}
                 flaggedText={vm.flaggedText}
                 nodeId={node.id}
@@ -112,10 +112,10 @@ const HeaderActions = observer(({ presenter, node, vm }: NodeFormProps) => {
     }
     const menu = <NodeActionsMenu presenter={presenter} nodeId={node.id} placement={"header"} />;
     let actions = menu;
-    if (showCopyHeader) {
+    if (showFlagHeader) {
         actions = (
             <>
-                <NodeCopyHeader
+                <NodeFlagHeader
                     copy={vm.copy}
                     flaggedText={vm.flaggedText}
                     nodeId={node.id}

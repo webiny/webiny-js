@@ -13,7 +13,7 @@ const MARK_REVIEWED_TEXT = "Mark as reviewed";
 const PREVIOUS_FLAGGED_TEXT = "Previous flagged node";
 const NEXT_FLAGGED_TEXT = "Next flagged node";
 
-export interface NodeCopyHeaderProps {
+export interface NodeFlagHeaderProps {
     /** Null in an original: only the walk shows (A93). */
     copy: NodeCopyVm | null;
     /** "Node 2 of 5 flagged"; "" hides the walk. */
@@ -37,9 +37,12 @@ const MarkButton = ({ copy, children }: MarkButtonProps) => {
     return <DisabledWithReason reason={copy.readOnlyReason}>{children}</DisabledWithReason>;
 };
 
-/** The marks of the node and the walk over the flagged nodes, in the node form header. */
-export const NodeCopyHeader = observer(
-    ({ copy, flaggedText, nodeId, copyEditor, showMarks = true }: NodeCopyHeaderProps) => {
+/**
+ * The node form header's walk over the flagged nodes, in any menu, and a copy's marks of the node
+ * (A93: an original gets the walk only).
+ */
+export const NodeFlagHeader = observer(
+    ({ copy, flaggedText, nodeId, copyEditor, showMarks = true }: NodeFlagHeaderProps) => {
         let walk: React.ReactNode = null;
         if (flaggedText) {
             walk = (

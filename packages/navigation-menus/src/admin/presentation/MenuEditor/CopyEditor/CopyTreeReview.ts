@@ -31,6 +31,8 @@ export interface CopyTreeReviewInput {
     /** The build issues of the latest revision. */
     issuesOf: (nodeId: string) => MenuNodeIssue[];
     validationIds: ReadonlySet<string>;
+    /** An original counts and walks only the shared kinds (A93). */
+    scope: ReviewScope;
 }
 
 export interface CopyProgress {
@@ -87,6 +89,9 @@ const FLAG_KINDS: FlagKind[] = [
     { text: CHANGED_BY_SYNC_TEXT, variant: SYNC_OUTLINE, shared: false }
 ];
 
+/** The kinds an original counts and walks. */
+const SHARED_TEXTS: string[] = FLAG_KINDS.filter(kind => kind.shared).map(kind => kind.text);
+
 /** The build issue codes that flag a node, and the flag kind each one counts under. */
 const ISSUE_FLAG_TEXTS: Record<string, string> = {
     notLive: BROKEN_TEXT,
@@ -99,7 +104,10 @@ const ISSUE_FLAG_TEXTS: Record<string, string> = {
 export class CopyTreeReview {
     private readonly byId = new Map<string, ReviewEntry>();
 
-    private constructor(private readonly entries: ReviewEntry[]) {
+    private constructor(
+        private readonly entries: ReviewEntry[],
+        private readonly scope: ReviewScope
+    ) {
         for (const entry of entries) {
             this.byId.set(entry.id, entry);
         }
@@ -113,7 +121,7 @@ export class CopyTreeReview {
     static from(input: CopyTreeReviewInput): CopyTreeReview {
         const entries: ReviewEntry[] = [];
         CopyTreeReview.collect(input, input.tree, -1, entries);
-        return new CopyTreeReview(entries);
+        return new CopyTreeReview(entries, input.scope);
     }
 
     progress(): CopyProgress {
@@ -123,10 +131,10 @@ export class CopyTreeReview {
         return { nodes, translated, percent };
     }
 
-    flagCounts(scope: ReviewScope): CopyFlagCount[] {
+    flagCounts(): CopyFlagCount[] {
         const counts: CopyFlagCount[] = [];
         for (const kind of FLAG_KINDS) {
-            if (scope === "original" && !kind.shared) {
+            if (this.scope === "original" && !kind.shared) {
                 continue;
             }
             const count = this.entries.filter(entry => entry.flagTexts.includes(kind.text)).length;
@@ -242,7 +250,11 @@ export class CopyTreeReview {
         }
 
         const changedBySync = Boolean(node.changedBySync) || Boolean(node.movedBySync);
-        const flagged = flagTexts.some(text => text !== CHANGED_BY_SYNC_TEXT);
+        let flagged = flagTexts.some(text => text !== CHANGED_BY_SYNC_TEXT);
+        if (input.scope === "original") {
+            // A just-detached copy keeps its copy flags until it is saved.
+            flagged = flagTexts.some(text => SHARED_TEXTS.includes(text));
+        }
 
         return {
             id: node.id,

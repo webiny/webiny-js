@@ -1112,6 +1112,11 @@ class MenuEditorPresenterImpl
         return this.group?.rootMenuId ?? null;
     }
 
+    isCopy(): boolean {
+        const record = this.record;
+        return record !== null && record.source !== null;
+    }
+
     /** The open copy's entry of the copies, with the record's mode (an unpublish switches only it). */
     copyItem(): MenuCopyItem | null {
         const record = this.record;

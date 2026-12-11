@@ -646,11 +646,20 @@ describe("NodeTreePanel", () => {
             expect(screen.getByText("Flagged")).toBeTruthy();
         });
 
-        it("shows neither checkboxes nor dismiss in an original, and the filter without sync", async () => {
+        it("shows neither checkboxes, dismiss nor filter in an original with only copy flags", async () => {
             await renderPanel({ tree: reviewTree() });
 
             expect(checkboxes()).toHaveLength(0);
             expect(screen.queryByText("Mark as reviewed")).toBeNull();
+            expect(screen.queryByText("Flagged")).toBeNull();
+        });
+
+        it("shows the filter without sync in an original with a flagged node", async () => {
+            await renderPanel({
+                tree: [...reviewTree(), node("legacy", "Legacy", [], { type: "removedType" })]
+            });
+
+            expect(checkboxes()).toHaveLength(0);
             expect(screen.getByText("Flagged")).toBeTruthy();
             expect(screen.queryByText("Changed by sync")).toBeNull();
         });
@@ -672,11 +681,12 @@ describe("NodeTreePanel", () => {
         });
 
         it("says no node is flagged under an empty Flagged filter in an original", async () => {
-            await renderPanel({ tree: [node("contact", "Contact")] });
+            const presenter = await renderPanel({ tree: [node("contact", "Contact")] });
 
-            fireEvent.click(screen.getByText("Flagged"));
+            act(() => presenter.copyEditor.setFilter("flagged"));
 
             expect(screen.getByText("No flagged nodes.")).toBeTruthy();
+            expect(screen.getByText("All")).toBeTruthy();
         });
     });
 
