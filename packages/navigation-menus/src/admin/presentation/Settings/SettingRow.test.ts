@@ -59,6 +59,7 @@ const input = (
         owned: Object.hasOwn(own, KEY),
         chain: SettingsLevelChain.from(chainLevels).entries([KEY, DEFAULT_KEY]),
         levelLabel: labels,
+        valueLabels: null,
         error: null,
         warnings: [],
         readOnly: false,
@@ -184,5 +185,20 @@ describe("SettingRow", () => {
         expect(vm.error).toBe("Bad");
         expect(vm.warnings).toEqual(["W"]);
         expect(vm.readOnly).toBe(true);
+    });
+
+    it("carries the value labels and prints the fallback value as its label", () => {
+        const valueLabels: Record<string, string> = { add: "Always add" };
+        const vm = SettingRow.from(
+            input(
+                germanScope,
+                [levels.language({ [KEY]: "remove" }), levels.global({ [KEY]: "add" })],
+                {
+                    valueLabels
+                }
+            )
+        ).toVm();
+        expect(vm.valueLabels).toBe(valueLabels);
+        expect(vm.fallbackText).toBe("Site-wide: Always add");
     });
 });

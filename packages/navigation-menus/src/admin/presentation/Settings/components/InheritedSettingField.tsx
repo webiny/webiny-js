@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, Button, Tag, Text } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
@@ -17,6 +17,8 @@ export interface InheritedSettingFieldProps {
     /** Moves the focus into the field's input; `onFocused` reports that it did. */
     focus?: boolean;
     onFocused?(): void;
+    /** Opens the settings of the chain's winning site-wide or language level; no link without. */
+    onOpenLevel?: ((scopeId: string) => void) | null;
     onChange(key: string, value: unknown): void;
     onSet(key: string): void;
     onReset(key: string): void;
@@ -31,11 +33,14 @@ export const InheritedSettingField = ({
     note = null,
     focus = false,
     onFocused,
+    onOpenLevel = null,
     onChange,
     onSet,
     onReset
 }: InheritedSettingFieldProps) => {
     const wrapper = useRef<HTMLDivElement>(null);
+    // Purely visual: the warnings show while the focus is inside the field.
+    const [focused, setFocused] = useState(false);
     useEffect(() => {
         if (!focus) {
             return;
@@ -64,7 +69,14 @@ export const InheritedSettingField = ({
                     onClick={onAction}
                 />
             ) : null}
-            {showChain ? <SettingSourceChain chain={row.chain} levelLabel={levelLabel} /> : null}
+            {showChain ? (
+                <SettingSourceChain
+                    chain={row.chain}
+                    levelLabel={levelLabel}
+                    valueLabels={row.valueLabels}
+                    onOpenLevel={onOpenLevel}
+                />
+            ) : null}
         </span>
     ) : null;
     // An inherited row shows the field's own input, read only, so a select shows its option label.
@@ -82,19 +94,33 @@ export const InheritedSettingField = ({
             onChange={value => onChange(row.key, value)}
         />
     );
+    // Focus moving inside the field, as to its action, keeps the warnings.
+    const onBlur = (event: React.FocusEvent<HTMLDivElement>): void => {
+        const next = event.relatedTarget;
+        if (next instanceof Node && event.currentTarget.contains(next)) {
+            return;
+        }
+        setFocused(false);
+    };
     return (
-        <div ref={wrapper} className={"flex flex-col gap-sm"}>
+        <div
+            ref={wrapper}
+            className={"flex flex-col gap-sm"}
+            onFocus={() => setFocused(true)}
+            onBlur={onBlur}
+        >
             {field}
             {note ? (
                 <Text size={"sm"} as={"div"}>
                     {note}
                 </Text>
             ) : null}
-            {row.warnings.map(warning => (
-                <Alert key={warning} type={"warning"} variant={"subtle"} size={"sm"}>
-                    {warning}
-                </Alert>
-            ))}
+            {focused &&
+                row.warnings.map(warning => (
+                    <Alert key={warning} type={"warning"} variant={"subtle"} size={"sm"}>
+                        {warning}
+                    </Alert>
+                ))}
         </div>
     );
 };

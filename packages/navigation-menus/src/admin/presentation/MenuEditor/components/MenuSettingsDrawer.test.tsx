@@ -15,6 +15,9 @@ import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import type { MenuSettingsContext } from "~/admin/domain/settings/MenuSettingsContext.js";
+import type { MenuSettingsLevel } from "~/admin/domain/settings/MenuSettingsContext.js";
+import { TRAILING_SLASH_LABELS } from "~/admin/settingsFields/TrailingSlashOptions.js";
+import { TrailingSlashSettingInput } from "~/admin/settingsFields/TrailingSlashSettingInput.js";
 import { ChangeMenuSlugUseCase } from "~/admin/features/ChangeMenuSlug/abstractions.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
@@ -66,12 +69,16 @@ interface ISetupOptions {
     slugLocked?: boolean;
     settings?: Record<string, unknown>;
     loadError?: string;
+    /** The menu's language; its level in the context holds `languageValues`. */
+    language?: string;
+    languageValues?: Record<string, unknown>;
 }
 
 interface ISetupResult {
     presenter: Abstraction.Interface;
     loadMenuSettings: Mock;
     changeMenuSlug: Mock;
+    onOpenLevel: Mock;
 }
 
 const entryNode = (id: string, title: string): EditorNode => ({
@@ -119,7 +126,7 @@ const createDetails = (settings: Record<string, unknown>, options: ISetupOptions
         status: "draft",
         locked: false,
         title: "Main menu",
-        language: null,
+        language: options.language ?? null,
         tree: [entryNode("e1", "Alpha")],
         settings,
         savedOn: "2026-12-04T10:00:00.000Z",
@@ -182,8 +189,9 @@ const renderDrawer = async (options: ISetupOptions = {}): Promise<ISetupResult> 
         execute: vi.fn(async () => Result.ok(BUILT))
     } as unknown as GetMenuBuildStatusUseCase.Interface);
     container.registerInstance(LoadMenuEditorUseCase, createLoadMenuEditorFake(container));
+    const languages = options.language ? [{ id: "2", code: options.language, name: "German" }] : [];
     container.registerInstance(ListLanguagesUseCase, {
-        execute: vi.fn(async () => Result.ok([]))
+        execute: vi.fn(async () => Result.ok(languages))
     } as unknown as ListLanguagesUseCase.Interface);
     container.registerInstance(UpdateMenuUseCase, {
         execute: vi.fn()
@@ -228,6 +236,13 @@ const renderDrawer = async (options: ISetupOptions = {}): Promise<ISetupResult> 
         if (options.loadError) {
             return Result.fail(new DomainError({ message: options.loadError }));
         }
+        if (options.language) {
+            const languageLevel: MenuSettingsLevel = {
+                level: "language",
+                values: options.languageValues ?? {}
+            };
+            return Result.ok({ ...CONTEXT, levels: [languageLevel, ...CONTEXT.levels] });
+        }
         return Result.ok(CONTEXT);
     });
     container.registerInstance(LoadMenuSettingsUseCase, {
@@ -259,17 +274,26 @@ const renderDrawer = async (options: ISetupOptions = {}): Promise<ISetupResult> 
     container.register(DuplicateMenuPresenter);
     container.register(MenuEditorPresenter);
     const presenter = container.resolve(Abstraction);
+    presenter.setSettingsFieldConfigs([
+        {
+            key: "trailingSlash",
+            input: TrailingSlashSettingInput,
+            emptyValue: "leave",
+            valueLabels: TRAILING_SLASH_LABELS
+        }
+    ]);
     await presenter.load({ menuId: "main", revision: null });
+    const onOpenLevel = vi.fn();
     render(
         <AdminUiProvider>
-            <MenuSettingsDrawer presenter={presenter} />
+            <MenuSettingsDrawer presenter={presenter} onOpenLevel={onOpenLevel} />
         </AdminUiProvider>
     );
     act(() => {
         presenter.menuSettings.open();
     });
     await screen.findByText("Menu settings");
-    return { presenter, loadMenuSettings, changeMenuSlug };
+    return { presenter, loadMenuSettings, changeMenuSlug, onOpenLevel };
 };
 
 const openUrlsTab = async (): Promise<void> => {
@@ -381,6 +405,45 @@ describe("MenuSettingsDrawer", () => {
         fireEvent.click(screen.getByRole("button", { name: "Override for this menu" }));
 
         expect(presenter.draft.settings.trailingSlash).toBe("add");
+    });
+
+    it("links a site-wide winner of the chain to the site-wide settings, with the value label", async () => {
+        const { onOpenLevel } = await renderDrawer({ language: "de" });
+
+        await openUrlsTab();
+
+        const triggers = await screen.findAllByRole("button", { name: "Why this value?" });
+        fireEvent.click(triggers[1]);
+        const siteWide = await screen.findByText("Site-wide");
+        expect(siteWide.parentElement?.textContent).toContain("Always add");
+        expect(screen.queryByText("add")).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Open site-wide settings" }));
+        expect(onOpenLevel).toHaveBeenCalledWith("global");
+    });
+
+    it("links a language winner of the chain to that language's settings", async () => {
+        const { onOpenLevel } = await renderDrawer({
+            language: "de",
+            languageValues: { trailingSlash: "remove" }
+        });
+
+        await openUrlsTab();
+
+        const triggers = await screen.findAllByRole("button", { name: "Why this value?" });
+        fireEvent.click(triggers[1]);
+        fireEvent.click(await screen.findByRole("button", { name: "Open German settings" }));
+        expect(onOpenLevel).toHaveBeenCalledWith("language:de");
+    });
+
+    it("has no settings link when the menu's own value wins", async () => {
+        await renderDrawer({ language: "de", settings: { trailingSlash: "remove" } });
+
+        await openUrlsTab();
+
+        const triggers = await screen.findAllByRole("button", { name: "Why this value?" });
+        fireEvent.click(triggers[1]);
+        expect(await screen.findByText("Used")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: /^Open .* settings$/ })).toBeNull();
     });
 
     it("warns when the base URL resolves to nothing", async () => {

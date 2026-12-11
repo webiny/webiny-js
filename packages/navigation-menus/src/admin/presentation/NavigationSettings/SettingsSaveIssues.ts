@@ -1,5 +1,5 @@
 import type { NavigationMenuValidationIssue } from "~/admin/domain/errors.js";
-import { SettingsScopeId } from "./SettingsScopeId.js";
+import { SettingsScopeId } from "~/admin/domain/settings/SettingsScopeId.js";
 
 const GLOBAL_PREFIX = "global.";
 const LANGUAGES_PREFIX = "languages.";

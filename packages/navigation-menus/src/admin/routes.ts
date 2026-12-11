@@ -19,6 +19,10 @@ export const Routes = {
     }),
     Settings: new Route({
         name: "NavigationMenus/Settings",
-        path: "/navigation/settings"
+        path: "/navigation/settings",
+        params: zod => ({
+            // The scope selected after the load ("global" or "language:<code>"); site-wide without it.
+            scope: zod.string().optional()
+        })
     })
 };

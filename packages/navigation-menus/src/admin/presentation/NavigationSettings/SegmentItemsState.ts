@@ -40,6 +40,15 @@ export class SegmentItemsState {
         this.snapshots = [];
     }
 
+    /** A key of the open item differs from its snapshot; false with no open item or draft. */
+    isChanged(draft: SettingsDraft | null, scopeId: string): boolean {
+        if (!draft || this.openKey === null) {
+            return false;
+        }
+        const current = draft.values(scopeId);
+        return this.snapshots.some(snapshot => SegmentItemsState.differs(snapshot, current));
+    }
+
     /** Closes the item and restores its keys; returns the keys whose value changed. */
     cancel(draft: SettingsDraft | null, scopeId: string): string[] {
         if (!draft) {
@@ -49,8 +58,7 @@ export class SegmentItemsState {
         const current = draft.values(scopeId);
         const changed: string[] = [];
         for (const snapshot of this.snapshots) {
-            const owned = Object.hasOwn(current, snapshot.key);
-            if (owned !== snapshot.owned || !Object.is(current[snapshot.key], snapshot.value)) {
+            if (SegmentItemsState.differs(snapshot, current)) {
                 changed.push(snapshot.key);
             }
             if (snapshot.owned) {
@@ -85,5 +93,14 @@ export class SegmentItemsState {
 
     setSearch(search: string): void {
         this.search = search;
+    }
+
+    /** The key's ownership or value is not the one it had when the item opened. */
+    private static differs(
+        snapshot: SegmentKeySnapshot,
+        current: Record<string, unknown>
+    ): boolean {
+        const owned = Object.hasOwn(current, snapshot.key);
+        return owned !== snapshot.owned || !Object.is(current[snapshot.key], snapshot.value);
     }
 }

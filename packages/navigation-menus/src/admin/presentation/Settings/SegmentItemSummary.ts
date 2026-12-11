@@ -6,6 +6,7 @@ import type { SettingSourceVm } from "./SettingSourceVm.js";
 import { SettingScopeTexts } from "./SettingScopeTexts.js";
 
 const SEPARATOR = " · ";
+const UNSAVED_TEXT = "Unsaved changes";
 
 /** The one-line summary of a segment item (plan 8 Decisions 3, 4, 9). */
 export class SegmentItemSummary {
@@ -33,6 +34,9 @@ export class SegmentItemSummary {
         if (error !== null) {
             return error;
         }
+        if (this.input.changed) {
+            return UNSAVED_TEXT;
+        }
         const parts = this.input.rows.map(row => this.part(row)).filter(part => part !== null);
         if (!ownPattern || parts.length === 0) {
             return this.input.emptyText;
@@ -42,7 +46,7 @@ export class SegmentItemSummary {
 
     private part(row: SettingRowVm): string | null {
         const value = row.set ? row.value : row.inheritedValue;
-        const text = SettingValueText.from(value).toString();
+        const text = SettingValueText.from(value, row.valueLabels).toString();
         return text === "" ? null : `${row.fieldLabel} ${text}`;
     }
 
