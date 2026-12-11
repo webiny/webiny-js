@@ -1,6 +1,6 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-04T11:42:56.179Z",
+  "createdAt": "2026-12-11T02:12:50.305Z",
   "payload": {
     "actions": [
       {
@@ -61,9 +61,9 @@
       "provider": "anthropic.messages",
       "model": "claude-sonnet-5-5"
     },
-    "summary": "The tenant entry \"E2E tenant 1796384556737\" was saved. The URL now has an entry id (?id=6b12a72e4eed1f33d9004367#0001) and the form heading shows the tenant name. I didn't see a confirmation toast, so the saved entry id is the evidence.",
+    "summary": "The tenant entry \"E2E tenant 1796955150138\" was created and saved. The page now shows the entry's edit view with a saved entry id in the URL (id=6b1b5c0fa2e9b13af5881e0b#0001), and the heading shows the tenant name. I didn't open the entries list to confirm it appears there.",
     "startPath": "/cms/content-entries/wbyTenant",
-    "endPath": "/cms/content-entries/wbyTenant?id=6b12a72e4eed1f33d9004367%230001",
+    "endPath": "/cms/content-entries/wbyTenant?id=6b1b5c0fa2e9b13af5881e0b%230001",
     "endAnchors": [
       {
         "role": "heading",
@@ -78,21 +78,21 @@
         "testId": "cms-content-save-content-button"
       },
       {
-        "text": "Name"
+        "text": "Layout"
       },
       {
-        "text": "*"
-      },
-      {
-        "text": "Enter a tenant name"
+        "text": "Search fields"
       },
       {
         "role": "textbox",
-        "name": "Name *",
-        "value": "{{param:/name}}"
+        "name": "Search fields",
+        "placeholder": "Search fields..."
       },
       {
-        "text": "Logo"
+        "text": "field"
+      },
+      {
+        "text": "Name"
       }
     ],
     "goneAnchors": [
@@ -127,7 +127,7 @@
         "name": "New Entry"
       }
     ],
-    "endWaitMs": 10098,
+    "endWaitMs": 10106,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",

@@ -19,6 +19,7 @@ Read every rule in this folder before writing or editing code.
 | [no-inline-conditional-spreads.md](./no-inline-conditional-spreads.md)                                 | Build objects with `if` statements, not inline conditional spreads/casts.                      |
 | [no-nested-call-arguments.md](./no-nested-call-arguments.md)                                           | Name each step; don't nest calls as arguments to other calls.                                  |
 | [one-public-function-per-file.md](./one-public-function-per-file.md)                                   | One exported function per file; composition steps always get their own.                        |
+| [domain-is-objects-not-helpers.md](./domain-is-objects-not-helpers.md)                                 | `domain/` holds entities and value objects; their rules are methods, never helper functions.   |
 | [prefer-type-annotation-over-cast.md](./prefer-type-annotation-over-cast.md)                           | Annotate the variable; never add parens just to cast an expression.                            |
 | [no-container-as-service-locator.md](./no-container-as-service-locator.md)                             | Declare dependencies; don't inject a Container and resolve inside methods.                     |
 | [use-cases-go-through-repositories.md](./use-cases-go-through-repositories.md)                         | Use cases depend on a repository; only it touches storage operations.                          |

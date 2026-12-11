@@ -60,10 +60,17 @@ class ProductModelImpl implements ModelFactory.Interface {
                         .ref()
                         .renderer("refDialogSingle")
                         .label("Category")
-                        .models([{ modelId: "productCategory" }])
+                        .models([{ modelId: "productCategory" }]),
+                    image: fields
+                        .asset()
+                        .renderer("assetField")
+                        .label("Image")
+                        .help("Main product image")
+                        .imagesOnly()
                 }))
                 .layout([
                     ["name"],
+                    ["image"],
                     ["sku"],
                     ["category"],
                     ["description"],

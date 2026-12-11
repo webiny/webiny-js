@@ -32,6 +32,13 @@ Our architecture combines:
 
 **Key principle:** Dependencies point inward. Inner layers never depend on outer layers.
 
+**The domain layer is objects, not helpers.** `src/domain/` holds entities, value objects, domain
+errors, record types and constants, and never exports a function. Generation, parsing, validation,
+defaults, conversion, formatting and predicates about a concept are methods or static factories on
+that concept's class (`UserCode.generate()`, `Scope.parse(raw)`, `grant.isUsable(now)`), never
+`createX()` / `parseX()` / `isX()` functions in `domain/`, `utils/` or `helpers/`. See
+`ai-context/code-style/domain-is-objects-not-helpers.md` and the `webiny-api-architect` skill.
+
 ## Folder Structure
 
 When developing a feature, YOU MUST follow this file organization.
@@ -647,7 +654,7 @@ export type { CreateUserInput, UpdateUserInput } from "./features/UserManagement
 
 When building a new feature, follow this checklist:
 
-- [ ] **Define domain objects** (entities, value objects, domain services)
+- [ ] **Define domain objects** (entities, value objects, domain services) — classes whose methods own the rules; no exported functions in `domain/`
 - [ ] **Create use case** (application layer workflow)
 - [ ] **Define repository interface** (application layer contract)
 - [ ] **Implement gateway** (infrastructure layer I/O)

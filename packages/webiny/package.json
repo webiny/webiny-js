@@ -45,6 +45,7 @@
     "@webiny/frontend-settings": "0.0.0",
     "@webiny/languages": "0.0.0",
     "@webiny/lexical-editor": "0.0.0",
+    "@webiny/oauth": "0.0.0",
     "@webiny/project": "0.0.0",
     "@webiny/project-extensions": "0.0.0",
     "@webiny/project-extensions-aws": "0.0.0",
@@ -106,6 +107,7 @@
     "./api/file-manager/file": "./api/file-manager/file.js",
     "./api/file-manager/permissions": "./api/file-manager/permissions.js",
     "./api/file-manager/settings": "./api/file-manager/settings.js",
+    "./api/file-manager/userUpload": "./api/file-manager/userUpload.js",
     "./api/cms/entry": "./api/cms/entry.js",
     "./api/cms/graphql": "./api/cms/graphql.js",
     "./api/cms/group": "./api/cms/group.js",
@@ -162,13 +164,14 @@
     "./api/db": "./api/db.js",
     "./admin/languages": "./admin/languages.js",
     "./api/languages": "./api/languages.js",
+    "./api/oauth": "./api/oauth.js",
     "./infra/admin": "./infra/admin.js",
     "./infra/api": "./infra/api.js",
     "./infra/core": "./infra/core.js",
     "./infra": "./infra.js",
     "./api/tenant-manager": "./api/tenant-manager.js"
   },
-  "exportGenerationHash": "1b2a3fdb5c37614f8361907ff6b0cb3ea6932ef1909f9f3545c502d2415b6761",
+  "exportGenerationHash": "6923fe9c8ca17da5a6ecd173a1589f434159ed571b5cc8c55d9243d823282906",
   "webiny": {
     "publishFrom": "dist"
   }

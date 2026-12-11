@@ -92,13 +92,9 @@ const REVIEW_FIELDS = /* GraphQL */ `
 `;
 
 const REQUEST_REVIEW = /* GraphQL */ `
-    mutation RequestReview($modelId: ID!, $revisionId: ID!, $title: String) {
+    mutation RequestReview($modelId: ID!, $revisionId: ID!) {
         cms {
-            operation: requestCmsEntryReview(
-                modelId: $modelId
-                revisionId: $revisionId
-                title: $title
-            ) {
+            operation: requestCmsEntryReview(modelId: $modelId, revisionId: $revisionId) {
                 data { ${REVIEW_FIELDS} }
                 error { code message }
             }
@@ -159,17 +155,15 @@ const runReviewMutation = async (
     };
 };
 
-/** Requests a review of the entry revision, as the session's user. */
+/** Requests a review of the entry revision, as the session's user. The review takes the entry's title. */
 export const requestReview = async (
     session: ApiSession,
     model: TestModel,
-    entry: TestEntry,
-    title: string
+    entry: TestEntry
 ): Promise<ReviewAttempt> => {
     return runReviewMutation(session, REQUEST_REVIEW, {
         modelId: model.modelId,
-        revisionId: entry.id,
-        title
+        revisionId: entry.id
     });
 };
 

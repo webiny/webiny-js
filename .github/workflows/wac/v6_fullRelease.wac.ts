@@ -1,6 +1,8 @@
 import { ACTION } from "./utils/index.js";
+import { WEBINY_BOT_TOKEN } from "./utils/index.js";
 import { createWorkflow } from "github-actions-wac";
 import { createJob, createSlackFailureJob } from "./jobs/index.js";
+import { createCheckWebinyBotTokenSteps } from "./steps/index.js";
 import { BETA_SECTION } from "./release/prBodySteps.js";
 
 const VERSION = "${{ github.event.inputs.version }}";
@@ -9,6 +11,13 @@ const VERSION = "${{ github.event.inputs.version }}";
 // job). Consumed by every job after it.
 const SOURCE_REF = "${{ needs.resolveSource.outputs.source-ref }}";
 const BASE_BRANCH = "${{ needs.resolveSource.outputs.base-branch }}";
+
+/*
+ * Pushes the release branches and opens the release PR with `WEBINY_BOT_TOKEN`, so both show up
+ * as webiny-bot. The "Check webiny-bot token" step warns when the secret is not set. The npm
+ * publish, the version tag and the GitHub Release (`pullRequestsCommandBeta.wac.ts`) still run
+ * with `GH_TOKEN`.
+ */
 
 export const v6_fullRelease = createWorkflow({
     name: `📦 v6 Release`,
@@ -101,10 +110,11 @@ export const v6_fullRelease = createWorkflow({
             needs: ["resolveSource"],
             checkout: false,
             env: {
-                GH_TOKEN: "${{ secrets.GH_TOKEN }}",
+                GH_TOKEN: WEBINY_BOT_TOKEN,
                 SLACK_RELEASE_CHANNEL_WEBHOOK: "${{ secrets.SLACK_RELEASE_CHANNEL_WEBHOOK }}"
             },
             steps: [
+                ...createCheckWebinyBotTokenSteps({ opens: "release PR" }),
                 {
                     name: "Set git email",
                     run: 'git config --global user.email "webiny-bot@webiny.com"'
@@ -119,7 +129,7 @@ export const v6_fullRelease = createWorkflow({
                     with: {
                         ref: SOURCE_REF,
                         "fetch-depth": 0,
-                        token: "${{ secrets.GH_TOKEN }}"
+                        token: WEBINY_BOT_TOKEN
                     }
                 },
                 {
@@ -148,7 +158,7 @@ export const v6_fullRelease = createWorkflow({
                     name: "Open pull request",
                     id: "pr",
                     env: {
-                        GITHUB_TOKEN: "${{ secrets.GH_TOKEN }}",
+                        GITHUB_TOKEN: WEBINY_BOT_TOKEN,
                         BASE_BRANCH
                     },
                     // The section between the markers is filled in by every `/beta` run on the PR.

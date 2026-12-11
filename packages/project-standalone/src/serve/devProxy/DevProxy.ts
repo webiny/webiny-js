@@ -2,6 +2,8 @@ import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import { type Socket } from "node:net";
 import { type Duplex } from "node:stream";
 import { API_PREFIX } from "./constants.js";
+import { OAUTH_METADATA_PATH } from "./constants.js";
+import { PROTECTED_RESOURCE_METADATA_PATH } from "./constants.js";
 
 /**
  * Headers that describe a single hop and must not be forwarded to the next one. Copying
@@ -272,12 +274,21 @@ export class DevProxy {
  *   /api/ws?token=abc   -> /ws?token=abc
  *   /api?token=abc      -> /?token=abc
  *   /api-playground     -> null
+ *   /.well-known/oauth-authorization-server/api -> unchanged
+ *   /.well-known/oauth-protected-resource/api/mcp -> unchanged
  *
  * The `?` case keeps a query straight after `/api` on the api. Without it the URL fell through to
  * admin like `/api-playground` does, which is where the admin's websocket went when it dialled
  * `/api?token=...`: admin never answered the upgrade, and the socket hung without an error.
  */
 function toApiPath(url: string): string | null {
+    // RFC 8414 puts the metadata at the origin's root with the issuer's path after it
+    // (`/.well-known/oauth-authorization-server/api`), so it is the api's even without the prefix.
+    // RFC 9728 does the same for the MCP endpoint's (`/.well-known/oauth-protected-resource/api/mcp`).
+    if (url.startsWith(OAUTH_METADATA_PATH) || url.startsWith(PROTECTED_RESOURCE_METADATA_PATH)) {
+        return url;
+    }
+
     if (!url.startsWith(API_PREFIX)) {
         return null;
     }
