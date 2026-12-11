@@ -31,6 +31,7 @@ class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
     private searchError: string | null = null;
     private picked: CmsEntryOption | null = null;
     private pickedState: CmsEntryPickedState = "none";
+    private modelMissing = false;
     /** The stored model the presenter follows; `undefined` until `init` (and after `dispose`). */
     private modelId: string | null | undefined = undefined;
     /** The stored id the presenter follows; `undefined` until `init` (and after `dispose`). */
@@ -54,6 +55,7 @@ class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
             | "searchError"
             | "picked"
             | "pickedState"
+            | "modelMissing"
             | "modelId"
             | "entryId"
             | "onTargetTitle"
@@ -70,6 +72,7 @@ class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
             searchError: true,
             picked: observableRef,
             pickedState: true,
+            modelMissing: true,
             modelId: false,
             entryId: false,
             onTargetTitle: false,
@@ -88,7 +91,8 @@ class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
             searching: this.searching,
             searchError: this.searchError,
             picked: this.picked,
-            pickedState: this.pickedState
+            pickedState: this.pickedState,
+            modelMissing: this.modelMissing
         };
     }
 
@@ -147,14 +151,17 @@ class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
     }
 
     setModel(modelId: string): CmsEntryData {
-        this.clearSearch();
-        this.readSequence += 1;
-        this.modelId = modelId;
-        this.entryId = null;
-        this.picked = null;
-        this.pickedState = "none";
-        this.onTargetTitle(null);
+        this.resetModel(modelId);
         return { modelId };
+    }
+
+    setModelMissing(missing: boolean): void {
+        this.modelMissing = missing;
+    }
+
+    clearModel(): void {
+        this.resetModel(null);
+        this.modelMissing = false;
     }
 
     dispose(): void {
@@ -167,6 +174,7 @@ class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
         // model), else reads it (a read cut off here is dropped).
         this.modelId = undefined;
         this.entryId = undefined;
+        this.modelMissing = false;
     }
 
     private async runSearch(modelId: string, text: string): Promise<void> {
@@ -210,6 +218,17 @@ class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
             this.pickedState = entry ? "found" : "missing";
         });
         this.onTargetTitle(targetTitle(entry));
+    }
+
+    /** Follows another model with no entry: the search, the read and the title are dropped. */
+    private resetModel(modelId: string | null): void {
+        this.clearSearch();
+        this.readSequence += 1;
+        this.modelId = modelId;
+        this.entryId = null;
+        this.picked = null;
+        this.pickedState = "none";
+        this.onTargetTitle(null);
     }
 
     /** Drops the search text, its answer and any pending search. */

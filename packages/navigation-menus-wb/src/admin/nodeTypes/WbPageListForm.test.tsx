@@ -189,11 +189,29 @@ describe("WbPageListForm", () => {
         expect(onChange).toHaveBeenLastCalledWith({ sort: ["publishedOn_ASC"] });
     });
 
-    it("shows a stored root folder as not available", async () => {
+    it("shows a stored root folder as Home", async () => {
         setup({ data: { where: { folderId: "root" } } });
         await screen.findByText("Default 10, up to 100");
 
-        expect(screen.getAllByText("root (not available)").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("Home").length).toBeGreaterThan(0);
+        expect(screen.queryByText("root (not available)")).toBeNull();
+    });
+
+    it("lists All folders, Home, then the folders, and stores root for Home", async () => {
+        const { onChange } = setup();
+        await screen.findByText("Default 10, up to 100");
+
+        const select = screen.getAllByRole("combobox")[0];
+        fireEvent.keyDown(select, { key: "ArrowDown" });
+        const labels = (await screen.findAllByRole("option")).map(option => option.textContent);
+        expect(labels).toEqual(["All folders", "Home", "Company"]);
+
+        fireEvent.click(screen.getByRole("option", { name: "Home" }));
+        expect(onChange).toHaveBeenLastCalledWith({
+            where: { folderId: "root" },
+            sort: ["publishedOn_DESC"],
+            limit: 10
+        });
     });
 
     it("shows a stored folder without the not available text while the folders load", async () => {

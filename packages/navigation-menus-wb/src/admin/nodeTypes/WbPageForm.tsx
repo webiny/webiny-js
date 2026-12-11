@@ -10,7 +10,7 @@ import type { WbPageFormVm } from "~/admin/presentation/WbPageForm/abstractions.
 const MISSING_TEXT = "This page no longer exists or you can't open it.";
 const FAILED_TEXT = "The page could not be loaded.";
 const EMPTY_TEXT = "No pages found.";
-const LOADING_PAGE_TEXT = "Loading page…";
+const LOADING_TEXT = "Loading…";
 
 /** An admin-ui AutoComplete option; `item` is what `optionRenderer` gets. */
 interface PageAutoCompleteOption {
@@ -54,11 +54,12 @@ const toOption = (page: WbPageOption): PageAutoCompleteOption => ({
 });
 
 /**
- * The field's value: the stored id once its read-back has an answer. The AutoComplete takes an
- * option's label only when its `value` changes, so the value waits for the option to show.
+ * The field's value: the stored id, shown as its own label while the read-back runs. The
+ * AutoComplete takes the option's label again when the loading placeholder goes, so the title
+ * replaces the id once the page is read.
  */
 const shownValue = (vm: WbPageFormVm, entryId: string | null): string | undefined => {
-    if (!entryId || vm.pickedState === "loading" || vm.pickedState === "none") {
+    if (!entryId || vm.pickedState === "none") {
         return undefined;
     }
     return entryId;
@@ -135,7 +136,7 @@ export const WbPageForm = observer((props: NodeDataFormProps) => {
                 onValueSearch={onValueSearch}
                 shouldFilter={false}
                 loading={vm.searching}
-                placeholder={vm.pickedState === "loading" ? LOADING_PAGE_TEXT : undefined}
+                placeholder={vm.pickedState === "loading" ? LOADING_TEXT : undefined}
                 emptyMessage={vm.searchError ?? EMPTY_TEXT}
                 description={
                     picked ? (
