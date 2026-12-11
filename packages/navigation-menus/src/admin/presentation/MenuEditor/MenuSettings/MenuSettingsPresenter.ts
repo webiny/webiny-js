@@ -14,6 +14,7 @@ import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { MenuSettingsContext } from "~/admin/domain/settings/MenuSettingsContext.js";
 import type { ResolvedSetting } from "~/admin/domain/settings/ResolvedSetting.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
+import { EffectiveBaseUrl } from "~/admin/domain/settings/EffectiveBaseUrl.js";
 import { SettingsLevelChain } from "~/admin/domain/settings/SettingsLevelChain.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import type { SettingsLevelName } from "~/admin/domain/settings/SettingsLevelValues.js";
@@ -350,11 +351,9 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         if (node) {
             keys = this.nodeCascadeKeys(node, BASE_URL_KEY);
         }
-        const value = SettingsLevelChain.from(this.menuLevels()).resolve(keys)?.value;
-        if (typeof value !== "string" || value === "") {
-            return null;
-        }
-        return value;
+        const entries = SettingsLevelChain.from(this.menuLevels()).entries(keys);
+        const values = entries.filter(entry => entry.key !== null).map(entry => entry.value);
+        return EffectiveBaseUrl.from(values).value();
     }
 
     nodeEmptyValue(settingKey: string): unknown {

@@ -39,6 +39,7 @@ import { SettingsDraft } from "./SettingsDraft.js";
 import { SettingsSaveIssues } from "./SettingsSaveIssues.js";
 import { SettingsSaveWarnings } from "./SettingsSaveWarnings.js";
 import { SettingsScopeId } from "~/admin/domain/settings/SettingsScopeId.js";
+import { EffectiveBaseUrl } from "~/admin/domain/settings/EffectiveBaseUrl.js";
 
 const BASE_URL_KEY = "baseUrl";
 const SITE_WIDE_TEXT = "site-wide";
@@ -604,17 +605,11 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
 
     /** The site-wide draft value, overridden by the selected language's own value when set. */
     private baseUrl(draft: SettingsDraft): string | null {
-        const scopes = [SettingsScopeId.GLOBAL];
+        const values = [draft.values(SettingsScopeId.GLOBAL)[BASE_URL_KEY]];
         if (this.selectedScopeId !== SettingsScopeId.GLOBAL) {
-            scopes.unshift(this.selectedScopeId);
+            values.unshift(draft.values(this.selectedScopeId)[BASE_URL_KEY]);
         }
-        for (const scopeId of scopes) {
-            const value = draft.values(scopeId)[BASE_URL_KEY];
-            if (typeof value === "string" && value !== "") {
-                return value;
-            }
-        }
-        return null;
+        return EffectiveBaseUrl.from(values).value();
     }
 
     private changedItemKey(draft: SettingsDraft): string | null {

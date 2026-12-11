@@ -190,6 +190,42 @@ describe("UrlTemplateSettingInput", () => {
         expect(textbox().selectionEnd).toBe(7);
     });
 
+    it("from the All menu, gives the focus back to the input with the caret after the token", async () => {
+        const { onChange } = setup();
+        await focusInput();
+        await act(async () => {
+            textbox().setSelectionRange(1, 1);
+        });
+        const trigger = await screen.findByRole("button", { name: "All 7" });
+        await act(async () => {
+            fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+        });
+        await act(async () => {
+            fireEvent.click(await screen.findByText("Slug {slug}"));
+        });
+        await wait(10);
+        expect(onChange).toHaveBeenCalledWith("/{slug}blog");
+        expect(document.activeElement).toBe(textbox());
+        expect(textbox().selectionStart).toBe(7);
+        expect(textbox().selectionEnd).toBe(7);
+    });
+
+    it("a quick button used by keyboard gives the focus back with the caret after the token", async () => {
+        setup();
+        await focusInput();
+        const button = await screen.findByRole("button", { name: "{slug}" });
+        await act(async () => {
+            textbox().setSelectionRange(1, 1);
+            button.focus();
+        });
+        expect(document.activeElement).toBe(button);
+        await act(async () => {
+            fireEvent.click(button);
+        });
+        expect(document.activeElement).toBe(textbox());
+        expect(textbox().selectionStart).toBe(7);
+    });
+
     it("replaces the selected text with the placeholder", async () => {
         const { onChange } = setup();
         await focusInput();
@@ -408,7 +444,7 @@ describe("UrlTemplateSettingInput", () => {
         const { preview } = setup();
         preview.mockImplementationOnce(() => new Promise(() => undefined));
         await focusInput();
-        expect(screen.getByText("Updating preview\u2026")).toBeTruthy();
+        expect(screen.getByText("Updating preview…")).toBeTruthy();
         expect(screen.queryByText("Preview: https://a.b/blog")).toBeNull();
     });
 
