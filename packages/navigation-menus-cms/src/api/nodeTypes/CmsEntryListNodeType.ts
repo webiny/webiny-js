@@ -43,7 +43,7 @@ const getErrorField = (key: PropertyKey | undefined): "where" | "sort" | "limit"
 class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "cmsEntryList";
     public readonly label = "CMS entry list";
-    public readonly group = "Headless CMS";
+    public readonly group = "CMS";
     public readonly languageAware = false;
     public readonly expands = true;
     public readonly dataSchema = entryListQuerySchema;

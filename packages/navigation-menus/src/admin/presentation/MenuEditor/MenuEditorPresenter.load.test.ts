@@ -169,7 +169,7 @@ const NODE_TYPES: NodeTypeInfo[] = [
     {
         type: "cmsList",
         label: "Entry list",
-        group: "Headless CMS",
+        group: "CMS",
         languageAware: true,
         expands: true,
         overridableSettings: []
@@ -586,7 +586,7 @@ describe("MenuEditorPresenter load", () => {
         expect(list?.icon).toBeNull();
         expect(list?.description).toBeNull();
         expect(list?.expands).toBe(true);
-        expect(list?.group).toBe("Headless CMS");
+        expect(list?.group).toBe("CMS");
     });
 
     it("resets the state when another menu loads", async () => {
