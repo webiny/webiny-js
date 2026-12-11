@@ -391,9 +391,8 @@ describe("LanguageCopiesPresenter", () => {
             expect(changeMode).not.toHaveBeenCalled();
             const line = lineOf(presenter, "copy-de");
             expect(line.syncModeNote).toBe("You are not allowed to publish menus.");
-            expect(
-                line.syncModeOptions.filter(option => option.disabled).map(option => option.value)
-            ).toEqual(["publish", "publishWhenTranslated"]);
+            expect(line.blockedSyncModes).toEqual(["publish", "publishWhenTranslated"]);
+            expect(line.syncModeOptions.some(option => option.disabled)).toBe(false);
         });
 
         it("sends no write without canEdit", async () => {
@@ -414,16 +413,17 @@ describe("LanguageCopiesPresenter", () => {
 
             const dirtyLine = lineOf(presenter, "copy-de");
             expect(dirtyLine.syncNowDisabledReason).toBe("Save or discard your changes first.");
-            expect(dirtyLine.syncModeNote).toBe("Save or discard your changes first.");
+            expect(dirtyLine.syncModeNote).toBe("Publishing modes need your changes saved first.");
             expect(lineOf(presenter, "copy-fr").syncNowDisabledReason).toBeNull();
             expect(
                 dirtyLine.syncModeOptions.map(option => [option.value, option.disabled])
             ).toEqual([
                 ["manual", false],
                 ["draft", false],
-                ["publish", true],
-                ["publishWhenTranslated", true]
+                ["publish", false],
+                ["publishWhenTranslated", false]
             ]);
+            expect(dirtyLine.blockedSyncModes).toEqual(["publish", "publishWhenTranslated"]);
 
             await presenter.setSyncMode("copy-de", "publish");
             expect(changeMode).not.toHaveBeenCalled();

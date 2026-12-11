@@ -35,6 +35,7 @@ interface IRenderOptions {
     canPublish?: boolean;
     changeMode?: ReturnType<typeof vi.fn>;
     sync?: ReturnType<typeof vi.fn>;
+    sourceChanges?: ReturnType<typeof vi.fn>;
 }
 
 const copyItem = (patch: Partial<MenuCopyItem> = {}): MenuCopyItem => ({
@@ -76,9 +77,11 @@ afterEach(() => {
 const renderDrawer = async (options: IRenderOptions) => {
     const container = new Container();
     const data = dataOf(options.copies);
-    const sourceChanges = vi.fn(async () =>
-        Result.ok([{ kind: "added", sourceNodeId: "n1", nodeId: null, title: "Blog" }])
-    );
+    const sourceChanges =
+        options.sourceChanges ??
+        vi.fn(async () =>
+            Result.ok([{ kind: "added", sourceNodeId: "n1", nodeId: null, title: "Blog" }])
+        );
     const changeMode =
         options.changeMode ??
         vi.fn(async (_id: string, syncMode: string) =>
@@ -188,7 +191,56 @@ describe("LanguageCopiesDrawer", () => {
             copies: [copyItem({ syncError: { message: "Boom", at: "2026-12-10T10:00:00.000Z" } })]
         });
 
-        expect(screen.getByText("Sync failed: Boom")).toBeTruthy();
+        expect(screen.getByText(/Sync failed/)).toBeTruthy();
+        expect(screen.getByText(/Boom/)).toBeTruthy();
+    });
+
+    it("retries a failed sync with Try again, disabled by the Sync now reason", async () => {
+        const { sync } = await renderDrawer({
+            copies: [copyItem({ syncError: { message: "Boom", at: "2026-12-10T10:00:00.000Z" } })]
+        });
+
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+        await waitFor(() => expect(sync).toHaveBeenCalledTimes(1));
+    });
+
+    it("disables Try again while a sync is requested", async () => {
+        await renderDrawer({
+            copies: [
+                copyItem({
+                    syncPending: true,
+                    syncError: { message: "Boom", at: "2026-12-10T10:00:00.000Z" }
+                })
+            ]
+        });
+
+        const retry = screen.getByRole("button", { name: "Try again" });
+        expect((retry as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("lays a copy out as a bordered block without a separator", async () => {
+        await renderDrawer({ copies: [copyItem()] });
+
+        const block = screen.getByText("German").closest("div.border-sm");
+        expect(block?.className).toContain("border-neutral-dimmed");
+        expect(block?.className).toContain("rounded-lg-plus");
+        expect(block?.className).toContain("p-md");
+        expect(block?.querySelector("hr, [role=separator]")).toBeNull();
+        expect(screen.getByText("German").className).toContain("font-semibold");
+    });
+
+    it("never disables a publishing option; picking one while blocked sends nothing", async () => {
+        const { changeMode } = await renderDrawer({ copies: [copyItem()], canPublish: false });
+
+        fireEvent.click(screen.getByRole("combobox", { name: /Sync mode/ }));
+        const option = await screen.findByRole("option", { name: "Publish (with original)" });
+        expect(option.getAttribute("aria-disabled")).not.toBe("true");
+        expect(option.hasAttribute("data-disabled")).toBe(false);
+        fireEvent.click(option);
+
+        expect(changeMode).not.toHaveBeenCalled();
+        expect(screen.getByText("You are not allowed to publish menus.")).toBeTruthy();
     });
 
     it("shows the changes accordion only with sourceHasChanges and loads on open", async () => {
@@ -207,6 +259,15 @@ describe("LanguageCopiesDrawer", () => {
         await waitFor(() => expect(sourceChanges).toHaveBeenCalledTimes(1));
         expect(await screen.findByText("Blog")).toBeTruthy();
         expect(screen.getByText("Added")).toBeTruthy();
+    });
+
+    it("says so when the original has no changes to list", async () => {
+        const sourceChanges = vi.fn(async () => Result.ok([]));
+        await renderDrawer({ copies: [copyItem({ sourceHasChanges: true })], sourceChanges });
+
+        fireEvent.click(screen.getByText("What changed in English since the last sync"));
+
+        expect(await screen.findByText("No changes since the last sync.")).toBeTruthy();
     });
 
     it("disables the footer button with its reason without canCreate", async () => {

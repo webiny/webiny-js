@@ -625,15 +625,23 @@ describe("CopyEditorPresenter", () => {
             expect(host.copiesRead).not.toHaveBeenCalled();
         });
 
-        it("disables Sync now and publishing options on a dirty copy, not the Select", () => {
+        it("disables Sync now on a dirty copy, never the Select or its options", () => {
             host.state.vm = { ...host.state.vm, dirty: true };
             const mode = presenter.vm.syncMode;
             expect(mode?.disabled).toBe(false);
             expect(mode?.syncNowDisabledReason).toBe("Save or discard your changes first.");
-            const publish = mode?.options.find(option => option.value === "publish");
-            const manual = mode?.options.find(option => option.value === "manual");
-            expect(publish?.disabled).toBe(true);
-            expect(manual?.disabled).toBe(false);
+            expect(mode?.note).toBe("Publishing modes need your changes saved first.");
+            expect(mode?.options.some(option => option.disabled)).toBe(false);
+        });
+
+        it("sends nothing when a publishing mode is picked on a dirty copy", async () => {
+            host.state.vm = { ...host.state.vm, dirty: true };
+            await presenter.setSyncMode("publish");
+            expect(changeMenuSyncMode).not.toHaveBeenCalled();
+            expect(host.copyChanged).not.toHaveBeenCalled();
+            expect(presenter.vm.syncMode?.value).toBe("manual");
+            await presenter.setSyncMode("draft");
+            expect(changeMenuSyncMode).toHaveBeenCalledWith("copy", "draft");
         });
 
         it("disables the Select and Sync now without canEdit", () => {
@@ -644,11 +652,14 @@ describe("CopyEditorPresenter", () => {
             );
         });
 
-        it("disables the publishing options without canPublish", () => {
+        it("keeps the publishing options enabled without canPublish and sends nothing", async () => {
             host.state.vm = { ...host.state.vm, canPublish: false };
             const publish = presenter.vm.syncMode?.options.find(item => item.value === "publish");
-            expect(publish?.disabled).toBe(true);
+            expect(publish?.disabled).toBe(false);
             expect(presenter.vm.syncMode?.disabled).toBe(false);
+            expect(presenter.vm.syncMode?.note).toBe("You are not allowed to publish menus.");
+            await presenter.setSyncMode("publish");
+            expect(changeMenuSyncMode).not.toHaveBeenCalled();
         });
 
         it("lets the read-only reason win", () => {
