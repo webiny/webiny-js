@@ -240,7 +240,7 @@ describe("SettingsSectionsView", () => {
     };
     /** The child of the section's column that holds the row: the row itself, or its shared line. */
     const lineOf = (key: string): Element | null => {
-        const column = screen.getByText("S").parentElement?.parentElement ?? null;
+        const column = screen.getByText("S").closest(".gap-lg");
         let element: Element | null = screen.getByLabelText(`input ${key}`);
         while (element && element.parentElement !== column) {
             element = element.parentElement;
@@ -423,6 +423,25 @@ describe("SettingsSectionsView", () => {
                 </AdminUiProvider>
             );
             expect(screen.getByPlaceholderText("Filter 6 items")).toBeTruthy();
+        });
+
+        it("labels the filter Show and aligns the toolbar row to the end", () => {
+            setupList({ items: many() });
+            expect(screen.getByText("Show")).toBeTruthy();
+            const row = screen.getByPlaceholderText("Filter 6 items").closest(".flex.items-end");
+            expect(row).not.toBeNull();
+        });
+
+        it("keeps the hint and the separator in one tight stack", () => {
+            setupList();
+            const hint = screen.getByText(
+                "Items use the defaults unless they have their own pattern"
+            );
+            expect(hint.className).toContain("text-neutral-strong");
+            const stack = hint.parentElement as HTMLElement;
+            expect(stack.className).toContain("flex-col");
+            expect(stack.className).toContain("gap-xs");
+            expect(stack.querySelector("[role='none']")).not.toBeNull();
         });
 
         it("sends search and filter changes", () => {

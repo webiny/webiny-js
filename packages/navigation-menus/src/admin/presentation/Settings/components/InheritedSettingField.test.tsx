@@ -12,7 +12,9 @@ import { InheritedSettingField } from "./InheritedSettingField.js";
 import type { InheritedSettingFieldProps } from "./InheritedSettingField.js";
 
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
-vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/check.svg", () => ({
+    ReactComponent: () => <svg data-testid={"check-icon"} />
+}));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
 
@@ -81,7 +83,11 @@ const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     ...overrides
 });
 
-const setup = (row: SettingRowVm, input: React.ComponentType<SettingInputProps> = FakeInput) => {
+const setup = (
+    row: SettingRowVm,
+    input: React.ComponentType<SettingInputProps> = FakeInput,
+    extra: Partial<InheritedSettingFieldProps> = {}
+) => {
     const props: InheritedSettingFieldProps = {
         row,
         input,
@@ -89,7 +95,8 @@ const setup = (row: SettingRowVm, input: React.ComponentType<SettingInputProps> 
         levelLabel: labelFor,
         onChange: vi.fn(),
         onSet: vi.fn(),
-        onReset: vi.fn()
+        onReset: vi.fn(),
+        ...extra
     };
     baseRender(
         <AdminUiProvider>
@@ -118,7 +125,7 @@ describe("InheritedSettingField", () => {
             createRow({ key: "trailingSlash", label: "Trailing slash", inheritedValue: "leave" }),
             TrailingSlashSettingInput
         );
-        expect(screen.getByText("Leave as built")).toBeTruthy();
+        expect(screen.getByText("Keep as built")).toBeTruthy();
         expect(screen.queryByText("leave")).toBeNull();
     });
 
@@ -159,6 +166,28 @@ describe("InheritedSettingField", () => {
         expect(screen.getAllByText("Not set")).toHaveLength(2);
         expect(screen.getByText("https://a.b")).toBeTruthy();
         expect(screen.getAllByText("Used")).toHaveLength(1);
+        expect(screen.getAllByTestId("check-icon")).toHaveLength(1);
+    });
+
+    it("shows the action as a small ghost button", () => {
+        setup(createRow());
+        const action = screen.getByRole("button", { name: "Override for this menu" });
+        expect(action.className).toContain("bg-transparent");
+        expect(action.className).toContain("text-sm");
+    });
+
+    it("focuses the field's input when asked and reports it", () => {
+        const onFocused = vi.fn();
+        setup(createRow({ set: true, value: "v" }), FakeInput, { focus: true, onFocused });
+        expect(document.activeElement).toBe(screen.getByLabelText("input baseUrl"));
+        expect(onFocused).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not focus the input without the request", () => {
+        const onFocused = vi.fn();
+        setup(createRow({ set: true, value: "v" }), FakeInput, { onFocused });
+        expect(document.activeElement).not.toBe(screen.getByLabelText("input baseUrl"));
+        expect(onFocused).not.toHaveBeenCalled();
     });
 
     it("keeps an inherited input read only and disables the action when read only", () => {

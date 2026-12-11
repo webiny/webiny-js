@@ -1,5 +1,6 @@
 import React from "react";
 import { Button, Popover, Tag, Text } from "@webiny/admin-ui";
+import { ReactComponent as CheckIcon } from "@webiny/icons/check.svg";
 import { SettingValueText } from "~/admin/domain/settings/SettingValueText.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
@@ -24,7 +25,9 @@ export const SettingSourceChain = ({ chain, levelLabel }: SettingSourceChainProp
                     <div key={entry.level.level} className={"flex items-center gap-sm"}>
                         <Text>{label.charAt(0).toUpperCase() + label.slice(1)}</Text>
                         <Text>{value.toString()}</Text>
-                        {entry.used && <Tag content={USED} variant={"accent-light"} />}
+                        {entry.used && (
+                            <Tag content={USED} variant={"accent-light"} icon={<CheckIcon />} />
+                        )}
                     </div>
                 );
             })}

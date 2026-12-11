@@ -24,6 +24,8 @@ import { SettingsStaleDialog } from "./SettingsStaleDialog.js";
 // Placeholders (plan 7d Decision 10).
 const LOAD_ERROR_TITLE = "The navigation settings couldn't be loaded.";
 const BASE_URL_TEXT = "Base URL is not set, so menu URLs are relative.";
+const SET_BASE_URL_TEXT = "Set base URL";
+const BASE_URL_KEY = "baseUrl";
 const LEAVE_CONTENT = "Your changes to the navigation settings will be lost.";
 const FORM_DESCRIPTION =
     "Empty values come from site-wide. Menus and single nodes can override these.";
@@ -44,7 +46,23 @@ const ScreenAlerts = observer(({ presenter }: ScreenProps) => {
     const { vm } = presenter;
     return (
         <>
-            {vm.baseUrlMissing ? <Alert type={"warning"}>{BASE_URL_TEXT}</Alert> : null}
+            {vm.baseUrlMissing ? (
+                <Alert
+                    type={"warning"}
+                    variant={"subtle"}
+                    size={"sm"}
+                    actions={
+                        vm.canEdit ? (
+                            <Alert.Action
+                                text={SET_BASE_URL_TEXT}
+                                onClick={() => presenter.focusSetting(BASE_URL_KEY)}
+                            />
+                        ) : undefined
+                    }
+                >
+                    {BASE_URL_TEXT}
+                </Alert>
+            ) : null}
             {vm.generalErrors.length > 0 ? (
                 <Alert type={"danger"}>
                     {vm.generalErrors.map(message => (
@@ -84,6 +102,8 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
                     onChange={(key, value) => presenter.setValue(key, value)}
                     onSet={key => presenter.setOwn(key)}
                     onReset={key => presenter.reset(key)}
+                    focusKey={vm.focusKey}
+                    onFocused={() => presenter.focusDone()}
                     onRetrySegments={prefix => void presenter.retrySegments(prefix)}
                     segmentList={{
                         canEdit: vm.canEdit,

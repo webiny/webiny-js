@@ -9,6 +9,7 @@ class CmsModelSegmentsImpl implements Abstraction.Interface {
     readonly prefix = "cms.models";
     // Placeholder wording (7d Decision 14).
     readonly label = "Per model";
+    readonly loadErrorText = "Couldn't load the models.";
 
     constructor(private readonly describeNodeType: DescribeNodeTypeUseCase.Interface) {}
 

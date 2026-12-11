@@ -21,6 +21,7 @@ const createPresenter = (vm: Partial<NavigationSettingsVm>) => {
             codeChanges: {
                 title: "Code changed since the last build",
                 lines: ["Settings", "3 of 5 menus were built with older code."],
+                note: null,
                 actionText: "Rebuild all 3 menus"
             },
             ...vm
@@ -54,6 +55,20 @@ describe("CodeChangedAlert", () => {
         expect(screen.getByText("3 of 5 menus were built with older code.")).not.toBeNull();
         fireEvent.click(screen.getByRole("button", { name: "Rebuild all 3 menus" }));
         expect(rebuildAll).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the note as small text under the lines", () => {
+        const { presenter } = createPresenter({
+            codeChanges: {
+                title: "Code changed since the last build",
+                lines: ["Settings"],
+                note: "Only the latest 500 builds were checked.",
+                actionText: "Rebuild all 3 menus"
+            }
+        });
+        renderAlert(presenter);
+        const note = screen.getByText("Only the latest 500 builds were checked.");
+        expect(note.className).toContain("text-sm");
     });
 
     it("disables the action once a rebuild was started", () => {

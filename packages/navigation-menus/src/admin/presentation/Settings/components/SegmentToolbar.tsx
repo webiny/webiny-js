@@ -9,6 +9,8 @@ interface FilterItem {
     value: SegmentFilter;
 }
 
+const SHOW_TEXT = "Show";
+
 const FILTER_ITEMS: FilterItem[] = [
     { label: "All", value: "all" },
     { label: "Own pattern", value: "own" },
@@ -39,7 +41,7 @@ export const SegmentToolbar = ({
         }
     };
     return (
-        <div className={"flex items-center gap-sm"}>
+        <div className={"flex items-end gap-sm"}>
             <div className={"flex-1 min-w-0"}>
                 <Input
                     value={search}
@@ -52,6 +54,7 @@ export const SegmentToolbar = ({
             </div>
             <div className={"shrink-0"}>
                 <SegmentedControl
+                    label={SHOW_TEXT}
                     items={FILTER_ITEMS}
                     value={filter}
                     variant={"ghost"}

@@ -1,6 +1,6 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Alert } from "@webiny/admin-ui";
+import { Alert, Text } from "@webiny/admin-ui";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 
@@ -37,6 +37,7 @@ export const CodeChangedAlert = observer(({ presenter }: CodeChangedAlertProps) 
             {banner.lines.map(line => (
                 <div key={line}>{line}</div>
             ))}
+            {banner.note ? <Text size={"sm"}>{banner.note}</Text> : null}
         </Alert>
     );
 });

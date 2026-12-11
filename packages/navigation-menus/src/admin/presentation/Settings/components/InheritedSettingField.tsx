@@ -1,9 +1,11 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Alert, Button, Tag, Text } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
 import { SettingSourceChain } from "./SettingSourceChain.js";
+
+const INPUT_SELECTOR = "input,textarea,[role=combobox]";
 
 export interface InheritedSettingFieldProps {
     row: SettingRowVm;
@@ -12,6 +14,9 @@ export interface InheritedSettingFieldProps {
     levelLabel(level: SettingsLevelValues): string;
     /** A line under the row, before its warnings; null for none. */
     note?: string | null;
+    /** Moves the focus into the field's input; `onFocused` reports that it did. */
+    focus?: boolean;
+    onFocused?(): void;
     onChange(key: string, value: unknown): void;
     onSet(key: string): void;
     onReset(key: string): void;
@@ -24,10 +29,20 @@ export const InheritedSettingField = ({
     context,
     levelLabel,
     note = null,
+    focus = false,
+    onFocused,
     onChange,
     onSet,
     onReset
 }: InheritedSettingFieldProps) => {
+    const wrapper = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (!focus) {
+            return;
+        }
+        wrapper.current?.querySelector<HTMLElement>(INPUT_SELECTOR)?.focus();
+        onFocused?.();
+    }, [focus, onFocused]);
     const label = (
         <span className={"flex items-center gap-sm"}>
             {row.label}
@@ -42,7 +57,7 @@ export const InheritedSettingField = ({
             {row.fallbackText ? <span>{`${row.fallbackText} \u00b7`}</span> : null}
             {row.actionText ? (
                 <Button
-                    variant={"link"}
+                    variant={"ghost"}
                     size={"sm"}
                     text={row.actionText}
                     disabled={row.readOnly}
@@ -68,7 +83,7 @@ export const InheritedSettingField = ({
         />
     );
     return (
-        <div className={"flex flex-col gap-sm"}>
+        <div ref={wrapper} className={"flex flex-col gap-sm"}>
             {field}
             {note ? (
                 <Text size={"sm"} as={"div"}>
