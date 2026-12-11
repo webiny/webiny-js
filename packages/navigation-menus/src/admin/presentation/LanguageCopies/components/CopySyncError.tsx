@@ -1,6 +1,8 @@
 import React from "react";
-import { Alert, TimeAgo } from "@webiny/admin-ui";
-import type { CopyLineVm, ILanguageCopiesPresenter } from "../abstractions.js";
+import { Alert } from "@webiny/admin-ui";
+import { TimeAgo } from "@webiny/admin-ui";
+import type { CopyLineVm } from "../abstractions.js";
+import type { ILanguageCopiesPresenter } from "../abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 
 export interface CopySyncErrorProps {

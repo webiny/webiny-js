@@ -3,6 +3,9 @@
  * empty value falls through to the next level; null when no level has one.
  */
 export class EffectiveBaseUrl {
+    /** The setting key of the base URL. */
+    static readonly KEY = "baseUrl";
+
     private constructor(private readonly url: string | null) {}
 
     /** `values`: the levels' `baseUrl` values, most specific first. */

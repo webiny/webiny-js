@@ -675,6 +675,33 @@ describe("MenuSettingsPresenter", () => {
         expect(rowOf("baseUrl").readOnly).toBe(true);
     });
 
+    it("is read-only while the editor saves, and edits change nothing", async () => {
+        await setup();
+        await openLoaded();
+        let finishSave = (_result: unknown): void => {};
+        updateMenu.mockImplementationOnce(
+            () =>
+                new Promise(resolve => {
+                    finishSave = resolve;
+                })
+        );
+        editor.setTitle("Header");
+        const saving = editor.save();
+
+        expect(editor.vm.saving).toBe(true);
+        expect(presenter.vm.readOnly).toBe(true);
+        expect(rowOf("baseUrl").readOnly).toBe(true);
+
+        presenter.setTitle("Other");
+
+        expect(editor.draft.title).toBe("Header");
+
+        finishSave(Result.fail(validationError()));
+        await saving;
+
+        expect(presenter.vm.readOnly).toBe(false);
+    });
+
     it("is read-only without canEdit on menus", async () => {
         await setup({ canEdit: false });
         await openLoaded();

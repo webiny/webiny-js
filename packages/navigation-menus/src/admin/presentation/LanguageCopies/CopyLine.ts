@@ -1,20 +1,20 @@
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
-import type { MenuSourceChange, MenuSourceChangeKind } from "~/admin/domain/MenuSourceChange.js";
+import type { MenuSourceChange } from "~/admin/domain/MenuSourceChange.js";
+import type { MenuSourceChangeKind } from "~/admin/domain/MenuSourceChange.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
 import { menuActionState } from "../menuActionState.js";
 import type { MenuActionSubject } from "../menuActionState.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
-import { STATUS_TAGS, SYNC_OUTLINE } from "../statusTag.js";
+import { STATUS_TAGS } from "../statusTag.js";
+import { SYNC_OUTLINE } from "../statusTag.js";
 import type { StatusTag } from "../statusTag.js";
-import type {
-    CopyLineVm,
-    CopyProgressVm,
-    CopyTagVm,
-    SourceChangesVm,
-    SourceChangeVm,
-    SyncModeSelectOptionVm
-} from "./abstractions.js";
+import type { CopyLineVm } from "./abstractions.js";
+import type { CopyProgressVm } from "./abstractions.js";
+import type { CopyTagVm } from "./abstractions.js";
+import type { SourceChangesVm } from "./abstractions.js";
+import type { SourceChangeVm } from "./abstractions.js";
+import type { SyncModeSelectOptionVm } from "./abstractions.js";
 
 const SYNC_PENDING_REASON = "A sync is already requested.";
 
@@ -58,6 +58,8 @@ export interface CopyLineInput {
     permissions: CopyLinePermissions;
     /** The host has unsaved changes of this copy (Decision 6, I3). */
     dirty: boolean;
+    /** The host saves: every write of the line waits. */
+    saving: boolean;
     action: CopyLineAction;
     changes: SourceChangesState | null;
 }
@@ -92,6 +94,12 @@ export class CopyLine {
             hasUnsavedChanges: this.input.dirty
         };
         const actions = menuActionState(subject, this.input.permissions);
+        let canDetach = actions.canDetach;
+        let detachDisabledReason = actions.detachDisabledReason;
+        if (canDetach && this.input.saving) {
+            canDetach = false;
+            detachDisabledReason = SHARED_REASONS.saving;
+        }
         return {
             menuId: copy.menuId,
             languageLabel: this.input.languageLabel,
@@ -103,10 +111,11 @@ export class CopyLine {
             syncModeSelectOptions: this.syncModeSelectOptions(option !== undefined),
             syncModeDescription: option?.description ?? null,
             syncModeNote: this.syncModeNote(),
-            syncModeDisabled: !this.input.permissions.canEdit || !option || action.busy,
+            syncModeDisabled:
+                !this.input.permissions.canEdit || !option || action.busy || this.input.saving,
             syncNowDisabledReason: this.syncNowDisabledReason(),
-            canDetach: actions.canDetach,
-            detachDisabledReason: actions.detachDisabledReason,
+            canDetach,
+            detachDisabledReason,
             busy: action.busy,
             actionError: action.error,
             syncError: copy.syncError,
@@ -195,6 +204,9 @@ export class CopyLine {
     private syncNowDisabledReason(): string | null {
         if (!this.input.permissions.canEdit) {
             return SHARED_REASONS.notAllowedToEdit;
+        }
+        if (this.input.saving) {
+            return SHARED_REASONS.saving;
         }
         if (this.input.copy.syncPending) {
             return SYNC_PENDING_REASON;

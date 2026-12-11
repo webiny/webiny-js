@@ -51,6 +51,7 @@ interface ISetupOptions {
 
 interface IListenerOptions {
     dirty?: string[];
+    saving?: boolean;
 }
 
 const deferred = <T>(): IDeferred<T> => {
@@ -137,7 +138,8 @@ const listenerFor = (options: IListenerOptions = {}) => {
         copiesRead: vi.fn(),
         copiesChanged: vi.fn(),
         copyDetached: vi.fn(),
-        hasUnsavedChanges: vi.fn((menuId: string) => dirty.includes(menuId))
+        hasUnsavedChanges: vi.fn((menuId: string) => dirty.includes(menuId)),
+        isSaving: vi.fn(() => options.saving ?? false)
     } satisfies LanguageCopiesListener;
 };
 
@@ -523,6 +525,27 @@ describe("LanguageCopiesPresenter", () => {
             );
             await presenter.syncNow("copy-de");
             expect(sync).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe("while the host saves", () => {
+        it("disables create and refuses every write", async () => {
+            const { presenter, sync, changeMode, create } = setup();
+            presenter.open({ menuId: "menu-1", listener: listenerFor({ saving: true }) });
+            await settle();
+
+            expect(presenter.vm.createDisabledReason).toBe("Wait for the save to finish.");
+            presenter.openCreate();
+            expect(presenter.vm.create).toBeNull();
+
+            await presenter.syncNow("copy-de");
+            await presenter.setSyncMode("copy-de", "manual");
+            presenter.openDetach("copy-de");
+
+            expect(sync).not.toHaveBeenCalled();
+            expect(changeMode).not.toHaveBeenCalled();
+            expect(create).not.toHaveBeenCalled();
+            expect(presenter.detach.vm.open).toBe(false);
         });
     });
 
@@ -933,7 +956,7 @@ describe("LanguageCopiesPresenter", () => {
 
             // The drawer's read failed, so opening the dialog read once more.
             expect(listLanguages).toHaveBeenCalledTimes(2);
-            expect(presenter.vm.create?.languagesError).toBe("Languages could not load.");
+            expect(presenter.vm.create?.languagesError).toBe("Couldn't load the languages.");
             expect(presenter.vm.create?.noLanguages).toBe(false);
             expect(presenter.vm.create?.canSubmit).toBe(false);
 

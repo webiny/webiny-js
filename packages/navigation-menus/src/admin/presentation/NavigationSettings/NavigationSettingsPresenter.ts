@@ -33,7 +33,7 @@ import type {
     SettingsScopeItemVm
 } from "./abstractions.js";
 import type { CodeChangedVm } from "./CodeChangedVm.js";
-import { CodeChangedText } from "./CodeChangedText.js";
+import { CodeChangedText } from "../CodeChangedText.js";
 import { SegmentItemsState } from "./SegmentItemsState.js";
 import { SettingsDraft } from "./SettingsDraft.js";
 import { SettingsSaveIssues } from "./SettingsSaveIssues.js";
@@ -41,7 +41,6 @@ import { SettingsSaveWarnings } from "./SettingsSaveWarnings.js";
 import { SettingsScopeId } from "~/admin/domain/settings/SettingsScopeId.js";
 import { EffectiveBaseUrl } from "~/admin/domain/settings/EffectiveBaseUrl.js";
 
-const BASE_URL_KEY = "baseUrl";
 const SITE_WIDE_TEXT = "site-wide";
 const SITE_WIDE_LABEL = "Site-wide";
 const TITLE_PREFIX = "Navigation settings";
@@ -198,6 +197,8 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         if (id !== this.selectedScopeId && this.scopeItems().some(scope => scope.id === id)) {
             this.selectedScopeId = id;
             this.segmentItems.reset();
+            // A key not focused yet must not take the focus in another scope later.
+            this.focusKey = null;
         }
     }
 
@@ -357,6 +358,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
     private async fetch(scopeId: string): Promise<void> {
         this.loading = true;
         this.loadError = null;
+        this.focusKey = null;
         const settings = this.loadSettings.execute();
         const languages = this.listLanguages ? this.listLanguages.execute() : null;
         // The providers need the loaded fields, so they list as soon as these arrive.
@@ -605,9 +607,11 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
 
     /** The site-wide draft value, overridden by the selected language's own value when set. */
     private baseUrl(draft: SettingsDraft): string | null {
-        const values = [draft.values(SettingsScopeId.GLOBAL)[BASE_URL_KEY]];
+        const globalValues = draft.values(SettingsScopeId.GLOBAL);
+        const values = [globalValues[EffectiveBaseUrl.KEY]];
         if (this.selectedScopeId !== SettingsScopeId.GLOBAL) {
-            values.unshift(draft.values(this.selectedScopeId)[BASE_URL_KEY]);
+            const scopeValues = draft.values(this.selectedScopeId);
+            values.unshift(scopeValues[EffectiveBaseUrl.KEY]);
         }
         return EffectiveBaseUrl.from(values).value();
     }

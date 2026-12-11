@@ -10,7 +10,7 @@ import type { CreateCopyVm } from "./abstractions.js";
 
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
 // Placeholder: the languages read failed (final review M5).
-const LANGUAGES_FAILED = "Languages could not load.";
+const LANGUAGES_FAILED = "Couldn't load the languages.";
 
 /** The languages a copy can be created in, as the drawer has read them. */
 export interface CreateCopyLanguages {

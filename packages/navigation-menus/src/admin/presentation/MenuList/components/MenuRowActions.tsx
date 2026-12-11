@@ -10,7 +10,7 @@ import { ReactComponent as DeleteIcon } from "@webiny/icons/delete.svg";
 import { ReactComponent as DuplicateIcon } from "@webiny/icons/content_copy.svg";
 import { ReactComponent as DetachIcon } from "@webiny/icons/link_off.svg";
 import { Routes } from "~/admin/routes.js";
-import { OptionalDisabledReason } from "./OptionalDisabledReason.js";
+import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
 import { useRetryDuplicate } from "./useRetryDuplicate.js";
 import { useDetachCopy } from "./useDetachCopy.js";
 import type { IMenuListPresenter, MenuListRow } from "../abstractions.js";

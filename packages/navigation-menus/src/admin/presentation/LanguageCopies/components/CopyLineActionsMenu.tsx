@@ -1,11 +1,14 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { DropdownMenu, IconButton, useToast } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as DetachIcon } from "@webiny/icons/link_off.svg";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
+import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
 import { detachCopyText } from "../../Lifecycle/detachCopyText.js";
-import type { CopyLineVm, ILanguageCopiesPresenter } from "../abstractions.js";
+import type { CopyLineVm } from "../abstractions.js";
+import type { ILanguageCopiesPresenter } from "../abstractions.js";
 
 export interface CopyLineActionsMenuProps {
     presenter: ILanguageCopiesPresenter;
@@ -41,11 +44,9 @@ export const CopyLineActionsMenu = observer(({ presenter, line }: CopyLineAction
 
     return (
         <DropdownMenu align={"end"} trigger={trigger}>
-            {line.detachDisabledReason ? (
-                <DisabledWithReason reason={line.detachDisabledReason}>{detach}</DisabledWithReason>
-            ) : (
-                detach
-            )}
+            <OptionalDisabledReason reason={line.detachDisabledReason}>
+                {detach}
+            </OptionalDisabledReason>
         </DropdownMenu>
     );
 });

@@ -2,7 +2,7 @@ import React from "react";
 import { observer } from "mobx-react-lite";
 import { Button, Dialog, List, Text } from "@webiny/admin-ui";
 import type { IMenuListPresenter, MenuDeleteBlockedState } from "../abstractions.js";
-import { OptionalDisabledReason } from "./OptionalDisabledReason.js";
+import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
 import { useDetachCopy } from "./useDetachCopy.js";
 
 /** The Lifecycle artboard's footer hint; also the disabled "Delete menu" reason. */

@@ -1,8 +1,13 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Alert, Button, Drawer, List, Loader, Tag } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Drawer } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
 import type { ILanguageCopiesPresenter } from "../abstractions.js";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
+import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
 import { DetachCopyDialog } from "../../Lifecycle/components/DetachCopyDialog.js";
 import { CopyLineItem } from "./CopyLineItem.js";
 import { CreateCopyDialog } from "./CreateCopyDialog.js";
@@ -43,13 +48,9 @@ export const LanguageCopiesDrawer = observer(
                     }}
                     title={DRAWER_TITLE}
                     actions={
-                        vm.createDisabledReason ? (
-                            <DisabledWithReason reason={vm.createDisabledReason}>
-                                {create}
-                            </DisabledWithReason>
-                        ) : (
-                            create
-                        )
+                        <OptionalDisabledReason reason={vm.createDisabledReason}>
+                            {create}
+                        </OptionalDisabledReason>
                     }
                 >
                     {vm.loadError ? (
@@ -72,14 +73,17 @@ export const LanguageCopiesDrawer = observer(
                             />
                         </List>
                     ) : null}
-                    {vm.copies.map(line => (
-                        <CopyLineItem
-                            key={line.menuId}
-                            presenter={presenter}
-                            line={line}
-                            onOpenMenu={onOpenMenu}
-                        />
-                    ))}
+                    {/* A54: 12 px between the copy blocks; each block keeps its own row gap. */}
+                    <div className={"flex flex-col gap-sm-extra"}>
+                        {vm.copies.map(line => (
+                            <CopyLineItem
+                                key={line.menuId}
+                                presenter={presenter}
+                                line={line}
+                                onOpenMenu={onOpenMenu}
+                            />
+                        ))}
+                    </div>
                 </Drawer>
                 <CreateCopyDialog presenter={presenter} />
                 {/* A copy block's Detach (A63). */}

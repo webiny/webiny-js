@@ -135,9 +135,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             loadError: this.loadError,
             root: this.root(),
             copies: this.lines(),
-            createDisabledReason: this.permissions.canCreate("menu")
-                ? null
-                : SHARED_REASONS.notAllowedToCreate,
+            createDisabledReason: this.createDisabledReason(),
             create: form ? form.toVm(this.createLanguages()) : null
         };
     }
@@ -252,7 +250,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
 
     openCreate(): void {
         const data = this.data;
-        if (!this.isOpen || !data || !this.permissions.canCreate("menu")) {
+        if (!this.isOpen || !data || this.createDisabledReason() !== null) {
             return;
         }
         this.createForm?.dispose();
@@ -279,7 +277,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
 
     async createCopy(): Promise<string | null> {
         const form = this.createForm;
-        if (!form) {
+        if (!form || this.createDisabledReason() !== null) {
             return null;
         }
         const session = this.session;
@@ -317,12 +315,24 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         };
     }
 
+    // The host's save blocks the drawer too: it portals out of the editor's inert content.
+    private createDisabledReason(): string | null {
+        if (!this.permissions.canCreate("menu")) {
+            return SHARED_REASONS.notAllowedToCreate;
+        }
+        if (this.listener?.isSaving()) {
+            return SHARED_REASONS.saving;
+        }
+        return null;
+    }
+
     private lines(): CopyLineVm[] {
         const data = this.data;
         if (!data) {
             return [];
         }
         const listener = this.listener;
+        const saving = listener?.isSaving() ?? false;
         const permissions = {
             canCreate: this.permissions.canCreate("menu"),
             canEdit: this.permissions.canEdit("menu"),
@@ -336,6 +346,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
                 sourceLanguageLabel,
                 permissions,
                 dirty: listener?.hasUnsavedChanges(copy.menuId) ?? false,
+                saving,
                 action: this.actions[copy.menuId] ?? IDLE,
                 changes: this.changes[copy.menuId] ?? null
             }).toVm()

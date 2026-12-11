@@ -1,6 +1,11 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Button, ButtonGroup, HeaderBar, Heading, IconButton, Tag } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { ButtonGroup } from "@webiny/admin-ui";
+import { HeaderBar } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as ChevronLeftIcon } from "@webiny/icons/chevron_left.svg";
 import { ReactComponent as LanguageIcon } from "@webiny/icons/language.svg";
@@ -21,7 +26,6 @@ const BACK_TEXT = "Back to menus";
 const MENU_SETTINGS_TEXT = "Menu settings";
 // Decision 5; its place in the toolbar is a designer question.
 const LANGUAGE_COPIES_TEXT = "Language copies";
-// Placeholder (Decision 9).
 
 export interface EditorToolbarProps {
     presenter: IMenuEditorPresenter;
@@ -81,7 +85,8 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     return (
         <HeaderBar
             start={
-                // `Main` artboard: back, title, status, then the language switcher right after them.
+                // `Main` artboard: back, title, status, then the language switcher right after
+                // them.
                 <div className={"flex items-center gap-sm min-w-0"}>
                     <IconButton
                         icon={<ChevronLeftIcon />}

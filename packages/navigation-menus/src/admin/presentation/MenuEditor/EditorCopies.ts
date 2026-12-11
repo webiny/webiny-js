@@ -47,6 +47,10 @@ export class EditorCopies implements LanguageCopiesListener {
         return vm.menuId === menuId && vm.dirty;
     }
 
+    isSaving(): boolean {
+        return this.host.vm.saving;
+    }
+
     private adopt(data: MenuCopiesData): void {
         const host = this.host;
         if (host.disposed) {

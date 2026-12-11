@@ -344,7 +344,8 @@ describe("LanguageCopiesDrawer", () => {
                 copiesRead: vi.fn(),
                 copiesChanged: vi.fn(),
                 copyDetached: vi.fn(),
-                hasUnsavedChanges: vi.fn(() => false)
+                hasUnsavedChanges: vi.fn(() => false),
+                isSaving: vi.fn(() => false)
             };
             const { detach, getMenuCopies } = await renderDrawer({
                 copies: [copyItem(), copyItem({ menuId: "copy-fr", language: "fr" })],
@@ -379,7 +380,8 @@ describe("LanguageCopiesDrawer", () => {
                 copiesRead: vi.fn(),
                 copiesChanged: vi.fn(),
                 copyDetached: vi.fn(),
-                hasUnsavedChanges: vi.fn((menuId: string) => menuId === "copy-de")
+                hasUnsavedChanges: vi.fn((menuId: string) => menuId === "copy-de"),
+                isSaving: vi.fn(() => false)
             };
             await renderDrawer({ copies: [copyItem()], listener });
 

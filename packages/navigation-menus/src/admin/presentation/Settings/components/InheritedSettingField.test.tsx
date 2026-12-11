@@ -280,6 +280,26 @@ describe("InheritedSettingField", () => {
         expect(onOpenLevel).toHaveBeenCalledWith("language:de");
     });
 
+    it("names a language without a name as language in the link", () => {
+        const languageChain: SettingChainEntry[] = [
+            { level: level("menu"), key: null, value: undefined, used: false },
+            {
+                level: { level: "language", language: "it", values: {} },
+                key: "baseUrl",
+                value: "https://it.b",
+                used: true
+            },
+            { level: level("global"), key: "baseUrl", value: "https://a.b", used: false }
+        ];
+        const codeLabel = (values: SettingsLevelValues): string => values.language ?? "site-wide";
+        setup(createRow({ chain: languageChain }), FakeInput, {
+            onOpenLevel: vi.fn(),
+            levelLabel: codeLabel
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Why this value?" }));
+        expect(screen.getByRole("button", { name: "Open language settings" })).toBeTruthy();
+    });
+
     it("has no link for a menu winner or without the callback", () => {
         const menuChain: SettingChainEntry[] = [
             { level: level("node"), key: null, value: undefined, used: false },

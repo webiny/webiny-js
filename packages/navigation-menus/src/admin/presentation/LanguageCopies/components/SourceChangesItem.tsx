@@ -1,7 +1,15 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { Accordion, Alert, List, Loader, Tag, Text } from "@webiny/admin-ui";
-import type { CopyLineVm, ILanguageCopiesPresenter } from "../abstractions.js";
+import { Accordion } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import type { CopyLineVm } from "../abstractions.js";
+import type { ILanguageCopiesPresenter } from "../abstractions.js";
+
+const NO_CHANGES_TEXT = "No changes since the last sync.";
 
 export interface SourceChangesItemProps {
     presenter: ILanguageCopiesPresenter;
@@ -28,7 +36,7 @@ export const SourceChangesItem = observer(({ presenter, line }: SourceChangesIte
                         {changes.error}
                     </Alert>
                 ) : null}
-                {noChanges ? <Text as={"div"}>{"No changes since the last sync."}</Text> : null}
+                {noChanges ? <Text as={"div"}>{NO_CHANGES_TEXT}</Text> : null}
                 <List>
                     {changes.items.map((item, index) => (
                         <List.Item

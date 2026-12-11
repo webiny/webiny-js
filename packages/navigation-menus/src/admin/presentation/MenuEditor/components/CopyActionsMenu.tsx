@@ -1,9 +1,10 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
-import { DropdownMenu, IconButton } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as DetachIcon } from "@webiny/icons/link_off.svg";
-import { DisabledWithReason } from "../../components/DisabledWithReason.js";
+import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 
 const COPY_ACTIONS_LABEL = "Copy actions";
@@ -42,11 +43,9 @@ export const CopyActionsMenu = observer(({ presenter }: CopyActionsMenuProps) =>
 
     return (
         <DropdownMenu align={"end"} trigger={trigger}>
-            {vm.detachDisabledReason ? (
-                <DisabledWithReason reason={vm.detachDisabledReason}>{detach}</DisabledWithReason>
-            ) : (
-                detach
-            )}
+            <OptionalDisabledReason reason={vm.detachDisabledReason}>
+                {detach}
+            </OptionalDisabledReason>
         </DropdownMenu>
     );
 });

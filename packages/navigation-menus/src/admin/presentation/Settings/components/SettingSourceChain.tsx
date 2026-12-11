@@ -1,11 +1,15 @@
 import React from "react";
-import { Button, Popover, Tag, Text } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Popover } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as CheckIcon } from "@webiny/icons/check.svg";
 import { SettingValueText } from "~/admin/domain/settings/SettingValueText.js";
 import { SettingsScopeId } from "~/admin/domain/settings/SettingsScopeId.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { OpenSettingsLevel } from "../OpenSettingsLevel.js";
+import { OpenSettingsLevelText } from "../OpenSettingsLevelText.js";
 
 const TRIGGER_TEXT = "Why this value?";
 const NOT_SET = "Not set";
@@ -31,7 +35,8 @@ export const SettingSourceChain = ({
     const winnerScopeId = winner ? SettingsScopeId.fromLevel(winner.level) : null;
     let openLink: React.ReactNode = null;
     if (winner && winnerScopeId !== null && onOpenLevel) {
-        const text = `Open ${levelLabel(winner.level)} settings`;
+        const winnerLabel = levelLabel(winner.level);
+        const text = OpenSettingsLevelText.from(winner.level, winnerLabel).text;
         openLink = (
             <Button
                 variant={"link"}

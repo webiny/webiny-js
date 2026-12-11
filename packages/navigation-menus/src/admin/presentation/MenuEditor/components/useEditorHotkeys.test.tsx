@@ -258,4 +258,21 @@ describe("useEditorHotkeys: while saving", () => {
         expect(event.defaultPrevented).toBe(true);
         expect(presenter.save).not.toHaveBeenCalled();
     });
+
+    it("the save key pressed inside the open language copies drawer starts no second save", () => {
+        const { presenter, target } = setup({ saving: true, copiesOpen: true });
+        const event = new KeyboardEvent("keydown", {
+            key: "s",
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true
+        });
+
+        act(() => {
+            target("in-dialog").dispatchEvent(event);
+        });
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(presenter.save).not.toHaveBeenCalled();
+    });
 });

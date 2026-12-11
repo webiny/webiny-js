@@ -8,6 +8,7 @@ interface ILineOptions {
     canEdit?: boolean;
     canPublish?: boolean;
     dirty?: boolean;
+    saving?: boolean;
     busy?: boolean;
     actionError?: string | null;
     changes?: CopyLineInput["changes"];
@@ -41,6 +42,7 @@ const line = (options: ILineOptions = {}) => {
             canPublish: options.canPublish ?? true
         },
         dirty: options.dirty ?? false,
+        saving: options.saving ?? false,
         action: { busy: options.busy ?? false, error: options.actionError ?? null },
         changes: options.changes ?? null
     }).toVm();
@@ -214,6 +216,15 @@ describe("CopyLine", () => {
         expect(blockedOptions({ dirty: true })).toEqual(["publish", "publishWhenTranslated"]);
         expect(vm.syncModeNote).toBe("Publishing modes need your changes saved first.");
         expect(vm.syncModeDisabled).toBe(false);
+    });
+
+    it("while the host saves disables the mode select, Sync now and Detach", () => {
+        const vm = line({ saving: true });
+
+        expect(vm.syncModeDisabled).toBe(true);
+        expect(vm.syncNowDisabledReason).toBe("Wait for the save to finish.");
+        expect(vm.canDetach).toBe(false);
+        expect(vm.detachDisabledReason).toBe("Wait for the save to finish.");
     });
 
     it("disables Sync now without canEdit and while a sync is requested", () => {

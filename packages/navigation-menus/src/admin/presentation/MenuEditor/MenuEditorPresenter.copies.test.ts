@@ -623,6 +623,35 @@ describe("MenuEditorPresenter language copies", () => {
         expect(blockedModes()).toEqual(["publish", "publishWhenTranslated"]);
     });
 
+    it("disables the drawer's writes on every copy while the editor saves", async () => {
+        await setup({ syncMode: "draft" });
+        await openDrawer();
+        let finishSave = (_result: unknown): void => {};
+        updateMenu.mockImplementationOnce(
+            () =>
+                new Promise(resolve => {
+                    finishSave = resolve;
+                })
+        );
+        runInAction(() => {
+            presenter.setTitle("Main 2");
+        });
+        const saving = presenter.save();
+
+        expect(presenter.vm.saving).toBe(true);
+        expect(germanLine().syncNowDisabledReason).toBe("Wait for the save to finish.");
+        expect(germanLine().syncModeDisabled).toBe(true);
+        expect(germanLine().canDetach).toBe(false);
+        expect(presenter.languageCopies.vm.createDisabledReason).toBe(
+            "Wait for the save to finish."
+        );
+
+        finishSave(Result.fail(new DomainError({ message: "Down." })));
+        await saving;
+
+        expect(germanLine().syncNowDisabledReason).toBeNull();
+    });
+
     it("disposes the drawer presenter with the editor", async () => {
         await setup({ copy: true });
         await openDrawer();

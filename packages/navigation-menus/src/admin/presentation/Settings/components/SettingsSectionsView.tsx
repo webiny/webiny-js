@@ -81,9 +81,7 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
         return (
             <div key={section.title} className={"flex flex-col gap-lg"}>
                 <div className={"flex flex-col gap-xs"}>
-                    <Separator labelPosition={"start"} margin={"sm"}>
-                        {section.title}
-                    </Separator>
+                    <Separator labelPosition={"start"}>{section.title}</Separator>
                     {asList && (
                         <Text size={"sm"} className={"text-neutral-strong"}>
                             {SEGMENT_HINT}

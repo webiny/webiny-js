@@ -12,6 +12,8 @@ export interface SharedReasons {
     saveOrDiscardFirst: string;
     /** Why a publishing mode can't be picked while the host has unsaved changes (Decision 7). */
     publishingNeedsSave: string;
+    /** The editor saves: the drawers' writes wait (they portal out of the inert content). */
+    saving: string;
 }
 
 /** The texts the menu list, the editor and the drawers share; one text per rule. */
@@ -27,5 +29,7 @@ export const SHARED_REASONS: SharedReasons = {
         "This menu is being duplicated. You can edit it when duplication finishes.",
     // Placeholder (7e Decision 6).
     saveOrDiscardFirst: "Save or discard your changes first.",
-    publishingNeedsSave: "Publishing modes need your changes saved first."
+    publishingNeedsSave: "Publishing modes need your changes saved first.",
+    // Placeholder.
+    saving: "Wait for the save to finish."
 };

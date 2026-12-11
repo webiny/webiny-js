@@ -189,7 +189,7 @@ describe("CreateCopyDialog", () => {
     it("shows a failed languages read, not the no-languages alert", async () => {
         await renderDialog({ languagesFail: true });
 
-        expect(await screen.findByText("Languages could not load.")).toBeTruthy();
+        expect(await screen.findByText("Couldn't load the languages.")).toBeTruthy();
         expect(screen.queryByText("There are no other languages to copy into.")).toBeNull();
         expect(
             (screen.getByRole("button", { name: "Create copy" }) as HTMLButtonElement).disabled

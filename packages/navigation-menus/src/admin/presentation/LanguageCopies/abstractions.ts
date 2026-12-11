@@ -16,6 +16,8 @@ export interface LanguageCopiesListener {
     copyDetached(menuId: string): void;
     /** The editor answers its own menu's dirty state, the list always `false`. */
     hasUnsavedChanges(menuId: string): boolean;
+    /** The editor answers whether it saves (every write waits), the list always `false`. */
+    isSaving(): boolean;
 }
 
 export interface LanguageCopiesOpenInput {
