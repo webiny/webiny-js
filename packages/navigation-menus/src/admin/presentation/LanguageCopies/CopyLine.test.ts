@@ -36,6 +36,7 @@ const line = (options: ILineOptions = {}) => {
         languageLabel: "German",
         sourceLanguageLabel: "English",
         permissions: {
+            canCreate: true,
             canEdit: options.canEdit ?? true,
             canPublish: options.canPublish ?? true
         },

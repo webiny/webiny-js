@@ -14,4 +14,6 @@ export interface EditorCopiesHost {
     adoptCopies(data: MenuCopiesData): void;
     /** A MobX action. */
     setRecord(record: MenuRecordData): void;
+    /** Loads the open menu again (a detached copy opens as an original). */
+    reload(): Promise<void>;
 }

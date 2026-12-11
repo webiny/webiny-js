@@ -19,15 +19,14 @@ import type {
     IMenuListPresenter,
     MenuDeleteBlockedCopy,
     MenuDeleteDialogState,
-    MenuDetachedListener,
     MenuListExpanded,
     MenuListRow,
     MenuListViewModel,
     MenuRebuildResult
 } from "./abstractions.js";
 import { MenuSummaryDataSource } from "./MenuSummaryDataSource.js";
-import { menuActionState } from "./menuActionState.js";
-import type { MenuActionState } from "./menuActionState.js";
+import { menuActionState } from "../menuActionState.js";
+import type { MenuActionState } from "../menuActionState.js";
 import { menuBlockedCopy } from "./menuBlockedCopy.js";
 import { menuDeleteBlockedState } from "./menuDeleteBlockedState.js";
 
@@ -343,6 +342,12 @@ class MenuListPresenterImpl implements IMenuListPresenter {
                     void this.dataSource?.reloadQuietly();
                 }
             },
+            // A copy detached in the drawer leaves the list's group (A63).
+            copyDetached: detachedMenuId => {
+                if (!this.disposed) {
+                    void this.detached(detachedMenuId);
+                }
+            },
             hasUnsavedChanges: () => false
         };
         this.languageCopies.open({ menuId, listener });
@@ -371,7 +376,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         return { error: null };
     }
 
-    openDetach(menuId: string, onDetached?: MenuDetachedListener): void {
+    openDetach(menuId: string, onDetached?: DetachCopyPresenter.DetachedListener): void {
         const dataSource = this.dataSource;
         const summary = dataSource?.summaries.find(item => item.menuId === menuId);
         if (!dataSource || !summary || !this.actionState(summary).canDetach) {

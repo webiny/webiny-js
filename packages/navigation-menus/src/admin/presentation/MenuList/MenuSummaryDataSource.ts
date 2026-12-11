@@ -12,7 +12,7 @@ import type { MenuLanguageOption, MenuListFilters, MenuListRow } from "./abstrac
 import { menuStatusState } from "./menuStatusState.js";
 import { menuBuildState, menuGroupBuildFailures } from "./menuBuildState.js";
 import { menuTranslationState } from "./menuTranslationState.js";
-import { menuActionState } from "./menuActionState.js";
+import { menuActionState } from "../menuActionState.js";
 
 const ANY_LANGUAGE_LABEL = "Any language";
 const NO_LANGUAGE_LABEL = "No language";

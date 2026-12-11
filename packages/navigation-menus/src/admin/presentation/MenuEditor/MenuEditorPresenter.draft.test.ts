@@ -244,6 +244,7 @@ describe("MenuEditorPresenter menu draft", () => {
         container.registerInstance(NavigationMenuPermissions, {
             canRead,
             canEdit: vi.fn(() => canEdit),
+            canCreate: vi.fn(() => true),
             canPublish: vi.fn(() => true),
             canUnpublish: vi.fn(() => true),
             canDelete: vi.fn(() => true)

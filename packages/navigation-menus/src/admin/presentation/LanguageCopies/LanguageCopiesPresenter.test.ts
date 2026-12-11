@@ -6,6 +6,7 @@ import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLangu
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { MenuCopiesData, MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuCopyPreview } from "~/admin/domain/MenuCopyPreview.js";
+import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import type { MenuRecordData, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { MenuSourceChange } from "~/admin/domain/MenuSourceChange.js";
 import { NavigationMenuDuplicatingError } from "~/admin/domain/errors.js";
@@ -19,6 +20,9 @@ import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChang
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuBuildMessages as MenuBuildMessagesAbstraction } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
+import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/DetachCopyPresenter.js";
 import { LanguageCopiesPresenter as Abstraction } from "./abstractions.js";
 import type { LanguageCopiesListener } from "./abstractions.js";
 import { LanguageCopiesPresenter } from "./LanguageCopiesPresenter.js";
@@ -35,6 +39,7 @@ interface ISetupOptions {
     changeMode?: Mock;
     sync?: Mock;
     sourceChanges?: Mock;
+    detach?: Mock;
     canEdit?: boolean;
     canPublish?: boolean;
     canCreate?: boolean;
@@ -114,6 +119,14 @@ const record = (syncMode: string): MenuRecordData => {
     return { menuId: "copy-de", groupId: "menu-1", source: "menu-1", syncMode };
 };
 
+const DETACHED_GROUP: MenuGroupData = {
+    groupId: "group-de",
+    rootMenuId: "copy-de",
+    slug: "main-de",
+    duplicating: false,
+    slugLocked: false
+};
+
 const CHANGES: MenuSourceChange[] = [
     { kind: "added", sourceNodeId: "n1", nodeId: null, title: "Blog" }
 ];
@@ -123,6 +136,7 @@ const listenerFor = (options: IListenerOptions = {}) => {
     return {
         copiesRead: vi.fn(),
         copiesChanged: vi.fn(),
+        copyDetached: vi.fn(),
         hasUnsavedChanges: vi.fn((menuId: string) => dirty.includes(menuId))
     } satisfies LanguageCopiesListener;
 };
@@ -136,7 +150,15 @@ const setup = (options: ISetupOptions = {}) => {
         vi.fn(async (_menuId: string, syncMode: string) => Result.ok(record(syncMode)));
     const sync = options.sync ?? vi.fn(async () => Result.ok(undefined));
     const sourceChanges = options.sourceChanges ?? vi.fn(async () => Result.ok(CHANGES));
+    const detach = options.detach ?? vi.fn(async () => Result.ok(DETACHED_GROUP));
     const container = new Container();
+    container.registerInstance(CheckMenuSlugUseCase, {
+        execute: vi.fn(async () => Result.ok({ available: true, takenByTitle: null }))
+    } as unknown as CheckMenuSlugUseCase.Interface);
+    container.registerInstance(DetachMenuCopyUseCase, {
+        execute: detach
+    } as unknown as DetachMenuCopyUseCase.Interface);
+    container.register(DetachCopyPresenter);
     container.registerInstance(GetMenuCopiesUseCase, {
         execute: copies
     } as unknown as GetMenuCopiesUseCase.Interface);
@@ -176,7 +198,17 @@ const setup = (options: ISetupOptions = {}) => {
     container.register(LanguageCopiesPresenter);
     const presenter = container.resolve(Abstraction);
     const buildMessages = container.resolve(MenuBuildMessagesAbstraction);
-    return { presenter, buildMessages, copies, create, preview, changeMode, sync, sourceChanges };
+    return {
+        presenter,
+        buildMessages,
+        copies,
+        create,
+        preview,
+        changeMode,
+        sync,
+        sourceChanges,
+        detach
+    };
 };
 
 const settle = async () => {
@@ -943,6 +975,104 @@ describe("LanguageCopiesPresenter", () => {
             presenter.closeCreate();
 
             expect(presenter.vm.create).toBeNull();
+        });
+    });
+
+    describe("detach", () => {
+        const detachIt = async (presenter: Abstraction.Interface, onDetached?: Mock) => {
+            presenter.openDetach("copy-de", onDetached);
+            presenter.detach.setIdentifier("main-de");
+            await vi.waitFor(() => expect(presenter.detach.vm.canSubmit).toBe(true));
+            await presenter.detach.submit();
+            await settle();
+        };
+
+        it("offers Detach on every copy line, off without canEdit or on the host's dirty copy", async () => {
+            const allowed = setup();
+            allowed.presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+            expect(lineOf(allowed.presenter, "copy-de").canDetach).toBe(true);
+            expect(lineOf(allowed.presenter, "copy-de").detachDisabledReason).toBeNull();
+
+            const noEdit = setup({ canEdit: false });
+            noEdit.presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+            expect(lineOf(noEdit.presenter, "copy-de").canDetach).toBe(false);
+            expect(lineOf(noEdit.presenter, "copy-de").detachDisabledReason).toBe(
+                "You are not allowed to edit menus."
+            );
+
+            const dirty = setup();
+            dirty.presenter.open({
+                menuId: "copy-de",
+                listener: listenerFor({ dirty: ["copy-de"] })
+            });
+            await settle();
+            expect(lineOf(dirty.presenter, "copy-de").detachDisabledReason).toBe(
+                "Save or discard your changes first."
+            );
+            expect(lineOf(dirty.presenter, "copy-fr").detachDisabledReason).toBeNull();
+            dirty.presenter.openDetach("copy-de");
+            expect(dirty.presenter.detach.vm.open).toBe(false);
+        });
+
+        it("opens the dialog with the copy's title and language", async () => {
+            const { presenter } = setup();
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+
+            presenter.openDetach("copy-de");
+
+            expect(presenter.detach.vm.open).toBe(true);
+            expect(presenter.detach.vm.title).toBe("Detach German copy?");
+        });
+
+        it("re-reads the copies once and tells the listener and the caller after a detach", async () => {
+            const after = copiesData([copyItem({ menuId: "copy-fr", language: "fr" })]);
+            const copies = vi
+                .fn()
+                .mockResolvedValueOnce(Result.ok(DATA))
+                .mockResolvedValueOnce(Result.ok(after));
+            const { presenter, detach } = setup({ copies });
+            const listener = listenerFor();
+            const onDetached = vi.fn();
+            presenter.open({ menuId: "menu-1", listener });
+            await settle();
+
+            await detachIt(presenter, onDetached);
+
+            expect(detach).toHaveBeenCalledWith("copy-de", "main-de");
+            expect(copies).toHaveBeenCalledTimes(2);
+            expect(presenter.vm.copies.map(copy => copy.menuId)).toEqual(["copy-fr"]);
+            expect(onDetached).toHaveBeenCalledWith("Main", "German");
+            expect(listener.copyDetached).toHaveBeenCalledTimes(1);
+            expect(listener.copyDetached).toHaveBeenCalledWith("copy-de");
+            expect(listener.copiesChanged).not.toHaveBeenCalled();
+        });
+
+        it("reads nothing and tells nobody on cancel", async () => {
+            const { presenter, copies } = setup();
+            const listener = listenerFor();
+            presenter.open({ menuId: "menu-1", listener });
+            await settle();
+
+            presenter.openDetach("copy-de");
+            presenter.detach.close();
+            await settle();
+
+            expect(copies).toHaveBeenCalledTimes(1);
+            expect(listener.copyDetached).not.toHaveBeenCalled();
+        });
+
+        it("dispose closes the dialog", async () => {
+            const { presenter } = setup();
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+            presenter.openDetach("copy-de");
+
+            presenter.dispose();
+
+            expect(presenter.detach.vm.open).toBe(false);
         });
     });
 

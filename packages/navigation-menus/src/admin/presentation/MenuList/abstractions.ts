@@ -133,8 +133,6 @@ export interface MenuRebuildResult {
     error: string | null;
 }
 
-export type MenuDetachedListener = (title: string, languageLabel: string) => void;
-
 export interface IMenuListPresenter {
     vm: MenuListViewModel;
     /** The list presenter's own actions, passed to ListView as they are. */
@@ -169,7 +167,7 @@ export interface IMenuListPresenter {
      * Opens the Detach dialog on a copy. From the blocked dialog it returns there after the dialog
      * closes. `onDetached` gets the copy's title and language label after a detach.
      */
-    openDetach(menuId: string, onDetached?: MenuDetachedListener): void;
+    openDetach(menuId: string, onDetached?: DetachCopyPresenter.DetachedListener): void;
     openDuplicate(menuId: string): void;
     /** A copy was detached: it leaves the blocked dialog and the list is read again. */
     detached(menuId: string): Promise<void>;

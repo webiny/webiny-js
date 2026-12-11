@@ -11,6 +11,7 @@ import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.
 import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
+import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import type { MenuLanguageOption } from "../MenuList/abstractions.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
 import { LanguageCopiesPresenter as Abstraction } from "./abstractions.js";
@@ -79,6 +80,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         private readonly getMenuSourceChanges: GetMenuSourceChangesUseCase.Interface,
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly buildMessages: MenuBuildMessages.Interface,
+        public readonly detach: DetachCopyPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
         makeAutoObservable<
@@ -120,6 +122,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             getMenuSourceChanges: false,
             permissions: false,
             buildMessages: false,
+            detach: false,
             listLanguages: false
         });
     }
@@ -223,6 +226,30 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         }
     }
 
+    openDetach(menuId: string, onDetached?: DetachCopyPresenter.DetachedListener): void {
+        const copy = this.data?.copies.find(item => item.menuId === menuId);
+        const line = this.lines().find(item => item.menuId === menuId);
+        if (!copy || !line?.canDetach) {
+            return;
+        }
+        const session = this.session;
+        const listener = this.listener;
+        const title = copy.title;
+        const languageLabel = line.languageLabel;
+        this.detach.open({
+            menuId,
+            title,
+            languageLabel,
+            onClosed: detached => {
+                if (!detached) {
+                    return;
+                }
+                onDetached?.(title, languageLabel);
+                void this.copyDetached(menuId, session, listener);
+            }
+        });
+    }
+
     openCreate(): void {
         const data = this.data;
         if (!this.isOpen || !data || !this.permissions.canCreate("menu")) {
@@ -273,6 +300,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
     }
 
     dispose(): void {
+        this.detach.dispose();
         this.close();
     }
 
@@ -296,6 +324,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         }
         const listener = this.listener;
         const permissions = {
+            canCreate: this.permissions.canCreate("menu"),
             canEdit: this.permissions.canEdit("menu"),
             canPublish: this.permissions.canPublish("menu")
         };
@@ -386,6 +415,21 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         });
         this.listener?.copiesRead(data);
         return data;
+    }
+
+    /**
+     * The detached copy leaves the group: one read shows it gone, then the host hears of it. The
+     * host is told even when the drawer closed meanwhile: the detach happened.
+     */
+    private async copyDetached(
+        menuId: string,
+        session: number,
+        listener: LanguageCopiesListener | null
+    ): Promise<void> {
+        if (session === this.session) {
+            await this.read(false);
+        }
+        listener?.copyDetached(menuId);
     }
 
     private buildEnded(groupId: string): void {
@@ -510,6 +554,7 @@ export const LanguageCopiesPresenter = Abstraction.createImplementation({
         GetMenuSourceChangesUseCase,
         NavigationMenuPermissions,
         MenuBuildMessages,
+        DetachCopyPresenter,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });

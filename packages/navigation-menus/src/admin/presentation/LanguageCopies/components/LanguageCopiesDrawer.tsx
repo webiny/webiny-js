@@ -3,6 +3,7 @@ import { observer } from "mobx-react-lite";
 import { Alert, Button, Drawer, List, Loader, Tag } from "@webiny/admin-ui";
 import type { ILanguageCopiesPresenter } from "../abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
+import { DetachCopyDialog } from "../../Lifecycle/components/DetachCopyDialog.js";
 import { CopyLineItem } from "./CopyLineItem.js";
 import { CreateCopyDialog } from "./CreateCopyDialog.js";
 
@@ -15,7 +16,10 @@ export interface LanguageCopiesDrawerProps {
     onOpenMenu(menuId: string): void;
 }
 
-/** The language copies drawer (Decision 6) and its create dialog; the list and the editor render it. */
+/**
+ * The language copies drawer (Decision 6), its create dialog and its Detach dialog (A63); the list
+ * and the editor render it.
+ */
 export const LanguageCopiesDrawer = observer(
     ({ presenter, onOpenMenu }: LanguageCopiesDrawerProps) => {
         const { vm } = presenter;
@@ -78,6 +82,8 @@ export const LanguageCopiesDrawer = observer(
                     ))}
                 </Drawer>
                 <CreateCopyDialog presenter={presenter} />
+                {/* A copy block's Detach (A63). */}
+                <DetachCopyDialog presenter={presenter.detach} />
             </>
         );
     }

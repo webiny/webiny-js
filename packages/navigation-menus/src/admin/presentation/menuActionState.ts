@@ -1,5 +1,5 @@
-import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
-import { SHARED_REASONS } from "../sharedReasons.js";
+import type { MenuSummaryDuplicate } from "~/admin/domain/MenuSummary.js";
+import { SHARED_REASONS } from "./sharedReasons.js";
 
 /** Placeholder until the designer gives the wording (design-ask). */
 const RETRY_OR_DELETE_FIRST = "Retry or delete this duplicate first.";
@@ -7,6 +7,15 @@ const RETRY_OR_DELETE_FIRST = "Retry or delete this duplicate first.";
 export interface MenuActionPermissions {
     canCreate: boolean;
     canEdit: boolean;
+}
+
+/** The menu the actions are for: a list row's summary, or the editor's and the drawer's copy. */
+export interface MenuActionSubject {
+    isRoot: boolean;
+    duplicating: boolean;
+    duplicate: MenuSummaryDuplicate | null;
+    /** The host has unsaved changes of this menu (the editor, the drawer in the editor). */
+    hasUnsavedChanges?: boolean;
 }
 
 export interface MenuActionState {
@@ -23,9 +32,9 @@ export interface MenuActionState {
     retryDisabledReason: string | null;
 }
 
-/** What the lifecycle actions of a menu row may do (Decision 12). */
+/** What the lifecycle actions of a menu may do (Decision 12); the list, the editor and the drawer. */
 export const menuActionState = (
-    summary: MenuSummary,
+    summary: MenuActionSubject,
     permissions: MenuActionPermissions
 ): MenuActionState => {
     const stoppedDuplicate =
@@ -50,6 +59,8 @@ export const menuActionState = (
         detachDisabledReason = null;
     } else if (!permissions.canEdit) {
         detachDisabledReason = SHARED_REASONS.notAllowedToEdit;
+    } else if (detachDisabledReason === null && summary.hasUnsavedChanges) {
+        detachDisabledReason = SHARED_REASONS.saveOrDiscardFirst;
     }
 
     let retryDisabledReason: string | null = null;

@@ -2,16 +2,19 @@ import type { Container } from "@webiny/di";
 import { DomainError, Result } from "@webiny/feature/admin";
 import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
+import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
 import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
 import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
+import { DetachCopyPresenter } from "~/admin/presentation/Lifecycle/DetachCopy/DetachCopyPresenter.js";
 
 const NOT_EXPECTED = "Not expected in this test.";
 
 /**
  * The language copies drawer's write and preview use cases for editor tests that never open the
- * drawer (7e Task 8): each answers a failed `Result`. The tests register `GetMenuCopiesUseCase`,
- * `MenuBuildMessages` and `NavigationMenuPermissions` themselves.
+ * drawer (7e Task 8): each answers a failed `Result`. Registers `DetachCopyPresenter` too, the
+ * drawer's and the editor's Detach dialog (A63). The tests register `GetMenuCopiesUseCase`,
+ * `CheckMenuSlugUseCase`, `MenuBuildMessages` and `NavigationMenuPermissions` themselves.
  */
 export const registerLanguageCopiesFakes = (container: Container): void => {
     const fail = async () => Result.fail(new DomainError({ message: NOT_EXPECTED }));
@@ -30,4 +33,8 @@ export const registerLanguageCopiesFakes = (container: Container): void => {
     container.registerInstance(GetMenuSourceChangesUseCase, {
         execute: fail
     } as unknown as GetMenuSourceChangesUseCase.Interface);
+    container.registerInstance(DetachMenuCopyUseCase, {
+        execute: fail
+    } as unknown as DetachMenuCopyUseCase.Interface);
+    container.register(DetachCopyPresenter);
 };

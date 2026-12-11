@@ -2,6 +2,8 @@ import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuSourceChange, MenuSourceChangeKind } from "~/admin/domain/MenuSourceChange.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
+import { menuActionState } from "../menuActionState.js";
+import type { MenuActionSubject } from "../menuActionState.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
 import { STATUS_TAGS, SYNC_OUTLINE } from "../statusTag.js";
 import type { StatusTag } from "../statusTag.js";
@@ -29,6 +31,7 @@ const CHANGE_KINDS: Record<MenuSourceChangeKind, CopyTagVm> = {
 const UNTITLED = "Untitled";
 
 export interface CopyLinePermissions {
+    canCreate: boolean;
     canEdit: boolean;
     canPublish: boolean;
 }
@@ -81,6 +84,14 @@ export class CopyLine {
     toVm(): CopyLineVm {
         const { copy, action } = this.input;
         const option = SYNC_MODE_OPTIONS.find(item => item.value === copy.syncMode);
+        // A drawer opens only for a group that is not duplicating (Decision 12).
+        const subject: MenuActionSubject = {
+            isRoot: false,
+            duplicating: false,
+            duplicate: null,
+            hasUnsavedChanges: this.input.dirty
+        };
+        const actions = menuActionState(subject, this.input.permissions);
         return {
             menuId: copy.menuId,
             languageLabel: this.input.languageLabel,
@@ -94,6 +105,8 @@ export class CopyLine {
             syncModeNote: this.syncModeNote(),
             syncModeDisabled: !this.input.permissions.canEdit || !option || action.busy,
             syncNowDisabledReason: this.syncNowDisabledReason(),
+            canDetach: actions.canDetach,
+            detachDisabledReason: actions.detachDisabledReason,
             busy: action.busy,
             actionError: action.error,
             syncError: copy.syncError,

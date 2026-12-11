@@ -293,6 +293,7 @@ describe("MenuSettingsPresenter", () => {
         container.registerInstance(NavigationMenuPermissions, {
             canRead: vi.fn(() => true),
             canEdit,
+            canCreate: vi.fn(() => true),
             canPublish: vi.fn(() => true),
             canUnpublish: vi.fn(() => true),
             canDelete: vi.fn(() => true)

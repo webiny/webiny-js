@@ -16,7 +16,11 @@ import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.
 import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
+import { DetachCopyPresenter } from "../../Lifecycle/DetachCopy/DetachCopyPresenter.js";
 import { LanguageCopiesPresenter as Abstraction } from "../abstractions.js";
+import type { LanguageCopiesListener } from "../abstractions.js";
 import { LanguageCopiesPresenter } from "../LanguageCopiesPresenter.js";
 import { LanguageCopiesDrawer } from "./LanguageCopiesDrawer.js";
 
@@ -27,6 +31,8 @@ vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/chevron_right.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/sync.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/more_horiz.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/link_off.svg", () => ({ ReactComponent: () => null }));
 
 interface IRenderOptions {
     copies: MenuCopyItem[];
@@ -36,6 +42,7 @@ interface IRenderOptions {
     changeMode?: ReturnType<typeof vi.fn>;
     sync?: ReturnType<typeof vi.fn>;
     sourceChanges?: ReturnType<typeof vi.fn>;
+    listener?: LanguageCopiesListener;
 }
 
 const copyItem = (patch: Partial<MenuCopyItem> = {}): MenuCopyItem => ({
@@ -76,7 +83,7 @@ afterEach(() => {
 
 const renderDrawer = async (options: IRenderOptions) => {
     const container = new Container();
-    const data = dataOf(options.copies);
+    let data = dataOf(options.copies);
     const sourceChanges =
         options.sourceChanges ??
         vi.fn(async () =>
@@ -93,9 +100,29 @@ const renderDrawer = async (options: IRenderOptions) => {
             } as MenuRecordData)
         );
     const sync = options.sync ?? vi.fn(async () => Result.ok(undefined));
+    const getMenuCopies = vi.fn(async () => Result.ok(data));
     container.registerInstance(GetMenuCopiesUseCase, {
-        execute: vi.fn(async () => Result.ok(data))
+        execute: getMenuCopies
     } as unknown as GetMenuCopiesUseCase.Interface);
+    // A detach takes the copy out of the group: the next read no longer lists it.
+    const detach = vi.fn(async (menuId: string, slug: string) => {
+        const copies = data.copies.filter(copy => copy.menuId !== menuId);
+        data = { ...data, copies };
+        return Result.ok({
+            groupId: menuId,
+            rootMenuId: menuId,
+            slug,
+            duplicating: false,
+            slugLocked: false
+        });
+    });
+    container.registerInstance(DetachMenuCopyUseCase, {
+        execute: detach
+    } as unknown as DetachMenuCopyUseCase.Interface);
+    container.registerInstance(CheckMenuSlugUseCase, {
+        execute: vi.fn(async () => Result.ok({ available: true, takenByTitle: null }))
+    } as unknown as CheckMenuSlugUseCase.Interface);
+    container.register(DetachCopyPresenter);
     container.registerInstance(CreateMenuCopyUseCase, {
         execute: vi.fn()
     } as unknown as CreateMenuCopyUseCase.Interface);
@@ -137,9 +164,9 @@ const renderDrawer = async (options: IRenderOptions) => {
             <LanguageCopiesDrawer presenter={presenter} onOpenMenu={onOpenMenu} />
         </AdminUiProvider>
     );
-    presenter.open({ menuId: "menu-1", listener: null });
+    presenter.open({ menuId: "menu-1", listener: options.listener ?? null });
     await screen.findByText("English · original");
-    return { presenter, onOpenMenu, changeMode, sync, sourceChanges };
+    return { presenter, onOpenMenu, changeMode, sync, sourceChanges, detach, getMenuCopies };
 };
 
 describe("LanguageCopiesDrawer", () => {
@@ -297,5 +324,78 @@ describe("LanguageCopiesDrawer", () => {
         fireEvent.click(screen.getByRole("button", { name: "Create language copy" }));
 
         await waitFor(() => expect(presenter.vm.create).not.toBeNull());
+    });
+    describe("detach", () => {
+        /** The reason a disabled action gives to assistive technology (`aria-describedby`). */
+        const describedReason = (element: HTMLElement): string | null => {
+            const id = element.closest("[aria-describedby]")?.getAttribute("aria-describedby");
+            return id ? (document.getElementById(id)?.textContent ?? null) : null;
+        };
+
+        const openCopyMenu = async (languageLabel: string): Promise<HTMLElement> => {
+            const trigger = screen.getByRole("button", { name: `${languageLabel} copy actions` });
+            fireEvent.keyDown(trigger, { key: "Enter" });
+            await screen.findByRole("menu");
+            return screen.getByRole("menuitem", { name: "Detach" });
+        };
+
+        it("detaches a copy from its menu, toasts, reads the copies once and tells the host", async () => {
+            const listener: LanguageCopiesListener = {
+                copiesRead: vi.fn(),
+                copiesChanged: vi.fn(),
+                copyDetached: vi.fn(),
+                hasUnsavedChanges: vi.fn(() => false)
+            };
+            const { detach, getMenuCopies } = await renderDrawer({
+                copies: [copyItem(), copyItem({ menuId: "copy-fr", language: "fr" })],
+                listener
+            });
+
+            const item = await openCopyMenu("German");
+            fireEvent.click(within(item).getByText("Detach"));
+            const title = await screen.findByText("Detach German copy?");
+            const dialog = title.closest("[role=dialog]") as HTMLElement;
+            fireEvent.change(within(dialog).getByRole("textbox", { name: /New identifier/ }), {
+                target: { value: "main-de" }
+            });
+            await waitFor(() =>
+                expect(
+                    (within(dialog).getByRole("button", { name: "Detach" }) as HTMLButtonElement)
+                        .disabled
+                ).toBe(false)
+            );
+            fireEvent.click(within(dialog).getByRole("button", { name: "Detach" }));
+
+            await waitFor(() => expect(detach).toHaveBeenCalledWith("copy-de", "main-de"));
+            expect(await screen.findByText("Hauptmenü (German) is now its own menu.")).toBeTruthy();
+            await waitFor(() => expect(listener.copyDetached).toHaveBeenCalledWith("copy-de"));
+            expect(getMenuCopies).toHaveBeenCalledTimes(2);
+            expect(screen.queryByRole("button", { name: "German copy actions" })).toBeNull();
+            expect(screen.getByRole("button", { name: "French copy actions" })).toBeTruthy();
+        });
+
+        it("disables Detach with its reason on the host's dirty copy", async () => {
+            const listener: LanguageCopiesListener = {
+                copiesRead: vi.fn(),
+                copiesChanged: vi.fn(),
+                copyDetached: vi.fn(),
+                hasUnsavedChanges: vi.fn((menuId: string) => menuId === "copy-de")
+            };
+            await renderDrawer({ copies: [copyItem()], listener });
+
+            const item = await openCopyMenu("German");
+
+            expect(item.getAttribute("aria-disabled")).toBe("true");
+            expect(describedReason(item)).toBe("Save or discard your changes first.");
+        });
+
+        it("disables Detach without canEdit", async () => {
+            await renderDrawer({ copies: [copyItem()], canEdit: false });
+
+            const item = await openCopyMenu("German");
+
+            expect(item.getAttribute("aria-disabled")).toBe("true");
+            expect(describedReason(item)).toBe("You are not allowed to edit menus.");
+        });
     });
 });

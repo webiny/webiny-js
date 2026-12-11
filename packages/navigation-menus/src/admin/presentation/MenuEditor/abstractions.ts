@@ -14,6 +14,7 @@ import type { ListPreviewPresenter } from "./ListPreview/abstractions.js";
 import type { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
 import type { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import type { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
+import type { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import type { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
@@ -180,10 +181,14 @@ export interface MenuEditorVm {
     menuIssues: MenuIssues;
     listNodeCount: number;
     listLimitReached: boolean;
+    canCreate: boolean;
     canEdit: boolean;
     canPublish: boolean;
     canUnpublish: boolean;
     canDelete: boolean;
+    /** A copy only: the menu list's Detach rules, plus the editor's unsaved changes (A63). */
+    canDetach: boolean;
+    detachDisabledReason: string | null;
     /** `permissions.canRead("settings")`: the overrides alert offers "Open settings". */
     canReadSettings: boolean;
 }
@@ -202,10 +207,14 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly languageCopies: LanguageCopiesPresenter.Interface;
     /** The "Duplicate as new menu" dialog of the locked identifier (7e Decision 13). */
     readonly duplicate: DuplicateMenuPresenter.Interface;
+    /** The copy toolbar's "Detach" dialog (A63). */
+    readonly detach: DetachCopyPresenter.Interface;
     /** The copy review: flags, filter, marks, sync mode and restore (7f Decision 14). */
     readonly copyEditor: CopyEditorPresenter.Interface;
     /** Opens the language copies drawer for the open menu. */
     openLanguageCopies(): void;
+    /** Opens the Detach dialog on the open copy; a detach toasts and loads the menu again. */
+    openDetach(): void;
     setNotifier(notifier: EditorNotifier): void;
     setNodeTypeConfigs(configs: NodeTypeConfig[]): void;
     /** The settings field registrations, forwarded to `menuSettings` (Decision 18). */

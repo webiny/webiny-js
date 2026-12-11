@@ -12,6 +12,7 @@ import { Routes } from "~/admin/routes.js";
 import { MenuEditorPresenterFeature } from "../feature.js";
 import { LanguageCopiesDrawer } from "../../LanguageCopies/components/LanguageCopiesDrawer.js";
 import { DuplicateMenuDialog } from "../../Lifecycle/components/DuplicateMenuDialog.js";
+import { DetachCopyDialog } from "../../Lifecycle/components/DetachCopyDialog.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { CopyProgressStrip } from "./CopyProgressStrip.js";
@@ -182,6 +183,8 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
                     presenter={presenter.duplicate}
                     onDuplicated={(_group, title) => notifier.success(duplicatedText(title))}
                 />
+                {/* The copy toolbar's "Detach" (A63). */}
+                <DetachCopyDialog presenter={presenter.detach} />
             </div>
             {/* A write blocks the editor until it returns: no route change or edit meanwhile. */}
             {vm.savingText ? <OverlayLoader text={vm.savingText} /> : null}

@@ -148,10 +148,13 @@ const BASE_VM: MenuEditorVm = {
     menuIssues: { title: null, settings: {} },
     listNodeCount: 0,
     listLimitReached: false,
+    canCreate: true,
     canEdit: true,
     canPublish: true,
     canUnpublish: true,
     canDelete: true,
+    canDetach: false,
+    detachDisabledReason: null,
     canReadSettings: true
 };
 

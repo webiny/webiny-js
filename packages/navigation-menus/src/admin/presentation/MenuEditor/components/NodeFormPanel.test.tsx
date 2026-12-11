@@ -425,6 +425,7 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
     container.registerInstance(NavigationMenuPermissions, {
         canRead: vi.fn(() => true),
         canEdit: vi.fn(() => canEdit),
+        canCreate: vi.fn(() => true),
         canPublish: vi.fn(() => true),
         canUnpublish: vi.fn(() => true),
         canDelete: vi.fn(() => true)

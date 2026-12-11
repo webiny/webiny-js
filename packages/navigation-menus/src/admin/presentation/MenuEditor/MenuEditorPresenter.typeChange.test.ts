@@ -210,6 +210,7 @@ describe("MenuEditorPresenter type change", () => {
         container.registerInstance(NavigationMenuPermissions, {
             canRead: vi.fn(() => true),
             canEdit: vi.fn(() => true),
+            canCreate: vi.fn(() => true),
             canPublish: vi.fn(() => true),
             canUnpublish: vi.fn(() => true),
             canDelete: vi.fn(() => true)

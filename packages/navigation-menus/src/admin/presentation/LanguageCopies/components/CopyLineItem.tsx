@@ -4,6 +4,7 @@ import { Alert, Button, ProgressBar, Select, Tag, Text } from "@webiny/admin-ui"
 import type { CopyLineVm, ILanguageCopiesPresenter } from "../abstractions.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
+import { CopyLineActionsMenu } from "./CopyLineActionsMenu.js";
 import { CopySyncError } from "./CopySyncError.js";
 import { CopyTag } from "./CopyTag.js";
 import { SourceChangesItem } from "./SourceChangesItem.js";
@@ -14,7 +15,7 @@ export interface CopyLineItemProps {
     onOpenMenu: (menuId: string) => void;
 }
 
-/** A copy's section: status, tags, progress, sync mode, Sync now, Open, errors, changes. */
+/** A copy's section: status, tags, progress, sync mode, Sync now, Open, ⋯ (Detach), errors, changes. */
 export const CopyLineItem = observer(({ presenter, line, onOpenMenu }: CopyLineItemProps) => {
     const syncNow = (
         <Button
@@ -51,6 +52,7 @@ export const CopyLineItem = observer(({ presenter, line, onOpenMenu }: CopyLineI
                             text={"Open"}
                             onClick={() => onOpenMenu(line.menuId)}
                         />
+                        <CopyLineActionsMenu presenter={presenter} line={line} />
                     </div>
                 </div>
                 {line.progress ? (

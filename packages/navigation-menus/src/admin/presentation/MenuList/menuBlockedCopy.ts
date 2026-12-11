@@ -3,7 +3,7 @@ import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
 import { STATUS_TAGS } from "../statusTag.js";
 import type { MenuDeleteBlockedCopy } from "./abstractions.js";
-import { menuActionState } from "./menuActionState.js";
+import { menuActionState } from "../menuActionState.js";
 import { menuStatusState } from "./menuStatusState.js";
 
 export interface MenuBlockedCopyPermissions {

@@ -1412,6 +1412,23 @@ describe("MenuListPresenter", () => {
             expect(listMenuSummaries).toHaveBeenCalledTimes(2);
         });
 
+        it("re-reads the list once after a detach from the drawer", async () => {
+            await setup();
+            presenter.openLanguageCopies("main");
+            await vi.waitFor(() => expect(presenter.languageCopies.vm.copies).toHaveLength(1));
+            presenter.languageCopies.openDetach("main-de");
+            presenter.languageCopies.detach.setIdentifier("main-de");
+            await vi.waitFor(() => expect(presenter.languageCopies.detach.vm.canSubmit).toBe(true));
+
+            await presenter.languageCopies.detach.submit();
+
+            expect(detachMenuCopy).toHaveBeenCalledWith("main-de", "main-de");
+            await vi.waitFor(() => expect(getMenuCopies).toHaveBeenCalledTimes(2));
+            await vi.waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
+            await settle();
+            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+        });
+
         it("has no unsaved changes of its own", async () => {
             await setup();
             presenter.openLanguageCopies("main");
