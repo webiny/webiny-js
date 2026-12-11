@@ -214,6 +214,21 @@ const TestListForm = (props: NodeDataFormProps) => {
     );
 };
 
+/** A lead form: writes `source` through the same `onChange` as the data form. */
+const TestListLeadForm = (props: NodeDataFormProps) => {
+    const source = typeof props.data.source === "string" ? props.data.source : "";
+    return (
+        <label>
+            {"Lead"}
+            <input
+                value={source}
+                disabled={props.readOnly}
+                onChange={event => props.onChange({ ...props.data, source: event.target.value })}
+            />
+        </label>
+    );
+};
+
 /** The props of every render of `TestLinkForm`, oldest first. */
 const linkFormRenders: NodeDataFormProps[] = [];
 
@@ -240,6 +255,7 @@ const CONFIGS: NodeTypeConfig[] = [
     {
         type: "testList",
         form: TestListForm,
+        leadForm: TestListLeadForm,
         placementLabel: "Show pages",
         titleDescription: () => "Shown only when pages appear as children.",
         itemNoun: "pages"
@@ -812,6 +828,41 @@ describe("NodeFormPanel", () => {
             expect(isBefore(title, placement)).toBe(true);
             expect(isBefore(placement, data)).toBe(true);
             expect(form().getByText("Shown only when pages appear as children.")).toBeTruthy();
+        });
+
+        it("puts the lead form right after Node type, before Title, placement and the data form", async () => {
+            const { presenter } = await renderPanels();
+            selectNode(presenter, "news");
+
+            const lead = form().getByRole("textbox", { name: "Lead" });
+            expect(isBefore(typeSelect(), lead)).toBe(true);
+            expect(isBefore(lead, textInput(/Title/))).toBe(true);
+            expect(isBefore(lead, form().getByRole("radiogroup", { name: "Show pages" }))).toBe(
+                true
+            );
+            expect(isBefore(lead, form().getByRole("textbox", { name: "Draft" }))).toBe(true);
+        });
+
+        it("hands the lead form the node's data and the same onChange as the data form", async () => {
+            const { presenter } = await renderPanels();
+            selectNode(presenter, "news");
+
+            fireEvent.change(form().getByRole("textbox", { name: "Lead" }), {
+                target: { value: "blog" }
+            });
+
+            expect(presenter.nodeForm.vm.node?.data.source).toBe("blog");
+            expect((form().getByRole("textbox", { name: "Lead" }) as HTMLInputElement).value).toBe(
+                "blog"
+            );
+            expect(presenter.vm.dirty).toBe(true);
+        });
+
+        it("renders no lead form for a type without one", async () => {
+            const { presenter } = await renderPanels();
+            selectNode(presenter, "contact");
+
+            expect(form().queryByRole("textbox", { name: "Lead" })).toBeNull();
         });
 
         it("shows the list preview beside a list node's form", async () => {

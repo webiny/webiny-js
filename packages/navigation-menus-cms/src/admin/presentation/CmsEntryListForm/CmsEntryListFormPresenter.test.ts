@@ -5,6 +5,7 @@ import { DomainError, Result } from "@webiny/feature/admin";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
+import { ListModelChange } from "~/admin/domain/ListModelChange.js";
 import { CmsEntryListFormPresenterFeature } from "./feature.js";
 import type { ICmsEntryListFormPresenter } from "./abstractions.js";
 
@@ -219,7 +220,7 @@ describe("CmsEntryListFormPresenter", () => {
             open(presenter, { ...STORED, where: { body_startsWith: "x" } });
             await flush();
 
-            expect(presenter.vm.modelError).toBe("This model can't be used in menus.");
+            expect(presenter.vm.describeError).toBe("This model can't be used in menus.");
             expect(presenter.vm.fields).toEqual([]);
             expect(presenter.vm.query.rows[0].unavailable).toBeNull();
             expect(presenter.vm.errors.conditions.rows).toEqual({});
@@ -233,17 +234,17 @@ describe("CmsEntryListFormPresenter", () => {
             await flush();
 
             expect(presenter.vm.loading).toBe(false);
-            expect(presenter.vm.modelError).toBe("No access.");
+            expect(presenter.vm.describeError).toBe("No access.");
         });
 
-        it("shows the modelId save error before the describe text", async () => {
+        it("keeps the modelId save error out of the describe error (the lead form shows it)", async () => {
             const { presenter } = setup({
                 describe: async () => Result.fail(new DomainError({ message: "No access." }))
             });
             open(presenter, STORED, { modelId: "Pick a model." });
             await flush();
 
-            expect(presenter.vm.modelError).toBe("Pick a model.");
+            expect(presenter.vm.describeError).toBe("No access.");
         });
 
         it("marks a disallowed row only after the describe answer", async () => {
@@ -443,6 +444,29 @@ describe("CmsEntryListFormPresenter", () => {
         });
     });
 
+    describe("lead form model change", () => {
+        it("follows the lead form's next data: no rows, Conditions mode, the new model described", async () => {
+            const { presenter, describe } = setup();
+            const onChange = vi.fn();
+            const data = { ...STORED, where: { title_contains: "a" }, sort: ["price_ASC"] };
+            presenter.init({ data, errors: {}, onChange });
+            await flush();
+            presenter.vm.query.setMode("raw");
+            expect(presenter.vm.query.rows.length).toBe(1);
+
+            const next = ListModelChange.from(data, "product").next();
+            presenter.update({ data: next, errors: {}, onChange });
+            await flush();
+
+            expect(presenter.vm.modelId).toBe("product");
+            expect(presenter.vm.query.rows).toEqual([]);
+            expect(presenter.vm.query.mode).toBe("conditions");
+            expect(presenter.vm.sortField).toBe("firstPublishedOn");
+            expect(describe).toHaveBeenLastCalledWith("cmsEntryList", { modelId: "product" });
+            expect(onChange).not.toHaveBeenCalled();
+        });
+    });
+
     describe("outside model change", () => {
         it("never marks the new model's rows with the old model's fields", async () => {
             const { presenter } = setup({
@@ -460,7 +484,7 @@ describe("CmsEntryListFormPresenter", () => {
             presenter.update({ data: { ...data, modelId: "product" }, errors: {}, onChange });
             await flush();
 
-            expect(presenter.vm.modelError).toBe("No access.");
+            expect(presenter.vm.describeError).toBe("No access.");
             expect(presenter.vm.query.rows[0].unavailable).toBeNull();
             expect(presenter.vm.errors.conditions.rows).toEqual({});
         });

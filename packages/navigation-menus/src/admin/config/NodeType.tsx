@@ -10,6 +10,7 @@ const BaseNodeType = makeDecoratable(
         icon,
         description,
         form,
+        leadForm,
         titleRequired,
         linkless,
         defaultData,
@@ -45,6 +46,9 @@ const BaseNodeType = makeDecoratable(
                     />
                 ) : null}
                 {form ? <Property id={getId(type, "form")} name={"form"} value={form} /> : null}
+                {leadForm ? (
+                    <Property id={getId(type, "leadForm")} name={"leadForm"} value={leadForm} />
+                ) : null}
                 {titleRequired ? (
                     <Property
                         id={getId(type, "titleRequired")}
