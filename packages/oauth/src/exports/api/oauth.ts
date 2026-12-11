@@ -1,6 +1,7 @@
 /*
- * OAuthIssuer: the authorization server's public URL. Decorate it when the API sits behind a proxy or
- * tunnel whose public address the request headers don't carry.
+ * OAuthIssuer: the authorization server's public URL. For a tunnel (ngrok) or another domain, set
+ * `<OAuth issuerDomain="abc.ngrok.app" />` in `webiny.config.tsx` instead: it replaces the domain and
+ * keeps the path Webiny uses. Implement or decorate this only for what that can't express.
  */
 export { OAuthIssuer } from "~/api/features/issuer/abstractions.js";
 
