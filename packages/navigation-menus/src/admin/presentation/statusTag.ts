@@ -6,7 +6,7 @@ export interface StatusTag {
     variant: TagProps["variant"];
 }
 
-/** The outlined neutral tag of a sync state (designer answers 53, 73, 80); the editor and the drawer share it. */
+/** The outlined neutral tag of a sync state (answers 53, 73, 80), shared by the editor and drawer. */
 export const SYNC_OUTLINE: TagProps["variant"] = "neutral-base-outline";
 
 /** The menu status as a word in a `Tag` (7a); the list and the editor toolbar share it. */

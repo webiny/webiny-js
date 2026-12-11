@@ -1418,7 +1418,7 @@ describe("MenuListPresenter", () => {
             await vi.waitFor(() => expect(presenter.languageCopies.vm.copies).toHaveLength(1));
 
             const line = presenter.languageCopies.vm.copies[0];
-            expect(line.syncModeOptions.every(option => option.disabled === false)).toBe(true);
+            expect(line.blockedSyncModes).toEqual([]);
         });
 
         it("disposes the drawer presenter with the list", async () => {

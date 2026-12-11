@@ -33,8 +33,8 @@ afterEach(cleanup);
 const syncModeOf = (overrides: Partial<CopySyncModeVm> = {}): CopySyncModeVm => ({
     value: "draft",
     options: [
-        { label: "Sync to draft", value: "draft", disabled: false },
-        { label: "Publish when translated", value: "publishWhenTranslated", disabled: false }
+        { label: "Sync to draft", value: "draft" },
+        { label: "Publish when translated", value: "publishWhenTranslated" }
     ],
     disabled: false,
     note: null,
@@ -125,12 +125,8 @@ describe("CopySyncControls", () => {
                     note: "Publishing is unavailable with unsaved changes.",
                     syncNowDisabledReason: DIRTY_REASON,
                     options: [
-                        { label: "Sync to draft", value: "draft", disabled: false },
-                        {
-                            label: "Publish when translated",
-                            value: "publishWhenTranslated",
-                            disabled: true
-                        }
+                        { label: "Sync to draft", value: "draft" },
+                        { label: "Publish when translated", value: "publishWhenTranslated" }
                     ]
                 })
             })

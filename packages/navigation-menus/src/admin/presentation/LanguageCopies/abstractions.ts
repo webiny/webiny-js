@@ -52,6 +52,8 @@ export interface SourceChangesVm {
     title: string;
     open: boolean;
     loading: boolean;
+    /** A load finished with an answer; the list is only meaningful from then on. */
+    loaded: boolean;
     error: string | null;
     items: SourceChangeVm[];
 }
@@ -67,7 +69,6 @@ export interface SyncModeOptionVm {
 export interface SyncModeSelectOptionVm {
     label: string;
     value: string;
-    disabled: boolean;
 }
 
 /** The sync error of a copy, as the view words it. */
@@ -85,14 +86,13 @@ export interface CopyLineVm {
     progress: CopyProgressVm | null;
     /** The raw mode; an unknown one is shown as it is, with the `Select` disabled. */
     syncMode: string;
-    syncModeOptions: SyncModeOptionVm[];
-    /** The publishing modes a pick is ignored for now; the options themselves are never disabled. */
+    /** The publishing modes a pick is ignored for now; no option is ever disabled. */
     blockedSyncModes: SyncMode[];
     /** The `Select` options: the known modes, or the unknown mode alone. */
     syncModeSelectOptions: SyncModeSelectOptionVm[];
     /** The selected mode's description (the `Select` `description` prop). */
     syncModeDescription: string | null;
-    /** Why options are disabled (the `Select` `note` prop). */
+    /** Why a publishing mode is blocked, or the select is disabled (the `Select` `note` prop). */
     syncModeNote: string | null;
     syncModeDisabled: boolean;
     syncNowDisabledReason: string | null;

@@ -14,7 +14,7 @@ export const SourceChangesItem = observer(({ presenter, line }: SourceChangesIte
     if (!changes) {
         return null;
     }
-    const noChanges = !changes.loading && !changes.error && changes.items.length === 0;
+    const noChanges = changes.loaded && !changes.error && changes.items.length === 0;
     return (
         <Accordion>
             <Accordion.Item

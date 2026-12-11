@@ -11,7 +11,6 @@ import type {
     CopyTagVm,
     SourceChangesVm,
     SourceChangeVm,
-    SyncModeOptionVm,
     SyncModeSelectOptionVm
 } from "./abstractions.js";
 
@@ -82,7 +81,6 @@ export class CopyLine {
     toVm(): CopyLineVm {
         const { copy, action } = this.input;
         const option = SYNC_MODE_OPTIONS.find(item => item.value === copy.syncMode);
-        const syncModeOptions = this.syncModeOptions();
         return {
             menuId: copy.menuId,
             languageLabel: this.input.languageLabel,
@@ -90,12 +88,8 @@ export class CopyLine {
             tags: this.tags(),
             progress: this.progress(),
             syncMode: copy.syncMode,
-            syncModeOptions,
             blockedSyncModes: this.blockedSyncModes(),
-            syncModeSelectOptions: this.syncModeSelectOptions(
-                syncModeOptions,
-                option !== undefined
-            ),
+            syncModeSelectOptions: this.syncModeSelectOptions(option !== undefined),
             syncModeDescription: option?.description ?? null,
             syncModeNote: this.syncModeNote(),
             syncModeDisabled: !this.input.permissions.canEdit || !option || action.busy,
@@ -160,16 +154,6 @@ export class CopyLine {
         return null;
     }
 
-    private syncModeOptions(): SyncModeOptionVm[] {
-        // Never disabled: picking a blocked mode is ignored and the note says why (Decision 7).
-        return SYNC_MODE_OPTIONS.map(option => ({
-            value: option.value,
-            label: option.label,
-            description: option.description,
-            disabled: false
-        }));
-    }
-
     private blockedSyncModes(): SyncMode[] {
         if (this.publishingDisabledReason() === null) {
             return [];
@@ -178,19 +162,13 @@ export class CopyLine {
         return publishing.map(option => option.value);
     }
 
-    private syncModeSelectOptions(
-        options: SyncModeOptionVm[],
-        known: boolean
-    ): SyncModeSelectOptionVm[] {
+    // No option is ever disabled: picking a blocked mode is ignored and the note says why (Decision 7).
+    private syncModeSelectOptions(known: boolean): SyncModeSelectOptionVm[] {
         if (!known) {
             const syncMode = this.input.copy.syncMode;
-            return [{ label: syncMode, value: syncMode, disabled: false }];
+            return [{ label: syncMode, value: syncMode }];
         }
-        return options.map(option => ({
-            label: option.label,
-            value: option.value,
-            disabled: option.disabled
-        }));
+        return SYNC_MODE_OPTIONS.map(option => ({ label: option.label, value: option.value }));
     }
 
     private syncModeNote(): string | null {
@@ -224,6 +202,7 @@ export class CopyLine {
             title: `What changed in ${this.input.sourceLanguageLabel} since the last sync`,
             open: state?.open ?? false,
             loading: state?.loading ?? false,
+            loaded: state?.items != null,
             error: state?.error ?? null,
             items: items.map<SourceChangeVm>(change => ({
                 kindText: CHANGE_KINDS[change.kind].text,

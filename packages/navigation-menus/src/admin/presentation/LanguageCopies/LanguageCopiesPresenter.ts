@@ -161,7 +161,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
 
     async setSyncMode(menuId: string, syncMode: SyncMode): Promise<void> {
         const line = this.lines().find(item => item.menuId === menuId);
-        const option = line?.syncModeOptions.find(item => item.value === syncMode);
+        const option = line?.syncModeSelectOptions.find(item => item.value === syncMode);
         // A blocked publishing mode is ignored; the note shows why (Decision 7).
         if (!line || !option || line.blockedSyncModes.includes(syncMode) || line.syncModeDisabled) {
             return;
