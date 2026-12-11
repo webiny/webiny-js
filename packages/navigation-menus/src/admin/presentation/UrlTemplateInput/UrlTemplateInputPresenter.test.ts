@@ -206,6 +206,35 @@ describe("UrlTemplateInputPresenter", () => {
             expect(presenter.vm.showPlaceholders).toBe(false);
         });
 
+        it("a blur during a pointer press hides the row only after the press", async () => {
+            presenter.focus();
+            presenter.pointerDown();
+            presenter.blur();
+            expect(presenter.vm.showPlaceholders).toBe(true);
+            presenter.pointerUp();
+            expect(presenter.vm.showPlaceholders).toBe(true);
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.showPlaceholders).toBe(false);
+        });
+
+        it("a re-focus before the deferred blur keeps the visit", async () => {
+            presenter.focus();
+            presenter.pointerDown();
+            presenter.blur();
+            presenter.pointerUp();
+            presenter.focus();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.showPlaceholders).toBe(true);
+        });
+
+        it("a press that ended before the blur hides the row at once", () => {
+            presenter.focus();
+            presenter.pointerDown();
+            presenter.pointerUp();
+            presenter.blur();
+            expect(presenter.vm.showPlaceholders).toBe(false);
+        });
+
         it("stays while the full menu is open after focus left", () => {
             presenter.focus();
             presenter.setMenuOpen(true);
