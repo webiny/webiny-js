@@ -12,6 +12,14 @@ export interface CopyControlsInput {
     dirty: boolean;
 }
 
+// Placeholders (7g Decision 6; the designer list).
+const MODE_NOTES: Record<string, string> = {
+    manual: "Syncs when you use Sync now",
+    draft: "Changes arrive as a draft",
+    publish: "Publishes with the original",
+    publishWhenTranslated: "Publishes by itself at 100%"
+};
+
 /** The toolbar's mode and "Sync now" and the Restore buttons; the read-only reason wins. */
 export class CopyControls {
     private constructor(private readonly input: CopyControlsInput) {}
@@ -33,6 +41,15 @@ export class CopyControls {
             syncNowDisabledReason: readOnlyReason ?? line.syncNowDisabledReason,
             busy: line.busy
         };
+    }
+
+    /** What the copy's sync mode does; null without a copy line and for a mode with no note. */
+    modeNote(): string | null {
+        const { line } = this.input;
+        if (!line || !Object.hasOwn(MODE_NOTES, line.syncMode)) {
+            return null;
+        }
+        return MODE_NOTES[line.syncMode];
     }
 
     /** Null when Restore is enabled, and while saving or restoring (the view reads `editable`). */

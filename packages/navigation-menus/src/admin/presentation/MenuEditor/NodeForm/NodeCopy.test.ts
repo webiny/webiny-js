@@ -36,6 +36,7 @@ const input = (
     typeLabel: type => (type === "link" ? "Link" : type),
     issues,
     flaggedPosition: position,
+    pickText: null,
     ...extra
 });
 
@@ -117,8 +118,27 @@ describe("NodeCopy", () => {
 
         expect(vm.problem).toEqual({
             variant: "warning",
-            text: "The target of this node is unpublished or deleted. Pick another one."
+            text: "The target of this node is unpublished or deleted. Pick another one.",
+            actionText: null
         });
+    });
+
+    it("offers the registration's pick text as the not-live action", () => {
+        const vm = vmOf({ pickText: "Pick a page" }, [{ code: "notLive" }]);
+
+        expect(vm.problem?.actionText).toBe("Pick a page");
+    });
+
+    it("offers no action while the editor does not accept edits", () => {
+        const vm = vmOf({ pickText: "Pick a page", editable: false }, [{ code: "notLive" }]);
+
+        expect(vm.problem?.actionText).toBeNull();
+    });
+
+    it("offers no action on a missing translation", () => {
+        const vm = vmOf({ pickText: "Pick a page" }, [{ code: "missingTranslation" }]);
+
+        expect(vm.problem?.actionText).toBeNull();
     });
 
     it("turns a missing translation into an info", () => {
@@ -126,7 +146,8 @@ describe("NodeCopy", () => {
 
         expect(vm.problem).toEqual({
             variant: "info",
-            text: "There is no German version of this target yet. It links to the English one until there is."
+            text: "There is no German version of this target yet. It links to the English one until there is.",
+            actionText: null
         });
     });
 

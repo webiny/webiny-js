@@ -44,6 +44,7 @@ export const NavigationMenusWbAdmin = () => {
                     icon={<PageIcon />}
                     description={"Pick one page. Uses the page title unless you type one."}
                     form={WbPageForm}
+                    pickText={"Pick a page"}
                     titleRequired={pageTitleRequired}
                     titleDescription={pageTitleDescription}
                     titleFallbackTag={"Uses page title"}

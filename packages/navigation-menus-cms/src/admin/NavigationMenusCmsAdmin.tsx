@@ -60,6 +60,7 @@ export const NavigationMenusCmsAdmin = () => {
                     icon={<EntryIcon />}
                     description={"Pick a model, then one entry."}
                     form={CmsEntryForm}
+                    pickText={"Pick an entry"}
                     titleRequired={linkTitleRequired}
                     titleDescription={entryTitleDescription}
                     titleFallbackTag={"Uses entry title"}

@@ -473,6 +473,50 @@ describe("NodeTreePanel", () => {
             expect(presenter.vm.selectedId).not.toBe("news");
         });
 
+        const spacerOf = (title: string): Element | null =>
+            rowOf(title).querySelector("span[aria-hidden='true'].w-md");
+
+        it("keeps a spacer where the checkbox would be on a row that cannot be checked", async () => {
+            await renderPanel({ copy: true, tree: reviewTree() });
+
+            expect(within(rowOf("About")).queryByRole("checkbox")).toBeNull();
+            expect(spacerOf("About")).not.toBeNull();
+            expect(spacerOf("Contact")).not.toBeNull();
+            expect(within(rowOf("News")).getByRole("checkbox")).toBeTruthy();
+            expect(spacerOf("News")).toBeNull();
+        });
+
+        it("shows no spacer in a read-only copy or in an original", async () => {
+            await renderPanel({ copy: true, canEdit: false, tree: reviewTree() });
+            expect(spacerOf("About")).toBeNull();
+            cleanup();
+
+            await renderPanel({ tree: reviewTree() });
+            expect(spacerOf("About")).toBeNull();
+        });
+
+        it("says no node matches a search that matches nothing", async () => {
+            const presenter = await renderPanel({ copy: true, tree: reviewTree() });
+
+            fireEvent.change(screen.getByPlaceholderText("Search titles, targets, URLs"), {
+                target: { value: "zzz" }
+            });
+
+            expect(presenter.vm.search).toBe("zzz");
+            expect(screen.getByText('No nodes match "zzz".')).toBeTruthy();
+            expect(screen.queryByText("About")).toBeNull();
+        });
+
+        it("says no node matches a search in an original too", async () => {
+            await renderPanel({ tree: reviewTree() });
+
+            fireEvent.change(screen.getByPlaceholderText("Search titles, targets, URLs"), {
+                target: { value: " zzz " }
+            });
+
+            expect(screen.getByText('No nodes match "zzz".')).toBeTruthy();
+        });
+
         it("shows the selection bar for a checked row and clears it", async () => {
             const presenter = await renderPanel({ copy: true, tree: reviewTree() });
 
@@ -489,7 +533,7 @@ describe("NodeTreePanel", () => {
             const before = presenter.vm.selectedId;
             const row = rowOf("News");
 
-            fireEvent.click(within(row).getByText("Close"));
+            fireEvent.click(within(row).getByText("Mark as reviewed"));
 
             const news = presenter.vm.tree.find(item => item.id === "news");
             expect(news?.movedBySync).toBe(false);
@@ -574,7 +618,7 @@ describe("NodeTreePanel", () => {
             await renderPanel({ copy: true, canEdit: false, tree: reviewTree() });
 
             expect(checkboxes()).toHaveLength(0);
-            expect(within(rowOf("News")).queryByText("Close")).toBeNull();
+            expect(within(rowOf("News")).queryByText("Mark as reviewed")).toBeNull();
             expect(screen.getByText("Flagged")).toBeTruthy();
         });
 
@@ -582,7 +626,7 @@ describe("NodeTreePanel", () => {
             await renderPanel({ tree: reviewTree() });
 
             expect(checkboxes()).toHaveLength(0);
-            expect(screen.queryByText("Close")).toBeNull();
+            expect(screen.queryByText("Mark as reviewed")).toBeNull();
             expect(screen.queryByText("Flagged")).toBeNull();
         });
     });

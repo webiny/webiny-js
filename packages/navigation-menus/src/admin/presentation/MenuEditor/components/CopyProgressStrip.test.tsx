@@ -27,7 +27,8 @@ const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
         { text: "Needs translation", variant: "warning-light", count: 2 },
         { text: "Missing translation", variant: "destructive-light", count: 1 }
     ],
-    publishesAtFull: false,
+    modeNote: null,
+    restored: [],
     nextFlaggedDisabledReason: null,
     flaggedPosition: null,
     selectedIds: [],
@@ -82,13 +83,37 @@ describe("CopyProgressStrip", () => {
         expect(screen.queryByRole("progressbar")).toBeNull();
     });
 
-    it("says it publishes by itself at 100% only in publish-when-translated mode", () => {
-        renderStrip(vmOf({ publishesAtFull: true }));
-        expect(screen.getByText("Publishes by itself at 100%")).toBeTruthy();
-        cleanup();
+    it("shows the mode note at the end of the strip, after the spacer", () => {
+        renderStrip(vmOf({ modeNote: "Publishes by itself at 100%" }));
 
+        const note = screen.getByText("Publishes by itself at 100%");
+        const spacer = note.previousElementSibling;
+        expect(spacer?.className).toContain("ml-auto");
+        expect(note.nextElementSibling?.contains(nextButton())).toBe(true);
+    });
+
+    it("shows no note without one", () => {
         renderStrip(vmOf());
-        expect(screen.queryByText("Publishes by itself at 100%")).toBeNull();
+
+        expect(screen.queryByText(/Publishes by itself/)).toBeNull();
+    });
+
+    it("lays the bar, the tags and the controls out as one wrapping row", () => {
+        renderStrip(vmOf({ modeNote: "Changes arrive as a draft" }));
+
+        const row = screen.getByText("Needs translation · 2").closest(".flex-wrap") as HTMLElement;
+        expect(row).not.toBeNull();
+        expect(row.contains(nextButton())).toBe(true);
+        expect(row.contains(screen.getByRole("progressbar"))).toBe(true);
+        expect(row.contains(screen.getByText("Needs translation · 2"))).toBe(true);
+    });
+
+    it("announces J on Next flagged and hides the key cap from the name", () => {
+        renderStrip(vmOf());
+
+        expect(nextButton().getAttribute("aria-keyshortcuts")).toBe("J");
+        expect(nextButton().querySelector("kbd")?.getAttribute("aria-hidden")).toBe("true");
+        expect(nextButton().textContent).toContain("Next flagged");
     });
 
     it("selects the next flagged node on click", () => {

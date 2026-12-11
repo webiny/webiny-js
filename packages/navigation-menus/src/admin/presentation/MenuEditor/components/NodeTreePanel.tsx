@@ -44,6 +44,8 @@ const LIST_NODES_LABEL = "List nodes";
 // Placeholders (7f Decisions 6, 15).
 const EMPTY_FLAGGED_TEXT = "No flagged nodes.";
 const EMPTY_SYNC_CHANGED_TEXT = "No nodes changed by sync.";
+// Placeholder (7g, answer 77).
+const noSearchMatchText = (query: string): string => `No nodes match "${query}".`;
 
 type Row = NodeDto<EditorTreeRowData>;
 
@@ -164,6 +166,9 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
     const filterEmptyText =
         copyEditor.vm.filter === "flagged" ? EMPTY_FLAGGED_TEXT : EMPTY_SYNC_CHANGED_TEXT;
 
+    const searchEmpty =
+        vm.search.trim() !== "" && vm.filterIds !== null && vm.filterIds.length === 0;
+
     let treeBody: React.ReactNode;
     if (vm.tree.length === 0) {
         treeBody = (
@@ -173,6 +178,12 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                 description={EMPTY_DESCRIPTION}
                 actions={addNodeButton}
             />
+        );
+    } else if (searchEmpty) {
+        treeBody = (
+            <Text size={"sm"} className={MUTED}>
+                {noSearchMatchText(vm.search.trim())}
+            </Text>
         );
     } else if (filterEmpty) {
         treeBody = (

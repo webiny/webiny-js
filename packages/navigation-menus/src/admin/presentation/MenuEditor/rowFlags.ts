@@ -2,6 +2,7 @@ import type { TagProps } from "@webiny/admin-ui";
 import type { ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import { SYNC_OUTLINE } from "../statusTag.js";
 
 /** A status word on a tree row; existing admin-ui `Tag` variants only. */
 export interface RowTag {
@@ -132,7 +133,7 @@ export const rowFlags = (input: RowFlagsInput): RowTag[] => {
     }
     const dismiss = input.dismissible ? "reviewed" : null;
     if (node.movedBySync) {
-        add(MOVED_BY_SYNC_TEXT, MUTED, dismiss);
+        add(MOVED_BY_SYNC_TEXT, SYNC_OUTLINE, dismiss);
     } else if (node.changedBySync) {
         add(CHANGED_BY_SYNC_TEXT, MUTED, dismiss);
     }

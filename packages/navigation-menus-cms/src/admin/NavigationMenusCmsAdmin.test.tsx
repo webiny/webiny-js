@@ -146,6 +146,14 @@ describe("NavigationMenusCmsAdmin", () => {
         expect(model.leadForm).toBeUndefined();
     });
 
+    it("gives only the entry type a pick text", async () => {
+        const config = await readConfig();
+        const [entry, model, list] = config.nodeTypes;
+        expect(entry.pickText).toBe("Pick an entry");
+        expect(model.pickText).toBeUndefined();
+        expect(list.pickText).toBeUndefined();
+    });
+
     it("never requires an entry or model title, requires a list title only as children", async () => {
         const [entry, model, list] = (await readConfig()).nodeTypes;
         expect(entry.titleRequired?.(createNode({}))).toBe(false);

@@ -93,11 +93,42 @@ describe("useEditorHotkeys: J", () => {
         expect(selectFlagged).toHaveBeenCalledWith("next");
     });
 
-    it("ignores Shift and Ctrl", () => {
+    it("selects the previous flagged node on Shift+J", () => {
         const { selectFlagged, target } = setup();
 
+        press(target("plain"), "J", { shiftKey: true });
         press(target("plain"), "j", { shiftKey: true });
+
+        expect(selectFlagged).toHaveBeenCalledTimes(2);
+        expect(selectFlagged).toHaveBeenCalledWith("previous");
+        expect(selectFlagged).not.toHaveBeenCalledWith("next");
+    });
+
+    it("selects the previous flagged node on Shift+J of a non-Latin layout", () => {
+        const { selectFlagged, target } = setup();
+
+        press(target("plain"), "О", { code: "KeyJ", shiftKey: true });
+
+        expect(selectFlagged).toHaveBeenCalledWith("previous");
+    });
+
+    it("ignores Ctrl, Meta and Alt, with or without Shift", () => {
+        const { selectFlagged, target } = setup();
+
         press(target("plain"), "j", { ctrlKey: true });
+        press(target("plain"), "j", { metaKey: true });
+        press(target("plain"), "j", { altKey: true });
+        press(target("plain"), "j", { ctrlKey: true, shiftKey: true });
+        press(target("plain"), "j", { metaKey: true, shiftKey: true });
+        press(target("plain"), "j", { altKey: true, shiftKey: true });
+
+        expect(selectFlagged).not.toHaveBeenCalled();
+    });
+
+    it("ignores Shift+J typed into an input", () => {
+        const { selectFlagged, target } = setup();
+
+        press(target("field"), "J", { shiftKey: true });
 
         expect(selectFlagged).not.toHaveBeenCalled();
     });
@@ -178,6 +209,14 @@ describe("useEditorHotkeys: J", () => {
 });
 
 describe("useEditorHotkeys: while saving", () => {
+    it("Shift+J does nothing", () => {
+        const { selectFlagged, target } = setup({ saving: true });
+
+        press(target("plain"), "J", { shiftKey: true });
+
+        expect(selectFlagged).not.toHaveBeenCalled();
+    });
+
     it("J does nothing", () => {
         const { selectFlagged, target } = setup({ saving: true });
 

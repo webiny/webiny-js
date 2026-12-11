@@ -76,7 +76,7 @@ describe("rowFlags", () => {
 
     it("tags both flags only as moved by sync", () => {
         expect(rowFlags(input({ node: node({ changedBySync: true, movedBySync: true }) }))).toEqual(
-            [{ text: "Moved by sync", variant: "neutral-muted", dismiss: null }]
+            [{ text: "Moved by sync", variant: "neutral-base-outline", dismiss: null }]
         );
     });
 
@@ -225,7 +225,7 @@ describe("rowFlags", () => {
         expect(tags).toEqual([
             { text: "Needs translation", variant: "warning-light", dismiss: null },
             { text: "Missing translation", variant: "accent-light", dismiss: null },
-            { text: "Moved by sync", variant: "neutral-muted", dismiss: null }
+            { text: "Moved by sync", variant: "neutral-base-outline", dismiss: null }
         ]);
     });
 

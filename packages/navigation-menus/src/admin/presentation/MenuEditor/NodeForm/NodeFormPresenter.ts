@@ -648,7 +648,8 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             languageLabel: host.languageLabel(host.vm.language),
             typeLabel: type => this.typeLabel(type),
             issues: host.nodeBuildIssues(node.id),
-            flaggedPosition: copyEditor.vm.flaggedPosition
+            flaggedPosition: copyEditor.vm.flaggedPosition,
+            pickText: this.nodeType(node.type)?.config?.pickText ?? null
         }).toVm();
     }
 
