@@ -41,8 +41,15 @@ export interface IUrlTemplateInputPresenter {
      * new, non-empty value when there is a context. Not read only.
      */
     focus(): void;
-    /** Focus left the input and its placeholder row. */
+    /**
+     * Focus left the input and its placeholder row. During a pointer press the row stays until the
+     * press and its click are over, so nothing below the field moves under the pointer.
+     */
     blur(): void;
+    /** A pointer press started anywhere on the page. */
+    pointerDown(): void;
+    /** The pointer press ended; a blur during the press ends the focus visit on the next tick. */
+    pointerUp(): void;
     /** The full placeholder menu opened or closed; opening loads the placeholders. */
     setMenuOpen(open: boolean): void;
     /** Loads the placeholders on the first open for the current key and context. */

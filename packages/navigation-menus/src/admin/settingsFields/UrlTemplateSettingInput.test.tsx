@@ -188,6 +188,43 @@ describe("UrlTemplateSettingInput", () => {
         expect(screen.queryByText("Insert")).toBeNull();
     });
 
+    it("a press on a control below the field clicks it: the row stays until the click", async () => {
+        const outside = document.createElement("button");
+        outside.textContent = "Cancel";
+        let rowAtClick: boolean | null = null;
+        const onClick = vi.fn(() => {
+            rowAtClick = screen.queryByText("Insert") !== null;
+        });
+        outside.addEventListener("click", onClick);
+        document.body.appendChild(outside);
+        try {
+            const { preview, list } = setup();
+            await focusInput();
+            expect(await screen.findByText("Insert")).toBeTruthy();
+
+            await act(async () => {
+                fireEvent.pointerDown(outside);
+                fireEvent.mouseDown(outside);
+                outside.focus();
+            });
+            expect(screen.getByText("Insert")).toBeTruthy();
+            await act(async () => {
+                fireEvent.pointerUp(outside);
+                fireEvent.mouseUp(outside);
+                fireEvent.click(outside);
+            });
+            expect(onClick).toHaveBeenCalledTimes(1);
+            expect(rowAtClick).toBe(true);
+
+            await wait(10);
+            expect(screen.queryByText("Insert")).toBeNull();
+            expect(list).toHaveBeenCalledTimes(1);
+            expect(preview).toHaveBeenCalledTimes(1);
+        } finally {
+            outside.remove();
+        }
+    });
+
     it("loads the placeholders once across focus visits", async () => {
         const { list } = setup();
         await focusInput();

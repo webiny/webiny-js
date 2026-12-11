@@ -32,6 +32,11 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
 
     private focused = false;
     private menuOpen = false;
+    /** A pointer press is in progress anywhere on the page. */
+    private pointerPressed = false;
+    /** Focus left during a pointer press: the visit ends once the press (and its click) is over. */
+    private blurPending = false;
+    private blurTimer: ReturnType<typeof setTimeout> | null = null;
 
     private placeholders: SettingPlaceholder[] = [];
     private placeholdersLoaded = false;
@@ -53,10 +58,19 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
     ) {
         makeAutoObservable<
             UrlTemplateInputPresenterImpl,
-            "onChange" | "timer" | "placeholdersRequest" | "previewRequestId"
+            | "onChange"
+            | "timer"
+            | "placeholdersRequest"
+            | "previewRequestId"
+            | "pointerPressed"
+            | "blurPending"
+            | "blurTimer"
         >(this, {
             onChange: observableRef,
             timer: false,
+            pointerPressed: false,
+            blurPending: false,
+            blurTimer: false,
             placeholdersRequest: false,
             previewRequestId: false
         });
@@ -115,6 +129,7 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
     }
 
     focus(): void {
+        this.cancelPendingBlur();
         if (this.focused || this.readOnly) {
             return;
         }
@@ -127,7 +142,32 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
     }
 
     blur(): void {
-        this.focused = false;
+        /*
+         * Hiding the row now would move whatever sits below the field before the press ends, so
+         * the release, and with it the click, would land elsewhere.
+         */
+        if (this.pointerPressed) {
+            this.blurPending = true;
+            return;
+        }
+        this.endFocus();
+    }
+
+    pointerDown(): void {
+        this.pointerPressed = true;
+    }
+
+    pointerUp(): void {
+        this.pointerPressed = false;
+        if (!this.blurPending) {
+            return;
+        }
+        this.blurPending = false;
+        // The next tick: the click of this press is dispatched right after the release.
+        this.blurTimer = setTimeout(() => {
+            this.blurTimer = null;
+            this.endFocus();
+        }, 0);
     }
 
     setMenuOpen(open: boolean): void {
@@ -167,8 +207,22 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
 
     dispose(): void {
         this.clearTimer();
+        this.cancelPendingBlur();
+        this.pointerPressed = false;
         this.placeholdersRequest++;
         this.previewRequestId++;
+    }
+
+    private endFocus(): void {
+        this.focused = false;
+    }
+
+    private cancelPendingBlur(): void {
+        this.blurPending = false;
+        if (this.blurTimer) {
+            clearTimeout(this.blurTimer);
+            this.blurTimer = null;
+        }
     }
 
     private async loadPlaceholders(): Promise<void> {
