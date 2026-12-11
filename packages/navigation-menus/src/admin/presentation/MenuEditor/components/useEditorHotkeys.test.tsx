@@ -7,6 +7,7 @@ import { useEditorHotkeys } from "./useEditorHotkeys.js";
 
 interface IPresenterOptions {
     active?: boolean;
+    reviewActive?: boolean;
     dialog?: boolean;
     settingsOpen?: boolean;
     copiesOpen?: boolean;
@@ -24,7 +25,13 @@ const createPresenter = (options: IPresenterOptions = {}) => {
         revisions: { vm: { open: false } },
         menuSettings: { vm: { open: options.settingsOpen ?? false } },
         languageCopies: { vm: { open: options.copiesOpen ?? false } },
-        copyEditor: { vm: { active: options.active ?? true }, selectFlagged },
+        copyEditor: {
+            vm: {
+                active: options.active ?? true,
+                reviewActive: options.reviewActive ?? true
+            },
+            selectFlagged
+        },
         save: vi.fn()
     };
     return { presenter: presenter as unknown as IMenuEditorPresenter, selectFlagged };
@@ -199,8 +206,18 @@ describe("useEditorHotkeys: J", () => {
         expect(selectFlagged).not.toHaveBeenCalled();
     });
 
-    it("ignores the key in an editor that is not a copy's", () => {
+    it("walks in an original too (A93)", () => {
         const { selectFlagged, target } = setup({ active: false });
+
+        press(target("plain"), "j");
+        press(target("plain"), "J", { shiftKey: true });
+
+        expect(selectFlagged).toHaveBeenNthCalledWith(1, "next");
+        expect(selectFlagged).toHaveBeenNthCalledWith(2, "previous");
+    });
+
+    it("ignores the key outside review mode, such as in a revision view", () => {
+        const { selectFlagged, target } = setup({ active: false, reviewActive: false });
 
         press(target("plain"), "j");
 

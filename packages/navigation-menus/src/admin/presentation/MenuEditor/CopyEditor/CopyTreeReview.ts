@@ -19,6 +19,9 @@ import { SYNC_OUTLINE } from "../../statusTag.js";
 
 export type CopyTreeFilter = "all" | "flagged" | "syncChanged";
 
+/** Which menu is reviewed: a copy counts every kind, an original only the shared ones (A93). */
+export type ReviewScope = "copy" | "original";
+
 const FILTER_MODES: string[] = ["all", "flagged", "syncChanged"];
 
 export interface CopyTreeReviewInput {
@@ -57,6 +60,8 @@ export interface CopyFilterResult {
 interface FlagKind {
     text: string;
     variant: TagProps["variant"];
+    /** An original counts it too; translation and sync kinds are a copy's only. */
+    shared: boolean;
 }
 
 interface ReviewEntry {
@@ -71,15 +76,15 @@ interface ReviewEntry {
 
 /** The flag kinds in display order. */
 const FLAG_KINDS: FlagKind[] = [
-    { text: NEEDS_TRANSLATION_TEXT, variant: WARNING },
-    { text: MISSING_TRANSLATION_TEXT, variant: ACCENT },
-    { text: BROKEN_TEXT, variant: DESTRUCTIVE },
-    { text: URL_NOT_BUILT_TEXT, variant: DESTRUCTIVE },
-    { text: RULE_INVALID_TEXT, variant: DESTRUCTIVE },
-    { text: UNKNOWN_TYPE_TEXT, variant: DESTRUCTIVE },
-    { text: FIX_ERRORS_TEXT, variant: DESTRUCTIVE },
-    { text: MOVED_BY_SYNC_TEXT, variant: SYNC_OUTLINE },
-    { text: CHANGED_BY_SYNC_TEXT, variant: SYNC_OUTLINE }
+    { text: NEEDS_TRANSLATION_TEXT, variant: WARNING, shared: false },
+    { text: MISSING_TRANSLATION_TEXT, variant: ACCENT, shared: false },
+    { text: BROKEN_TEXT, variant: DESTRUCTIVE, shared: true },
+    { text: URL_NOT_BUILT_TEXT, variant: DESTRUCTIVE, shared: true },
+    { text: RULE_INVALID_TEXT, variant: DESTRUCTIVE, shared: true },
+    { text: UNKNOWN_TYPE_TEXT, variant: DESTRUCTIVE, shared: true },
+    { text: FIX_ERRORS_TEXT, variant: DESTRUCTIVE, shared: true },
+    { text: MOVED_BY_SYNC_TEXT, variant: SYNC_OUTLINE, shared: false },
+    { text: CHANGED_BY_SYNC_TEXT, variant: SYNC_OUTLINE, shared: false }
 ];
 
 /** The build issue codes that flag a node, and the flag kind each one counts under. */
@@ -90,7 +95,7 @@ const ISSUE_FLAG_TEXTS: Record<string, string> = {
     queryInvalid: RULE_INVALID_TEXT
 };
 
-/** What the copy editor shows about the translation and sync state of a copy's tree. */
+/** What the review shows about a tree: a copy's translation and sync state, any menu's problems. */
 export class CopyTreeReview {
     private readonly byId = new Map<string, ReviewEntry>();
 
@@ -118,9 +123,12 @@ export class CopyTreeReview {
         return { nodes, translated, percent };
     }
 
-    flagCounts(): CopyFlagCount[] {
+    flagCounts(scope: ReviewScope): CopyFlagCount[] {
         const counts: CopyFlagCount[] = [];
         for (const kind of FLAG_KINDS) {
+            if (scope === "original" && !kind.shared) {
+                continue;
+            }
             const count = this.entries.filter(entry => entry.flagTexts.includes(kind.text)).length;
             if (count > 0) {
                 counts.push({ text: kind.text, variant: kind.variant, count });

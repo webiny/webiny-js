@@ -1127,6 +1127,23 @@ describe("NodeFormPanel", () => {
             expect(form().queryByRole("button", { name: "Node actions" })).toBeNull();
         });
 
+        it("walks the flagged nodes of an original, without marks (A93)", async () => {
+            const { presenter } = await renderPanels({
+                buildNodeIssues: { plc: [{ code: "notLive" }] }
+            });
+            const select = vi.spyOn(presenter.copyEditor, "selectFlagged");
+            selectNode(presenter, "plc");
+
+            expect(form().getByText("Node 1 of 2 flagged")).toBeTruthy();
+            fireEvent.click(form().getByRole("button", { name: "Next flagged node" }));
+            expect(select).toHaveBeenCalledWith("next");
+            fireEvent.click(form().getByRole("button", { name: "Previous flagged node" }));
+            expect(select).toHaveBeenCalledWith("previous");
+            expect(form().queryByRole("button", { name: "Mark as translated" })).toBeNull();
+            expect(form().queryByRole("button", { name: "Mark as reviewed" })).toBeNull();
+            expect(form().queryByRole("textbox", { name: /Original title/ })).toBeNull();
+        });
+
         it("keeps the marks out of the header node actions, and in the row's", async () => {
             const { presenter } = await renderPanels(COPY);
             selectNode(presenter, "contact");

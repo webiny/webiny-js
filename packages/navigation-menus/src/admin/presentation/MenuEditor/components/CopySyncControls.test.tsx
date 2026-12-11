@@ -45,6 +45,8 @@ const syncModeOf = (overrides: Partial<CopySyncModeVm> = {}): CopySyncModeVm => 
 
 const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
     active: true,
+    reviewActive: true,
+    filterItems: ["all", "flagged", "syncChanged"],
     editable: true,
     readOnlyReason: null,
     filter: "all",

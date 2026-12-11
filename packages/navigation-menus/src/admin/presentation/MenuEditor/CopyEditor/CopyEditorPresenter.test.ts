@@ -6,6 +6,7 @@ import { DomainError, Result } from "@webiny/feature/admin";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import type { MenuCopiesData, MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuDetails, MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { updateNode } from "~/admin/domain/menuTree/treeEdits.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
@@ -70,6 +71,7 @@ interface FakeState {
     tombstones: EditorNode[];
     copy: MenuCopyItem | null;
     search: Set<string> | null;
+    issues: Record<string, MenuNodeIssue[]>;
     vmThrows: boolean;
 }
 
@@ -123,6 +125,7 @@ describe("CopyEditorPresenter", () => {
             tombstones: [],
             copy: copyItem(),
             search: null,
+            issues: {},
             vmThrows: false
         };
         // Observable like the editor's own state, so the presenter's computed values follow it.
@@ -131,7 +134,8 @@ describe("CopyEditorPresenter", () => {
             tree: observableRef,
             tombstones: observableRef,
             copy: observableRef,
-            search: observableRef
+            search: observableRef,
+            issues: observableRef
         });
         const markBuilding = vi.fn();
         const refresh = vi.fn(async () => undefined);
@@ -161,7 +165,7 @@ describe("CopyEditorPresenter", () => {
             rootMenuId: () => "root",
             copyItem: () => state.copy,
             validationIds: () => new Set<string>(),
-            nodeBuildIssues: () => [],
+            nodeBuildIssues: (id: string) => state.issues[id] ?? [],
             kinds: () => ({ isKnown: () => true, expands: () => false }),
             languageLabel: (language: string | null) => language ?? "Any",
             typeLabel: (type: string) => `Type ${type}`,
@@ -238,8 +242,11 @@ describe("CopyEditorPresenter", () => {
     describe("view model", () => {
         it("is active only for a copy's latest revision", () => {
             expect(presenter.vm.active).toBe(true);
+            expect(presenter.vm.reviewActive).toBe(true);
+            expect(presenter.vm.filterItems).toEqual(["all", "flagged", "syncChanged"]);
             host.state.vm = { ...host.state.vm, viewingRevision: { id: "x" } as never };
             expect(presenter.vm.active).toBe(false);
+            expect(presenter.vm.reviewActive).toBe(false);
             host.state.vm = { ...host.state.vm, viewingRevision: null, isCopy: false };
             expect(presenter.vm.active).toBe(false);
             expect(presenter.vm.editable).toBe(false);
@@ -285,6 +292,89 @@ describe("CopyEditorPresenter", () => {
             host.state.vm = { ...host.state.vm, readOnly: true, readOnlyReason: "permission" };
             expect(presenter.vm.checkableIds).toEqual([]);
             expect(presenter.vm.editable).toBe(false);
+        });
+    });
+
+    describe("an original (A93)", () => {
+        // A Broken node and a stale translation flag the original does not count.
+        const showOriginal = (): void => {
+            host.state.vm = { ...host.state.vm, isCopy: false, sourceLanguageLabel: null };
+            host.state.copy = null;
+            host.state.tree = [
+                node("a"),
+                node("b", { needsTranslation: true }),
+                node("c", { children: [node("d")] })
+            ];
+            host.state.issues = { d: [{ code: "notLive" }] };
+        };
+
+        beforeEach(() => {
+            showOriginal();
+        });
+
+        it("is in review mode without the copy editor", () => {
+            expect(presenter.vm.reviewActive).toBe(true);
+            expect(presenter.vm.active).toBe(false);
+            expect(presenter.vm.editable).toBe(false);
+        });
+
+        it("counts only the shared flag kinds and has no progress, mode note or checkboxes", () => {
+            expect(presenter.vm.flagCounts).toEqual([
+                { text: "Broken", variant: "destructive-light", count: 1 }
+            ]);
+            expect(presenter.vm.progress).toBeNull();
+            expect(presenter.vm.modeNote).toBeNull();
+            expect(presenter.vm.syncMode).toBeNull();
+            expect(presenter.vm.checkableIds).toEqual([]);
+            expect(presenter.vm.selectAllCount).toBeNull();
+        });
+
+        it("offers All and Flagged only", () => {
+            expect(presenter.vm.filterItems).toEqual(["all", "flagged"]);
+            presenter.setFilter("syncChanged");
+            expect(presenter.vm.filter).toBe("all");
+            expect(presenter.filter()).toBeNull();
+        });
+
+        it("filters to the flagged nodes", () => {
+            host.state.tree = [node("a"), node("b"), node("c", { children: [node("d")] })];
+            host.state.issues = { d: [{ code: "notLive" }], a: [{ code: "urlNotBuilt" }] };
+            presenter.setFilter("flagged");
+            expect(presenter.vm.filter).toBe("flagged");
+            expect(presenter.filter()?.matchIds).toEqual(["a", "d"]);
+            expect(host.reveal).toHaveBeenCalledWith(["c"]);
+        });
+
+        it("walks the flagged nodes and reports the position", () => {
+            host.state.tree = [node("a"), node("c", { children: [node("d")] })];
+            host.state.issues = { a: [{ code: "notLive" }], d: [{ code: "notLive" }] };
+            presenter.selectFlagged("next");
+            expect(host.select).toHaveBeenLastCalledWith("a");
+            presenter.selectFlagged("next");
+            expect(host.select).toHaveBeenLastCalledWith("d");
+            presenter.selectFlagged("previous");
+            expect(host.select).toHaveBeenLastCalledWith("a");
+            expect(presenter.vm.flaggedPosition).toEqual({ index: 1, total: 2 });
+            expect(presenter.vm.nextFlaggedDisabledReason).toBeNull();
+        });
+
+        it("offers no marks and refuses them", () => {
+            presenter.markTranslated(["b"]);
+            expect(host.patchNodes).not.toHaveBeenCalled();
+            expect(presenter.marksFor("b")).toEqual({
+                canMarkTranslated: false,
+                canMarkReviewed: false
+            });
+        });
+
+        it("is not in review mode in a revision view", () => {
+            host.state.vm = { ...host.state.vm, viewingRevision: { id: "x" } as never };
+            expect(presenter.vm.reviewActive).toBe(false);
+            expect(presenter.vm.flagCounts).toEqual([]);
+            presenter.selectFlagged("next");
+            presenter.setFilter("flagged");
+            expect(host.select).not.toHaveBeenCalled();
+            expect(presenter.vm.filter).toBe("all");
         });
     });
 

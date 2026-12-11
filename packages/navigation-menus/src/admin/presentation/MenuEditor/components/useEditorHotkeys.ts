@@ -38,10 +38,10 @@ const flaggedDirection = (event: KeyboardEvent): FlaggedDirection | null => {
  * is blocked by it. The browser's save dialog is always prevented; the open state is read at
  * event time, so a dialog, the build details or the revisions drawer opening applies at once.
  * Read-only and saving are refused by `save()` itself; while saving, the key is only prevented
- * (also with a drawer open) and `j` does nothing. `j` selects the next flagged node of a copy and
- * Shift+`j` the previous one (7f Decision 5): not with Ctrl, Meta or Alt, while typing, inside a
- * dialog or a menu, after another handler took the key, with a dialog or the menu settings or
- * language copies drawer open, or in an editor that is not a copy's.
+ * (also with a drawer open) and `j` does nothing. `j` selects the next flagged node and Shift+`j`
+ * the previous one, in a copy and in an original (7f Decision 5, A93): not with Ctrl, Meta or Alt,
+ * while typing, inside a dialog or a menu, after another handler took the key, with a dialog or the
+ * menu settings or language copies drawer open, or outside review mode (a revision view).
  */
 export const useEditorHotkeys = ({ presenter }: EditorHotkeysInput): void => {
     useEffect(() => {
@@ -61,7 +61,7 @@ export const useEditorHotkeys = ({ presenter }: EditorHotkeysInput): void => {
                 // The menu settings and language copies drawers own the page while open.
                 const drawerOpen =
                     presenter.menuSettings.vm.open || presenter.languageCopies.vm.open;
-                if (!isBlocked() && !drawerOpen && presenter.copyEditor.vm.active) {
+                if (!isBlocked() && !drawerOpen && presenter.copyEditor.vm.reviewActive) {
                     presenter.copyEditor.selectFlagged(direction);
                 }
                 return;

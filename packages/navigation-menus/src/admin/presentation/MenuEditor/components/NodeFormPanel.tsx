@@ -93,14 +93,17 @@ const customFieldsText = (count: number): string =>
     count === 1 ? "1 field added by your developers" : `${count} fields added by your developers`;
 
 const HeaderActions = observer(({ presenter, node, vm }: NodeFormProps) => {
-    // A read-only editor keeps only the flagged walk of a copy.
+    // The walk shows in any menu, the marks only in a copy (A93).
+    const showCopyHeader = vm.copy !== null || vm.flaggedText !== "";
+    // A read-only editor keeps only the flagged walk.
     if (presenter.vm.readOnly) {
-        if (!vm.copy) {
+        if (!showCopyHeader) {
             return null;
         }
         return (
             <NodeCopyHeader
                 copy={vm.copy}
+                flaggedText={vm.flaggedText}
                 nodeId={node.id}
                 copyEditor={presenter.copyEditor}
                 showMarks={false}
@@ -109,10 +112,15 @@ const HeaderActions = observer(({ presenter, node, vm }: NodeFormProps) => {
     }
     const menu = <NodeActionsMenu presenter={presenter} nodeId={node.id} placement={"header"} />;
     let actions = menu;
-    if (vm.copy) {
+    if (showCopyHeader) {
         actions = (
             <>
-                <NodeCopyHeader copy={vm.copy} nodeId={node.id} copyEditor={presenter.copyEditor} />
+                <NodeCopyHeader
+                    copy={vm.copy}
+                    flaggedText={vm.flaggedText}
+                    nodeId={node.id}
+                    copyEditor={presenter.copyEditor}
+                />
                 {menu}
             </>
         );

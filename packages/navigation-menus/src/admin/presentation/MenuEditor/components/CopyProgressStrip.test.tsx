@@ -19,6 +19,8 @@ afterEach(cleanup);
 
 const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
     active: true,
+    reviewActive: true,
+    filterItems: ["all", "flagged", "syncChanged"],
     editable: true,
     readOnlyReason: null,
     filter: "all",
@@ -46,6 +48,17 @@ const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
     ...overrides
 });
 
+const originalVm = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm =>
+    vmOf({
+        active: false,
+        filterItems: ["all", "flagged"],
+        editable: false,
+        progress: null,
+        flagCounts: [{ text: "Broken", variant: "destructive-light", count: 1 }],
+        sourceLanguageLabel: "",
+        ...overrides
+    });
+
 const renderStrip = (vm: CopyEditorVm) => {
     const presenter = { vm, selectFlagged: vi.fn() };
     render(
@@ -60,11 +73,35 @@ const nextButton = (): HTMLButtonElement =>
     screen.getByRole("button", { name: /Next flagged/ }) as HTMLButtonElement;
 
 describe("CopyProgressStrip", () => {
-    it("renders nothing when the copy editor is not active", () => {
-        renderStrip(vmOf({ active: false }));
+    it("renders nothing outside review mode, such as in a revision view", () => {
+        renderStrip(vmOf({ active: false, reviewActive: false }));
 
         expect(screen.queryByText(/nodes translated/)).toBeNull();
         expect(screen.queryByRole("button", { name: /Next flagged/ })).toBeNull();
+    });
+
+    it("shows the flag Tags and Next flagged in an original, without bar or note (A93)", () => {
+        const presenter = renderStrip(originalVm());
+
+        expect(screen.getByText("Broken · 1")).toBeTruthy();
+        expect(screen.queryByRole("progressbar")).toBeNull();
+        expect(screen.queryByText(/nodes translated/)).toBeNull();
+        expect(nextButton().getAttribute("aria-keyshortcuts")).toBe("J");
+        fireEvent.click(nextButton());
+        expect(presenter.selectFlagged).toHaveBeenCalledWith("next");
+    });
+
+    it("renders nothing in an original without flags", () => {
+        renderStrip(originalVm({ flagCounts: [], nextFlaggedDisabledReason: "No flagged nodes." }));
+
+        expect(screen.queryByRole("button", { name: /Next flagged/ })).toBeNull();
+    });
+
+    it("keeps the strip of a copy without flags", () => {
+        renderStrip(vmOf({ flagCounts: [], nextFlaggedDisabledReason: "No flagged nodes." }));
+
+        expect(screen.getByRole("progressbar")).toBeTruthy();
+        expect(nextButton().disabled).toBe(true);
     });
 
     it("shows the progress and the flag counts", () => {

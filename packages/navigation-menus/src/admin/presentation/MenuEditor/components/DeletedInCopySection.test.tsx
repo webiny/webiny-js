@@ -20,6 +20,8 @@ afterEach(cleanup);
 
 const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
     active: true,
+    reviewActive: true,
+    filterItems: ["all", "flagged", "syncChanged"],
     editable: true,
     readOnlyReason: null,
     filter: "all",

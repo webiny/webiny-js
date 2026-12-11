@@ -30,6 +30,10 @@ import { OriginalTitles } from "./OriginalTitles.js";
 // Placeholders (7f Decisions 4, 13).
 const NO_FLAGGED_REASON = "No flagged nodes.";
 
+const COPY_FILTERS: CopyTreeFilter[] = ["all", "flagged", "syncChanged"];
+// An original has no sync changes (A93).
+const ORIGINAL_FILTERS: CopyTreeFilter[] = ["all", "flagged"];
+
 class CopyEditorPresenterImpl implements ICopyEditorPresenter {
     private host: CopyEditorHost | null = null;
     private filterMode: CopyTreeFilter = "all";
@@ -78,8 +82,11 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
 
     get vm(): CopyEditorVm {
         const host = this.host;
-        if (!host || !this.isActive) {
+        if (!host || !this.reviewActive) {
             return this.inactiveVm();
+        }
+        if (!this.isActive) {
+            return this.originalVm();
         }
         const shownFlagged = this.shownFlaggedIds;
         const selectAllCount = this.selectAllIds.length;
@@ -87,11 +94,13 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         const syncChanged = new Set(this.review?.syncChangedIds() ?? []);
         return {
             active: true,
+            reviewActive: true,
+            filterItems: COPY_FILTERS,
             editable: this.editable,
             readOnlyReason: this.readOnlyReason,
             filter: this.filterMode,
             progress: this.progress(),
-            flagCounts: this.review?.flagCounts() ?? [],
+            flagCounts: this.review?.flagCounts("copy") ?? [],
             modeNote: this.controls(host).modeNote(),
             nextFlaggedDisabledReason: shownFlagged.length === 0 ? NO_FLAGGED_REASON : null,
             flaggedPosition: this.walkOver(shownFlagged).position(),
@@ -158,7 +167,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
 
     setFilter(mode: CopyTreeFilter): void {
         const host = this.host;
-        if (!host || !this.isActive) {
+        if (!host || !this.reviewActive || !this.filterItems.includes(mode)) {
             return;
         }
         this.filterMode = mode;
@@ -171,7 +180,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
 
     selectFlagged(direction: FlaggedDirection): void {
         const host = this.host;
-        if (!host || !this.isActive) {
+        if (!host || !this.reviewActive) {
             return;
         }
         const walk = this.walkOver(this.shownFlaggedIds);
@@ -328,9 +337,19 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         host.notifier?.success(text);
     }
 
+    /** The copy editor: a copy's latest revision. */
     private get isActive(): boolean {
+        return this.reviewActive && this.host?.vm.isCopy === true;
+    }
+
+    /** Any menu's latest revision (Decision 8). */
+    private get reviewActive(): boolean {
         const editor = this.host?.vm;
-        return editor !== undefined && editor.isCopy && editor.viewingRevision === null;
+        return editor !== undefined && editor.viewingRevision === null;
+    }
+
+    private get filterItems(): CopyTreeFilter[] {
+        return this.isActive ? COPY_FILTERS : ORIGINAL_FILTERS;
     }
 
     private get editable(): boolean {
@@ -444,9 +463,24 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         });
     }
 
+    /** The flags, the walk and the filter; nothing of a copy (Decision 8). */
+    private originalVm(): CopyEditorVm {
+        const shownFlagged = this.shownFlaggedIds;
+        const vm = this.inactiveVm();
+        vm.reviewActive = true;
+        vm.filterItems = ORIGINAL_FILTERS;
+        vm.flagCounts = this.review?.flagCounts("original") ?? [];
+        vm.nextFlaggedDisabledReason = shownFlagged.length === 0 ? NO_FLAGGED_REASON : null;
+        vm.flaggedPosition = this.walkOver(shownFlagged).position();
+        vm.mutedIds = this.filter()?.mutedIds ?? [];
+        return vm;
+    }
+
     private inactiveVm(): CopyEditorVm {
         return {
             active: false,
+            reviewActive: false,
+            filterItems: [],
             editable: false,
             readOnlyReason: null,
             filter: this.filterMode,

@@ -55,7 +55,7 @@ describe("CopyTreeReview", () => {
     it("counts flags in order, once per node and kind", () => {
         const review = CopyTreeReview.from(input(small()));
 
-        expect(review.flagCounts()).toEqual([
+        expect(review.flagCounts("copy")).toEqual([
             { text: "Needs translation", variant: "warning-light", count: 1 },
             { text: "Missing translation", variant: "accent-light", count: 1 },
             { text: "URL not built", variant: "destructive-light", count: 2 },
@@ -69,7 +69,7 @@ describe("CopyTreeReview", () => {
 
         const review = CopyTreeReview.from(input(tree));
 
-        expect(review.flagCounts()).toEqual([
+        expect(review.flagCounts("copy")).toEqual([
             { text: "Moved by sync", variant: "neutral-base-outline", count: 1 }
         ]);
     });
@@ -84,13 +84,34 @@ describe("CopyTreeReview", () => {
             input(tree, { issuesOf: id => issues[id] ?? [], validationIds: new Set(["c"]) })
         );
 
-        expect(review.flagCounts().map(flag => flag.text)).toEqual([
+        expect(review.flagCounts("copy").map(flag => flag.text)).toEqual([
             "Broken",
             "Rule invalid",
             "Unknown type",
             "Fix errors"
         ]);
         expect(review.flaggedIds()).toEqual(["a", "b", "c"]);
+    });
+
+    it("counts only the kinds an original shares with a copy (A93)", () => {
+        const tree = [...small(), node("m", { type: "mystery" })];
+        const issues: Record<string, MenuNodeIssue[]> = {
+            n1: [{ code: "notLive" }],
+            n5: [{ code: "urlNotBuilt" }],
+            n6: [{ code: "queryInvalid", reason: "fieldRemoved" }]
+        };
+
+        const review = CopyTreeReview.from(
+            input(tree, { issuesOf: id => issues[id] ?? [], validationIds: new Set(["n7"]) })
+        );
+
+        expect(review.flagCounts("original")).toEqual([
+            { text: "Broken", variant: "destructive-light", count: 1 },
+            { text: "URL not built", variant: "destructive-light", count: 1 },
+            { text: "Rule invalid", variant: "destructive-light", count: 1 },
+            { text: "Unknown type", variant: "destructive-light", count: 1 },
+            { text: "Fix errors", variant: "destructive-light", count: 1 }
+        ]);
     });
 
     it("lists flagged ids depth-first without a changed-only node", () => {
@@ -112,7 +133,7 @@ describe("CopyTreeReview", () => {
         const review = CopyTreeReview.from(input(tree, { issuesOf: () => [{ code: "other" }] }));
 
         expect(review.flaggedIds()).toEqual([]);
-        expect(review.flagCounts()).toEqual([]);
+        expect(review.flagCounts("copy")).toEqual([]);
     });
 
     it("lists sync-changed ids", () => {

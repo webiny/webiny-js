@@ -86,6 +86,8 @@ export interface NodeFormVm {
     copyNote: string | null;
     /** The copy parts of the form; null unless the open menu is an active copy. */
     copy: NodeCopyVm | null;
+    /** The walk over the flagged nodes in any menu (A93); "" outside review mode or without flags. */
+    flaggedText: string;
     /** URL overrides; null when the type lists no `overridableSettings` or is unknown. */
     overrides: NodeOverridesVm | null;
 }

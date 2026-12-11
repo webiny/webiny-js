@@ -27,6 +27,7 @@ import type {
     NodeTypeOption
 } from "./abstractions.js";
 import { buildNodeFieldsForm } from "./buildNodeFieldsForm.js";
+import { FlaggedText } from "./FlaggedText.js";
 import { NodeCopy } from "./NodeCopy.js";
 import type { NodeCopyVm } from "./NodeCopyVm.js";
 import type { NodeOverridesVm } from "./NodeOverridesVm.js";
@@ -160,6 +161,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
                 titleDescription: undefined,
                 copyNote: null,
                 copy: null,
+                flaggedText: "",
                 overrides: null
             };
         }
@@ -168,6 +170,11 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         const kind = this.kind(nodeType);
         const issues = this.issues(host, node);
         const copy = this.copy(host, node);
+        // The walk of any menu in review mode (A93).
+        let flaggedText = "";
+        if (host.copyEditor.vm.reviewActive) {
+            flaggedText = FlaggedText.from(host.copyEditor.vm.flaggedPosition).toString();
+        }
         const breadcrumb = nodePath(host.vm.tree, node.id)
             .map(ancestor => ancestor.title || this.typeLabel(ancestor.type))
             .join(PATH_SEPARATOR);
@@ -209,6 +216,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
                     ? copyNoteText(host.vm.sourceLanguageLabel ?? "")
                     : null,
             copy,
+            flaggedText,
             overrides: this.overrides(host, node, nodeType, kind === "readOnly", issues)
         };
     }
@@ -648,7 +656,6 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             languageLabel: host.languageLabel(host.vm.language),
             typeLabel: type => this.typeLabel(type),
             issues: host.nodeBuildIssues(node.id),
-            flaggedPosition: copyEditor.vm.flaggedPosition,
             pickText: this.nodeType(node.type)?.config?.pickText ?? null
         }).toVm();
     }
