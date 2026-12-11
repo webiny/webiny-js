@@ -9,6 +9,9 @@ export interface DetachCopyOpenInput {
     onClosed?(detached: boolean): void;
 }
 
+/** A host's toast after a detach; gets the copy's title and language label. */
+export type CopyDetachedListener = (title: string, languageLabel: string) => void;
+
 export interface DetachCopyVm {
     open: boolean;
     title: string;
@@ -38,4 +41,5 @@ export namespace DetachCopyPresenter {
     export type Interface = IDetachCopyPresenter;
     export type Vm = DetachCopyVm;
     export type OpenInput = DetachCopyOpenInput;
+    export type DetachedListener = CopyDetachedListener;
 }

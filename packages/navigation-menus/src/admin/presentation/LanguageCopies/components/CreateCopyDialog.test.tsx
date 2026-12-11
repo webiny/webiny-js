@@ -16,6 +16,9 @@ import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.
 import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChanges/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
+import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
+import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
+import { DetachCopyPresenter } from "../../Lifecycle/DetachCopy/DetachCopyPresenter.js";
 import { LanguageCopiesPresenter as Abstraction } from "../abstractions.js";
 import { LanguageCopiesPresenter } from "../LanguageCopiesPresenter.js";
 import { CreateCopyDialog } from "./CreateCopyDialog.js";
@@ -108,6 +111,14 @@ const renderDialog = async (options: IRenderOptions = {}) => {
             return Result.ok(options.languages ?? LANGUAGES);
         })
     } as unknown as ListLanguagesUseCase.Interface);
+    // The drawer's Detach dialog; this test never detaches.
+    container.registerInstance(CheckMenuSlugUseCase, {
+        execute: vi.fn()
+    } as unknown as CheckMenuSlugUseCase.Interface);
+    container.registerInstance(DetachMenuCopyUseCase, {
+        execute: vi.fn()
+    } as unknown as DetachMenuCopyUseCase.Interface);
+    container.register(DetachCopyPresenter);
     container.register(LanguageCopiesPresenter);
     const presenter = container.resolve(Abstraction);
 

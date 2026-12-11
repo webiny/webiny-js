@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import { menuActionState } from "./menuActionState.js";
 import type { MenuActionPermissions } from "./menuActionState.js";
+import type { MenuActionSubject } from "./menuActionState.js";
 
 interface ISummaryOverrides extends Partial<MenuSummary> {}
 
@@ -139,5 +140,20 @@ describe("menuActionState", () => {
         expect(copy.canDetach).toBe(false);
         expect(copy.detachDisabledReason).toBe(STOPPED);
         expect(copy.duplicatingDisabledReason).toBeNull();
+    });
+
+    it("disables Detach of a copy with unsaved changes", () => {
+        const copy: MenuActionSubject = {
+            isRoot: false,
+            duplicating: false,
+            duplicate: null,
+            hasUnsavedChanges: true
+        };
+        const dirty = menuActionState(copy, ALLOWED);
+        const notAllowed = menuActionState(copy, { canCreate: true, canEdit: false });
+
+        expect(dirty.canDetach).toBe(false);
+        expect(dirty.detachDisabledReason).toBe("Save or discard your changes first.");
+        expect(notAllowed.detachDisabledReason).toBe(NOT_EDIT);
     });
 });

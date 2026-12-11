@@ -3,6 +3,7 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import type { MenuLanguageOption } from "../MenuList/abstractions.js";
+import type { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import type { StatusTag } from "../statusTag.js";
 
 /** What a host of the drawer (the menu list, the editor) hears from it (Decision 5). */
@@ -11,6 +12,8 @@ export interface LanguageCopiesListener {
     copiesRead(data: MenuCopiesData): void;
     /** After a create or a mode change only; the data carries the change. */
     copiesChanged(data: MenuCopiesData): void;
+    /** After a detach from the drawer, once the drawer has read the copies again. */
+    copyDetached(menuId: string): void;
     /** The editor answers its own menu's dirty state, the list always `false`. */
     hasUnsavedChanges(menuId: string): boolean;
 }
@@ -96,6 +99,9 @@ export interface CopyLineVm {
     syncModeNote: string | null;
     syncModeDisabled: boolean;
     syncNowDisabledReason: string | null;
+    /** The menu list's Detach rules, and the host's unsaved changes (A63). */
+    canDetach: boolean;
+    detachDisabledReason: string | null;
     busy: boolean;
     actionError: string | null;
     syncError: SyncErrorVm | null;
@@ -135,11 +141,18 @@ export interface LanguageCopiesVm {
 
 export interface ILanguageCopiesPresenter {
     vm: LanguageCopiesVm;
+    /** The Detach dialog's presenter of the drawer's copy lines (A63). */
+    readonly detach: DetachCopyPresenter.Interface;
     open(input: LanguageCopiesOpenInput): void;
     close(): void;
     setSyncMode(menuId: string, syncMode: SyncMode): Promise<void>;
     syncNow(menuId: string): Promise<void>;
     toggleChanges(menuId: string, open: boolean): void;
+    /**
+     * Opens the Detach dialog on a copy line. After a detach `onDetached` gets the copy's title and
+     * language label, the copies are read again and the listener hears `copyDetached`.
+     */
+    openDetach(menuId: string, onDetached?: DetachCopyPresenter.DetachedListener): void;
     openCreate(): void;
     closeCreate(): void;
     setCreateLanguage(language: string): void;

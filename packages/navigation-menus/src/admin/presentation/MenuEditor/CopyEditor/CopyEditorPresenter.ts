@@ -476,7 +476,11 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
             copy,
             languageLabel: host.languageLabel(copy.language),
             sourceLanguageLabel: editor.sourceLanguageLabel ?? "",
-            permissions: { canEdit: editor.canEdit, canPublish: editor.canPublish },
+            permissions: {
+                canCreate: editor.canCreate,
+                canEdit: editor.canEdit,
+                canPublish: editor.canPublish
+            },
             dirty: editor.dirty,
             action: { busy: this.syncing, error: null },
             changes: null
