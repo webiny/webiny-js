@@ -42,6 +42,20 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
         return () => presenter.dispose();
     }, [presenter]);
 
+    // A press outside blurs the input before its click: the presenter keeps the row until it ends.
+    useEffect(() => {
+        const onPointerDown = (): void => presenter.pointerDown();
+        const onPointerUp = (): void => presenter.pointerUp();
+        document.addEventListener("pointerdown", onPointerDown, true);
+        document.addEventListener("pointerup", onPointerUp, true);
+        document.addEventListener("pointercancel", onPointerUp, true);
+        return () => {
+            document.removeEventListener("pointerdown", onPointerDown, true);
+            document.removeEventListener("pointerup", onPointerUp, true);
+            document.removeEventListener("pointercancel", onPointerUp, true);
+        };
+    }, [presenter]);
+
     const { vm } = presenter;
     // An inherited row shows no preview: a result from before a reset would describe another value.
     const showPreview = !inherited;
