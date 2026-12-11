@@ -201,12 +201,12 @@ describe("opening the panel", () => {
         const presenter = createPresenter(gateway);
 
         await open(presenter);
-        presenter.toggle();
+        presenter.hide();
 
         expect(presenter.vm.open).toBe(false);
         expect(presenter.vm.mounted).toBe(true);
 
-        presenter.toggle();
+        presenter.show();
         await advance(0);
 
         expect(presenter.vm.open).toBe(true);

@@ -178,10 +178,10 @@ export interface IActivityFilterMenuVm {
 export interface IActivityPanelViewModel {
     /**
      * Whether there is an entry to show the activity of. A new entry has none until it is saved,
-     * so the panel and its toggle stay away.
+     * so the panel stays away.
      */
     available: boolean;
-    /** Whether the panel is showing. Shared by the header toggle and the panel. */
+    /** Whether the panel is expanded, rather than collapsed to its rail. */
     open: boolean;
     /**
      * True from the first time the panel opens for this entry. The panel fetches on its first
@@ -238,7 +238,6 @@ export interface IActivityPanelPresenter {
     follow(source: () => IActivityPanelEntry | null): void;
     show(): void;
     hide(): void;
-    toggle(): void;
     toggleFilterBar(): void;
     setRevisionFilter(revision: string | null): void;
     setActorFilter(actorId: string | null): void;

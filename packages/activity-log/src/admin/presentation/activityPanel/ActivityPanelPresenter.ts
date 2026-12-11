@@ -28,8 +28,8 @@ type MissedRead = "save" | "summaries";
 /**
  * The activity panel beside an entry form: whether it is open, and the timeline inside it.
  *
- * One presenter for both, because the toggle lives in the entry header and the panel in the form
- * content, and neither owns the other. A singleton, so `dispose()` resets everything.
+ * A singleton, so the panel keeps one state however often the editor renders it, and `dispose()`
+ * resets everything.
  *
  * The panel is closed by default and fetches nothing until it is first opened: an entry's history
  * is the feature's most expensive read, and it waits for a deliberate click. Closed again, it stops
@@ -237,15 +237,6 @@ class ActivityPanelPresenterImpl implements PresenterAbstraction.Interface {
     hide(): void {
         this.opened = false;
         this.pauseBackgroundReads();
-    }
-
-    toggle(): void {
-        if (this.opened) {
-            this.hide();
-            return;
-        }
-
-        this.show();
     }
 
     toggleFilterBar(): void {

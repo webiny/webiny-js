@@ -26,13 +26,11 @@ import type { TimelineRecordDto } from "~/admin/domain/TimelineRecordDto.js";
 import { ListActivityRecordsFeature } from "~/admin/features/listActivityRecords/feature.js";
 import { ListActivityRecordsGateway } from "~/admin/features/listActivityRecords/index.js";
 import { ActivityPanel } from "~/admin/presentation/activityPanel/components/ActivityPanel.js";
-import { ActivityToggleButton } from "~/admin/presentation/activityPanel/components/ActivityToggleButton.js";
 import { ActivityPanelFeature } from "~/admin/presentation/activityPanel/feature.js";
 
 /*
- * The panel and its header toggle in the entry editor, against stand-ins for the CMS form and its
- * revision list: that the panel follows the entry the form shows, opens from either control, and
- * reads nothing until it does.
+ * The panel in the entry editor, against stand-ins for the CMS form and its revision list: that the
+ * panel follows the entry the form shows, opens from its rail, and reads nothing until it does.
  */
 
 afterEach(() => {
@@ -153,6 +151,8 @@ const record = (overrides: Partial<TimelineRecordDto> = {}): TimelineRecordDto =
     };
 };
 
+const RAIL = '[data-role="side-panel-rail-expand"]';
+
 const settle = async () => {
     await act(async () => {
         await new Promise(resolve => setTimeout(resolve, 0));
@@ -189,7 +189,6 @@ const renderEditor = (options: {
     const rendered = render(
         <DiContainerProvider container={container}>
             <AdminUiProvider>
-                <ActivityToggleButton />
                 <ActivityPanel />
             </AdminUiProvider>
         </DiContainerProvider>
@@ -199,32 +198,33 @@ const renderEditor = (options: {
         ...rendered,
         form,
         gateway,
+        rail: () => rendered.container.querySelector<HTMLElement>(RAIL),
         text: () => rendered.container.textContent ?? ""
     };
 };
 
 describe("the activity panel in the entry editor", () => {
-    it("offers neither the toggle nor the panel on an unsaved entry", async () => {
-        const { gateway, text } = renderEditor({ entry: null });
+    it("offers no panel on an unsaved entry", async () => {
+        const { gateway, rail, text } = renderEditor({ entry: null });
         await settle();
 
-        expect(screen.queryByTestId("cms.content-form.header.activity")).toBeNull();
+        expect(rail()).toBeNull();
         expect(text()).not.toContain("Activity");
         expect(gateway.execute).not.toHaveBeenCalled();
     });
 
     it("reads nothing until it is opened", async () => {
-        const { gateway } = renderEditor({ entry: savedEntry("v1") });
+        const { gateway, rail } = renderEditor({ entry: savedEntry("v1") });
         await settle();
 
-        expect(screen.getByTestId("cms.content-form.header.activity")).toBeTruthy();
+        expect(rail()).not.toBeNull();
         expect(gateway.execute).not.toHaveBeenCalled();
     });
 
-    it("opens from the header toggle and lists the entry's activity", async () => {
-        const { gateway, text } = renderEditor({ entry: savedEntry("v1") });
+    it("opens from its rail and lists the entry's activity", async () => {
+        const { gateway, rail, text } = renderEditor({ entry: savedEntry("v1") });
 
-        fireEvent.click(screen.getByTestId("cms.content-form.header.activity"));
+        fireEvent.click(rail()!);
         await settle();
 
         expect(gateway.execute).toHaveBeenCalledTimes(1);
@@ -237,15 +237,11 @@ describe("the activity panel in the entry editor", () => {
         expect(text()).toContain("Revision 1");
     });
 
-    it("opens from its rail, and collapses from its header", async () => {
-        const { container, gateway } = renderEditor({ entry: savedEntry("v1") });
-        const rail = container.querySelector<HTMLElement>('[data-role="side-panel-rail-expand"]');
+    it("collapses from its header", async () => {
+        const { container, rail } = renderEditor({ entry: savedEntry("v1") });
 
-        fireEvent.click(rail!);
+        fireEvent.click(rail()!);
         await settle();
-
-        expect(gateway.execute).toHaveBeenCalledTimes(1);
-
         fireEvent.click(screen.getByRole("button", { name: "Collapse Activity" }));
 
         const panel = container.querySelector('[data-role="collapsible-side-panel"]');
@@ -253,21 +249,21 @@ describe("the activity panel in the entry editor", () => {
     });
 
     it("labels revisions with the form's own revision list", async () => {
-        const { text } = renderEditor({
+        const { rail, text } = renderEditor({
             entry: savedEntry("v1"),
             revisions: [revision("entry-1#0001", "published")]
         });
 
-        fireEvent.click(screen.getByTestId("cms.content-form.header.activity"));
+        fireEvent.click(rail()!);
         await settle();
 
         expect(text()).toContain("published");
     });
 
     it("refreshes when the form saves the entry", async () => {
-        const { form, gateway } = renderEditor({ entry: savedEntry("v1") });
+        const { form, gateway, rail } = renderEditor({ entry: savedEntry("v1") });
 
-        fireEvent.click(screen.getByTestId("cms.content-form.header.activity"));
+        fireEvent.click(rail()!);
         await settle();
 
         act(() => form.save(savedEntry("v2")));
@@ -277,9 +273,9 @@ describe("the activity panel in the entry editor", () => {
     });
 
     it("stops following the form when the editor closes", async () => {
-        const { form, gateway, unmount } = renderEditor({ entry: savedEntry("v1") });
+        const { form, gateway, rail, unmount } = renderEditor({ entry: savedEntry("v1") });
 
-        fireEvent.click(screen.getByTestId("cms.content-form.header.activity"));
+        fireEvent.click(rail()!);
         await settle();
         unmount();
 
@@ -330,9 +326,9 @@ describe("the activity panel in the entry editor", () => {
                 { path: "budget", label: "Budget" }
             ]
         });
-        const { text } = renderEditor({ entry: savedEntry("v1"), model, records: [changed] });
+        const { rail, text } = renderEditor({ entry: savedEntry("v1"), model, records: [changed] });
 
-        fireEvent.click(screen.getByTestId("cms.content-form.header.activity"));
+        fireEvent.click(rail()!);
         await settle();
 
         expect(text()).toContain("Title");

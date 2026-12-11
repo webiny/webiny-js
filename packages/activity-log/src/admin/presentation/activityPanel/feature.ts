@@ -5,7 +5,7 @@ import { ActivityPanelPresenter } from "./ActivityPanelPresenter.js";
 export const ActivityPanelFeature = createFeature({
     name: "ActivityLog/Admin/ActivityPanel",
     register(container) {
-        // Singleton, so the header toggle and the panel share one state.
+        // Singleton, so every render of the panel reads one state.
         container.register(ActivityPanelPresenter).inSingletonScope();
     },
     resolve(container) {
