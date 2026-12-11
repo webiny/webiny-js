@@ -55,7 +55,7 @@ class DuplicateMenuPresenterImpl implements IDuplicateMenuPresenter {
         this.duplicating = false;
         this.error = null;
         this.isOpen = true;
-        this.setTitle(`${input.title} copy`);
+        this.setTitle(`${input.title} (copy)`);
     }
 
     close(): void {

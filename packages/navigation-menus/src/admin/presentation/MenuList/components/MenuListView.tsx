@@ -19,6 +19,7 @@ import { LanguageCopiesDrawer } from "../../LanguageCopies/components/LanguageCo
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { MenuListFilters } from "./MenuListFilters.js";
 import { MenuListTable } from "./MenuListTable.js";
+import { CodeChangedLine } from "./CodeChangedLine.js";
 import { MenuListEmpty } from "./MenuListEmpty.js";
 import { DeleteMenuDialog } from "./DeleteMenuDialog.js";
 import { DeleteMenuBlockedDialog } from "./DeleteMenuBlockedDialog.js";
@@ -139,6 +140,7 @@ const MenuListViewInner = observer(() => {
                             )
                         }
                     >
+                        {vm.codeChanged ? <CodeChangedLine text={vm.codeChanged} /> : null}
                         {vm.truncated ? (
                             <Alert type={"info"} variant={"subtle"}>
                                 {TRUNCATED}
