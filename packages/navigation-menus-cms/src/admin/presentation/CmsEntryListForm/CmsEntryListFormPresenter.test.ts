@@ -52,6 +52,8 @@ interface IDescriptionFixture {
 interface IFormHarness {
     data: Record<string, unknown>;
     onChange: Mock<(data: Record<string, unknown>) => void>;
+    /** Picks a model as the lead form does: writes `ListModelChange.next()` as the next props. */
+    pickModel: (modelId: string) => void;
 }
 
 const NOT_FOUND = "NavigationMenusCms/Model/NotFound";
@@ -146,14 +148,22 @@ const open = (
     data: Record<string, unknown>,
     errors: Record<string, string> = {}
 ): IFormHarness => {
-    const harness: IFormHarness = {
-        data,
-        onChange: vi.fn<(data: Record<string, unknown>) => void>()
-    };
     const onChange = (next: Record<string, unknown>): void => {
         harness.data = next;
         harness.onChange(next);
         presenter.update({ data: next, errors, onChange });
+    };
+    const pickModel = (modelId: string): void => {
+        const change = ListModelChange.from(harness.data, modelId);
+        const next = change.next();
+        if (next !== harness.data) {
+            onChange(next);
+        }
+    };
+    const harness: IFormHarness = {
+        data,
+        onChange: vi.fn<(data: Record<string, unknown>) => void>(),
+        pickModel
     };
     presenter.init({ data, errors, onChange });
     return harness;
@@ -304,14 +314,14 @@ describe("CmsEntryListFormPresenter", () => {
             const answers = [deferred<FoldersResult>(), deferred<FoldersResult>()];
             let call = 0;
             const { presenter } = setup({ folders: () => answers[call++].promise });
-            open(presenter, STORED);
+            const form = open(presenter, STORED);
             expect(presenter.vm.foldersLoading).toBe(true);
 
             answers[0].resolve(Result.ok(FOLDERS));
             await flush();
             expect(presenter.vm.foldersLoading).toBe(false);
 
-            presenter.setModel("product");
+            form.pickModel("product");
             expect(presenter.vm.foldersLoading).toBe(true);
             answers[1].resolve(Result.fail(new DomainError({ message: "No folders." })));
             await flush();
@@ -320,10 +330,10 @@ describe("CmsEntryListFormPresenter", () => {
 
         it("is not loading folders without a model or after dispose", () => {
             const { presenter } = setup({ folders: () => deferred<FoldersResult>().promise });
-            open(presenter, {});
+            const form = open(presenter, {});
             expect(presenter.vm.foldersLoading).toBe(false);
 
-            presenter.setModel("article");
+            form.pickModel("article");
             expect(presenter.vm.foldersLoading).toBe(true);
             presenter.dispose();
             expect(presenter.vm.foldersLoading).toBe(false);
@@ -362,7 +372,7 @@ describe("CmsEntryListFormPresenter", () => {
     });
 
     describe("model", () => {
-        it("a change resets where, sort and the rows, keeps the limit, and describes the new model once", async () => {
+        it("a lead form change resets where, sort and the rows, keeps the limit, and describes the new model once", async () => {
             const { presenter, describe, folders } = setup();
             const form = open(presenter, {
                 ...STORED,
@@ -373,7 +383,7 @@ describe("CmsEntryListFormPresenter", () => {
             await flush();
             expect(presenter.vm.query.rows.length).toBe(1);
 
-            presenter.setModel("product");
+            form.pickModel("product");
             await flush();
 
             expect(form.data).toEqual({
@@ -391,17 +401,6 @@ describe("CmsEntryListFormPresenter", () => {
             expect(folders.mock.calls).toEqual([["cms:article"], ["cms:product"]]);
         });
 
-        it("picking the same model changes nothing", async () => {
-            const { presenter, describe } = setup();
-            const form = open(presenter, STORED);
-            await flush();
-
-            presenter.setModel("article");
-
-            expect(form.onChange).not.toHaveBeenCalled();
-            expect(describe).toHaveBeenCalledTimes(1);
-        });
-
         it("drops the old model's describe and folder answers after a change", async () => {
             const answers: Record<string, IDeferred<DescribeResult>> = {
                 article: deferred<DescribeResult>(),
@@ -415,8 +414,8 @@ describe("CmsEntryListFormPresenter", () => {
                 describe: (_, input) => answers[String(input.modelId)].promise,
                 folders: type => folderAnswers[type].promise
             });
-            open(presenter, STORED);
-            presenter.setModel("product");
+            const form = open(presenter, STORED);
+            form.pickModel("product");
 
             answers.product.resolve(Result.ok(description({}, 50)));
             folderAnswers["cms:product"].resolve(Result.ok([{ id: "shop", label: "Shop" }]));

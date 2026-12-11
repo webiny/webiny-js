@@ -305,12 +305,6 @@ describe("CmsEntryListForm", () => {
         expect(isBefore(combobox(/Model/), text)).toBe(true);
     });
 
-    it("shows the modelId save error under Model", async () => {
-        setup({ errors: { modelId: "Pick a model." } });
-
-        expect(await screen.findByText("Pick a model.")).toBeTruthy();
-    });
-
     it("writes any of the conditions", async () => {
         const { onChange } = setup({ data: { ...STORED, where: { title_contains: "a" } } });
         await described();

@@ -1,5 +1,7 @@
-/** The sort a model change writes: the server default when no `sort` is stored. */
-const DEFAULT_SORT = "firstPublishedOn_DESC";
+import { LIST_DEFAULT_SORT_DIRECTION } from "./listDefaultSort.js";
+import { LIST_DEFAULT_SORT_FIELD } from "./listDefaultSort.js";
+
+const DEFAULT_SORT = `${LIST_DEFAULT_SORT_FIELD}_${LIST_DEFAULT_SORT_DIRECTION}`;
 
 /**
  * A `cmsEntryList` node's data after picking a model: the new `modelId`, the default sort and no

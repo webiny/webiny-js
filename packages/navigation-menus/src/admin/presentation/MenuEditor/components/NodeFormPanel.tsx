@@ -157,11 +157,18 @@ const TypeSelect = observer(({ presenter, node, vm }: NodeFormProps) => (
     />
 ));
 
+/** Which registration form `DataForm` renders: the data form or the lead form (A6). */
+type DataFormSlot = "form" | "leadForm";
+
+interface DataFormProps extends NodeFormProps {
+    slot: DataFormSlot;
+}
+
 /**
- * The registration's `data` form (Decision 4); the server's data issues as `errors`. Keyed by
- * node id, so two nodes of one type never share form state.
+ * The registration's `data` form (Decision 4) or lead form (A6); the server's data issues as
+ * `errors`. Keyed by node id, so two nodes of one type never share form state.
  */
-const DataForm = observer(({ presenter, node, vm }: NodeFormProps) => {
+const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
     const nodeId = node.id;
     // Stable (`NodeDataFormProps`): a form may list them in its effects. `onChange` writes to the
     // selected node; `onTargetTitle` is bound to this node.
@@ -173,7 +180,7 @@ const DataForm = observer(({ presenter, node, vm }: NodeFormProps) => {
         (title: string | null) => presenter.nodeForm.setTargetTitle(nodeId, title),
         [presenter, nodeId]
     );
-    const Form = presenter.vm.nodeTypes.find(item => item.type === node.type)?.config?.form;
+    const Form = presenter.vm.nodeTypes.find(item => item.type === node.type)?.config?.[slot];
     if (!Form) {
         return null;
     }
@@ -190,35 +197,16 @@ const DataForm = observer(({ presenter, node, vm }: NodeFormProps) => {
     );
 });
 
-/**
- * The registration's lead form, right after Node type (A6): the same props as the data form, so
- * both write through one `onChange`. Keyed by node id, as the data form.
- */
-const LeadForm = observer(({ presenter, node, vm }: NodeFormProps) => {
-    const nodeId = node.id;
-    const onChange = useCallback(
-        (data: Record<string, unknown>) => presenter.nodeForm.setData(data),
-        [presenter]
-    );
-    const onTargetTitle = useCallback(
-        (title: string | null) => presenter.nodeForm.setTargetTitle(nodeId, title),
-        [presenter, nodeId]
-    );
-    const Form = presenter.vm.nodeTypes.find(item => item.type === node.type)?.config?.leadForm;
-    if (!Form) {
+/** The registration's lead form, right after Node type (A6); nothing for a type without one. */
+const LeadFormColumn = observer((props: NodeFormProps) => {
+    const { presenter, node } = props;
+    const config = presenter.vm.nodeTypes.find(item => item.type === node.type)?.config;
+    if (!config?.leadForm) {
         return null;
     }
     return (
         <Grid.Column span={12}>
-            <Form
-                key={node.id}
-                node={node}
-                data={node.data}
-                onChange={onChange}
-                errors={vm.issues.data}
-                readOnly={vm.kind === "readOnly"}
-                onTargetTitle={onTargetTitle}
-            />
+            <DataForm {...props} slot={"leadForm"} />
         </Grid.Column>
     );
 });
@@ -291,7 +279,7 @@ const CopyNote = observer(({ vm }: NodeFormProps) =>
 const DataFormColumn = observer((props: NodeFormProps) =>
     props.vm.kind === "noForm" ? null : (
         <Grid.Column span={12}>
-            <DataForm {...props} />
+            <DataForm {...props} slot={"form"} />
         </Grid.Column>
     )
 );
@@ -420,7 +408,7 @@ const NodeFormFields = observer((props: NodeFormProps) => {
             <Grid.Column span={6}>
                 <TypeSelect {...props} />
             </Grid.Column>
-            <LeadForm {...props} />
+            <LeadFormColumn {...props} />
             {vm.placement ? (
                 // Expanding types: Title, the copy note, placement, then the data form (Decision 4).
                 <>

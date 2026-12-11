@@ -49,15 +49,13 @@ export interface ICmsEntryListFormPresenter {
     vm: CmsEntryListFormVm;
     /** Reads the stored data and loads the model's fields and folders; called on mount. */
     init(input: ListFormInput): void;
-    /** Follows new props: data (`query.sync(data.where)`), errors and `onChange`. */
+    /**
+     * Follows new props: data (`query.sync(data.where)`), errors and `onChange`. A new `modelId`
+     * (the lead form's `ListModelChange`) resets the rows and describes that model.
+     */
     update(input: ListFormInput): void;
     /** Writes the query's `where` after an edit of `vm.query`; nothing when it is unchanged. */
     writeQuery(): void;
-    /**
-     * Writes `ListModelChange.next()`, resets the rows and describes the new model. A `modelId`
-     * that arrives through `update` (the lead form) resets the rows and describes it the same way.
-     */
-    setModel(modelId: string): void;
     setSortField(fieldId: string): void;
     setSortDirection(direction: CmsEntryListSortDirection): void;
     /** An empty, non-integer or below-one text removes `limit`. */
