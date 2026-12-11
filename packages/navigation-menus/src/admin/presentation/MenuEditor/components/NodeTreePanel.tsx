@@ -187,9 +187,10 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
             />
         );
     } else if (searchEmpty) {
+        const query = vm.search.trim();
         treeBody = (
             <Text size={"sm"} className={MUTED}>
-                {noSearchMatchText(vm.search.trim())}
+                {noSearchMatchText(query)}
             </Text>
         );
     } else if (filterEmpty) {

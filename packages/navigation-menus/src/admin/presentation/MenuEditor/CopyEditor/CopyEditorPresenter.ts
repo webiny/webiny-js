@@ -531,6 +531,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
                 canPublish: editor.canPublish
             },
             dirty: editor.dirty,
+            saving: editor.saving,
             action: { busy: this.syncing, error: null },
             changes: null
         }).toVm();

@@ -9,7 +9,7 @@ import { RetryMenuGroupDuplicateUseCase } from "~/admin/features/RetryMenuGroupD
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/abstractions.js";
 import { GetCodeChangesUseCase } from "~/admin/features/GetCodeChanges/abstractions.js";
-import { CodeChangedText } from "../NavigationSettings/CodeChangedText.js";
+import { CodeChangedText } from "../CodeChangedText.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import type { LanguageCopiesListener } from "../LanguageCopies/abstractions.js";
 import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
@@ -348,7 +348,8 @@ class MenuListPresenterImpl implements IMenuListPresenter {
                     void this.detached(detachedMenuId);
                 }
             },
-            hasUnsavedChanges: () => false
+            hasUnsavedChanges: () => false,
+            isSaving: () => false
         };
         this.languageCopies.open({ menuId, listener });
     }

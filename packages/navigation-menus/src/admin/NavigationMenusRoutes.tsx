@@ -1,13 +1,14 @@
 import React from "react";
 import { AdminConfig } from "@webiny/app-admin/exports/admin.js";
 import { AdminLayout } from "@webiny/app-admin/exports/admin/ui.js";
-import { useRoute, useRouter } from "@webiny/app/exports/admin/router.js";
+import { useRoute } from "@webiny/app/exports/admin/router.js";
+import { useRouter } from "@webiny/app/exports/admin/router.js";
 import { ReactComponent as NavigationIcon } from "@webiny/icons/account_tree.svg";
 import { HasPermission } from "./presentation/security/HasPermission.js";
-import { NavigationSettingsView } from "./presentation/NavigationSettings/components/NavigationSettingsView.js";
 import { MenuListView } from "./presentation/MenuList/components/MenuListView.js";
 import { MenuEditorView } from "./presentation/MenuEditor/components/MenuEditorView.js";
 import { NavigationBreadcrumbsRoot } from "./NavigationBreadcrumbsRoot.js";
+import { NavigationSettingsRoute } from "./NavigationSettingsRoute.js";
 import { Routes } from "./routes.js";
 
 const { Menu, Route } = AdminConfig;
@@ -22,12 +23,6 @@ const MenuEditorRoute = () => {
             drawer={route.params.drawer ?? null}
         />
     );
-};
-
-/** The settings route's scope param; the view selects that scope after the load (A21). */
-const NavigationSettingsRoute = () => {
-    const { route } = useRoute(Routes.Settings);
-    return <NavigationSettingsView scope={route.params.scope ?? null} />;
 };
 
 export const NavigationMenusRoutes = () => {

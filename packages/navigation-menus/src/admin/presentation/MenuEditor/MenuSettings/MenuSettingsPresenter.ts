@@ -43,9 +43,8 @@ import type { MenuSettingsTab } from "./abstractions.js";
 import type { MenuSettingsVm } from "./abstractions.js";
 import { DownstreamOverridesText } from "./DownstreamOverridesText.js";
 
-export const MENU_SETTINGS_LOAD_FAILED_TEXT = "Couldn't load the menu settings.";
+const MENU_SETTINGS_LOAD_FAILED_TEXT = "Couldn't load the menu settings.";
 
-const BASE_URL_KEY = "baseUrl";
 const MENU_WARNING_LEVEL = "menu";
 const THIS_MENU_TEXT = "this menu";
 const CURRENT_IDENTIFIER: IdentifierState = { kind: "current" };
@@ -347,9 +346,9 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         if (!this.context) {
             return null;
         }
-        let keys = this.menuCascadeKeys(BASE_URL_KEY);
+        let keys = this.menuCascadeKeys(EffectiveBaseUrl.KEY);
         if (node) {
-            keys = this.nodeCascadeKeys(node, BASE_URL_KEY);
+            keys = this.nodeCascadeKeys(node, EffectiveBaseUrl.KEY);
         }
         const entries = SettingsLevelChain.from(this.menuLevels()).entries(keys);
         const values = entries.filter(entry => entry.key !== null).map(entry => entry.value);
@@ -404,8 +403,13 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         this.loading = false;
     }
 
+    // A save blocks the drawer too: it portals out of the editor's inert content.
     private readOnly(): boolean {
-        return this.host?.vm.readOnly ?? true;
+        const vm = this.host?.vm;
+        if (!vm) {
+            return true;
+        }
+        return vm.readOnly || vm.saving;
     }
 
     private identifierMode(): IdentifierFieldMode {
@@ -549,7 +553,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         if (!this.context) {
             return false;
         }
-        const keys = this.menuCascadeKeys(BASE_URL_KEY);
+        const keys = this.menuCascadeKeys(EffectiveBaseUrl.KEY);
         const resolved = SettingsLevelChain.from(this.menuLevels()).resolve(keys);
         if (!resolved) {
             return true;

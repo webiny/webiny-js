@@ -207,6 +207,9 @@ describe("MenuEditorPresenter load", () => {
 
         getMenu = vi.fn(async (menuId: string) => {
             const details = menus[menuId];
+            if (details === undefined) {
+                return Result.fail(new NavigationMenuNotFoundError(menuId));
+            }
             if (details instanceof Error) {
                 return Result.fail(DomainError.from(details));
             }

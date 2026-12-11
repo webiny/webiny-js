@@ -1,5 +1,7 @@
 import React from "react";
-import { Alert, Button, Text } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
@@ -9,7 +11,7 @@ import { DisabledWithReason } from "~/admin/presentation/components/DisabledWith
 import { ConditionRow } from "./ConditionRow.js";
 
 const MUTED = "text-neutral-strong";
-const MAX_CONDITIONS_TEXT = "A rule can have up to 50 conditions.";
+const MAX_CONDITIONS_TEXT = `A rule can have up to ${MAX_CONDITION_ROWS} conditions.`;
 
 export interface ConditionBuilderProps {
     fields: QueryField[];
