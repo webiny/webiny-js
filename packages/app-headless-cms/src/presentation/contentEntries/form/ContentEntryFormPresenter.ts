@@ -1,6 +1,6 @@
 import { computed, makeAutoObservable, runInAction, toJS } from "mobx";
 import { isPublishingEnabled, isSingletonModel } from "@webiny/app-headless-cms-common";
-import { FormModel, FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
+import { FormModel } from "@webiny/app-admin/features/formModel/abstractions.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
 import type { CmsContentEntry, CmsModel } from "~/types.js";
 import { GetEntryUseCase } from "~/features/contentEntry/getEntry/abstractions.js";
@@ -10,12 +10,9 @@ import { PublishEntryUseCase } from "~/features/contentEntry/publishEntry/abstra
 import { UnpublishEntryUseCase } from "~/features/contentEntry/unpublishEntry/abstractions.js";
 import { DeleteEntryUseCase } from "~/features/contentEntry/deleteEntry/abstractions.js";
 import { UpdateRevisionDescriptionUseCase } from "~/features/contentEntry/updateRevisionDescription/abstractions.js";
-import { CmsFormModelBuilder } from "~/features/formModel/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
-import {
-    ContentEntryFormModelModifier,
-    ContentEntryFormPresenter as Abstraction
-} from "./abstractions.js";
+import { ContentEntryFormFactory } from "./abstractions.js";
+import { ContentEntryFormPresenter as Abstraction } from "./abstractions.js";
 import { TRASH_ENTRY_DIALOG } from "~/presentation/contentEntries/list/ContentEntriesPresenter.js";
 import { CreateRevisionFromUseCase } from "~/features/contentEntry/createRevisionFrom/abstractions.js";
 import { toFormErrors, type SaveEntryError } from "./toFormErrors.js";
@@ -45,8 +42,7 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
     private loadToken = 0;
 
     constructor(
-        private readonly formModelFactory: FormModelFactory.Interface,
-        private readonly cmsFormModelBuilder: CmsFormModelBuilder.Interface,
+        private readonly formFactory: ContentEntryFormFactory.Interface,
         private readonly confirmation: Confirmation.Interface,
         private readonly modelAccessor: CmsModelContext.Interface,
         private readonly getEntryUseCase: GetEntryUseCase.Interface,
@@ -56,13 +52,11 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
         private readonly publishEntryUseCase: PublishEntryUseCase.Interface,
         private readonly unpublishEntryUseCase: UnpublishEntryUseCase.Interface,
         private readonly deleteEntryUseCase: DeleteEntryUseCase.Interface,
-        private readonly updateRevisionDescriptionUseCase: UpdateRevisionDescriptionUseCase.Interface,
-        private readonly formModelModifiers: ContentEntryFormModelModifier.Interface[]
+        private readonly updateRevisionDescriptionUseCase: UpdateRevisionDescriptionUseCase.Interface
     ) {
         makeAutoObservable<
             ContentEntryFormPresenterImpl,
-            | "formModelFactory"
-            | "cmsFormModelBuilder"
+            | "formFactory"
             | "confirmation"
             | "modelAccessor"
             | "getEntryUseCase"
@@ -72,11 +66,9 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
             | "unpublishEntryUseCase"
             | "deleteEntryUseCase"
             | "updateRevisionDescriptionUseCase"
-            | "formModelModifiers"
             | "loadToken"
         >(this, {
-            formModelFactory: false,
-            cmsFormModelBuilder: false,
+            formFactory: false,
             confirmation: false,
             modelAccessor: false,
             getEntryUseCase: false,
@@ -86,7 +78,6 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
             unpublishEntryUseCase: false,
             deleteEntryUseCase: false,
             updateRevisionDescriptionUseCase: false,
-            formModelModifiers: false,
             loadToken: false,
             vm: computed
         });
@@ -405,18 +396,11 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
     }
 
     private buildForm(): FormModel.Interface {
-        const formConfig = this.cmsFormModelBuilder.build(this.model);
-        const form = this.formModelFactory.create(formConfig);
-        for (const modifier of this.formModelModifiers) {
-            modifier.modifyForm(form, this.model);
-        }
-        return form;
+        return this.formFactory.create(this.model);
     }
 
     private buildAndPopulateForm(entry: CmsContentEntry): void {
-        this.form = this.buildForm();
-        this.form.setData(entry.values);
-        this.form.reset();
+        this.form = this.formFactory.create(this.model, entry.values);
     }
     /**
      * Depending on whether the entry is locked or not, this method will either create a new revision from the existing one and update it, or simply update the existing revision.
@@ -454,8 +438,7 @@ class ContentEntryFormPresenterImpl implements Abstraction.Interface {
 export const ContentEntryFormPresenter = Abstraction.createImplementation({
     implementation: ContentEntryFormPresenterImpl,
     dependencies: [
-        FormModelFactory,
-        CmsFormModelBuilder,
+        ContentEntryFormFactory,
         Confirmation,
         CmsModelContext,
         GetEntryUseCase,
@@ -465,7 +448,6 @@ export const ContentEntryFormPresenter = Abstraction.createImplementation({
         PublishEntryUseCase,
         UnpublishEntryUseCase,
         DeleteEntryUseCase,
-        UpdateRevisionDescriptionUseCase,
-        [ContentEntryFormModelModifier, { multiple: true }]
+        UpdateRevisionDescriptionUseCase
     ]
 });

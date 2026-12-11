@@ -7,6 +7,8 @@ import { CollapsibleSidePanel } from "@webiny/admin-ui";
 import { CollapsibleSidePanelHeader } from "@webiny/admin-ui";
 import { Icon } from "@webiny/admin-ui";
 import { Input } from "@webiny/admin-ui";
+import { Switch } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { ReactComponent as LayersIcon } from "@webiny/icons/layers.svg";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
@@ -57,6 +59,25 @@ export const LayoutPanel = createReactiveComponent(() => {
                         size={"md"}
                         startIcon={<Icon icon={<SearchIcon />} label={"Search fields"} />}
                     />
+                    {layoutTree.vm.hasChanges ? (
+                        <div className={"flex items-center gap-sm px-xs pt-sm"}>
+                            <div className={"shrink-0"}>
+                                <Switch
+                                    checked={layoutTree.vm.changedOnly}
+                                    onChange={checked => layoutTree.setChangedOnly(checked)}
+                                    aria-label={"Changed fields only"}
+                                />
+                            </div>
+                            <Text size={"sm"} className={"flex-1 text-neutral-primary"}>
+                                Changed fields only
+                            </Text>
+                            <Text size={"sm"} className={"text-neutral-strong"}>
+                                {layoutTree.vm.changeCount === 1
+                                    ? "1 change"
+                                    : `${layoutTree.vm.changeCount} changes`}
+                            </Text>
+                        </div>
+                    ) : null}
                 </div>
                 <div className={"min-h-0 flex-1 overflow-y-auto px-xs pb-md"}>
                     <FormLayoutTree form={vm.form} />

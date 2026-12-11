@@ -63,16 +63,21 @@ class CmsCompareEntryRevisionsPresenterImpl implements CmsCompareEntryRevisionsP
         }
 
         this.drawerVisible = false;
+        const [revisionId1, revisionId2] = this.selectedIds;
+        await this.compareRevisions(modelId, revisionId1, revisionId2);
+    }
+
+    async compareRevisions(
+        modelId: string,
+        revisionId1: string,
+        revisionId2: string
+    ): Promise<void> {
         this.dialogVisible = true;
         this.comparing = true;
         this.error = null;
         this.result = null;
 
-        const result = await this.useCase.execute({
-            modelId,
-            revisionId1: this.selectedIds[0],
-            revisionId2: this.selectedIds[1]
-        });
+        const result = await this.useCase.execute({ modelId, revisionId1, revisionId2 });
 
         runInAction(() => {
             this.comparing = false;

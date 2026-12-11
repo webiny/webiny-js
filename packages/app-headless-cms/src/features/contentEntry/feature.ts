@@ -1,6 +1,7 @@
 import { createFeature } from "@webiny/feature/admin";
 import { ContentEntriesCacheProvider } from "./ContentEntriesCacheProvider.js";
 import { GetEntryFeature } from "./getEntry/feature.js";
+import { GetRevisionFeature } from "./getRevision/feature.js";
 import { ListEntriesFeature } from "./listEntries/feature.js";
 import { CreateEntryFeature } from "./createEntry/feature.js";
 import { DuplicateEntryFeature } from "./duplicateEntry/feature.js";
@@ -38,6 +39,7 @@ export const ContentEntryFeature = createFeature({
 
         ValueTransformersFeature.register(container);
         GetEntryFeature.register(container);
+        GetRevisionFeature.register(container);
         ListEntriesFeature.register(container);
         SearchContentEntriesFeature.register(container);
         ListUsersWhoCanReadEntriesFeature.register(container);

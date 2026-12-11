@@ -32,6 +32,7 @@ import { CmsFormModelBuilder } from "~/features/formModel/abstractions.js";
 import { CmsModelContext } from "~/features/contentEntry/abstractions.js";
 import { ContentEntryFormPresenter } from "~/presentation/contentEntries/form/ContentEntryFormPresenter.js";
 import { RevisionsListPresenter } from "~/presentation/contentEntries/revisionsList/abstractions.js";
+import { CompareModePresenter } from "~/presentation/contentEntries/compareMode/abstractions.js";
 import { SingletonEditorPresenter } from "~/presentation/contentEntries/singletonEditor/abstractions.js";
 import { SaveContentButton } from "./actions/SaveContentButton.js";
 import { SaveAndPublishButton } from "./actions/SaveAndPublishButton.js";
@@ -44,6 +45,7 @@ import { IsModelPublishable } from "~/admin/components/IsModelPublishable.js";
 import { ModelProvider } from "~/admin/components/ModelProvider/index.js";
 import { ContentEntryEditorBody } from "./ContentEntryEditorBody.js";
 import { SingletonEditorView } from "./SingletonEditorView.js";
+import { ContentEntryFormFactory } from "~/presentation/contentEntries/form/ContentEntryFormFactory.js";
 
 interface ButtonActionConfig {
     name: string;
@@ -166,6 +168,7 @@ vi.mock("@webiny/app", async importOriginal => {
         useFeature: (feature: { resolve: (container: Container) => unknown }) => {
             return feature.resolve(hoisted.container.current as Container);
         },
+        useContainer: () => hoisted.container.current as Container,
         useRouter: () => ({
             addTransitionGuard: () => () => undefined,
             goToRoute: vi.fn()
@@ -382,12 +385,24 @@ const setup = (options: SetupOptions) => {
     ]) {
         container.registerInstance(abstraction as any, {});
     }
+    container.register(ContentEntryFormFactory);
     container.register(ContentEntryFormPresenter).inSingletonScope();
     container.registerInstance(RevisionsListPresenter, {
         vm: { loading: false, revisions: [], items: [], visible: false },
         init: revisionsInit,
         dispose: revisionsDispose
     } as unknown as RevisionsListPresenter.Interface);
+    container.registerInstance(CompareModePresenter, {
+        vm: {
+            available: false,
+            enabled: false,
+            diff: null,
+            baselineOptions: [],
+            baselineRevisionId: null,
+            activePath: null
+        },
+        dispose: () => undefined
+    } as unknown as CompareModePresenter.Interface);
     container.registerInstance(
         SingletonEditorPresenter,
         singletonPresenter as unknown as SingletonEditorPresenter.Interface

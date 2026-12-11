@@ -22,6 +22,7 @@ import {
 } from "./abstractions.js";
 import type { ISortableItemProps } from "~/presentation/sortable/index.js";
 import { Separator } from "@webiny/admin-ui";
+import { ListAfterItems, ListItemMeta } from "~/features/formModel/ListSlots.js";
 
 interface MultiValueDynamicZoneProps {
     field: IObjectFieldVM;
@@ -75,6 +76,7 @@ export const MultiValueDynamicZone = observer(
                         {field.items.map((item, index) => (
                             <TemplatedListItem
                                 key={item.key}
+                                field={field}
                                 item={item}
                                 index={index}
                                 total={itemCount}
@@ -85,6 +87,7 @@ export const MultiValueDynamicZone = observer(
                         ))}
                     </Accordion>
                 ) : null}
+                <ListAfterItems field={field} />
                 {!field.disabled && (
                     <div className={"flex gap-sm items-center"}>
                         <AddTemplateButton
@@ -151,6 +154,7 @@ export const MultiValueDynamicZone = observer(
 );
 
 interface TemplatedListItemProps {
+    field: IObjectFieldVM;
     item: IObjectFieldItemVM;
     index: number;
     total: number;
@@ -160,7 +164,7 @@ interface TemplatedListItemProps {
 }
 
 const TemplatedListItem = observer(
-    ({ item, index, total, templates, disabled, sortable }: TemplatedListItemProps) => {
+    ({ field, item, index, total, templates, disabled, sortable }: TemplatedListItemProps) => {
         const toast = useToast();
         const { clipboard } = useFeature(ClipboardFeature);
         const { showConfirmation } = useConfirmationDialog({
@@ -230,7 +234,12 @@ const TemplatedListItem = observer(
                     <DropIndicator position={"top"} isFirst={index === 0} />
                 )}
                 <Accordion.Item
-                    title={title}
+                    title={
+                        <span className={"flex items-center gap-sm"}>
+                            {title}
+                            <ListItemMeta field={field} index={index} />
+                        </span>
+                    }
                     actions={disabled ? null : actions}
                     open={open}
                     onOpenChange={setOpen}
