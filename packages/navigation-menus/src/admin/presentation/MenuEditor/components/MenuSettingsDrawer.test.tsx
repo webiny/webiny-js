@@ -3,6 +3,7 @@ import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { Result } from "@webiny/feature/admin";
@@ -304,6 +305,19 @@ const openUrlsTab = async (): Promise<void> => {
     await waitFor(() => expect(tab.getAttribute("aria-selected")).toBe("true"));
 };
 
+/** The "Why this value?" trigger of the field whose combobox is named `label`. */
+const chainTrigger = async (label: string): Promise<HTMLElement> => {
+    const combobox = await screen.findByRole("combobox", { name: new RegExp(label) });
+    let field: HTMLElement | null = combobox.parentElement;
+    while (field && !within(field).queryByRole("button", { name: "Why this value?" })) {
+        field = field.parentElement;
+    }
+    if (!field) {
+        throw new Error(`No "Why this value?" for ${label}.`);
+    }
+    return within(field).getByRole("button", { name: "Why this value?" });
+};
+
 const textbox = (name: string): HTMLInputElement =>
     screen.getByRole("textbox", { name: new RegExp(name) }) as HTMLInputElement;
 
@@ -412,8 +426,7 @@ describe("MenuSettingsDrawer", () => {
 
         await openUrlsTab();
 
-        const triggers = await screen.findAllByRole("button", { name: "Why this value?" });
-        fireEvent.click(triggers[1]);
+        fireEvent.click(await chainTrigger("Trailing slash"));
         const siteWide = await screen.findByText("Site-wide");
         expect(siteWide.parentElement?.textContent).toContain("Always add");
         expect(screen.queryByText("add")).toBeNull();
@@ -429,8 +442,7 @@ describe("MenuSettingsDrawer", () => {
 
         await openUrlsTab();
 
-        const triggers = await screen.findAllByRole("button", { name: "Why this value?" });
-        fireEvent.click(triggers[1]);
+        fireEvent.click(await chainTrigger("Trailing slash"));
         fireEvent.click(await screen.findByRole("button", { name: "Open German settings" }));
         expect(onOpenLevel).toHaveBeenCalledWith("language:de");
     });
@@ -440,8 +452,7 @@ describe("MenuSettingsDrawer", () => {
 
         await openUrlsTab();
 
-        const triggers = await screen.findAllByRole("button", { name: "Why this value?" });
-        fireEvent.click(triggers[1]);
+        fireEvent.click(await chainTrigger("Trailing slash"));
         expect(await screen.findByText("Used")).toBeTruthy();
         expect(screen.queryByRole("button", { name: /^Open .* settings$/ })).toBeNull();
     });

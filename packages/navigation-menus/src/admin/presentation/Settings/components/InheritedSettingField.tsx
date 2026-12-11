@@ -4,6 +4,7 @@ import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
 import { SettingSourceChain } from "./SettingSourceChain.js";
+import type { OpenSettingsLevel } from "../OpenSettingsLevel.js";
 
 const INPUT_SELECTOR = "input,textarea,[role=combobox]";
 
@@ -18,7 +19,7 @@ export interface InheritedSettingFieldProps {
     focus?: boolean;
     onFocused?(): void;
     /** Opens the settings of the chain's winning site-wide or language level; no link without. */
-    onOpenLevel?: ((scopeId: string) => void) | null;
+    onOpenLevel?: OpenSettingsLevel;
     onChange(key: string, value: unknown): void;
     onSet(key: string): void;
     onReset(key: string): void;

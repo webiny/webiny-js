@@ -6,6 +6,7 @@ import { Routes } from "~/admin/routes.js";
 import { InheritedSettingField } from "../../Settings/components/InheritedSettingField.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 import type { NodeFormPresenter } from "../NodeForm/abstractions.js";
+import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
 
 // Placeholders (plan 7d Decision 8).
 const SECTION_TEXT = "URL";
@@ -39,7 +40,7 @@ export const NodeOverridesSection = observer(
             </Link>
         ) : null;
         // "Why this value?" links a site-wide or language winner to its settings scope (A21).
-        let openLevel: ((scopeId: string) => void) | null = null;
+        let openLevel: OpenSettingsLevel = null;
         if (vm.canOpenSettings) {
             openLevel = scope => goToRoute(Routes.Settings, { scope });
         }

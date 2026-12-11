@@ -5,6 +5,7 @@ import { SettingValueText } from "~/admin/domain/settings/SettingValueText.js";
 import { SettingsScopeId } from "~/admin/domain/settings/SettingsScopeId.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
+import type { OpenSettingsLevel } from "../OpenSettingsLevel.js";
 
 const TRIGGER_TEXT = "Why this value?";
 const NOT_SET = "Not set";
@@ -16,7 +17,7 @@ export interface SettingSourceChainProps {
     /** The row's value to label map; null prints the values as they are. */
     valueLabels: Record<string, string> | null;
     /** Opens the settings of a site-wide or language scope id; null shows no link. */
-    onOpenLevel: ((scopeId: string) => void) | null;
+    onOpenLevel: OpenSettingsLevel;
 }
 
 /** The "Why this value?" popover: every level of the chain, "Used" on the winner. */

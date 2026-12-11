@@ -3,6 +3,7 @@ import { observer } from "mobx-react-lite";
 import { Alert, Loader } from "@webiny/admin-ui";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 import { SettingsSectionsView } from "../../Settings/components/SettingsSectionsView.js";
+import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
 
 // Placeholders (Decision 9).
 const BASE_URL_TEXT = "Base URL is not set, so menu URLs are relative.";
@@ -11,7 +12,7 @@ const TRY_AGAIN_TEXT = "Try again";
 export interface MenuSettingsUrlsTabProps {
     presenter: MenuSettingsPresenter.Interface;
     /** Opens the navigation settings of a scope id; null shows no link. */
-    onOpenLevel: ((scopeId: string) => void) | null;
+    onOpenLevel: OpenSettingsLevel;
 }
 
 /** The drawer's URLs tab: the menu-scope sections, the base URL warning and the load state. */
