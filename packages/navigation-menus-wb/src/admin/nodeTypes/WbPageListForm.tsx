@@ -10,6 +10,7 @@ import { ListLimitField } from "@webiny/navigation-menus/admin/presentation/List
 import { RawWhereEditor } from "@webiny/navigation-menus/admin/presentation/ListQuery/RawWhereEditor.js";
 import { notAvailableOptions } from "@webiny/navigation-menus/admin/presentation/ListQuery/notAvailableOptions.js";
 import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryMode.js";
+import { ROOT_FOLDER_ID } from "~/admin/domain/ROOT_FOLDER_ID.js";
 import { WbPageListFormPresenterFeature } from "~/admin/presentation/WbPageListForm/feature.js";
 import type {
     WbPageListFormVm,
@@ -29,10 +30,11 @@ const isSort = (value: string): value is WbPageListSort => {
     return ORDER_ITEMS.some(item => item.value === value);
 };
 
-/** "All folders" first, then the folders, then a stored folder they cannot show (once loaded). */
+/** "All folders" and "Home" first, then the folders, then a stored folder they cannot show (once loaded). */
 const folderOptions = (vm: WbPageListFormVm): SelectOptionDto[] => {
     const options = [
         { label: "All folders", value: ALL_FOLDERS },
+        { label: "Home", value: ROOT_FOLDER_ID },
         ...vm.folders.map(folder => ({ label: folder.label, value: folder.id }))
     ];
     if (vm.foldersLoading) {

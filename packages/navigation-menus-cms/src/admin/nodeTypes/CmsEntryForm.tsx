@@ -11,7 +11,8 @@ import type { CmsEntryFormVm } from "~/admin/presentation/CmsEntryForm/abstracti
 const MISSING_TEXT = "This entry no longer exists or you can't open it.";
 const FAILED_TEXT = "The entry could not be loaded.";
 const EMPTY_TEXT = "No entries found.";
-const LOADING_ENTRY_TEXT = "Loading entry…";
+const LOADING_TEXT = "Loading…";
+const MODEL_MISSING_TEXT = "The model of this entry no longer exists.";
 
 /** An admin-ui AutoComplete option; `item` is what `optionRenderer` gets. */
 interface EntryAutoCompleteOption {
@@ -48,11 +49,12 @@ const toOption = (entry: CmsEntryOption): EntryAutoCompleteOption => ({
 });
 
 /**
- * The field's value: the stored id once its read-back has an answer. The AutoComplete takes an
- * option's label only when its `value` changes, so the value waits for the option to show.
+ * The field's value: the stored id, shown as its own label while the read-back runs. The
+ * AutoComplete takes the option's label again when the loading placeholder goes, so the title
+ * replaces the id once the entry is read.
  */
 const shownValue = (vm: CmsEntryFormVm, entryId: string | null): string | undefined => {
-    if (!entryId || vm.pickedState === "loading" || vm.pickedState === "none") {
+    if (!entryId || vm.pickedState === "none") {
         return undefined;
     }
     return entryId;
@@ -80,9 +82,6 @@ const storedString = (value: unknown): string | null => {
     return typeof value === "string" && value !== "" ? value : null;
 };
 
-/** The target title is the entry's, not the model's name. */
-const ignoreModelName = (): void => undefined;
-
 export const CmsEntryForm = observer((props: NodeDataFormProps) => {
     const { data, onChange, errors, readOnly, onTargetTitle } = props;
     const { presenter } = useFeature(CmsEntryFormPresenterFeature);
@@ -97,6 +96,17 @@ export const CmsEntryForm = observer((props: NodeDataFormProps) => {
     useEffect(() => {
         return () => presenter.dispose();
     }, [presenter]);
+
+    // A null name after the models load: the stored model is not among them.
+    const onModelName = useCallback(
+        (name: string | null) => presenter.setModelMissing(name === null && modelId !== null),
+        [presenter, modelId]
+    );
+
+    const onChangeModel = useCallback(() => {
+        presenter.clearModel();
+        onChange({});
+    }, [presenter, onChange]);
 
     const onModelChange = useCallback(
         (next: string) => {
@@ -130,12 +140,27 @@ export const CmsEntryForm = observer((props: NodeDataFormProps) => {
     const error = errors.entryId;
     const picked = vm.pickedState === "found" ? vm.picked : null;
 
+    if (vm.modelMissing) {
+        return (
+            <Alert
+                type={"warning"}
+                variant={"subtle"}
+                size={"sm"}
+                actions={
+                    <Alert.Action text={"Change"} disabled={readOnly} onClick={onChangeModel} />
+                }
+            >
+                {MODEL_MISSING_TEXT}
+            </Alert>
+        );
+    }
+
     return (
         <div className={"flex flex-col gap-sm"}>
             <ModelSelect
                 value={modelId ?? ""}
                 onChange={onModelChange}
-                onNameChange={ignoreModelName}
+                onNameChange={onModelName}
                 error={errors.modelId}
                 readOnly={readOnly}
             />
@@ -150,7 +175,7 @@ export const CmsEntryForm = observer((props: NodeDataFormProps) => {
                 onValueSearch={onValueSearch}
                 shouldFilter={false}
                 loading={vm.searching}
-                placeholder={vm.pickedState === "loading" ? LOADING_ENTRY_TEXT : undefined}
+                placeholder={vm.pickedState === "loading" ? LOADING_TEXT : undefined}
                 emptyMessage={vm.searchError ?? EMPTY_TEXT}
                 description={picked ? <EntryStatus entry={picked} /> : undefined}
                 validation={error ? { isValid: false, message: error } : undefined}

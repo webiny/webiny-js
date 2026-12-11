@@ -313,11 +313,32 @@ describe("CmsEntryForm", () => {
         expect(screen.queryByRole("option", { name: /About/ })).toBeNull();
     });
 
-    it("shows the loading placeholder while the stored entry is read", async () => {
+    it("shows the loading placeholder and the stored id while the stored entry is read", async () => {
         setup({ data: STORED, readPending: true });
 
-        await waitFor(() => expect(entryInput().placeholder).toBe("Loading entry…"));
-        expect(entryInput().value).toBe("");
+        await waitFor(() => expect(entryInput().placeholder).toBe("Loading…"));
+        expect(entryInput().value).toBe("about");
+    });
+
+    it("shows a card when the model no longer exists and clears the model on Change", async () => {
+        const { onChange } = setup({ data: { modelId: "gone", entryId: "about" } });
+
+        expect(await screen.findByText("The model of this entry no longer exists.")).toBeTruthy();
+        expect(screen.queryByText("gone (not available)")).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Change" }));
+
+        expect(onChange).toHaveBeenLastCalledWith({});
+        await waitFor(() => expect(modelSelect().disabled).toBe(false));
+        expect(screen.queryByText("The model of this entry no longer exists.")).toBeNull();
+        expect(entryInput().disabled).toBe(true);
+    });
+
+    it("shows no card for a listed model or for no model", async () => {
+        setup({ data: STORED });
+        await waitFor(() => expect(entryInput().value).toBe("About (draft)"));
+
+        expect(screen.queryByText("The model of this entry no longer exists.")).toBeNull();
     });
 
     it("is disabled when read-only", async () => {
