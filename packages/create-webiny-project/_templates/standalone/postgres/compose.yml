@@ -1,0 +1,60 @@
+# Runs this project on one machine with Docker: `docker compose up --build`, then open
+# http://localhost:8080. The Admin and the API share that address; the API is under /api.
+#
+# The API reads its secrets from .env (create-webiny-project wrote random values there). Keep that
+# file, and keep the values stable: a new passphrase makes encrypted data unreadable.
+#
+# For a public server, set WEBINY_PUBLIC_URL in .env to the address people open, for example
+# https://cms.example.com, and put a TLS proxy in front of port 8080. Set WEBINY_PG_PASSWORD in .env
+# too, before the first start: Postgres keeps the password it was created with.
+
+services:
+    postgres:
+        image: postgres:17
+        environment:
+            POSTGRES_USER: webiny
+            POSTGRES_PASSWORD: ${WEBINY_PG_PASSWORD:-webiny}
+            POSTGRES_DB: webiny
+        volumes:
+            - postgres-data:/var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD", "pg_isready", "-U", "webiny", "-d", "webiny"]
+            interval: 5s
+            retries: 10
+        restart: unless-stopped
+
+    api:
+        build:
+            context: .
+            target: api
+        env_file: .env
+        environment:
+            WEBINY_API_URL: ${WEBINY_PUBLIC_URL:-http://localhost:8080}/api
+            WEBINY_ADMIN_URL: ${WEBINY_PUBLIC_URL:-http://localhost:8080}
+            WEBINY_PG_HOST: postgres
+            WEBINY_PG_PORT: 5432
+            WEBINY_PG_USER: webiny
+            WEBINY_PG_PASSWORD: ${WEBINY_PG_PASSWORD:-webiny}
+            WEBINY_PG_DATABASE: webiny
+            # Uploaded files, on the volume below.
+            WEBINY_LOCAL_STORAGE_PATH: /data/storage
+        volumes:
+            - webiny-data:/data
+        depends_on:
+            postgres:
+                condition: service_healthy
+        restart: unless-stopped
+
+    admin:
+        build:
+            context: .
+            target: admin
+        ports:
+            - "8080:80"
+        depends_on:
+            - api
+        restart: unless-stopped
+
+volumes:
+    postgres-data:
+    webiny-data:

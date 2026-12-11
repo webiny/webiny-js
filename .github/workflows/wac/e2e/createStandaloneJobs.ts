@@ -388,8 +388,8 @@ const createStartStandaloneProjectSteps = (
         ...startApi,
         {
             // `serve -s` gives the SPA fallback the Admin app needs (a hard refresh on a
-            // client-side route must not 404) - the same thing nginx-spa.conf does for the
-            // documented Docker setup. `serve` is not published to Verdaccio; where Verdaccio
+            // client-side route must not 404) - the same thing the Admin image's nginx config
+            // does in a standalone project's Docker setup. `serve` is not published to Verdaccio; where Verdaccio
             // is the registry, .verdaccio.yaml proxies `**` to the npmjs uplink.
             name: "Serve Admin",
             run: [

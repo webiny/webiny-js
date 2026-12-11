@@ -40,6 +40,15 @@ export class InvalidSigningKeyError extends BaseError {
     }
 }
 
+export class InvalidIssuerDomainError extends BaseError<{ value: string }> {
+    override readonly code = "OAuth/IssuerDomain/Invalid" as const;
+
+    // `message` is the whole sentence the project's author reads, naming the value and the fix.
+    constructor(value: string, message: string) {
+        super({ message, data: { value } });
+    }
+}
+
 export class IssuerUnknownError extends BaseError {
     override readonly code = "OAuth/Issuer/Unknown" as const;
 

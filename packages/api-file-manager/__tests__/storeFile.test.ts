@@ -10,6 +10,7 @@ import { StoreFileInput, StoreFileUseCase } from "~/exports/api/file-manager/fil
 import type { StoreFileInputOptions } from "~/exports/api/file-manager/file.js";
 import { CreateFileUseCase } from "~/features/file/CreateFile/abstractions.js";
 import { FileContentsStorage } from "~/features/file/FileContentsStorage/index.js";
+import type { FolderPrefix } from "~/domain/file/FolderPrefix.js";
 import { GetFileContentsByKeyUseCase } from "~/features/file/GetFileContentsByKey/index.js";
 import {
     FileAlreadyExistsError,
@@ -45,6 +46,16 @@ const createStorage = () => {
 
             async delete(key: string) {
                 objects.delete(this.toObjectKey(key));
+                return Result.ok();
+            }
+
+            async deletePrefix(prefix: FolderPrefix) {
+                const objectPrefix = this.toObjectKey(prefix.toString());
+                for (const key of objects.keys()) {
+                    if (key.startsWith(objectPrefix)) {
+                        objects.delete(key);
+                    }
+                }
                 return Result.ok();
             }
 

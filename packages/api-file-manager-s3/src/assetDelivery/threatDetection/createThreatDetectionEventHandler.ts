@@ -28,11 +28,12 @@ class ThreatDetectionEventBridgeLambdaHandlerImpl implements EventBridgeInputHan
 
     async execute(
         inputCtx: InputContext<EventBridgeEvent<string, GuardDutyEvent>>,
-        _next: NextFunction
+        next: NextFunction
     ): Promise<EventBridgeResult> {
         const payload = inputCtx.input;
+        // Not a scan result: the next handler may own it.
         if (payload["detail-type"] !== DETAIL_TYPE) {
-            return { success: true };
+            return next();
         }
 
         if (!this.container.resolve(FeatureFlags).get().isEnabled("fileManager.threatDetection")) {
