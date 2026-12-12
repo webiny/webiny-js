@@ -59,6 +59,11 @@ export const createMemoryStorage = () => {
                 return Result.ok();
             }
 
+            async read(key: string) {
+                const object = objects.get(objectKey(this.tenantContext.getTenant().id, key));
+                return Result.ok(object ? Buffer.from(object.contents) : null);
+            }
+
             async stat(key: string) {
                 const object = objects.get(objectKey(this.tenantContext.getTenant().id, key));
                 if (!object) {

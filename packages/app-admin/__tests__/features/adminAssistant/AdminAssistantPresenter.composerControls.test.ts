@@ -85,4 +85,61 @@ describe("AdminAssistantPresenter composer controls", () => {
 
         expect(requests[0].controls).toBeUndefined();
     });
+
+    it("takes no question while a control is pending, and takes it once the control is ready", async () => {
+        const { presenter, controls, requests } = setup([answered]);
+        let uploading = true;
+        controls.register([
+            {
+                name: "promptContext",
+                element: null,
+                value: () => ({ uploadedFiles: uploading ? [] : [{ key: "k" }] }),
+                pending: () => uploading
+            }
+        ]);
+
+        expect(presenter.vm.controlsPending).toBe(true);
+        presenter.ask("Summarize the file");
+        await settle(presenter);
+        expect(requests).toHaveLength(0);
+
+        uploading = false;
+        expect(presenter.vm.controlsPending).toBe(false);
+        presenter.ask("Summarize the file");
+        await settle(presenter);
+        expect(requests[0].controls).toEqual({ promptContext: { uploadedFiles: [{ key: "k" }] } });
+    });
+
+    it("hands dropped or pasted files to the newest control that takes them", () => {
+        const { presenter, controls } = setup([answered]);
+        const older: File[][] = [];
+        const newer: File[][] = [];
+
+        expect(presenter.vm.acceptsFiles).toBe(false);
+
+        controls.register([
+            {
+                name: "older",
+                element: null,
+                value: () => undefined,
+                acceptFiles: f => older.push(f)
+            }
+        ]);
+        controls.register([
+            {
+                name: "newer",
+                element: null,
+                value: () => undefined,
+                acceptFiles: f => newer.push(f)
+            },
+            { name: "noFiles", element: null, value: () => undefined }
+        ]);
+        const file = new File(["x"], "notes.txt");
+        presenter.addFiles([file]);
+        presenter.addFiles([]);
+
+        expect(presenter.vm.acceptsFiles).toBe(true);
+        expect(newer).toEqual([[file]]);
+        expect(older).toEqual([]);
+    });
 });

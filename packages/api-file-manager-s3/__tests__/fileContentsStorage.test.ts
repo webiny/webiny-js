@@ -11,7 +11,8 @@ const s3 = {
     putObject: vi.fn(),
     deleteObject: vi.fn(),
     listObjectsV2: vi.fn(),
-    deleteObjects: vi.fn()
+    deleteObjects: vi.fn(),
+    getObject: vi.fn()
 };
 
 const createStorage = () => {
@@ -35,6 +36,46 @@ describe("S3 file contents storage", () => {
         s3.deleteObject.mockReset().mockResolvedValue({});
         s3.listObjectsV2.mockReset().mockResolvedValue({});
         s3.deleteObjects.mockReset().mockResolvedValue({});
+        s3.getObject.mockReset();
+    });
+
+    it("should read the object's bytes from the tenant's files", async () => {
+        s3.getObject.mockResolvedValue({
+            Body: { transformToByteArray: async () => new TextEncoder().encode("hello") }
+        });
+
+        const result = await createStorage().read("tmp/2026-12-10/o/1/a.txt");
+
+        expect(result.value?.toString()).toBe("hello");
+        expect(s3.getObject).toHaveBeenCalledWith({
+            Bucket: "fm-bucket",
+            Key: "tenants/t1/files/tmp/2026-12-10/o/1/a.txt"
+        });
+    });
+
+    it("should read nothing for a key with nothing stored under it", async () => {
+        s3.getObject.mockRejectedValue(s3Error("NoSuchKey", 404));
+
+        const result = await createStorage().read("tmp/2026-12-01/o/1/a.txt");
+
+        expect(result.isOk()).toBe(true);
+        expect(result.value).toBeNull();
+    });
+
+    it("should fail a read when the bucket is missing, rather than read nothing", async () => {
+        s3.getObject.mockRejectedValue(s3Error("NoSuchBucket", 404));
+
+        const result = await createStorage().read("tmp/2026-12-10/o/1/a.txt");
+
+        expect(result.error?.code).toBe("FileManager/File/PersistenceError");
+    });
+
+    it("should fail a read when S3 fails", async () => {
+        s3.getObject.mockRejectedValue(s3Error("InternalError", 500));
+
+        const result = await createStorage().read("tmp/2026-12-10/o/1/a.txt");
+
+        expect(result.error?.code).toBe("FileManager/File/PersistenceError");
     });
 
     it("should put the object where File Manager keeps the tenant's files, never overwriting", async () => {

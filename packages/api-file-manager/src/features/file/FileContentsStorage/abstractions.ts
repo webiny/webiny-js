@@ -39,6 +39,9 @@ export interface IFileContentsStorage {
      * caller check bytes a client uploaded straight to storage before it creates their record.
      */
     stat(key: string): Promise<Result<FileContentsStat | null, StatError>>;
+
+    /** The bytes stored under the key, or `null` when nothing is. Read whole, into memory. */
+    read(key: string): Promise<Result<Buffer | null, ReadError>>;
 }
 
 export interface IFileContentsStoragePutErrors {
@@ -54,9 +57,14 @@ export interface IFileContentsStorageStatErrors {
     persistence: FilePersistenceError;
 }
 
+export interface IFileContentsStorageReadErrors {
+    persistence: FilePersistenceError;
+}
+
 type PutError = IFileContentsStoragePutErrors[keyof IFileContentsStoragePutErrors];
 type DeleteError = IFileContentsStorageDeleteErrors[keyof IFileContentsStorageDeleteErrors];
 type StatError = IFileContentsStorageStatErrors[keyof IFileContentsStorageStatErrors];
+type ReadError = IFileContentsStorageReadErrors[keyof IFileContentsStorageReadErrors];
 
 /**
  * Where File Manager keeps the current tenant's file bytes. Storage packages
@@ -77,4 +85,5 @@ export namespace FileContentsStorage {
         IFileContentsStorageDeleteErrors[keyof IFileContentsStorageDeleteErrors];
     export type Stat = FileContentsStat;
     export type StatError = IFileContentsStorageStatErrors[keyof IFileContentsStorageStatErrors];
+    export type ReadError = IFileContentsStorageReadErrors[keyof IFileContentsStorageReadErrors];
 }
