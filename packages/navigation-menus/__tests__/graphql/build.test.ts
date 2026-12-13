@@ -55,6 +55,7 @@ const GET_MENU_BUILD_STATUS = /* GraphQL */ `
                 data {
                     building
                     outdated
+                    stopReason
                     slugConflict
                     languages {
                         menuId
@@ -133,6 +134,7 @@ describe("Navigation menu build GraphQL", () => {
         expect(result.data).toEqual({
             building: false,
             outdated: false,
+            stopReason: null,
             slugConflict: false,
             languages: [{ menuId, language: null, builtAt: null, error: null }],
             nodeIssues: {},
@@ -146,6 +148,7 @@ describe("Navigation menu build GraphQL", () => {
         expect(response.data.navigationMenus.rebuildMenu).toEqual({ data: true, error: null });
         const status = await run(GET_MENU_BUILD_STATUS, { menuId });
         expect(status.data.navigationMenus.getMenuBuildStatus.data.outdated).toBe(true);
+        expect(status.data.navigationMenus.getMenuBuildStatus.data.stopReason).toBe("interrupted");
     });
 
     it("stops a menu build", async () => {
@@ -153,6 +156,8 @@ describe("Navigation menu build GraphQL", () => {
         await run(REBUILD_MENU, { menuId });
         const response = await run(STOP_MENU_BUILD, { menuId });
         expect(response.data.navigationMenus.stopMenuBuild).toEqual({ data: true, error: null });
+        const status = await run(GET_MENU_BUILD_STATUS, { menuId });
+        expect(status.data.navigationMenus.getMenuBuildStatus.data.stopReason).toBe("stopped");
     });
 
     it("rebuilds all menus", async () => {

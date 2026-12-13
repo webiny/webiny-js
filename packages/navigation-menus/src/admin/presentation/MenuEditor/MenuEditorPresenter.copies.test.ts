@@ -184,6 +184,7 @@ const createBuild = (rootInBuild: boolean, building = false): MenuBuildStatus =>
     return {
         building,
         outdated: false,
+        stopReason: null,
         slugConflict: false,
         languages: rootInBuild ? [root, copy] : [copy],
         nodeIssues: {}

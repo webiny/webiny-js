@@ -47,6 +47,7 @@ const copies: MenuCopiesData = {
 const buildStatus: MenuBuildStatus = {
     building: false,
     outdated: false,
+    stopReason: null,
     slugConflict: false,
     languages: [],
     nodeIssues: {}

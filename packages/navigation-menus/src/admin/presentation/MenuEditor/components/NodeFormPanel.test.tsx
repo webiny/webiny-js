@@ -337,6 +337,7 @@ const createDetails = (tree: EditorNode[], copy: boolean, published: boolean): M
 const BUILD: MenuBuildStatus = {
     building: false,
     outdated: false,
+    stopReason: null,
     slugConflict: false,
     languages: [{ menuId: "main", language: "en-US", builtAt: null, error: null }],
     nodeIssues: {}

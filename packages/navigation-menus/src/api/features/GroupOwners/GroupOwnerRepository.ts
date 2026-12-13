@@ -162,6 +162,10 @@ class GroupOwnerRepositoryImpl implements RepositoryAbstraction.Interface {
                     patch.handledRequestId === undefined
                         ? stored?.handledRequestId
                         : patch.handledRequestId,
+                stoppedRequestId:
+                    patch.stoppedRequestId === undefined
+                        ? stored?.stoppedRequestId
+                        : patch.stoppedRequestId,
                 deletionsHandledAt: { ...stored?.deletionsHandledAt, ...patch.deletionsHandledAt },
                 buildErrors,
                 syncHandledAt: { ...stored?.syncHandledAt, ...patch.syncHandledAt },

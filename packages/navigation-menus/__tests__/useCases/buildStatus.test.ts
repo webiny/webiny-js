@@ -242,6 +242,86 @@ describe("menu build status", () => {
         expect((await ctx.getStatus.execute({ menuId: root.menuId })).value!.building).toBe(false);
     });
 
+    it("reads a stopped build as stopped, with the stopped request on the owner", async () => {
+        const ctx = await setup();
+        const { root } = await createGroup(ctx);
+        await ctx.rebuild.execute({ menuId: root.menuId });
+        ctx.status.active.set("task-1", true);
+
+        const stopped = await ctx.stop.execute({ menuId: root.menuId });
+        expect(stopped.isOk()).toBe(true);
+        const owner = (await ctx.owners.get(root.menuId)).value!;
+        expect(owner.stoppedRequestId).toBeTruthy();
+
+        const status = (await ctx.getStatus.execute({ menuId: root.menuId })).value!;
+        expect(status.outdated).toBe(true);
+        expect(status.stopReason).toBe("stopped");
+    });
+
+    it("reads a dead build (owner token kept, stale heartbeat) as interrupted", async () => {
+        const ctx = await setup();
+        const { root } = await createGroup(ctx);
+        await ctx.rebuild.execute({ menuId: root.menuId });
+        ctx.status.active.set("task-1", true);
+        await ctx.owners.update(root.menuId, { heartbeatAt: "2020-01-01T00:00:00.000Z" });
+
+        const owner = (await ctx.owners.get(root.menuId)).value!;
+        expect(owner.ownerToken).toBeTruthy();
+        expect(owner.stoppedRequestId).toBeUndefined();
+        const status = (await ctx.getStatus.execute({ menuId: root.menuId })).value!;
+        expect(status.building).toBe(false);
+        expect(status.outdated).toBe(true);
+        expect(status.stopReason).toBe("interrupted");
+    });
+
+    it("reads a new request after a stop as interrupted, not stopped", async () => {
+        const ctx = await setup();
+        const { root } = await createGroup(ctx);
+        await ctx.rebuild.execute({ menuId: root.menuId });
+        ctx.status.active.set("task-1", true);
+        await ctx.stop.execute({ menuId: root.menuId });
+        expect((await ctx.getStatus.execute({ menuId: root.menuId })).value!.stopReason).toBe(
+            "stopped"
+        );
+
+        await ctx.rebuild.execute({ menuId: root.menuId });
+        const status = (await ctx.getStatus.execute({ menuId: root.menuId })).value!;
+        expect(status.building).toBe(false);
+        expect(status.outdated).toBe(true);
+        expect(status.stopReason).toBe("interrupted");
+    });
+
+    it("has no stop reason without a request, while building or after a finished build", async () => {
+        const ctx = await setup();
+        const { root } = await createGroup(ctx);
+        expect((await ctx.getStatus.execute({ menuId: root.menuId })).value!.stopReason).toBeNull();
+
+        await ctx.rebuild.execute({ menuId: root.menuId });
+        ctx.status.active.set("task-1", true);
+        expect((await ctx.getStatus.execute({ menuId: root.menuId })).value!.stopReason).toBeNull();
+
+        ctx.status.active.set("task-1", false);
+        await runLastTask(ctx);
+        const status = (await ctx.getStatus.execute({ menuId: root.menuId })).value!;
+        expect(status.outdated).toBe(false);
+        expect(status.stopReason).toBeNull();
+    });
+
+    it("stops without a request record and stores no stopped request", async () => {
+        const ctx = await setup();
+        const { root } = await createGroup(ctx);
+        await ctx.owners.update(root.menuId, {
+            ownerToken: "token-1",
+            heartbeatAt: new Date().toISOString()
+        });
+
+        const stopped = await ctx.stop.execute({ menuId: root.menuId });
+        expect(stopped.isOk()).toBe(true);
+        const owner = (await ctx.owners.get(root.menuId)).value!;
+        expect(owner.ownerToken).toBeUndefined();
+        expect(owner.stoppedRequestId).toBeUndefined();
+    });
+
     it("lists the latest revisions of menus in one call", async () => {
         const ctx = await setup();
         const { root, copy } = await createGroup(ctx);

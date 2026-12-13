@@ -39,6 +39,7 @@ class NavigationBuildSchema_ implements GraphQLSchemaFactory.Interface {
             type NavigationMenuBuildStatus {
                 building: Boolean!
                 outdated: Boolean!
+                stopReason: String
                 slugConflict: Boolean!
                 languages: [NavigationMenuBuildLanguageStatus!]!
                 nodeIssues: JSON!

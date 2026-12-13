@@ -212,6 +212,7 @@ const withLatestPublished = (details: MenuDetails): MenuDetails => ({
 const BUILD: MenuBuildStatus = {
     building: false,
     outdated: false,
+    stopReason: null,
     slugConflict: false,
     languages: [
         { menuId: "main", language: "en-US", builtAt: BUILT_AT, error: null },

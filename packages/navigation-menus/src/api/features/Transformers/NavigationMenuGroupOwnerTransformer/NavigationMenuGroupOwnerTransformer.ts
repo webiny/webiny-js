@@ -16,6 +16,7 @@ class NavigationMenuGroupOwnerTransformerImpl implements TransformerAbstraction.
             everBuilt: entry.values.everBuilt === true,
             slugConflict: entry.values.slugConflict === true,
             handledRequestId: entry.values.handledRequestId || undefined,
+            stoppedRequestId: entry.values.stoppedRequestId || undefined,
             deletionsHandledAt: entry.values.deletionsHandledAt
                 ? JSON.parse(entry.values.deletionsHandledAt)
                 : {},
@@ -51,6 +52,9 @@ class NavigationMenuGroupOwnerTransformerImpl implements TransformerAbstraction.
         }
         if (record.handledRequestId !== undefined) {
             values.handledRequestId = record.handledRequestId;
+        }
+        if (record.stoppedRequestId !== undefined) {
+            values.stoppedRequestId = record.stoppedRequestId;
         }
         if (record.deletionsHandledAt !== undefined) {
             values.deletionsHandledAt = JSON.stringify(record.deletionsHandledAt);

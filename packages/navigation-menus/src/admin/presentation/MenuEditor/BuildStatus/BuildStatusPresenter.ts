@@ -25,6 +25,7 @@ const FALLBACK_INTERVAL_MS = 60_000;
 const REBUILD_UNPUBLISHED_REASON = "Publish the menu first.";
 const IDENTIFIER_IN_USE_TEXT = "Identifier in use";
 const STOPPED_TEXT = "Stopped · live menu not updated";
+const INTERRUPTED_TEXT = "Build didn't finish · live menu not updated";
 const NOT_BUILT_TEXT = "Not built";
 const LIVE_BEFORE_TEXT = "Live · built ";
 const LABEL_SEPARATOR = ", ";
@@ -324,8 +325,10 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
                 return text(
                     `${failedLabels.join(LABEL_SEPARATOR)} failed · ${liveCount} of ${totalCount} live`
                 );
-            case "stopped":
-                return text(STOPPED_TEXT);
+            case "stopped": {
+                const stopped = status.stopReason === "stopped";
+                return text(stopped ? STOPPED_TEXT : INTERRUPTED_TEXT);
+            }
             case "live": {
                 const own = status.languages.find(language => language.menuId === menuId);
                 return { before: LIVE_BEFORE_TEXT, time: own?.builtAt ?? null, after: "" };
