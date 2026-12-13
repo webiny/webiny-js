@@ -187,7 +187,7 @@ const setup = (vm: NodeOverridesVm | null): ISetupResult => {
 };
 
 const MISSING_TEXT =
-    "No Entry URL is set, so this node has no URL. Set one in navigation settings or override it here.";
+    "Article has no Entry URL set, so this node has no URL. Set one in navigation settings or override it here.";
 
 describe("NodeOverridesSection", () => {
     afterEach(() => {
@@ -264,7 +264,9 @@ describe("NodeOverridesSection", () => {
     });
 
     it("prompts when nothing is set and opens the navigation settings", () => {
-        const { goToRoute } = setup(createVm({ rows: [createRow()], missing: ["Entry URL"] }));
+        const { goToRoute } = setup(
+            createVm({ rows: [createRow()], missing: [{ field: "Entry URL", segment: "Article" }] })
+        );
 
         expect(screen.getByText(MISSING_TEXT)).not.toBeNull();
         fireEvent.click(screen.getByRole("link", { name: "Open settings" }));
@@ -272,7 +274,9 @@ describe("NodeOverridesSection", () => {
     });
 
     it("shows Open settings as a link inside the Alert text", () => {
-        setup(createVm({ rows: [createRow()], missing: ["Entry URL"] }));
+        setup(
+            createVm({ rows: [createRow()], missing: [{ field: "Entry URL", segment: "Article" }] })
+        );
 
         const link = screen.getByRole("link", { name: "Open settings" });
         expect(link.getAttribute("href")).toBe("/navigation/settings");
@@ -283,7 +287,7 @@ describe("NodeOverridesSection", () => {
         setup(
             createVm({
                 rows: [createRow()],
-                missing: ["Entry URL"],
+                missing: [{ field: "Entry URL", segment: "Article" }],
                 canOpenSettings: false
             })
         );

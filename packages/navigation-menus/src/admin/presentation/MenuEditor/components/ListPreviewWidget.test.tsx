@@ -206,7 +206,7 @@ describe("ListPreviewWidget", () => {
         fireEvent.pointerMove(screen.getByText("Unsafe URL"));
 
         const tooltip = await screen.findByRole("tooltip", {}, { timeout: 2000 });
-        expect(tooltip.textContent).toContain("This item's URL is not safe to link to.");
+        expect(tooltip.textContent).toContain("This item's URL isn't safe to link to.");
     });
 
     it("has no Load preview button when the form's Alert carries the action", () => {

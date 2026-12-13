@@ -724,7 +724,7 @@ describe("NodeTreePanel", () => {
         expect(screen.queryByText("Needs translation")).toBeNull();
         expect(within(rowOf("Legacy")).getByText("Unknown type")).toBeTruthy();
         expect(
-            within(rowOf("Legacy")).getByText("Hidden on the website with its 1 children")
+            within(rowOf("Legacy")).getByText("Hidden on the website with its 1 child node.")
         ).toBeTruthy();
     });
 
@@ -1029,11 +1029,27 @@ describe("NodeTreePanel", () => {
         expect(screen.queryByRole("progressbar")).toBeNull();
     });
 
+    it("words the hidden note of an unknown type without children and with several", async () => {
+        await renderPanel({
+            tree: [
+                node("bare", "Bare", [], { type: "removedType" }),
+                node("busy", "Busy", [node("a", "A"), node("b", "B"), node("c", "C")], {
+                    type: "removedType"
+                })
+            ]
+        });
+
+        expect(within(rowOf("Bare")).getByText("Hidden on the website.")).toBeTruthy();
+        expect(
+            within(rowOf("Busy")).getByText("Hidden on the website with its 3 child nodes.")
+        ).toBeTruthy();
+    });
+
     it("shows the empty state for a tree without nodes", async () => {
         const presenter = await renderPanel({ tree: [] });
 
         expect(screen.getByText("No nodes yet")).toBeTruthy();
-        expect(screen.getByText("Add the first node to build this menu.")).toBeTruthy();
+        expect(screen.getByText("Add the first node of this menu.")).toBeTruthy();
         // The header button and the empty state's action.
         const buttons = screen.getAllByRole("button", { name: "Add node" });
         expect(buttons).toHaveLength(2);

@@ -30,6 +30,7 @@ import { buildNodeFieldsForm } from "./buildNodeFieldsForm.js";
 import { FlaggedText } from "./FlaggedText.js";
 import { NodeCopy } from "./NodeCopy.js";
 import type { NodeCopyVm } from "./NodeCopyVm.js";
+import type { MissingSetting } from "./MissingSetting.js";
 import type { NodeOverridesVm } from "./NodeOverridesVm.js";
 import { writeExtensionValue } from "./nodeFieldValues.js";
 import { previewFieldErrors } from "./previewFieldErrors.js";
@@ -511,12 +512,19 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         const rows = settings.map(setting =>
             this.overrideRow(host, node, setting, readOnly, issues)
         );
-        const missing = rows.filter(row => !row.set && row.chain.every(entry => !entry.used));
+        const missingSettings = settings.filter((_, index) => {
+            const row = rows[index];
+            return !row.set && row.chain.every(entry => !entry.used);
+        });
+        const missing = missingSettings.map((setting): MissingSetting => {
+            const parts = host.menuSettings.overrideLabelParts(node, setting.settingKey);
+            return { field: parts.field, segment: parts.segment ?? nodeType?.label ?? node.type };
+        });
         return {
             loading: false,
             error: null,
             rows,
-            missing: missing.map(row => row.label),
+            missing,
             canOpenSettings
         };
     }
@@ -563,7 +571,11 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             description: null
         };
         const field = menuSettings.fieldFor(settingKey) ?? fallbackField;
-        const label = menuSettings.overrideLabel(node, settingKey);
+        const parts = menuSettings.overrideLabelParts(node, settingKey);
+        let label = parts.field;
+        if (parts.segment) {
+            label = `${parts.field} (${parts.segment})`;
+        }
         return SettingRow.from({
             key: overrideKey,
             field: { ...field, label },

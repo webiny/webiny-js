@@ -8,10 +8,6 @@ import { useDetachCopy } from "./useDetachCopy.js";
 /** The Lifecycle artboard's footer hint; also the disabled "Delete menu" reason. */
 const BLOCKED_HINT = "Delete stays off until no copies are left.";
 
-/** "1 language copy" is a placeholder until the designer confirms the singular. */
-const copiesText = (count: number): string =>
-    count === 1 ? "1 language copy" : `${count} language copies`;
-
 export interface DeleteMenuBlockedDialogProps {
     presenter: IMenuListPresenter;
     dialog: MenuDeleteBlockedState;
@@ -35,7 +31,10 @@ export const DeleteMenuBlockedDialog = observer(
         );
         const deleteMenuReason = dialog.canDeleteMenu ? null : BLOCKED_HINT;
         let title = `${dialog.title} can't be deleted yet`;
-        let text = `It's the original of ${copiesText(dialog.copies.length)}. Delete each copy, or detach it to keep it as its own menu. Then delete ${dialog.title}.`;
+        let text = `${dialog.title} is the original of ${dialog.copies.length} language copies. Delete each copy, or detach it to keep it as its own menu. Then delete ${dialog.title}.`;
+        if (dialog.copies.length === 1) {
+            text = `${dialog.title} is the original of 1 language copy. Delete it, or detach it to keep it as its own menu. Then delete ${dialog.title}.`;
+        }
         if (dialog.canDeleteMenu) {
             // Placeholder wording until the designer gives the zero-copies state.
             title = `${dialog.title} has no copies left`;

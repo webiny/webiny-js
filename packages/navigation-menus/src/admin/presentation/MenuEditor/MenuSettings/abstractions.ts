@@ -10,6 +10,7 @@ import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelV
 import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
 import type { SettingsSectionVm } from "../../Settings/SettingsSectionVm.js";
 import type { EditorHost } from "../EditorHost.js";
+import type { OverrideLabelParts } from "./OverrideLabelParts.js";
 
 export type MenuSettingsTab = "general" | "urls";
 
@@ -101,10 +102,11 @@ export interface IMenuSettingsPresenter {
     /** The API field of the key (a wildcard field for a concrete key); null before the load. */
     fieldFor(settingKey: string): SettingsFieldInfo | null;
     /**
-     * The label of a node override row: the wildcard field of the node's first cascade key with
-     * its segment label ("Entry URL (Article)"); without the segment, the field's own label.
+     * The label of a node override row in parts: the wildcard field of the node's first cascade
+     * key and its segment label ("Entry URL", "Article"); without the segment, `segment` is null
+     * and `field` is the field's own label.
      */
-    overrideLabel(node: EditorNode, settingKey: string): string;
+    overrideLabelParts(node: EditorNode, settingKey: string): OverrideLabelParts;
     nodeInputFor(settingKey: string): React.ComponentType<SettingInputProps>;
     nodeContextFor(node: EditorNode, settingKey: string): Record<string, unknown> | null;
     nodeEmptyValue(settingKey: string): unknown;

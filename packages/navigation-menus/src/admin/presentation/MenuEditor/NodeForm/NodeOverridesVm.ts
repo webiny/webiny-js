@@ -1,4 +1,5 @@
 import type { SettingRowVm } from "../../Settings/SettingRowVm.js";
+import type { MissingSetting } from "./MissingSetting.js";
 
 /** The node form's URL overrides section (plan 7d Decision 8). */
 export interface NodeOverridesVm {
@@ -7,8 +8,8 @@ export interface NodeOverridesVm {
     error: string | null;
     /** One row per overridable setting; `key` is the `overrideKey`. */
     rows: SettingRowVm[];
-    /** The field labels of the settings with nothing set anywhere, the node included. */
-    missing: string[];
+    /** The settings with nothing set anywhere, the node included. */
+    missing: MissingSetting[];
     /** `MenuEditorVm.canReadSettings`: the missing Alert offers "Open settings". */
     canOpenSettings: boolean;
 }
