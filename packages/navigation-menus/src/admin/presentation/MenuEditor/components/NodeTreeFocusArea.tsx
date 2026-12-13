@@ -2,12 +2,22 @@ import React from "react";
 import { observer } from "mobx-react-lite";
 import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MoveDirection } from "../abstractions.js";
 import { createNodeKinds } from "../editorNodeKinds.js";
 
 export interface NodeTreeFocusAreaProps {
     presenter: IMenuEditorPresenter;
     children: React.ReactNode;
 }
+
+/** Alt+arrow to the move it runs: ← outdent, → indent, ↑ / ↓ reorder. */
+const ALT_MOVES: Record<string, MoveDirection> = {
+    ArrowLeft: "outdent",
+    ArrowRight: "indent",
+    ArrowUp: "up",
+    ArrowDown: "down"
+};
+const ARROW_KEYS = Object.keys(ALT_MOVES);
 
 /** A row that can open: it has children, or it is a list node and previews are on (`canEdit`). */
 const hasChildRows = (presenter: IMenuEditorPresenter, id: string): boolean => {
@@ -36,17 +46,25 @@ export const NodeTreeFocusArea = observer(
             if (event.target !== event.currentTarget) {
                 return;
             }
+            // Alt+arrows always prevent the default, even when nothing moves, so the browser's
+            // Back / Forward never fires from the tree (plan 9 Decision 16). Tab is not a tree key:
+            // focus leaves the tree.
+            const altMove = event.altKey && ARROW_KEYS.includes(event.key);
+            if (altMove) {
+                event.preventDefault();
+            }
             const { vm } = presenter;
             if (vm.dialog || presenter.build.vm.detailsOpen || presenter.revisions.vm.open) {
                 return;
             }
+            if (altMove) {
+                presenter.moveSelected(ALT_MOVES[event.key]);
+                return;
+            }
             const selectedId = vm.selectedId;
-
-            // Each key prevents the default only when it acts, so Tab can always leave the tree.
+            // Plain arrows prevent the default only when they act.
             let acted = false;
-            if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
-                acted = presenter.moveSelected(event.key === "ArrowUp" ? "up" : "down");
-            } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
                 acted = presenter.selectSibling(event.key === "ArrowUp" ? "previous" : "next");
             } else if (event.key === "ArrowLeft") {
                 if (selectedId !== null && vm.expandedIds.includes(selectedId)) {
@@ -62,8 +80,6 @@ export const NodeTreeFocusArea = observer(
                     presenter.setExpandedIds([...vm.expandedIds, selectedId]);
                     acted = true;
                 }
-            } else if (event.key === "Tab") {
-                acted = presenter.moveSelected(event.shiftKey ? "outdent" : "indent");
             }
             if (acted) {
                 event.preventDefault();

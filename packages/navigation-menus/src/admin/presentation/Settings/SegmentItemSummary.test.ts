@@ -106,7 +106,7 @@ describe("SegmentItemSummary", () => {
         ]);
         expect(summary.sourceTag).toEqual({
             text: "From site-wide",
-            variant: "neutral-base-outline"
+            variant: "neutral-light"
         });
         expect(summary.ownPattern).toBe(true);
         expect(summary.description).toBe("Entry /g");
@@ -116,7 +116,7 @@ describe("SegmentItemSummary", () => {
         const summary = summarize(german, [level("language", { [DEFAULT_ENTRY]: "/d" })]);
         expect(summary.description).toBe("Uses defaults");
         expect(summary.ownPattern).toBe(false);
-        expect(summary.sourceTag).toEqual({ text: "Uses defaults", variant: "neutral-muted" });
+        expect(summary.sourceTag).toEqual({ text: "Uses defaults", variant: "neutral-light" });
     });
 
     it("shows the first error and the fix tag", () => {
@@ -136,7 +136,7 @@ describe("SegmentItemSummary", () => {
 
     it("tags an item without a value with the fallback tag text", () => {
         const summary = summarize(siteWide, [level("global", {})], {}, "Not set", "Not set");
-        expect(summary.sourceTag).toEqual({ text: "Not set", variant: "neutral-muted" });
+        expect(summary.sourceTag).toEqual({ text: "Not set", variant: "neutral-light" });
     });
 
     it("says Unsaved changes for a changed item", () => {

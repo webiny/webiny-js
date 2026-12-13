@@ -1,3 +1,4 @@
+import { STATUS_LIGHT } from "../statusTag.js";
 import type { SettingSourceVm } from "./SettingSourceVm.js";
 import type { SettingsScope } from "./SettingsScope.js";
 
@@ -41,11 +42,11 @@ export class SettingScopeTexts {
     }
 
     get notSetTag(): SettingSourceVm {
-        return { text: "Not set", variant: "neutral-muted" };
+        return { text: "Not set", variant: STATUS_LIGHT };
     }
 
     inheritedTag(levelLabel: string): SettingSourceVm {
-        return { text: `From ${levelLabel}`, variant: "neutral-base-outline" };
+        return { text: `From ${levelLabel}`, variant: STATUS_LIGHT };
     }
 
     private setText(): string | null {

@@ -3,7 +3,7 @@ import { observer } from "mobx-react-lite";
 import { Button, Heading, List, Tag, Text } from "@webiny/admin-ui";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
-import { SYNC_OUTLINE } from "../../statusTag.js";
+import { STATUS_STRONG } from "../../statusTag.js";
 
 const MUTED = "text-neutral-strong";
 // Placeholders (7f Decisions 13, 15; brief: "Deleted in this copy (struck through + Restore)").
@@ -55,7 +55,7 @@ export const DeletedInCopySection = observer(({ presenter }: DeletedInCopySectio
                 {vm.tombstones.map(item => {
                     let actions: React.ReactElement;
                     if (item.restorePending) {
-                        actions = <Tag content={RESTORE_PENDING_TEXT} variant={SYNC_OUTLINE} />;
+                        actions = <Tag content={RESTORE_PENDING_TEXT} variant={STATUS_STRONG} />;
                     } else {
                         actions = (
                             <>

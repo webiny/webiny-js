@@ -24,6 +24,11 @@ export interface GeneratedRowsVm {
     loadingIds: string[];
     /** List nodes whose last read failed; they have no rows. */
     failedIds: string[];
+    /**
+     * List node id to the generated count of its last read (`showAllCount ?? rows.length`); kept
+     * when a collapse drops the rows (plan 9 Decision 15).
+     */
+    lastCounts: Record<string, number>;
 }
 
 export interface IGeneratedRowsPresenter {
@@ -33,8 +38,13 @@ export interface IGeneratedRowsPresenter {
      * preview, marks that node failed.
      */
     load(input: GeneratedRowsLoadInput): Promise<void>;
-    /** Removes the node's entry and state; its part of a running load is ignored when it returns. */
+    /**
+     * Removes the node's entry and state, but not its last count (a collapse); its part of a running
+     * load is ignored when it returns.
+     */
     drop(nodeId: string): void;
+    /** Forgets the nodes' last counts: a type change, a removal or a data change. */
+    clearCounts(nodeIds: string[]): void;
     /** Shows every returned row of the list node. */
     showAll(listNodeId: string): void;
     /**

@@ -14,7 +14,7 @@ const item = (label: string, options: IItemOptions = {}): SettingSegmentItemVm =
         description: "",
         ownPattern: options.ownPattern ?? false,
         hasError: options.hasError ?? false,
-        sourceTag: { text: "Uses defaults", variant: "neutral-muted" }
+        sourceTag: { text: "Uses defaults", variant: "neutral-light" }
     };
     return {
         key: `CMS:cms.models:${label.toLowerCase()}`,
