@@ -21,6 +21,7 @@ const IDLE_TEXT = "Load the preview to see what this list returns now.";
 const LOADING_LABEL = "Loading the preview";
 const NOTHING_TEXT = "Nothing matches yet.";
 const FAILED_TEXT = "Couldn't load the preview.";
+const RETRY_TEXT = "Try again";
 const FIX_FIELDS_TEXT = "Fix the marked fields to see a preview.";
 const NOT_READY_TEXT: Record<ListPreviewNotReady, string> = {
     title: "Add a title to see a preview.",
@@ -57,7 +58,17 @@ const PreviewBody = observer(({ preview, vm }: PreviewBodyProps) => {
         return <Loader size={"sm"} aria-label={LOADING_LABEL} />;
     }
     if (vm.failed) {
-        return <Text className={MUTED}>{FAILED_TEXT}</Text>;
+        return (
+            <>
+                <Text className={MUTED}>{FAILED_TEXT}</Text>
+                <Button
+                    variant={"secondary"}
+                    size={"sm"}
+                    text={RETRY_TEXT}
+                    onClick={() => preview.load()}
+                />
+            </>
+        );
     }
     if (vm.notReady) {
         return <Text className={MUTED}>{NOT_READY_TEXT[vm.notReady]}</Text>;
