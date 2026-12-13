@@ -55,6 +55,8 @@ export const menuActionState = (
     let duplicateDisabledReason = unavailableReason;
     if (!permissions.canCreate) {
         duplicateDisabledReason = SHARED_REASONS.notAllowedToCreate;
+    } else if (duplicateDisabledReason === null && summary.hasUnsavedChanges) {
+        duplicateDisabledReason = SHARED_REASONS.saveOrDiscardFirst;
     }
 
     const isCopy = !summary.isRoot;

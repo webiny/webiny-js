@@ -24,6 +24,7 @@ import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
+import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
@@ -77,12 +78,15 @@ vi.mock("@webiny/icons/settings.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/notifications_active.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/link_off.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/delete.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/content_copy.svg", () => ({ ReactComponent: () => null }));
 
 interface ISetupOptions {
     menuId?: string;
     revision?: string | null;
     canEdit?: boolean;
     canPublish?: boolean;
+    canDelete?: boolean;
     withHotkeyLayer?: boolean;
     /** The original's language; null for a language-less menu. */
     language?: string | null;
@@ -124,6 +128,7 @@ interface ISetupResult {
     rebuildMenu: ReturnType<typeof vi.fn>;
     loadMenuSettings: ReturnType<typeof vi.fn>;
     detachMenuCopy: ReturnType<typeof vi.fn>;
+    deleteMenu: ReturnType<typeof vi.fn>;
     paletteKey: ReturnType<typeof vi.fn>;
     rerender: (props: IViewProps) => void;
 }
@@ -362,6 +367,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     const container = new Container();
     const canEdit = options.canEdit ?? true;
     const canPublish = options.canPublish ?? true;
+    const canDelete = options.canDelete ?? true;
     // A detached copy reads as an original of its own group from then on.
     const detachedIds = new Set<string>();
     const readDetails = (menuId: string, revision: string): MenuDetails => {
@@ -454,7 +460,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         canCreate: vi.fn(() => true),
         canPublish: vi.fn(() => canPublish),
         canUnpublish: vi.fn(() => true),
-        canDelete: vi.fn(() => true)
+        canDelete: vi.fn(() => canDelete)
     } as unknown as NavigationMenuPermissions.Interface);
     const loadMenuSettings = vi.fn(async () =>
         Result.ok({
@@ -484,6 +490,10 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
     container.registerInstance(DetachMenuCopyUseCase, {
         execute: detachMenuCopy
     } as unknown as DetachMenuCopyUseCase.Interface);
+    const deleteMenu = vi.fn(async () => Result.ok(undefined));
+    container.registerInstance(DeleteMenuUseCase, {
+        execute: deleteMenu
+    } as unknown as DeleteMenuUseCase.Interface);
     container.register(MenuBuildMessages).inSingletonScope();
     LocalStorageFeature.register(container, { prefix: "test" });
     container.registerInstance(FormModelFactory, createTestFormModelFactory());
@@ -550,6 +560,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         rebuildMenu,
         loadMenuSettings,
         detachMenuCopy,
+        deleteMenu,
         paletteKey,
         rerender: (props: IViewProps) => result.rerender(tree(props))
     };
@@ -1245,6 +1256,7 @@ describe("MenuEditorView", () => {
             await renderView();
 
             expect(screen.queryByRole("button", { name: "Copy actions" })).toBeNull();
+            expect(screen.getByRole("button", { name: "Menu actions" })).toBeTruthy();
         });
 
         it("disables Detach with its reason while the copy has unsaved changes", async () => {
@@ -1292,6 +1304,153 @@ describe("MenuEditorView", () => {
 
             await waitFor(() => expect(detachMenuCopy).toHaveBeenCalledWith("main-de", "main-de"));
             await waitFor(() => expect(presenter().vm.isCopy).toBe(false));
+        });
+    });
+
+    describe("menu actions", () => {
+        const openActions = async (label: string): Promise<string[]> => {
+            const trigger = screen.getByRole("button", { name: label });
+            fireEvent.keyDown(trigger, { key: "Enter" });
+            await screen.findByRole("menu");
+            return screen.getAllByRole("menuitem").map(item => item.textContent ?? "");
+        };
+
+        const clickItem = (name: string): HTMLElement => {
+            const item = screen.getByRole("menuitem", { name });
+            fireEvent.click(within(item).getByText(name));
+            return item;
+        };
+
+        const dialogOf = (title: HTMLElement): HTMLElement =>
+            title.closest("[role=dialog]") as HTMLElement;
+
+        it("offers Duplicate and Delete on an original as Menu actions", async () => {
+            await renderView();
+
+            const items = await openActions("Menu actions");
+
+            expect(items).toEqual(["Duplicate as new menu", "Delete menu"]);
+        });
+
+        it("offers Detach first on a copy as Copy actions", async () => {
+            await renderView({ menuId: "main-de" });
+
+            expect(screen.queryByRole("button", { name: "Menu actions" })).toBeNull();
+            const items = await openActions("Copy actions");
+
+            expect(items).toEqual(["Detach", "Duplicate as new menu", "Delete menu"]);
+        });
+
+        it("has no menu actions in a revision view", async () => {
+            await renderView({ revision: "main#0001" });
+
+            expect(screen.queryByRole("button", { name: "Menu actions" })).toBeNull();
+            expect(screen.queryByRole("button", { name: "Copy actions" })).toBeNull();
+        });
+
+        it("opens the duplicate dialog from Duplicate as new menu", async () => {
+            await renderView();
+
+            await openActions("Menu actions");
+            clickItem("Duplicate as new menu");
+
+            const dialog = await screen.findByRole("dialog");
+            expect(within(dialog).getByRole("button", { name: "Duplicate" })).toBeTruthy();
+        });
+
+        it("disables Duplicate and Delete with the reason while there are unsaved changes", async () => {
+            const { presenter } = await renderView();
+            makeDirty(presenter());
+
+            await openActions("Menu actions");
+            const duplicate = screen.getByRole("menuitem", { name: "Duplicate as new menu" });
+            const remove = screen.getByRole("menuitem", { name: "Delete menu" });
+
+            expect(duplicate.getAttribute("aria-disabled")).toBe("true");
+            expect(describedReason(duplicate)).toBe("Save or discard your changes first.");
+            expect(remove.getAttribute("aria-disabled")).toBe("true");
+            expect(describedReason(remove)).toBe("Save or discard your changes first.");
+        });
+
+        it("disables Delete with the reason without the delete permission", async () => {
+            await renderView({ canDelete: false });
+
+            await openActions("Menu actions");
+            const remove = screen.getByRole("menuitem", { name: "Delete menu" });
+
+            expect(remove.getAttribute("aria-disabled")).toBe("true");
+            expect(describedReason(remove)).toBe("You are not allowed to delete menus.");
+        });
+
+        it("deletes the open copy after the confirm and goes to the list without a leave prompt", async () => {
+            const { router, deleteMenu } = await renderView({ menuId: "main-de" });
+
+            await openActions("Copy actions");
+            clickItem("Delete menu");
+            const title = await screen.findByText("Delete Hauptmenü (Deutsch)?");
+            fireEvent.click(within(dialogOf(title)).getByRole("button", { name: "Delete menu" }));
+
+            await waitFor(() => expect(deleteMenu).toHaveBeenCalledWith("main-de"));
+            await waitFor(() => expect(router.navigations).toHaveLength(1));
+            expect(router.navigations[0].route).toBe(Routes.List);
+            expect(screen.queryByRole("alertdialog")).toBeNull();
+        });
+
+        it("blocks the delete of an original with copies until each copy is deleted", async () => {
+            const { router, deleteMenu } = await renderView();
+
+            await openActions("Menu actions");
+            clickItem("Delete menu");
+            const title = await screen.findByText("Main menu can't be deleted yet");
+            const blocked = dialogOf(title);
+            expect(within(blocked).getByText("Deutsch")).toBeTruthy();
+            fireEvent.click(within(blocked).getByRole("button", { name: "Delete" }));
+
+            const copyTitle = await screen.findByText("Delete Hauptmenü (Deutsch)?");
+            fireEvent.click(
+                within(dialogOf(copyTitle)).getByRole("button", { name: "Delete menu" })
+            );
+            await waitFor(() => expect(deleteMenu).toHaveBeenCalledWith("main-de"));
+            const emptyTitle = await screen.findByText("Main menu has no copies left");
+            expect(router.navigations).toHaveLength(0);
+
+            fireEvent.click(
+                within(dialogOf(emptyTitle)).getByRole("button", { name: "Delete menu" })
+            );
+            const rootTitle = await screen.findByText("Delete Main menu?");
+            fireEvent.click(
+                within(dialogOf(rootTitle)).getByRole("button", { name: "Delete menu" })
+            );
+
+            await waitFor(() => expect(deleteMenu).toHaveBeenCalledWith("main"));
+            await waitFor(() => expect(router.navigations).toHaveLength(1));
+            expect(router.navigations[0].route).toBe(Routes.List);
+        });
+
+        it("detaches a copy from the blocked dialog and drops it from the list", async () => {
+            const { detachMenuCopy, router } = await renderView();
+
+            await openActions("Menu actions");
+            clickItem("Delete menu");
+            const title = await screen.findByText("Main menu can't be deleted yet");
+            fireEvent.click(within(dialogOf(title)).getByRole("button", { name: "Detach" }));
+
+            const detachTitle = await screen.findByText("Detach Deutsch copy?");
+            const detach = dialogOf(detachTitle);
+            fireEvent.change(within(detach).getByRole("textbox", { name: /New identifier/ }), {
+                target: { value: "main-de" }
+            });
+            await waitFor(() =>
+                expect(
+                    (within(detach).getByRole("button", { name: "Detach" }) as HTMLButtonElement)
+                        .disabled
+                ).toBe(false)
+            );
+            fireEvent.click(within(detach).getByRole("button", { name: "Detach" }));
+
+            await waitFor(() => expect(detachMenuCopy).toHaveBeenCalledWith("main-de", "main-de"));
+            expect(await screen.findByText("Main menu has no copies left")).toBeTruthy();
+            expect(router.navigations).toHaveLength(0);
         });
     });
 

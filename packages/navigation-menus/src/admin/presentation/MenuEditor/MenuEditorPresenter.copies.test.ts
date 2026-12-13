@@ -55,6 +55,8 @@ import { createLoadMenuEditorFake } from "~/admin/testing/createLoadMenuEditorFa
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
 import { DetachCopyPresenter } from "~/admin/presentation/Lifecycle/DetachCopy/DetachCopyPresenter.js";
+import { DeleteMenuPresenter } from "~/admin/presentation/Lifecycle/DeleteMenu/DeleteMenuPresenter.js";
+import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
 import type { CopyLineVm } from "../LanguageCopies/abstractions.js";
@@ -269,6 +271,7 @@ describe("MenuEditorPresenter language copies", () => {
     let updateMenu: Mock;
     let restoreMenuNodes: Mock;
     let listLanguages: Mock;
+    let deleteMenu: Mock;
     let notifier: INotifierMocks;
     let copies: MenuCopiesData;
     let buildMessages: MenuBuildMessagesAbstraction.Interface;
@@ -418,6 +421,11 @@ describe("MenuEditorPresenter language copies", () => {
             })
         } as unknown as DetachMenuCopyUseCase.Interface);
         container.register(DetachCopyPresenter);
+        deleteMenu = vi.fn(async () => Result.ok(undefined));
+        container.registerInstance(DeleteMenuUseCase, {
+            execute: deleteMenu
+        } as unknown as DeleteMenuUseCase.Interface);
+        container.register(DeleteMenuPresenter);
         container.register(DuplicateMenuPresenter);
         container.register(CopyEditorPresenter);
         container.register(MenuEditorPresenter);
@@ -465,6 +473,84 @@ describe("MenuEditorPresenter language copies", () => {
         expect(getMenuSourceChanges).not.toHaveBeenCalled();
         expect(changeMenuSyncMode).not.toHaveBeenCalled();
         expect(listLanguages).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens the blocked delete dialog of an original from its copies; a deleted copy leaves them", async () => {
+        await setup();
+        const onMenuDeleted = vi.fn();
+
+        presenter.openDelete(onMenuDeleted);
+        const dialog = presenter.delete.vm.dialog;
+        if (dialog?.kind !== "blocked") {
+            throw new Error("No blocked dialog.");
+        }
+        expect(dialog.copies).toHaveLength(1);
+        expect(dialog.copies[0]).toMatchObject({
+            menuId: "main-de",
+            slug: "main",
+            languageLabel: "Deutsch",
+            canDelete: true,
+            canDetach: true
+        });
+
+        presenter.delete.requestCopyDelete("main-de");
+        await presenter.delete.confirmDelete();
+
+        expect(deleteMenu).toHaveBeenCalledWith("main-de");
+        expect(onMenuDeleted).not.toHaveBeenCalled();
+        expect(presenter.vm.languageOptions.map(option => option.menuId)).toEqual(["main"]);
+
+        presenter.delete.requestRootDelete();
+        await presenter.delete.confirmDelete();
+
+        expect(deleteMenu).toHaveBeenCalledWith("main");
+        expect(onMenuDeleted).toHaveBeenCalledTimes(1);
+    });
+
+    it("confirms the delete of the open copy with its language and calls back", async () => {
+        await setup({ copy: true });
+        const onMenuDeleted = vi.fn();
+
+        presenter.openDelete(onMenuDeleted);
+        expect(presenter.delete.vm.dialog).toMatchObject({
+            kind: "confirm",
+            menuId: "main-de",
+            slug: "main",
+            languageLabel: "Deutsch"
+        });
+        await presenter.delete.confirmDelete();
+
+        expect(onMenuDeleted).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens no delete or duplicate while the menu has unsaved changes", async () => {
+        await setup();
+        presenter.updateNode("a", { title: "A2" });
+
+        presenter.openDelete(vi.fn());
+        presenter.openDuplicate();
+
+        expect(presenter.vm.deleteMenuDisabledReason).toBe("Save or discard your changes first.");
+        expect(presenter.vm.duplicateDisabledReason).toBe("Save or discard your changes first.");
+        expect(presenter.delete.vm.dialog).toBeNull();
+        expect(presenter.duplicate.vm.open).toBe(false);
+    });
+
+    it("drops a copy detached from the blocked delete dialog", async () => {
+        await setup();
+        presenter.openDelete(vi.fn());
+
+        presenter.openDetach("main-de");
+        expect(presenter.detach.vm.open).toBe(true);
+        presenter.detach.setIdentifier("main-de");
+        await vi.waitFor(() => expect(presenter.detach.vm.canSubmit).toBe(true));
+        await presenter.detach.submit();
+
+        await vi.waitFor(() =>
+            expect(presenter.delete.vm.dialog).toMatchObject({ kind: "blocked", copies: [] })
+        );
+        expect(presenter.vm.languageOptions.map(option => option.menuId)).toEqual(["main"]);
+        expect(notifier.success).toHaveBeenCalledWith("Main menu (Deutsch) is now its own menu.");
     });
 
     it("opens the drawer for the open menu", async () => {

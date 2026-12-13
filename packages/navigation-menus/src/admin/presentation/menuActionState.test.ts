@@ -196,4 +196,23 @@ describe("menuActionState", () => {
         expect(notAllowed.deleteDisabledReason).toBe(NOT_DELETE);
         expect(duplicating.deleteDisabledReason).toBe(STILL_DUPLICATING);
     });
+
+    it("disables Duplicate with unsaved changes, after the permission and a running duplicate", () => {
+        const dirty: MenuActionSubject = {
+            isRoot: true,
+            duplicating: false,
+            duplicate: null,
+            hasUnsavedChanges: true
+        };
+        const running: MenuActionSubject = { ...dirty, duplicating: true };
+
+        const state = menuActionState(dirty, ALLOWED);
+        const notAllowed = menuActionState(dirty, { ...ALLOWED, canCreate: false });
+        const duplicating = menuActionState(running, ALLOWED);
+
+        expect(state.canDuplicate).toBe(false);
+        expect(state.duplicateDisabledReason).toBe("Save or discard your changes first.");
+        expect(notAllowed.duplicateDisabledReason).toBe(NOT_CREATE);
+        expect(duplicating.duplicateDisabledReason).toBe(STILL_DUPLICATING);
+    });
 });
