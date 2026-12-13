@@ -58,3 +58,8 @@ Status: DONE | CHANGE (admin) | API | DS (needs admin-ui / app-admin, which we d
 - C22 — DONE (`e81e3c8bdd`) (empty description `377e963358`, preview retry) — tree empty description "Add the first node of this menu."; preview error gets "Try again" — `nm/MenuEditor/components/NodeTreePanel.tsx:40-41`, `nm/MenuEditor/components/ListPreviewWidget.tsx:23,59-60`
 - C25 — DONE (`747ae7c110`) — toasts "<title> unpublished." / "Rolled back to revision <n>." — `nm/MenuEditor/RevisionWrites.ts:205-215`
 - C26 — NOT BUILT (DS: no display-only required marker in the app-admin formModel) — required marker on custom fields with `required` (API already exposes it) — `nm/MenuEditor/NodeForm/buildNodeFieldsForm.ts:47-50`
+
+## Follow-ups from the plan 9 browser check (dev, 2026-12-13)
+
+- Open — a CMS entry list node with no Model shows the raw zod message "Invalid input: expected string, received undefined" under the Model field on Save. The "Fix the errors before saving." toast and the flagged node work. Needs a friendly required text (for example "Choose a model.").
+- Not checked in the browser: Roll back / Delete revision executed, the Raw-only note, the German copy mode notes. Unit tests cover them.
