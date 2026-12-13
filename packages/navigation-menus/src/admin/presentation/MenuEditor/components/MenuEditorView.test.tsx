@@ -1390,11 +1390,14 @@ describe("MenuEditorView", () => {
             await openActions("Copy actions");
             clickItem("Delete menu");
             const title = await screen.findByText("Delete Hauptmenü (Deutsch)?");
+            // Delete is off while dirty, so no leave guard is registered to block the route.
+            expect(router.guards).toHaveLength(0);
             fireEvent.click(within(dialogOf(title)).getByRole("button", { name: "Delete menu" }));
 
             await waitFor(() => expect(deleteMenu).toHaveBeenCalledWith("main-de"));
             await waitFor(() => expect(router.navigations).toHaveLength(1));
             expect(router.navigations[0].route).toBe(Routes.List);
+            expect(router.guards).toHaveLength(0);
             expect(screen.queryByRole("alertdialog")).toBeNull();
         });
 
