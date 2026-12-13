@@ -6,7 +6,7 @@ import type { CopyControlsInput } from "./CopyControls.js";
 const line = (extra: Partial<CopyLineVm> = {}): CopyLineVm =>
     ({
         syncMode: "manual",
-        syncModeSelectOptions: [{ label: "Manual", value: "manual" }],
+        syncModeSelectOptions: [{ label: "Manual", value: "manual", disabled: false }],
         syncModeDisabled: false,
         syncModeNote: "line note",
         syncNowDisabledReason: "line reason",
@@ -32,7 +32,7 @@ describe("CopyControls", () => {
     it("takes the line's own values when editable", () => {
         expect(controls().syncModeVm()).toEqual({
             value: "manual",
-            options: [{ label: "Manual", value: "manual" }],
+            options: [{ label: "Manual", value: "manual", disabled: false }],
             disabled: false,
             note: "line note",
             syncNowDisabledReason: "line reason",
@@ -74,7 +74,7 @@ describe("CopyControls", () => {
     it("names the source language in the draft note, and drops it without a label", () => {
         const draft = line({
             syncMode: "draft",
-            syncModeSelectOptions: [{ label: "Draft", value: "draft" }]
+            syncModeSelectOptions: [{ label: "Draft", value: "draft", disabled: false }]
         });
 
         expect(controls({ line: draft }).modeNote()).toBe("Changes from Deutsch arrive as a draft");

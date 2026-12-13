@@ -74,6 +74,8 @@ export interface SyncModeOptionVm {
 export interface SyncModeSelectOptionVm {
     label: string;
     value: string;
+    /** A publishing mode without the publish permission. */
+    disabled: boolean;
 }
 
 /** The sync error of a copy, as the view words it. */
@@ -91,13 +93,13 @@ export interface CopyLineVm {
     progress: CopyProgressVm | null;
     /** The raw mode; an unknown one is shown as it is, with the `Select` disabled. */
     syncMode: string;
-    /** The publishing modes a pick is ignored for now; no option is ever disabled. */
+    /** The publishing modes a pick is ignored for now because of unsaved changes; the options stay enabled. */
     blockedSyncModes: SyncMode[];
     /** The `Select` options: the known modes, or the unknown mode alone. */
     syncModeSelectOptions: SyncModeSelectOptionVm[];
     /** The selected mode's description (the `Select` `description` prop). */
     syncModeDescription: string | null;
-    /** Why a publishing mode is blocked, or the select is disabled (the `Select` `note` prop). */
+    /** Why a publishing mode is off or blocked, or the select is disabled (the `Select` `note` prop). */
     syncModeNote: string | null;
     syncModeDisabled: boolean;
     syncNowDisabledReason: string | null;

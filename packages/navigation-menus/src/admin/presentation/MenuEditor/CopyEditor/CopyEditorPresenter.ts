@@ -230,8 +230,14 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         }
         const line = this.copyLine(host);
         const option = line?.syncModeSelectOptions.find(item => item.value === mode);
-        // A blocked publishing mode is ignored; the note shows why (Decision 7).
-        if (!line || !option || line.blockedSyncModes.includes(mode) || line.syncModeDisabled) {
+        // A disabled or blocked publishing mode is ignored; the note shows why (Decision 7).
+        if (
+            !line ||
+            !option ||
+            option.disabled ||
+            line.blockedSyncModes.includes(mode) ||
+            line.syncModeDisabled
+        ) {
             return;
         }
         const session = this.session;

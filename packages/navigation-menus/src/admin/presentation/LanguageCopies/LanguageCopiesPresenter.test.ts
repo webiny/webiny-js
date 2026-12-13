@@ -424,8 +424,10 @@ describe("LanguageCopiesPresenter", () => {
 
             expect(changeMode).not.toHaveBeenCalled();
             const line = lineOf(presenter, "copy-de");
-            expect(line.syncModeNote).toBe("You are not allowed to publish menus.");
-            expect(line.blockedSyncModes).toEqual(["publish", "publishWhenTranslated"]);
+            expect(line.syncModeNote).toBe("You can't publish menus, so publishing modes are off.");
+            expect(
+                line.syncModeSelectOptions.filter(item => item.disabled).map(item => item.value)
+            ).toEqual(["publish", "publishWhenTranslated"]);
         });
 
         it("sends no write without canEdit", async () => {
@@ -780,7 +782,9 @@ describe("LanguageCopiesPresenter", () => {
             const withoutPublish = await openCreate({ canPublish: false });
             const create = withoutPublish.presenter.vm.create;
             expect(create?.syncMode).toBe("draft");
-            expect(create?.syncModeNote).toBe("You are not allowed to publish menus.");
+            expect(create?.syncModeNote).toBe(
+                "You can't publish menus, so publishing modes are off."
+            );
             expect(
                 create?.syncModeOptions
                     .filter(option => option.disabled)
