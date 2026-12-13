@@ -203,7 +203,9 @@ describe("NodeOverridesSection", () => {
     it("stacks the separator and the first field at gap-sm", () => {
         setup(createVm());
         const stack = screen.getByText("URL").closest(".gap-sm") as HTMLElement;
-        expect(stack.contains(screen.getByText("Entry URL"))).toBe(true);
+        const body = stack.children[1] as HTMLElement;
+        expect(stack.children).toHaveLength(2);
+        expect(body.contains(screen.getByText("Entry URL"))).toBe(true);
     });
 
     it("shows the URL separator and an inherited row with its source and action", () => {

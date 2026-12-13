@@ -78,6 +78,17 @@ describe("SettingRow", () => {
         expect(vm.inheritedDescription).toBe("From site-wide: Keep as built");
     });
 
+    it("names the winning level in the inherited description", () => {
+        const vm = SettingRow.from(
+            input(menuScope, [
+                levels.menu({}),
+                levels.language({ [KEY]: "/de" }),
+                levels.global({ [KEY]: "/g" })
+            ])
+        ).toVm();
+        expect(vm.inheritedDescription).toBe("From German: /de");
+    });
+
     it("describes an inherited empty value as not set", () => {
         const vm = SettingRow.from(input(menuScope, [levels.menu({}), levels.global({})])).toVm();
         expect(vm.inheritedDescription).toBe("From site-wide: not set");
