@@ -25,7 +25,7 @@ export const useHandler = <C extends ApiCoreContext = ApiCoreContext>({
     navigationMenus = false,
     ...params
 }: UseHandlerParams = {}) => {
-    const { getContext } = createCmsTestHandler({
+    const { getContext, invoke } = createCmsTestHandler({
         ...params,
         legacyPlugins: [...[params.legacyPlugins].flat(Infinity as 1).filter(Boolean)],
         setup: container => {
@@ -50,7 +50,9 @@ export const useHandler = <C extends ApiCoreContext = ApiCoreContext>({
     return {
         identity: params.identity === undefined ? DEFAULT_IDENTITY : params.identity,
         tenant: { id: "root" },
-        handler: () => getContext<C>()
+        handler: () => getContext<C>(),
+        /** A GraphQL request to `/graphql`, with this handler's identity and permissions. */
+        invoke
     };
 };
 
