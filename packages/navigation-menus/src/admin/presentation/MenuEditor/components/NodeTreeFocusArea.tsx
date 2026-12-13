@@ -50,15 +50,17 @@ export const NodeTreeFocusArea = observer(
             // Back / Forward never fires from the tree (plan 9 Decision 16). Tab is not a tree key:
             // focus leaves the tree.
             const altMove = event.altKey && ARROW_KEYS.includes(event.key);
+            const { vm } = presenter;
+            const blocked =
+                vm.dialog || presenter.build.vm.detailsOpen || presenter.revisions.vm.open;
             if (altMove) {
                 event.preventDefault();
-            }
-            const { vm } = presenter;
-            if (vm.dialog || presenter.build.vm.detailsOpen || presenter.revisions.vm.open) {
+                if (!blocked) {
+                    presenter.moveSelected(ALT_MOVES[event.key]);
+                }
                 return;
             }
-            if (altMove) {
-                presenter.moveSelected(ALT_MOVES[event.key]);
+            if (blocked) {
                 return;
             }
             const selectedId = vm.selectedId;

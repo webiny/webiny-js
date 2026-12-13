@@ -1,15 +1,15 @@
-import { makeAutoObservable, computed, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { runInAction } from "mobx";
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { DeleteMenuPresenter as Abstraction } from "./abstractions.js";
-import type {
-    DeleteMenuOpenInput,
-    DeleteMenuVm,
-    IDeleteMenuPresenter,
-    MenuDeleteBlockedCopy,
-    MenuDeleteBlockedState,
-    MenuDeleteDialogState
-} from "./abstractions.js";
+import type { DeleteMenuOpenInput } from "./abstractions.js";
+import type { DeleteMenuVm } from "./abstractions.js";
+import type { IDeleteMenuPresenter } from "./abstractions.js";
+import type { MenuDeleteBlockedCopy } from "./abstractions.js";
+import type { MenuDeleteBlockedState } from "./abstractions.js";
+import type { MenuDeleteDialogState } from "./abstractions.js";
 import { BlockedCopy } from "./BlockedCopy.js";
 
 /**
@@ -121,7 +121,8 @@ class DeleteMenuPresenterImpl implements IDeleteMenuPresenter {
                     if (Array.isArray(copyIds)) {
                         ids = copyIds.filter((id): id is string => typeof id === "string");
                     }
-                    this.dialog = this.blockedState(this.serverCopies(ids));
+                    const copies = this.serverCopies(ids);
+                    this.dialog = this.blockedState(copies);
                     return;
                 }
                 this.dialog = { ...dialog, deleting: false, error: error.message };

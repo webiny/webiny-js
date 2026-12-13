@@ -3,7 +3,6 @@ import { LocalDataSource } from "@webiny/app-admin/presentation/listPresenter/Lo
 import type { IDataSourceQuery } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
-import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import type { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import type { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
@@ -106,7 +105,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         // (the list failed, is empty, or no longer has that language).
         const known: MenuLanguageOption[] = (this._languages ?? []).map(language => ({
             code: language.code,
-            label: LanguageOptionText.from(language.code, language.name).toString()
+            label: language.name
         }));
         const knownCodes = new Set(known.map(option => option.code));
         const unknown: MenuLanguageOption[] = [
@@ -114,7 +113,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         ]
             .filter((code): code is string => !!code && !knownCodes.has(code))
             .sort()
-            .map(code => ({ code, label: LanguageOptionText.from(code).toString() }));
+            .map(code => ({ code, label: code }));
         return [...known, ...unknown, { code: NO_LANGUAGE_FILTER, label: NO_LANGUAGE_LABEL }];
     }
 
