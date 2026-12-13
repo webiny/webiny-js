@@ -110,8 +110,7 @@ const MenuListViewInner = observer(() => {
         return () => presenter.dispose();
     }, [presenter]);
 
-    const { vm } = presenter;
-    const { actions } = presenter;
+    const { vm, actions } = presenter;
     const hasError = vm.list.error !== null;
     const showNoMatch = vm.list.emptyWithFilters && !hasError;
 
@@ -126,8 +125,10 @@ const MenuListViewInner = observer(() => {
         <ListView.BottomBar meta={{ itemLabel: { singular: "menu", plural: "menus" } }} />
     );
 
+    const loadError = <MenuListLoadError onRetry={() => void presenter.refresh()} />;
+
     const emptyState = hasError ? (
-        <MenuListLoadError onRetry={() => void presenter.refresh()} />
+        loadError
     ) : (
         <MenuListEmpty newMenu={<NewMenuButton presenter={presenter} onNewMenu={onNewMenu} />} />
     );
@@ -149,6 +150,7 @@ const MenuListViewInner = observer(() => {
                 filters={<MenuListFilters languageOptions={vm.languageOptions} />}
                 content={
                     <ListView.Content empty={emptyState} searchEmpty={noMatch}>
+                        {hasError ? loadError : null}
                         {vm.codeChanged ? <CodeChangedLine text={vm.codeChanged} /> : null}
                         {vm.truncated ? (
                             <Alert type={"info"} variant={"subtle"}>

@@ -76,6 +76,7 @@ interface IRenderResult {
     checkMenuSlug: ReturnType<typeof vi.fn>;
     rebuildMenu: ReturnType<typeof vi.fn>;
     listMenuSummaries: ReturnType<typeof vi.fn>;
+    failNextLoad: (error: DomainError) => void;
     getMenuCopies: ReturnType<typeof vi.fn>;
     retryDuplicate: ReturnType<typeof vi.fn>;
     detachMenuCopy: ReturnType<typeof vi.fn>;
@@ -171,11 +172,15 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
         items: options.summaries,
         truncated: options.truncated ?? false
     };
-    let loadFailed = false;
+    let nextLoadError: DomainError | null = options.firstLoadError ?? null;
+    const failNextLoad = (error: DomainError): void => {
+        nextLoadError = error;
+    };
     const listMenuSummaries = vi.fn(async () => {
-        if (options.firstLoadError && !loadFailed) {
-            loadFailed = true;
-            return Result.fail(options.firstLoadError);
+        if (nextLoadError) {
+            const error = nextLoadError;
+            nextLoadError = null;
+            return Result.fail(error);
         }
         return Result.ok(list);
     });
@@ -307,6 +312,8 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
 
     if (options.firstLoadError) {
         await screen.findByText("Couldn't load the menus.");
+    } else if (options.summaries.length === 0) {
+        await screen.findByText("No menus yet");
     } else {
         await screen.findAllByRole("row");
         await waitFor(() => expect(screen.queryByText(options.summaries[0].title)).not.toBeNull());
@@ -317,6 +324,7 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
         checkMenuSlug,
         rebuildMenu,
         listMenuSummaries,
+        failNextLoad,
         getMenuCopies,
         retryDuplicate,
         detachMenuCopy,
@@ -376,6 +384,39 @@ describe("MenuListView", () => {
         await screen.findByText("Footer");
         expect(listMenuSummaries).toHaveBeenCalledTimes(2);
         expect(screen.queryByText("Couldn't load the menus.")).toBeNull();
+    });
+
+    it("keeps the rows and shows the load error above them when a refresh fails", async () => {
+        const other = createSummary({ menuId: "other", title: "Other", slug: "other" });
+        const { failNextLoad, listMenuSummaries } = await renderView({
+            summaries: [footer, other]
+        });
+        expect(screen.queryByText("Couldn't load the menus.")).toBeNull();
+
+        failNextLoad(new DomainError({ message: "Network down." }));
+        const items = await openRowMenu("Footer");
+        fireEvent.click(within(items[5]).getByText("Delete"));
+        const dialog = await screen.findByRole("dialog");
+        fireEvent.click(within(dialog).getByRole("button", { name: "Delete menu" }));
+
+        await screen.findByText("Couldn't load the menus.");
+        expect(screen.getByText("Other")).toBeTruthy();
+        expect(screen.getByText(/^Showing \d+ out of/)).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+        await waitFor(() => expect(screen.queryByText("Couldn't load the menus.")).toBeNull());
+        expect(screen.getByText("Other")).toBeTruthy();
+        expect(listMenuSummaries).toHaveBeenCalledTimes(3);
+    });
+
+    it("shows No menus yet with New menu and the footer when there are no menus and no filters", async () => {
+        await renderView({ summaries: [] });
+
+        expect(screen.getByText("No menus yet")).toBeTruthy();
+        expect(screen.getAllByRole("button", { name: "New menu" }).length).toBeGreaterThan(0);
+        expect(screen.getByText("Showing 0 out of 0 menus.")).toBeTruthy();
+        expect(screen.queryByText("No menus match your search or filters.")).toBeNull();
     });
 
     it("shows the filtered-empty state without a footer, and Clear filters brings the rows back", async () => {
