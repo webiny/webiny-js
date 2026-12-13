@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
-import { toSystemWorkflow } from "./toSystemWorkflow.js";
+import { SystemWorkflow } from "./SystemWorkflow.js";
 import { ReviewState } from "./ReviewState.js";
 import { StepState } from "./StepState.js";
 import { createReview } from "~/review/testing/reviewFixtures.js";
@@ -9,15 +9,15 @@ import { createReviewDto } from "~/review/testing/reviewFixtures.js";
 import { createStepDto } from "~/review/testing/reviewFixtures.js";
 import { mapReview } from "~/review/gateway/mapReview.js";
 
-describe("toSystemWorkflow", () => {
+describe("SystemWorkflow", () => {
     it("returns null for no review", () => {
-        expect(toSystemWorkflow(null)).toBeNull();
+        expect(SystemWorkflow.fromReview(null)).toBeNull();
     });
 
     it("describes an in-progress review by its current step", () => {
         const review = createReview();
 
-        expect(toSystemWorkflow(review)).toEqual({
+        expect(SystemWorkflow.fromReview(review)).toEqual({
             workflowId: "workflow-1",
             reviewState: ReviewState.InProgress,
             stepId: "step-1",
@@ -39,7 +39,7 @@ describe("toSystemWorkflow", () => {
             })
         );
 
-        expect(toSystemWorkflow(review)).toEqual({
+        expect(SystemWorkflow.fromReview(review)).toEqual({
             workflowId: "workflow-1",
             reviewState: ReviewState.Approved,
             stepId: "step-2",
@@ -61,7 +61,7 @@ describe("toSystemWorkflow", () => {
             })
         );
 
-        const value = toSystemWorkflow(review);
+        const value = SystemWorkflow.fromReview(review);
 
         expect(value?.reviewState).toBe(ReviewState.Rejected);
         expect(value?.stepState).toBe(StepState.Rejected);
@@ -79,7 +79,7 @@ describe("toSystemWorkflow", () => {
             })
         );
 
-        expect(toSystemWorkflow(review)).toEqual({
+        expect(SystemWorkflow.fromReview(review)).toEqual({
             workflowId: "workflow-1",
             reviewState: ReviewState.InProgress,
             stepId: "step-1",
@@ -91,7 +91,7 @@ describe("toSystemWorkflow", () => {
     it("takes the first step that is not approved, whatever currentStepId says (server rule)", () => {
         const review = mapReview(createReviewDto({ currentStepId: null, currentStepState: null }));
 
-        expect(toSystemWorkflow(review)).toEqual({
+        expect(SystemWorkflow.fromReview(review)).toEqual({
             workflowId: "workflow-1",
             reviewState: ReviewState.InProgress,
             stepId: "step-2",
@@ -112,7 +112,7 @@ describe("toSystemWorkflow", () => {
             })
         );
 
-        expect(toSystemWorkflow(review)?.stepId).toBe("step-3");
+        expect(SystemWorkflow.fromReview(review)?.stepId).toBe("step-3");
     });
 
     it("returns null for a cancelled review (the target is unlocked)", () => {
@@ -123,12 +123,30 @@ describe("toSystemWorkflow", () => {
             currentStepState: null
         });
 
-        expect(toSystemWorkflow(review)).toBeNull();
+        expect(SystemWorkflow.fromReview(review)).toBeNull();
     });
 
     it("returns null for a review without steps", () => {
         const review = createReview({ steps: [], currentStepId: null });
 
-        expect(toSystemWorkflow(review)).toBeNull();
+        expect(SystemWorkflow.fromReview(review)).toBeNull();
+    });
+
+    describe("equals", () => {
+        const value = SystemWorkflow.fromReview(createReview());
+
+        it("is true for two equal values and for null and null", () => {
+            const same = SystemWorkflow.fromReview(createReview());
+
+            expect(SystemWorkflow.equals(value, same)).toBe(true);
+            expect(SystemWorkflow.equals(null, null)).toBe(true);
+        });
+
+        it("is false for undefined and null, and when one field differs", () => {
+            const other = value ? { ...value, stepName: "Other" } : null;
+
+            expect(SystemWorkflow.equals(undefined, null)).toBe(false);
+            expect(SystemWorkflow.equals(value, other)).toBe(false);
+        });
     });
 });

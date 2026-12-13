@@ -1,6 +1,7 @@
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
 import type { ReviewCacheRef } from "@webiny/app-workflows/review/cache/IReviewCacheWriter.js";
+import { SystemWorkflow } from "@webiny/app-workflows/review/domain/SystemWorkflow.js";
 import type { SystemWorkflowValue } from "@webiny/app-workflows/review/domain/types.js";
 import { isCmsAppName } from "~/utils/appName.js";
 import { parseAppName } from "~/utils/appName.js";
@@ -17,6 +18,16 @@ class CmsReviewCacheWriterImpl implements Abstraction.Interface {
     write(ref: ReviewCacheRef, workflow: SystemWorkflowValue | null): void {
         const modelId = parseAppName(ref.namespace);
         const cache = this.cacheProvider.get(modelId);
+
+        const cached = cache.getItem(entry => entry.id === ref.targetRevisionId);
+        if (!cached) {
+            return;
+        }
+
+        const cachedMeta: ICmsEntryMetaWithReview = cached.meta;
+        if (SystemWorkflow.equals(cachedMeta.system?.workflow, workflow)) {
+            return;
+        }
 
         cache.updateItems((entry: CmsContentEntry) => {
             // Only the revision the review belongs to is updated, never a newer one.

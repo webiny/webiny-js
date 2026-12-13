@@ -30,7 +30,7 @@ describe("ReviewCacheSyncHandler", () => {
         writer.canHandle.mockReturnValue(true);
     });
 
-    it("writes toSystemWorkflow(review) for the event target", async () => {
+    it("writes SystemWorkflow.fromReview(review) for the event target", async () => {
         const handler = new ReviewCacheSyncHandler(writer);
 
         await handler.handle(createEvent(createReview()));

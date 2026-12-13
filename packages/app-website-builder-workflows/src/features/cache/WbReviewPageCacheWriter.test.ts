@@ -2,6 +2,7 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
@@ -95,6 +96,16 @@ describe("WbReviewPageCacheWriter", () => {
         expect(home?.system).toBeNull();
         const older = fullCache.getItems().find(page => page.id === "page-1#0001");
         expect(older?.system?.workflow).toEqual(WORKFLOW);
+    });
+
+    it("a write with the same summary does not update the list cache", () => {
+        const ref = { namespace: "wb.page", targetId: "page-1", targetRevisionId: "page-1#0002" };
+        writer.write(ref, WORKFLOW);
+        const updateItems = vi.spyOn(listCache, "updateItems");
+
+        writer.write(ref, { ...WORKFLOW });
+
+        expect(updateItems).not.toHaveBeenCalled();
     });
 
     it("clears the workflow with null", () => {
