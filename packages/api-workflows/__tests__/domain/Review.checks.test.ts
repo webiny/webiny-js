@@ -204,6 +204,9 @@ describe("Review checks", () => {
         expect(review.checkReject(checkParams(otherReviewer)).error.code).toBe(
             "Workflows/Review/NotOwner"
         );
+        const leftTeams = checkParams(reviewer, { actorTeamIds: ["other-team"] });
+        expect(review.checkApprove(leftTeams).error.code).toBe("Workflows/Review/NotCandidate");
+        expect(review.checkReject(leftTeams).error.code).toBe("Workflows/Review/NotCandidate");
         expect(createRequestedReview().checkApprove(checkParams(reviewer)).error.code).toBe(
             "Workflows/Review/InvalidState"
         );
