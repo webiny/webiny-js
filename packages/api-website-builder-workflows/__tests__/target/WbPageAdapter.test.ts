@@ -20,14 +20,13 @@ import { GetActiveTargetReviewUseCase } from "@webiny/api-workflows/features/rev
 import { UpdateEntrySystemUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntrySystem/index.js";
 import { WbPageTargetReader } from "~/features/target/WbPageTargetReader/index.js";
 import { ReviewTargetReadAccess } from "@webiny/api-workflows/features/review/ReviewTargetReadAccess/index.js";
-import { ListWorkflowsUseCase } from "@webiny/api-workflows/features/workflow/ListWorkflows/index.js";
 import { ListTargetReviewsUseCase } from "@webiny/api-workflows/features/review/ListTargetReviews/index.js";
-import { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
 import {
     ReviewPersistenceError,
     ReviewTargetLockedError
 } from "@webiny/api-workflows/domain/review/errors.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
+import { failGetBoundWorkflow } from "~tests/__helpers/FailingGetBoundWorkflow.js";
 import { createPage, expectOk } from "~tests/__helpers/pages.js";
 import {
     approvePageReview,
@@ -58,14 +57,6 @@ const createAdminContext = (extraPlugins: unknown[] = [], permissions?: Security
         legacyPlugins: [...extraPlugins]
     });
 };
-
-class FailingListWorkflows implements ListWorkflowsUseCase.Interface {
-    public constructor(private decoratee: ListWorkflowsUseCase.Interface) {}
-
-    public async execute(): ListWorkflowsUseCase.Return {
-        return Result.fail(new WorkflowPersistenceError(new Error("Storage is down.")));
-    }
-}
 
 class FailingListTargetReviews implements ListTargetReviewsUseCase.Interface {
     public constructor(private decoratee: ListTargetReviewsUseCase.Interface) {}
@@ -422,16 +413,7 @@ describe("WB page adapter", () => {
 
     it("blocks publishing when the workflow lookup fails (fail closed)", async () => {
         const context = await createUserContext({
-            legacyPlugins: [
-                (container: Container) => {
-                    container.registerDecorator(
-                        ListWorkflowsUseCase.createDecorator({
-                            decorator: FailingListWorkflows,
-                            dependencies: []
-                        })
-                    );
-                }
-            ]
+            legacyPlugins: [failGetBoundWorkflow]
         });
         const page = await createPage(context, { title: "Page A" });
 

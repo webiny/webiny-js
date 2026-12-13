@@ -12,7 +12,6 @@ import { createAuthorEntry, expectOk, getAuthorModel } from "~tests/__helpers/en
 import { createTestContext } from "~tests/__helpers/testContext.js";
 import { CMS_PUBLISHER, WORKFLOWS_EDITOR } from "~tests/__helpers/permissions.js";
 import { countEngineCalls, engineCalls } from "~tests/__helpers/CountingEngineCalls.js";
-import { failListWorkflows } from "~tests/__helpers/FailingListWorkflows.js";
 import { failGetBoundWorkflow } from "~tests/__helpers/FailingGetBoundWorkflow.js";
 import { failGetActiveTargetReview } from "~tests/__helpers/FailingGetActiveTargetReview.js";
 import { failListTargetReviews } from "~tests/__helpers/FailingListTargetReviews.js";
@@ -138,7 +137,7 @@ describe("CMS publish rule (D79, D121)", () => {
 
     it("blocks publishing when the workflow lookup fails (fail closed)", async () => {
         const context = await createTestContext({
-            legacyPlugins: [failListWorkflows],
+            legacyPlugins: [failGetBoundWorkflow],
             withWorkflow: false
         });
         const entry = await createAuthorEntry(context, { name: "Ann" });
