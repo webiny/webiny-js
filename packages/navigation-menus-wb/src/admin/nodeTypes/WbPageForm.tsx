@@ -30,12 +30,12 @@ const pageDescription = (page: WbPageOption): string => {
 
 /** "Draft" for a page without a published revision; the page's language when not the menu's. */
 const PageTags = ({ page }: PageTagsProps) => {
+    const mismatchedLanguage = page.languageMismatch ? page.language : null;
+
     return (
         <>
-            {page.isDraft ? <Tag content={"Draft"} variant={"neutral-muted"} /> : null}
-            {page.languageMismatch && page.language ? (
-                <Tag content={page.language} variant={"warning-light"} />
-            ) : null}
+            {page.isDraft && <Tag content={"Draft"} variant={"neutral-muted"} />}
+            {mismatchedLanguage && <Tag content={mismatchedLanguage} variant={"warning-light"} />}
         </>
     );
 };
