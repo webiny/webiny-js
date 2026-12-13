@@ -6,6 +6,8 @@ import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissi
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSlugOwnerRepository } from "~/api/features/MenuSlugOwner/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
+import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import {
     NavigationMenuDuplicatingError,
@@ -16,6 +18,8 @@ import {
     NavigationMenuValidationError
 } from "~/api/domain/errors.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
+import { mergeEditorSyncFields } from "~/api/domain/mergeEditorSyncFields.js";
+import { deepEqual } from "~/api/domain/tree.js";
 
 class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -23,6 +27,8 @@ class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
         private readonly groups: MenuGroupRepository.Interface,
         private readonly slugOwner: MenuSlugOwnerRepository.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
+        private readonly getMenu: GetMenuRepository.Interface,
+        private readonly updateMenu: UpdateMenuRepository.Interface,
         private readonly triggerGroupBuild: TriggerGroupBuild.Interface,
         private readonly logger: Logger.Interface
     ) {}
@@ -105,6 +111,38 @@ class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(updated.error);
         }
 
+        // Best effort, after the record update: a copy that still carried its links would be
+        // duplicated by the next sync. A failure leaves stale flags that the next editor save
+        // strips, since the menu is no longer a copy.
+        const latest = await this.getMenu.execute({ menuId });
+        if (latest.isFail()) {
+            this.logger.error(
+                { error: latest.error, menuId },
+                "Could not read a detached menu copy to clear its copy flags."
+            );
+        } else {
+            const { menu } = latest.value;
+            const tree = mergeEditorSyncFields({
+                tree: menu.tree,
+                previousTree: menu.tree,
+                isCopy: false,
+                translatableFieldIds: []
+            });
+            if (!deepEqual(tree, menu.tree)) {
+                const written = await this.updateMenu.execute({
+                    menuId,
+                    tree,
+                    base: { revisionId: menu.id, savedOn: menu.savedOn }
+                });
+                if (written.isFail()) {
+                    this.logger.error(
+                        { error: written.error, menuId },
+                        "Could not clear the copy flags of a detached menu copy."
+                    );
+                }
+            }
+        }
+
         for (const groupKey of [previousGroupId, menuId]) {
             const triggered = await this.triggerGroupBuild.execute({
                 groupKeys: [groupKey],
@@ -129,6 +167,8 @@ export const DetachMenuCopyUseCase = UseCaseAbstraction.createImplementation({
         MenuGroupRepository,
         MenuSlugOwnerRepository,
         MenuSettingsRecordRepository,
+        GetMenuRepository,
+        UpdateMenuRepository,
         TriggerGroupBuild,
         Logger
     ]

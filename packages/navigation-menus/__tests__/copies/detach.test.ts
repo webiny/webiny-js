@@ -16,6 +16,9 @@ import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
+import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { DetachMenuCopyUseCase } from "~/api/features/DetachMenuCopy/abstractions.js";
@@ -86,6 +89,31 @@ class HookedMenuSettingsRecords implements MenuSettingsRecordRepository.Interfac
 
 const HookedMenuSettingsRecordsDecorator = MenuSettingsRecordRepository.createDecorator({
     decorator: HookedMenuSettingsRecords,
+    dependencies: []
+});
+
+interface TreeWriteHooks {
+    /** Every update the detach writes to the tree fails without writing, while set. */
+    failTreeWrites: boolean;
+    writes: number;
+}
+
+const treeWriteHooks: TreeWriteHooks = { failTreeWrites: false, writes: 0 };
+
+class HookedUpdateMenuRepository implements UpdateMenuRepository.Interface {
+    constructor(private readonly decoratee: UpdateMenuRepository.Interface) {}
+
+    async execute(input: UpdateMenuRepository.Input) {
+        treeWriteHooks.writes++;
+        if (treeWriteHooks.failTreeWrites) {
+            return Result.fail(NavigationMenuPersistenceError.from(new Error("Write failed.")));
+        }
+        return this.decoratee.execute(input);
+    }
+}
+
+const HookedUpdateMenuRepositoryDecorator = UpdateMenuRepository.createDecorator({
+    decorator: HookedUpdateMenuRepository,
     dependencies: []
 });
 
@@ -161,6 +189,7 @@ const setup = async () => {
             c.register(TestPageNodeType);
             c.registerDecorator(HookedMenuSettingsRecordsDecorator);
             c.registerDecorator(CountingMenuGroupsDecorator);
+            c.registerDecorator(HookedUpdateMenuRepositoryDecorator);
         }
     }).handle();
     const root = (
@@ -202,6 +231,8 @@ describe("DetachMenuCopyUseCase", () => {
         testPageTranslations["page-1"] = { de: "page-1-de" };
         recordHooks.stale = [];
         recordHooks.failDetachUpdate = false;
+        treeWriteHooks.failTreeWrites = false;
+        treeWriteHooks.writes = 0;
         groupCalls.creates = 0;
         groupCalls.updateSlugs = 0;
     });
@@ -375,5 +406,125 @@ describe("DetachMenuCopyUseCase", () => {
             ctx.copy.menuId
         ]);
         expect((await ctx.records.get(ctx.copy.menuId)).value!.source).toBeUndefined();
+    });
+    describe("copy flags in the tree", () => {
+        const hasCopyFlags = (tree: NavigationMenuNode[]): boolean => {
+            return tree.some(
+                node =>
+                    node.sourceNodeId !== undefined ||
+                    node.sourceTextHash !== undefined ||
+                    node.excludedFromSync !== undefined ||
+                    node.restorePending !== undefined ||
+                    node.needsTranslation !== undefined ||
+                    node.missingTranslation !== undefined ||
+                    node.changedBySync !== undefined ||
+                    node.movedBySync !== undefined ||
+                    hasCopyFlags(node.children)
+            );
+        };
+
+        const latestOf = async (ctx: Context) => {
+            return (
+                await ctx.container.resolve(GetMenuUseCase).execute({ menuId: ctx.copy.menuId })
+            ).value!;
+        };
+
+        const addTombstone = async (ctx: Context) => {
+            const { menu, token } = await latestOf(ctx);
+            const tombstone: NavigationMenuNode = {
+                id: "node-gone01",
+                type: "testPage",
+                title: "Gone",
+                data: { pageId: "page-1" },
+                extensions: {},
+                sourceNodeId: "node-gone01",
+                excludedFromSync: true,
+                restorePending: true,
+                children: []
+            };
+            const written = await ctx.container.resolve(UpdateMenuRepository).execute({
+                menuId: ctx.copy.menuId,
+                tree: [...menu.tree, tombstone]
+            });
+            expect(written.isOk()).toBe(true);
+            return token;
+        };
+
+        it("clears sync fields, source links and tombstones from an unlocked draft in place", async () => {
+            const ctx = await setup();
+            await addTombstone(ctx);
+            const before = (await latestOf(ctx)).menu;
+            expect(hasCopyFlags(before.tree)).toBe(true);
+            expect(before.status).toBe("draft");
+
+            const result = await ctx.detach.execute({ menuId: ctx.copy.menuId, slug: "haupt" });
+
+            expect(result.isOk()).toBe(true);
+            const after = (await latestOf(ctx)).menu;
+            expect(after.id).toBe(before.id);
+            expect(after.version).toBe(before.version);
+            expect(hasCopyFlags(after.tree)).toBe(false);
+            expect(after.tree.map(node => node.id)).toEqual(["node-aaaaaa"]);
+        });
+
+        it("writes a new draft revision when the latest revision is published", async () => {
+            const ctx = await setup();
+            await addTombstone(ctx);
+            await publishLatest(ctx.container, ctx.copy.menuId);
+            const before = (await latestOf(ctx)).menu;
+            expect(before.status).toBe("published");
+
+            const result = await ctx.detach.execute({ menuId: ctx.copy.menuId, slug: "haupt" });
+
+            expect(result.isOk()).toBe(true);
+            const after = (await latestOf(ctx)).menu;
+            expect(after.version).toBe(before.version + 1);
+            expect(after.status).toBe("draft");
+            expect(hasCopyFlags(after.tree)).toBe(false);
+        });
+
+        it("writes no revision when the tree has no copy flags", async () => {
+            const ctx = await setup();
+            const { menu } = await latestOf(ctx);
+            const clean = await ctx.container.resolve(UpdateMenuRepository).execute({
+                menuId: ctx.copy.menuId,
+                tree: rootTree
+            });
+            expect(clean.isOk()).toBe(true);
+            const before = (await latestOf(ctx)).menu;
+            expect(before.id).toBe(menu.id);
+            treeWriteHooks.writes = 0;
+
+            const result = await ctx.detach.execute({ menuId: ctx.copy.menuId, slug: "haupt" });
+
+            expect(result.isOk()).toBe(true);
+            expect(treeWriteHooks.writes).toBe(0);
+            const after = (await latestOf(ctx)).menu;
+            expect(after.id).toBe(before.id);
+            expect(after.savedOn).toBe(before.savedOn);
+        });
+
+        it("succeeds when the tree write fails and the next editor save clears the flags", async () => {
+            const ctx = await setup();
+            await addTombstone(ctx);
+            treeWriteHooks.failTreeWrites = true;
+
+            const result = await ctx.detach.execute({ menuId: ctx.copy.menuId, slug: "haupt" });
+
+            expect(result.isOk()).toBe(true);
+            expect((await ctx.records.get(ctx.copy.menuId)).value!.source).toBeUndefined();
+            const stale = await latestOf(ctx);
+            expect(hasCopyFlags(stale.menu.tree)).toBe(true);
+
+            treeWriteHooks.failTreeWrites = false;
+            const saved = await ctx.container.resolve(UpdateMenuUseCase).execute({
+                menuId: ctx.copy.menuId,
+                token: stale.token,
+                tree: stale.menu.tree
+            });
+
+            expect(saved.isOk()).toBe(true);
+            expect(hasCopyFlags((await latestOf(ctx)).menu.tree)).toBe(false);
+        });
     });
 });
