@@ -961,8 +961,8 @@ class MenuEditorPresenterImpl
         await this.revisionWrites.unpublish();
     }
 
-    async confirmModeSwitch(): Promise<void> {
-        await this.revisionWrites.confirmModeSwitch();
+    async confirmRevisionWrite(): Promise<void> {
+        await this.revisionWrites.confirmRevisionWrite();
     }
 
     deleteRevision(revisionId: string): Promise<RevisionDeleteOutcome> {

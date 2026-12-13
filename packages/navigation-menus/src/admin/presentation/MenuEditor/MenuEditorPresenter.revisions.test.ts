@@ -38,7 +38,7 @@ import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstraction
 import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.js";
-import type { ModeSwitchDialogState } from "./abstractions.js";
+import type { RevisionWriteDialogState } from "./abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
@@ -401,6 +401,7 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.build.vm.canRebuild).toBe(true);
 
             await presenter.unpublish();
+            await presenter.confirmRevisionWrite();
 
             expect(presenter.build.vm.canRebuild).toBe(false);
             expect(presenter.build.vm.rebuildDisabledReason).toBe("Publish the menu first.");
@@ -435,6 +436,7 @@ describe("MenuEditorPresenter revisions", () => {
             const loaded = loadedTree();
 
             await presenter.unpublish();
+            await presenter.confirmRevisionWrite();
 
             expect(presenter.vm.tree).toBe(working);
             expect(loadedTree()).toBe(loaded);
@@ -443,7 +445,7 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.status).toBe("draft");
         });
 
-        it("unpublishes an original without a dialog", async () => {
+        it("asks before unpublishing an original and shows the unpublished toast", async () => {
             await setup({ publishedRevisionId: "main#0006" });
             unpublishMenu.mockResolvedValue(
                 Result.ok(
@@ -458,12 +460,49 @@ describe("MenuEditorPresenter revisions", () => {
 
             await presenter.unpublish();
 
+            const expected: RevisionWriteDialogState = {
+                kind: "revisionWrite",
+                action: "unpublish",
+                title: "Unpublish Main menu?",
+                body: "The menu is removed from the website.",
+                confirmLabel: "Unpublish",
+                revisionId: null,
+                version: null
+            };
+            expect(presenter.vm.dialog).toEqual(expected);
+            expect(unpublishMenu).not.toHaveBeenCalled();
+
+            await presenter.confirmRevisionWrite();
+
             expect(presenter.vm.dialog).toBeNull();
             expect(unpublishMenu).toHaveBeenCalledTimes(1);
+            expect(notifier.success).toHaveBeenCalledWith("Main menu unpublished.");
             expect(notifier.infoWithAction).not.toHaveBeenCalled();
         });
 
-        it("asks first on a publishWhenTranslated copy and shows the sync mode toast", async () => {
+        it("shows no unpublished toast when the unpublish fails", async () => {
+            await setup({ publishedRevisionId: "main#0006" });
+            unpublishMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "publish" })));
+
+            await presenter.unpublish();
+            await presenter.confirmRevisionWrite();
+
+            expect(notifier.success).not.toHaveBeenCalled();
+        });
+
+        it("makes no call when the unpublish of an original is cancelled", async () => {
+            await setup({ publishedRevisionId: "main#0006" });
+
+            await presenter.unpublish();
+            presenter.cancelDialog();
+            await presenter.confirmRevisionWrite();
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(unpublishMenu).not.toHaveBeenCalled();
+            expect(notifier.success).not.toHaveBeenCalled();
+        });
+
+        it("asks once on a publishWhenTranslated copy, naming the switch, and shows both toasts", async () => {
             await setup({
                 copy: true,
                 syncMode: "publishWhenTranslated",
@@ -483,25 +522,27 @@ describe("MenuEditorPresenter revisions", () => {
 
             await presenter.unpublish();
 
-            const expected: ModeSwitchDialogState = {
-                kind: "modeSwitch",
+            const expected: RevisionWriteDialogState = {
+                kind: "revisionWrite",
                 action: "unpublish",
-                title: "Unpublish Deutsch (de-DE)?",
-                body: "The menu is removed from the Deutsch (de-DE) website. This copy uses Publish when translated, so it switches to Draft mode: changes from English (US) will arrive as a draft and wait for you.",
-                confirmLabel: "Unpublish and switch to Draft",
+                title: "Unpublish Main menu?",
+                body: "The menu is removed from the website. Its sync mode switches to Draft.",
+                confirmLabel: "Unpublish",
                 revisionId: null,
                 version: null
             };
             expect(presenter.vm.dialog).toEqual(expected);
             expect(unpublishMenu).not.toHaveBeenCalled();
 
-            await presenter.confirmModeSwitch();
+            await presenter.confirmRevisionWrite();
 
             expect(presenter.vm.dialog).toBeNull();
+            expect(unpublishMenu).toHaveBeenCalledTimes(1);
             expect(unpublishMenu).toHaveBeenCalledWith(
                 "main-de",
                 createToken("main-de", { publishedRevisionId: "main-de#0006" })
             );
+            expect(notifier.success).toHaveBeenCalledWith("Main menu unpublished.");
             expect(notifier.infoWithAction).toHaveBeenCalledWith(
                 "Sync mode is now Draft",
                 "Unpublishing stopped automatic publishing for Deutsch (de-DE).",
@@ -509,12 +550,12 @@ describe("MenuEditorPresenter revisions", () => {
             );
         });
 
-        it("makes no call when the mode switch is cancelled", async () => {
+        it("makes no call when the unpublish of a publishing copy is cancelled", async () => {
             await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
 
             await presenter.unpublish();
             presenter.cancelDialog();
-            await presenter.confirmModeSwitch();
+            await presenter.confirmRevisionWrite();
 
             expect(unpublishMenu).not.toHaveBeenCalled();
         });
@@ -533,6 +574,7 @@ describe("MenuEditorPresenter revisions", () => {
             unpublishMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "publish" })));
 
             await presenter.unpublish();
+            await presenter.confirmRevisionWrite();
 
             expect(presenter.vm.dialog).toEqual({
                 kind: "stale",
@@ -570,6 +612,22 @@ describe("MenuEditorPresenter revisions", () => {
 
             await presenter.publishRevision("main#0005", 5);
 
+            const expected: RevisionWriteDialogState = {
+                kind: "revisionWrite",
+                action: "rollback",
+                title: "Roll back to revision 5?",
+                body: "The live menu is replaced with revision 5. Later revisions stay in the list.",
+                confirmLabel: "Roll back",
+                revisionId: "main#0005",
+                version: 5
+            };
+            expect(presenter.vm.dialog).toEqual(expected);
+            expect(publishMenu).not.toHaveBeenCalled();
+
+            await presenter.confirmRevisionWrite();
+
+            expect(notifier.success).toHaveBeenCalledWith("Rolled back to revision 5.");
+            expect(notifier.infoWithAction).not.toHaveBeenCalled();
             expect(publishMenu).toHaveBeenCalledWith(
                 "main#0005",
                 createToken("main", { publishedRevisionId: "main#0006" })
@@ -601,6 +659,7 @@ describe("MenuEditorPresenter revisions", () => {
             presenter.setMenuSetting("baseUrl", "https://b.io");
 
             await presenter.publishRevision("main#0005", 5);
+            await presenter.confirmRevisionWrite();
 
             expect(publishMenu).toHaveBeenCalledTimes(1);
             expect(updateMenu).not.toHaveBeenCalled();
@@ -633,6 +692,7 @@ describe("MenuEditorPresenter revisions", () => {
             await presenter.publishRevision("main-de#0006", 6);
 
             expect(presenter.vm.dialog).toBeNull();
+            expect(notifier.success).not.toHaveBeenCalledWith("Rolled back to revision 6.");
             expect(updateMenu).toHaveBeenCalledTimes(1);
             expect(publishMenu).toHaveBeenCalledWith(
                 "main-de#0006",
@@ -659,25 +719,27 @@ describe("MenuEditorPresenter revisions", () => {
 
             await presenter.publishRevision("main-de#0005", 5);
 
-            const expected: ModeSwitchDialogState = {
-                kind: "modeSwitch",
+            const expected: RevisionWriteDialogState = {
+                kind: "revisionWrite",
                 action: "rollback",
-                title: "Publish revision 5 of Deutsch (de-DE)?",
-                body: "Rolling back stops automatic publishing: this copy switches to Draft mode and changes from English (US) arrive as a draft.",
-                confirmLabel: "Publish and switch to Draft",
+                title: "Roll back to revision 5?",
+                body: "The live menu is replaced with revision 5. Later revisions stay in the list. Its sync mode switches to Draft.",
+                confirmLabel: "Roll back",
                 revisionId: "main-de#0005",
                 version: 5
             };
             expect(presenter.vm.dialog).toEqual(expected);
             expect(publishMenu).not.toHaveBeenCalled();
 
-            await presenter.confirmModeSwitch();
+            await presenter.confirmRevisionWrite();
 
+            expect(publishMenu).toHaveBeenCalledTimes(1);
             expect(publishMenu).toHaveBeenCalledWith(
                 "main-de#0005",
                 createToken("main-de", { publishedRevisionId: "main-de#0006" })
             );
             expect(presenter.vm.status).toBe("changesPending");
+            expect(notifier.success).toHaveBeenCalledWith("Rolled back to revision 5.");
             expect(notifier.infoWithAction).toHaveBeenCalledWith(
                 "Sync mode is now Draft",
                 "Rolling back to revision 5 stopped automatic publishing for Deutsch (de-DE).",
@@ -710,18 +772,20 @@ describe("MenuEditorPresenter revisions", () => {
             const viewed = presenter.vm.tree;
 
             await presenter.publishRevision("main#0005", 5);
+            await presenter.confirmRevisionWrite();
 
             expect(presenter.vm.status).toBe("published");
             expect(presenter.vm.viewingRevision?.status).toBe("published");
 
             await presenter.unpublish();
+            await presenter.confirmRevisionWrite();
 
             expect(presenter.vm.tree).toBe(viewed);
             expect(presenter.vm.dirty).toBe(false);
             expect(presenter.vm.publishedRevisionId).toBeNull();
         });
 
-        it("takes the Draft mode from the result, so a rollback after an unpublish asks nothing", async () => {
+        it("takes the Draft mode from the result, so a rollback after an unpublish names no switch", async () => {
             await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
             unpublishMenu.mockResolvedValue(
                 Result.ok(
@@ -746,11 +810,18 @@ describe("MenuEditorPresenter revisions", () => {
             );
 
             await presenter.unpublish();
-            await presenter.confirmModeSwitch();
+            await presenter.confirmRevisionWrite();
 
             expect(presenter.vm.syncMode).toBe("draft");
 
             await presenter.publishRevision("main-de#0005", 5);
+
+            expect(presenter.vm.dialog).toMatchObject({
+                kind: "revisionWrite",
+                body: "The live menu is replaced with revision 5. Later revisions stay in the list."
+            });
+
+            await presenter.confirmRevisionWrite();
 
             expect(presenter.vm.dialog).toBeNull();
             expect(publishMenu).toHaveBeenCalledWith(
@@ -760,7 +831,7 @@ describe("MenuEditorPresenter revisions", () => {
             expect(notifier.infoWithAction).toHaveBeenCalledTimes(1);
         });
 
-        it("takes the Draft mode from a rollback, so the next unpublish asks nothing", async () => {
+        it("takes the Draft mode from a rollback, so the next unpublish names no switch", async () => {
             await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
             publishMenu.mockResolvedValue(
                 Result.ok(
@@ -785,25 +856,44 @@ describe("MenuEditorPresenter revisions", () => {
             );
 
             await presenter.publishRevision("main-de#0005", 5);
-            await presenter.confirmModeSwitch();
+            await presenter.confirmRevisionWrite();
             await presenter.unpublish();
+
+            expect(presenter.vm.dialog).toMatchObject({
+                kind: "revisionWrite",
+                body: "The menu is removed from the website."
+            });
+
+            await presenter.confirmRevisionWrite();
 
             expect(presenter.vm.dialog).toBeNull();
             expect(unpublishMenu).toHaveBeenCalledTimes(1);
             expect(presenter.vm.syncMode).toBe("draft");
         });
 
-        it("makes no call when the group starts duplicating behind the mode switch dialog", async () => {
+        it("makes no call when a rollback is cancelled", async () => {
+            await setup({ publishedRevisionId: "main#0006" });
+
+            await presenter.publishRevision("main#0005", 5);
+            presenter.cancelDialog();
+            await presenter.confirmRevisionWrite();
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(publishMenu).not.toHaveBeenCalled();
+            expect(notifier.success).not.toHaveBeenCalled();
+        });
+
+        it("makes no call when the group starts duplicating behind the rollback dialog", async () => {
             await setup({ copy: true, syncMode: "publish", publishedRevisionId: "main-de#0006" });
 
             await presenter.publishRevision("main-de#0005", 5);
-            expect(presenter.vm.dialog?.kind).toBe("modeSwitch");
+            expect(presenter.vm.dialog?.kind).toBe("revisionWrite");
             runInAction(() => {
                 const state = presenter as unknown as IGroupState;
                 state.group = state.group ? { ...state.group, duplicating: true } : null;
             });
 
-            await presenter.confirmModeSwitch();
+            await presenter.confirmRevisionWrite();
 
             expect(presenter.vm.dialog).toBeNull();
             expect(publishMenu).not.toHaveBeenCalled();
@@ -896,6 +986,7 @@ describe("MenuEditorPresenter revisions", () => {
             );
 
             await presenter.publishRevision("main#0004", 4);
+            await presenter.confirmRevisionWrite();
 
             expect(publishMenu).toHaveBeenCalledWith("main#0004", token);
             expect(presenter.vm.publishedRevisionId).toBe("main#0004");

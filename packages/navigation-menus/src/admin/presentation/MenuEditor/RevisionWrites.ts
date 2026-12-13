@@ -7,12 +7,10 @@ import type { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstra
 import type { RevisionDeleteOutcome } from "./abstractions.js";
 import type { MenuWriteError } from "./MenuWriteError.js";
 import type { ModeSwitchAction } from "./modeSwitchText.js";
-import {
-    modeSwitchText,
-    switchesToDraft,
-    SYNC_MODE_DRAFT_TITLE,
-    syncModeDraftMessage
-} from "./modeSwitchText.js";
+import { switchesToDraft } from "./modeSwitchText.js";
+import { SYNC_MODE_DRAFT_TITLE } from "./modeSwitchText.js";
+import { syncModeDraftMessage } from "./modeSwitchText.js";
+import { RevisionWriteConfirmText } from "./RevisionWriteConfirmText.js";
 import type { EditorNotifierAction } from "./EditorNotifier.js";
 import type { RevisionWritesHost } from "./RevisionWritesHost.js";
 
@@ -41,30 +39,39 @@ export class RevisionWrites {
         if (!row || !row.publishVisible || row.publishDisabledReason !== null || host.saving) {
             return;
         }
-        if (this.switchesToDraft()) {
-            this.openModeSwitch("rollback", revisionId, version);
-            return;
-        }
-        await this.writeRevision("rollback", version, () =>
-            this.publishMenu.execute(revisionId, token)
-        );
+        const text = RevisionWriteConfirmText.rollback(version, this.switchesToDraft());
+        host.setDialog({
+            kind: "revisionWrite",
+            action: "rollback",
+            title: text.title,
+            body: text.body,
+            confirmLabel: text.confirmLabel,
+            revisionId,
+            version
+        });
     }
 
     async unpublish(): Promise<void> {
         if (!this.canUnpublish()) {
             return;
         }
-        if (this.switchesToDraft()) {
-            this.openModeSwitch("unpublish", null, null);
-            return;
-        }
-        await this.runUnpublish();
+        const menuTitle = this.host.menu?.title ?? "";
+        const text = RevisionWriteConfirmText.unpublish(menuTitle, this.switchesToDraft());
+        this.host.setDialog({
+            kind: "revisionWrite",
+            action: "unpublish",
+            title: text.title,
+            body: text.body,
+            confirmLabel: text.confirmLabel,
+            revisionId: null,
+            version: null
+        });
     }
 
-    async confirmModeSwitch(): Promise<void> {
+    async confirmRevisionWrite(): Promise<void> {
         const host = this.host;
         const dialog = host.dialog;
-        if (dialog?.kind !== "modeSwitch") {
+        if (dialog?.kind !== "revisionWrite") {
             return;
         }
         host.setDialog(null);
@@ -76,10 +83,15 @@ export class RevisionWrites {
         }
         const token = host.token;
         const revisionId = dialog.revisionId;
-        if (!token || revisionId === null || host.saving || host.group?.duplicating) {
+        const version = dialog.version;
+        if (!token || revisionId === null || version === null) {
             return;
         }
-        await this.writeRevision("rollback", dialog.version, () =>
+        if (host.saving || host.group?.duplicating) {
+            return;
+        }
+        const success = `Rolled back to revision ${version}.`;
+        await this.writeRevision("rollback", version, success, () =>
             this.publishMenu.execute(revisionId, token)
         );
     }
@@ -141,7 +153,9 @@ export class RevisionWrites {
         if (!token || !menuId) {
             return;
         }
-        await this.writeRevision("unpublish", null, () =>
+        const menuTitle = this.host.menu?.title ?? "";
+        const success = `${menuTitle} unpublished.`;
+        await this.writeRevision("unpublish", null, success, () =>
             this.unpublishMenu.execute(menuId, token)
         );
     }
@@ -152,29 +166,15 @@ export class RevisionWrites {
         return record !== null && record.source !== null && switchesToDraft(record.syncMode);
     }
 
-    private openModeSwitch(
-        action: ModeSwitchAction,
-        revisionId: string | null,
-        version: number | null
-    ): void {
-        const host = this.host;
-        const text = modeSwitchText({
-            action,
-            languageLabel: host.languageLabel(host.menu?.language ?? null),
-            sourceLanguageLabel: host.languageLabel(host.rootLanguage()),
-            syncMode: host.record?.syncMode ?? "",
-            version
-        });
-        host.setDialog({ kind: "modeSwitch", action, ...text, revisionId, version });
-    }
-
     /**
      * An unpublish or a rollback: adopts the result as a publish (Decision 5), shows the sync mode
-     * toast (Decision 12) or the write error (a stale token opens the stale dialog).
+     * toast (Decision 12) next to the success toast (Decision 17), or the write error (a stale token
+     * opens the stale dialog).
      */
     private async writeRevision(
         action: ModeSwitchAction,
         version: number | null,
+        success: string,
         write: () => Promise<Result<MenuWriteResult, MenuWriteError>>
     ): Promise<void> {
         const host = this.host;
@@ -203,6 +203,7 @@ export class RevisionWrites {
         });
         void host.build.refresh();
         void host.revisions.reload();
+        host.notifier?.success(success);
         if (written.syncModeChanged === "draft") {
             const languageLabel = host.languageLabel(host.menu?.language ?? null);
             const message = syncModeDraftMessage(action, version, languageLabel);

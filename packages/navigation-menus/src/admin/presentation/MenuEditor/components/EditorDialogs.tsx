@@ -5,8 +5,8 @@ import { AddNodeDialog } from "./AddNodeDialog.js";
 import { BuildDetailsDialog } from "./BuildDetailsDialog.js";
 import { ChangeTypeDialog } from "./ChangeTypeDialog.js";
 import { DeleteNodeDialog } from "./DeleteNodeDialog.js";
-import { ModeSwitchDialog } from "./ModeSwitchDialog.js";
 import { MoveInCopyDialog } from "./MoveInCopyDialog.js";
+import { RevisionWriteDialog } from "./RevisionWriteDialog.js";
 import { StaleSaveDialog } from "./StaleSaveDialog.js";
 
 export interface EditorDialogsProps {
@@ -28,8 +28,8 @@ const EditorDialogView = ({ presenter, dialog }: EditorDialogViewProps) => {
             return <DeleteNodeDialog presenter={presenter} dialog={dialog} />;
         case "moveInCopy":
             return <MoveInCopyDialog presenter={presenter} dialog={dialog} />;
-        case "modeSwitch":
-            return <ModeSwitchDialog presenter={presenter} dialog={dialog} />;
+        case "revisionWrite":
+            return <RevisionWriteDialog presenter={presenter} dialog={dialog} />;
         case "changeType":
             return <ChangeTypeDialog presenter={presenter} dialog={dialog} />;
     }

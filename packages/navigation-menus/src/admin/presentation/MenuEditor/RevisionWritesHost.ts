@@ -33,7 +33,6 @@ export interface RevisionWritesHost {
     adoptPublish(result: MenuWriteResult): void;
     showWriteError(error: MenuWriteError): void;
     languageLabel(language: string | null): string;
-    rootLanguage(): string | null;
     /** Opens the language copies drawer for the open menu (the sync mode toast's action). */
     openLanguageCopies(): void;
     /** A MobX action. */

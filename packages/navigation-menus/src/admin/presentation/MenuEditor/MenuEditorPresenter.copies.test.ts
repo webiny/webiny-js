@@ -491,7 +491,7 @@ describe("MenuEditorPresenter language copies", () => {
         await setup({ copy: true, syncMode: "publish" });
 
         await presenter.unpublish();
-        await presenter.confirmModeSwitch();
+        await presenter.confirmRevisionWrite();
 
         expect(notifier.info).not.toHaveBeenCalled();
         expect(notifier.infoWithAction).toHaveBeenCalledTimes(1);
@@ -557,7 +557,7 @@ describe("MenuEditorPresenter language copies", () => {
         expect(getMenuCopies).toHaveBeenCalledTimes(1);
     });
 
-    it("unpublishes without the mode switch dialog after a change to draft in the drawer", async () => {
+    it("names no sync mode switch on unpublish after a change to draft in the drawer", async () => {
         await setup({ copy: true, syncMode: "publish" });
         await openDrawer();
 
@@ -565,11 +565,16 @@ describe("MenuEditorPresenter language copies", () => {
 
         expect(presenter.vm.syncMode).toBe("draft");
         await presenter.unpublish();
+        expect(presenter.vm.dialog).toMatchObject({
+            kind: "revisionWrite",
+            body: "The menu is removed from the website."
+        });
+        await presenter.confirmRevisionWrite();
         expect(presenter.vm.dialog).toBeNull();
         expect(unpublishMenu).toHaveBeenCalledTimes(1);
     });
 
-    it("asks through the mode switch dialog again after a change back to publish", async () => {
+    it("names the sync mode switch again after a change back to publish", async () => {
         await setup({ copy: true, syncMode: "publish" });
         await openDrawer();
 
@@ -578,7 +583,10 @@ describe("MenuEditorPresenter language copies", () => {
 
         expect(presenter.vm.syncMode).toBe("publish");
         await presenter.unpublish();
-        expect(presenter.vm.dialog?.kind).toBe("modeSwitch");
+        expect(presenter.vm.dialog).toMatchObject({
+            kind: "revisionWrite",
+            body: "The menu is removed from the website. Its sync mode switches to Draft."
+        });
         expect(unpublishMenu).not.toHaveBeenCalled();
     });
 
@@ -781,7 +789,7 @@ describe("MenuEditorPresenter language copies", () => {
             await setup({ copy: true, syncMode: "publish" });
 
             await presenter.unpublish();
-            await presenter.confirmModeSwitch();
+            await presenter.confirmRevisionWrite();
 
             expect(presenter.copyEditor.vm.syncMode?.value).toBe("draft");
         });

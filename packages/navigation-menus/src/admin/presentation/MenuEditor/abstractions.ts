@@ -97,9 +97,12 @@ export interface StaleDialogState {
     edits: UnsavedEdit[];
 }
 
-/** Confirms an unpublish or rollback that switches a copy to Draft mode (Decision 12). */
-export interface ModeSwitchDialogState {
-    kind: "modeSwitch";
+/**
+ * Confirms an unpublish or a rollback (Decision 17); on a copy that switches to Draft mode the body
+ * says so (Decision 12).
+ */
+export interface RevisionWriteDialogState {
+    kind: "revisionWrite";
     action: ModeSwitchAction;
     title: string;
     body: string;
@@ -123,7 +126,7 @@ export type EditorDialog =
     | MoveInCopyDialogState
     | AddNodeDialogState
     | StaleDialogState
-    | ModeSwitchDialogState
+    | RevisionWriteDialogState
     | ChangeTypeDialogState;
 
 /** `openLatest`: the view opens the route without `revision`. */
@@ -254,13 +257,13 @@ export interface IMenuEditorPresenter extends EditorHost {
     publish(): Promise<void>;
     /**
      * The latest revision's id is `publish()` (Decision 6); an older one is a rollback, confirmed
-     * first through the mode switch dialog on a publishing copy (Decision 12).
+     * first through the revision write dialog (Decision 17).
      */
     publishRevision(revisionId: string, version: number): Promise<void>;
-    /** Unpublishes the published revision; a publishing copy confirms first (Decision 12). */
+    /** Opens the confirm of an unpublish of the published revision (Decision 17). */
     unpublish(): Promise<void>;
-    /** Runs the unpublish or rollback of the mode switch dialog. */
-    confirmModeSwitch(): Promise<void>;
+    /** Runs the unpublish or rollback of the revision write dialog. */
+    confirmRevisionWrite(): Promise<void>;
     /** After the view's confirm; never rejects, a failure goes to the revisions error. */
     deleteRevision(revisionId: string): Promise<RevisionDeleteOutcome>;
     /** Drops the edits, loads the menu again and closes the dialog. */
