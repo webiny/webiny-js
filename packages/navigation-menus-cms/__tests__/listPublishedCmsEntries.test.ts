@@ -213,12 +213,18 @@ describe("ListPublishedCmsEntriesUseCase", () => {
 
     it.each([
         ["publishDate", ["Beta news"]],
-        ["publishDate_not", ["Alpha guide", "Gamma"]],
+        ["publishDate_not", ["Alpha guide", "Epsilon", "Gamma"]],
         ["publishDate_lt", ["Alpha guide"]],
         ["publishDate_lte", ["Alpha guide", "Beta news"]],
-        ["publishDate_gt", ["Gamma"]],
-        ["publishDate_gte", ["Beta news", "Gamma"]]
+        ["publishDate_gt", ["Epsilon", "Gamma"]],
+        ["publishDate_gte", ["Beta news", "Epsilon", "Gamma"]]
     ])("should filter the date-only field by %s with a day", async (key, expected) => {
+        // The day after the tested day, so the upper bound is checked on real storage.
+        await createEntry(context.container, {
+            model: article,
+            values: { title: "Epsilon", slug: "epsilon", publishDate: "2026-02-11" },
+            publish: true
+        });
         expect(await titles({ where: { [key]: "2026-02-10" }, sort: ["slug_ASC"] })).toEqual(
             expected
         );

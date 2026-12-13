@@ -21,23 +21,18 @@ export class DateOnlyCondition {
 
     /** A real calendar day written as `YYYY-MM-DD`. */
     static isDay(value: unknown): value is string {
-        if (typeof value !== "string" || !DAY.test(value)) {
-            return false;
-        }
-        const time = Date.parse(`${value}T00:00:00.000Z`);
-        if (Number.isNaN(time)) {
-            return false;
-        }
-        const date = new Date(time);
-        return date.toISOString().slice(0, 10) === value;
+        return DateOnlyCondition.parseDay(value) !== null;
     }
 
     /** `null` for an operator or a value it does not cover; those are passed through unchanged. */
     static from(fieldId: string, operator: string, value: unknown): DateOnlyCondition | null {
-        if (!OPERATORS.includes(operator) || !DateOnlyCondition.isDay(value)) {
+        if (!OPERATORS.includes(operator)) {
             return null;
         }
-        const time = Date.parse(`${value}T00:00:00.000Z`);
+        const time = DateOnlyCondition.parseDay(value);
+        if (time === null) {
+            return null;
+        }
         const start = new Date(time);
         const nextStart = new Date(time + DAY_MS);
         return new DateOnlyCondition(
@@ -46,6 +41,22 @@ export class DateOnlyCondition {
             start.toISOString(),
             nextStart.toISOString()
         );
+    }
+
+    /** Midnight UTC of the day in milliseconds, or `null` when the value is not a real day. */
+    private static parseDay(value: unknown): number | null {
+        if (typeof value !== "string" || !DAY.test(value)) {
+            return null;
+        }
+        const time = Date.parse(`${value}T00:00:00.000Z`);
+        if (Number.isNaN(time)) {
+            return null;
+        }
+        const date = new Date(time);
+        if (date.toISOString().slice(0, 10) !== value) {
+            return null;
+        }
+        return time;
     }
 
     toWhere(): EntryListWhere {
