@@ -58,6 +58,12 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
     const { vm, generated, build, copyEditor } = presenter;
     const nodeType = vm.nodeTypes.find(item => item.type === node.type) ?? null;
     const expanded = vm.expandedIds.includes(node.id);
+    const { lastCounts } = generated.vm;
+    // A collapsed list node shows its last read's count (plan 9 Decision 15).
+    let collapsedGenerated: number | null = null;
+    if (nodeType?.expands && !expanded && Object.hasOwn(lastCounts, node.id)) {
+        collapsedGenerated = lastCounts[node.id];
+    }
     const tags = rowFlags({
         node,
         known: nodeType !== null,
@@ -72,6 +78,7 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
             nodeType !== null && !expanded && node.children.length > 0
                 ? countDescendants(node)
                 : null,
+        collapsedGenerated,
         previewLoaded:
             expanded && listPreviewStates(generated.vm, iso => iso)[node.id]?.status === "loaded",
         isCopy: vm.isCopy,

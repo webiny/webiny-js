@@ -112,7 +112,7 @@ describe("CopyLine", () => {
             "Sync recommended"
         ]);
         expect(line({ copy: { ...copy, syncMode: "manual" } }).tags[0].variant).toBe(
-            "neutral-base-outline"
+            "neutral-light"
         );
         expect(tagTexts({ copy: { ...copy, syncMode: "draft" } })).toEqual([]);
         const recommended = line({ copy: { ...copy, syncMode: "manual" } }).tags[1];

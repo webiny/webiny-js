@@ -340,7 +340,7 @@ describe("NavigationSettingsPresenter", () => {
             const row = findRow(presenter, "baseUrl");
             expect(row.set).toBe(false);
             expect(row.inheritedValue).toBe("https://example.com");
-            expect(row.source).toEqual({ text: "From site-wide", variant: "neutral-base-outline" });
+            expect(row.source).toEqual({ text: "From site-wide", variant: "neutral-light" });
         });
 
         it("copies the inherited value on setOwn", () => {

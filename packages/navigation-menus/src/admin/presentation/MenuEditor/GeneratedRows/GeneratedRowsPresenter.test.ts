@@ -286,12 +286,14 @@ describe("GeneratedRowsPresenter", () => {
         presenter.drop("news");
         presenter.drop("posts");
 
+        // The count stays for the collapsed node's row (plan 9 Decision 15).
         expect(presenter.vm).toEqual({
             rows: {},
             queryErrors: {},
             readAt: {},
             loadingIds: [],
-            failedIds: []
+            failedIds: [],
+            lastCounts: { news: 12 }
         });
         expect(presenter.previewFor(news())).toBeNull();
         previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", previewNodes(12))]));
@@ -393,11 +395,69 @@ describe("GeneratedRowsPresenter", () => {
             queryErrors: {},
             readAt: {},
             loadingIds: [],
-            failedIds: []
+            failedIds: [],
+            lastCounts: {}
         });
         previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", previewNodes(12))]));
         await presenter.load(input([news()]));
         expect(presenter.vm.rows["news"].rows).toHaveLength(PREVIEW_ROWS);
+    });
+
+    describe("last generated counts", () => {
+        it("keeps the last count of each read, the show-all count or the rows shown", async () => {
+            previewListNodes.mockResolvedValue(
+                Result.ok([preview("news", previewNodes(12)), preview("posts", previewNodes(3))])
+            );
+
+            await presenter.load(input([news(), posts()]));
+
+            expect(presenter.vm.lastCounts).toEqual({ news: 12, posts: 3 });
+            presenter.showAll("news");
+            expect(presenter.vm.lastCounts).toEqual({ news: 12, posts: 3 });
+        });
+
+        it("keeps the count when a collapse drops the rows", async () => {
+            previewListNodes.mockResolvedValue(Result.ok([preview("news", previewNodes(7))]));
+            await presenter.load(input([news()]));
+
+            presenter.drop("news");
+
+            expect(presenter.vm.rows).toEqual({});
+            expect(presenter.vm.lastCounts).toEqual({ news: 7 });
+        });
+
+        it("clears the counts of the given nodes only", async () => {
+            previewListNodes.mockResolvedValue(
+                Result.ok([preview("news", previewNodes(7)), preview("posts", previewNodes(2))])
+            );
+            await presenter.load(input([news(), posts()]));
+
+            presenter.clearCounts(["news", "missing"]);
+
+            expect(presenter.vm.lastCounts).toEqual({ posts: 2 });
+        });
+
+        it("forgets the count of a failed read", async () => {
+            previewListNodes.mockResolvedValueOnce(Result.ok([preview("news", previewNodes(7))]));
+            await presenter.load(input([news()]));
+            previewListNodes.mockResolvedValueOnce(
+                Result.fail(new DomainError({ message: "Network down." }))
+            );
+
+            await presenter.load(input([news()]));
+
+            expect(presenter.vm.lastCounts).toEqual({});
+        });
+
+        it("counts an adopted preview", () => {
+            presenter.adopt(news(), preview("news", previewNodes(4)));
+
+            expect(presenter.vm.lastCounts).toEqual({ news: 4 });
+        });
+
+        it("has no count for a node never read", () => {
+            expect(presenter.vm.lastCounts).toEqual({});
+        });
     });
 
     describe("adopt and previewFor", () => {

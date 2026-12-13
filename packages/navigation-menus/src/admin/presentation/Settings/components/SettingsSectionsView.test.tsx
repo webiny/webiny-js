@@ -119,7 +119,7 @@ const item = (
         description: "Uses defaults",
         ownPattern: false,
         hasError: false,
-        sourceTag: { text: "Uses defaults", variant: "neutral-muted" }
+        sourceTag: { text: "Uses defaults", variant: "neutral-light" }
     },
     rows: [
         row(`cms.models.${value}.entryUrlTemplate`, {
