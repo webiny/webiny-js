@@ -921,6 +921,7 @@ describe("MenuEditorPresenter revisions", () => {
         it("resolves the new latest after deleting the latest revision from a revision view", async () => {
             await setup({ revision: "main#0005" });
             expect(presenter.vm.readOnly).toBe(true);
+            await presenter.revisions.show();
             getMenu.mockResolvedValueOnce(
                 Result.ok(
                     createDetails(
@@ -937,6 +938,8 @@ describe("MenuEditorPresenter revisions", () => {
 
             expect(outcome).toBe("deleted");
             expect(getMenu).toHaveBeenLastCalledWith("main", "main#0005");
+            expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
+            expect(presenter.revisions.vm.open).toBe(true);
             expect(presenter.vm.viewingRevision).toBeNull();
             expect(presenter.vm.readOnly).toBe(false);
             expect(presenter.vm.latestRevisionId).toBe("main#0005");
