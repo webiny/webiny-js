@@ -14,7 +14,8 @@ class SearchNavigationPagesUseCaseImpl implements UseCaseAbstraction.Interface {
         const search = input.search?.trim() ?? "";
         const language = input.language?.trim() ?? "";
         const requested = input.limit ?? DEFAULT_LIMIT;
-        const limit = Math.min(Math.max(requested, 1), MAX_LIMIT);
+        const atLeastOne = Math.max(requested, 1);
+        const limit = Math.min(atLeastOne, MAX_LIMIT);
 
         return this.repository.execute({
             search: search === "" ? null : search,

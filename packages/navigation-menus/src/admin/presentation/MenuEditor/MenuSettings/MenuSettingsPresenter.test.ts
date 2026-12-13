@@ -468,6 +468,15 @@ describe("MenuSettingsPresenter", () => {
         expect(presenter.overrideLabel(node, DEFAULT_KEY)).toBe("Default entry URL");
     });
 
+    it("keeps the field's own label when the node has no cascade keys", async () => {
+        const node: EditorNode = { ...groupNode("n1"), type: "ghost" };
+        await setup({ tree: [node] });
+        presenter.ensureContext();
+        await vi.waitFor(() => expect(presenter.vm.contextReady).toBe(true));
+
+        expect(presenter.overrideLabel(node, DEFAULT_KEY)).toBe("Default entry URL");
+    });
+
     it("ignores a field whose star is not a whole segment", async () => {
         const odd = "other.*x.template";
         const node = groupNode("n1");
