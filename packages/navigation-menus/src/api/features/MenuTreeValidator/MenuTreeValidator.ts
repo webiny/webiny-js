@@ -19,26 +19,30 @@ const MAX_STRUCTURAL_DEPTH = 100;
 
 const recordSchema = z.record(z.string(), z.unknown());
 
-const nodeShapeSchema = z.object({
-    id: z.string(),
-    type: z.string(),
-    title: z.string().optional(),
-    hidden: z.boolean().optional(),
-    openIn: z.enum(["self", "blank"]).optional(),
-    data: recordSchema,
-    overrides: recordSchema.optional(),
-    extensions: recordSchema,
-    expandPlacement: z.enum(["children", "inline"]).optional(),
-    children: z.array(z.unknown()),
-    sourceNodeId: z.string().optional(),
-    movedBySync: z.boolean().optional(),
-    excludedFromSync: z.boolean().optional(),
-    needsTranslation: z.boolean().optional(),
-    missingTranslation: z.boolean().optional(),
-    changedBySync: z.boolean().optional(),
-    sourceTitleBefore: z.string().optional(),
-    sourceTextHash: z.string().optional()
-});
+const nodeShapeSchema = z
+    .object({
+        id: z.string(),
+        type: z.string(),
+        title: z.string().optional(),
+        hidden: z.boolean().optional(),
+        openIn: z.enum(["self", "blank"]).optional(),
+        data: recordSchema,
+        overrides: recordSchema.optional(),
+        extensions: recordSchema,
+        expandPlacement: z.enum(["children", "inline"]).optional(),
+        children: z.array(z.unknown()),
+        sourceNodeId: z.string().optional(),
+        movedBySync: z.boolean().optional(),
+        excludedFromSync: z.boolean().optional(),
+        restorePending: z.literal(true).optional(),
+        needsTranslation: z.boolean().optional(),
+        missingTranslation: z.boolean().optional(),
+        changedBySync: z.boolean().optional(),
+        sourceTitleBefore: z.string().optional(),
+        sourceTextHash: z.string().optional()
+    })
+    // Only a tombstone can wait for a restore.
+    .refine(node => node.restorePending === undefined || node.excludedFromSync === true);
 
 /** A node payload that failed the shape check; only its id is read, to point the issue at it. */
 interface RawNodeCandidate {

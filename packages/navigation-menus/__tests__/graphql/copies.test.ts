@@ -183,7 +183,7 @@ describe("Navigation menu copies GraphQL", () => {
         );
     });
 
-    it("restoreMenuNodes removes a tombstone and refuses a stale token", async () => {
+    it("restoreMenuNodes flags a tombstone restore pending and refuses a stale token", async () => {
         const created = await run(CREATE_MENU, {
             input: { title: "Main", slug: "main", language: "en", tree }
         });
@@ -206,7 +206,14 @@ describe("Navigation menu copies GraphQL", () => {
         });
         const result = restored.data.navigationMenus.restoreMenuNodes;
         expect(result.error).toBeNull();
-        expect(result.data.menu.tree).toEqual([]);
+        expect(result.data.menu.tree).toMatchObject([
+            { id: "node-aaaaaa", excludedFromSync: true, restorePending: true }
+        ]);
+
+        const reloaded = await run(GET_MENU, { menuId: copyResult.menu.menuId });
+        expect(reloaded.data.navigationMenus.getMenu.data.menu.tree).toMatchObject([
+            { id: "node-aaaaaa", excludedFromSync: true, restorePending: true }
+        ]);
 
         const stale = await run(RESTORE_MENU_NODES, {
             menuId: copyResult.menu.menuId,

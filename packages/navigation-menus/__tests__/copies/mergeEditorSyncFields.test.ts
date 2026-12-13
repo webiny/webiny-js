@@ -239,6 +239,25 @@ describe("mergeEditorSyncFields", () => {
         expect(result[2].excludedFromSync).toBe(true);
     });
 
+    it("keeps the restore pending flag of a tombstone the client sent back without it", () => {
+        const stone = tombstone({ id: "t", restorePending: true });
+        const previous = [linked({ id: "a" }), stone];
+        const result = merge([node({ id: "a" }), tombstone({ id: "t" })], previous);
+        expect(result).toEqual([linked({ id: "a" }), stone]);
+    });
+
+    it("strips restorePending the client sets on a live or new node", () => {
+        const previous = [linked({ id: "a" })];
+        const result = merge(
+            [
+                node({ id: "a", excludedFromSync: true, restorePending: true }),
+                node({ id: "new", excludedFromSync: true, restorePending: true })
+            ],
+            previous
+        );
+        expect(result).toEqual([linked({ id: "a" }), node({ id: "new" })]);
+    });
+
     it("a removed copy-only node leaves no tombstone", () => {
         const previous = [node({ id: "own" }), linked({ id: "a" })];
         expect(merge([node({ id: "a" })], previous)).toEqual([linked({ id: "a" })]);
