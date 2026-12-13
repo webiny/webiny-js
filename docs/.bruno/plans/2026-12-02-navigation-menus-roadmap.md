@@ -42,6 +42,7 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Designer answers 1–111 received 2026-12-11: `docs/.bruno/specs/2026-12-11-navigation-menus-designer-answers-111.md`, with the user's decisions after the brief (`2026-12-11-navigation-menus-decisions-after-brief.md`) and the status of every item against the code (`2026-12-11-navigation-design-decisions.md`: 74 CHANGE, 6 API, 12 DS, 5 CONFLICT). The user approved the change list with these conflict rulings: settings LeftPanel stays a 300 px maximum; the admin left navigation stays as admin-ui does it; "Rebuild all menus" stays only in the Code changed alert; `SimpleFormHeader` is not changed (description stays in the form); originals get the strip, "Next flagged" and the Flagged filter (answer 93 overrides User decision 3 of plan 7f). **Next:** a plan for the CHANGE items (screen by screen: menu list, then settings page, then copy editor), reviewed by a subagent before execution; API items planned separately; DS gaps to the designer.
 - Plan 7g (Design changes from designer answers 1–111): implemented on 2026-12-11, 27 commits `47ad5ae44c`..HEAD on `bruno/feat/headless-cms/tree-structure-field` (plus the docs commits). Plan: `2026-12-11-navigation-menus-7g-design-changes.md`. No API change. Admin only: menu list, menu editor texts and behaviour, node type lead form, pickers, settings page texts and behaviour, URL template input, language copies drawer, detach in the editor and drawer, copy editor, and the strip, "Next flagged" and Flagged filter in originals. Every shipped CHANGE line in `2026-12-11-navigation-design-decisions.md` is marked DONE with its commit. Static chain green, 82 touched test files pass by path, dev browser checks done (menu list and editor, settings page and drawer, copies drawer and copy editor). See "Notes from plan 7g", "API items after 7g" and the 7g designer questions at the end of this file.
 - Plan 8 (API items after 7g): implemented on 2026-12-13, commits `fcdad8a59e`..HEAD (12 commits `18d16f61f5`..`d99d0123c0`, plus the docs commit) on `bruno/feat/headless-cms/tree-structure-field`. Plan: `2026-12-13-navigation-menus-8-api-items.md`. API and admin together in `@webiny/navigation-menus`, `-cms` and `-wb`: rule invalid area, date-only list conditions, page picker by menu language with published titles, short URL labels and model-named override labels, Restore pending that survives a reload, detach clearing the copy flags. A47 deploy date and date between are not built (Decisions 1, 2). See "Notes from plan 8", "API items after 7g" and the plan 8 designer questions at the end of this file.
+- Plan 9 (Designer answers round 2): implemented on 2026-12-13, commits `8ab7f75227`..`c7f52939e6` (tasks 1 to 13, plus the docs commits) on `bruno/feat/headless-cms/tree-structure-field`. Plan: `2026-12-13-navigation-menus-9-designer-round2.md`. Admin and two API additions: texts, publishing modes without the publish permission, language names, pending labels, inherited value source, menu list load and filtered-empty states, tag weights, generated count and tree keys, confirm on unpublish and rollback, revision tags and delete rules, type change with field labels and lifted children, delete and duplicate from the editor menu, preview retry, build stop reason (API), published-title page search (wb). C6, C2 expand label and C26 are not built (DS). See "Notes from plan 9", the DS list and the plan 9 designer questions at the end of this file.
 - Admin Result pattern (2026-12-07, after the rebase on `next` `7be2eefe73`): plan `2026-12-07-navigation-menus-admin-result-pattern.md`. Error codes follow `App/Entity/Error` on API and admin (`NavigationMenus/Menu/Stale`, …; `41f8a136b2`); the 17 admin features are gateway → repository → use case returning `Result` (`35e24e8900`); presenters check every result (`df2aa2ac44`); the editor opens with one `LoadMenuEditor` request (menu, copies, build status) and caches node types and fields for the session (`4f452d88f2`). Checked on dev: a reopen sends one request.
 - Contracts move (2026-12-06): the menu contracts (`NodeType`, `WatchTrigger`, `SettingsField`, `urlTemplate`, `isSafeMenuUrl`) moved from `api-core` into `@webiny/navigation-menus` (`api/contracts`); the bridges depend on it. Plan: `2026-12-06-navigation-menus-contracts-out-of-api-core.md`.
 
@@ -813,6 +814,47 @@ Plan: `2026-12-13-navigation-menus-8-api-items.md`. Commits `fcdad8a59e`..HEAD. 
 - The language Tag shows the code, not the language name.
 - If the sync trigger after a restore fails (it is only logged), the tombstone stays "Restore pending" and a second restore is a no-op; "Sync now" recovers it.
 
+## Notes from plan 9
+
+Plan: `2026-12-13-navigation-menus-9-designer-round2.md`. Commits `8ab7f75227`..`c7f52939e6`. Paths: nm = `packages/navigation-menus/src/`, nmp = `nm/admin/presentation/`, wb = `packages/navigation-menus-wb/src/`.
+
+### New contracts
+- Sentences: `OverrideLabelParts { field; segment }` (from `MenuSettingsPresenter`) and `MissingSetting { field; segment }` (node form): "<Segment> has no <Field> set, so this node has no URL. Set one in navigation settings or override it here." (`377e963358`)
+- New menu: `IdentifierField.checkFailedNote` (New-menu only); `NewMenuPresenter.canSubmit` accepts check state `"error"`. Stale dialog: `closeStaleDialog()`; Cancel only on the no-edits dialog, the token stays stale so the next write reopens it. (`0f1be63e78`)
+- Publishing: `SHARED_REASONS.publishingNotAllowed`; `SyncModeSelectOptionVm.disabled` (permission split from state in drawer, toolbar and create dialog). (`f9abb711f7`)
+- Languages: value object `LanguageOptionText` ("<name> (<code>)", name missing gives the code) used only where Select options are built; `MenuLanguageOption.label` and `CreateCopyForm.languageLabel` stay the bare name; `NodeDataFormProps.languageLabel(code)` for the bridge pickers. (`0b1509de26`, `d98653d11f`)
+- Pending: `syncing` flags (own flag, not the shared `busy`) for "Sync now", sync "Try again" and the settings rebuild; `CodeChangedVm.pending`. (`8ca099c895`)
+- Settings: `SettingRow.inheritedDescription` ("From <level>: <value label>", empty gives "not set"). (`a6e3070e04`)
+- Tags: `STATUS_LIGHT` (`neutral-light`) and `STATUS_STRONG` (`neutral-muted`) in `nmp/statusTag.ts`; `SYNC_OUTLINE` removed. `GeneratedRowsPresenter.lastCounts` (n = `showAllCount ?? rows.length`, kept on collapse, cleared on type change, node removal and data change) feeds the "<n> generated" Tag. Tree keys: Alt+Right / Alt+Left indent and outdent, checked before plain arrows, always `preventDefault`. (`1f68526242`, `913036dde7`)
+- Revisions: `RevisionWriteConfirmText` and `RevisionWriteDialog` (replaces `ModeSwitchDialog`; one dialog also announces "Its sync mode switches to Draft."). Tags "Live" (success-light), "Current" (neutral), "Draft"; the live and the current (viewed, else latest) revision cannot be deleted. (`747ae7c110`, `9427e562c4`, `6a0e9ae0e8`)
+- Type change: `NodeTypeConfig.fieldLabels?: string[]` and `liftChildren` (children move up one level, order and ids kept; collapse before lift). Registrations: external URL; cmsEntry Model, Entry; cmsModel Model; cmsEntryList Model, Filter, Sort by, Order, Limit; wbPage Page; wbPageList Folder, Conditions, Order, Limit; group none. (`3cbdc00bad`, `bed1251550`)
+- Delete and duplicate: `DeleteMenuPresenter` in `nmp/Lifecycle/DeleteMenu/` shared by the list and the editor, `BlockedCopy` and `resolveCopies`; `MenuActionsMenu` replaces `CopyActionsMenu` ("Copy actions" on a copy, "Menu actions" on an original; Detach, "Duplicate as new menu", "Delete menu"). `menuActionState` gained the `saveOrDiscardFirst` reason. (`1619847b69`, `e7999914d0`, `5608874bfe`, `d9f6a80dd2`)
+- Build stop (API): owner `stoppedRequestId`; `StopMenuBuildUseCase` writes it from the group request; `GetMenuBuildStatus` returns `stopReason: "stopped" | "interrupted" | null` (null unless `outdated`); GraphQL and admin `MenuBuildStatus.stopReason`. (`602ab06990`)
+- wb: `SearchNavigationPagesRepository` also searches published titles (ids, then the by-ids path under the caller's access, union with the latest-title search, dedupe by entryId). (`c7f52939e6`)
+
+### Rulings (from the ledger)
+- "1 child node" is singular (grammar).
+- With-edits stale dialog also ends "Reload to see the current version, then try again."
+- `DeleteMenuPresenter.onDeleted(menuId)` is accepted as the callback; it is skipped after a session change.
+- `BlockedCopy.fromCopyItem` cannot show "changes pending" or "duplication incomplete" (`MenuCopyItem` lacks the data); the editor cannot open duplicating menus.
+- Failed preview and a data change clear the generated count (a stale count is worse than none). Alt+arrows `preventDefault` even with a dialog open.
+- Unpublish stays on the live revision row (the drawer is the only unpublish path); the latest draft's action is "Roll back to this revision".
+- Live tag is success-light (like other Published status tags).
+- Type change body when only children move: "Its <n> child nodes move up one level. The title and custom fields stay."; the confirm also shows when only children move. In a copy it is the only dialog.
+- No delete toast in the editor (the list has none).
+- Unpublish of an original does not switch its copies (the API only switches the copy being unpublished), so the dialog does not say so.
+- "Roll back" to the latest revision is a publish and keeps no confirm.
+- Not built: C6, C2 expand-toggle label and C26 required marker (DS, see the list below).
+
+### Deferred
+- New menu: `canSubmit` false for taken / checking states has no assertion. Sync: `CopySyncControls` view test for the disabled option; presenter test `setSyncMode` during `syncNow`; the "Syncing…" literal is not a shared constant.
+- Tree keys: Alt+Left / Alt+Right on a focused row button still reaches the browser (target guard).
+- Revisions: unpublish title comes from the viewed revision; the confirm rechecks only saving and duplicating.
+- Delete: copies are not re-read after a detach from the blocked dialog (cosmetic, build status languages until the next poll); no `resolveCopies` in the editor (unknown-line fallback).
+- Stop reason: a race between the request read and the owner update can label "interrupted" (label only).
+- wb search: duplicate-dedupe test; the published search read is not counted.
+- Port 8001 clashes with another worktree's test run made RED runs impossible for some tasks (tests passed on rerun).
+
 ## API items after 7g
 
 The CHANGE lines that need API work, in `2026-12-11-navigation-design-decisions.md` (marked API or "API (moved by 7g)"):
@@ -1012,6 +1054,15 @@ These are admin-ui gaps we cannot close (we never edit `packages/admin-ui` or `p
 - `Separator` ignores `margin` when it has a label (A96 and the section margin of the settings page). The settings page passes no `margin`; the decisions doc marks the section margin DS (moved by 7g).
 - Already listed: Alert area (full-bleed), Accordion spacing, Accordion accent border per item, `SegmentedControl` item tooltip, Button / Alert.Action `loading`, toggle Tag, Tag dismiss tooltip, `Select` read-only look, `FieldBuilder` read-only look.
 
+### Plan 9: DS gaps (for the designer)
+
+Not built, because they need `packages/admin-ui` or `packages/app-admin` (we never edit them):
+
+- C6 permissions description: `PermissionRenderer` has no per-action description (`app-admin/src/permissions/PermissionRenderer.tsx:128-129`, `permissions/types.ts:21-26`).
+- C2 expand-toggle label: `DataTable` hardcodes "Expand row" / "Collapse row" (`admin-ui/src/DataTable/DataTable.tsx:367`).
+- C26 required marker: the `app-admin` formModel has no display-only required marker (`.required()` always validates).
+- The designer's DS requests: Button `loading`; read-only `Select` and fields; toggle `Tag`; `Tag` dismiss tooltip; `SegmentedControl` disabled reasons; `Separator` spacing.
+
 ### Plan 7g: placeholder copy to confirm
 
 112. The tooltips of a row without a usable URL: "This item has no URL." and "This item's URL is not safe to link to." Right wording?
@@ -1032,3 +1083,14 @@ These are admin-ui gaps we cannot close (we never edit `packages/admin-ui` or `p
 125. The page picker's language Tag for a stored page in another language shows the language code (for example "de"), because the description "<path> · <language>" already shows the code. Should it show the language name?
 126. The page picker search matches the latest revision's title, while the picker shows the published title. A page can show a title the search text does not match. Right, or should the search match the published title?
 127. The missing-settings sentence now names the model: "No Entry URL (Article) is set…". Right wording?
+
+### Plan 9: texts and behaviour to confirm
+128. Unpublishing an original does not switch its language copies to Draft (the API only switches the copy being unpublished), so the unpublish dialog does not say so. Right, or should copies follow?
+129. Revision delete reasons: "The live revision can't be deleted." and "You're editing this revision." Right wording?
+130. Changing a node type asks for confirmation also when only child nodes move. New wording when no field is lost: "Its <n> child nodes move up one level. The title and custom fields stay." ("Its 1 child node moves up one level." for one). Right?
+131. Unknown type: "Hidden on the website with its 1 child node." (singular for one). Right?
+132. Unpublish stays in the revision ⋯ menu of the live revision (answer 13's list does not name it), and the latest draft's action reads "Roll back to this revision". Right?
+133. The editor has no delete toast, because the list has none ("the toast the list uses" does not exist). Should deleting show one in both places?
+134. The "Live" revision Tag is success-light, like other Published status Tags. Right?
+135. The editor delete-blocked dialog cannot show "Changes pending" or "Duplication incomplete" lines for copies (the copy data is not loaded there; a duplicating menu cannot be opened in the editor). Right to leave them out?
+136. The with-edits stale dialog also ends "Reload to see the current version, then try again." Right, or should it keep only the cause sentence?
