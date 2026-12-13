@@ -13,6 +13,7 @@ export type {
 } from "./NodeType/types.js";
 export { NavigationMenuWatchTrigger } from "./WatchTrigger/abstractions.js";
 export type { INavigationMenuWatchTrigger } from "./WatchTrigger/abstractions.js";
+export { ListQueryErrorKey } from "./ListQueryErrorKey.js";
 export { isSafeMenuUrl } from "./isSafeMenuUrl.js";
 export { NavigationSettingsField } from "./SettingsField/abstractions.js";
 export type {
