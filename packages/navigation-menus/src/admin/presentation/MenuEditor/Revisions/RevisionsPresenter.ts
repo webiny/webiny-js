@@ -12,21 +12,9 @@ const PUBLISH_BUILDING_REASON = "A build is running. Publish when it finishes.";
 const PUBLISH_SAVING_REASON = "Wait for the save to finish.";
 const UNPUBLISH_PERMISSION_REASON = "You are not allowed to unpublish menus.";
 const DELETE_PERMISSION_REASON = "You are not allowed to delete menu revisions.";
-const DELETE_PUBLISHED_REASON = "The published revision can't be deleted. Unpublish it first.";
-const DELETE_ONLY_REASON = "This is the only revision. Delete the menu instead.";
-const DELETE_LATEST_DIRTY_REASON =
-    "Save or discard your changes before deleting the latest revision.";
-
-/** From `status` alone: the list item has no `locked`. */
-const statusText = (status: string): string => {
-    if (status === "published") {
-        return "Published";
-    }
-    if (status === "unpublished") {
-        return "Unpublished";
-    }
-    return "Draft";
-};
+// Decision 18.
+const DELETE_LIVE_REASON = "The live revision can't be deleted.";
+const DELETE_CURRENT_REASON = "You're editing this revision.";
 
 class RevisionsPresenterImpl implements IRevisionsPresenter {
     private host: EditorHost | null = null;
@@ -116,6 +104,7 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
     private row(item: MenuRevisionItem, editor: MenuEditorVm): RevisionRow {
         const isLatest = item.id === editor.latestRevisionId;
         const isPublished = item.id === editor.publishedRevisionId;
+        const isCurrent = editor.viewingRevision ? item.id === editor.viewingRevision.id : isLatest;
         let syncedFrom: string | null = null;
         if (item.bySync) {
             const source = editor.sourceLanguageLabel ?? "the original";
@@ -125,20 +114,21 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
             id: item.id,
             version: item.version,
             status: item.status,
-            statusText: statusText(item.status),
             savedBy: item.savedBy?.displayName ?? null,
             bySync: item.bySync,
             syncedFrom,
             savedOn: item.savedOn,
             isLatest,
-            isViewed: editor.viewingRevision ? item.id === editor.viewingRevision.id : isLatest,
+            isLive: isPublished,
+            isCurrent,
+            isDraft: !isPublished,
             publishVisible: !isPublished,
             publishDisabledReason: isLatest
                 ? editor.publishDisabledReason
                 : this.rollbackDisabledReason(editor),
             unpublishVisible: isPublished,
             unpublishDisabledReason: this.unpublishDisabledReason(editor),
-            deleteDisabledReason: this.deleteDisabledReason(isLatest, isPublished, editor)
+            deleteDisabledReason: this.deleteDisabledReason(isPublished, isCurrent, editor)
         };
     }
 
@@ -172,21 +162,18 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
     }
 
     private deleteDisabledReason(
-        isLatest: boolean,
         isPublished: boolean,
+        isCurrent: boolean,
         editor: MenuEditorVm
     ): string | null {
         if (!editor.canDelete) {
             return DELETE_PERMISSION_REASON;
         }
         if (isPublished) {
-            return DELETE_PUBLISHED_REASON;
+            return DELETE_LIVE_REASON;
         }
-        if (this.items.length === 1) {
-            return DELETE_ONLY_REASON;
-        }
-        if (isLatest && editor.dirty) {
-            return DELETE_LATEST_DIRTY_REASON;
+        if (isCurrent) {
+            return DELETE_CURRENT_REASON;
         }
         return null;
     }

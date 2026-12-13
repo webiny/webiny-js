@@ -19,15 +19,18 @@ import { Routes } from "~/admin/routes.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import type { RevisionRow } from "../Revisions/abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
-import { STATUS_TAGS } from "../../statusTag.js";
+import { STATUS_STRONG, STATUS_TAGS } from "../../statusTag.js";
 
 // Decision 11 (placeholders except the confirm texts, which Decision 11 gives).
 const DRAWER_TITLE = "Revisions";
 const ACTIONS_LABEL = "Revision actions";
 const OPEN_TEXT = "Open";
-const PUBLISH_TEXT = "Publish";
+const ROLLBACK_TEXT = "Roll back to this revision";
 const UNPUBLISH_TEXT = "Unpublish";
-const DELETE_TEXT = "Delete";
+const DELETE_TEXT = "Delete revision";
+const LIVE_TEXT = "Live";
+const CURRENT_TEXT = "Current";
+const DRAFT_TEXT = "Draft";
 const CONFIRM_BODY = "This can't be undone.";
 const CONFIRM_ACTION = "Delete revision";
 
@@ -77,7 +80,7 @@ const RevisionActions = ({ presenter, row, onDelete }: ActionsProps) => {
                 ? withReason(
                       row.publishDisabledReason,
                       <DropdownMenu.Item
-                          text={PUBLISH_TEXT}
+                          text={ROLLBACK_TEXT}
                           disabled={row.publishDisabledReason !== null}
                           onClick={() => void presenter.publishRevision(row.id, row.version)}
                       />,
@@ -111,7 +114,6 @@ const RevisionActions = ({ presenter, row, onDelete }: ActionsProps) => {
 };
 
 const RevisionItem = ({ presenter, row, onDelete }: ActionsProps) => {
-    const status = STATUS_TAGS[row.status === "published" ? "published" : "draft"];
     let by: string | null = null;
     if (row.syncedFrom) {
         by = `${row.syncedFrom} · `;
@@ -130,11 +132,21 @@ const RevisionItem = ({ presenter, row, onDelete }: ActionsProps) => {
             title={
                 <>
                     {revisionTitle(row.version)}{" "}
-                    <Tag variant={status.variant} content={row.statusText} />
+                    <span className={"inline-flex gap-sm"}>
+                        {row.isLive ? (
+                            <Tag variant={STATUS_TAGS.published.variant} content={LIVE_TEXT} />
+                        ) : null}
+                        {row.isCurrent ? (
+                            <Tag variant={STATUS_STRONG} content={CURRENT_TEXT} />
+                        ) : null}
+                        {row.isDraft ? (
+                            <Tag variant={STATUS_TAGS.draft.variant} content={DRAFT_TEXT} />
+                        ) : null}
+                    </span>
                 </>
             }
             description={saved}
-            selected={row.isViewed}
+            selected={row.isCurrent}
             actions={<RevisionActions presenter={presenter} row={row} onDelete={onDelete} />}
         />
     );
@@ -142,16 +154,12 @@ const RevisionItem = ({ presenter, row, onDelete }: ActionsProps) => {
 
 /** The revisions drawer (Decision 11), opened by the toolbar's "Revisions" button. */
 export const RevisionsDrawer = observer(({ presenter }: DrawerProps) => {
-    const { goToRoute } = useRouter();
     const [pending, setPending] = useState<RevisionRow | null>(null);
     const { vm } = presenter.revisions;
 
     const confirmDelete = async (row: RevisionRow) => {
         setPending(null);
-        const outcome = await presenter.deleteRevision(row.id);
-        if (outcome === "openLatest") {
-            goToRoute(Routes.Editor, { menuId: presenter.vm.menuId });
-        }
+        await presenter.deleteRevision(row.id);
     };
 
     return (

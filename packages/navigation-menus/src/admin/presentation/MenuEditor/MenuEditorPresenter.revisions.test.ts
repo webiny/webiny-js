@@ -918,38 +918,6 @@ describe("MenuEditorPresenter revisions", () => {
     });
 
     describe("deleteRevision", () => {
-        it("reloads the editor and the build status after deleting the latest revision", async () => {
-            await setup();
-            getMenu.mockResolvedValueOnce(
-                Result.ok(
-                    createDetails(
-                        {},
-                        {
-                            tree: [node("x")],
-                            menu: { id: "main#0005", version: 5 },
-                            token: { latestRevisionId: "main#0005" }
-                        }
-                    )
-                )
-            );
-            listMenuRevisions.mockResolvedValue(
-                Result.ok([revisionItem("main", 5, "draft"), revisionItem("main", 4, "draft")])
-            );
-
-            const outcome = await presenter.deleteRevision("main#0006");
-
-            expect(outcome).toBe("deleted");
-            expect(deleteMenuRevision).toHaveBeenCalledWith("main#0006");
-            expect(getMenu).toHaveBeenCalledTimes(2);
-            expect(getMenu).toHaveBeenLastCalledWith("main", "latest");
-            expect(getMenuBuildStatus).toHaveBeenCalledTimes(2);
-            expect(presenter.vm.tree.map(item => item.id)).toEqual(["x"]);
-            expect(presenter.vm.latestRevisionId).toBe("main#0005");
-            expect(presenter.vm.saving).toBe(false);
-            expect(presenter.revisions.vm.open).toBe(true);
-            expect(presenter.revisions.vm.rows.map(row => row.version)).toEqual([5, 4]);
-        });
-
         it("resolves the new latest after deleting the latest revision from a revision view", async () => {
             await setup({ revision: "main#0005" });
             expect(presenter.vm.readOnly).toBe(true);
@@ -993,7 +961,7 @@ describe("MenuEditorPresenter revisions", () => {
         });
 
         it("reads nothing again when a delete of the latest ends after dispose", async () => {
-            await setup();
+            await setup({ revision: "main#0005" });
             let finish: () => void = () => undefined;
             deleteMenuRevision.mockImplementationOnce(
                 () =>
@@ -1011,33 +979,6 @@ describe("MenuEditorPresenter revisions", () => {
             expect(getMenuBuildStatus).toHaveBeenCalledTimes(1);
         });
 
-        it("does not open the latest when a delete of the viewed revision ends after dispose", async () => {
-            await setup({ revision: "main#0005" });
-            let finish: () => void = () => undefined;
-            deleteMenuRevision.mockImplementationOnce(
-                () =>
-                    new Promise(resolve => {
-                        finish = () => resolve(Result.ok(true));
-                    })
-            );
-
-            const deleting = presenter.deleteRevision("main#0005");
-            presenter.dispose();
-            finish();
-
-            expect(await deleting).toBe("deleted");
-        });
-
-        it("opens the latest after deleting the viewed revision", async () => {
-            await setup({ revision: "main#0005" });
-
-            const outcome = await presenter.deleteRevision("main#0005");
-
-            expect(outcome).toBe("openLatest");
-            expect(deleteMenuRevision).toHaveBeenCalledWith("main#0005");
-            expect(getMenu).toHaveBeenCalledTimes(1);
-        });
-
         it("deletes an older revision and reads the list again", async () => {
             await setup();
             listMenuRevisions.mockClear();
@@ -1049,11 +990,19 @@ describe("MenuEditorPresenter revisions", () => {
             expect(listMenuRevisions).toHaveBeenCalledTimes(1);
         });
 
-        it("makes no call for the latest revision while dirty", async () => {
+        it("makes no call for the current revision", async () => {
             await setup();
-            presenter.updateNode("a", { title: "Start" });
 
             const outcome = await presenter.deleteRevision("main#0006");
+
+            expect(outcome).toBe("failed");
+            expect(deleteMenuRevision).not.toHaveBeenCalled();
+        });
+
+        it("makes no call for the viewed revision", async () => {
+            await setup({ revision: "main#0005" });
+
+            const outcome = await presenter.deleteRevision("main#0005");
 
             expect(outcome).toBe("failed");
             expect(deleteMenuRevision).not.toHaveBeenCalled();
