@@ -35,14 +35,8 @@ export interface TombstoneVm {
     title: string;
     /** The title is the node type's label, because the node has no title. */
     titleIsTypeLabel: boolean;
-}
-
-/** A node restored in this session; it comes back with the next sync (Decision 13). */
-export interface RestoredEntry {
-    id: string;
-    title: string;
-    /** The title is the node type's label, because the node has no title. */
-    titleIsTypeLabel: boolean;
+    /** Restored; the next sync brings the node back, so it offers no Restore. */
+    restorePending: boolean;
 }
 
 /** The marks one node offers outside the node form; both false when the copy is not editable. */
@@ -82,8 +76,6 @@ export interface CopyEditorVm {
     selectAllCount: number | null;
     syncMode: CopySyncModeVm | null;
     tombstones: TombstoneVm[];
-    /** The nodes restored since the last build or reload, still waiting for the next sync. */
-    restored: RestoredEntry[];
     /** Why Restore is disabled; null when enabled or while saving or restoring (see `editable`). */
     restoreDisabledReason: string | null;
     restoring: boolean;

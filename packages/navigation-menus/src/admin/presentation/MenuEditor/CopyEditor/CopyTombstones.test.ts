@@ -2,23 +2,27 @@ import { describe, it, expect } from "vitest";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { CopyTombstones } from "./CopyTombstones.js";
 
-const node = (id: string, title: string): EditorNode => ({
+const node = (id: string, title: string, extra: Partial<EditorNode> = {}): EditorNode => ({
     id,
     type: "link",
     title,
     data: {},
     extensions: {},
-    children: []
+    children: [],
+    ...extra
 });
 
 const tombstones = (): CopyTombstones =>
-    CopyTombstones.from([node("t1", "Old"), node("t2", "")], type => `Type ${type}`);
+    CopyTombstones.from(
+        [node("t1", "Old"), node("t2", "", { restorePending: true })],
+        type => `Type ${type}`
+    );
 
 describe("CopyTombstones", () => {
-    it("lists the titles, with the type label for an empty title", () => {
+    it("lists the titles, with the type label for an empty title, and the restore pending flag", () => {
         expect(tombstones().toVms()).toEqual([
-            { id: "t1", title: "Old", titleIsTypeLabel: false },
-            { id: "t2", title: "Type link", titleIsTypeLabel: true }
+            { id: "t1", title: "Old", titleIsTypeLabel: false, restorePending: false },
+            { id: "t2", title: "Type link", titleIsTypeLabel: true, restorePending: true }
         ]);
     });
 

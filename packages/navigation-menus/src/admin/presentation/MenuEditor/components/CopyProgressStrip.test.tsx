@@ -30,7 +30,6 @@ const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
         { text: "Missing translation", variant: "destructive-light", count: 1 }
     ],
     modeNote: null,
-    restored: [],
     nextFlaggedDisabledReason: null,
     flaggedPosition: null,
     selectedIds: [],

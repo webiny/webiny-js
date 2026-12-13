@@ -10,7 +10,7 @@ const MUTED = "text-neutral-strong";
 const SECTION_TEXT = "Deleted in this copy";
 const RESTORE_TEXT = "Restore";
 const RESTORE_ALL_TEXT = "Restore all";
-// Placeholder (7g Decision 13, answer 85).
+// Placeholder (7g Decision 13, answer 85; plan 8 Decision 7).
 const RESTORE_PENDING_TEXT = "Restore pending";
 
 export interface DeletedInCopySectionProps {
@@ -20,11 +20,13 @@ export interface DeletedInCopySectionProps {
 /** The nodes deleted in the copy, below the tree, with Restore (7f Decision 13). */
 export const DeletedInCopySection = observer(({ presenter }: DeletedInCopySectionProps) => {
     const { vm } = presenter;
-    if (!vm.active || vm.tombstones.length + vm.restored.length === 0) {
+    if (!vm.active || vm.tombstones.length === 0) {
         return null;
     }
     // While saving or restoring there is no reason: the buttons are disabled on their own.
     const disabled = !vm.editable || vm.restoring || vm.restoreDisabledReason !== null;
+    // A restore-pending node waits for the next sync; Restore all leaves it out.
+    const restorableIds = vm.tombstones.filter(item => !item.restorePending).map(item => item.id);
 
     const withReason = (button: React.ReactElement): React.ReactElement => {
         if (!vm.restoreDisabledReason) {
@@ -39,28 +41,23 @@ export const DeletedInCopySection = observer(({ presenter }: DeletedInCopySectio
             size={"sm"}
             text={RESTORE_ALL_TEXT}
             disabled={disabled}
-            onClick={() => void presenter.restore(vm.tombstones.map(item => item.id))}
+            onClick={() => void presenter.restore(restorableIds)}
         />
     );
 
     return (
         <div className={"flex flex-col gap-sm"}>
             <div className={"flex items-center gap-sm"}>
-                <Heading
-                    level={6}
-                >{`${SECTION_TEXT} (${vm.tombstones.length + vm.restored.length})`}</Heading>
-                {vm.tombstones.length > 1 ? withReason(restoreAll) : null}
+                <Heading level={6}>{`${SECTION_TEXT} (${vm.tombstones.length})`}</Heading>
+                {restorableIds.length > 1 ? withReason(restoreAll) : null}
             </div>
             <List>
-                {vm.tombstones.map(item => (
-                    <List.Item
-                        key={item.id}
-                        title={
-                            <Text className={item.titleIsTypeLabel ? MUTED : undefined}>
-                                {item.title}
-                            </Text>
-                        }
-                        actions={
+                {vm.tombstones.map(item => {
+                    let actions: React.ReactElement;
+                    if (item.restorePending) {
+                        actions = <Tag content={RESTORE_PENDING_TEXT} variant={SYNC_OUTLINE} />;
+                    } else {
+                        actions = (
                             <>
                                 <Tag content={SECTION_TEXT} variant={"neutral-muted"} />
                                 {withReason(
@@ -73,20 +70,20 @@ export const DeletedInCopySection = observer(({ presenter }: DeletedInCopySectio
                                     />
                                 )}
                             </>
-                        }
-                    />
-                ))}
-                {vm.restored.map(item => (
-                    <List.Item
-                        key={item.id}
-                        title={
-                            <Text className={item.titleIsTypeLabel ? MUTED : undefined}>
-                                {item.title}
-                            </Text>
-                        }
-                        actions={<Tag content={RESTORE_PENDING_TEXT} variant={SYNC_OUTLINE} />}
-                    />
-                ))}
+                        );
+                    }
+                    return (
+                        <List.Item
+                            key={item.id}
+                            title={
+                                <Text className={item.titleIsTypeLabel ? MUTED : undefined}>
+                                    {item.title}
+                                </Text>
+                            }
+                            actions={actions}
+                        />
+                    );
+                })}
             </List>
         </div>
     );
