@@ -5,7 +5,7 @@ import type { AdminUser } from "@webiny/api-core/features/users/shared/types.js"
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { AssignmentRepository } from "~/domain/assignment/abstractions/AssignmentRepository.js";
 import type { AssignmentEntry, AssignmentRecord } from "~/domain/assignment/types.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import { ListReviewAssignmentsUseCase as UseCase } from "./abstractions.js";
 
 type AssignmentListPage = Awaited<ReturnType<AssignmentRepository.Interface["list"]>>;
@@ -59,7 +59,7 @@ class ListReviewAssignmentsUseCaseImpl implements UseCase.Interface {
             } else {
                 this.logger.error(
                     {
-                        err: hasErrorSource(listed.error) ? listed.error.source : listed.error,
+                        err: PersistenceError.sourceOf(listed.error),
                         reviewId: input.reviewId
                     },
                     "Could not look up the display names of a review's assignment entries."

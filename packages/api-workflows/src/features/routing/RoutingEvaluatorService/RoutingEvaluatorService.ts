@@ -266,10 +266,11 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                         });
                     } catch (error) {
                         return Result.fail(
-                            new RoutingDependencyError(
-                                error instanceof Error ? error : new Error(String(error)),
-                                { candidateTeamIds: config.teams, ruleId: null, skips }
-                            )
+                            new RoutingDependencyError(error, {
+                                candidateTeamIds: config.teams,
+                                ruleId: null,
+                                skips
+                            })
                         );
                     }
                 }

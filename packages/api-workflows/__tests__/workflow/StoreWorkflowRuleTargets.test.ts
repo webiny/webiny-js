@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
 import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListTeams/index.js";
@@ -254,7 +254,7 @@ describe("StoreWorkflowUseCase: rule user targets (spec 6, R122)", () => {
         const failed = await storeWorkflow.execute(createValues([userRule("rule-1", MEMBER_ID)]));
 
         expect(failed.error.code).toBe("Workflows/Workflow/Persistence");
-        expect(hasErrorSource(failed.error) && failed.error.source.message).toBe(
+        expect(PersistenceError.hasSource(failed.error) && failed.error.source.message).toBe(
             "Storage is not available."
         );
         const read = await getWorkflow.execute({ id: "workflow-1" });
@@ -267,6 +267,8 @@ describe("StoreWorkflowUseCase: rule user targets (spec 6, R122)", () => {
         const thrown = await storeWorkflow.execute(createValues([userRule("rule-1", MEMBER_ID)]));
 
         expect(thrown.error.code).toBe("Workflows/Workflow/Persistence");
-        expect(hasErrorSource(thrown.error) && thrown.error.source.message).toBe("Users are down.");
+        expect(PersistenceError.hasSource(thrown.error) && thrown.error.source.message).toBe(
+            "Users are down."
+        );
     });
 });

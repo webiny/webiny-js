@@ -53,11 +53,7 @@ class ReassignReviewStepUseCaseImpl implements ReassignReviewStepUseCaseAbstract
                 now
             });
         } catch (error) {
-            return Result.fail(
-                new RoutingDependencyError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new RoutingDependencyError(error));
         }
         if (checked.isFail()) {
             return Result.fail(checked.error);

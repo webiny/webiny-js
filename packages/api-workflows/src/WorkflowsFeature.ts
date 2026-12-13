@@ -4,7 +4,6 @@ import { WorkflowModel } from "~/domain/workflow/workflow.model.js";
 import { ReviewModel } from "~/domain/review/review.model.js";
 import { AssignmentModel } from "~/domain/assignment/assignment.model.js";
 import { WorkflowSettingsModel } from "~/domain/settings/settings.model.js";
-import { ListNotificationTransportsFeature } from "~/features/notifications/ListNotificationTransports/feature.js";
 import { NotificationTransportFeature } from "~/features/notifications/NotificationTransport/feature.js";
 import { ReviewNotificationsFeature } from "~/features/notifications/feature.js";
 import { WorkflowSharedFeature } from "~/features/workflow/shared/feature.js";
@@ -96,7 +95,6 @@ export const WorkflowsFeature = createFeature({
         container.register(WorkflowSettingsModel);
 
         // Notifications (internal, no permission check, D133)
-        ListNotificationTransportsFeature.register(container);
         NotificationTransportFeature.register(container);
         // Who is told about review events, and how (R182, R199)
         ReviewNotificationsFeature.register(container);

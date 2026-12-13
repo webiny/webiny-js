@@ -93,11 +93,7 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
                     return this.listUsers.execute({ where: { id_in: userIds } });
                 });
             } catch (error) {
-                return Result.fail(
-                    new WorkflowPersistenceError(
-                        error instanceof Error ? error : new Error(String(error))
-                    )
-                );
+                return Result.fail(new WorkflowPersistenceError(error));
             }
             if (listed.isFail()) {
                 return Result.fail(new WorkflowPersistenceError(listed.error));
@@ -151,11 +147,7 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
             try {
                 loaded = await this.teamLoader.load([...teamTargetIds]);
             } catch (error) {
-                return Result.fail(
-                    new WorkflowPersistenceError(
-                        error instanceof Error ? error : new Error(String(error))
-                    )
-                );
+                return Result.fail(new WorkflowPersistenceError(error));
             }
             if (loaded.isFail()) {
                 return Result.fail(new WorkflowPersistenceError(loaded.error));
@@ -246,11 +238,7 @@ class StoreWorkflowUseCaseImpl implements UseCase.Interface {
                 // oxlint-disable-next-line no-await-in-loop -- a step type's save-time check (R165), only for changed steps.
                 checked = await stepType.checkConfig({ step, workflow: values });
             } catch (error) {
-                return Result.fail(
-                    new WorkflowPersistenceError(
-                        error instanceof Error ? error : new Error(String(error))
-                    )
-                );
+                return Result.fail(new WorkflowPersistenceError(error));
             }
             if (checked.isFail()) {
                 return Result.fail(checked.error);

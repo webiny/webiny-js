@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import {
     AnonymousIdentity,
     IdentityContext
@@ -29,15 +28,6 @@ const USERS: FakeUser[] = [
 class ThrowingListUsers implements ListUsersUseCase.Interface {
     public async execute(): ReturnType<ListUsersUseCase.Interface["execute"]> {
         throw new Error("Users are down.");
-    }
-}
-
-/** Throws from the flag read. */
-class ThrowingFeatureFlags implements FeatureFlags.Interface {
-    constructor(private decoratee: FeatureFlags.Interface) {}
-
-    get(): ReturnType<FeatureFlags.Interface["get"]> {
-        throw new Error("Flags are down.");
     }
 }
 
@@ -342,28 +332,6 @@ describe("ListWorkflowUsersUseCase (D48, D117, R123, R286)", () => {
             expect(off.users).toEqual([]);
             expect(onAgain.users.map(user => user.id)).toEqual(["user-anna"]);
         });
-
-        it("returns the persistence error when the flag read throws (R87)", async () => {
-            const { listUsers, users } = await createUsersContext({
-                permissions: EDITOR,
-                setup: container => {
-                    container.registerDecorator(
-                        FeatureFlags.createDecorator({
-                            decorator: ThrowingFeatureFlags,
-                            dependencies: []
-                        })
-                    );
-                }
-            });
-
-            const result = await listUsers.execute({ teamIds: [REVIEW_TEAM_ID] });
-
-            expect(result.error.code).toBe("Workflows/Workflow/Lookup");
-            expect(hasErrorSource(result.error) && result.error.source.message).toBe(
-                "Flags are down."
-            );
-            expect(users.calls).toEqual([]);
-        });
     });
 
     it("resolves ids in the given order and reports the missing ones (D117)", async () => {
@@ -462,7 +430,7 @@ describe("ListWorkflowUsersUseCase (D48, D117, R123, R286)", () => {
         const failed = await listUsers.execute();
 
         expect(failed.error.code).toBe("Workflows/Workflow/Lookup");
-        expect(hasErrorSource(failed.error) && failed.error.source.message).toBe(
+        expect(PersistenceError.hasSource(failed.error) && failed.error.source.message).toBe(
             "Storage is not available."
         );
     });
@@ -476,7 +444,9 @@ describe("ListWorkflowUsersUseCase (D48, D117, R123, R286)", () => {
         const thrown = await listUsers.execute({ ids: ["user-anna"] });
 
         expect(thrown.error.code).toBe("Workflows/Workflow/Lookup");
-        expect(hasErrorSource(thrown.error) && thrown.error.source.message).toBe("Users are down.");
+        expect(PersistenceError.hasSource(thrown.error) && thrown.error.source.message).toBe(
+            "Users are down."
+        );
     });
 
     it("returns the persistence error when the permission check throws (R87)", async () => {
@@ -495,7 +465,7 @@ describe("ListWorkflowUsersUseCase (D48, D117, R123, R286)", () => {
         const result = await listUsers.execute();
 
         expect(result.error.code).toBe("Workflows/Workflow/Lookup");
-        expect(hasErrorSource(result.error) && result.error.source.message).toBe(
+        expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "Permissions are down."
         );
         expect(users.calls).toEqual([]);

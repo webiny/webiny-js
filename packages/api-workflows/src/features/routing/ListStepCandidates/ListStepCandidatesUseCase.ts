@@ -121,11 +121,7 @@ class ListStepCandidatesUseCaseImpl implements UseCase.Interface {
         try {
             listed = await this.routing.listMembers(params);
         } catch (error) {
-            return Result.fail(
-                new RoutingDependencyError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new RoutingDependencyError(error));
         }
         if (listed.isFail()) {
             return Result.fail(listed.error);

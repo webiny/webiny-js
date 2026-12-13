@@ -35,11 +35,7 @@ class CancelWebsiteBuilderPageReviewsForDeleteUseCaseImpl implements UseCase.Int
         try {
             canDeleteAnyPage = await this.access.canDeleteAnyPage();
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (!canDeleteAnyPage) {
             return Result.fail(
@@ -69,11 +65,7 @@ class CancelWebsiteBuilderPageReviewsForDeleteUseCaseImpl implements UseCase.Int
         try {
             target = await this.targets.read({ model: WB_PAGE_NAMESPACE, targetRevisionId });
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (!target || target.page.entryId !== input.targetId) {
             return Result.fail(
@@ -87,11 +79,7 @@ class CancelWebsiteBuilderPageReviewsForDeleteUseCaseImpl implements UseCase.Int
         try {
             canDelete = await this.access.canDelete(target);
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         // A user who may delete some pages but not this one gets the answer of a page without a
         // review, so the answer never shows a review (R86). Nothing is cancelled: the delete that

@@ -2,7 +2,7 @@ import { PageAfterPublishEventHandler } from "@webiny/api-website-builder/featur
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
 import { OverrideReviewUseCase } from "@webiny/api-workflows/features/review/OverrideReview/index.js";
-import { hasErrorSource } from "@webiny/api-workflows/domain/hasErrorSource.js";
+import { PersistenceError } from "@webiny/api-workflows/domain/PersistenceError.js";
 import { ForcePublishMarkers } from "@webiny/api-workflows/features/publishRule/ForcePublishMarkers/index.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";
 
@@ -43,9 +43,7 @@ class OverrideReviewOnForcedPagePublishImpl implements PageAfterPublishEventHand
             if (overridden.isFail()) {
                 this.logger.error(
                     {
-                        err: hasErrorSource(overridden.error)
-                            ? overridden.error.source
-                            : overridden.error,
+                        err: PersistenceError.sourceOf(overridden.error),
                         model: WB_PAGE_NAMESPACE,
                         targetRevisionId: page.id
                     },

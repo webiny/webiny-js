@@ -66,11 +66,7 @@ class RequestReviewUseCaseImpl implements RequestReviewUseCaseAbstraction.Interf
             } catch (error) {
                 // A crashing loader is an infrastructure failure, not a missing target: reporting
                 // it as "not found" would hide the cause.
-                return Result.fail(
-                    new ReviewPersistenceError(
-                        error instanceof Error ? error : new Error(String(error))
-                    )
-                );
+                return Result.fail(new ReviewPersistenceError(error));
             }
         }
         if (!target) {

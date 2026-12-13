@@ -17,7 +17,6 @@ import { ReviewRepository } from "~/domain/review/abstractions/ReviewRepository.
 import { AssignmentRepository } from "~/domain/assignment/abstractions/AssignmentRepository.js";
 import { AssignmentPersistenceError } from "~/domain/assignment/errors.js";
 import type { AssignmentRecordValues } from "~/domain/assignment/types.js";
-import { AssignmentPageSize } from "~/features/review/DeleteTargetReviews/AssignmentPageSize.js";
 import { DeleteTargetReviewsUseCase } from "~/features/review/DeleteTargetReviews/index.js";
 import { ReviewTaskAbortService } from "~/features/stepRun/ReviewTaskAbortService/index.js";
 import { DeleteMultipleEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteMultipleEntries/index.js";
@@ -45,9 +44,6 @@ const record = (reviewId: string, assignedOn: string): AssignmentRecordValues =>
  */
 const createTargetData = async (pageSize?: number) => {
     const { context } = await createContextHandler();
-    if (pageSize) {
-        context.container.registerInstance(AssignmentPageSize, { value: pageSize });
-    }
     const reviews = context.container.resolve(ReviewRepository);
     const assignments = context.container.resolve(AssignmentRepository);
     const faults = { failDeleteOnce: false };
@@ -57,6 +53,9 @@ const createTargetData = async (pageSize?: number) => {
         create: values => assignments.create(values),
         list: params => {
             listCalls += 1;
+            if (pageSize) {
+                return assignments.list({ ...params, limit: pageSize });
+            }
             return assignments.list(params);
         },
         deleteMany: async ids => {

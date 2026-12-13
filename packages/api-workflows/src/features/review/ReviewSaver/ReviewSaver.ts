@@ -1,10 +1,10 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
+import { ConcurrencySlots } from "@webiny/utils";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { AssignmentRepository } from "~/domain/assignment/abstractions/AssignmentRepository.js";
 import { toAssignmentRecordValues } from "~/domain/assignment/toAssignmentRecordValues.js";
 import type { AssignmentRecordValues } from "~/domain/assignment/types.js";
-import { forEachWithConcurrency } from "~/domain/forEachWithConcurrency.js";
 import { Review } from "~/domain/review/Review.js";
 import type { ReviewFact } from "~/domain/review/facts.js";
 import type { ReviewData } from "~/domain/review/types.js";
@@ -24,7 +24,7 @@ import { ReviewStepRestartedEvent } from "../RestartReviewStep/events.js";
 import { ReviewStepStartedEvent } from "../StartReviewStep/events.js";
 import { ReviewStepTakenOverEvent } from "../TakeOverReviewStep/events.js";
 import { ReviewSaver as ReviewSaverAbstraction } from "./abstractions.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 
 /** How many assignment records are written at once. */
 const ASSIGNMENT_WRITE_CONCURRENCY = 5;
@@ -79,15 +79,15 @@ class ReviewSaverImpl implements ReviewSaverAbstraction.Interface {
         for (const fact of facts) {
             records.push(...toAssignmentRecordValues(saved, fact));
         }
-        await forEachWithConcurrency(records, ASSIGNMENT_WRITE_CONCURRENCY, async values => {
+        const slots = new ConcurrencySlots(ASSIGNMENT_WRITE_CONCURRENCY);
+        const runs = records.map(async values => {
+            await slots.acquire();
             try {
                 const created = await this.assignments.create(values);
                 if (created.isFail()) {
                     this.logger.error(
                         {
-                            err: hasErrorSource(created.error)
-                                ? created.error.source
-                                : created.error,
+                            err: PersistenceError.sourceOf(created.error),
                             reviewId: saved.id,
                             stepId: values.stepId,
                             source: values.source
@@ -105,8 +105,11 @@ class ReviewSaverImpl implements ReviewSaverAbstraction.Interface {
                     },
                     "Could not write an assignment record; the review was saved without it."
                 );
+            } finally {
+                slots.release();
             }
         });
+        await Promise.all(runs);
 
         // One sync per namespace; the last registered match wins. No match: nothing to sync.
         let synced: Result<void, Error> = Result.ok();

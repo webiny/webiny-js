@@ -2,7 +2,7 @@ import { EntryAfterUpdateEventHandler } from "@webiny/api-headless-cms/features/
 import { ROOT_FOLDER } from "@webiny/api-headless-cms/constants.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { SyncTargetFolderUseCase } from "@webiny/api-workflows/features/review/SyncTargetFolder/index.js";
-import { hasErrorSource } from "@webiny/api-workflows/domain/hasErrorSource.js";
+import { PersistenceError } from "@webiny/api-workflows/domain/PersistenceError.js";
 import { getCmsNamespace } from "~/utils/appName.js";
 import { toCmsFolderType } from "~/utils/folderType.js";
 
@@ -40,7 +40,7 @@ class SyncReviewFolderOnEntryUpdateImpl implements EntryAfterUpdateEventHandler.
                 folderType
             });
             if (synced.isFail()) {
-                const err = hasErrorSource(synced.error) ? synced.error.source : synced.error;
+                const err = PersistenceError.sourceOf(synced.error);
                 this.logger.error(
                     {
                         err,

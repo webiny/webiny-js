@@ -35,11 +35,7 @@ class RequestWebsiteBuilderPageReviewUseCaseImpl implements UseCase.Interface {
         try {
             canWriteAnyPage = await this.access.canWriteAnyPage();
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (!canWriteAnyPage) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: "request a review" }));
@@ -52,11 +48,7 @@ class RequestWebsiteBuilderPageReviewUseCaseImpl implements UseCase.Interface {
                 targetRevisionId: input.targetRevisionId
             });
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (!target || target.page.entryId !== input.targetId) {
             return Result.fail(
@@ -70,11 +62,7 @@ class RequestWebsiteBuilderPageReviewUseCaseImpl implements UseCase.Interface {
         try {
             canWrite = await this.access.canWrite(target);
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (!canWrite) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: "request a review" }));

@@ -63,10 +63,6 @@ import { ReviewModelProvider } from "~/domain/review/abstractions/ReviewModelPro
 import { AssignmentModelProvider } from "~/domain/assignment/abstractions/AssignmentModelProvider.js";
 import { WorkflowSettingsModelProvider } from "~/domain/settings/abstractions/WorkflowSettingsModelProvider.js";
 import { WorkflowSettingsRepository } from "~/domain/settings/abstractions/WorkflowSettingsRepository.js";
-import {
-    ListNotificationTransportsRepository,
-    ListNotificationTransportsUseCase
-} from "~/features/notifications/ListNotificationTransports/abstractions.js";
 import { NotificationTransport } from "~/features/notifications/NotificationTransport/index.js";
 import { CurrentUserTeams } from "~/features/identity/CurrentUserTeams/index.js";
 import { CurrentReviewViewer } from "~/features/identity/CurrentReviewViewer/index.js";
@@ -186,8 +182,6 @@ describe("WorkflowsFeature registration", () => {
         expect(container.resolveAll(AssignmentModelProvider)).toHaveLength(1);
         expect(container.resolveAll(WorkflowSettingsModelProvider)).toHaveLength(1);
         expect(container.resolveAll(WorkflowSettingsRepository)).toHaveLength(1);
-        expect(container.resolveAll(ListNotificationTransportsUseCase)).toHaveLength(1);
-        expect(container.resolveAll(ListNotificationTransportsRepository)).toHaveLength(1);
         expect(container.resolveAll(NotificationTransport)).toHaveLength(1);
         expect(container.resolveAll(ReviewRecipientReadFilter)).toHaveLength(1);
         expect(container.resolveAll(WorkflowsPermissions)).toHaveLength(1);

@@ -1,7 +1,7 @@
 import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { ConcurrencySlots } from "@webiny/utils";
 import { ReviewNotificationSink } from "@webiny/api-workflows/features/notifications/ReviewNotificationSink/index.js";
 import { WorkflowModelParserService } from "@webiny/api-workflows/features/model/WorkflowModelParserService/index.js";
-import { forEachWithConcurrency } from "@webiny/api-workflows/domain/forEachWithConcurrency.js";
 import { getErrorLogFields } from "@webiny/api-workflows/features/notifications/shared/getErrorLogFields.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
 import { NotificationType } from "@webiny/notifications/api/domain/notification/abstractions.js";
@@ -54,7 +54,9 @@ class WorkflowReviewRequestedNotificationSinkImpl implements ReviewNotificationS
         });
 
         // The inbox has no create-multiple: one write per recipient.
-        await forEachWithConcurrency(notifications, CREATE_CONCURRENCY, async notification => {
+        const slots = new ConcurrencySlots(CREATE_CONCURRENCY);
+        const runs = notifications.map(async notification => {
+            await slots.acquire();
             try {
                 const created = await this.createNotification.execute({
                     recipientId: notification.recipientId,
@@ -88,8 +90,11 @@ class WorkflowReviewRequestedNotificationSinkImpl implements ReviewNotificationS
                     },
                     CREATE_TEXT
                 );
+            } finally {
+                slots.release();
             }
         });
+        await Promise.all(runs);
     }
 }
 
