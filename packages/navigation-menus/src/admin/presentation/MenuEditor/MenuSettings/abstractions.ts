@@ -100,6 +100,11 @@ export interface IMenuSettingsPresenter {
     chainFor(node: EditorNode, settingKey: string): SettingChainEntry[];
     /** The API field of the key (a wildcard field for a concrete key); null before the load. */
     fieldFor(settingKey: string): SettingsFieldInfo | null;
+    /**
+     * The label of a node override row: the wildcard field of the node's first cascade key with
+     * its segment label ("Entry URL (Article)"); without the segment, the field's own label.
+     */
+    overrideLabel(node: EditorNode, settingKey: string): string;
     nodeInputFor(settingKey: string): React.ComponentType<SettingInputProps>;
     nodeContextFor(node: EditorNode, settingKey: string): Record<string, unknown> | null;
     nodeEmptyValue(settingKey: string): unknown;

@@ -71,7 +71,7 @@ const createState = (): NavigationSettingsState => ({
         { key: "trailingSlash", label: "Trailing slash", group: "General", description: null },
         {
             key: "cms.models.*.entryUrlTemplate",
-            label: "Entry URL template",
+            label: "Entry URL",
             group: "CMS",
             description: null
         }
@@ -781,14 +781,14 @@ describe("NavigationSettingsPresenter", () => {
                     .segmentGroups.flatMap(group => group.items)
                     .find(entry => entry.key === key);
             presenter.openSegmentItem(ARTICLE);
-            expect(item(ARTICLE)?.summary.description).toBe("Entry URL template /a");
+            expect(item(ARTICLE)?.summary.description).toBe("Entry URL /a");
             presenter.setValue(PAGE_ENTRY, "/other");
-            expect(item(ARTICLE)?.summary.description).toBe("Entry URL template /a");
+            expect(item(ARTICLE)?.summary.description).toBe("Entry URL /a");
             presenter.setValue(ARTICLE_ENTRY, "/changed");
             expect(item(ARTICLE)?.summary.description).toBe("Unsaved changes");
-            expect(item(PAGE)?.summary.description).toBe("Entry URL template /other");
+            expect(item(PAGE)?.summary.description).toBe("Entry URL /other");
             presenter.cancelSegmentItem();
-            expect(item(ARTICLE)?.summary.description).toBe("Entry URL template /a");
+            expect(item(ARTICLE)?.summary.description).toBe("Entry URL /a");
         });
 
         it("restores only the open item's keys on cancel", () => {
