@@ -196,7 +196,13 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         // The root row carries its own id as `rootMenuId`; it is not its own copy.
         let copies: MenuDeleteBlockedCopy[] = [];
         if (row.summary.isRoot && row.summary.copyCount > 0) {
-            copies = this.blockedCopies(menuId);
+            const copyIds: string[] = [];
+            for (const summary of this.dataSource?.summaries ?? []) {
+                if (!summary.isRoot && summary.rootMenuId === menuId) {
+                    copyIds.push(summary.menuId);
+                }
+            }
+            copies = this.blockedCopies(copyIds);
         }
         let languageLabel: string | null = null;
         if (!row.summary.isRoot) {
@@ -214,7 +220,9 @@ class MenuListPresenterImpl implements IMenuListPresenter {
                 }
                 runInAction(() => this.dataSource?.hide(deletedId));
                 void this.listPresenter.actions.refresh();
-            }
+            },
+            // A HasCopies answer: the server's ids, from the summaries the list loaded.
+            resolveCopies: copyIds => this.blockedCopies(copyIds)
         });
     }
 
@@ -401,23 +409,26 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         });
     }
 
-    /** The original's loaded copies, without those deleted this session; the presenter sorts them. */
-    private blockedCopies(menuId: string): MenuDeleteBlockedCopy[] {
+    /**
+     * The blocked dialog's lines of these copies, without those deleted this session: a loaded copy
+     * from its summary, any other with its menu id only. The delete presenter sorts them.
+     */
+    private blockedCopies(menuIds: string[]): MenuDeleteBlockedCopy[] {
         const dataSource = this.dataSource;
-        if (!dataSource) {
-            return [];
-        }
         const permissions = {
             canCreate: this.permissions.canCreate("menu"),
             canEdit: this.permissions.canEdit("menu"),
             canDelete: this.permissions.canDelete("menu")
         };
         const copies: MenuDeleteBlockedCopy[] = [];
-        for (const summary of dataSource.summaries) {
-            if (summary.isRoot || summary.rootMenuId !== menuId) {
+        for (const menuId of menuIds) {
+            if (dataSource?.isHidden(menuId)) {
                 continue;
             }
-            if (dataSource.isHidden(summary.menuId)) {
+            const summary = dataSource?.summaries.find(item => item.menuId === menuId);
+            if (!summary || !dataSource) {
+                const unknown = BlockedCopy.unknown(menuId, permissions);
+                copies.push(unknown.toCopy());
                 continue;
             }
             const languageLabel = dataSource.languageLabel(summary.language);

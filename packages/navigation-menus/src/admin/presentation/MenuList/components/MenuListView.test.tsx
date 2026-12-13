@@ -1119,6 +1119,9 @@ describe("MenuListView", () => {
                 fireEvent.click(within(blocked).getAllByRole("button", { name: "Detach" })[0]);
 
                 const detach = await screen.findByText("Detach de-DE copy?");
+                // The blocked dialog steps aside while Detach is open.
+                expect(screen.queryByText("Main menu can't be deleted yet")).toBeNull();
+                expect(screen.getAllByRole("dialog")).toHaveLength(1);
                 fireEvent.click(
                     within(detach.closest("[role=dialog]") as HTMLElement).getByRole("button", {
                         name: "Cancel"
