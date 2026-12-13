@@ -3,7 +3,7 @@ import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { Result } from "@webiny/feature/admin";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
@@ -53,5 +53,65 @@ describe("NewMenuDialog", () => {
         await waitFor(() => expect(presenter.vm.canSubmit).toBe(true));
         fireEvent.keyDown(screen.getByRole("textbox", { name: /Identifier/ }), { key: "Enter" });
         await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    });
+
+    it("shows a failed identifier check as a field note and keeps Create enabled", async () => {
+        const container = new Container();
+        container.registerInstance(CheckMenuSlugUseCase, {
+            execute: vi.fn(async () => Result.fail(new DomainError({ message: "Network down" })))
+        } as unknown as CheckMenuSlugUseCase.Interface);
+        container.registerInstance(CreateMenuUseCase, {
+            execute: vi.fn()
+        } as unknown as CreateMenuUseCase.Interface);
+        container.register(NewMenuPresenter);
+        const presenter = container.resolve(Abstraction);
+        render(
+            <AdminUiProvider>
+                <NewMenuDialog presenter={presenter} onCreated={vi.fn()} />
+            </AdminUiProvider>
+        );
+        presenter.open();
+        await screen.findByText("New menu");
+        fireEvent.change(screen.getByRole("textbox", { name: /Title/ }), {
+            target: { value: "Main" }
+        });
+
+        await screen.findByText(
+            "Couldn't check this identifier. You can still create the menu; it's checked again when you do."
+        );
+        expect(screen.queryByText("Network down")).toBeNull();
+        expect(screen.queryByRole("alert")).toBeNull();
+        const create = screen.getByRole("button", { name: "Create menu" }) as HTMLButtonElement;
+        expect(create.disabled).toBe(false);
+    });
+
+    it("shows a create failure as an Alert with the message and keeps the input", async () => {
+        const container = new Container();
+        container.registerInstance(CheckMenuSlugUseCase, {
+            execute: vi.fn(async () => Result.ok({ available: true, takenByTitle: null }))
+        } as unknown as CheckMenuSlugUseCase.Interface);
+        container.registerInstance(CreateMenuUseCase, {
+            execute: vi.fn(async () => Result.fail(new DomainError({ message: "Boom" })))
+        } as unknown as CreateMenuUseCase.Interface);
+        container.register(NewMenuPresenter);
+        const presenter = container.resolve(Abstraction);
+        render(
+            <AdminUiProvider>
+                <NewMenuDialog presenter={presenter} onCreated={vi.fn()} />
+            </AdminUiProvider>
+        );
+        presenter.open();
+        await screen.findByText("New menu");
+        fireEvent.change(screen.getByRole("textbox", { name: /Title/ }), {
+            target: { value: "Main" }
+        });
+        await waitFor(() => expect(presenter.vm.canSubmit).toBe(true));
+        fireEvent.click(screen.getByRole("button", { name: "Create menu" }));
+
+        await screen.findByText("Couldn't create the menu: Boom");
+        expect(presenter.vm.open).toBe(true);
+        expect((screen.getByRole("textbox", { name: /Title/ }) as HTMLInputElement).value).toBe(
+            "Main"
+        );
     });
 });

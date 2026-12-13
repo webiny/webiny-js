@@ -462,7 +462,7 @@ describe("EditorDialogs", () => {
             expect(getMenu.mock.calls.length).toBe(loads + 1);
         });
 
-        it("without edits shows 'This menu changed', no list and only 'Reload menu'", async () => {
+        it("without edits shows 'This menu changed', no list, Cancel and 'Reload menu'", async () => {
             const { presenter, publishMenu } = await setup();
             publishMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "publish" })));
             await act(async () => {
@@ -473,12 +473,39 @@ describe("EditorDialogs", () => {
             expect(view.getByText("This menu changed")).toBeTruthy();
             expect(
                 view.getByText(
-                    "This menu was published or unpublished after you opened it. Reload to get its current state, then try again."
+                    "This menu was published or unpublished after you opened it. Reload to see the current version, then try again."
                 )
             ).toBeTruthy();
             expect(view.queryByText("Unsaved")).toBeNull();
             expect(view.queryByRole("button", { name: "Copy my edits" })).toBeNull();
+            expect(view.getByRole("button", { name: "Cancel" })).toBeTruthy();
             expect(view.getByRole("button", { name: "Reload menu" })).toBeTruthy();
+        });
+
+        it("without edits Cancel and Escape close it and leave the editor unchanged", async () => {
+            const { presenter, publishMenu, getMenu } = await setup();
+            publishMenu.mockResolvedValue(Result.fail(staleError({ cause: "publish" })));
+            await act(async () => {
+                await presenter.publish();
+            });
+            await screen.findByRole("dialog");
+            const tree = presenter.vm.tree;
+            const loads = getMenu.mock.calls.length;
+
+            await act(async () => {
+                fireEvent.click(button("Cancel"));
+            });
+            expect(presenter.vm.dialog).toBeNull();
+            expect(presenter.vm.tree).toBe(tree);
+            expect(getMenu.mock.calls.length).toBe(loads);
+
+            await act(async () => {
+                await presenter.publish();
+            });
+            await screen.findByRole("dialog");
+            fireEvent.keyDown(dialog(), { key: "Escape" });
+            await waitFor(() => expect(presenter.vm.dialog).toBeNull());
+            expect(getMenu.mock.calls.length).toBe(loads);
         });
 
         it("with 1 edit shows the singular sentence", async () => {
