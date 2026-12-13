@@ -21,16 +21,25 @@ interface PageAutoCompleteOption {
 
 interface PageTagsProps {
     page: WbPageOption;
+    languageLabel: NodeDataFormProps["languageLabel"];
 }
 
-/** "<path> · <language>", the language left out when the page has none. */
-const pageDescription = (page: WbPageOption): string => {
-    return page.language ? `${page.path} · ${page.language}` : page.path;
+interface PageOptionProps {
+    page: WbPageOption;
+    languageLabel: NodeDataFormProps["languageLabel"];
+}
+
+/** "<path> · <language name>", the language left out when the page has none. */
+const pageDescription = (
+    page: WbPageOption,
+    languageLabel: NodeDataFormProps["languageLabel"]
+): string => {
+    return page.language ? `${page.path} · ${languageLabel(page.language)}` : page.path;
 };
 
 /** "Draft" for a page without a published revision; the page's language when not the menu's. */
-const PageTags = ({ page }: PageTagsProps) => {
-    const mismatchedLanguage = page.languageMismatch ? page.language : null;
+const PageTags = ({ page, languageLabel }: PageTagsProps) => {
+    const mismatchedLanguage = page.languageMismatch ? languageLabel(page.language) : null;
 
     return (
         <>
@@ -40,14 +49,14 @@ const PageTags = ({ page }: PageTagsProps) => {
     );
 };
 
-const PageOption = (page: WbPageOption) => {
+const PageOption = ({ page, languageLabel }: PageOptionProps) => {
     return (
         <div className={"flex flex-col"}>
             <div className={"flex items-center gap-sm"}>
                 <Text>{page.title}</Text>
-                <PageTags page={page} />
+                <PageTags page={page} languageLabel={languageLabel} />
             </div>
-            <Text size={"sm"}>{pageDescription(page)}</Text>
+            <Text size={"sm"}>{pageDescription(page, languageLabel)}</Text>
         </div>
     );
 };
@@ -93,7 +102,7 @@ const storedEntryId = (data: Record<string, unknown>): string | null => {
 };
 
 export const WbPageForm = observer((props: NodeDataFormProps) => {
-    const { data, onChange, errors, readOnly, language, onTargetTitle } = props;
+    const { data, onChange, errors, readOnly, language, onTargetTitle, languageLabel } = props;
     const { presenter } = useFeature(WbPageFormPresenterFeature);
     const { vm } = presenter;
     const entryId = storedEntryId(data);
@@ -123,6 +132,11 @@ export const WbPageForm = observer((props: NodeDataFormProps) => {
         [presenter, options, entryId, onChange]
     );
 
+    const optionRenderer = useCallback(
+        (page: WbPageOption) => <PageOption page={page} languageLabel={languageLabel} />,
+        [languageLabel]
+    );
+
     const onValueSearch = useCallback((text: string) => presenter.setSearch(text), [presenter]);
 
     const error = errors.entryId;
@@ -136,7 +150,7 @@ export const WbPageForm = observer((props: NodeDataFormProps) => {
                 disabled={readOnly}
                 value={shownValue(vm, entryId)}
                 options={options}
-                optionRenderer={PageOption}
+                optionRenderer={optionRenderer}
                 onValueChange={onValueChange}
                 onValueSearch={onValueSearch}
                 shouldFilter={false}
@@ -146,8 +160,8 @@ export const WbPageForm = observer((props: NodeDataFormProps) => {
                 description={
                     picked ? (
                         <span className={"flex items-center gap-sm"}>
-                            {pageDescription(picked)}
-                            <PageTags page={picked} />
+                            {pageDescription(picked, languageLabel)}
+                            <PageTags page={picked} languageLabel={languageLabel} />
                         </span>
                     ) : undefined
                 }

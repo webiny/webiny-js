@@ -111,7 +111,8 @@ const Harness = (props: IHarnessProps) => {
         errors: props.errors,
         readOnly: props.readOnly,
         language: null,
-        onTargetTitle: props.onTargetTitle
+        onTargetTitle: props.onTargetTitle,
+        languageLabel: (code: string | null) => code ?? "Any language"
     };
     return <CmsEntryForm {...formProps} />;
 };

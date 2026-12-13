@@ -522,9 +522,9 @@ describe("MenuEditorPresenter language copies", () => {
         await presenter.languageCopies.createCopy();
 
         expect(presenter.vm.languageOptions.map(option => option.label)).toEqual([
-            "English (US) · original",
-            "Deutsch · copy",
-            "Français · copy"
+            "English (US) (en-US) · original",
+            "Deutsch (de-DE) · copy",
+            "Français (fr-FR) · copy"
         ]);
         expect(getMenu).toHaveBeenCalledTimes(getMenuCalls);
     });
@@ -541,7 +541,7 @@ describe("MenuEditorPresenter language copies", () => {
 
         await vi.waitFor(() =>
             expect(presenter.vm.languageOptions.map(option => option.label)).toEqual([
-                "English (US) · original"
+                "English (US) (en-US) · original"
             ])
         );
         expect(getMenuCopies).toHaveBeenCalledTimes(3);
@@ -552,7 +552,7 @@ describe("MenuEditorPresenter language copies", () => {
     it("labels the original in a copy's editor with the language from the load's copies data", async () => {
         await setup({ copy: true, rootInBuild: false });
 
-        expect(presenter.vm.languageOptions[0].label).toBe("English (US) · original");
+        expect(presenter.vm.languageOptions[0].label).toBe("English (US) (en-US) · original");
         expect(presenter.vm.sourceLanguageLabel).toBe("English (US)");
         expect(getMenuCopies).toHaveBeenCalledTimes(1);
     });

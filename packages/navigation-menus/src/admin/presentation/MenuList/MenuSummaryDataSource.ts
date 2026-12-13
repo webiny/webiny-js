@@ -1,3 +1,4 @@
+import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import { makeObservable, observable, observableRef, computed, action, runInAction } from "mobx";
 import { LocalDataSource } from "@webiny/app-admin/presentation/listPresenter/LocalDataSource.js";
 import type { IDataSourceQuery } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
@@ -105,7 +106,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         // (the list failed, is empty, or no longer has that language).
         const known: MenuLanguageOption[] = (this._languages ?? []).map(language => ({
             code: language.code,
-            label: language.name
+            label: LanguageOptionText.from(language.code, language.name).toString()
         }));
         const knownCodes = new Set(known.map(option => option.code));
         const unknown: MenuLanguageOption[] = [
@@ -113,7 +114,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         ]
             .filter((code): code is string => !!code && !knownCodes.has(code))
             .sort()
-            .map(code => ({ code, label: code }));
+            .map(code => ({ code, label: LanguageOptionText.from(code).toString() }));
         return [...known, ...unknown, { code: NO_LANGUAGE_FILTER, label: NO_LANGUAGE_LABEL }];
     }
 

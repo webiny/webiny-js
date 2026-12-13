@@ -989,6 +989,17 @@ describe("NodeFormPanel", () => {
             }
         });
 
+        it("passes the editor's language label to the data form", async () => {
+            const { presenter } = await renderPanels();
+            linkFormRenders.length = 0;
+            selectNode(presenter, "pricing");
+
+            expect(linkFormRenders.length).toBeGreaterThan(0);
+            const [first] = linkFormRenders;
+            expect(first.languageLabel("en-US")).toBe("English (US)");
+            expect(first.languageLabel("xx-XX")).toBe("xx-XX");
+        });
+
         it("keeps onChange and onTargetTitle stable across renders of one node", async () => {
             const { presenter } = await renderPanels();
             linkFormRenders.length = 0;
@@ -1003,6 +1014,7 @@ describe("NodeFormPanel", () => {
             for (const props of linkFormRenders) {
                 expect(props.onChange).toBe(first.onChange);
                 expect(props.onTargetTitle).toBe(first.onTargetTitle);
+                expect(props.languageLabel).toBe(first.languageLabel);
             }
         });
     });

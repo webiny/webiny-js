@@ -503,7 +503,7 @@ describe("MenuListPresenter", () => {
 
             await setup({ languages: [LANGUAGES[1]] });
             expect(presenter.vm.languageOptions).toEqual([
-                { code: "de-DE", label: "German" },
+                { code: "de-DE", label: "German (de-DE)" },
                 { code: "en-US", label: "en-US" },
                 { code: "fr-FR", label: "fr-FR" },
                 { code: NO_LANGUAGE_FILTER, label: "No language" }
@@ -666,9 +666,9 @@ describe("MenuListPresenter", () => {
         it("keeps only language-less menus under No language, the last option", async () => {
             await setup();
             expect(presenter.vm.languageOptions).toEqual([
-                { code: "en-US", label: "English" },
-                { code: "de-DE", label: "German" },
-                { code: "fr-FR", label: "French" },
+                { code: "en-US", label: "English (en-US)" },
+                { code: "de-DE", label: "German (de-DE)" },
+                { code: "fr-FR", label: "French (fr-FR)" },
                 { code: NO_LANGUAGE_FILTER, label: "No language" }
             ]);
 
