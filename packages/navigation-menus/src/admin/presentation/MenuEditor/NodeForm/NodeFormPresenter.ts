@@ -562,9 +562,11 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             group: "",
             description: null
         };
+        const field = menuSettings.fieldFor(settingKey) ?? fallbackField;
+        const label = menuSettings.overrideLabel(node, settingKey);
         return SettingRow.from({
             key: overrideKey,
-            field: menuSettings.fieldFor(settingKey) ?? fallbackField,
+            field: { ...field, label },
             scope: { level: "node", language, label: THIS_NODE_TEXT },
             ownValue,
             owned,

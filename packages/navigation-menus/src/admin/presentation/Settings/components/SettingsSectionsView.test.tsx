@@ -72,7 +72,7 @@ const sections = (): SettingsSectionVm[] => [
                         setCount: 1,
                         summary: {
                             title: "Article",
-                            description: "Entry URL template /a",
+                            description: "Entry URL /a",
                             ownPattern: true,
                             hasError: false,
                             sourceTag: { text: "Set site-wide", variant: "accent-light" }

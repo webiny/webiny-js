@@ -66,7 +66,7 @@ const createState = (baseUrl: string | undefined, segmented: boolean): Navigatio
         state.settings.global[ARTICLE_ENTRY] = "/a";
         state.fields.push({
             key: "cms.models.*.entryUrlTemplate",
-            label: "Entry URL template",
+            label: "Entry URL",
             group: "CMS",
             description: null
         });

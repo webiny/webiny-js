@@ -46,6 +46,7 @@ import { DownstreamOverridesText } from "./DownstreamOverridesText.js";
 const MENU_SETTINGS_LOAD_FAILED_TEXT = "Couldn't load the menu settings.";
 
 const MENU_WARNING_LEVEL = "menu";
+const WILDCARD = ".*";
 const THIS_MENU_TEXT = "this menu";
 const CURRENT_IDENTIFIER: IdentifierState = { kind: "current" };
 const SLUG_LOCKED_CODE = "NavigationMenus/MenuGroup/SlugLocked";
@@ -328,6 +329,27 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         }
         const wildcard = fields.find(field => matchesSettingsFieldKey(field.key, settingKey));
         return wildcard ? { ...wildcard, key: settingKey } : null;
+    }
+
+    overrideLabel(node: EditorNode, settingKey: string): string {
+        const own = this.fieldFor(settingKey)?.label ?? settingKey;
+        const fields = this.context?.fields ?? [];
+        const [firstKey] = this.nodeCascadeKeys(node, settingKey);
+        const wildcard = fields.find(
+            field => field.key.includes(WILDCARD) && matchesSettingsFieldKey(field.key, firstKey)
+        );
+        if (!wildcard) {
+            return own;
+        }
+        const prefix = wildcard.key.slice(0, wildcard.key.indexOf(WILDCARD));
+        const position = wildcard.key.split(".").indexOf("*");
+        const segmentValue = firstKey.split(".")[position];
+        const list = this.segments.segments.find(item => item.prefix === prefix);
+        const segment = list?.segments.find(item => item.value === segmentValue);
+        if (!segment) {
+            return wildcard.label;
+        }
+        return `${wildcard.label} (${segment.label})`;
     }
 
     nodeInputFor(settingKey: string): React.ComponentType<SettingInputProps> {

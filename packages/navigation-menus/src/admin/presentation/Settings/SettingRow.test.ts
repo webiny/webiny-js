@@ -53,7 +53,7 @@ const input = (
     const own = chainLevels[0].values;
     return {
         key: KEY,
-        field: { key: KEY, label: "Entry URL template", group: "CMS", description: "Hint" },
+        field: { key: KEY, label: "Entry URL", group: "CMS", description: "Hint" },
         scope,
         ownValue: own[KEY],
         owned: Object.hasOwn(own, KEY),
@@ -78,8 +78,8 @@ describe("SettingRow", () => {
         expect(vm.source).toEqual({ text: "Set for this menu", variant: "accent-light" });
         expect(vm.actionText).toBe("Reset");
         expect(vm.fallbackText).toBe("Site-wide: /g");
-        expect(vm.label).toBe("Entry URL template");
-        expect(vm.fieldLabel).toBe("Entry URL template");
+        expect(vm.label).toBe("Entry URL");
+        expect(vm.fieldLabel).toBe("Entry URL");
         expect(vm.description).toBe("Hint");
     });
 
