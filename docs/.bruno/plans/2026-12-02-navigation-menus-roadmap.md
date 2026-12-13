@@ -811,6 +811,7 @@ Plan: `2026-12-13-navigation-menus-8-api-items.md`. Commits `fcdad8a59e`..HEAD. 
 - A stale sync can overwrite `restorePending` (the sync reads the tree before the restore flag lands).
 - The picker search matches the latest title while the picker shows the published title.
 - The language Tag shows the code, not the language name.
+- If the sync trigger after a restore fails (it is only logged), the tombstone stays "Restore pending" and a second restore is a no-op; "Sync now" recovers it.
 
 ## API items after 7g
 
