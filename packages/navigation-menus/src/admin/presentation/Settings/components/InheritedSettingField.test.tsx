@@ -70,6 +70,7 @@ const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     label: "Base URL",
     fieldLabel: "Base URL",
     description: null,
+    inheritedDescription: null,
     set: false,
     value: undefined,
     inheritedValue: "https://a.b",
@@ -135,6 +136,49 @@ describe("InheritedSettingField", () => {
         );
         expect(screen.getByText("Keep as built")).toBeTruthy();
         expect(screen.queryByText("leave")).toBeNull();
+    });
+
+    it("shows the inherited value source as the description of an inherited row", () => {
+        setup(
+            createRow({
+                key: "trailingSlash",
+                label: "Trailing slash",
+                description: "Own hint",
+                inheritedDescription: "From site-wide: Keep as built",
+                inheritedValue: "leave"
+            }),
+            TrailingSlashSettingInput
+        );
+        expect(screen.getByText("From site-wide: Keep as built")).toBeTruthy();
+        expect(screen.queryByText("Own hint")).toBeNull();
+    });
+
+    it("shows an unset inherited value as not set", () => {
+        setup(
+            createRow({
+                key: "trailingSlash",
+                label: "Trailing slash",
+                inheritedDescription: "From site-wide: not set",
+                inheritedValue: undefined
+            }),
+            TrailingSlashSettingInput
+        );
+        expect(screen.getByText("From site-wide: not set")).toBeTruthy();
+    });
+
+    it("keeps the field description on an owned row", () => {
+        setup(
+            createRow({
+                key: "trailingSlash",
+                label: "Trailing slash",
+                description: "Own hint",
+                inheritedDescription: null,
+                set: true,
+                value: "leave"
+            }),
+            TrailingSlashSettingInput
+        );
+        expect(screen.getByText("Own hint")).toBeTruthy();
     });
 
     it("renders the given input for a set row and calls onReset from the action", () => {

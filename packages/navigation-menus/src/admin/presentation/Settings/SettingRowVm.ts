@@ -7,6 +7,8 @@ export interface SettingRowVm {
     /** The plain field label; `label` may be prefixed by the segment. */
     fieldLabel: string;
     description: string | null;
+    /** "From <level>: <value>" while the row inherits, replacing the description; else null. */
+    inheritedDescription: string | null;
     set: boolean;
     value: unknown;
     inheritedValue: unknown;

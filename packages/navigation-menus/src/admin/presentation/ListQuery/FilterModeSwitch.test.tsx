@@ -50,4 +50,14 @@ describe("FilterModeSwitch", () => {
         expect(option("Conditions").disabled).toBe(true);
         expect(option("Raw").disabled).toBe(true);
     });
+
+    it("says a rule can only be edited in Raw while Conditions is off", () => {
+        renderSwitch({ mode: "raw", conditionsDisabled: true });
+        expect(screen.getByText("This rule can only be edited in Raw.")).toBeTruthy();
+    });
+
+    it("has no Raw note while Conditions is available", () => {
+        renderSwitch();
+        expect(screen.queryByText("This rule can only be edited in Raw.")).toBeNull();
+    });
 });

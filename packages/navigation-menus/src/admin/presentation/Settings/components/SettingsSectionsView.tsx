@@ -79,7 +79,7 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
         const { segmentList } = props;
         const asList = segmentList !== undefined && section.defaults !== null;
         return (
-            <div key={section.title} className={"flex flex-col gap-lg"}>
+            <div key={section.title} className={"flex flex-col gap-sm"}>
                 <div className={"flex flex-col gap-xs"}>
                     <Separator labelPosition={"start"}>{section.title}</Separator>
                     {asList && (
@@ -88,46 +88,48 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
                         </Text>
                     )}
                 </div>
-                {!asList && renderRows(section.rows)}
-                {section.segmentGroups.map(group => (
-                    <React.Fragment key={group.prefix}>
-                        {group.error && (
-                            <Alert
-                                type={"danger"}
-                                actions={
-                                    <Alert.Action
-                                        text={"Try again"}
-                                        onClick={() => props.onRetrySegments(group.prefix)}
-                                    />
-                                }
-                            >
-                                {group.error}
-                            </Alert>
-                        )}
-                        {!asList &&
-                            group.items.map(item => (
-                                <React.Fragment key={item.value}>
-                                    {renderRows(item.rows)}
-                                </React.Fragment>
-                            ))}
-                    </React.Fragment>
-                ))}
-                {asList && section.segmentTotal > TOOLBAR_THRESHOLD && (
-                    <SegmentToolbar
-                        total={section.segmentTotal}
-                        filter={segmentList.filter}
-                        search={segmentList.search}
-                        onFilter={segmentList.onFilter}
-                        onSearch={segmentList.onSearch}
-                    />
-                )}
-                {asList && (
-                    <SegmentItemsList
-                        section={section}
-                        segmentList={segmentList}
-                        renderRows={renderRows}
-                    />
-                )}
+                <div className={"flex flex-col gap-lg"}>
+                    {!asList && renderRows(section.rows)}
+                    {section.segmentGroups.map(group => (
+                        <React.Fragment key={group.prefix}>
+                            {group.error && (
+                                <Alert
+                                    type={"danger"}
+                                    actions={
+                                        <Alert.Action
+                                            text={"Try again"}
+                                            onClick={() => props.onRetrySegments(group.prefix)}
+                                        />
+                                    }
+                                >
+                                    {group.error}
+                                </Alert>
+                            )}
+                            {!asList &&
+                                group.items.map(item => (
+                                    <React.Fragment key={item.value}>
+                                        {renderRows(item.rows)}
+                                    </React.Fragment>
+                                ))}
+                        </React.Fragment>
+                    ))}
+                    {asList && section.segmentTotal > TOOLBAR_THRESHOLD && (
+                        <SegmentToolbar
+                            total={section.segmentTotal}
+                            filter={segmentList.filter}
+                            search={segmentList.search}
+                            onFilter={segmentList.onFilter}
+                            onSearch={segmentList.onSearch}
+                        />
+                    )}
+                    {asList && (
+                        <SegmentItemsList
+                            section={section}
+                            segmentList={segmentList}
+                            renderRows={renderRows}
+                        />
+                    )}
+                </div>
             </div>
         );
     };
