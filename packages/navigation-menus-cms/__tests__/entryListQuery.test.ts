@@ -27,6 +27,11 @@ const article: CmsListModel = {
         field({ fieldId: "price", type: "number" }),
         field({ fieldId: "featured", type: "boolean" }),
         field({ fieldId: "publishDate", type: "datetime", settings: { type: "date" } }),
+        field({
+            fieldId: "eventAt",
+            type: "datetime",
+            settings: { type: "dateTimeWithTimezone" }
+        }),
         field({ fieldId: "startTime", type: "datetime", settings: { type: "time" } }),
         field({
             fieldId: "category",
@@ -124,6 +129,7 @@ describe("cmsListFields", () => {
             "price",
             "featured",
             "publishDate",
+            "eventAt",
             "category",
             "folderId",
             "createdOn",
@@ -137,7 +143,16 @@ describe("cmsListFields", () => {
             sortable: false,
             operators: ["contains", "not_contains"]
         });
-        expect(byId("publishDate")?.valueType).toBe("date");
+        expect(byId("publishDate")).toMatchObject({
+            valueType: "dateOnly",
+            operators: ["eq", "not", "lt", "lte", "gt", "gte"],
+            sortable: true
+        });
+        expect(byId("eventAt")).toMatchObject({
+            valueType: "date",
+            operators: ["eq", "not", "lt", "lte", "gt", "gte"],
+            sortable: true
+        });
         expect(byId("category")).toMatchObject({
             valueType: "choice",
             options: [
@@ -193,7 +208,10 @@ describe("checkEntryListQuery", () => {
                 category_in: ["news"],
                 publishDate_gt: "2026-01-01",
                 publishDate_lte: "2026-02-10",
-                publishDate: "2026-02-10T00:00:00.000Z",
+                publishDate: "2026-02-10",
+                publishDate_not: "2026-02-11",
+                eventAt: "2026-02-10T00:00:00.000Z",
+                eventAt_gte: "2026-01-01",
                 title: null,
                 folderId: "f1",
                 OR: [{ featured: true }]
@@ -222,8 +240,12 @@ describe("checkEntryListQuery", () => {
     it.each([
         ["price_gte", "10"],
         ["publishDate", "yesterday"],
-        ["publishDate", "2026-02-10"],
-        ["publishDate_not", "2026-02-10"],
+        ["publishDate", "2026-02-10T00:00:00.000Z"],
+        ["publishDate_gte", "2026-02-10T00:00:00.000Z"],
+        ["publishDate_lt", "2026-02-30"],
+        ["publishDate_not", "2026-2-10"],
+        ["eventAt", "2026-02-10"],
+        ["eventAt_not", "2026-02-10"],
         ["price_between", [1]],
         ["price", [1]],
         ["category_in", "news"],
@@ -234,6 +256,17 @@ describe("checkEntryListQuery", () => {
         expect(issues).toHaveLength(1);
         expect(issues[0].error.code).toBe("fieldTypeChanged");
         expect(issues[0].path).toBe(`where.${key}`);
+    });
+
+    it.each([
+        "publishDate",
+        "publishDate_not",
+        "publishDate_lt",
+        "publishDate_lte",
+        "publishDate_gt",
+        "publishDate_gte"
+    ])("should accept a day for the date-only %s", key => {
+        expect(check({ [key]: "2026-02-10" })).toEqual([]);
     });
 
     it.each([
@@ -305,7 +338,7 @@ describe("parseWhereKey", () => {
 describe("mapEntryListWhere", () => {
     it("should rewrite folderId at every level and keep the rest", () => {
         expect(
-            mapEntryListWhere({
+            mapEntryListWhere(article, {
                 price_gte: 1,
                 folderId: "f1",
                 OR: [{ folderId: "f2" }, { AND: [{ title: "x", folderId: "f3" }] }]
@@ -317,6 +350,63 @@ describe("mapEntryListWhere", () => {
                 { wbyAco_location: { folderId: "f2" } },
                 { AND: [{ title: "x", wbyAco_location: { folderId: "f3" } }] }
             ]
+        });
+    });
+
+    it.each([
+        [
+            "publishDate",
+            {
+                AND: [
+                    {
+                        publishDate_gte: "2026-02-10T00:00:00.000Z",
+                        publishDate_lt: "2026-02-11T00:00:00.000Z"
+                    }
+                ]
+            }
+        ],
+        [
+            "publishDate_not",
+            {
+                AND: [
+                    {
+                        OR: [
+                            { publishDate_lt: "2026-02-10T00:00:00.000Z", publishDate_not: null },
+                            { publishDate_gte: "2026-02-11T00:00:00.000Z" }
+                        ]
+                    }
+                ]
+            }
+        ],
+        [
+            "publishDate_lt",
+            { AND: [{ publishDate_lt: "2026-02-10T00:00:00.000Z", publishDate_not: null }] }
+        ],
+        [
+            "publishDate_lte",
+            { AND: [{ publishDate_lt: "2026-02-11T00:00:00.000Z", publishDate_not: null }] }
+        ],
+        ["publishDate_gt", { AND: [{ publishDate_gte: "2026-02-11T00:00:00.000Z" }] }],
+        ["publishDate_gte", { AND: [{ publishDate_gte: "2026-02-10T00:00:00.000Z" }] }]
+    ])("should expand the date-only %s into day bounds", (key, expected) => {
+        expect(mapEntryListWhere(article, { [key]: "2026-02-10" })).toEqual(expected);
+    });
+
+    it("should expand across a month end and keep the other conditions", () => {
+        expect(
+            mapEntryListWhere(article, {
+                price: 1,
+                publishDate_lte: "2026-12-31",
+                AND: [{ title: "x" }],
+                OR: [{ publishDate: null }, { eventAt_gte: "2026-01-01" }]
+            })
+        ).toEqual({
+            price: 1,
+            AND: [
+                { title: "x" },
+                { publishDate_lt: "2027-01-01T00:00:00.000Z", publishDate_not: null }
+            ],
+            OR: [{ publishDate: null }, { eventAt_gte: "2026-01-01" }]
         });
     });
 });
