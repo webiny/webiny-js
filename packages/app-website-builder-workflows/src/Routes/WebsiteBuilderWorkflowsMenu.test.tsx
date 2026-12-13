@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -20,7 +20,7 @@ import { useAdminConfig } from "@webiny/app-admin/config/AdminConfig.js";
 import { CompositionProvider } from "@webiny/react-composition";
 import { createFakeAppAdapter } from "@webiny/app-workflows/editor/testing/fakeEditorAppAdapter.js";
 import { findElements } from "@webiny/app-workflows/editor/testing/findElements.js";
-import { WorkflowEditorRouteView } from "@webiny/app-workflows/editor/mounting/components/WorkflowEditorRouteView.js";
+import type { WorkflowEditorRouteViewProps } from "@webiny/app-workflows/editor/mounting/components/WorkflowEditorRouteView.js";
 import { Routes } from "~/routes.js";
 import { WbWorkflowEditorAppAdapter } from "~/features/editorMounting/abstractions.js";
 import { WebsiteBuilderWorkflowsMenu } from "./WebsiteBuilderWorkflowsMenu.js";
@@ -177,13 +177,17 @@ describe("WebsiteBuilderWorkflowsMenu", () => {
         }
 
         // The route view reads the model to open from the route, then renders the editor view.
-        const views = findElements(route.element, WorkflowEditorRouteView);
+        const suspense = findElements(route.element, Suspense);
 
-        expect(views).toHaveLength(1);
-        expect(views[0].props).not.toHaveProperty("useCases");
-        expect(Object.keys(views[0].props)).toEqual(["route", "app", "breadcrumbName"]);
-        expect(views[0].props.route).toBe(Routes.Pages.Workflows);
-        expect(views[0].props.app).toBe(app);
+        expect(suspense).toHaveLength(1);
+        const view = React.Children.only(suspense[0].props.children);
+        if (!React.isValidElement<WorkflowEditorRouteViewProps>(view)) {
+            throw new Error("The suspense holds no screen element.");
+        }
+        expect(view.props).not.toHaveProperty("useCases");
+        expect(Object.keys(view.props)).toEqual(["route", "app", "breadcrumbName"]);
+        expect(view.props.route).toBe(Routes.Pages.Workflows);
+        expect(view.props.app).toBe(app);
     });
 
     it("names the breadcrumbs Website Builder and Workflows", async () => {

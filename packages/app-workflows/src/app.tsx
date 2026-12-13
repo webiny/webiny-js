@@ -17,13 +17,7 @@ import { ReviewServicesFeature } from "~/review/feature.js";
 import { WorkflowConfigServicesFeature } from "~/config/feature.js";
 import { WorkflowEditorServicesFeature } from "~/editor/feature.js";
 import { WorkflowSettingsServicesFeature } from "~/settings/feature.js";
-import { WorkflowEditorPresenterFeature } from "~/editor/presentation/editor/feature.js";
-import { StepDrawerPresenterFeature } from "~/editor/presentation/stepDrawer/feature.js";
-import { WorkflowEditorConfig } from "~/editor/WorkflowEditorConfig.js";
 import { ExclusionsSettings } from "~/settings/mounting/ExclusionsSettings.js";
-import { ExclusionsPagePresenterFeature } from "~/settings/presentation/exclusionsPage/feature.js";
-import { ExclusionDialogPresenterFeature } from "~/settings/presentation/exclusionDialog/feature.js";
-import { RemoveExclusionDialogPresenterFeature } from "~/settings/presentation/removeDialog/feature.js";
 
 export const WorkflowsAdminApp = () => {
     const featureFlags = useFeatureFlags();
@@ -38,7 +32,6 @@ export const WorkflowsAdminApp = () => {
             <RegisterFeature feature={WorkflowConfigServicesFeature} />
             <RegisterFeature feature={WorkflowEditorServicesFeature} />
             <RegisterFeature feature={WorkflowSettingsServicesFeature} />
-            <RegisterFeature feature={WorkflowEditorPresenterFeature} />
             <RegisterFeature feature={TargetReviewPresenterFeature} />
             <RegisterFeature feature={ReviewActionDialogPresenterFeature} />
             <RegisterFeature feature={ReviewerPickerPresenterFeature} />
@@ -50,11 +43,6 @@ export const WorkflowsAdminApp = () => {
             <RegisterFeature feature={ActiveReviewTrashFeature} />
             <ActiveReviewWarningConfig />
             <ReviewDashboardWidgets />
-            <RegisterFeature feature={StepDrawerPresenterFeature} />
-            <RegisterFeature feature={ExclusionsPagePresenterFeature} />
-            <RegisterFeature feature={ExclusionDialogPresenterFeature} />
-            <RegisterFeature feature={RemoveExclusionDialogPresenterFeature} />
-            <WorkflowEditorConfig />
             <ExclusionsSettings />
             <SecurityPermissions />
         </>
