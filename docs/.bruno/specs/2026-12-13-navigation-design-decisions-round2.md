@@ -12,7 +12,7 @@ Status: DONE | CHANGE (admin) | API | DS (needs admin-ui / app-admin, which we d
 - 113 — DONE (`377e963358`) — manual "Syncs only when you use Sync now"; draft "Changes from <original language> arrive as a draft" (pass `sourceLanguageLabel` into `CopyControls.modeNote`) — `nm/MenuEditor/CopyEditor/CopyControls.ts:18-23`
 - 114 — DONE — Restore pending, neutral-muted — `nm/MenuEditor/components/DeletedInCopySection.tsx:14`
 - 115, 117, 119, 121–124 — NONE
-- 116 — DONE (`5608874bfe`) — "Menu actions" ⋯ on originals: the answer names the menu but not its items; today the only item is Detach (copies) — `nm/MenuEditor/components/CopyActionsMenu.tsx:10,23-25`
+- 116 — DONE (`5608874bfe`) — "Menu actions" ⋯ on originals: the answer names the menu but not its items; today the only item is Detach (copies) — `nm/MenuEditor/components/MenuActionsMenu.tsx`
 - 118 — DONE — `nm/Settings/components/InheritedSettingField.tsx`
 - 120 — DONE (`f9abb711f7`) — split permission from state: no publish permission → publishing modes disabled in drawer, toolbar and create dialog, note "You can't publish menus, so publishing modes are off."; state blocks stay enabled with the note — `nm/LanguageCopies/CopyLine.ts:166-187`, `nm/LanguageCopies/CreateCopyForm.ts:73-78`, `nm/sharedReasons.ts`
 - 125 — DONE (`0b1509de26`) — language name (not code) in the picker Tag and description: `NodeDataFormProps.languageLabel(code)` from the editor's `languageLabel` — `wb/admin/nodeTypes/WbPageForm.tsx:25-36`, `nm/MenuEditor/components/NodeFormPanel.tsx:205`
@@ -21,7 +21,7 @@ Status: DONE | CHANGE (admin) | API | DS (needs admin-ui / app-admin, which we d
 
 ## B. Design system gaps (use what admin-ui has)
 
-- B1 — DONE (`8ca099c895`) — while pending, disable and relabel: editor "Rebuild" and build dialog "Rebuild menu" → "Rebuilding…"; list row Rebuild (toast stays); settings "Rebuild all menus" → "Starting the rebuild…"; "Sync now" (toolbar, drawer) and sync "Try again" → "Syncing…" — `nm/MenuEditor/components/BuildStatusControl.tsx`, `BuildDetailsDialog.tsx`, `nm/MenuList/components/MenuRowActions.tsx`, `nm/NavigationSettings/components/CodeChangedAlert.tsx`, `nm/MenuEditor/components/CopySyncControls.tsx`, `nm/LanguageCopies/components/CopyLineItem.tsx`
+- B1 — DONE (`8ca099c895`) — while pending, disable and relabel: the editor keeps "Building…" (Decision 14); build dialog "Rebuild menu" → "Rebuilding…"; list row Rebuild (toast stays); settings "Rebuild all menus" → "Starting the rebuild…"; "Sync now" (toolbar, drawer) and sync "Try again" → "Syncing…" — `nm/MenuEditor/components/BuildStatusControl.tsx`, `BuildDetailsDialog.tsx`, `nm/MenuList/components/MenuRowActions.tsx`, `nm/NavigationSettings/components/CodeChangedAlert.tsx`, `nm/MenuEditor/components/CopySyncControls.tsx`, `nm/LanguageCopies/components/CopyLineItem.tsx`
 - B2 — DONE (regular Alert in page content) — `CodeChangedAlert`
 - B3 — NONE (default Accordion is fine; accent-only-on-open dropped)
 - B4 — DONE (`a6e3070e04`) — inherited value: disabled Select (done) + description "From <level>: <value label>" for every setting input; action text stays per scope unless decided otherwise — `nm/Settings/components/InheritedSettingField.tsx`, `nm/Settings/SettingRow.ts:43`
@@ -36,7 +36,7 @@ Status: DONE | CHANGE (admin) | API | DS (needs admin-ui / app-admin, which we d
 ## C. Menu list
 
 - C1 — DONE
-- C2 — DONE (`377e963358`) (blocked delete texts; expand toggle label NOT BUILT, DS) — blocked delete singular / plural texts — `nm/MenuList/components/DeleteMenuBlockedDialog.tsx:12-13,38`; expand toggle label — DS (aui `DataTable` hardcodes "Expand row" / "Collapse row", `aui/DataTable/DataTable.tsx:367`); filter label DONE
+- C2 — DONE (`377e963358`) (blocked delete texts; expand toggle label NOT BUILT, DS) — blocked delete singular / plural texts — `nm/Lifecycle/components/DeleteMenuBlockedDialog.tsx`; expand toggle label — DS (aui `DataTable` hardcodes "Expand row" / "Collapse row", `aui/DataTable/DataTable.tsx:367`); filter label DONE
 - C3 — DONE (`0ce09bc0bb`) — load error: danger Alert "Couldn't load the menus." + "Try again", no rows; filtered-empty: `EmptyState` "No menus match your search or filters." + "Clear filters", footer hidden — `nm/MenuList/components/MenuListView.tsx:128-150`
 - C4 — DONE (`0f1be63e78`) — check failure as field note "Couldn't check this identifier. You can still create the menu; it's checked again when you do."; create failure "Couldn't create the menu: <message>" in an Alert at the top of the dialog body — `nm/NewMenu/components/NewMenuDialog.tsx:20-21,84-88`, `nm/NewMenu/NewMenuPresenter.ts:102`
 - C5 — DONE
