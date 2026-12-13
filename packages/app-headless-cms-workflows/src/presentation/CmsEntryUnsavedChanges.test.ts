@@ -1,6 +1,8 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { autorun } from "mobx";
+import { observable } from "mobx";
 import type { ContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
 import { createEntry } from "~/testing/createEntry.js";
 import { createFormVm } from "~/testing/createFormVm.js";
@@ -22,5 +24,30 @@ describe("CmsEntryUnsavedChanges", () => {
 
     it("does not block a clean form", () => {
         expect(createUnsavedChanges(false).getRequestBlockReason()).toBeNull();
+    });
+
+    it("does not re-run observers when the form vm changes but isDirty does not", () => {
+        const vm = observable.box(createFormVm({ entry: createEntry(), isDirty: false }), {
+            deep: false
+        });
+        const form = {
+            get vm() {
+                return vm.get();
+            }
+        } as unknown as ContentEntryFormPresenter.Interface;
+        const unsavedChanges = new CmsEntryUnsavedChanges(form);
+        let runs = 0;
+        const dispose = autorun(() => {
+            unsavedChanges.getRequestBlockReason();
+            runs++;
+        });
+
+        vm.set(createFormVm({ entry: createEntry(), isDirty: false }));
+        expect(runs).toBe(1);
+
+        vm.set(createFormVm({ entry: createEntry(), isDirty: true }));
+        expect(runs).toBe(2);
+
+        dispose();
     });
 });
