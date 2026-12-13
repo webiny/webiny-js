@@ -171,7 +171,9 @@ describe("CreateCopyDialog", () => {
 
         expect(screen.getByText("Nothing happens automatically. Use Sync now.")).toBeTruthy();
         expect(screen.getByText("Publishes together with the original.")).toBeTruthy();
-        expect(screen.getByText("You are not allowed to publish menus.")).toBeTruthy();
+        expect(
+            screen.getByText("You can't publish menus, so publishing modes are off.")
+        ).toBeTruthy();
         const radios = screen.getAllByRole("radio") as HTMLButtonElement[];
         expect(radios).toHaveLength(4);
         expect(radios.map(radio => radio.disabled)).toEqual([false, false, true, true]);

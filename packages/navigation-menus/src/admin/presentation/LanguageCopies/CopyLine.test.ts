@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
+import type { CopyLineVm } from "./abstractions.js";
 import { CopyLine } from "./CopyLine.js";
 import type { CopyLineInput } from "./CopyLine.js";
 
@@ -50,6 +51,10 @@ const line = (options: ILineOptions = {}) => {
 
 const tagTexts = (options: ILineOptions) => {
     return line(options).tags.map(tag => tag.text);
+};
+
+const disabledOptions = (vm: CopyLineVm) => {
+    return vm.syncModeSelectOptions.filter(option => option.disabled).map(option => option.value);
 };
 
 const blockedOptions = (options: ILineOptions) => {
@@ -181,11 +186,17 @@ describe("CopyLine", () => {
         expect(vm.syncModeDisabled).toBe(false);
     });
 
-    it("blocks the publishing modes with a note without canPublish, never disabling them", () => {
-        expect(blockedOptions({ canPublish: false })).toEqual(["publish", "publishWhenTranslated"]);
-        expect(line({ canPublish: false }).syncModeNote).toBe(
-            "You are not allowed to publish menus."
-        );
+    it("disables the publishing options with the permission note without canPublish", () => {
+        const vm = line({ canPublish: false });
+        expect(disabledOptions(vm)).toEqual(["publish", "publishWhenTranslated"]);
+        expect(vm.syncModeNote).toBe("You can't publish menus, so publishing modes are off.");
+        expect(vm.syncModeDisabled).toBe(false);
+    });
+
+    it("disables the publishing options with the permission note when also dirty", () => {
+        const vm = line({ canPublish: false, dirty: true });
+        expect(disabledOptions(vm)).toEqual(["publish", "publishWhenTranslated"]);
+        expect(vm.syncModeNote).toBe("You can't publish menus, so publishing modes are off.");
     });
 
     it("disables the mode select without canEdit and for an unknown mode", () => {
@@ -199,13 +210,13 @@ describe("CopyLine", () => {
 
     it("gives the select the four modes, or only an unknown mode as it is", () => {
         expect(line({ canPublish: false }).syncModeSelectOptions).toEqual([
-            { label: "Manual", value: "manual" },
-            { label: "Draft", value: "draft" },
-            { label: "Publish (with original)", value: "publish" },
-            { label: "Publish when translated", value: "publishWhenTranslated" }
+            { label: "Manual", value: "manual", disabled: false },
+            { label: "Draft", value: "draft", disabled: false },
+            { label: "Publish (with original)", value: "publish", disabled: true },
+            { label: "Publish when translated", value: "publishWhenTranslated", disabled: true }
         ]);
         expect(line({ copy: { syncMode: "somethingNew" } }).syncModeSelectOptions).toEqual([
-            { label: "somethingNew", value: "somethingNew" }
+            { label: "somethingNew", value: "somethingNew", disabled: false }
         ]);
     });
 
@@ -215,6 +226,7 @@ describe("CopyLine", () => {
         expect(vm.syncNowDisabledReason).toBe("Save or discard your changes first.");
         expect(blockedOptions({ dirty: true })).toEqual(["publish", "publishWhenTranslated"]);
         expect(vm.syncModeNote).toBe("Publishing modes need your changes saved first.");
+        expect(disabledOptions(vm)).toEqual([]);
         expect(vm.syncModeDisabled).toBe(false);
     });
 

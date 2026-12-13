@@ -75,7 +75,7 @@ export class CreateCopyForm {
                 description: option.description,
                 disabled: option.publishing && !canPublish
             })),
-            syncModeNote: canPublish ? null : SHARED_REASONS.notAllowedToPublish,
+            syncModeNote: canPublish ? null : SHARED_REASONS.publishingNotAllowed,
             preflight: this.preflight(label),
             preflightLoading: this.previewLoading,
             languageError: this.languageTaken ? `${label} already has a copy.` : null,
