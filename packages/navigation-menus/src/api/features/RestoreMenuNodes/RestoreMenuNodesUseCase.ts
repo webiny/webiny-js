@@ -1,4 +1,5 @@
 import { Result } from "@webiny/feature/api";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { RestoreMenuNodesUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { RestoreMenuNodesInputSchema } from "./schema.js";
@@ -96,8 +97,24 @@ class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuValidationError(issues));
         }
 
-        const restoring = new Set(nodeIds);
-        const tree = original.tree.filter(node => !restoring.has(node.id));
+        const pendingIds = new Set(
+            original.tree.filter(node => node.restorePending).map(node => node.id)
+        );
+        const restoring = new Set(nodeIds.filter(nodeId => !pendingIds.has(nodeId)));
+        if (restoring.size === 0) {
+            return Result.ok({
+                menu: original,
+                token: createMenuEditToken(original, publishedRevisionId),
+                warnings: []
+            });
+        }
+        const tree = original.tree.map(node => {
+            if (!restoring.has(node.id)) {
+                return node;
+            }
+            const flagged: NavigationMenuNode = { ...node, restorePending: true };
+            return flagged;
+        });
 
         const structureIssues = await this.validator.execute({ tree, mode: "structure" });
         if (structureIssues.length > 0) {

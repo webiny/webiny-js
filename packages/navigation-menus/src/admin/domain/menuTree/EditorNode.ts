@@ -15,6 +15,8 @@ export interface EditorNode {
     sourceTextHash?: string;
     movedBySync?: boolean;
     excludedFromSync?: boolean;
+    /** On a tombstone only: restored, the next sync adds its source node back. */
+    restorePending?: true;
     needsTranslation?: boolean;
     missingTranslation?: boolean;
 }

@@ -17,8 +17,7 @@ import type {
     CopyEditorVm,
     FlaggedDirection,
     ICopyEditorPresenter,
-    NodeMarksVm,
-    RestoredEntry
+    NodeMarksVm
 } from "./abstractions.js";
 import { CopyControls } from "./CopyControls.js";
 import { CopyTombstones } from "./CopyTombstones.js";
@@ -42,8 +41,6 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
     private originalTitles = OriginalTitles.empty();
     private syncing = false;
     private restoring = false;
-    /** The nodes restored in this session; a build end or a reload clears them (Decision 13). */
-    private restored: RestoredEntry[] = [];
     /** Each `reset` takes the next number; an answer of an older one is dropped. */
     private session = 0;
     /** Each read of the original's titles takes the next number; an older read is dropped. */
@@ -112,7 +109,6 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
             selectAllCount: selectAllCount > 0 ? selectAllCount : null,
             syncMode: this.controls(host).syncModeVm(),
             tombstones: this.tombstones.toVms(),
-            restored: this.restored,
             restoreDisabledReason: this.controls(host).restoreDisabledReason(),
             restoring: this.restoring,
             originalTitles: this.originalTitles,
@@ -127,7 +123,6 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
     start(): void {
         this.filterMode = "all";
         this.selection = [];
-        this.restored = [];
         this.originalTitles = OriginalTitles.empty();
         void this.readOriginal();
     }
@@ -139,16 +134,13 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         this.originalTitles = OriginalTitles.empty();
         this.syncing = false;
         this.restoring = false;
-        this.restored = [];
     }
 
     buildEnded(): void {
-        this.restored = [];
         void this.readCopies();
     }
 
     treeReloaded(): void {
-        this.restored = [];
         void this.readOriginal();
     }
 
@@ -302,7 +294,6 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         }
         const session = this.session;
         const text = this.tombstones.restoredText(ids);
-        const entries = this.tombstones.restoredEntries(ids);
         host.build.markBuilding();
         this.restoring = true;
         const result = await this.restoreMenuNodes.execute({
@@ -327,9 +318,6 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
             return;
         }
         host.adoptPublish(result.value);
-        runInAction(() => {
-            this.restored = [...this.restored, ...entries];
-        });
         const item = host.copyItem();
         if (item) {
             host.copyChanged({ ...item, syncPending: true });
@@ -499,7 +487,6 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
             selectAllCount: null,
             syncMode: null,
             tombstones: [],
-            restored: [],
             restoreDisabledReason: null,
             restoring: false,
             originalTitles: this.originalTitles,

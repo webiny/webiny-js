@@ -443,6 +443,37 @@ describe("syncCopyTree", () => {
         expect(result.changed).toBe(true);
     });
 
+    it("re-adds the source node of a restore-pending tombstone with the source node's id", () => {
+        const source = [
+            node({ id: "node-a1" }),
+            node({ id: "node-g1", type: "group", title: "G", children: [node({ id: "node-c1" })] })
+        ];
+        const [a, g] = clone(source);
+        const copy = [a, { ...tombstoneOf(g), restorePending: true }];
+
+        const result = sync(source, copy);
+
+        expect(ids(result.tree)).toEqual(["node-a1", "node-g1"]);
+        const restored = get(result.tree, "node-g1");
+        expect(restored.excludedFromSync).toBeUndefined();
+        expect(restored.restorePending).toBeUndefined();
+        expect(restored.sourceNodeId).toBe("node-g1");
+        expect(restored.changedBySync).toBe(true);
+        expect(ids(restored.children)).toEqual(["node-c1"]);
+        expect(result.changed).toBe(true);
+    });
+
+    it("drops a restore-pending tombstone whose source node is gone", () => {
+        const source = [node({ id: "node-a1" }), node({ id: "node-b1" })];
+        const [a, b] = clone(source);
+        const copy = [a, { ...tombstoneOf(b), restorePending: true }];
+
+        const result = sync([source[0]], copy);
+
+        expect(ids(result.tree)).toEqual(["node-a1"]);
+        expect(result.changed).toBe(true);
+    });
+
     it("gives a titleless node of a type that now needs a title the source title", () => {
         const source = [
             node({ id: "node-l1", type: "testList", title: "Products", expandPlacement: "inline" })

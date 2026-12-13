@@ -284,8 +284,15 @@ describe("CopyEditorPresenter", () => {
         it("lists the tombstones with the type label for a node without a title", () => {
             host.state.tombstones = [node("t1", { title: "Old" }), node("t2", { title: "" })];
             expect(presenter.vm.tombstones).toEqual([
-                { id: "t1", title: "Old", titleIsTypeLabel: false },
-                { id: "t2", title: "Type link", titleIsTypeLabel: true }
+                { id: "t1", title: "Old", titleIsTypeLabel: false, restorePending: false },
+                { id: "t2", title: "Type link", titleIsTypeLabel: true, restorePending: false }
+            ]);
+        });
+
+        it("lists a restore-pending tombstone from the tree, as after a reload", () => {
+            host.state.tombstones = [node("t1", { title: "", restorePending: true })];
+            expect(presenter.vm.tombstones).toEqual([
+                { id: "t1", title: "Type link", titleIsTypeLabel: true, restorePending: true }
             ]);
         });
 
@@ -843,51 +850,6 @@ describe("CopyEditorPresenter", () => {
             expect(host.adoptPublish).toHaveBeenCalledTimes(1);
             expect(host.copyChanged).toHaveBeenCalledWith(copyItem({ syncPending: true }));
             expect(host.success).toHaveBeenCalledWith("2 nodes are restored with the next sync.");
-        });
-
-        it("keeps the restored nodes for the session until a build ends", async () => {
-            await presenter.restore(["t1"]);
-            host.state.tombstones = [node("t2", { title: "Gone" })];
-
-            expect(presenter.vm.restored).toEqual([
-                { id: "t1", title: "Old", titleIsTypeLabel: false }
-            ]);
-
-            presenter.buildEnded();
-
-            expect(presenter.vm.restored).toEqual([]);
-        });
-
-        it("keeps the restored nodes of several restores and clears them on a reload", async () => {
-            await presenter.restore(["t1"]);
-            await presenter.restore(["t2"]);
-
-            expect(presenter.vm.restored).toEqual([
-                { id: "t1", title: "Old", titleIsTypeLabel: false },
-                { id: "t2", title: "Gone", titleIsTypeLabel: false }
-            ]);
-
-            presenter.treeReloaded();
-
-            expect(presenter.vm.restored).toEqual([]);
-        });
-
-        it("keeps the type label flag of an untitled restored node", async () => {
-            host.state.tombstones = [node("t3", { title: "" })];
-            await presenter.restore(["t3"]);
-
-            expect(presenter.vm.restored).toEqual([
-                { id: "t3", title: "Type link", titleIsTypeLabel: true }
-            ]);
-        });
-
-        it("lists no restored node after a failed restore", async () => {
-            restoreMenuNodes.mockResolvedValueOnce(
-                Result.fail(new NavigationMenuStaleError({ cause: "editor" }))
-            );
-            await presenter.restore(["t1"]);
-
-            expect(presenter.vm.restored).toEqual([]);
         });
 
         it("names the node when one is restored", async () => {

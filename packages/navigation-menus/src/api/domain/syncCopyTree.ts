@@ -69,6 +69,10 @@ const indexCopy = (copyTree: NavigationMenuNode[]): CopyIndex => {
         tombstones: []
     };
     walkNodes(copyTree, (node, _depth, parent) => {
+        // A restored tombstone is left out: its source node comes back under the source id.
+        if (node.restorePending) {
+            return;
+        }
         index.ids.add(node.id);
         if (node.excludedFromSync) {
             index.tombstones.push(node);

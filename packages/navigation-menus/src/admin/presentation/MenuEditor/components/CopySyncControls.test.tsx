@@ -53,7 +53,6 @@ const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
     progress: null,
     flagCounts: [],
     modeNote: null,
-    restored: [],
     nextFlaggedDisabledReason: null,
     flaggedPosition: null,
     selectedIds: [],

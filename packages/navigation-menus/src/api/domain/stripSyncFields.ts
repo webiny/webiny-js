@@ -9,6 +9,7 @@ export const stripSyncFields = (node: NavigationMenuNode): NavigationMenuNode =>
         sourceTextHash: _sourceTextHash,
         sourceTitleBefore: _sourceTitleBefore,
         excludedFromSync: _excludedFromSync,
+        restorePending: _restorePending,
         needsTranslation: _needsTranslation,
         missingTranslation: _missingTranslation,
         changedBySync: _changedBySync,

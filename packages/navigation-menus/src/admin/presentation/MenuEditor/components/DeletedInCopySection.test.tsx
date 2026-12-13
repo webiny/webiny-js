@@ -28,7 +28,6 @@ const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
     progress: null,
     flagCounts: [],
     modeNote: null,
-    restored: [],
     nextFlaggedDisabledReason: null,
     flaggedPosition: null,
     selectedIds: [],
@@ -46,10 +45,16 @@ const vmOf = (overrides: Partial<CopyEditorVm> = {}): CopyEditorVm => ({
     ...overrides
 });
 
-const tombstone = (id: string, title: string, titleIsTypeLabel = false) => ({
+const tombstone = (
+    id: string,
+    title: string,
+    titleIsTypeLabel = false,
+    restorePending = false
+) => ({
     id,
     title,
-    titleIsTypeLabel
+    titleIsTypeLabel,
+    restorePending
 });
 
 const renderSection = (vm: CopyEditorVm) => {
@@ -91,33 +96,49 @@ describe("DeletedInCopySection", () => {
         expect(presenter.restore).toHaveBeenCalledWith(["b"]);
     });
 
-    it("lists a restored node with Restore pending and no Restore button", () => {
+    it("shows a restore-pending tombstone with Restore pending and no Restore button", () => {
         renderSection(
             vmOf({
-                tombstones: [tombstone("b", "News")],
-                restored: [{ id: "a", title: "About", titleIsTypeLabel: false }]
+                tombstones: [tombstone("a", "About", false, true), tombstone("b", "News")]
             })
         );
 
         expect(screen.getByText("Deleted in this copy (2)")).toBeTruthy();
         expect(screen.getByText("About")).toBeTruthy();
         expect(screen.getAllByText("Restore pending")).toHaveLength(1);
+        expect(screen.getAllByText("Deleted in this copy")).toHaveLength(1);
         expect(screen.getAllByRole("button", { name: "Restore" })).toHaveLength(1);
         expect(screen.queryByRole("button", { name: "Restore all" })).toBeNull();
     });
 
-    it("mutes the type label of an untitled restored node", () => {
-        renderSection(vmOf({ restored: [{ id: "a", title: "Link", titleIsTypeLabel: true }] }));
+    it("mutes the type label of an untitled restore-pending tombstone", () => {
+        renderSection(vmOf({ tombstones: [tombstone("a", "Link", true, true)] }));
 
         expect(screen.getByText("Link").className).toContain("text-neutral-strong");
     });
 
-    it("stays while only restored nodes are left", () => {
-        renderSection(vmOf({ restored: [{ id: "a", title: "About", titleIsTypeLabel: false }] }));
+    it("stays while only restore-pending tombstones are left", () => {
+        renderSection(vmOf({ tombstones: [tombstone("a", "About", false, true)] }));
 
         expect(screen.getByText("Deleted in this copy (1)")).toBeTruthy();
         expect(screen.getByText("Restore pending")).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+    });
+
+    it("sends only the tombstones not restore pending with Restore all", () => {
+        const presenter = renderSection(
+            vmOf({
+                tombstones: [
+                    tombstone("a", "About"),
+                    tombstone("b", "News", false, true),
+                    tombstone("c", "Blog")
+                ]
+            })
+        );
+
+        fireEvent.click(button("Restore all"));
+
+        expect(presenter.restore).toHaveBeenCalledWith(["a", "c"]);
     });
 
     it("has Restore all from two tombstones", () => {

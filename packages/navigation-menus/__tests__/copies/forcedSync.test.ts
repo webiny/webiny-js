@@ -170,15 +170,137 @@ describe("Sync now and restore from source", () => {
             token: await tokenOf(ctx.container, ctx.copy.menuId)
         });
         expect(restored.isOk()).toBe(true);
-        expect(restored.value!.menu.tree.map(node => node.id)).toEqual(["node-aaaaaa"]);
+        expect(restored.value!.menu.tree.map(node => node.id)).toEqual([
+            "node-aaaaaa",
+            "node-bbbbbb"
+        ]);
+        expect(restored.value!.menu.tree[1]).toMatchObject({
+            excludedFromSync: true,
+            restorePending: true
+        });
         expect(restored.value!.token.latestRevisionId).toBe(restored.value!.menu.id);
+
+        const reloaded = await latestTree(ctx, ctx.copy.menuId);
+        expect(reloaded[1].restorePending).toBe(true);
 
         await runLastTask(ctx);
 
         const tree = await latestTree(ctx, ctx.copy.menuId);
         expect(tree.map(node => node.id)).toEqual(["node-aaaaaa", "node-bbbbbb"]);
         expect(tree[1].excludedFromSync).toBeFalsy();
+        expect(tree[1].restorePending).toBeUndefined();
         expect(tree[1].sourceNodeId).toBe("node-bbbbbb");
+        expect(tree[1].changedBySync).toBe(true);
+    });
+
+    it("restores a restore-pending tombstone again without a write or a sync", async () => {
+        const ctx = await setup();
+        await removeHome(ctx);
+        const restore = ctx.container.resolve(RestoreMenuNodesUseCase);
+        const first = await restore.execute({
+            menuId: ctx.copy.menuId,
+            nodeIds: ["node-bbbbbb"],
+            token: await tokenOf(ctx.container, ctx.copy.menuId)
+        });
+        expect(first.isOk()).toBe(true);
+        const triggered = ctx.tasks.triggered.length;
+
+        const second = await restore.execute({
+            menuId: ctx.copy.menuId,
+            nodeIds: ["node-bbbbbb"],
+            token: first.value!.token
+        });
+
+        expect(second.isOk()).toBe(true);
+        expect(ctx.tasks.triggered.length).toBe(triggered);
+        expect(second.value!.menu.savedOn).toBe(first.value!.menu.savedOn);
+        expect(second.value!.menu.tree).toEqual(first.value!.menu.tree);
+        expect(second.value!.token).toEqual(first.value!.token);
+    });
+
+    it("flags only the tombstones that are not restore pending yet", async () => {
+        const ctx = await setup();
+        const tree = await latestTree(ctx, ctx.copy.menuId);
+        const removed = await ctx.container.resolve(UpdateMenuUseCase).execute({
+            menuId: ctx.copy.menuId,
+            token: await tokenOf(ctx.container, ctx.copy.menuId),
+            tree: tree.filter(node => node.id === "node-zzzzzz")
+        });
+        expect(removed.isOk()).toBe(true);
+        const restore = ctx.container.resolve(RestoreMenuNodesUseCase);
+        const first = await restore.execute({
+            menuId: ctx.copy.menuId,
+            nodeIds: ["node-bbbbbb"],
+            token: removed.value!.token
+        });
+        const triggered = ctx.tasks.triggered.length;
+
+        const second = await restore.execute({
+            menuId: ctx.copy.menuId,
+            nodeIds: ["node-aaaaaa", "node-bbbbbb"],
+            token: first.value!.token
+        });
+
+        expect(second.isOk()).toBe(true);
+        expect(ctx.tasks.triggered.length).toBe(triggered + 1);
+        expect(second.value!.menu.tree.map(node => [node.id, node.restorePending])).toEqual([
+            ["node-aaaaaa", true],
+            ["node-bbbbbb", true]
+        ]);
+    });
+
+    it("keeps the restore pending flag through an editor save", async () => {
+        const ctx = await setup();
+        await removeHome(ctx);
+        const restored = await ctx.container.resolve(RestoreMenuNodesUseCase).execute({
+            menuId: ctx.copy.menuId,
+            nodeIds: ["node-bbbbbb"],
+            token: await tokenOf(ctx.container, ctx.copy.menuId)
+        });
+        expect(restored.isOk()).toBe(true);
+
+        const tree = restored.value!.menu.tree.map(node => ({
+            ...node,
+            title: node.id === "node-aaaaaa" ? "Über" : node.title,
+            restorePending: undefined
+        }));
+        const saved = await ctx.container.resolve(UpdateMenuUseCase).execute({
+            menuId: ctx.copy.menuId,
+            token: restored.value!.token,
+            tree
+        });
+
+        expect(saved.isOk()).toBe(true);
+        expect(saved.value!.menu.tree[1]).toMatchObject({
+            id: "node-bbbbbb",
+            excludedFromSync: true,
+            restorePending: true
+        });
+    });
+
+    it("never takes restorePending from a client on a live node", async () => {
+        const ctx = await setup();
+        const tree = await latestTree(ctx, ctx.copy.menuId);
+
+        const refused = await ctx.container.resolve(UpdateMenuUseCase).execute({
+            menuId: ctx.copy.menuId,
+            token: await tokenOf(ctx.container, ctx.copy.menuId),
+            tree: tree.map(node => ({ ...node, restorePending: true }))
+        });
+        expect(refused.isFail()).toBe(true);
+        expect(refused.error!.code).toBe("NavigationMenus/Menu/ValidationError");
+        expect(JSON.stringify(refused.error)).toContain("nodes.node-aaaaaa");
+
+        const saved = await ctx.container.resolve(UpdateMenuUseCase).execute({
+            menuId: ctx.copy.menuId,
+            token: await tokenOf(ctx.container, ctx.copy.menuId),
+            tree: tree.map(node => ({ ...node, excludedFromSync: true, restorePending: true }))
+        });
+        expect(saved.isOk()).toBe(true);
+        for (const node of saved.value!.menu.tree) {
+            expect(node.excludedFromSync).toBeUndefined();
+            expect(node.restorePending).toBeUndefined();
+        }
     });
 
     it("stores the watch ids of the restored tree and succeeds despite a trigger failure", async () => {
