@@ -21,11 +21,12 @@ export const CopySyncControls = observer(({ presenter }: CopySyncControlsProps) 
         return null;
     }
 
+    const syncNowText = syncMode.syncing ? "Syncing…" : "Sync now";
     const syncNow = (
         <Button
             variant={"ghost"}
             size={"sm"}
-            text={"Sync now"}
+            text={syncNowText}
             disabled={!vm.editable || syncMode.syncNowDisabledReason !== null || syncMode.busy}
             onClick={() => void presenter.syncNow()}
         />

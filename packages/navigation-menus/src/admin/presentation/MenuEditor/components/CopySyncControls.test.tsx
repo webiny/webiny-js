@@ -40,6 +40,7 @@ const syncModeOf = (overrides: Partial<CopySyncModeVm> = {}): CopySyncModeVm => 
     note: null,
     syncNowDisabledReason: null,
     busy: false,
+    syncing: false,
     ...overrides
 });
 
@@ -167,6 +168,21 @@ describe("CopySyncControls", () => {
 
         expect(syncNowButton().disabled).toBe(true);
         expect(modeSelect().hasAttribute("disabled")).toBe(true);
+    });
+
+    it("shows Syncing… on a disabled button while the sync runs", () => {
+        renderControls(vmOf({ syncMode: syncModeOf({ busy: true, syncing: true }) }));
+
+        const button = screen.getByRole("button", { name: "Syncing…" });
+        expect((button as HTMLButtonElement).disabled).toBe(true);
+        expect(screen.queryByRole("button", { name: "Sync now" })).toBeNull();
+    });
+
+    it("keeps Sync now while only a mode change runs", () => {
+        renderControls(vmOf({ syncMode: syncModeOf({ busy: true }) }));
+
+        expect(syncNowButton().disabled).toBe(true);
+        expect(screen.queryByRole("button", { name: "Syncing…" })).toBeNull();
     });
 
     it("disables both controls while a change or a sync runs", () => {

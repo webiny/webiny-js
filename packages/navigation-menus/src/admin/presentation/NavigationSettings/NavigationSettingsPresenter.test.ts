@@ -674,7 +674,8 @@ describe("NavigationSettingsPresenter", () => {
                 title: "Code changed since the last build",
                 lines: ["Settings", "1 of 3 menus were built with older code."],
                 note: null,
-                actionText: "Rebuild all 1 menus"
+                actionText: "Rebuild all 1 menus",
+                pending: false
             });
             expect(presenter.vm.rebuildAllDisabledReason).toBeNull();
         });
@@ -701,11 +702,14 @@ describe("NavigationSettingsPresenter", () => {
                 () => new Promise(resolve => (finish = resolve as typeof finish))
             );
             const first = presenter.rebuildAll();
-            expect(presenter.vm.rebuildAllDisabledReason).toBe("Starting the rebuild…");
+            expect(presenter.vm.rebuildAllDisabledReason).toBeNull();
+            expect(presenter.vm.codeChanges?.pending).toBe(true);
+            expect(presenter.vm.codeChanges?.actionText).toBe("Starting the rebuild…");
             await presenter.rebuildAll();
             expect(rebuildAll).toHaveBeenCalledTimes(1);
             finish(Result.ok(undefined));
             await first;
+            expect(presenter.vm.codeChanges?.pending).toBe(false);
             expect(presenter.vm.rebuildAllDisabledReason).toBe("A rebuild was started.");
         });
 
@@ -715,10 +719,12 @@ describe("NavigationSettingsPresenter", () => {
                 () => new Promise(resolve => (finish = resolve as typeof finish))
             );
             const pending = presenter.rebuildAll();
-            expect(presenter.vm.rebuildAllDisabledReason).toBe("Starting the rebuild…");
+            expect(presenter.vm.codeChanges?.pending).toBe(true);
             finish(Result.fail(new DomainError({ message: "Nope." })));
             await pending;
             expect(presenter.vm.rebuildAllDisabledReason).toBeNull();
+            expect(presenter.vm.codeChanges?.pending).toBe(false);
+            expect(presenter.vm.codeChanges?.actionText).not.toBe("Starting the rebuild…");
         });
 
         it("shows the failure and stays enabled", async () => {

@@ -16,9 +16,10 @@ export const CopySyncError = ({ presenter, line }: CopySyncErrorProps) => {
     if (!syncError) {
         return null;
     }
+    const retryText = line.syncing ? "Syncing…" : "Try again";
     const retry = (
         <Alert.Action
-            text={"Try again"}
+            text={retryText}
             disabled={line.syncNowDisabledReason !== null || line.busy}
             onClick={() => void presenter.syncNow(line.menuId)}
         />
