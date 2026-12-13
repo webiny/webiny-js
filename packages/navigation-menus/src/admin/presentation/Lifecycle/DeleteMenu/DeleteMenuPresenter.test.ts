@@ -202,7 +202,7 @@ describe("DeleteMenuPresenter", () => {
             );
         });
 
-        it("changes no dialog for a delete that answers after dispose, and still tells the host", async () => {
+        it("ignores a delete that answers after dispose or another open", async () => {
             const { presenter, open, onDeleted } = setup();
             open();
 
@@ -211,7 +211,45 @@ describe("DeleteMenuPresenter", () => {
             await pending;
 
             expect(presenter.vm.dialog).toBeNull();
-            expect(onDeleted).toHaveBeenCalledWith("main");
+            expect(onDeleted).not.toHaveBeenCalled();
+
+            open();
+            const reopened = presenter.confirmDelete();
+            open({ menuId: "footer", title: "Footer", slug: "footer" });
+            await reopened;
+
+            expect(presenter.vm.dialog).toMatchObject({ kind: "confirm", menuId: "footer" });
+            expect(onDeleted).not.toHaveBeenCalled();
+        });
+
+        it("uses the given lines for known server copies and an id line for the rest", async () => {
+            const { presenter, open, deleteMenu, blocked } = setup();
+            deleteMenu.mockResolvedValueOnce(
+                Result.fail(new NavigationMenuHasCopiesError("main", ["main-de", "ghost"]))
+            );
+            open({ copies: [GERMAN] });
+            presenter.copyDetached("main-de");
+            presenter.requestRootDelete();
+
+            await presenter.confirmDelete();
+
+            expect(blocked().copies.map(copy => copy.menuId)).toEqual(["ghost", "main-de"]);
+            expect(blocked().copies[1]).toEqual(GERMAN);
+            expect(blocked().copies[0].title).toBe("ghost");
+        });
+
+        it("lets the host resolve the server's copies", async () => {
+            const { presenter, open, deleteMenu, blocked } = setup();
+            deleteMenu.mockResolvedValueOnce(
+                Result.fail(new NavigationMenuHasCopiesError("main", ["main-de", "main-fr"]))
+            );
+            const resolveCopies = vi.fn(() => [GERMAN, FRENCH]);
+            open({ resolveCopies });
+
+            await presenter.confirmDelete();
+
+            expect(resolveCopies).toHaveBeenCalledWith(["main-de", "main-fr"]);
+            expect(blocked().copies).toEqual([FRENCH, GERMAN]);
         });
     });
 

@@ -50,6 +50,11 @@ export interface DeleteMenuOpenInput {
     copies: MenuDeleteBlockedCopy[];
     /** Called after each successful delete with the deleted menu's id: a copy or the menu itself. */
     onDeleted(menuId: string): void;
+    /**
+     * The lines of the copies a HasCopies answer names, built by the host from what it loaded.
+     * Without it the presenter uses `copies`, and a line with the menu id for the rest.
+     */
+    resolveCopies?(menuIds: string[]): MenuDeleteBlockedCopy[];
 }
 
 export interface DeleteMenuVm {
