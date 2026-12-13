@@ -52,6 +52,7 @@ import {
     removeNode,
     updateNode as updateTreeNode
 } from "~/admin/domain/menuTree/treeEdits.js";
+import { liftChildren } from "~/admin/domain/menuTree/treeEdits.js";
 import {
     countDescendants,
     countListNodes,
@@ -162,15 +163,36 @@ const FIX_SETTINGS_ERRORS_TEXT = "Fix the errors in Menu settings before saving.
 const OPEN_SETTINGS_TEXT = "Open";
 const EDITS_COPIED_TEXT = "Edits copied.";
 const EDITS_NOT_COPIED_TEXT = "Couldn't copy your edits.";
-// Placeholders (Decision 23).
-const typeChildrenRefusal = (typeLabel: string, children: number): string =>
-    `${typeLabel} nodes can't have children. Move or delete the ${children} nodes under it first.`;
 // Decision 20.
 const listLimitRefusal = (listNodeCount: number): string =>
     `Unavailable: this menu has ${listNodeCount} of ${MAX_LIST_NODES} list nodes. Remove one to add another.`;
 const changeTypeTitle = (typeLabel: string): string => `Change to ${typeLabel}?`;
-const changeTypeBody = (oldTypeLabel: string): string =>
-    `Its ${oldTypeLabel} settings are cleared.`;
+// Plan 9 Decisions 2 and 19.
+const childNodesMoveText = (children: number): string => {
+    if (children === 1) {
+        return "its 1 child node moves up one level";
+    }
+    return `its ${children} child nodes move up one level`;
+};
+const changeTypeBody = (
+    oldTypeLabel: string,
+    fieldLabels: string[],
+    liftedChildren: number
+): string => {
+    const moves = childNodesMoveText(liftedChildren);
+    if (fieldLabels.length === 0) {
+        if (liftedChildren === 0) {
+            return `Its ${oldTypeLabel} settings are cleared.`;
+        }
+        return `Its ${oldTypeLabel} settings are cleared, and ${moves}.`;
+    }
+    const labels = fieldLabels.join(", ");
+    const cleared = `These fields of ${oldTypeLabel} are cleared: ${labels}.`;
+    if (liftedChildren === 0) {
+        return `${cleared} The title, custom fields and child nodes stay.`;
+    }
+    return `${cleared} The title and custom fields stay, and ${moves}.`;
+};
 
 class MenuEditorPresenterImpl
     implements
@@ -640,13 +662,16 @@ class MenuEditorPresenterImpl
             !compareStructural(node.data, oldDefaultData) ||
             node.overrides !== undefined ||
             node.expandPlacement !== undefined;
-        if (loses) {
+        // A type that expands holds no children: they move up one level (Decision 2).
+        const liftedChildren = nodeType.expands ? node.children.length : 0;
+        if (loses || liftedChildren > 0) {
+            const oldTypeLabel = this.typeLabel(node.type);
             this.dialog = {
                 kind: "changeType",
                 nodeId: id,
                 type,
                 title: changeTypeTitle(nodeType.label),
-                body: changeTypeBody(this.typeLabel(node.type))
+                body: changeTypeBody(oldTypeLabel, oldConfig?.fieldLabels ?? [], liftedChildren)
             };
             return null;
         }
@@ -667,6 +692,9 @@ class MenuEditorPresenterImpl
         const nodeType = this.nodeTypes().find(item => item.type === dialog.type);
         if (!node || !nodeType || this.typeChangeRefusal(node, nodeType) !== null) {
             return;
+        }
+        if (nodeType.expands) {
+            this.tree = liftChildren(this.tree, node.id);
         }
         this.applyTypeChange(node.id, nodeType);
     }
@@ -1522,14 +1550,11 @@ class MenuEditorPresenterImpl
         }
     }
 
-    /** An unknown node can't be retyped; children need a type that holds them (Decision 23). */
+    /** An unknown node can't be retyped; a list type needs room under the list node limit. */
     private typeChangeRefusal(node: EditorNode, nodeType: EditorNodeType): string | null {
         const kinds = this.kinds();
         if (!kinds.isKnown(node.type)) {
             return UNKNOWN_TYPE_REASON;
-        }
-        if (node.children.length > 0 && nodeType.expands) {
-            return typeChildrenRefusal(nodeType.label, countDescendants(node));
         }
         if (nodeType.expands && !kinds.expands(node.type)) {
             const listNodeCount = countListNodes(this.tree, kinds);
@@ -1542,8 +1567,9 @@ class MenuEditorPresenterImpl
 
     /**
      * Sets the type with the new type's default data; `overrides` and `expandPlacement` go (the
-     * server rejects a leftover); title, visibility, open-in, extensions and children stay. The old
-     * query's preview goes; an expanded node reads again under a list type or collapses otherwise.
+     * server rejects a leftover); title, visibility, open-in, extensions and children stay (for a
+     * list type `confirmTypeChange` lifts the children first). The old query's preview goes; an
+     * expanded node reads again under a list type or collapses otherwise.
      */
     private applyTypeChange(id: string, nodeType: EditorNodeType): void {
         this.updateNode(id, {

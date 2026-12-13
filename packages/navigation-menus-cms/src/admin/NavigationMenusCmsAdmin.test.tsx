@@ -146,6 +146,13 @@ describe("NavigationMenusCmsAdmin", () => {
         expect(model.leadForm).toBeUndefined();
     });
 
+    it("names the fields a type change clears", async () => {
+        const [entry, model, list] = (await readConfig()).nodeTypes;
+        expect(entry.fieldLabels).toEqual(["Model", "Entry"]);
+        expect(model.fieldLabels).toEqual(["Model"]);
+        expect(list.fieldLabels).toEqual(["Model", "Filter", "Sort by", "Order", "Limit"]);
+    });
+
     it("gives only the entry type a pick text", async () => {
         const config = await readConfig();
         const [entry, model, list] = config.nodeTypes;

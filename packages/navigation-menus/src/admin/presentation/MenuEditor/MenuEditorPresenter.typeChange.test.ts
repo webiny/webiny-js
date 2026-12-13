@@ -127,10 +127,11 @@ const NODE_TYPES: NodeTypeInfo[] = [
 
 const CONFIGS: NodeTypeConfig[] = [
     { type: "group", linkless: true },
-    { type: "external", defaultData: () => ({ url: "" }) }
+    { type: "external", defaultData: () => ({ url: "" }), fieldLabels: ["URL"] },
+    { type: "testList", fieldLabels: ["Model", "Filter"] }
 ];
 
-const createDetails = (tree: EditorNode[]): MenuDetails => ({
+const createDetails = (tree: EditorNode[], copy: boolean): MenuDetails => ({
     menu: {
         id: "main#0002",
         menuId: "main",
@@ -138,7 +139,7 @@ const createDetails = (tree: EditorNode[]): MenuDetails => ({
         status: "draft",
         locked: false,
         title: "Main menu",
-        language: "en-US",
+        language: copy ? "de-DE" : "en-US",
         tree,
         settings: {},
         savedOn: "2026-12-04T10:00:00.000Z",
@@ -151,7 +152,12 @@ const createDetails = (tree: EditorNode[]): MenuDetails => ({
         duplicating: false,
         slugLocked: false
     },
-    record: { menuId: "main", groupId: "group-main", source: null, syncMode: null },
+    record: {
+        menuId: "main",
+        groupId: "group-main",
+        source: copy ? "root" : null,
+        syncMode: copy ? "draft" : null
+    },
     publishedRevisionId: null,
     token: {
         systemStamp: null,
@@ -175,10 +181,10 @@ describe("MenuEditorPresenter type change", () => {
 
     const find = (id: string): EditorNode | null => findNode(presenter.vm.tree, id);
 
-    const setup = async (tree: EditorNode[]): Promise<void> => {
+    const setup = async (tree: EditorNode[], copy = false): Promise<void> => {
         vi.restoreAllMocks();
         const container = new Container();
-        const details = createDetails(tree);
+        const details = createDetails(tree, copy);
         container.registerInstance(GetMenuUseCase, {
             execute: vi.fn(async () => Result.ok(details))
         } as unknown as GetMenuUseCase.Interface);
@@ -277,7 +283,7 @@ describe("MenuEditorPresenter type change", () => {
             nodeId: "link",
             type: "group",
             title: "Change to Group?",
-            body: "Its External link settings are cleared."
+            body: "These fields of External link are cleared: URL. The title, custom fields and child nodes stay."
         });
         expect(find("link")?.type).toBe("external");
 
@@ -305,14 +311,84 @@ describe("MenuEditorPresenter type change", () => {
         expect(find("link")?.data).toEqual({ url: "https://x.test" });
     });
 
-    it("refuses a list type for a node with children", () => {
-        expect(presenter.changeNodeType("menu", "testList")).toBe(
-            "Test list nodes can't have children. Move or delete the 3 nodes under it first."
-        );
+    const rootIds = (): string[] => presenter.vm.tree.map(item => item.id);
 
-        expect(presenter.vm.dialog).toBeNull();
+    it("asks before a list type moves the children up and lifts them on confirm", () => {
+        expect(presenter.changeNodeType("menu", "testList")).toBeNull();
+
+        expect(presenter.vm.dialog).toEqual({
+            kind: "changeType",
+            nodeId: "menu",
+            type: "testList",
+            title: "Change to Test list?",
+            body: "Its Group settings are cleared, and its 2 child nodes move up one level."
+        });
         expect(find("menu")?.type).toBe("group");
         expect(presenter.vm.dirty).toBe(false);
+
+        presenter.confirmTypeChange();
+
+        expect(presenter.vm.dialog).toBeNull();
+        expect(rootIds()).toEqual(["link", "fresh", "menu", "menuChild", "menuChild2", "mystery"]);
+        expect(find("menu")?.type).toBe("testList");
+        expect(find("menu")?.children).toEqual([]);
+        expect(find("menuChild2")?.children.map(child => child.id)).toEqual(["menuGrandchild"]);
+        expect(presenter.vm.dirty).toBe(true);
+    });
+
+    it("lists the cleared fields and the one lifted child", () => {
+        presenter.changeNodeType("link", "testList");
+
+        expect(presenter.vm.dialog?.kind === "changeType" && presenter.vm.dialog.body).toBe(
+            "These fields of External link are cleared: URL. The title and custom fields stay, and its 1 child node moves up one level."
+        );
+
+        presenter.confirmTypeChange();
+
+        expect(rootIds()).toEqual(["link", "linkChild", "fresh", "menu", "mystery"]);
+        expect(find("link")?.type).toBe("testList");
+    });
+
+    it("joins several cleared fields", async () => {
+        await setup([node("news", "testList", [], { data: { modelId: "article" } })]);
+
+        presenter.changeNodeType("news", "group");
+
+        expect(presenter.vm.dialog?.kind === "changeType" && presenter.vm.dialog.body).toBe(
+            "These fields of Test list are cleared: Model, Filter. The title, custom fields and child nodes stay."
+        );
+    });
+
+    it("leaves the tree unchanged when a lifting change is cancelled", () => {
+        const before = presenter.vm.tree;
+        presenter.changeNodeType("menu", "testList");
+
+        presenter.cancelDialog();
+
+        expect(presenter.vm.tree).toBe(before);
+        expect(find("menu")?.type).toBe("group");
+        expect(presenter.vm.dirty).toBe(false);
+    });
+
+    it("shows only the type-change dialog when a copy lifts synced children", async () => {
+        await setup(
+            [
+                node("menu", "group", [
+                    node("menuChild", "group", [], { sourceNodeId: "src-child" }),
+                    node("menuChild2", "group", [], { sourceNodeId: "src-child2" })
+                ])
+            ],
+            true
+        );
+
+        presenter.changeNodeType("menu", "testList");
+        expect(presenter.vm.dialog?.kind).toBe("changeType");
+
+        presenter.confirmTypeChange();
+
+        expect(presenter.vm.dialog).toBeNull();
+        expect(rootIds()).toEqual(["menu", "menuChild", "menuChild2"]);
+        expect(find("menu")?.type).toBe("testList");
     });
 
     it("refuses a list type when the menu has the most list nodes", async () => {
@@ -388,14 +464,15 @@ describe("MenuEditorPresenter type change", () => {
         expect(find("menuChild")?.data).toEqual({ url: "" });
     });
 
-    it("refuses through the node form and shows the reason there", () => {
-        presenter.select("menu");
+    it("refuses through the node form and shows the reason there", async () => {
+        await setup(createFullTree());
+        presenter.select("plain");
 
         presenter.nodeForm.setType("testList");
 
         expect(presenter.nodeForm.vm.typeChangeRefusal).toBe(
-            "Test list nodes can't have children. Move or delete the 3 nodes under it first."
+            `Unavailable: this menu has ${MAX_LIST_NODES} of ${MAX_LIST_NODES} list nodes. Remove one to add another.`
         );
-        expect(find("menu")?.type).toBe("group");
+        expect(find("plain")?.type).toBe("group");
     });
 });

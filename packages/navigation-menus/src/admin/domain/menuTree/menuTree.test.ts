@@ -13,7 +13,7 @@ import {
     subtreeHeight,
     visibleOrder
 } from "./treeQueries.js";
-import { insertNode, moveNode, removeNode, updateNode } from "./treeEdits.js";
+import { insertNode, liftChildren, moveNode, removeNode, updateNode } from "./treeEdits.js";
 import {
     indentPosition,
     isSamePosition,
@@ -139,6 +139,36 @@ describe("treeEdits", () => {
         expect(Object.hasOwn(node, "expandPlacement")).toBe(false);
         expect(Object.hasOwn(node, "hidden")).toBe(false);
         expect(findNode(next, "b2a")?.title).toBe("b2a");
+    });
+});
+
+describe("liftChildren", () => {
+    it("moves a root node's children right after it, in order", () => {
+        const tree = fixture();
+        const clone = structuredClone(tree);
+        const next = liftChildren(tree, "b");
+        expect(ids(next)).toEqual(["a", "b", "b1", "b2", "b3", "list", "odd"]);
+        expect(next[1].children).toEqual([]);
+        expect(tree).toEqual(clone);
+    });
+
+    it("moves a nested node's children into its parent's list right after it", () => {
+        const next = liftChildren(fixture(), "b2");
+        expect(ids(next[1].children)).toEqual(["b1", "b2", "b2a", "b3"]);
+        expect(findNode(next, "b2")?.children).toEqual([]);
+    });
+
+    it("keeps the grandchildren and their ids under the lifted children", () => {
+        const next = liftChildren(fixture(), "b");
+        expect(findNode(next, "b2")?.children.map(child => child.id)).toEqual(["b2a"]);
+        expect(ids(findNode(next, "b2a")?.children ?? [])).toEqual(["b2a1"]);
+        expect(findPosition(next, "b2a")).toEqual({ parentId: "b2", index: 0 });
+    });
+
+    it("leaves the tree unchanged for a node without children or an unknown id", () => {
+        const tree = fixture();
+        expect(liftChildren(tree, "a")).toBe(tree);
+        expect(liftChildren(tree, "nope")).toBe(tree);
     });
 });
 

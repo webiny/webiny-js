@@ -165,7 +165,7 @@ describe("NavigationMenusConfig", () => {
         expect(config.nodeTypes[0].defaultData?.()).toEqual({ a: 1 });
     });
 
-    it("passes placementLabel, titleDescription, titleFallbackTag and itemNoun through", async () => {
+    it("passes placementLabel, titleDescription, titleFallbackTag, itemNoun and fieldLabels through", async () => {
         const titleDescription = () => "Shown only when pages appear as children.";
         const config = await renderConfig(
             <NavigationMenusConfig>
@@ -175,6 +175,7 @@ describe("NavigationMenusConfig", () => {
                     titleDescription={titleDescription}
                     titleFallbackTag="Uses page title"
                     itemNoun="pages"
+                    fieldLabels={["Folder", "Limit"]}
                 />
             </NavigationMenusConfig>
         );
@@ -182,6 +183,7 @@ describe("NavigationMenusConfig", () => {
         expect(config.nodeTypes[0].titleDescription).toBe(titleDescription);
         expect(config.nodeTypes[0].titleFallbackTag).toBe("Uses page title");
         expect(config.nodeTypes[0].itemNoun).toBe("pages");
+        expect(config.nodeTypes[0].fieldLabels).toEqual(["Folder", "Limit"]);
     });
 
     it("registers the core group and external node types", async () => {
@@ -192,5 +194,7 @@ describe("NavigationMenusConfig", () => {
         expect(group.form).toBeUndefined();
         expect(external.form).toBe(ExternalNodeForm);
         expect(external.defaultData?.()).toEqual({ url: "" });
+        expect(group.fieldLabels).toBeUndefined();
+        expect(external.fieldLabels).toEqual(["URL"]);
     });
 });
