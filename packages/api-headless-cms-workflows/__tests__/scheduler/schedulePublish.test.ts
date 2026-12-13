@@ -8,7 +8,7 @@ import {
     type ScheduledActionType
 } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { PublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
-import { ScheduledPublishRun } from "~/features/publishRule/ScheduledPublishRun/index.js";
+import { ScheduledPublishRun } from "@webiny/api-workflows/features/publishRule/ScheduledPublishRun/index.js";
 import { getAuthorModel } from "~tests/__helpers/entries.js";
 import { ADMIN } from "~tests/__helpers/identities.js";
 import { CMS_FORCE_PUBLISHER } from "~tests/__helpers/permissions.js";

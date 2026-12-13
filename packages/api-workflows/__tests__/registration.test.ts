@@ -89,6 +89,9 @@ import { StepType } from "~/features/stepTypes/StepType/index.js";
 import { StepTypeRegistryService } from "~/features/stepTypes/StepTypeRegistryService/index.js";
 import { WorkflowsPermissions } from "~/features/permissions/WorkflowsPermissions/index.js";
 import { WorkflowEditorAccess } from "~/features/permissions/WorkflowEditorAccess/index.js";
+import { ApprovedReviewPublishRule } from "~/features/publishRule/ApprovedReviewPublishRule/index.js";
+import { ForcePublishMarkers } from "~/features/publishRule/ForcePublishMarkers/index.js";
+import { ScheduledPublishRun } from "~/features/publishRule/ScheduledPublishRun/index.js";
 
 // Type-level pin of the public automation exports (R134), checked by `check:test:types`.
 type AutomationExports = [AutomationOutcome, AutomationRunParams, IAutomationDefinition];
@@ -158,6 +161,9 @@ describe("WorkflowsFeature registration", () => {
         expect(container.resolveAll(RoutingEvaluatorService)).toHaveLength(1);
         expect(container.resolveAll(RoutingStrategyService)).toHaveLength(1);
         expect(container.resolveAll(CandidateReadAccess)).toHaveLength(1);
+        expect(container.resolveAll(ApprovedReviewPublishRule)).toHaveLength(1);
+        expect(container.resolveAll(ForcePublishMarkers)).toHaveLength(1);
+        expect(container.resolveAll(ScheduledPublishRun)).toHaveLength(1);
         expect(container.resolveAll(StepAssignmentResolver)).toHaveLength(1);
         expect(container.resolveAll(ReviewRepository)).toHaveLength(1);
         expect(container.resolveAll(AssignmentRepository)).toHaveLength(1);

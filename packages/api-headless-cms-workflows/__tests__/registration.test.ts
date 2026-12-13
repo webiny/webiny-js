@@ -10,6 +10,7 @@ import { ReviewTargetFolderChain } from "@webiny/api-workflows/features/review/R
 import { ReviewTargetEditor } from "@webiny/api-workflows/features/review/ReviewTargetEditor/index.js";
 import { ReviewTargetLink } from "@webiny/api-workflows/features/notifications/ReviewTargetLink/index.js";
 import { ReviewListReadFilterProvider } from "@webiny/api-workflows/features/review/ReviewListReadFilterProvider/index.js";
+import { CandidateFolderReadRules } from "@webiny/api-workflows/features/identity/CandidateFolderReadRules/index.js";
 import { createContextHandler } from "./__handler/context.js";
 import { CmsEntryReviewNamespace } from "~/features/target/CmsEntryReviewNamespace/index.js";
 import { StoreCmsEntryWorkflowUseCase } from "~/features/wrappers/StoreCmsEntryWorkflow/index.js";
@@ -86,6 +87,7 @@ describe("CmsWorkflowsFeature registration", () => {
         expect(container.resolveAll(ReviewTargetLink)).toHaveLength(1);
         expect(container.resolveAll(ReviewListReadFilterProvider)).toHaveLength(1);
         expect(container.resolveAll(CmsEntryReviewNamespace)).toHaveLength(1);
+        expect(container.resolveAll(CandidateFolderReadRules)).toHaveLength(1);
         for (const abstraction of WRAPPERS) {
             expect(container.resolveAll(abstraction)).toHaveLength(1);
         }

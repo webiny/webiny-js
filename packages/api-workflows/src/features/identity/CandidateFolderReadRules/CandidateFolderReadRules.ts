@@ -3,7 +3,7 @@ import { FolderLevelPermissions } from "@webiny/api-aco/features/flp/FolderLevel
 import { GetDefaultPermissions } from "@webiny/api-aco/features/flp/FolderLevelPermissions/useCases/index.js";
 import { GetFlpUseCase } from "@webiny/api-aco/features/flp/GetFlp/index.js";
 import type { FolderPermission } from "@webiny/api-aco/types.js";
-import { ReviewTeamLoader } from "@webiny/api-workflows/features/identity/ReviewTeamLoader/index.js";
+import { ReviewTeamLoader } from "~/features/identity/ReviewTeamLoader/index.js";
 import type { FolderReadRule } from "../FolderReadRule.js";
 import { CandidateFolderReadRules as Abstraction } from "./abstractions.js";
 

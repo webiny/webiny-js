@@ -3,7 +3,7 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
 import { OverrideReviewUseCase } from "@webiny/api-workflows/features/review/OverrideReview/index.js";
 import { hasErrorSource } from "@webiny/api-workflows/domain/hasErrorSource.js";
-import { ForcePublishMarkers } from "@webiny/api-headless-cms-workflows/features/publishRule/ForcePublishMarkers/index.js";
+import { ForcePublishMarkers } from "@webiny/api-workflows/features/publishRule/ForcePublishMarkers/index.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";
 
 /**

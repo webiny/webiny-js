@@ -1,11 +1,11 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { GetBoundWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetBoundWorkflow/index.js";
-import { GetActiveTargetReviewUseCase } from "@webiny/api-workflows/features/review/GetActiveTargetReview/index.js";
-import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js";
-import { StepRunScope } from "@webiny/api-workflows/features/stepRun/StepRunScope/index.js";
-import type { ReviewState } from "@webiny/api-workflows/domain/review/types.js";
-import { ReviewPublishBlockedError } from "@webiny/api-workflows/domain/review/errors.js";
+import { GetBoundWorkflowUseCase } from "~/features/workflow/GetBoundWorkflow/index.js";
+import { GetActiveTargetReviewUseCase } from "~/features/review/GetActiveTargetReview/index.js";
+import { WorkflowsPermissions } from "~/features/permissions/WorkflowsPermissions/index.js";
+import { StepRunScope } from "~/features/stepRun/StepRunScope/index.js";
+import type { ReviewState } from "~/domain/review/types.js";
+import { ReviewPublishBlockedError } from "~/domain/review/errors.js";
 import { ForcePublishMarkers } from "~/features/publishRule/ForcePublishMarkers/index.js";
 import { ScheduledPublishRun } from "~/features/publishRule/ScheduledPublishRun/index.js";
 import { ApprovedReviewPublishRule as Abstraction } from "./abstractions.js";

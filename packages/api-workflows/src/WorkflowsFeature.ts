@@ -58,6 +58,7 @@ import { ListWorkflowTeamsFeature } from "~/features/config/ListWorkflowTeams/fe
 import { CurrentUserTeamsFeature } from "~/features/identity/CurrentUserTeams/feature.js";
 import { CurrentReviewViewerFeature } from "~/features/identity/CurrentReviewViewer/feature.js";
 import { CandidateReadAccessFeature } from "~/features/identity/CandidateReadAccess/feature.js";
+import { CandidateFolderReadRulesFeature } from "~/features/identity/CandidateFolderReadRules/feature.js";
 import { ReviewTeamLoaderFeature } from "~/features/identity/ReviewTeamLoader/feature.js";
 import { WorkflowBypassServiceFeature } from "~/features/bypass/WorkflowBypassService/feature.js";
 import { ReviewTaskAbortServiceFeature } from "~/features/stepRun/ReviewTaskAbortService/feature.js";
@@ -67,6 +68,7 @@ import { StepRunnerRegistryFeature } from "~/features/stepRun/StepRunnerRegistry
 import { StepRunStaleCheckFeature } from "~/features/stepRun/StepRunStaleCheckService/feature.js";
 import { AutomationStepRunnerFeature } from "~/features/stepRun/AutomationStepRunner/feature.js";
 import { StepRunScopeFeature } from "~/features/stepRun/StepRunScope/feature.js";
+import { PublishRuleFeature } from "~/features/publishRule/feature.js";
 import { WorkflowStepRunTaskFeature } from "~/features/stepRun/WorkflowStepRunTask/feature.js";
 import { WorkflowsPermissionsFeature } from "~/features/permissions/WorkflowsPermissions/feature.js";
 import { WorkflowEditorAccessFeature } from "~/features/permissions/WorkflowEditorAccess/feature.js";
@@ -185,6 +187,7 @@ export const WorkflowsFeature = createFeature({
         CurrentUserTeamsFeature.register(container);
         CurrentReviewViewerFeature.register(container);
         CandidateReadAccessFeature.register(container);
+        CandidateFolderReadRulesFeature.register(container);
         ReviewTeamLoaderFeature.register(container);
 
         // Bypass context for the automation run (D36, D62, R150); only the save block reads it
@@ -200,6 +203,8 @@ export const WorkflowsFeature = createFeature({
         StepRunStaleCheckFeature.register(container);
         // The private task that runs a workflow step (R142)
         StepRunScopeFeature.register(container);
+        // The publish rule and its call-chain state, shared by the publish hooks of every app
+        PublishRuleFeature.register(container);
         WorkflowStepRunTaskFeature.register(container);
         // Reading the kept task of one step attempt for the app wrappers (R257, D161)
         GetReviewStepRunFeature.register(container);

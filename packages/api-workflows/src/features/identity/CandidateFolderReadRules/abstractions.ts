@@ -33,7 +33,7 @@ export interface ICandidateFolderReadRules {
  * Website Builder adapters, which check folders by id.
  */
 export const CandidateFolderReadRules = createAbstraction<ICandidateFolderReadRules>(
-    "CandidateFolderReadRules"
+    "Workflows/CandidateFolderReadRules"
 );
 
 export namespace CandidateFolderReadRules {

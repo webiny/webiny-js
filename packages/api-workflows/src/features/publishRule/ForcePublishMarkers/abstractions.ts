@@ -29,7 +29,7 @@ export interface IForcePublishMarkers {
  * create-as-published handlers open their own scope; the marker they write is not read.
  */
 export const ForcePublishMarkers = createAbstraction<IForcePublishMarkers>(
-    "CmsWorkflows/ForcePublishMarkers"
+    "Workflows/ForcePublishMarkers"
 );
 
 export namespace ForcePublishMarkers {

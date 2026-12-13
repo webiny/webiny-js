@@ -13,7 +13,7 @@ export interface IScheduledPublishRun {
  * `ApprovedReviewPublishRule` never grants the force publish override while the flag is set.
  */
 export const ScheduledPublishRun = createAbstraction<IScheduledPublishRun>(
-    "CmsWorkflows/ScheduledPublishRun"
+    "Workflows/ScheduledPublishRun"
 );
 
 export namespace ScheduledPublishRun {

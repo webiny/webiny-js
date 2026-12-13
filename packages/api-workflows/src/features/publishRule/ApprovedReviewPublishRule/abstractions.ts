@@ -1,9 +1,6 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
-import type {
-    ReviewPersistenceError,
-    ReviewPublishBlockedError
-} from "@webiny/api-workflows/domain/review/errors.js";
+import type { WorkflowPersistenceError } from "~/domain/workflow/errors.js";
+import type { ReviewPersistenceError, ReviewPublishBlockedError } from "~/domain/review/errors.js";
 
 export interface ApprovedReviewPublishRuleParams {
     /** Review namespace id, e.g. "cms.article" or "wb.page". */
@@ -41,7 +38,7 @@ export interface IApprovedReviewPublishRule {
  * publish an unapproved revision now but not schedule it.
  */
 export const ApprovedReviewPublishRule = createAbstraction<IApprovedReviewPublishRule>(
-    "CmsWorkflows/ApprovedReviewPublishRule"
+    "Workflows/ApprovedReviewPublishRule"
 );
 
 export namespace ApprovedReviewPublishRule {
@@ -52,7 +49,7 @@ export namespace ApprovedReviewPublishRule {
 }
 
 /*
- * The scheduler guards (CMS entries and Website Builder pages) refuse a scheduled publish with the
+ * The scheduler guards (the app publish hooks and schedule guards) refuse a scheduled publish with the
  * rule's errors; declared here so every user of the rule sees them.
  */
 declare module "@webiny/api-scheduler/features/ScheduleAction/abstractions.js" {
