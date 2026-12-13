@@ -160,6 +160,19 @@ const describedReason = (element: HTMLElement): string | null => {
     return id ? (document.getElementById(id)?.textContent ?? null) : null;
 };
 
+const tagClass = (text: string): string => {
+    const tag = screen.getByText(text).closest("[class*='bg-']");
+    return tag?.className ?? "";
+};
+
+const rowOf = (version: number): HTMLElement => {
+    const title = screen.getByText(`Revision ${version}`).parentElement;
+    if (!title) {
+        throw new Error(`No row for revision ${version}.`);
+    }
+    return title;
+};
+
 describe("RevisionsDrawer", () => {
     it("lists the revisions with their tags and saved text", async () => {
         await setup();
@@ -170,6 +183,8 @@ describe("RevisionsDrawer", () => {
         expect(screen.getAllByText("Live")).toHaveLength(1);
         expect(screen.getAllByText("Current")).toHaveLength(1);
         expect(screen.getAllByText("Draft")).toHaveLength(2);
+        expect(tagClass("Live")).toContain("bg-success");
+        expect(tagClass("Current")).toContain("bg-neutral-muted");
         expect(
             screen.getAllByText(
                 (_, element) =>
@@ -231,11 +246,12 @@ describe("RevisionsDrawer", () => {
             host: { viewingRevision: { id: "main#0001", version: 1, status: "unpublished" } }
         });
 
+        expect(within(rowOf(1)).getByText("Current")).toBeTruthy();
+        expect(within(rowOf(3)).queryByText("Current")).toBeNull();
         const items = await openMenu(1);
         expect(describedReason(itemNamed(items, "Delete revision"))).toBe(
             "You're editing this revision."
         );
-        expect(screen.getAllByText("Current")).toHaveLength(1);
     });
 
     it("offers Open, Roll back to this revision and Delete revision on an older revision", async () => {
