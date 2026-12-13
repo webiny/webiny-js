@@ -70,6 +70,7 @@ interface ISetupOptions {
     levels?: MenuSettingsLevel[];
     loadError?: string;
     segmentsError?: string;
+    extraFields?: SettingsFieldInfo[];
 }
 
 const PER_MODEL_KEY = "cms.models.*.entryUrlTemplate";
@@ -261,7 +262,7 @@ describe("MenuSettingsPresenter", () => {
 
         const context: MenuSettingsContext = {
             levels: options.levels ?? [LANGUAGE, GLOBAL],
-            fields: FIELDS
+            fields: [...FIELDS, ...(options.extraFields ?? [])]
         };
         loadMenuSettings = vi.fn(async () => {
             if (options.loadError) {
@@ -465,6 +466,18 @@ describe("MenuSettingsPresenter", () => {
         await vi.waitFor(() => expect(presenter.vm.contextReady).toBe(true));
 
         expect(presenter.overrideLabel(node, DEFAULT_KEY)).toBe("Default entry URL");
+    });
+
+    it("ignores a field whose star is not a whole segment", async () => {
+        const odd = "other.*x.template";
+        const node = groupNode("n1");
+        await setup({
+            tree: [node],
+            extraFields: [{ key: odd, label: "Odd", group: "CMS", description: null }]
+        });
+        await openLoaded();
+
+        expect(presenter.overrideLabel(node, odd)).toBe("Odd");
     });
 
     it("runs no list preview query when the drawer opens", async () => {

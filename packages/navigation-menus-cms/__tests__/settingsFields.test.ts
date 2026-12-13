@@ -55,6 +55,22 @@ describe("CMS settings fields", () => {
             .find(item => item.key === key)!;
     };
 
+    it("registers the short URL labels", () => {
+        const labels = [
+            "cms.entryUrlTemplate",
+            "cms.modelUrlTemplate",
+            "cms.models.*.entryUrlTemplate",
+            "cms.models.*.modelUrlTemplate"
+        ].map(key => field(key).label);
+
+        expect(labels).toEqual([
+            "Default entry URL",
+            "Default model URL",
+            "Entry URL",
+            "Model URL"
+        ]);
+    });
+
     const warningCodes = (result: Awaited<ReturnType<typeof save>>) => {
         return result.value!.warnings.map(warning => warning.code).sort();
     };
