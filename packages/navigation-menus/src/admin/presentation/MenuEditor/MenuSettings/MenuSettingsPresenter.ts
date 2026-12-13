@@ -336,7 +336,8 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         const fields = this.context?.fields ?? [];
         const [firstKey] = this.nodeCascadeKeys(node, settingKey);
         const wildcard = fields.find(
-            field => field.key.includes(WILDCARD) && matchesSettingsFieldKey(field.key, firstKey)
+            field =>
+                field.key.split(".").includes("*") && matchesSettingsFieldKey(field.key, firstKey)
         );
         if (!wildcard) {
             return own;
