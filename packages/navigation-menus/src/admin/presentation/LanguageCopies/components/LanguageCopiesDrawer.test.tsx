@@ -200,7 +200,9 @@ describe("LanguageCopiesDrawer", () => {
     it("shows the publishing note without canPublish", async () => {
         await renderDrawer({ copies: [copyItem()], canPublish: false });
 
-        expect(screen.getByText("You are not allowed to publish menus.")).toBeTruthy();
+        expect(
+            screen.getByText("You can't publish menus, so publishing modes are off.")
+        ).toBeTruthy();
     });
 
     it("syncs the copy with Sync now and opens it with Open", async () => {
@@ -258,17 +260,18 @@ describe("LanguageCopiesDrawer", () => {
         expect(screen.getByText("German").className).toContain("font-semibold");
     });
 
-    it("never disables a publishing option; picking one while blocked sends nothing", async () => {
+    it("disables the publishing options without canPublish and says why", async () => {
         const { changeMode } = await renderDrawer({ copies: [copyItem()], canPublish: false });
 
         fireEvent.click(screen.getByRole("combobox", { name: /Sync mode/ }));
         const option = await screen.findByRole("option", { name: "Publish (with original)" });
-        expect(option.getAttribute("aria-disabled")).not.toBe("true");
-        expect(option.hasAttribute("data-disabled")).toBe(false);
+        expect(option.hasAttribute("data-disabled")).toBe(true);
         fireEvent.click(option);
 
         expect(changeMode).not.toHaveBeenCalled();
-        expect(screen.getByText("You are not allowed to publish menus.")).toBeTruthy();
+        expect(
+            screen.getByText("You can't publish menus, so publishing modes are off.")
+        ).toBeTruthy();
     });
 
     it("shows the changes accordion only with sourceHasChanges and loads on open", async () => {

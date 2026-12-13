@@ -166,31 +166,41 @@ export class CopyLine {
         };
     }
 
-    private publishingDisabledReason(): string | null {
+    private publishingPermissionReason(): string | null {
         if (!this.input.permissions.canPublish) {
-            return SHARED_REASONS.notAllowedToPublish;
+            return SHARED_REASONS.publishingNotAllowed;
         }
+        return null;
+    }
+
+    private publishingStateReason(): string | null {
         if (this.input.dirty) {
             return SHARED_REASONS.publishingNeedsSave;
         }
         return null;
     }
 
+    // Only the unsaved-changes state blocks a pick; the options stay enabled and the note says why (Decision 7).
     private blockedSyncModes(): SyncMode[] {
-        if (this.publishingDisabledReason() === null) {
+        if (this.publishingStateReason() === null) {
             return [];
         }
         const publishing = SYNC_MODE_OPTIONS.filter(option => option.publishing);
         return publishing.map(option => option.value);
     }
 
-    // No option is ever disabled: picking a blocked mode is ignored and the note says why (Decision 7).
+    // A publishing option is disabled without the publish permission (answer 120).
     private syncModeSelectOptions(known: boolean): SyncModeSelectOptionVm[] {
         if (!known) {
             const syncMode = this.input.copy.syncMode;
-            return [{ label: syncMode, value: syncMode }];
+            return [{ label: syncMode, value: syncMode, disabled: false }];
         }
-        return SYNC_MODE_OPTIONS.map(option => ({ label: option.label, value: option.value }));
+        const permitted = this.input.permissions.canPublish;
+        return SYNC_MODE_OPTIONS.map(option => ({
+            label: option.label,
+            value: option.value,
+            disabled: option.publishing && !permitted
+        }));
     }
 
     private syncModeNote(): string | null {
@@ -198,7 +208,7 @@ export class CopyLine {
             // Placeholder: the whole select is disabled.
             return SHARED_REASONS.notAllowedToEdit;
         }
-        return this.publishingDisabledReason();
+        return this.publishingPermissionReason() ?? this.publishingStateReason();
     }
 
     private syncNowDisabledReason(): string | null {

@@ -784,14 +784,24 @@ describe("CopyEditorPresenter", () => {
             );
         });
 
-        it("keeps the publishing options enabled without canPublish and sends nothing", async () => {
+        it("disables the publishing options without canPublish and sends nothing", async () => {
             host.state.vm = { ...host.state.vm, canPublish: false };
-            const publish = presenter.vm.syncMode?.options.find(item => item.value === "publish");
-            expect(publish).toBeDefined();
+            const options = presenter.vm.syncMode?.options ?? [];
+            const disabled = options.filter(item => item.disabled).map(item => item.value);
+            expect(disabled).toEqual(["publish", "publishWhenTranslated"]);
             expect(presenter.vm.syncMode?.disabled).toBe(false);
-            expect(presenter.vm.syncMode?.note).toBe("You are not allowed to publish menus.");
+            expect(presenter.vm.syncMode?.note).toBe(
+                "You can't publish menus, so publishing modes are off."
+            );
             await presenter.setSyncMode("publish");
             expect(changeMenuSyncMode).not.toHaveBeenCalled();
+        });
+
+        it("gives the permission note when also dirty", () => {
+            host.state.vm = { ...host.state.vm, canPublish: false, dirty: true };
+            expect(presenter.vm.syncMode?.note).toBe(
+                "You can't publish menus, so publishing modes are off."
+            );
         });
 
         it("lets the read-only reason win", () => {

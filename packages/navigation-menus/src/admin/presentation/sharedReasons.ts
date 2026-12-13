@@ -1,7 +1,10 @@
 export interface SharedReasons {
     notAllowedToCreate: string;
     notAllowedToEdit: string;
+    /** The Publish button's reason. */
     notAllowedToPublish: string;
+    /** Why the publishing sync modes are off without the publish permission (answer 120). */
+    publishingNotAllowed: string;
     notAllowedToDelete: string;
     notAllowedToRebuild: string;
     /** A list action, a drawer action or a write answered `NavigationMenus/Menu/Duplicating`. */
@@ -21,6 +24,7 @@ export const SHARED_REASONS: SharedReasons = {
     notAllowedToCreate: "You are not allowed to create menus.",
     notAllowedToEdit: "You are not allowed to edit menus.",
     notAllowedToPublish: "You are not allowed to publish menus.",
+    publishingNotAllowed: "You can't publish menus, so publishing modes are off.",
     notAllowedToDelete: "You are not allowed to delete menus.",
     notAllowedToRebuild: "You are not allowed to rebuild menus.",
     // Placeholder (7e Decision 12).
