@@ -972,6 +972,12 @@ class MenuEditorPresenterImpl
         await this.load(input);
     }
 
+    closeStaleDialog(): void {
+        if (this.dialog?.kind === "stale") {
+            this.dialog = null;
+        }
+    }
+
     async copyUnsavedEdits(): Promise<void> {
         const notifier = this.notifier;
         if (!notifier) {

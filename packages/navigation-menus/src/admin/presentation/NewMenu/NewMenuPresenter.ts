@@ -36,6 +36,9 @@ class NewMenuPresenterImpl implements INewMenuPresenter {
 
     get vm(): NewMenuViewModel {
         const identifierCheck = this.identifierCheck;
+        // A failed check doesn't block Create: the server checks the identifier again.
+        const identifierUsable =
+            identifierCheck.available || identifierCheck.state.kind === "error";
         return {
             open: this.isOpen,
             title: this.title,
@@ -46,7 +49,7 @@ class NewMenuPresenterImpl implements INewMenuPresenter {
             languageOptions: this.languageOptions,
             creating: this.creating,
             error: this.error,
-            canSubmit: identifierCheck.available && this.title.trim().length > 0 && !this.creating
+            canSubmit: identifierUsable && this.title.trim().length > 0 && !this.creating
         };
     }
 

@@ -13,6 +13,8 @@ export interface IdentifierFieldProps {
     disabled: boolean;
     onChange(value: string): void;
     onEnter?(): void;
+    /** New menu only: the field note shown when the availability check itself failed. */
+    checkFailedNote?: string;
 }
 
 interface IdentifierFeedback {
@@ -20,7 +22,10 @@ interface IdentifierFeedback {
     message?: string;
 }
 
-const identifierFeedback = (state: IdentifierState): IdentifierFeedback => {
+const identifierFeedback = (
+    state: IdentifierState,
+    checkFailedNote: string | undefined
+): IdentifierFeedback => {
     switch (state.kind) {
         case "checking":
             return { note: "Checking…" };
@@ -30,6 +35,8 @@ const identifierFeedback = (state: IdentifierState): IdentifierFeedback => {
             return { message: `${state.takenByTitle} already uses this identifier.` };
         case "invalid":
             return { message: INVALID_IDENTIFIER };
+        case "error":
+            return { note: checkFailedNote };
         default:
             return {};
     }
@@ -43,9 +50,10 @@ export const IdentifierField = ({
     state,
     disabled,
     onChange,
-    onEnter
+    onEnter,
+    checkFailedNote
 }: IdentifierFieldProps) => {
-    const feedback = identifierFeedback(state);
+    const feedback = identifierFeedback(state, checkFailedNote);
     return (
         <Input
             label={label}

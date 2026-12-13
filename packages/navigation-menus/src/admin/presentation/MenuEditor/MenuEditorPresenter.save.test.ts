@@ -791,13 +791,26 @@ describe("MenuEditorPresenter save and publish", () => {
                 text: {
                     title: "This menu changed",
                     description: {
-                        before: "Sync updated this menu with changes from English (US). Reload to get them, then try again.",
+                        before: "Sync updated this menu with changes from English (US). Reload to see the current version, then try again.",
                         time: null,
                         after: ""
                     }
                 },
                 edits: []
             });
+        });
+
+        it("closeStaleDialog closes the dialog and keeps the token stale for the next write", async () => {
+            await setup();
+            publishMenu.mockResolvedValue(Result.fail(staleError({ cause: "publish" })));
+
+            await presenter.publish();
+            expect(presenter.vm.dialog?.kind).toBe("stale");
+            presenter.closeStaleDialog();
+            expect(presenter.vm.dialog).toBeNull();
+
+            await presenter.publish();
+            expect(presenter.vm.dialog?.kind).toBe("stale");
         });
 
         it("copies the unsaved edits as text", async () => {
@@ -1139,7 +1152,7 @@ describe("staleSaveText", () => {
         ).toEqual({
             title: "This menu changed",
             description: {
-                before: "Sync updated this menu with changes from English (US). Reload to get them, then try again.",
+                before: "Sync updated this menu with changes from English (US). Reload to see the current version, then try again.",
                 time: null,
                 after: ""
             }
@@ -1157,7 +1170,7 @@ describe("staleSaveText", () => {
             description: {
                 before: "Jane Doe saved this menu ",
                 time: SAVED_ON,
-                after: ". Reload to get their changes, then try again."
+                after: ". Reload to see the current version, then try again."
             }
         });
         expect(
@@ -1171,7 +1184,7 @@ describe("staleSaveText", () => {
         ).toEqual({
             title: "This menu changed",
             description: {
-                before: "This menu was published or unpublished after you opened it. Reload to get its current state, then try again.",
+                before: "This menu was published or unpublished after you opened it. Reload to see the current version, then try again.",
                 time: null,
                 after: ""
             }

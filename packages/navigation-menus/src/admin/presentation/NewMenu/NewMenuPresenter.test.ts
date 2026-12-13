@@ -176,7 +176,7 @@ describe("NewMenuPresenter", () => {
         await settle();
 
         expect(presenter.vm.identifierState).toEqual({ kind: "error", message: "Network down" });
-        expect(presenter.vm.canSubmit).toBe(false);
+        expect(presenter.vm.canSubmit).toBe(true);
     });
 
     it("runs one check for the last of two quick edits", async () => {

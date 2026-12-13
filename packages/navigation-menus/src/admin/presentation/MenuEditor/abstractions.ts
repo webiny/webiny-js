@@ -265,6 +265,8 @@ export interface IMenuEditorPresenter extends EditorHost {
     deleteRevision(revisionId: string): Promise<RevisionDeleteOutcome>;
     /** Drops the edits, loads the menu again and closes the dialog. */
     reload(): Promise<void>;
+    /** Closes the stale dialog of a menu without edits; the token stays stale (Decision 13). */
+    closeStaleDialog(): void;
     /** Puts the unsaved edits on the clipboard as text lines. */
     copyUnsavedEdits(): Promise<void>;
     dispose(): void;
