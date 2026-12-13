@@ -335,6 +335,9 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         const own = this.fieldFor(settingKey)?.label ?? settingKey;
         const fields = this.context?.fields ?? [];
         const [firstKey] = this.nodeCascadeKeys(node, settingKey);
+        if (!firstKey) {
+            return own;
+        }
         const wildcard = fields.find(
             field =>
                 field.key.split(".").includes("*") && matchesSettingsFieldKey(field.key, firstKey)
@@ -342,7 +345,8 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         if (!wildcard) {
             return own;
         }
-        const prefix = wildcard.key.slice(0, wildcard.key.indexOf(WILDCARD));
+        const wildcardIndex = wildcard.key.indexOf(WILDCARD);
+        const prefix = wildcard.key.slice(0, wildcardIndex);
         const position = wildcard.key.split(".").indexOf("*");
         const segmentValue = firstKey.split(".")[position];
         const list = this.segments.segments.find(item => item.prefix === prefix);

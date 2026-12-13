@@ -56,13 +56,13 @@ class SearchNavigationPagesRepositoryImpl implements RepositoryAbstraction.Inter
                 return Result.fail(new WbNavigationPagesError(published.error));
             }
 
-            return Result.ok(
-                NavigationPageView.list({
-                    latest: pages,
-                    published: published.value,
-                    language: query.language
-                })
-            );
+            const views = NavigationPageView.list({
+                latest: pages,
+                published: published.value,
+                language: query.language
+            });
+
+            return Result.ok(views);
         } catch (error) {
             return Result.fail(new WbNavigationPagesError(error as Error));
         }
