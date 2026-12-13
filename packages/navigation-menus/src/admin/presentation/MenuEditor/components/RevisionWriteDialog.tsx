@@ -1,15 +1,18 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Button, Dialog, Text } from "@webiny/admin-ui";
-import type { IMenuEditorPresenter, ModeSwitchDialogState } from "../abstractions.js";
+import type { IMenuEditorPresenter, RevisionWriteDialogState } from "../abstractions.js";
 
-export interface ModeSwitchDialogProps {
+export interface RevisionWriteDialogProps {
     presenter: IMenuEditorPresenter;
-    dialog: ModeSwitchDialogState;
+    dialog: RevisionWriteDialogState;
 }
 
-/** Confirms an unpublish or rollback that switches a copy to Draft mode (Decision 12). */
-export const ModeSwitchDialog = observer(({ presenter, dialog }: ModeSwitchDialogProps) => {
+/** Confirms an unpublish or a rollback; Cancel writes nothing (Decision 17). */
+export const RevisionWriteDialog = createReactiveComponent(function RevisionWriteDialog({
+    presenter,
+    dialog
+}: RevisionWriteDialogProps) {
     return (
         <Dialog
             open={true}
@@ -25,7 +28,7 @@ export const ModeSwitchDialog = observer(({ presenter, dialog }: ModeSwitchDialo
                     <Button
                         variant={"primary"}
                         text={dialog.confirmLabel}
-                        onClick={() => void presenter.confirmModeSwitch()}
+                        onClick={() => void presenter.confirmRevisionWrite()}
                     />
                 </>
             }
