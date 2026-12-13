@@ -21,6 +21,8 @@ import { MenuListFilters } from "./MenuListFilters.js";
 import { MenuListTable } from "./MenuListTable.js";
 import { CodeChangedLine } from "./CodeChangedLine.js";
 import { MenuListEmpty } from "./MenuListEmpty.js";
+import { MenuListLoadError } from "./MenuListLoadError.js";
+import { MenuListNoMatch } from "./MenuListNoMatch.js";
 import { DeleteMenuDialog } from "./DeleteMenuDialog.js";
 import { DeleteMenuBlockedDialog } from "./DeleteMenuBlockedDialog.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
@@ -109,6 +111,26 @@ const MenuListViewInner = observer(() => {
     }, [presenter]);
 
     const { vm } = presenter;
+    const { actions } = presenter;
+    const hasError = vm.list.error !== null;
+    const showNoMatch = vm.list.emptyWithFilters && !hasError;
+
+    const onClearFilters = () => {
+        actions.filter.clearAll();
+        actions.search.clear();
+    };
+
+    const noMatch = showNoMatch ? <MenuListNoMatch onClearFilters={onClearFilters} /> : undefined;
+    const hideFooter = vm.list.empty && (hasError || showNoMatch);
+    const footer = (
+        <ListView.BottomBar meta={{ itemLabel: { singular: "menu", plural: "menus" } }} />
+    );
+
+    const emptyState = hasError ? (
+        <MenuListLoadError onRetry={() => void presenter.refresh()} />
+    ) : (
+        <MenuListEmpty newMenu={<NewMenuButton presenter={presenter} onNewMenu={onNewMenu} />} />
+    );
 
     return (
         <>
@@ -126,20 +148,7 @@ const MenuListViewInner = observer(() => {
                 }
                 filters={<MenuListFilters languageOptions={vm.languageOptions} />}
                 content={
-                    <ListView.Content
-                        empty={
-                            vm.list.emptyWithFilters ? undefined : (
-                                <MenuListEmpty
-                                    newMenu={
-                                        <NewMenuButton
-                                            presenter={presenter}
-                                            onNewMenu={onNewMenu}
-                                        />
-                                    }
-                                />
-                            )
-                        }
-                    >
+                    <ListView.Content empty={emptyState} searchEmpty={noMatch}>
                         {vm.codeChanged ? <CodeChangedLine text={vm.codeChanged} /> : null}
                         {vm.truncated ? (
                             <Alert type={"info"} variant={"subtle"}>
@@ -149,11 +158,7 @@ const MenuListViewInner = observer(() => {
                         <MenuListTable presenter={presenter} />
                     </ListView.Content>
                 }
-                bottomBar={
-                    <ListView.BottomBar
-                        meta={{ itemLabel: { singular: "menu", plural: "menus" } }}
-                    />
-                }
+                bottomBar={hideFooter ? undefined : footer}
             />
             <DeleteDialogs presenter={presenter} />
             <LanguageCopiesDrawer
