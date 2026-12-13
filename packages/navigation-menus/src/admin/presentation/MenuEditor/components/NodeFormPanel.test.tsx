@@ -45,6 +45,7 @@ import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/Duplicate
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import { LanguageCopiesPresenter } from "../../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter as Abstraction } from "../abstractions.js";
+import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import { MenuEditorPresenter } from "../MenuEditorPresenter.js";
 import { BuildStatusPresenter } from "../BuildStatus/BuildStatusPresenter.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
@@ -102,6 +103,8 @@ interface ISetupOptions {
     contact?: Partial<EditorNode>;
     /** The original's published tree, as the copy editor reads it. */
     original?: EditorNode[];
+    /** Root nodes after the fixture's. */
+    extraNodes?: EditorNode[];
 }
 
 interface ISetupResult {
@@ -357,11 +360,8 @@ afterEach(() => {
 
 const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
     const container = new Container();
-    const details = createDetails(
-        createTree(options.news, options.contact),
-        options.copy ?? false,
-        options.published ?? false
-    );
+    const tree = [...createTree(options.news, options.contact), ...(options.extraNodes ?? [])];
+    const details = createDetails(tree, options.copy ?? false, options.published ?? false);
     const canEdit = options.canEdit ?? true;
     const originalDetails = options.original
         ? { ...details, menu: { ...details.menu, tree: options.original } }
@@ -719,8 +719,23 @@ describe("NodeFormPanel", () => {
         expect(presenter.vm.tree.find(item => item.id === "contact")?.type).toBe("external");
     });
 
-    it("shows the refusal of a type change as the field's validation", async () => {
+    it("asks before a list type moves the children up", async () => {
         const { presenter } = await renderPanels();
+        selectNode(presenter, "company");
+
+        await pickType("Test list");
+
+        expect(presenter.vm.dialog?.kind).toBe("changeType");
+        expect(presenter.vm.tree[0].children[0].type).toBe("group");
+        expect(presenter.nodeForm.vm.typeChangeRefusal).toBeNull();
+    });
+
+    it("shows the refusal of a type change as the field's validation", async () => {
+        // The fixture has two list nodes; these fill the menu to the limit.
+        const extraNodes = Array.from({ length: MAX_LIST_NODES - 2 }, (_, index) =>
+            node(`list${index}`, `List ${index}`, [], { type: "testList" })
+        );
+        const { presenter } = await renderPanels({ extraNodes });
         selectNode(presenter, "company");
 
         await pickType("Test list");

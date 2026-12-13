@@ -1,5 +1,6 @@
 import type { EditorNode, NodePosition } from "./EditorNode.js";
 import { findNode } from "./treeQueries.js";
+import { findPosition } from "./treeQueries.js";
 
 export type EditorNodePatch = Partial<Omit<EditorNode, "id" | "children">>;
 
@@ -67,6 +68,22 @@ export const removeNode = (tree: EditorNode[], id: string): EditorNode[] => {
         return changed ? next : nodes;
     };
     return remove(tree);
+};
+
+/** The node's children go into its parent's list right after it, in order; they keep their ids. */
+export const liftChildren = (tree: EditorNode[], id: string): EditorNode[] => {
+    const node = findNode(tree, id);
+    const position = findPosition(tree, id);
+    if (!node || !position || node.children.length === 0) {
+        return tree;
+    }
+    const emptied: EditorNode = { ...node, children: [] };
+    return editChildren(tree, position.parentId, siblings => [
+        ...siblings.slice(0, position.index),
+        emptied,
+        ...node.children,
+        ...siblings.slice(position.index + 1)
+    ]);
 };
 
 /** `to.index` counts the siblings without the moved node. */

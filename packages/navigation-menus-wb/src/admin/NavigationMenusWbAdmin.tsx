@@ -31,6 +31,9 @@ const pageListTitleDescription = (node: NavigationMenuNode) => {
 
 const createPageListData = () => ({ sort: ["publishedOn_DESC"], limit: 10 });
 
+const PAGE_FIELD_LABELS = ["Page"];
+const PAGE_LIST_FIELD_LABELS = ["Folder", "Conditions", "Order", "Limit"];
+
 export const NavigationMenusWbAdmin = () => {
     return (
         <>
@@ -48,6 +51,7 @@ export const NavigationMenusWbAdmin = () => {
                     titleRequired={pageTitleRequired}
                     titleDescription={pageTitleDescription}
                     titleFallbackTag={"Uses page title"}
+                    fieldLabels={PAGE_FIELD_LABELS}
                     linkless={false}
                 />
                 <NavigationMenusConfig.NodeType
@@ -60,6 +64,7 @@ export const NavigationMenusWbAdmin = () => {
                     defaultData={createPageListData}
                     placementLabel={"Show pages"}
                     itemNoun={"pages"}
+                    fieldLabels={PAGE_LIST_FIELD_LABELS}
                     linkless={false}
                 />
             </NavigationMenusConfig>

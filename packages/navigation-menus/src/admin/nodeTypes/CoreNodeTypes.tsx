@@ -6,6 +6,8 @@ import { ExternalNodeForm } from "./ExternalNodeForm.js";
 
 const createExternalData = () => ({ url: "" });
 
+const EXTERNAL_FIELD_LABELS = ["URL"];
+
 export const CoreNodeTypes = () => {
     return (
         <NavigationMenusConfig>
@@ -21,6 +23,7 @@ export const CoreNodeTypes = () => {
                 description={"Any URL, optionally in a new tab."}
                 form={ExternalNodeForm}
                 defaultData={createExternalData}
+                fieldLabels={EXTERNAL_FIELD_LABELS}
             />
         </NavigationMenusConfig>
     );

@@ -112,7 +112,7 @@ export interface RevisionWriteDialogState {
     version: number | null;
 }
 
-/** Confirms a type change that clears the node's settings (Decision 23). */
+/** Confirms a type change that clears the node's settings or moves its children up (C8). */
 export interface ChangeTypeDialogState {
     kind: "changeType";
     nodeId: string;

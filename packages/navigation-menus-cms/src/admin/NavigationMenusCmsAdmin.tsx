@@ -44,6 +44,10 @@ const entryListTitleDescription = (node: NavigationMenuNode) => {
 
 const createEntryListData = () => ({ sort: ["firstPublishedOn_DESC"], limit: 10 });
 
+const ENTRY_FIELD_LABELS = ["Model", "Entry"];
+const MODEL_FIELD_LABELS = ["Model"];
+const ENTRY_LIST_FIELD_LABELS = ["Model", "Filter", "Sort by", "Order", "Limit"];
+
 export const NavigationMenusCmsAdmin = () => {
     return (
         <>
@@ -64,6 +68,7 @@ export const NavigationMenusCmsAdmin = () => {
                     titleRequired={linkTitleRequired}
                     titleDescription={entryTitleDescription}
                     titleFallbackTag={"Uses entry title"}
+                    fieldLabels={ENTRY_FIELD_LABELS}
                     linkless={false}
                 />
                 <NavigationMenusConfig.NodeType
@@ -74,6 +79,7 @@ export const NavigationMenusCmsAdmin = () => {
                     titleRequired={linkTitleRequired}
                     titleDescription={modelTitleDescription}
                     titleFallbackTag={"Uses model name"}
+                    fieldLabels={MODEL_FIELD_LABELS}
                     linkless={false}
                 />
                 <NavigationMenusConfig.NodeType
@@ -87,6 +93,7 @@ export const NavigationMenusCmsAdmin = () => {
                     defaultData={createEntryListData}
                     placementLabel={"Show entries"}
                     itemNoun={"entries"}
+                    fieldLabels={ENTRY_LIST_FIELD_LABELS}
                     linkless={false}
                 />
             </NavigationMenusConfig>
