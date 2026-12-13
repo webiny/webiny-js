@@ -41,6 +41,7 @@ Plan files: `docs/.bruno/plans/2026-12-02-navigation-menus-<n>-<name>.md`.
 - Settings: CMS URL patterns list (side plan): implemented on 2026-12-10, commits `43e6c923c9`..HEAD on `bruno/feat/headless-cms/tree-structure-field`. Plan: `2026-12-10-navigation-menus-settings-cms-patterns.md`. The CMS URL patterns section is a list: a Defaults item and one item per model, one open at a time, with Cancel, Use defaults and Done. A filter shows above 5 items. A placeholder row shows only on focus. The preview line runs automatically. Separators are back to the default colour. The menu settings drawer is unchanged. Final review and fix wave done (`4de128927a`); dev browser check passed. Follow-up fixes 2026-12-11: one click works on controls under a focused URL template field (`dba22494aa`, `61887fbf50`); CMS node types grouped under "CMS" (`fecc2ba3d1`, user: editors don't know "Headless CMS").
 - Designer answers 1–111 received 2026-12-11: `docs/.bruno/specs/2026-12-11-navigation-menus-designer-answers-111.md`, with the user's decisions after the brief (`2026-12-11-navigation-menus-decisions-after-brief.md`) and the status of every item against the code (`2026-12-11-navigation-design-decisions.md`: 74 CHANGE, 6 API, 12 DS, 5 CONFLICT). The user approved the change list with these conflict rulings: settings LeftPanel stays a 300 px maximum; the admin left navigation stays as admin-ui does it; "Rebuild all menus" stays only in the Code changed alert; `SimpleFormHeader` is not changed (description stays in the form); originals get the strip, "Next flagged" and the Flagged filter (answer 93 overrides User decision 3 of plan 7f). **Next:** a plan for the CHANGE items (screen by screen: menu list, then settings page, then copy editor), reviewed by a subagent before execution; API items planned separately; DS gaps to the designer.
 - Plan 7g (Design changes from designer answers 1–111): implemented on 2026-12-11, 27 commits `47ad5ae44c`..HEAD on `bruno/feat/headless-cms/tree-structure-field` (plus the docs commits). Plan: `2026-12-11-navigation-menus-7g-design-changes.md`. No API change. Admin only: menu list, menu editor texts and behaviour, node type lead form, pickers, settings page texts and behaviour, URL template input, language copies drawer, detach in the editor and drawer, copy editor, and the strip, "Next flagged" and Flagged filter in originals. Every shipped CHANGE line in `2026-12-11-navigation-design-decisions.md` is marked DONE with its commit. Static chain green, 82 touched test files pass by path, dev browser checks done (menu list and editor, settings page and drawer, copies drawer and copy editor). See "Notes from plan 7g", "API items after 7g" and the 7g designer questions at the end of this file.
+- Plan 8 (API items after 7g): implemented on 2026-12-13, commits `fcdad8a59e`..HEAD (12 commits `18d16f61f5`..`d99d0123c0`, plus the docs commit) on `bruno/feat/headless-cms/tree-structure-field`. Plan: `2026-12-13-navigation-menus-8-api-items.md`. API and admin together in `@webiny/navigation-menus`, `-cms` and `-wb`: rule invalid area, date-only list conditions, page picker by menu language with published titles, short URL labels and model-named override labels, Restore pending that survives a reload, detach clearing the copy flags. A47 deploy date and date between are not built (Decisions 1, 2). See "Notes from plan 8", "API items after 7g" and the plan 8 designer questions at the end of this file.
 - Admin Result pattern (2026-12-07, after the rebase on `next` `7be2eefe73`): plan `2026-12-07-navigation-menus-admin-result-pattern.md`. Error codes follow `App/Entity/Error` on API and admin (`NavigationMenus/Menu/Stale`, …; `41f8a136b2`); the 17 admin features are gateway → repository → use case returning `Result` (`35e24e8900`); presenters check every result (`df2aa2ac44`); the editor opens with one `LoadMenuEditor` request (menu, copies, build status) and caches node types and fields for the session (`4f452d88f2`). Checked on dev: a reopen sends one request.
 - Contracts move (2026-12-06): the menu contracts (`NodeType`, `WatchTrigger`, `SettingsField`, `urlTemplate`, `isSafeMenuUrl`) moved from `api-core` into `@webiny/navigation-menus` (`api/contracts`); the bridges depend on it. Plan: `2026-12-06-navigation-menus-contracts-out-of-api-core.md`.
 
@@ -781,19 +782,49 @@ No data from 7g remains on dev. The Task 12c check created a throwaway French co
 - Task 10: an unhandled rejection in `MenuEditorPresenter.load.test` (`CopyEditorPresenter.ts:546`, predates the task; fixed in the final review fixes: the test's `getMenu` fake answered `ok(undefined)` for an unknown menu); a redundant `DetachCopyPresenter` registration; `detachCopyText` is a free-standing helper (matches the `*Text.ts` pattern); `CopyLine` has `duplicating: false` hard-coded.
 - Task 11: `searchEmpty` is derived in the component (follows the `filterEmpty` pattern); `noSearchMatchText` is a module helper (precedent `listUsageText`).
 
+## Notes from plan 8
+
+Plan: `2026-12-13-navigation-menus-8-api-items.md`. Commits `fcdad8a59e`..HEAD. Paths: nm = `packages/navigation-menus/src/`, cms = `packages/navigation-menus-cms/src/`, wb = `packages/navigation-menus-wb/src/`.
+
+### New contracts
+- Rule invalid area: `NavigationNodeQueryError.area?: NavigationNodeQueryArea` (`"conditions" | "order" | "limit"`) in the nm node type contracts, also on `NavigationNodeIssue` and the admin `MenuNodeIssue`. A shared `ListQueryErrorKey` lives in the nm contracts; the admin names the type `MenuRuleArea`. Issues without `area` render the 7g text. (`18d16f61f5`, `d45211751a`)
+- cms: value type `dateOnly` for datetime fields with `settings.type === "date"`; `DateOnlyCondition` expands `eq d` to `gte d` + `lt d+1` and `not d` to `OR(lt d, gte d+1)` (the stored value is `YYYY-MM-DDT00:00:00.000Z`), and adds `<field>_not: null` on lt bounds. (`18adaceac9`, `23b94eac96`)
+- wb GraphQL: `navigationMenusWb.searchPages(search, language, limit)` and `getPagesByEntryIds(entryIds, language)` (max 50 ids, error `WbNavigationPagesValidationError`). `NavigationPageView` merges the latest `WbPage`, the published entry and the language into `title`, `path`, `isDraft`, `languageMismatch`. Admin `NodeDataFormProps.language` (the menu revision language). (`3777202e77`, `91237c9f72`, `28b3dbaeee`)
+- Labels: the four cms URL template field labels are short ("Entry URL", "Model URL", "Default entry URL", "Default model URL"); `MenuSettingsPresenter.overrideLabel(node, settingKey)` adds " (<model>)" for wildcard fields ("Entry URL (Article)"). (`372f7d10dc`, `74a04328dc`)
+- Tombstone `restorePending?: true`: restore flags the tombstone instead of removing it; sync re-adds the node and drops the tombstone; `stripSyncFields` strips the flag from live nodes; the validator rejects it without `excludedFromSync`; `diffSourceChanges` counts flagged tombstones as not excluded. (`b79a497de1`, `df246956a9`)
+- Detach: the settings record update stays first, then a best-effort clear of the copy flags and tombstones from the latest tree (a failure is logged, the use case still succeeds; stale flags heal on the next editor save). (`d99d0123c0`)
+
+### Rulings (from the ledger)
+- Date-only `lt` bounds add `<field>_not: null`, so "before", "on or before" and "not on" never match entries without a date, the same on DDB, OpenSearch and SQL. Cost if wrong: undated entries are hidden from "not on".
+- The language Tag shows the code (the description "<path> · <language>" already shows the code; answer 15 accepted it). Cost if wrong: a label prop on `NodeDataFormProps` later.
+- Detach writes the record first and the tree second so a failed tree write never leaves a linked copy without `sourceNodeId`.
+
+### Deferred
+- Task 1: the limit-area test is at node-type level, not at `cmsNodes` build level; menuBuilder and graphql preview tests were not run on OpenSearch and SQL.
+- Task 2: `mapWhere` helper style; the `9999-12-31` edge.
+- Task 3: folder-access test for the picker; the published-merge block is shared by two repositories.
+- Task 4: the wildcard guard test is weak (it passes on the old check).
+- Task 5: test files are not type-checked by any gate (TS6310, pre-existing).
+- Task 6: duplicate import in `detach.test`; no base-conflict test; no read-failure test; `sourceTitleBefore` in `hasCopyFlags`.
+
+### Known limits
+- A stale sync can overwrite `restorePending` (the sync reads the tree before the restore flag lands).
+- The picker search matches the latest title while the picker shows the published title.
+- The language Tag shows the code, not the language name.
+
 ## API items after 7g
 
 The CHANGE lines that need API work, in `2026-12-11-navigation-design-decisions.md` (marked API or "API (moved by 7g)"):
 
-- Rule invalid area (line 61): build issues carry `reason` / `field` only. "Rule invalid: <area>" (conditions, order, limit) needs an area in `MenuNodeIssue` (`domain/MenuBuildStatus.ts`).
-- A9b: a date-only vs date-time field value type, and between / not between for dates. Then the admin labels (on, not on, between) follow.
-- A15 language filter: `WbPagesListWhereInput` has no language, so the page picker cannot list only pages of the menu's language.
-- A15 published title: the picker and the inherited title need the published revision's title (WB reads return latest revisions only), plus a "Draft" Tag when never published.
-- A41: the model-named override label "Entry URL (Article)" needs A107.
-- A47 deploy date: `CodeChanges` has no deploy date.
-- A85 Restore pending: restore removes the tombstone at once and returns no pending state, so the Tag cannot survive a reload.
-- A107: short labels "Entry URL" / "Model URL" come from the API field registrations (`ModelEntryUrlTemplateSettingsField`, `ModelModelUrlTemplateSettingsField`).
-- NEW: detach must clear `needsTranslation`, `missingTranslation`, `changedBySync` and `movedBySync` from the tree. `DetachMenuCopyUseCase` only resets the settings record, so a detached original keeps the flags (found in the Task 12c dev check).
+- DONE (`18d16f61f5`, `d45211751a`) Rule invalid area (line 61): build issues carry `reason` / `field` only. "Rule invalid: <area>" (conditions, order, limit) needs an area in `MenuNodeIssue` (`domain/MenuBuildStatus.ts`).
+- DONE except between (`18adaceac9`, `23b94eac96`; between NOT BUILT, plan 8 Decision 2) A9b: a date-only vs date-time field value type, and between / not between for dates. Then the admin labels (on, not on, between) follow.
+- DONE (`91237c9f72`, `3777202e77`) A15 language filter: `WbPagesListWhereInput` has no language, so the page picker cannot list only pages of the menu's language.
+- DONE (`3777202e77`, `91237c9f72`, `28b3dbaeee`) A15 published title: the picker and the inherited title need the published revision's title (WB reads return latest revisions only), plus a "Draft" Tag when never published.
+- DONE (`372f7d10dc`) A41: the model-named override label "Entry URL (Article)" needs A107.
+- NOT BUILT (plan 8 Decision 1: no deploy timestamp exists, needs a deployment manifest) A47 deploy date: `CodeChanges` has no deploy date.
+- DONE (`b79a497de1`, `df246956a9`) A85 Restore pending: restore removes the tombstone at once and returns no pending state, so the Tag cannot survive a reload.
+- DONE (`372f7d10dc`, `74a04328dc`) A107: short labels "Entry URL" / "Model URL" come from the API field registrations (`ModelEntryUrlTemplateSettingsField`, `ModelModelUrlTemplateSettingsField`).
+- DONE (`d99d0123c0`) NEW: detach must clear `needsTranslation`, `missingTranslation`, `changedBySync` and `movedBySync` from the tree. `DetachMenuCopyUseCase` only resets the settings record, so a detached original keeps the flags (found in the Task 12c dev check).
 
 ## Designer questions (from plan 7c and its follow-ups)
 
@@ -992,3 +1023,11 @@ These are admin-ui gaps we cannot close (we never edit `packages/admin-ui` or `p
 119. The progress bar in the copy strip is `w-80` (320 px) because admin-ui has no 360 px width; the design shows 360 px. Is 320 px right?
 120. A59 in the create-copy dialog: the drawer and the toolbar never disable a publishing mode (a blocked pick shows the reason in the note), but the "Create language copy" dialog still disables the publishing modes without the publish permission. Does A59 cover the create dialog too?
 121. While the editor saves, the menu settings drawer is read-only and the language copies drawer's writes are disabled with the reason "Wait for the save to finish." Right wording?
+
+### Plan 8: unavailable and changed behaviour
+122. Date conditions "not on" and "before" (and "on or before") never match entries without a date: on a date-only field an undated entry is left out of both. Right behaviour, or should "not on" include undated entries?
+123. "Between" for dates is not available: the CMS datetime filters have no `_between`. Right to leave it out, or should the CMS get it?
+124. The deploy date in the code-changed banner (answer 47) is not available: the API has no deploy timestamp. Right to leave it out?
+125. The page picker's language Tag for a stored page in another language shows the language code (for example "de"), because the description "<path> · <language>" already shows the code. Should it show the language name?
+126. The page picker search matches the latest revision's title, while the picker shows the published title. A page can show a title the search text does not match. Right, or should the search match the published title?
+127. The missing-settings sentence now names the model: "No Entry URL (Article) is set…". Right wording?
