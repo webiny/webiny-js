@@ -1,0 +1,86 @@
+import { createAbstraction } from "@webiny/feature/admin";
+
+export interface MenuDeleteBlockedCopy {
+    menuId: string;
+    /** The copy's menu title; the dialog line shows its language label as the title. */
+    title: string;
+    /** The identifier the copy's confirm text names; "" for a copy the host did not load. */
+    slug: string;
+    languageLabel: string;
+    /** "<status> · <sync mode label>". */
+    statusLine: string;
+    canDetach: boolean;
+    detachDisabledReason: string | null;
+    canDelete: boolean;
+    deleteDisabledReason: string | null;
+}
+
+export interface MenuDeleteConfirmState {
+    kind: "confirm";
+    menuId: string;
+    title: string;
+    /** The identifier the confirm text names. */
+    slug: string;
+    /** The language of a copy ("Delete <title> (<language>)?"); null on an original. */
+    languageLabel: string | null;
+    /** The blocked dialog a copy's confirm returns to after a success or a cancel. */
+    returnTo: MenuDeleteBlockedState | null;
+    deleting: boolean;
+    error: string | null;
+}
+
+export interface MenuDeleteBlockedState {
+    kind: "blocked";
+    menuId: string;
+    title: string;
+    copies: MenuDeleteBlockedCopy[];
+    /** True once no copy is left: "Delete menu" opens the original's confirm. */
+    canDeleteMenu: boolean;
+}
+
+export type MenuDeleteDialogState = MenuDeleteConfirmState | MenuDeleteBlockedState;
+
+export interface DeleteMenuOpenInput {
+    menuId: string;
+    title: string;
+    slug: string;
+    /** The language of a copy; null on an original. */
+    languageLabel: string | null;
+    /** The original's copies the host knows: any opens the blocked dialog instead of the confirm. */
+    copies: MenuDeleteBlockedCopy[];
+    /** Called after each successful delete with the deleted menu's id: a copy or the menu itself. */
+    onDeleted(menuId: string): void;
+}
+
+export interface DeleteMenuVm {
+    dialog: MenuDeleteDialogState | null;
+}
+
+export interface IDeleteMenuPresenter {
+    vm: DeleteMenuVm;
+    /** Opens the confirm, or the blocked dialog when the input has copies. */
+    open(input: DeleteMenuOpenInput): void;
+    confirmDelete(): Promise<void>;
+    /** A copy's confirm returns to the blocked dialog it came from; anything else closes. */
+    closeDeleteDialog(): void;
+    /** A copy's delete from the blocked dialog: asks to confirm, then returns there. */
+    requestCopyDelete(menuId: string): void;
+    /** The blocked dialog's "Delete menu", on once no copy is left. */
+    requestRootDelete(): void;
+    /** A copy was detached: it leaves the blocked dialog. */
+    copyDetached(menuId: string): void;
+    /** The host went away: the dialog closes and a delete in flight changes nothing here. */
+    dispose(): void;
+}
+
+export const DeleteMenuPresenter = createAbstraction<IDeleteMenuPresenter>(
+    "NavigationMenus/DeleteMenuPresenter"
+);
+
+export namespace DeleteMenuPresenter {
+    export type Interface = IDeleteMenuPresenter;
+    export type Vm = DeleteMenuVm;
+    export type OpenInput = DeleteMenuOpenInput;
+    export type BlockedCopy = MenuDeleteBlockedCopy;
+    export type DialogState = MenuDeleteDialogState;
+}

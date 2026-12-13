@@ -526,6 +526,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
             permissions: {
                 canCreate: editor.canCreate,
                 canEdit: editor.canEdit,
+                canDelete: editor.canDelete,
                 canPublish: editor.canPublish
             },
             dirty: editor.dirty,

@@ -33,6 +33,7 @@ const UNTITLED = "Untitled";
 export interface CopyLinePermissions {
     canCreate: boolean;
     canEdit: boolean;
+    canDelete: boolean;
     canPublish: boolean;
 }
 

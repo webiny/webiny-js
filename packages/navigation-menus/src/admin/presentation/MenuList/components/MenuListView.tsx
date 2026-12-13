@@ -23,8 +23,8 @@ import { CodeChangedLine } from "./CodeChangedLine.js";
 import { MenuListEmpty } from "./MenuListEmpty.js";
 import { MenuListLoadError } from "./MenuListLoadError.js";
 import { MenuListNoMatch } from "./MenuListNoMatch.js";
-import { DeleteMenuDialog } from "./DeleteMenuDialog.js";
-import { DeleteMenuBlockedDialog } from "./DeleteMenuBlockedDialog.js";
+import { DeleteMenuDialogs } from "../../Lifecycle/components/DeleteMenuDialogs.js";
+import { useDetachCopy } from "./useDetachCopy.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 
 const TRUNCATED = "Showing the first 1,000 menus. Search or filter to find the others.";
@@ -80,14 +80,12 @@ const HeaderActions = observer(({ presenter, onNewMenu }: NewMenuButtonProps) =>
 });
 
 const DeleteDialogs = observer(({ presenter }: PresenterProps) => {
-    const dialog = presenter.vm.deleteDialog;
-    if (!dialog) {
+    const detachCopy = useDetachCopy(presenter);
+    // The blocked dialog steps aside while Detach is open, and comes back when it closes.
+    if (presenter.detach.vm.open) {
         return null;
     }
-    if (dialog.kind === "blocked") {
-        return <DeleteMenuBlockedDialog presenter={presenter} dialog={dialog} />;
-    }
-    return <DeleteMenuDialog presenter={presenter} dialog={dialog} />;
+    return <DeleteMenuDialogs presenter={presenter.delete} onDetach={detachCopy} />;
 });
 
 const MenuListViewInner = observer(() => {

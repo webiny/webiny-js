@@ -7,6 +7,7 @@ const RETRY_OR_DELETE_FIRST = "Retry or delete this duplicate first.";
 export interface MenuActionPermissions {
     canCreate: boolean;
     canEdit: boolean;
+    canDelete: boolean;
 }
 
 /** The menu the actions are for: a list row's summary, or the editor's and the drawer's copy. */
@@ -28,6 +29,9 @@ export interface MenuActionState {
     /** Copies only; an original has nothing to detach. */
     canDetach: boolean;
     detachDisabledReason: string | null;
+    /** A stopped duplicate can be deleted; a running one can't. */
+    canDelete: boolean;
+    deleteDisabledReason: string | null;
     canRetryDuplicate: boolean;
     retryDisabledReason: string | null;
 }
@@ -63,6 +67,15 @@ export const menuActionState = (
         detachDisabledReason = SHARED_REASONS.saveOrDiscardFirst;
     }
 
+    let deleteDisabledReason: string | null = null;
+    if (!permissions.canDelete) {
+        deleteDisabledReason = SHARED_REASONS.notAllowedToDelete;
+    } else if (runningDuplicate) {
+        deleteDisabledReason = SHARED_REASONS.duplicating;
+    } else if (summary.hasUnsavedChanges) {
+        deleteDisabledReason = SHARED_REASONS.saveOrDiscardFirst;
+    }
+
     let retryDisabledReason: string | null = null;
     if (stoppedDuplicate && !permissions.canCreate) {
         retryDisabledReason = SHARED_REASONS.notAllowedToCreate;
@@ -75,6 +88,8 @@ export const menuActionState = (
         duplicateDisabledReason,
         canDetach: isCopy && detachDisabledReason === null,
         detachDisabledReason,
+        canDelete: deleteDisabledReason === null,
+        deleteDisabledReason,
         canRetryDuplicate: stoppedDuplicate && retryDisabledReason === null,
         retryDisabledReason
     };

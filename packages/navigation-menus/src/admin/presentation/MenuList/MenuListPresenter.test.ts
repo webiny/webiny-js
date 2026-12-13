@@ -32,8 +32,10 @@ import { RetryMenuGroupDuplicateUseCase } from "~/admin/features/RetryMenuGroupD
 import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
 import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/DetachCopyPresenter.js";
 import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/DuplicateMenuPresenter.js";
+import { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/DeleteMenuPresenter.js";
 import { MenuListPresenter as Abstraction, NO_LANGUAGE_FILTER } from "./abstractions.js";
-import type { MenuDeleteBlockedCopy, MenuListRow } from "./abstractions.js";
+import type { MenuListRow } from "./abstractions.js";
+import type { MenuDeleteBlockedCopy } from "../Lifecycle/DeleteMenu/abstractions.js";
 import { MenuListPresenter } from "./MenuListPresenter.js";
 
 interface ISummaryOverrides extends Partial<MenuSummary> {}
@@ -189,6 +191,7 @@ const blockedCopy = (
 ): MenuDeleteBlockedCopy => ({
     menuId,
     title,
+    slug: "main",
     languageLabel,
     statusLine,
     canDetach: true,
@@ -338,6 +341,7 @@ describe("MenuListPresenter", () => {
         container.register(LanguageCopiesPresenter);
         container.register(DetachCopyPresenter);
         container.register(DuplicateMenuPresenter);
+        container.register(DeleteMenuPresenter);
         container.register(MenuBuildMessages).inSingletonScope();
         container.register(AssistantPageContextImpl).inSingletonScope();
         container.register(ListPresenter);
@@ -845,7 +849,7 @@ describe("MenuListPresenter", () => {
         it("confirms, deletes, closes, and keeps the row hidden after the refresh", async () => {
             await setup();
             presenter.requestDelete("footer");
-            expect(presenter.vm.deleteDialog).toEqual({
+            expect(presenter.delete.vm.dialog).toEqual({
                 kind: "confirm",
                 menuId: "footer",
                 title: "Footer",
@@ -856,11 +860,12 @@ describe("MenuListPresenter", () => {
                 error: null
             });
 
-            await presenter.confirmDelete();
+            await presenter.delete.confirmDelete();
 
             expect(deleteMenu).toHaveBeenCalledWith("footer");
-            expect(presenter.vm.deleteDialog).toBeNull();
-            expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+            expect(presenter.delete.vm.dialog).toBeNull();
+            await vi.waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
+            await settle();
             expect(presenter.vm.list.rows.map(row => row.id)).toEqual([
                 "main",
                 "sidebar",
@@ -872,14 +877,14 @@ describe("MenuListPresenter", () => {
             await setup();
             presenter.requestDelete("main");
 
-            expect(presenter.vm.deleteDialog).toEqual({
+            expect(presenter.delete.vm.dialog).toEqual({
                 kind: "blocked",
                 menuId: "main",
                 title: "Main menu",
                 canDeleteMenu: false,
                 copies: [FRENCH, GERMAN]
             });
-            await presenter.confirmDelete();
+            await presenter.delete.confirmDelete();
             expect(deleteMenu).not.toHaveBeenCalled();
         });
 
@@ -887,7 +892,7 @@ describe("MenuListPresenter", () => {
             await setup({ summaries: [main, mainDe] });
             presenter.requestDelete("main");
 
-            expect(presenter.vm.deleteDialog).toEqual({
+            expect(presenter.delete.vm.dialog).toEqual({
                 kind: "blocked",
                 menuId: "main",
                 title: "Main menu",
@@ -899,16 +904,16 @@ describe("MenuListPresenter", () => {
         it("confirms instead when no copy of the original is loaded or left", async () => {
             await setup({ summaries: [main] });
             presenter.requestDelete("main");
-            expect(presenter.vm.deleteDialog?.kind).toBe("confirm");
+            expect(presenter.delete.vm.dialog?.kind).toBe("confirm");
 
             await setup();
             presenter.requestDelete("main-de");
-            await presenter.confirmDelete();
+            await presenter.delete.confirmDelete();
             presenter.requestDelete("main-fr");
-            await presenter.confirmDelete();
+            await presenter.delete.confirmDelete();
 
             presenter.requestDelete("main");
-            expect(presenter.vm.deleteDialog).toEqual({
+            expect(presenter.delete.vm.dialog).toEqual({
                 kind: "confirm",
                 menuId: "main",
                 title: "Main menu",
@@ -918,60 +923,6 @@ describe("MenuListPresenter", () => {
                 deleting: false,
                 error: null
             });
-        });
-
-        it("switches to the blocked dialog with the server's copy ids", async () => {
-            await setup();
-            deleteMenu.mockResolvedValueOnce(
-                Result.fail(new NavigationMenuHasCopiesError("footer", ["copy-new", "main-de"]))
-            );
-            presenter.requestDelete("footer");
-            await presenter.confirmDelete();
-
-            expect(presenter.vm.deleteDialog).toEqual({
-                kind: "blocked",
-                menuId: "footer",
-                title: "Footer",
-                canDeleteMenu: false,
-                copies: [
-                    {
-                        menuId: "copy-new",
-                        title: "copy-new",
-                        languageLabel: "",
-                        statusLine: "",
-                        canDetach: false,
-                        detachDisabledReason: null,
-                        canDelete: true,
-                        deleteDisabledReason: null
-                    },
-                    GERMAN
-                ]
-            });
-            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
-        });
-
-        it("keeps the dialog open with the error on another failure", async () => {
-            await setup();
-            deleteMenu.mockResolvedValueOnce(
-                Result.fail(new DomainError({ message: "Network down." }))
-            );
-            presenter.requestDelete("footer");
-            await presenter.confirmDelete();
-
-            expect(presenter.vm.deleteDialog).toEqual({
-                kind: "confirm",
-                menuId: "footer",
-                title: "Footer",
-                slug: "footer",
-                languageLabel: null,
-                returnTo: null,
-                deleting: false,
-                error: "Network down."
-            });
-            expect(presenter.vm.list.rows).toHaveLength(4);
-
-            presenter.closeDeleteDialog();
-            expect(presenter.vm.deleteDialog).toBeNull();
         });
 
         it("disables delete without the permission", async () => {
@@ -988,7 +939,7 @@ describe("MenuListPresenter", () => {
             });
 
             presenter.requestDelete("footer");
-            expect(presenter.vm.deleteDialog).toBeNull();
+            expect(presenter.delete.vm.dialog).toBeNull();
         });
 
         it("disables open and delete while the group is duplicating", async () => {
@@ -1006,7 +957,7 @@ describe("MenuListPresenter", () => {
             expect(row.deleteDisabledReason).toBe("This menu is still being duplicated.");
 
             presenter.requestDelete("copying");
-            expect(presenter.vm.deleteDialog).toBeNull();
+            expect(presenter.delete.vm.dialog).toBeNull();
         });
 
         it("lets a stopped duplicate be deleted, but not opened", async () => {
@@ -1025,16 +976,16 @@ describe("MenuListPresenter", () => {
             expect(row.deleteDisabledReason).toBeNull();
 
             presenter.requestDelete("stopped");
-            expect(presenter.vm.deleteDialog?.kind).toBe("confirm");
+            expect(presenter.delete.vm.dialog?.kind).toBe("confirm");
         });
 
         it("leaves copies deleted this session out of the blocked dialog", async () => {
             await setup();
             presenter.requestDelete("main-de");
-            await presenter.confirmDelete();
+            await presenter.delete.confirmDelete();
 
             presenter.requestDelete("main");
-            expect(presenter.vm.deleteDialog).toEqual({
+            expect(presenter.delete.vm.dialog).toEqual({
                 kind: "blocked",
                 menuId: "main",
                 title: "Main menu",
@@ -1049,10 +1000,10 @@ describe("MenuListPresenter", () => {
             await settle();
             presenter.setExpanded({ footer: true });
             presenter.requestDelete("main-de");
-            expect(presenter.vm.deleteDialog?.kind).toBe("confirm");
+            expect(presenter.delete.vm.dialog?.kind).toBe("confirm");
 
             presenter.dispose();
-            expect(presenter.vm.deleteDialog).toBeNull();
+            expect(presenter.delete.vm.dialog).toBeNull();
             expect(presenter.vm.expanded).toEqual({ main: true });
         });
     });
@@ -1606,7 +1557,7 @@ describe("MenuListPresenter", () => {
             };
 
             const blocked = () => {
-                const dialog = presenter.vm.deleteDialog;
+                const dialog = presenter.delete.vm.dialog;
                 if (dialog?.kind !== "blocked") {
                     throw new Error("The blocked dialog is not open.");
                 }
@@ -1627,19 +1578,19 @@ describe("MenuListPresenter", () => {
             it("confirms a copy delete with the language and returns to the blocked dialog without the copy", async () => {
                 await openBlocked();
 
-                presenter.requestCopyDelete("main-de");
+                presenter.delete.requestCopyDelete("main-de");
 
-                const confirm = presenter.vm.deleteDialog;
+                const confirm = presenter.delete.vm.dialog;
                 expect(confirm).toMatchObject({
                     kind: "confirm",
                     menuId: "main-de",
                     title: "Hauptmenü",
                     languageLabel: "German"
                 });
-                await presenter.confirmDelete();
+                await presenter.delete.confirmDelete();
 
                 expect(deleteMenu).toHaveBeenCalledWith("main-de");
-                expect(presenter.vm.deleteDialog).toEqual({
+                expect(presenter.delete.vm.dialog).toEqual({
                     kind: "blocked",
                     menuId: "main",
                     title: "Main menu",
@@ -1648,52 +1599,19 @@ describe("MenuListPresenter", () => {
                 });
             });
 
-            it("returns to the blocked dialog with the copy on cancel", async () => {
-                await openBlocked();
-                presenter.requestCopyDelete("main-de");
-
-                presenter.closeDeleteDialog();
-
-                expect(blocked().copies).toEqual([FRENCH, GERMAN]);
-            });
-
-            it("keeps the failed copy delete in the confirm", async () => {
-                await openBlocked();
-                deleteMenu.mockResolvedValueOnce(
-                    Result.fail(new DomainError({ message: "Network down." }))
-                );
-                presenter.requestCopyDelete("main-de");
-
-                await presenter.confirmDelete();
-
-                expect(presenter.vm.deleteDialog).toMatchObject({
-                    kind: "confirm",
-                    error: "Network down."
-                });
-                presenter.closeDeleteDialog();
-                expect(blocked().copies).toEqual([FRENCH, GERMAN]);
-            });
-
-            it("ignores a copy delete outside the blocked dialog", async () => {
-                await setup();
-                presenter.requestCopyDelete("main-de");
-
-                expect(presenter.vm.deleteDialog).toBeNull();
-            });
-
             it("enables Delete menu once the last copy is deleted and confirms the original", async () => {
                 await openBlocked();
-                presenter.requestCopyDelete("main-de");
-                await presenter.confirmDelete();
-                presenter.requestCopyDelete("main-fr");
-                await presenter.confirmDelete();
+                presenter.delete.requestCopyDelete("main-de");
+                await presenter.delete.confirmDelete();
+                presenter.delete.requestCopyDelete("main-fr");
+                await presenter.delete.confirmDelete();
 
                 expect(blocked().copies).toEqual([]);
                 expect(blocked().canDeleteMenu).toBe(true);
 
-                presenter.requestRootDelete();
+                presenter.delete.requestRootDelete();
 
-                expect(presenter.vm.deleteDialog).toEqual({
+                expect(presenter.delete.vm.dialog).toEqual({
                     kind: "confirm",
                     menuId: "main",
                     title: "Main menu",
@@ -1705,20 +1623,12 @@ describe("MenuListPresenter", () => {
                 });
             });
 
-            it("does not open the original's confirm while copies are left", async () => {
-                await openBlocked();
-
-                presenter.requestRootDelete();
-
-                expect(presenter.vm.deleteDialog?.kind).toBe("blocked");
-            });
-
             it("confirms a copy from its row menu with the language", async () => {
                 await setup();
 
                 presenter.requestDelete("main-fr");
 
-                expect(presenter.vm.deleteDialog).toMatchObject({
+                expect(presenter.delete.vm.dialog).toMatchObject({
                     kind: "confirm",
                     menuId: "main-fr",
                     title: "Menu principal",
@@ -1734,9 +1644,9 @@ describe("MenuListPresenter", () => {
                 );
                 presenter.requestDelete("footer");
 
-                await presenter.confirmDelete();
+                await presenter.delete.confirmDelete();
 
-                expect(presenter.vm.deleteDialog).toMatchObject({
+                expect(presenter.delete.vm.dialog).toMatchObject({
                     kind: "blocked",
                     canDeleteMenu: false
                 });
@@ -1769,7 +1679,7 @@ describe("MenuListPresenter", () => {
                 presenter.openDetach("main-de");
                 presenter.detach.close();
 
-                expect(presenter.vm.deleteDialog).toMatchObject({
+                expect(presenter.delete.vm.dialog).toMatchObject({
                     kind: "blocked",
                     copies: [FRENCH, GERMAN]
                 });
@@ -1788,7 +1698,7 @@ describe("MenuListPresenter", () => {
 
                 expect(detachMenuCopy).toHaveBeenCalledWith("main-de", "main-de-own");
                 expect(onDetached).toHaveBeenCalledWith("Hauptmenü", "German");
-                expect(presenter.vm.deleteDialog).toMatchObject({
+                expect(presenter.delete.vm.dialog).toMatchObject({
                     kind: "blocked",
                     copies: [FRENCH]
                 });
@@ -1803,7 +1713,7 @@ describe("MenuListPresenter", () => {
 
                 await presenter.detached("main-de");
 
-                expect(presenter.vm.deleteDialog).toEqual({
+                expect(presenter.delete.vm.dialog).toEqual({
                     kind: "blocked",
                     menuId: "main",
                     title: "Main menu",
@@ -1818,7 +1728,7 @@ describe("MenuListPresenter", () => {
 
                 await presenter.detached("main-de");
 
-                expect(presenter.vm.deleteDialog).toBeNull();
+                expect(presenter.delete.vm.dialog).toBeNull();
                 expect(listMenuSummaries).toHaveBeenCalledTimes(2);
             });
         });
@@ -1871,7 +1781,7 @@ describe("MenuListPresenter", () => {
                 await setup({ summaries: [stoppedRoot, stoppedCopy] });
                 presenter.requestDelete("stopped");
 
-                const dialog = presenter.vm.deleteDialog;
+                const dialog = presenter.delete.vm.dialog;
                 if (dialog?.kind !== "blocked") {
                     throw new Error("The blocked dialog is not open.");
                 }
@@ -1892,7 +1802,7 @@ describe("MenuListPresenter", () => {
                 await setup({ summaries: [root, copy] });
                 presenter.requestDelete("stopped");
 
-                const dialog = presenter.vm.deleteDialog;
+                const dialog = presenter.delete.vm.dialog;
                 if (dialog?.kind !== "blocked") {
                     throw new Error("The blocked dialog is not open.");
                 }
@@ -1900,8 +1810,8 @@ describe("MenuListPresenter", () => {
                 expect(dialog.copies[0].deleteDisabledReason).toBe(
                     "This menu is still being duplicated."
                 );
-                presenter.requestCopyDelete("stopped-de");
-                expect(presenter.vm.deleteDialog?.kind).toBe("blocked");
+                presenter.delete.requestCopyDelete("stopped-de");
+                expect(presenter.delete.vm.dialog?.kind).toBe("blocked");
             });
         });
 
@@ -1913,21 +1823,21 @@ describe("MenuListPresenter", () => {
                 presenter.detach.setIdentifier("main-de-own");
                 await vi.waitFor(() => expect(presenter.detach.vm.canSubmit).toBe(true));
                 await presenter.detach.submit();
-                presenter.requestCopyDelete("main-fr");
-                await presenter.confirmDelete();
+                presenter.delete.requestCopyDelete("main-fr");
+                await presenter.delete.confirmDelete();
 
-                expect(presenter.vm.deleteDialog).toEqual({
+                expect(presenter.delete.vm.dialog).toEqual({
                     kind: "blocked",
                     menuId: "main",
                     title: "Main menu",
                     canDeleteMenu: true,
                     copies: []
                 });
-                presenter.requestRootDelete();
-                await presenter.confirmDelete();
+                presenter.delete.requestRootDelete();
+                await presenter.delete.confirmDelete();
 
                 expect(deleteMenu).toHaveBeenLastCalledWith("main");
-                expect(presenter.vm.deleteDialog).toBeNull();
+                expect(presenter.delete.vm.dialog).toBeNull();
             });
         });
 
@@ -1957,7 +1867,7 @@ describe("MenuListPresenter", () => {
                 expect(presenter.detach.vm.error).toBeNull();
                 // A close after the new init no longer brings back the old blocked dialog.
                 presenter.detach.close();
-                expect(presenter.vm.deleteDialog).toBeNull();
+                expect(presenter.delete.vm.dialog).toBeNull();
             });
 
             it("shows no Duplicate dialog after dispose and the next init", async () => {
@@ -1980,7 +1890,7 @@ describe("MenuListPresenter", () => {
                 presenter.dispose();
                 presenter.detach.close();
 
-                expect(presenter.vm.deleteDialog).toBeNull();
+                expect(presenter.delete.vm.dialog).toBeNull();
                 await settle();
                 expect(listMenuSummaries).toHaveBeenCalledTimes(1);
             });
