@@ -213,6 +213,23 @@ describe("TargetReviewPresenter", () => {
         expect(publishedPayloads(setup.publisher)[0].review).toBeNull();
     });
 
+    it("skips the review lookup on the first load when the stored workflow is null", async () => {
+        await setup.presenter.init(createParams({ storedWorkflow: null }));
+
+        expect(setup.getTargetReview.execute).not.toHaveBeenCalled();
+        expect(setup.presenter.vm.status).toBe("none");
+
+        await setup.presenter.refresh();
+
+        expect(setup.getTargetReview.execute).toHaveBeenCalledTimes(1);
+    });
+
+    it("looks the review up when the stored workflow is omitted", async () => {
+        await setup.presenter.init(createParams());
+
+        expect(setup.getTargetReview.execute).toHaveBeenCalledTimes(1);
+    });
+
     it("hides the request action when the app passes canRequest false", async () => {
         await setup.presenter.init(createParams({ canRequest: false }));
 
