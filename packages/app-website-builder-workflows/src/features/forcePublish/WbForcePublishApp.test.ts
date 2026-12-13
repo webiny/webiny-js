@@ -15,7 +15,7 @@ const createApp = (): ForcePublishApp.Interface => {
 };
 
 describe("WbForcePublishApp", () => {
-    it("wb: id 'wb', label 'Website Builder', no picker, never writes the value", () => {
+    it("wb: id 'wb', label 'Website Builder', shows all pages, never writes the value", () => {
         const app = createApp();
         const onChange = vi.fn();
 
@@ -23,7 +23,7 @@ describe("WbForcePublishApp", () => {
 
         expect(app.id).toBe("wb");
         expect(app.label).toBe("Website Builder");
-        expect(view.container.innerHTML).toBe("");
+        expect(view.container.textContent).toBe("All pages.");
         expect(onChange).not.toHaveBeenCalled();
     });
 

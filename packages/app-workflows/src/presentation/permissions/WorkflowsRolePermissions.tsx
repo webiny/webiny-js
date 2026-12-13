@@ -178,7 +178,7 @@ export const WorkflowsRolePermissions = () => {
                             }
                         />
                         {access.forcePublish !== null && (
-                            <div className={"flex flex-col gap-sm pl-lg"}>
+                            <div className={"flex flex-col gap-sm pl-lg pt-sm"}>
                                 {apps.map(app => (
                                     <div key={app.id} className={"flex flex-col gap-xs"}>
                                         <Text size={"sm"} className={"font-semibold"}>

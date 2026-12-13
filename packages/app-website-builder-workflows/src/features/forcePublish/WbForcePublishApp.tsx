@@ -1,11 +1,13 @@
+import React from "react";
+import { Text } from "@webiny/admin-ui";
 import { ForcePublishApp as AppAbstraction } from "@webiny/app-workflows/settings/apps/abstractions.js";
 
 /*
  * The Website Builder has no targets to pick: pages are its only target, so `["*"]` already means
- * pages. The renderer shows nothing and never writes the value.
+ * pages. The renderer only says so and never writes the value.
  */
 const WbForcePublishTargets = () => {
-    return null;
+    return <Text size={"sm"}>{"All pages."}</Text>;
 };
 
 class WbForcePublishAppImpl implements AppAbstraction.Interface {
