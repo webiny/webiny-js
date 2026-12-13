@@ -72,6 +72,7 @@ const setup = (options: ISetupOptions = {}): ISetup => {
         onChange,
         errors: options.errors ?? {},
         readOnly: options.readOnly ?? false,
+        language: null,
         onTargetTitle: () => undefined
     };
     render(

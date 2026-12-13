@@ -9,10 +9,10 @@ import {
 class GetPagesByEntryIdsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: GetPagesByEntryIdsGateway.Interface) {}
 
-    async execute(entryIds: string[]): RepositoryAbstraction.Return {
+    async execute(entryIds: string[], language: string | null): RepositoryAbstraction.Return {
         let options: WbPageOption[];
         try {
-            options = await this.gateway.execute(entryIds);
+            options = await this.gateway.execute(entryIds, language);
         } catch (error) {
             return Result.fail(DomainError.from(error));
         }

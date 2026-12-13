@@ -81,6 +81,7 @@ const Harness = (props: IHarnessProps) => {
         onChange,
         errors: props.errors,
         readOnly: props.readOnly,
+        language: null,
         onTargetTitle: props.onTargetTitle
     };
     return <CmsModelForm {...formProps} />;

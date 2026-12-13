@@ -1,14 +1,15 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { WB_PAGE_SELECTION, toWbPageOptions } from "~/admin/features/wbPageSelection.js";
-import type { WbPagesListResponse } from "~/admin/features/wbPageSelection.js";
+import { WB_PAGE_SELECTION } from "~/admin/features/wbPageSelection.js";
+import { toWbPageOption } from "~/admin/features/wbPageSelection.js";
+import type { WbGetPagesByEntryIdsResponse } from "~/admin/features/wbPageSelection.js";
 import { GetPagesByEntryIdsGateway as GatewayAbstraction } from "./abstractions.js";
 
 const GET_PAGES = /* GraphQL */ `
-    query NavigationMenusWbGetPagesByEntryIds($entryIds: [String!], $limit: Int) {
-        websiteBuilder {
-            listPages(where: { entryId_in: $entryIds }, limit: $limit) {
+    query NavigationMenusWbGetPagesByEntryIds($entryIds: [String!]!, $language: String) {
+        navigationMenusWb {
+            getPagesByEntryIds(entryIds: $entryIds, language: $language) {
                 data {
                     ${WB_PAGE_SELECTION}
                 }
@@ -24,33 +25,36 @@ const GET_PAGES = /* GraphQL */ `
 
 interface GetPagesVariables {
     entryIds: string[];
-    limit: number;
+    language: string | null;
 }
 
 /**
- * The pages' latest revisions in one read. A page the API does not return (deleted, or one the
- * user cannot open) is simply absent.
+ * The pages in one read, with their published titles; a page of another language than the menu's
+ * is marked. A page the API does not return (deleted, or one the user cannot open) is simply absent.
  */
 class GetPagesByEntryIdsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(entryIds: string[]): GatewayAbstraction.Return {
+    async execute(entryIds: string[], language: string | null): GatewayAbstraction.Return {
         if (entryIds.length === 0) {
             return [];
         }
         const { data } = await unwrapGraphQLResponse(async () => {
-            const response = await this.client.execute<WbPagesListResponse, GetPagesVariables>({
+            const response = await this.client.execute<
+                WbGetPagesByEntryIdsResponse,
+                GetPagesVariables
+            >({
                 query: GET_PAGES,
-                variables: { entryIds, limit: entryIds.length }
+                variables: { entryIds, language }
             });
-            return response.websiteBuilder.listPages;
+            return response.navigationMenusWb.getPagesByEntryIds;
         });
 
         if (data === null) {
             throw new GatewayError({ message: "Could not load the pages." });
         }
 
-        return toWbPageOptions(data);
+        return data.map(toWbPageOption);
     }
 }
 

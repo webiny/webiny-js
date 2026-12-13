@@ -6,8 +6,8 @@ import {
 class GetPagesByEntryIdsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: GetPagesByEntryIdsRepository.Interface) {}
 
-    async execute(entryIds: string[]): UseCaseAbstraction.Return {
-        return this.repository.execute(entryIds);
+    async execute(entryIds: string[], language: string | null): UseCaseAbstraction.Return {
+        return this.repository.execute(entryIds, language);
     }
 }
 

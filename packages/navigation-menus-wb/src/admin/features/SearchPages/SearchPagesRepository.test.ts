@@ -27,19 +27,20 @@ const page: WbPageOption = {
     rootEntryId: "abc",
     title: "About",
     path: "/about",
-    language: null,
-    live: true
+    language: "en",
+    isDraft: false,
+    languageMismatch: false
 };
 
 describe("SearchPagesRepository", () => {
     it("returns the gateway's pages", async () => {
         const execute = vi.fn().mockResolvedValue([page]);
 
-        const result = await createRepository(execute).execute("abo");
+        const result = await createRepository(execute).execute("abo", "en");
 
         expect(result.isOk()).toBe(true);
         expect(result.value).toEqual([page]);
-        expect(execute).toHaveBeenCalledWith("abo");
+        expect(execute).toHaveBeenCalledWith("abo", "en");
     });
 
     it("fails with the gateway's code", async () => {
@@ -49,7 +50,7 @@ describe("SearchPagesRepository", () => {
                 new GatewayError({ code: "SECURITY_NOT_AUTHORIZED", message: "Not authorized!" })
             );
 
-        const result = await createRepository(execute).execute("abo");
+        const result = await createRepository(execute).execute("abo", "en");
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(DomainError);
@@ -70,13 +71,17 @@ describe("SearchPagesUseCase", () => {
 
     it("returns the pages", async () => {
         const container = withResponse(() => ({
-            websiteBuilder: {
-                listPages: {
+            navigationMenusWb: {
+                searchPages: {
                     data: [
                         {
                             entryId: "abc",
-                            live: { version: 2 },
-                            properties: { title: "About", path: "/about" }
+                            rootEntryId: "abc",
+                            title: "About",
+                            path: "/about",
+                            language: "en",
+                            isDraft: false,
+                            languageMismatch: false
                         }
                     ],
                     error: null
@@ -84,7 +89,7 @@ describe("SearchPagesUseCase", () => {
             }
         }));
 
-        const result = await SearchPagesFeature.resolve(container).useCase.execute("abo");
+        const result = await SearchPagesFeature.resolve(container).useCase.execute("abo", "en");
 
         expect(result.value).toEqual([page]);
     });
@@ -94,7 +99,7 @@ describe("SearchPagesUseCase", () => {
             throw new Error("Network down");
         });
 
-        const result = await SearchPagesFeature.resolve(container).useCase.execute("abo");
+        const result = await SearchPagesFeature.resolve(container).useCase.execute("abo", "en");
 
         expect(result.isFail()).toBe(true);
         expect(result.error.code).toBe(DomainError.DEFAULT_CODE);

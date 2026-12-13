@@ -19,7 +19,7 @@ interface PageAutoCompleteOption {
     item?: WbPageOption;
 }
 
-interface PageStatusProps {
+interface PageTagsProps {
     page: WbPageOption;
 }
 
@@ -28,11 +28,16 @@ const pageDescription = (page: WbPageOption): string => {
     return page.language ? `${page.path} · ${page.language}` : page.path;
 };
 
-const PageStatus = ({ page }: PageStatusProps) => {
-    if (page.live) {
-        return <Tag content={"Published"} variant={"success-light"} />;
-    }
-    return <Tag content={"Draft"} variant={"neutral-muted"} />;
+/** "Draft" for a page without a published revision; the page's language when not the menu's. */
+const PageTags = ({ page }: PageTagsProps) => {
+    return (
+        <>
+            {page.isDraft ? <Tag content={"Draft"} variant={"neutral-muted"} /> : null}
+            {page.languageMismatch && page.language ? (
+                <Tag content={page.language} variant={"warning-light"} />
+            ) : null}
+        </>
+    );
 };
 
 const PageOption = (page: WbPageOption) => {
@@ -40,7 +45,7 @@ const PageOption = (page: WbPageOption) => {
         <div className={"flex flex-col"}>
             <div className={"flex items-center gap-sm"}>
                 <Text>{page.title}</Text>
-                <PageStatus page={page} />
+                <PageTags page={page} />
             </div>
             <Text size={"sm"}>{pageDescription(page)}</Text>
         </div>
@@ -88,14 +93,14 @@ const storedEntryId = (data: Record<string, unknown>): string | null => {
 };
 
 export const WbPageForm = observer((props: NodeDataFormProps) => {
-    const { data, onChange, errors, readOnly, onTargetTitle } = props;
+    const { data, onChange, errors, readOnly, language, onTargetTitle } = props;
     const { presenter } = useFeature(WbPageFormPresenterFeature);
     const { vm } = presenter;
     const entryId = storedEntryId(data);
 
     useEffect(() => {
-        presenter.init({ entryId, onTargetTitle });
-    }, [presenter, entryId, onTargetTitle]);
+        presenter.init({ entryId, language, onTargetTitle });
+    }, [presenter, entryId, language, onTargetTitle]);
 
     useEffect(() => {
         return () => presenter.dispose();
@@ -142,7 +147,7 @@ export const WbPageForm = observer((props: NodeDataFormProps) => {
                     picked ? (
                         <span className={"flex items-center gap-sm"}>
                             {pageDescription(picked)}
-                            <PageStatus page={picked} />
+                            <PageTags page={picked} />
                         </span>
                     ) : undefined
                 }

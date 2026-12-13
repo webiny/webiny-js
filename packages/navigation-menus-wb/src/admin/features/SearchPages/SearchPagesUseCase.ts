@@ -3,8 +3,8 @@ import { SearchPagesRepository, SearchPagesUseCase as UseCaseAbstraction } from 
 class SearchPagesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: SearchPagesRepository.Interface) {}
 
-    async execute(search: string): UseCaseAbstraction.Return {
-        return this.repository.execute(search);
+    async execute(search: string, language: string | null): UseCaseAbstraction.Return {
+        return this.repository.execute(search, language);
     }
 }
 

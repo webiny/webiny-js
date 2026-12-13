@@ -22,12 +22,14 @@ export interface WbPageFormVm {
 export interface WbPageFormInput {
     /** The stored `data.entryId`. */
     entryId: string | null;
+    /** The menu's language: searches list its pages, and a read marks a page of another one. */
+    language: string | null;
     onTargetTitle(title: string | null): void;
 }
 
 export interface IWbPageFormPresenter {
     vm: WbPageFormVm;
-    /** Follows the stored page; called on mount and whenever the stored id changes. */
+    /** Follows the stored page; called on mount and whenever the stored id or language changes. */
     init(input: WbPageFormInput): void;
     /** Searches 300 ms after the last call. */
     setSearch(text: string): void;

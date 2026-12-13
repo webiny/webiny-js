@@ -31,6 +31,8 @@ interface ISetupOptions {
     data?: Record<string, unknown>;
     errors?: Record<string, string>;
     readOnly?: boolean;
+    /** The menu language; "en" by default. */
+    language?: string | null;
     read?: PagesResult;
     /** The read-back never answers. */
     readPending?: boolean;
@@ -50,7 +52,8 @@ const ABOUT: WbPageOption = {
     title: "About",
     path: "/de/about",
     language: "de",
-    live: false
+    isDraft: true,
+    languageMismatch: true
 };
 
 const CONTACT: WbPageOption = {
@@ -59,7 +62,8 @@ const CONTACT: WbPageOption = {
     title: "Contact",
     path: "/contact",
     language: null,
-    live: true
+    isDraft: false,
+    languageMismatch: false
 };
 
 beforeAll(() => {
@@ -99,6 +103,7 @@ const setup = (options: ISetupOptions = {}): ISetup => {
         onChange,
         errors: options.errors ?? {},
         readOnly: options.readOnly ?? false,
+        language: options.language === undefined ? "en" : options.language,
         onTargetTitle
     };
     render(
@@ -120,17 +125,38 @@ const typeSearch = (text: string): void => {
 };
 
 describe("WbPageForm", () => {
-    it("reads the stored page back and shows its title, path, language and status", async () => {
+    it("reads the stored page back in the menu language and shows its title, path and tags", async () => {
         const { read, onTargetTitle } = setup({
             data: { entryId: "about", rootEntryId: "about" }
         });
 
         await waitFor(() => expect(pageInput().value).toBe("About"));
         expect(read).toHaveBeenCalledTimes(1);
-        expect(read).toHaveBeenCalledWith(["about"]);
+        expect(read).toHaveBeenCalledWith(["about"], "en");
         expect(screen.getByText("/de/about · de")).toBeTruthy();
         expect(screen.getByText("Draft")).toBeTruthy();
+        expect(screen.getByText("de")).toBeTruthy();
         expect(onTargetTitle).toHaveBeenCalledWith("About");
+    });
+
+    it("shows no tags for a published page in the menu language", async () => {
+        setup({
+            data: { entryId: "contact", rootEntryId: "root-contact" },
+            read: Result.ok([CONTACT])
+        });
+
+        await waitFor(() => expect(pageInput().value).toBe("Contact"));
+        expect(screen.queryByText("Draft")).toBeNull();
+        expect(screen.queryByText("Published")).toBeNull();
+    });
+
+    it("reads without a language when the menu has none", async () => {
+        const { read } = setup({
+            data: { entryId: "about", rootEntryId: "about" },
+            language: null
+        });
+
+        await waitFor(() => expect(read).toHaveBeenCalledWith(["about"], null));
     });
 
     it("stores nothing when the page field is cleared", async () => {
@@ -184,15 +210,16 @@ describe("WbPageForm", () => {
         expect(await screen.findByText("Pick a page.")).toBeTruthy();
     });
 
-    it("searches, shows each page's description and status, and stores the picked page", async () => {
+    it("searches in the menu language, shows each page's description and tags, and stores the picked page", async () => {
         const { search, onChange, onTargetTitle } = setup();
 
         typeSearch("con");
-        await waitFor(() => expect(search).toHaveBeenCalledWith("con"));
+        await waitFor(() => expect(search).toHaveBeenCalledWith("con", "en"));
         expect(await screen.findByText("/contact")).toBeTruthy();
         expect(screen.getByText("/de/about · de")).toBeTruthy();
-        expect(screen.getByText("Published")).toBeTruthy();
         expect(screen.getByText("Draft")).toBeTruthy();
+        expect(screen.getByText("de")).toBeTruthy();
+        expect(screen.queryByText("Published")).toBeNull();
 
         fireEvent.click(screen.getByText("Contact"));
 
@@ -234,7 +261,7 @@ describe("WbPageForm", () => {
         await waitFor(() => expect(pageInput().value).toBe("About"));
 
         typeSearch("xyz");
-        await waitFor(() => expect(search).toHaveBeenCalledWith("xyz"));
+        await waitFor(() => expect(search).toHaveBeenCalledWith("xyz", "en"));
 
         expect(await screen.findByText("No pages found.")).toBeTruthy();
         expect(screen.queryByRole("option", { name: /About/ })).toBeNull();
