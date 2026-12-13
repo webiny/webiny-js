@@ -56,10 +56,18 @@ const URL_OVERRIDE_TEXT = "URL override";
 export const PREVIEW_TAG: RowTag = { text: "Preview", variant: "neutral-light", dismiss: null };
 
 /**
- * "Rule invalid: <reason>"; a reason Decision 15 does not name shows "Rule invalid" alone, and
- * an empty field name leaves the field part out.
+ * "Rule invalid: <area>" when the API names the area; otherwise "Rule invalid: <reason>". A reason
+ * Decision 15 does not name shows "Rule invalid" alone, and an empty field name leaves the field
+ * part out.
  */
-const queryInvalidText = (reason: string | undefined, field: string | undefined): string => {
+const queryInvalidText = (
+    reason: string | undefined,
+    field: string | undefined,
+    area: string | null | undefined
+): string => {
+    if (area) {
+        return `${RULE_INVALID_TEXT}: ${area}`;
+    }
     const name = field ? ` ${field}` : "";
     if (reason === "fieldRemoved") {
         return `${RULE_INVALID_TEXT}: field${name} removed`;
@@ -85,7 +93,7 @@ const issueText = (issue: MenuNodeIssue): string | null => {
         case "generatedUrlNotBuilt":
             return `${issue.count ?? 0} URLs not built`;
         case "queryInvalid":
-            return queryInvalidText(issue.reason, issue.field);
+            return queryInvalidText(issue.reason, issue.field, issue.area);
         default:
             return null;
     }
@@ -120,7 +128,10 @@ export const rowFlags = (input: RowFlagsInput): RowTag[] => {
     }
     // A node retyped away from a list type can keep a stale preview entry.
     if (input.queryError && input.expands && input.previewLoaded) {
-        add(queryInvalidText(input.queryError.code, input.queryError.field), DESTRUCTIVE);
+        add(
+            queryInvalidText(input.queryError.code, input.queryError.field, input.queryError.area),
+            DESTRUCTIVE
+        );
     }
     // Copy-only flags: a detached copy keeps them in its tree, so an original never shows them.
     if (input.isCopy && node.needsTranslation) {

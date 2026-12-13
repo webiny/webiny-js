@@ -222,6 +222,64 @@ describe("rowFlags", () => {
         expect(texts(tags)).toEqual(["Rule invalid: field Region removed"]);
     });
 
+    it("names the area of a build issue", () => {
+        const tags = rowFlags(
+            input({
+                issues: [
+                    {
+                        code: "queryInvalid",
+                        reason: "fieldRemoved",
+                        field: "Region",
+                        area: "conditions"
+                    }
+                ]
+            })
+        );
+
+        expect(texts(tags)).toEqual(["Rule invalid: conditions"]);
+    });
+
+    it("names the order and limit areas", () => {
+        const order = rowFlags(
+            input({
+                issues: [{ code: "queryInvalid", reason: "operatorNotAllowed", area: "order" }]
+            })
+        );
+        const limit = rowFlags(
+            input({
+                issues: [{ code: "queryInvalid", reason: "operatorNotAllowed", area: "limit" }]
+            })
+        );
+
+        expect(texts(order)).toEqual(["Rule invalid: order"]);
+        expect(texts(limit)).toEqual(["Rule invalid: limit"]);
+    });
+
+    it("shows one area tag when the build issue and the preview error name the same area", () => {
+        const tags = rowFlags(
+            input({
+                expands: true,
+                previewLoaded: true,
+                issues: [
+                    {
+                        code: "queryInvalid",
+                        reason: "fieldRemoved",
+                        field: "Region",
+                        area: "conditions"
+                    }
+                ],
+                queryError: {
+                    code: "fieldRemoved",
+                    field: "Region",
+                    area: "conditions",
+                    message: "Removed."
+                }
+            })
+        );
+
+        expect(texts(tags)).toEqual(["Rule invalid: conditions"]);
+    });
+
     it("tags the copy flags", () => {
         const tags = rowFlags(
             input({

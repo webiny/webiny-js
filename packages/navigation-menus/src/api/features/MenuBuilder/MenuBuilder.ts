@@ -156,11 +156,15 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
             return [];
         }
         if (expansion.error) {
-            this.addIssue(state.nodeIssues, node.id, {
+            const issue: NavigationNodeIssue = {
                 code: "queryInvalid",
                 reason: expansion.error.code,
                 field: expansion.error.field
-            });
+            };
+            if (expansion.error.area) {
+                issue.area = expansion.error.area;
+            }
+            this.addIssue(state.nodeIssues, node.id, issue);
             return [];
         }
         const result: ResolvedNavigationNode[] = [];

@@ -77,6 +77,7 @@ class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
             type NavigationNodeQueryError {
                 code: String!
                 field: String!
+                area: String
                 message: String!
             }
 

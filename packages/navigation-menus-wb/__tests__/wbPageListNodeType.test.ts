@@ -285,6 +285,7 @@ describe("wbPageList node type", () => {
                     error: {
                         code: "operatorNotAllowed",
                         field: "where",
+                        area: "conditions",
                         message: expect.any(String)
                     }
                 }
@@ -302,8 +303,18 @@ describe("wbPageList node type", () => {
             expect(expansion.error).toEqual({
                 code: "operatorNotAllowed",
                 field: "limit",
+                area: "limit",
                 message: expect.any(String)
             });
+        });
+
+        it("should report the order area for a stored sort that no longer parses", async () => {
+            const [expansion] = await getNodeType().expand!(
+                [createNode("n1", { sort: ["nope_ASC"] })],
+                nodeContext
+            );
+
+            expect(expansion.error).toMatchObject({ field: "sort", area: "order" });
         });
 
         it("should throw when the page read fails", async () => {
