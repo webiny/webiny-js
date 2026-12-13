@@ -1,13 +1,13 @@
+import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/index.js";
 import type { PersistenceErrorSource } from "~/domain/PersistenceErrorSource.js";
-import { WorkflowsAdminUrlService } from "~/features/notifications/WorkflowsAdminUrlService/abstractions.js";
 import { ReviewTargetLink } from "~/features/notifications/ReviewTargetLink/abstractions.js";
 import { ReviewTargetLinkService as Abstraction } from "./abstractions.js";
 
 class ReviewTargetLinkServiceImpl implements Abstraction.Interface {
     public constructor(
-        private adminUrl: WorkflowsAdminUrlService.Interface,
+        private publicUrls: PublicUrls.Interface,
         private tenantContext: TenantContext.Interface,
         private logger: Logger.Interface,
         private links: ReviewTargetLink.Interface[]
@@ -20,8 +20,8 @@ class ReviewTargetLinkServiceImpl implements Abstraction.Interface {
             if (!link) {
                 return null;
             }
-            const adminUrl = await this.adminUrl.get();
-            if (!adminUrl) {
+            const adminUrl = await this.publicUrls.getAdminUrl();
+            if (!adminUrl.isKnown()) {
                 return null;
             }
             // The tenant the review lives in: the admin's `TenancyProvider` opens it from the
@@ -38,7 +38,8 @@ class ReviewTargetLinkServiceImpl implements Abstraction.Interface {
                 targetRevisionId: params.targetRevisionId
             });
             const separator = path.includes("?") ? "&" : "?";
-            const url = `${adminUrl}${path}${separator}tenantId=${encodeURIComponent(tenantId)}`;
+            const base = adminUrl.toString();
+            const url = `${base}${path}${separator}tenantId=${encodeURIComponent(tenantId)}`;
             if (!params.reviewId) {
                 return url;
             }
@@ -64,10 +65,5 @@ class ReviewTargetLinkServiceImpl implements Abstraction.Interface {
 
 export const ReviewTargetLinkService = Abstraction.createImplementation({
     implementation: ReviewTargetLinkServiceImpl,
-    dependencies: [
-        WorkflowsAdminUrlService,
-        TenantContext,
-        Logger,
-        [ReviewTargetLink, { multiple: true }]
-    ]
+    dependencies: [PublicUrls, TenantContext, Logger, [ReviewTargetLink, { multiple: true }]]
 });

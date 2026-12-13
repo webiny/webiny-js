@@ -22,7 +22,6 @@ import { ReviewNotifierService } from "~/features/notifications/ReviewNotifierSe
 import { ReviewTargetLink } from "~/features/notifications/ReviewTargetLink/index.js";
 import { ReviewTargetLinkService } from "~/features/notifications/ReviewTargetLinkService/index.js";
 import { ReviewWebsocketSender } from "~/features/notifications/ReviewWebsocketSender/index.js";
-import { WorkflowsAdminUrlService } from "~/features/notifications/WorkflowsAdminUrlService/index.js";
 import { ReviewStepReachedNotifications } from "~/features/notifications/handlers/ReviewStepReachedNotifications.js";
 import { ReviewStepReassignedNotifications } from "~/features/notifications/handlers/ReviewStepReassignedNotifications.js";
 import { ReviewStepTakenOverNotifications } from "~/features/notifications/handlers/ReviewStepTakenOverNotifications.js";
@@ -82,7 +81,7 @@ const CHANGE_ONLY: HandlerRegistration[] = [
 ];
 
 describe("ReviewNotificationsFeature registration (R182, R199, R253)", () => {
-    it("registers the notifier, the sender, the change notifier, the recipient, admin URL and link services once", async () => {
+    it("registers the notifier, the sender, the change notifier, the recipient and link services once", async () => {
         const { context } = await createContextHandler();
         const { container } = context;
 
@@ -90,7 +89,6 @@ describe("ReviewNotificationsFeature registration (R182, R199, R253)", () => {
         expect(container.resolveAll(ReviewWebsocketSender)).toHaveLength(1);
         expect(container.resolveAll(ReviewChangeNotifierService)).toHaveLength(1);
         expect(container.resolveAll(NotificationRecipientService)).toHaveLength(1);
-        expect(container.resolveAll(WorkflowsAdminUrlService)).toHaveLength(1);
         expect(container.resolveAll(ReviewTargetLinkService)).toHaveLength(1);
         // The CMS and Website Builder adapters register the ports in their own packages.
         expect(container.resolveAll(ReviewTargetLink)).toHaveLength(0);
