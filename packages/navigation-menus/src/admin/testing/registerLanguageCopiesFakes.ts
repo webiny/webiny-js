@@ -7,13 +7,16 @@ import { GetMenuSourceChangesUseCase } from "~/admin/features/GetMenuSourceChang
 import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
 import { SyncMenuCopyUseCase } from "~/admin/features/SyncMenuCopy/abstractions.js";
 import { DetachCopyPresenter } from "~/admin/presentation/Lifecycle/DetachCopy/DetachCopyPresenter.js";
+import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
+import { DeleteMenuPresenter } from "~/admin/presentation/Lifecycle/DeleteMenu/DeleteMenuPresenter.js";
 
 const NOT_EXPECTED = "Not expected in this test.";
 
 /**
  * The language copies drawer's write and preview use cases for editor tests that never open the
  * drawer (7e Task 8): each answers a failed `Result`. Registers `DetachCopyPresenter` too, the
- * drawer's and the editor's Detach dialog (A63). The tests register `GetMenuCopiesUseCase`,
+ * drawer's and the editor's Detach dialog (A63), and the editor's `DeleteMenuPresenter` with a
+ * failing `DeleteMenuUseCase` (Decision 1). The tests register `GetMenuCopiesUseCase`,
  * `CheckMenuSlugUseCase`, `MenuBuildMessages` and `NavigationMenuPermissions` themselves.
  */
 export const registerLanguageCopiesFakes = (container: Container): void => {
@@ -37,4 +40,8 @@ export const registerLanguageCopiesFakes = (container: Container): void => {
         execute: fail
     } as unknown as DetachMenuCopyUseCase.Interface);
     container.register(DetachCopyPresenter);
+    container.registerInstance(DeleteMenuUseCase, {
+        execute: fail
+    } as unknown as DeleteMenuUseCase.Interface);
+    container.register(DeleteMenuPresenter);
 };

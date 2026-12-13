@@ -87,6 +87,9 @@ import { MenuSettingsPresenter } from "./MenuSettings/abstractions.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
 import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
+import { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.js";
+import type { MenuDeleteBlockedCopy } from "../Lifecycle/DeleteMenu/abstractions.js";
+import { BlockedCopy } from "../Lifecycle/DeleteMenu/BlockedCopy.js";
 import { detachCopyText } from "../Lifecycle/detachCopyText.js";
 import { menuActionState } from "../menuActionState.js";
 import type { MenuActionPermissions } from "../menuActionState.js";
@@ -255,6 +258,8 @@ class MenuEditorPresenterImpl
     readonly notBuiltMembers = new NotBuiltMembers(this);
     private readonly revisionWrites: RevisionWrites;
     private readonly editorCopies: EditorCopies;
+    /** `delete` is a reserved word: no parameter property. */
+    readonly delete: DeleteMenuPresenter.Interface;
 
     constructor(
         private readonly getMenu: GetMenuUseCase.Interface,
@@ -276,9 +281,11 @@ class MenuEditorPresenterImpl
         public readonly languageCopies: LanguageCopiesPresenter.Interface,
         public readonly duplicate: DuplicateMenuPresenter.Interface,
         public readonly detach: DetachCopyPresenter.Interface,
+        deletePresenter: DeleteMenuPresenter.Interface,
         public readonly copyEditor: CopyEditorPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
+        this.delete = deletePresenter;
         this.draft = new MenuDraft();
         this.quietReload = new QuietReload(this, getMenu);
         this.revisionWrites = new RevisionWrites(
@@ -356,6 +363,7 @@ class MenuEditorPresenterImpl
             languageCopies: false,
             duplicate: false,
             detach: false,
+            delete: false,
             copyEditor: false,
             getMenu: false,
             listNodeTypes: false,
@@ -385,7 +393,7 @@ class MenuEditorPresenterImpl
         const readOnlyReason = this.readOnlyReason();
         const isCopy = record !== null && record.source !== null;
         const listNodeCount = countListNodes(this.tree, this.kinds());
-        const detach = this.detachState();
+        const actions = this.actionState();
         return {
             loading: this.loading,
             loadError: this.loadError,
@@ -431,8 +439,12 @@ class MenuEditorPresenterImpl
             canPublish: this.permissions.canPublish("menu"),
             canUnpublish: this.permissions.canUnpublish("menu"),
             canDelete: this.permissions.canDelete("menu"),
-            canDetach: detach.canDetach,
-            detachDisabledReason: detach.detachDisabledReason,
+            canDetach: actions.canDetach,
+            detachDisabledReason: actions.detachDisabledReason,
+            canDuplicate: actions.canDuplicate,
+            duplicateDisabledReason: actions.duplicateDisabledReason,
+            canDeleteMenu: actions.canDelete,
+            deleteMenuDisabledReason: actions.deleteDisabledReason,
             canReadSettings: this.permissions.canRead("settings")
         };
     }
@@ -1051,6 +1063,7 @@ class MenuEditorPresenterImpl
         this.languageCopies.dispose();
         this.duplicate.dispose();
         this.detach.dispose();
+        this.delete.dispose();
     }
 
     /** Opens the language copies drawer for the open menu (Decision 5). */
@@ -1058,9 +1071,55 @@ class MenuEditorPresenterImpl
         this.editorCopies.open();
     }
 
-    openDetach(): void {
+    openDetach(menuId?: string): void {
         const menu = this.menu;
-        if (!menu || !this.detachState().canDetach) {
+        if (!menu) {
+            return;
+        }
+        if (menuId === undefined || menuId === menu.menuId) {
+            this.openOwnDetach(menu);
+            return;
+        }
+        this.openCopyDetach(menuId);
+    }
+
+    openDelete(onMenuDeleted: () => void): void {
+        const menu = this.menu;
+        const group = this.group;
+        if (!menu || !group || this.viewingRevision || !this.actionState().canDelete) {
+            return;
+        }
+        const isCopy = this.isCopy();
+        let languageLabel: string | null = null;
+        let copies: MenuDeleteBlockedCopy[] = [];
+        if (isCopy) {
+            languageLabel = this.languageLabel(menu.language);
+        } else {
+            copies = this.blockedCopies();
+        }
+        const openMenuId = menu.menuId;
+        this.delete.open({
+            menuId: openMenuId,
+            title: menu.title,
+            slug: group.slug,
+            languageLabel,
+            copies,
+            onDeleted: deletedId => {
+                if (this.disposed) {
+                    return;
+                }
+                if (deletedId === openMenuId) {
+                    onMenuDeleted();
+                    return;
+                }
+                this.copyRemoved(deletedId);
+            }
+        });
+    }
+
+    /** The open copy's Detach: a detach toasts and loads the menu again, as an original (A63). */
+    private openOwnDetach(menu: MenuRevisionData): void {
+        if (!this.actionState().canDetach) {
             return;
         }
         const title = menu.title;
@@ -1080,6 +1139,50 @@ class MenuEditorPresenterImpl
         });
     }
 
+    /** A copy of the open original, from the blocked delete dialog: it leaves the copies. */
+    private openCopyDetach(menuId: string): void {
+        const item = this.copies.find(copy => copy.menuId === menuId);
+        if (!item) {
+            return;
+        }
+        const title = item.title;
+        const languageLabel = this.languageLabel(item.language);
+        this.detach.open({
+            menuId,
+            title,
+            languageLabel,
+            onClosed: detached => {
+                if (!detached || this.disposed) {
+                    return;
+                }
+                const text = detachCopyText(title, languageLabel);
+                this.notifier?.success(text);
+                this.delete.copyDetached(menuId);
+                this.copyRemoved(menuId);
+            }
+        });
+    }
+
+    /** A copy deleted or detached from the blocked delete dialog leaves the language switcher. */
+    private copyRemoved(menuId: string): void {
+        this.copies = this.copies.filter(copy => copy.menuId !== menuId);
+    }
+
+    /** The blocked delete dialog's lines of the open original's copies (Decision 1). */
+    private blockedCopies(): MenuDeleteBlockedCopy[] {
+        const slug = this.group?.slug ?? "";
+        const duplicating = this.group?.duplicating ?? false;
+        const permissions = this.actionPermissions();
+        const copies: MenuDeleteBlockedCopy[] = [];
+        for (const item of this.copies) {
+            const languageLabel = this.languageLabel(item.language);
+            const context = { languageLabel, permissions };
+            const copy = BlockedCopy.fromCopyItem(item, duplicating, slug, context);
+            copies.push(copy.toCopy());
+        }
+        return copies;
+    }
+
     /** The group record is not part of the revision: the token, the draft and `dirty` stay. */
     identifierChanged(group: MenuGroupData): void {
         this.group = group;
@@ -1097,7 +1200,7 @@ class MenuEditorPresenterImpl
      */
     openDuplicate(): void {
         const menu = this.menu;
-        if (!menu || this.isDirty() || this.viewingRevision) {
+        if (!menu || this.viewingRevision || !this.actionState().canDuplicate) {
             return;
         }
         this.duplicate.open({ menuId: menu.menuId, title: menu.title });
@@ -1199,8 +1302,11 @@ class MenuEditorPresenterImpl
         return ids === null ? null : new Set(ids);
     }
 
-    /** The list's Detach rules for the open menu; an original has nothing to detach (A63). */
-    private detachState(): MenuActionState {
+    /**
+     * The list's action rules for the open menu, plus its unsaved changes (A63, Decision 1); an
+     * original has nothing to detach.
+     */
+    private actionState(): MenuActionState {
         const record = this.record;
         const subject: MenuActionSubject = {
             isRoot: record === null || record.source === null,
@@ -1208,12 +1314,16 @@ class MenuEditorPresenterImpl
             duplicate: null,
             hasUnsavedChanges: this.isDirty()
         };
-        const permissions: MenuActionPermissions = {
+        const permissions = this.actionPermissions();
+        return menuActionState(subject, permissions);
+    }
+
+    private actionPermissions(): MenuActionPermissions {
+        return {
             canCreate: this.permissions.canCreate("menu"),
             canEdit: this.permissions.canEdit("menu"),
             canDelete: this.permissions.canDelete("menu")
         };
-        return menuActionState(subject, permissions);
     }
 
     /** A read of the load failed: the editor shows its message instead of the menu. */
@@ -1739,6 +1849,7 @@ export const MenuEditorPresenter = Abstraction.createImplementation({
         LanguageCopiesPresenter,
         DuplicateMenuPresenter,
         DetachCopyPresenter,
+        DeleteMenuPresenter,
         CopyEditorPresenter,
         [ListLanguagesUseCase, { optional: true }]
     ]

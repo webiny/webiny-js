@@ -17,7 +17,7 @@ import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { STATUS_TAGS } from "../../statusTag.js";
 import { BuildStatusControl } from "./BuildStatusControl.js";
-import { CopyActionsMenu } from "./CopyActionsMenu.js";
+import { MenuActionsMenu } from "./MenuActionsMenu.js";
 import { CopySyncControls } from "./CopySyncControls.js";
 import { LanguageSwitcher } from "./LanguageSwitcher.js";
 
@@ -134,8 +134,8 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                         />
                     )}
                     <PublishButton presenter={presenter} />
-                    {/* A copy's ⋯: Detach (A63). */}
-                    <CopyActionsMenu presenter={presenter} />
+                    {/* Detach (copies), Duplicate as new menu, Delete menu (Decision 1). */}
+                    <MenuActionsMenu presenter={presenter} />
                 </ButtonGroup>
             }
         />
