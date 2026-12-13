@@ -90,6 +90,8 @@ interface ISetupOptions {
     tree?: EditorNode[];
     /** The load's build status shows a running build; the next read shows it ended. */
     building?: boolean;
+    /** The user may edit menus; defaults to true. */
+    canEdit?: boolean;
 }
 
 interface IDeferred<T> {
@@ -333,7 +335,7 @@ describe("MenuEditorPresenter language copies", () => {
         } as unknown as ListMenuRevisionsUseCase.Interface);
         container.registerInstance(NavigationMenuPermissions, {
             canRead: vi.fn(() => true),
-            canEdit: vi.fn(() => true),
+            canEdit: vi.fn(() => options.canEdit ?? true),
             canCreate: vi.fn(() => true),
             canPublish: vi.fn(() => true),
             canUnpublish: vi.fn(() => true),
@@ -551,6 +553,20 @@ describe("MenuEditorPresenter language copies", () => {
         );
         expect(presenter.vm.languageOptions.map(option => option.menuId)).toEqual(["main"]);
         expect(notifier.success).toHaveBeenCalledWith("Main menu (Deutsch) is now its own menu.");
+    });
+
+    it("opens no Detach from the blocked delete dialog for a copy whose line can't detach", async () => {
+        await setup({ canEdit: false });
+        presenter.openDelete(vi.fn());
+        const dialog = presenter.delete.vm.dialog;
+        if (dialog?.kind !== "blocked") {
+            throw new Error("No blocked dialog.");
+        }
+        expect(dialog.copies[0].canDetach).toBe(false);
+
+        presenter.openDetach("main-de");
+
+        expect(presenter.detach.vm.open).toBe(false);
     });
 
     it("opens the drawer for the open menu", async () => {
