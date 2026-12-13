@@ -25,7 +25,6 @@ vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 
 interface ISetupOptions {
     host?: Partial<MenuEditorVm>;
-    outcome?: RevisionDeleteOutcome;
     listError?: DomainError;
     items?: MenuRevisionItem[];
     /** `deleteRevision` puts this error on the drawer and resolves "failed", as the editor does. */
@@ -115,7 +114,7 @@ const setup = async (options: ISetupOptions = {}) => {
             revisions.setError(options.deleteError);
             return "failed";
         }
-        return options.outcome ?? "deleted";
+        return "deleted";
     });
     const presenter = {
         vm,
@@ -168,9 +167,9 @@ describe("RevisionsDrawer", () => {
         expect(screen.getByText("Revision 3")).toBeTruthy();
         expect(screen.getByText("Revision 2")).toBeTruthy();
         expect(screen.getByText("Revision 1")).toBeTruthy();
-        expect(screen.getByText("Published")).toBeTruthy();
-        expect(screen.getByText("Draft")).toBeTruthy();
-        expect(screen.getByText("Unpublished")).toBeTruthy();
+        expect(screen.getAllByText("Live")).toHaveLength(1);
+        expect(screen.getAllByText("Current")).toHaveLength(1);
+        expect(screen.getAllByText("Draft")).toHaveLength(2);
         expect(
             screen.getAllByText(
                 (_, element) =>
@@ -206,21 +205,48 @@ describe("RevisionsDrawer", () => {
         const { unpublish } = await setup();
 
         const items = await openMenu(2);
-        expect(items.map(element => element.textContent)).toEqual(["Open", "Unpublish", "Delete"]);
-        expect(describedReason(itemNamed(items, "Delete"))).toBe(
-            "The published revision can't be deleted. Unpublish it first."
+        expect(items.map(element => element.textContent)).toEqual([
+            "Open",
+            "Unpublish",
+            "Delete revision"
+        ]);
+        expect(describedReason(itemNamed(items, "Delete revision"))).toBe(
+            "The live revision can't be deleted."
         );
         clickItem(items, "Unpublish");
         expect(unpublish).toHaveBeenCalledTimes(1);
     });
 
-    it("disables Delete on the latest row while the editor is dirty", async () => {
-        await setup({ host: { dirty: true } });
+    it("disables Delete on the current revision with its reason", async () => {
+        await setup();
 
         const items = await openMenu(3);
-        expect(describedReason(itemNamed(items, "Delete"))).toBe(
-            "Save or discard your changes before deleting the latest revision."
+        expect(describedReason(itemNamed(items, "Delete revision"))).toBe(
+            "You're editing this revision."
         );
+    });
+
+    it("tags the viewed revision Current instead of the latest", async () => {
+        await setup({
+            host: { viewingRevision: { id: "main#0001", version: 1, status: "unpublished" } }
+        });
+
+        const items = await openMenu(1);
+        expect(describedReason(itemNamed(items, "Delete revision"))).toBe(
+            "You're editing this revision."
+        );
+        expect(screen.getAllByText("Current")).toHaveLength(1);
+    });
+
+    it("offers Open, Roll back to this revision and Delete revision on an older revision", async () => {
+        await setup();
+
+        const items = await openMenu(1);
+        expect(items.map(element => element.textContent)).toEqual([
+            "Open",
+            "Roll back to this revision",
+            "Delete revision"
+        ]);
     });
 
     it("opens an older revision with `revision` and the latest without", async () => {
@@ -243,14 +269,14 @@ describe("RevisionsDrawer", () => {
     it("publishes a revision through the editor", async () => {
         const { publishRevision } = await setup();
 
-        clickItem(await openMenu(1), "Publish");
+        clickItem(await openMenu(1), "Roll back to this revision");
         expect(publishRevision).toHaveBeenCalledWith("main#0001", 1);
     });
 
     it("confirms before deleting a revision", async () => {
         const { deleteRevision, goToRoute } = await setup();
 
-        clickItem(await openMenu(1), "Delete");
+        clickItem(await openMenu(1), "Delete revision");
         const dialog = await screen.findByRole("dialog", { name: "Delete revision 1?" });
         expect(deleteRevision).not.toHaveBeenCalled();
         expect(within(dialog).getByText("This can't be undone.")).toBeTruthy();
@@ -260,24 +286,12 @@ describe("RevisionsDrawer", () => {
         expect(goToRoute).not.toHaveBeenCalled();
     });
 
-    it("opens the latest revision after deleting the viewed one", async () => {
-        const { goToRoute } = await setup({ outcome: "openLatest" });
-
-        clickItem(await openMenu(1), "Delete");
-        const dialog = await screen.findByRole("dialog", { name: "Delete revision 1?" });
-        fireEvent.click(within(dialog).getByRole("button", { name: "Delete revision" }));
-
-        await vi.waitFor(() =>
-            expect(goToRoute).toHaveBeenCalledWith(Routes.Editor, { menuId: "main" })
-        );
-    });
-
     it("shows a failed delete as an alert and stays on the editor", async () => {
         const { deleteRevision, goToRoute } = await setup({
             deleteError: "Revision 1 could not be deleted."
         });
 
-        clickItem(await openMenu(1), "Delete");
+        clickItem(await openMenu(1), "Delete revision");
         const dialog = await screen.findByRole("dialog", { name: "Delete revision 1?" });
         fireEvent.click(within(dialog).getByRole("button", { name: "Delete revision" }));
 
