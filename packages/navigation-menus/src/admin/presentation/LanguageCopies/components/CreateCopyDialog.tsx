@@ -1,7 +1,7 @@
-import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Alert, Button, Dialog, RadioGroup, Select, Text, useToast } from "@webiny/admin-ui";
+import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import type { ILanguageCopiesPresenter } from "../abstractions.js";
 

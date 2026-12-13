@@ -147,15 +147,15 @@ describe("CreateCopyDialog", () => {
         expect(create.disabled).toBe(true);
 
         fireEvent.keyDown(screen.getByRole("combobox", { name: /Language/ }), { key: "Enter" });
-        expect(await screen.findByRole("option", { name: "German" })).toBeTruthy();
-        expect(screen.getByRole("option", { name: "Italian" })).toBeTruthy();
+        expect(await screen.findByRole("option", { name: "German (de)" })).toBeTruthy();
+        expect(screen.getByRole("option", { name: "Italian (it)" })).toBeTruthy();
         expect(screen.queryByRole("option", { name: "English" })).toBeNull();
     });
 
     it("shows the preflight note and enables Create after a pick", async () => {
         const { preview } = await renderDialog();
 
-        await pickLanguage("Italian");
+        await pickLanguage("Italian (it)");
 
         await waitFor(() => expect(preview).toHaveBeenCalledTimes(1));
         expect(await screen.findByText(/31 of 40 nodes have a target in Italian/)).toBeTruthy();
@@ -200,7 +200,7 @@ describe("CreateCopyDialog", () => {
 
     it("creates the copy, closes the dialog and shows the toast", async () => {
         const { create, presenter } = await renderDialog();
-        await pickLanguage("Italian");
+        await pickLanguage("Italian (it)");
         await waitFor(() =>
             expect(
                 (screen.getByRole("button", { name: "Create copy" }) as HTMLButtonElement).disabled
