@@ -38,11 +38,16 @@ export interface NodeTreeRowProps {
     node: EditorNode | null;
 }
 
-/** Decision 8: all descendants; the 0 case is a designer question. */
-const hiddenText = (descendants: number): string =>
-    descendants > 0
-        ? `Hidden on the website with its ${descendants} children`
-        : "Hidden on the website";
+/** All descendants (answer C10). */
+const hiddenText = (descendants: number): string => {
+    if (descendants === 0) {
+        return "Hidden on the website.";
+    }
+    if (descendants === 1) {
+        return "Hidden on the website with its 1 child node.";
+    }
+    return `Hidden on the website with its ${descendants} child nodes.`;
+};
 
 interface HandMadeRowProps {
     presenter: IMenuEditorPresenter;

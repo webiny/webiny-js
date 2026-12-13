@@ -264,8 +264,8 @@ describe("CopyEditorPresenter", () => {
 
         it("notes what each sync mode does", () => {
             const notes: Record<SyncMode, string> = {
-                manual: "Syncs when you use Sync now",
-                draft: "Changes arrive as a draft",
+                manual: "Syncs only when you use Sync now",
+                draft: "Changes from English arrive as a draft",
                 publish: "Publishes with the original",
                 publishWhenTranslated: "Publishes by itself at 100%"
             };
@@ -274,6 +274,13 @@ describe("CopyEditorPresenter", () => {
                 host.state.copy = copyItem({ syncMode: mode });
                 expect(presenter.vm.modeNote).toBe(notes[mode]);
             }
+        });
+
+        it("words the draft note without the source language when it has no label", () => {
+            host.state.vm = { ...host.state.vm, sourceLanguageLabel: null };
+            host.state.copy = copyItem({ syncMode: "draft" });
+
+            expect(presenter.vm.modeNote).toBe("Changes arrive as a draft");
         });
 
         it("leaves the progress out without nodes", () => {

@@ -1307,7 +1307,7 @@ describe("NodeFormPresenter", () => {
             await setup([]);
 
             expect(presenter.vm.overrides).toMatchObject({
-                missing: ["Entry URL (Article)"],
+                missing: [{ field: "Entry URL", segment: "Article" }],
                 canOpenSettings: true
             });
             expect(row().source).toEqual({ text: "Not set", variant: "neutral-muted" });
@@ -1319,6 +1319,22 @@ describe("NodeFormPresenter", () => {
 
             presenter.setOverride(OVERRIDE_KEY, "/x");
             expect(presenter.vm.overrides?.missing).toEqual([]);
+        });
+
+        it("names the node type when the model has no segment label", async () => {
+            await setup([]);
+            runInAction(() => {
+                host.tree = [
+                    node("ghost", "cmsEntry", [], { data: { modelId: "ghost" }, overrides: {} })
+                ];
+            });
+            host.select("ghost");
+
+            await vi.waitFor(() =>
+                expect(presenter.vm.overrides?.missing).toEqual([
+                    { field: "Entry URL", segment: "CMS entry" }
+                ])
+            );
         });
 
         it("is not missing while something is inherited", async () => {

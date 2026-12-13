@@ -535,7 +535,7 @@ describe("MenuListView", () => {
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByText("Main menu can't be deleted yet")).toBeTruthy();
         expect(dialog.textContent).toContain(
-            "It's the original of 2 language copies. Delete each copy, or detach it to keep it as its own menu. Then delete Main menu."
+            "Main menu is the original of 2 language copies. Delete each copy, or detach it to keep it as its own menu. Then delete Main menu."
         );
         // The line's title is the language label; the status line follows.
         expect(within(dialog).getByText("de-DE")).toBeTruthy();
@@ -565,6 +565,9 @@ describe("MenuListView", () => {
         const blocked = dialog.closest("[role=dialog]") as HTMLElement;
         // The title falls back to the id: never an empty label.
         expect(within(blocked).getAllByText("ghost-copy")).toHaveLength(1);
+        expect(blocked.textContent).toContain(
+            "Footer is the original of 1 language copy. Delete it, or detach it to keep it as its own menu. Then delete Footer."
+        );
     });
 
     it("disables Menu settings while the row cannot open and describes why", async () => {

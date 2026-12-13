@@ -438,7 +438,10 @@ describe("MenuSettingsPresenter", () => {
         presenter.ensureContext();
         await vi.waitFor(() => expect(presenter.vm.contextReady).toBe(true));
 
-        expect(presenter.overrideLabel(node, DEFAULT_KEY)).toBe("Entry URL (Article)");
+        expect(presenter.overrideLabelParts(node, DEFAULT_KEY)).toEqual({
+            field: "Entry URL",
+            segment: "Article"
+        });
         expect(listSegments).toHaveBeenCalledTimes(1);
     });
 
@@ -447,7 +450,10 @@ describe("MenuSettingsPresenter", () => {
         await setup({ tree: [node], segmentsError: "Models failed." });
         await openLoaded();
 
-        expect(presenter.overrideLabel(node, DEFAULT_KEY)).toBe("Entry URL");
+        expect(presenter.overrideLabelParts(node, DEFAULT_KEY)).toEqual({
+            field: "Entry URL",
+            segment: null
+        });
     });
 
     it("labels a node override without the suffix when the model is missing", async () => {
@@ -456,7 +462,10 @@ describe("MenuSettingsPresenter", () => {
         presenter.ensureContext();
         await vi.waitFor(() => expect(presenter.vm.contextReady).toBe(true));
 
-        expect(presenter.overrideLabel(node, DEFAULT_KEY)).toBe("Entry URL");
+        expect(presenter.overrideLabelParts(node, DEFAULT_KEY)).toEqual({
+            field: "Entry URL",
+            segment: null
+        });
     });
 
     it("keeps the field's own label when the first cascade key matches no wildcard field", async () => {
@@ -465,7 +474,10 @@ describe("MenuSettingsPresenter", () => {
         presenter.ensureContext();
         await vi.waitFor(() => expect(presenter.vm.contextReady).toBe(true));
 
-        expect(presenter.overrideLabel(node, DEFAULT_KEY)).toBe("Default entry URL");
+        expect(presenter.overrideLabelParts(node, DEFAULT_KEY)).toEqual({
+            field: "Default entry URL",
+            segment: null
+        });
     });
 
     it("keeps the field's own label when the node has no cascade keys", async () => {
@@ -474,7 +486,10 @@ describe("MenuSettingsPresenter", () => {
         presenter.ensureContext();
         await vi.waitFor(() => expect(presenter.vm.contextReady).toBe(true));
 
-        expect(presenter.overrideLabel(node, DEFAULT_KEY)).toBe("Default entry URL");
+        expect(presenter.overrideLabelParts(node, DEFAULT_KEY)).toEqual({
+            field: "Default entry URL",
+            segment: null
+        });
     });
 
     it("ignores a field whose star is not a whole segment", async () => {
@@ -486,7 +501,7 @@ describe("MenuSettingsPresenter", () => {
         });
         await openLoaded();
 
-        expect(presenter.overrideLabel(node, odd)).toBe("Odd");
+        expect(presenter.overrideLabelParts(node, odd)).toEqual({ field: "Odd", segment: null });
     });
 
     it("runs no list preview query when the drawer opens", async () => {

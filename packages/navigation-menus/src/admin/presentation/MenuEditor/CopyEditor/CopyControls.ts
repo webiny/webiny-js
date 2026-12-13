@@ -12,11 +12,13 @@ export interface CopyControlsInput {
     /** Active, not read-only and not saving. */
     editable: boolean;
     dirty: boolean;
+    /** The original's language name; empty when unknown. */
+    sourceLanguageLabel: string;
 }
 
-// Placeholders (7g Decision 6; the designer list).
+// The designer's texts (round 2, answer 113).
 const MODE_NOTES: Record<SyncMode, string> = {
-    manual: "Syncs when you use Sync now",
+    manual: "Syncs only when you use Sync now",
     draft: "Changes arrive as a draft",
     publish: "Publishes with the original",
     publishWhenTranslated: "Publishes by itself at 100%"
@@ -52,6 +54,10 @@ export class CopyControls {
         const option = SYNC_MODE_OPTIONS.find(item => item.value === line?.syncMode);
         if (!option) {
             return null;
+        }
+        const { sourceLanguageLabel } = this.input;
+        if (option.value === "draft" && sourceLanguageLabel) {
+            return `Changes from ${sourceLanguageLabel} arrive as a draft`;
         }
         return MODE_NOTES[option.value];
     }

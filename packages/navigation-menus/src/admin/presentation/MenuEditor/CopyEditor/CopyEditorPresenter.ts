@@ -448,7 +448,8 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
             line: this.copyLine(host),
             readOnlyReason: this.readOnlyReason,
             editable: this.editable,
-            dirty: host.vm.dirty
+            dirty: host.vm.dirty,
+            sourceLanguageLabel: host.vm.sourceLanguageLabel ?? ""
         });
     }
 

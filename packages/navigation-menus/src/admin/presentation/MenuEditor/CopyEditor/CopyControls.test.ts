@@ -20,6 +20,7 @@ const controls = (extra: Partial<CopyControlsInput> = {}): CopyControls =>
         readOnlyReason: null,
         editable: true,
         dirty: false,
+        sourceLanguageLabel: "Deutsch",
         ...extra
     });
 
@@ -68,5 +69,17 @@ describe("CopyControls", () => {
 
     it("gives no Restore reason while saving", () => {
         expect(controls({ editable: false, dirty: true }).restoreDisabledReason()).toBeNull();
+    });
+
+    it("names the source language in the draft note, and drops it without a label", () => {
+        const draft = line({
+            syncMode: "draft",
+            syncModeSelectOptions: [{ label: "Draft", value: "draft" }]
+        });
+
+        expect(controls({ line: draft }).modeNote()).toBe("Changes from Deutsch arrive as a draft");
+        expect(controls({ line: draft, sourceLanguageLabel: "" }).modeNote()).toBe(
+            "Changes arrive as a draft"
+        );
     });
 });

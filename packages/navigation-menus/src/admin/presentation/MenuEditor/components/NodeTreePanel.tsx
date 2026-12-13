@@ -38,7 +38,7 @@ const MUTED = "text-neutral-strong";
 const SEARCH_PLACEHOLDER = "Search titles, targets, URLs";
 const ADD_NODE_TEXT = "Add node";
 const EMPTY_TITLE = "No nodes yet";
-const EMPTY_DESCRIPTION = "Add the first node to build this menu.";
+const EMPTY_DESCRIPTION = "Add the first node of this menu.";
 // Placeholders (designer list, plan 7c Task 15; Decision 16).
 const PREVIEW_NOTE = "Preview rows show what a list returns now. They can't be dragged or edited.";
 const LIST_NODES_LABEL = "List nodes";

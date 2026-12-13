@@ -9,7 +9,7 @@ const REASON_TAG: Record<ListPreviewRowReason, string> = {
 };
 const REASON_TOOLTIP: Record<ListPreviewRowReason, string> = {
     noUrl: "This item has no URL.",
-    unsafeUrl: "This item's URL is not safe to link to."
+    unsafeUrl: "This item's URL isn't safe to link to."
 };
 
 export interface ListPreviewRowItemProps {
