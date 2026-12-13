@@ -167,19 +167,21 @@ const EDITS_NOT_COPIED_TEXT = "Couldn't copy your edits.";
 const listLimitRefusal = (listNodeCount: number): string =>
     `Unavailable: this menu has ${listNodeCount} of ${MAX_LIST_NODES} list nodes. Remove one to add another.`;
 const changeTypeTitle = (typeLabel: string): string => `Change to ${typeLabel}?`;
-// Plan 9 Decisions 2 and 19.
-const childNodesMoveText = (children: number): string => {
-    if (children === 1) {
-        return "its 1 child node moves up one level";
-    }
-    return `its ${children} child nodes move up one level`;
-};
+// Plan 9 Decisions 2 and 19; `loses`: a field would be lost.
 const changeTypeBody = (
     oldTypeLabel: string,
     fieldLabels: string[],
+    loses: boolean,
     liftedChildren: number
 ): string => {
-    const moves = childNodesMoveText(liftedChildren);
+    let childNodesMove = `${liftedChildren} child nodes move`;
+    if (liftedChildren === 1) {
+        childNodesMove = "1 child node moves";
+    }
+    if (!loses && liftedChildren > 0) {
+        return `Its ${childNodesMove} up one level. The title and custom fields stay.`;
+    }
+    const moves = `its ${childNodesMove} up one level`;
     if (fieldLabels.length === 0) {
         if (liftedChildren === 0) {
             return `Its ${oldTypeLabel} settings are cleared.`;
@@ -671,7 +673,12 @@ class MenuEditorPresenterImpl
                 nodeId: id,
                 type,
                 title: changeTypeTitle(nodeType.label),
-                body: changeTypeBody(oldTypeLabel, oldConfig?.fieldLabels ?? [], liftedChildren)
+                body: changeTypeBody(
+                    oldTypeLabel,
+                    oldConfig?.fieldLabels ?? [],
+                    loses,
+                    liftedChildren
+                )
             };
             return null;
         }
@@ -693,7 +700,11 @@ class MenuEditorPresenterImpl
         if (!node || !nodeType || this.typeChangeRefusal(node, nodeType) !== null) {
             return;
         }
-        if (nodeType.expands) {
+        if (nodeType.expands && node.children.length > 0) {
+            // Collapsed first, so the list node starts no preview read with the old rows gone.
+            if (this.expandedIds.includes(node.id)) {
+                this.applyExpanded(this.expandedIds.filter(item => item !== node.id));
+            }
             this.tree = liftChildren(this.tree, node.id);
         }
         this.applyTypeChange(node.id, nodeType);

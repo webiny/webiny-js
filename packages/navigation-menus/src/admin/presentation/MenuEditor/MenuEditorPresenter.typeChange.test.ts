@@ -321,7 +321,7 @@ describe("MenuEditorPresenter type change", () => {
             nodeId: "menu",
             type: "testList",
             title: "Change to Test list?",
-            body: "Its Group settings are cleared, and its 2 child nodes move up one level."
+            body: "Its 2 child nodes move up one level. The title and custom fields stay."
         });
         expect(find("menu")?.type).toBe("group");
         expect(presenter.vm.dirty).toBe(false);
@@ -349,6 +349,40 @@ describe("MenuEditorPresenter type change", () => {
         expect(find("link")?.type).toBe("testList");
     });
 
+    it("says only the move for one child when no field is lost", async () => {
+        await setup([node("menu", "group", [node("menuChild", "group")])]);
+
+        presenter.changeNodeType("menu", "testList");
+
+        expect(presenter.vm.dialog?.kind === "changeType" && presenter.vm.dialog.body).toBe(
+            "Its 1 child node moves up one level. The title and custom fields stay."
+        );
+    });
+
+    it("keeps the cleared-settings text without labels when children move", async () => {
+        await setup([node("menu", "group", [node("menuChild", "group")])]);
+        presenter.updateNode("menu", { data: { note: "x" } });
+
+        presenter.changeNodeType("menu", "testList");
+
+        expect(presenter.vm.dialog?.kind === "changeType" && presenter.vm.dialog.body).toBe(
+            "Its Group settings are cleared, and its 1 child node moves up one level."
+        );
+    });
+
+    it("collapses an expanded node before lifting, so no preview read starts", async () => {
+        await setup([node("menu", "group", [node("menuChild", "group")])]);
+        presenter.setExpandedIds(["menu"]);
+        previewListNodes.mockClear();
+
+        presenter.changeNodeType("menu", "testList");
+        presenter.confirmTypeChange();
+
+        expect(find("menu")?.type).toBe("testList");
+        expect(presenter.vm.expandedIds).not.toContain("menu");
+        expect(previewListNodes).not.toHaveBeenCalled();
+    });
+
     it("joins several cleared fields", async () => {
         await setup([node("news", "testList", [], { data: { modelId: "article" } })]);
 
@@ -362,6 +396,7 @@ describe("MenuEditorPresenter type change", () => {
     it("leaves the tree unchanged when a lifting change is cancelled", () => {
         const before = presenter.vm.tree;
         presenter.changeNodeType("menu", "testList");
+        expect(presenter.vm.dialog?.kind).toBe("changeType");
 
         presenter.cancelDialog();
 
@@ -389,6 +424,13 @@ describe("MenuEditorPresenter type change", () => {
         expect(presenter.vm.dialog).toBeNull();
         expect(rootIds()).toEqual(["menu", "menuChild", "menuChild2"]);
         expect(find("menu")?.type).toBe("testList");
+        for (const id of ["menuChild", "menuChild2"]) {
+            const lifted = find(id);
+            expect(lifted?.movedBySync).toBeUndefined();
+            expect(lifted?.changedBySync).toBeUndefined();
+        }
+        expect(find("menuChild")?.sourceNodeId).toBe("src-child");
+        expect(find("menuChild2")?.sourceNodeId).toBe("src-child2");
     });
 
     it("refuses a list type when the menu has the most list nodes", async () => {
