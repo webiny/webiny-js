@@ -158,7 +158,7 @@ describe("navigationMenusWb pages GraphQL", () => {
     let context: ApiCoreContext;
     /** en, published. */
     let home: { id: string; entryId: string };
-    /** en, published, then a draft revision with another title. */
+    /** en, published "About", then a draft revision "Company" at "/company". */
     let about: { id: string; entryId: string };
     /** en, never published. */
     let draft: { id: string; entryId: string };
@@ -203,7 +203,7 @@ describe("navigationMenusWb pages GraphQL", () => {
         const updated = await context.container
             .resolve(UpdatePageUseCase)
             .execute(revision.value.id, {
-                properties: { ...revision.value.properties, title: "About us (draft)" }
+                properties: { ...revision.value.properties, title: "Company", path: "/company" }
             });
         if (updated.isFail()) {
             throw updated.error;
@@ -275,6 +275,46 @@ describe("navigationMenusWb pages GraphQL", () => {
 
         expect(response.error).toBeNull();
         expect(response.data?.map(page => page.entryId)).toEqual([home.entryId]);
+    });
+
+    it("finds a page by its published title and by its latest title, once", async () => {
+        const byPublished = await searchPages({ search: "About", language: "en" });
+        const byLatest = await searchPages({ search: "Company", language: "en" });
+
+        expect(byPublished.error).toBeNull();
+        expect(byPublished.data).toEqual([
+            expect.objectContaining({ entryId: about.entryId, title: "About", isDraft: false })
+        ]);
+        expect(byLatest.error).toBeNull();
+        expect(byLatest.data).toEqual([
+            expect.objectContaining({ entryId: about.entryId, title: "About", isDraft: false })
+        ]);
+    });
+
+    it("lists a page matched by both titles once", async () => {
+        const response = await searchPages({ search: "Home", language: "en" });
+
+        expect(response.error).toBeNull();
+        expect(response.data?.map(page => page.entryId)).toEqual([home.entryId]);
+    });
+
+    it("lists latest-title hits first and caps the union at the limit", async () => {
+        const team = await createPage("About the team", "/about-the-team", "en");
+
+        const all = await searchPages({ search: "About", language: "en" });
+        const capped = await searchPages({ search: "About", language: "en", limit: 1 });
+
+        expect(all.error).toBeNull();
+        expect(all.data?.map(page => page.entryId)).toEqual([team.entryId, about.entryId]);
+        expect(capped.error).toBeNull();
+        expect(capped.data?.map(page => page.entryId)).toEqual([team.entryId]);
+    });
+
+    it("makes two latest reads and one published read per title search", async () => {
+        await searchPages({ search: "About", language: "en" });
+
+        expect(latestReads).toBe(2);
+        expect(publishedReads).toBe(1);
     });
 
     it("limits the search", async () => {
@@ -414,6 +454,10 @@ describe("navigationMenusWb pages GraphQL", () => {
 
         expect(search.error).toBeNull();
         expect(search.data?.map(page => page.entryId)).toEqual([created.value.entryId]);
+
+        const byPublishedTitle = await searchPages({ search: "About", language: "en" }, options);
+
+        expect(byPublishedTitle).toEqual({ data: [], error: null });
         expect(read.error).toBeNull();
         expect(read.data?.map(page => page.entryId)).toEqual([created.value.entryId]);
     });
