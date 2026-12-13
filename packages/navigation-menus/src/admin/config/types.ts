@@ -27,6 +27,8 @@ export interface NodeTypeConfig {
     titleFallbackTag?: string;
     /** What a list type lists ("pages"). */
     itemNoun?: string;
+    /** The labels of the fields a type change clears ("URL"), listed in the confirm dialog. */
+    fieldLabels?: string[];
 }
 
 export interface SettingsFieldConfig {
@@ -74,6 +76,8 @@ export interface NodeTypeProps {
     titleFallbackTag?: string;
     /** What a list type lists ("pages"). */
     itemNoun?: string;
+    /** The labels of the fields a type change clears ("URL"), listed in the confirm dialog. */
+    fieldLabels?: string[];
     remove?: boolean;
     before?: string;
     after?: string;

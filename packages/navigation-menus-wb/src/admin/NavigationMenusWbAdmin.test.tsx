@@ -101,6 +101,12 @@ describe("NavigationMenusWbAdmin", () => {
         expect(list.defaultData?.()).toEqual({ sort: ["publishedOn_DESC"], limit: 10 });
     });
 
+    it("names the fields a type change clears", async () => {
+        const [page, list] = (await readConfig()).nodeTypes;
+        expect(page.fieldLabels).toEqual(["Page"]);
+        expect(list.fieldLabels).toEqual(["Folder", "Conditions", "Order", "Limit"]);
+    });
+
     it("gives only the page type a pick text", async () => {
         const config = await readConfig();
         const [page, list] = config.nodeTypes;

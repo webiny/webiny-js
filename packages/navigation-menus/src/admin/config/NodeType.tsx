@@ -19,6 +19,7 @@ const BaseNodeType = makeDecoratable(
         titleDescription,
         titleFallbackTag,
         itemNoun,
+        fieldLabels,
         after = undefined,
         before = undefined,
         remove = false
@@ -93,6 +94,13 @@ const BaseNodeType = makeDecoratable(
                 ) : null}
                 {itemNoun !== undefined ? (
                     <Property id={getId(type, "itemNoun")} name={"itemNoun"} value={itemNoun} />
+                ) : null}
+                {fieldLabels !== undefined ? (
+                    <Property
+                        id={getId(type, "fieldLabels")}
+                        name={"fieldLabels"}
+                        value={fieldLabels}
+                    />
                 ) : null}
             </Property>
         );
