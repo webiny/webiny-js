@@ -190,6 +190,10 @@ const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
         (title: string | null) => presenter.nodeForm.setTargetTitle(nodeId, title),
         [presenter, nodeId]
     );
+    const languageLabel = useCallback(
+        (code: string | null) => presenter.languageLabel(code),
+        [presenter]
+    );
     const Form = presenter.vm.nodeTypes.find(item => item.type === node.type)?.config?.[slot];
     if (!Form) {
         return null;
@@ -204,6 +208,7 @@ const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
             readOnly={vm.kind === "readOnly"}
             language={presenter.vm.language}
             onTargetTitle={onTargetTitle}
+            languageLabel={languageLabel}
         />
     );
 });

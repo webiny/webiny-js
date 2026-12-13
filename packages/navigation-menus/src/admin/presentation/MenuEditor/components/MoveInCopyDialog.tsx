@@ -9,8 +9,8 @@ const MOVE_TEXT = "Move anyway";
 
 const titleText = (source: string): string => `Move a node from ${source}?`;
 
-const bodyText = (title: string, source: string): string =>
-    `${title} came from the ${source} original. The next sync puts it back where ${source} has it. Nodes you added in this copy keep their place.`;
+const bodyText = (source: string): string =>
+    `This node came from the ${source} original. The next sync puts it back where ${source} has it. Nodes you added in this copy keep their place.`;
 
 export interface MoveInCopyDialogProps {
     presenter: IMenuEditorPresenter;
@@ -41,7 +41,7 @@ export const MoveInCopyDialog = observer(({ presenter, dialog }: MoveInCopyDialo
                 </>
             }
         >
-            <Text as={"div"}>{bodyText(dialog.title, dialog.sourceLanguageLabel)}</Text>
+            <Text as={"div"}>{bodyText(dialog.sourceLanguageLabel)}</Text>
             <Checkbox
                 label={DONT_ASK_TEXT}
                 checked={dontAskAgain}

@@ -14,6 +14,7 @@ const createProps = (overrides: Partial<NodeDataFormProps> = {}): NodeDataFormPr
     readOnly: false,
     language: null,
     onTargetTitle: vi.fn(),
+    languageLabel: (code: string | null) => code ?? "Any language",
     ...overrides
 });
 
