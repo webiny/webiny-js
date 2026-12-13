@@ -10,6 +10,7 @@ import { CreatePageUseCase } from "@webiny/api-website-builder/features/pages/Cr
 import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
 import { UpdatePageUseCase } from "@webiny/api-website-builder/features/pages/UpdatePage/index.js";
 import { PublishPageUseCase } from "@webiny/api-website-builder/features/pages/PublishPage/index.js";
+import { UnpublishPageUseCase } from "@webiny/api-website-builder/features/pages/UnpublishPage/index.js";
 import { useHandler } from "./helpers/useHandler.js";
 
 let latestReads = 0;
@@ -314,6 +315,63 @@ describe("navigationMenusWb pages GraphQL", () => {
         expect(response.data).toEqual([
             expect.objectContaining({ entryId: german.entryId, languageMismatch: false })
         ]);
+    });
+
+    it("shows a page published then unpublished as a draft with its latest title", async () => {
+        const page = await createPage("Old news", "/old-news", "en");
+        await publish(page.id);
+        const revision = await context.container
+            .resolve(CreatePageRevisionFromUseCase)
+            .execute({ id: page.id });
+        if (revision.isFail()) {
+            throw revision.error;
+        }
+        const updated = await context.container
+            .resolve(UpdatePageUseCase)
+            .execute(revision.value.id, {
+                properties: { ...revision.value.properties, title: "Old news (draft)" }
+            });
+        if (updated.isFail()) {
+            throw updated.error;
+        }
+        const unpublished = await context.container
+            .resolve(UnpublishPageUseCase)
+            .execute({ id: page.id });
+        if (unpublished.isFail()) {
+            throw unpublished.error;
+        }
+
+        const response = await getPages({ entryIds: [page.entryId], language: "en" });
+
+        expect(response.error).toBeNull();
+        expect(response.data).toEqual([
+            expect.objectContaining({
+                entryId: page.entryId,
+                title: "Old news (draft)",
+                isDraft: true
+            })
+        ]);
+    });
+
+    it("refuses more than 50 entry ids without a read", async () => {
+        const entryIds = Array.from({ length: 51 }, (_, index) => `page-${index}`);
+
+        const response = await getPages({ entryIds, language: "en" });
+
+        expect(response.data).toBeNull();
+        expect(response.error?.code).toBe("NavigationMenusWb/Page/ValidationError");
+        expect(latestReads).toBe(0);
+        expect(publishedReads).toBe(0);
+    });
+
+    it("reads 50 entry ids", async () => {
+        const entryIds = Array.from({ length: 49 }, (_, index) => `page-${index}`);
+        entryIds.push(home.entryId);
+
+        const response = await getPages({ entryIds });
+
+        expect(response.error).toBeNull();
+        expect(response.data?.map(page => page.entryId)).toEqual([home.entryId]);
     });
 
     it("reads nothing for no entry ids", async () => {

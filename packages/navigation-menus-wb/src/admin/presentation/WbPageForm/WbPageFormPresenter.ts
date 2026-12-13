@@ -27,6 +27,8 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
     private entryId: string | null | undefined = undefined;
     /** The menu language searches and reads use. */
     private language: string | null = null;
+    /** A search ran (or is due): a language change runs it again. */
+    private searched = false;
     private onTargetTitle: (title: string | null) => void = noTitle;
     /** Each search and keystroke takes the next number; an older answer is dropped. */
     private searchSequence = 0;
@@ -48,6 +50,7 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
             | "pickedState"
             | "entryId"
             | "language"
+            | "searched"
             | "onTargetTitle"
             | "searchSequence"
             | "readSequence"
@@ -64,6 +67,7 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
             pickedState: true,
             entryId: false,
             language: false,
+            searched: false,
             onTargetTitle: false,
             searchSequence: false,
             readSequence: false,
@@ -93,6 +97,9 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
         const languageChanged = input.language !== this.language;
         this.entryId = input.entryId;
         this.language = input.language;
+        if (languageChanged) {
+            this.searchAgain();
+        }
         this.readSequence += 1;
         if (input.entryId === null) {
             this.picked = null;
@@ -111,6 +118,7 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
 
     setSearch(text: string): void {
         this.search = text;
+        this.searched = true;
         // Searching from the keystroke on, so the empty message does not show during the debounce.
         this.searching = true;
         this.clearTimer();
@@ -182,6 +190,18 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
             this.pickedState = page ? "found" : "missing";
         });
         this.onTargetTitle(page?.title || null);
+    }
+
+    /** Drops the old language's results and pending search, then searches the text again. */
+    private searchAgain(): void {
+        this.clearTimer();
+        this.searchSequence += 1;
+        this.options = [];
+        this.searchError = null;
+        this.searching = false;
+        if (this.searched) {
+            void this.runSearch(this.search);
+        }
     }
 
     private clearTimer(): void {
