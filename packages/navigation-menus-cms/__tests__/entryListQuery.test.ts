@@ -247,6 +247,27 @@ describe("checkEntryListQuery", () => {
         expect(issues[0].error).toMatchObject({ code: "fieldRemoved", field: name });
     });
 
+    it("should tag where issues with the conditions area", () => {
+        const issues = check({
+            nope: "x",
+            summary_startsWith: "x",
+            price: "high",
+            OR: "x"
+        } as never);
+        expect(issues).toHaveLength(4);
+        expect(issues.map(item => item.error.area)).toEqual([
+            "conditions",
+            "conditions",
+            "conditions",
+            "conditions"
+        ]);
+    });
+
+    it("should tag sort issues with the order area", () => {
+        expect(check(undefined, ["slug2_ASC"])[0].error.area).toBe("order");
+        expect(check(undefined, ["summary_ASC"])[0].error.area).toBe("order");
+    });
+
     it("should check sort", () => {
         expect(check(undefined, ["slug2_ASC"])[0]).toMatchObject({
             path: "sort.0",

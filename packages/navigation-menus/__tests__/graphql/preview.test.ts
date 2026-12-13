@@ -75,6 +75,34 @@ describe("Navigation list node preview GraphQL", () => {
         ]);
     });
 
+    it("returns the area of a query error", async () => {
+        const { data, error } = await run({
+            input: {
+                nodes: [
+                    {
+                        ...listNode,
+                        data: {
+                            items: [],
+                            error: {
+                                code: "fieldRemoved",
+                                field: "region",
+                                area: "order",
+                                message: "Gone."
+                            }
+                        }
+                    }
+                ]
+            }
+        });
+        expect(error).toBeNull();
+        expect(data[0].queryError).toEqual({
+            code: "fieldRemoved",
+            field: "region",
+            area: "order",
+            message: "Gone."
+        });
+    });
+
     it("returns a validation error for an empty node list", async () => {
         const { data, error } = await run({ input: { nodes: [] } });
         expect(data).toBeNull();

@@ -342,7 +342,11 @@ describe("cmsEntryList node type", () => {
                 createNode("n", { modelId: "article", where: { gone_gte: 1 } })
             ]);
 
-            expect(result[0].error).toMatchObject({ code: "fieldRemoved", field: "gone" });
+            expect(result[0].error).toMatchObject({
+                code: "fieldRemoved",
+                field: "gone",
+                area: "conditions"
+            });
             expect(systemListReads).toBe(0);
         });
 
@@ -356,7 +360,11 @@ describe("cmsEntryList node type", () => {
 
             expect(resolved).toEqual([{ nodeId: "n", live: true }]);
             expect(result[0].nodes).toEqual([]);
-            expect(result[0].error).toMatchObject({ code: "operatorNotAllowed", field: "limit" });
+            expect(result[0].error).toMatchObject({
+                code: "operatorNotAllowed",
+                field: "limit",
+                area: "limit"
+            });
             expect(result[0]).not.toHaveProperty("totalCount");
             expect(systemListReads).toBe(0);
         });

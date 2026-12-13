@@ -72,6 +72,7 @@ const checkWhere = (
                     path: keyPath,
                     error: {
                         code: "fieldTypeChanged",
+                        area: "conditions",
                         field: key,
                         message: `"${key}" must be a list of conditions.`
                     }
@@ -92,6 +93,7 @@ const checkWhere = (
                 path: keyPath,
                 error: {
                     code: "fieldRemoved",
+                    area: "conditions",
                     field: removed,
                     message: `The field "${removed}" is not available.`
                 }
@@ -103,6 +105,7 @@ const checkWhere = (
                 path: keyPath,
                 error: {
                     code: "operatorNotAllowed",
+                    area: "conditions",
                     field: field.id,
                     message: `The operator "${parsed.operator}" is not allowed for "${field.id}".`
                 }
@@ -114,6 +117,7 @@ const checkWhere = (
                 path: keyPath,
                 error: {
                     code: "fieldTypeChanged",
+                    area: "conditions",
                     field: field.id,
                     message: `The value of "${key}" does not fit the field.`
                 }
@@ -146,6 +150,7 @@ export const checkEntryListQuery = (
                 path,
                 error: {
                     code: "fieldRemoved",
+                    area: "order",
                     field: removed,
                     message: `The field "${removed}" is not available.`
                 }
@@ -157,6 +162,7 @@ export const checkEntryListQuery = (
                 path,
                 error: {
                     code: "operatorNotAllowed",
+                    area: "order",
                     field: field.id,
                     message: `The field "${field.id}" cannot be sorted.`
                 }

@@ -1,3 +1,5 @@
+import type { NavigationNodeQueryArea } from "~/api/contracts/NodeType/types.js";
+
 /** The website shape of a menu (spec 5.10). */
 export interface ResolvedNavigationNode {
     id: string;
@@ -28,6 +30,7 @@ export interface NavigationNodeIssue {
     code: NavigationNodeIssueCode;
     reason?: string;
     field?: string;
+    area?: NavigationNodeQueryArea;
     count?: number;
 }
 

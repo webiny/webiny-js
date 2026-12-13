@@ -14,6 +14,7 @@ export interface MenuNodeIssue {
     code: string;
     reason?: string;
     field?: string;
+    area?: "conditions" | "order" | "limit";
     count?: number;
 }
 

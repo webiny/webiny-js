@@ -8,6 +8,7 @@ export interface ListPreviewNode {
 export interface ListNodeQueryError {
     code: string;
     field: string;
+    area?: "conditions" | "order" | "limit" | null;
     message: string;
 }
 

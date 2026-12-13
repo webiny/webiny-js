@@ -326,6 +326,31 @@ describe("MenuBuilder", () => {
         });
     });
 
+    it("copies the query error area into the issue", async () => {
+        const result = await build([
+            node(
+                "list-1",
+                "testList",
+                {
+                    items: [],
+                    error: {
+                        code: "fieldRemoved",
+                        field: "region",
+                        area: "conditions",
+                        message: "Field removed."
+                    }
+                },
+                [],
+                { title: "List", expandPlacement: "children" }
+            )
+        ]);
+        expect(result.nodeIssues).toEqual({
+            "list-1": [
+                { code: "queryInvalid", reason: "fieldRemoved", field: "region", area: "conditions" }
+            ]
+        });
+    });
+
     it("calls resolve once per type with all its nodes and expand once", async () => {
         await build([
             link("link-1", "/a", [link("link-2", "/b")]),

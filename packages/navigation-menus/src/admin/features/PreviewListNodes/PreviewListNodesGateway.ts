@@ -22,6 +22,7 @@ const PREVIEW_LIST_NODES = /* GraphQL */ `
                     queryError {
                         code
                         field
+                        area
                         message
                     }
                     issues {

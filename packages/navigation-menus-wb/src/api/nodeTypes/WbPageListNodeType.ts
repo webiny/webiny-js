@@ -8,15 +8,12 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { forEachWithConcurrency } from "@webiny/utils";
 import { WB_PAGE_LIST_MAX_LIMIT } from "~/api/domain/PageListQuery.js";
 import { pageListQuerySchema } from "~/api/domain/pageListQuerySchema.js";
+import { ListQueryErrorKey } from "~/api/domain/ListQueryErrorKey.js";
 import { hasPageListWherePaths } from "~/api/domain/hasPageListWherePaths.js";
 import { rewritePageListWherePaths } from "~/api/domain/rewritePageListWherePaths.js";
 import { ListPublishedPagesUseCase } from "~/api/features/ListPublishedPages/abstractions.js";
 
 const EXPAND_CONCURRENCY = 5;
-
-const getErrorField = (key: PropertyKey | undefined): "where" | "sort" | "limit" => {
-    return key === "sort" || key === "limit" ? key : "where";
-};
 
 class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "wbPageList";
@@ -95,12 +92,14 @@ class WbPageListNodeTypeImpl implements NavigationNodeType.Interface {
         await forEachWithConcurrency(nodes, EXPAND_CONCURRENCY, async node => {
             const parsed = pageListQuerySchema.safeParse(node.data);
             if (!parsed.success) {
+                const errorKey = ListQueryErrorKey.from(parsed.error.issues[0]?.path[0]);
                 expansions.set(node.id, {
                     nodeId: node.id,
                     nodes: [],
                     error: {
                         code: "operatorNotAllowed",
-                        field: getErrorField(parsed.error.issues[0]?.path[0]),
+                        field: errorKey.field,
+                        area: errorKey.area,
                         message:
                             parsed.error.issues[0]?.message ?? "The page list query is invalid."
                     }
