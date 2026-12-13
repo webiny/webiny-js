@@ -186,6 +186,7 @@ const LANGUAGES: LanguageDto[] = [
 const EMPTY_BUILD: MenuBuildStatus = {
     building: false,
     outdated: false,
+    stopReason: null,
     slugConflict: false,
     languages: [],
     nodeIssues: {}

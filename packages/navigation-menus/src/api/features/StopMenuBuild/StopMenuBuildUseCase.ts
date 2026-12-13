@@ -5,17 +5,20 @@ import { StopMenuBuildUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
+import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import {
     NavigationMenuNotAuthorizedError,
     NavigationMenuNotFoundError,
     NavigationMenuPersistenceError
 } from "~/api/domain/errors.js";
+import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
 
 class StopMenuBuildUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
         private readonly permissions: NavigationMenuPermissions.Interface,
         private readonly settingsRecords: MenuSettingsRecordRepository.Interface,
         private readonly owners: GroupOwnerRepository.Interface,
+        private readonly requests: GroupRequestRepository.Interface,
         private readonly taskService: TaskService.Interface,
         private readonly logger: Logger.Interface
     ) {}
@@ -45,11 +48,18 @@ class StopMenuBuildUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.ok();
         }
 
-        const released = await this.owners.update(
-            groupKey,
-            { ownerToken: null, buildTaskId: null },
-            owner.ownerToken
-        );
+        const requestResult = await this.requests.get(groupKey);
+        if (requestResult.isFail()) {
+            return Result.fail(NavigationMenuPersistenceError.from(requestResult.error));
+        }
+
+        // The stopped request tells a stopped build from one that did not finish.
+        const patch: NavigationMenuGroupOwnerPatch = { ownerToken: null, buildTaskId: null };
+        if (requestResult.value) {
+            patch.stoppedRequestId = requestResult.value.requestId;
+        }
+
+        const released = await this.owners.update(groupKey, patch, owner.ownerToken);
         if (released.isFail()) {
             return Result.fail(NavigationMenuPersistenceError.from(released.error));
         }
@@ -74,6 +84,7 @@ export const StopMenuBuildUseCase = UseCaseAbstraction.createImplementation({
         NavigationMenuPermissions,
         MenuSettingsRecordRepository,
         GroupOwnerRepository,
+        GroupRequestRepository,
         TaskService,
         Logger
     ]
