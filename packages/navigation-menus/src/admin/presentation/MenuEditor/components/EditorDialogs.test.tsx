@@ -574,24 +574,40 @@ describe("EditorDialogs", () => {
         expect(storage.get(moveInCopyStorageKey("main-de"))).toBe("1");
     });
 
-    it("confirms the unpublish that switches a copy to Draft mode", async () => {
-        const { presenter, unpublishMenu } = await setup({ copy: true });
+    it("confirms the unpublish of a copy that switches to Draft in one dialog", async () => {
+        const { presenter, unpublishMenu, notifier } = await setup({ copy: true });
         await act(async () => {
             await presenter.unpublish();
         });
 
         const view = within(await screen.findByRole("dialog"));
-        expect(view.getByText("Unpublish Deutsch (de-DE)?")).toBeTruthy();
+        expect(view.getByText("Unpublish Main menu?")).toBeTruthy();
         expect(
-            view.getByText(
-                "The menu is removed from the Deutsch (de-DE) website. This copy uses Publish (with original), so it switches to Draft mode: changes from English (US) will arrive as a draft and wait for you."
-            )
+            view.getByText("The menu is removed from the website. Its sync mode switches to Draft.")
         ).toBeTruthy();
+        expect(view.getByRole("button", { name: "Cancel" })).toBeTruthy();
         await act(async () => {
-            fireEvent.click(button("Unpublish and switch to Draft"));
+            fireEvent.click(button("Unpublish"));
         });
-        expect(unpublishMenu).toHaveBeenCalled();
+        expect(unpublishMenu).toHaveBeenCalledTimes(1);
         expect(presenter.vm.dialog).toBeNull();
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(notifier.success).toHaveBeenCalledWith("Main menu unpublished.");
+    });
+
+    it("cancels the unpublish of an original without a write", async () => {
+        const { presenter, unpublishMenu } = await setup({ published: true });
+        await act(async () => {
+            await presenter.unpublish();
+        });
+
+        const view = within(await screen.findByRole("dialog"));
+        expect(view.getByText("Unpublish Main menu?")).toBeTruthy();
+        expect(view.getByText("The menu is removed from the website.")).toBeTruthy();
+        expect(view.getByRole("button", { name: "Unpublish" })).toBeTruthy();
+        fireEvent.click(button("Cancel"));
+        expect(presenter.vm.dialog).toBeNull();
+        expect(unpublishMenu).not.toHaveBeenCalled();
     });
 
     it("changes a node's type after the confirmation", async () => {

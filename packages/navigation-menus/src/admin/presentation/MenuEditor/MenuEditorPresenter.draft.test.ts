@@ -457,6 +457,7 @@ describe("MenuEditorPresenter menu draft", () => {
         presenter.setTitle("Header");
 
         await presenter.unpublish();
+        await presenter.confirmRevisionWrite();
 
         expect(unpublishMenu).toHaveBeenCalledTimes(1);
         expect(presenter.vm.status).toBe("unpublished");
