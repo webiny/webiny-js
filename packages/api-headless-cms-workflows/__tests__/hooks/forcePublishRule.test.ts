@@ -215,7 +215,7 @@ describe("CMS force publish rule", () => {
         await requestEntryReview(context, inProgress);
         await approveEntryReview(context, await requestEntryReview(context, approved));
         const model = await getAuthorModel(context);
-        // Created as published without a review (D134 point 2, R83).
+        // Created as published by a force publisher.
         const alreadyPublished = expectOk(
             await context.container.resolve(CreateEntryUseCase).execute(model, {
                 values: { name: "Imported" },

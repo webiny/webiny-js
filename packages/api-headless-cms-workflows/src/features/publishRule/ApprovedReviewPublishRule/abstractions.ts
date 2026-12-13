@@ -33,7 +33,7 @@ export interface IApprovedReviewPublishRule {
  * namespace, a revision may be published only with its active review approved or overridden.
  * Otherwise, with `allowForcePublish`, an admin user or API key with the `forcePublish` permission for the namespace may still
  * publish it now; the rule then records a `ForcePublishMarkers` marker. Never inside a scheduled run and never
- * outside a marker scope. Lookup failures fail (fail closed). Shared by the publish hooks and the
+ * outside a marker scope (the create-as-published handlers open their own). Lookup failures fail (fail closed). Shared by the publish hooks and the
  * scheduler guards, which call it without the override: scheduling a publish is allowed exactly
  * when publishing now is allowed without force publish (refines D221), so a force publisher can
  * publish an unapproved revision now but not schedule it.

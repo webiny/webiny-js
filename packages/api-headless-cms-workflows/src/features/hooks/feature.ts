@@ -3,6 +3,8 @@ import { NullReviewStateOnRevisionCreate } from "./NullReviewStateOnRevisionCrea
 import { BlockUpdateWhileInReview } from "./BlockUpdateWhileInReview.js";
 import { RequireApprovedReviewOnPublish } from "./RequireApprovedReviewOnPublish.js";
 import { RequireApprovedReviewOnRepublish } from "./RequireApprovedReviewOnRepublish.js";
+import { RequireApprovedReviewOnCreatePublished } from "./RequireApprovedReviewOnCreatePublished.js";
+import { RequireApprovedReviewOnRevisionCreatePublished } from "./RequireApprovedReviewOnRevisionCreatePublished.js";
 import { OverrideReviewOnForcedPublish } from "./OverrideReviewOnForcedPublish.js";
 import { OverrideReviewOnForcedRepublish } from "./OverrideReviewOnForcedRepublish.js";
 import { BlockMoveWhileInReview } from "./BlockMoveWhileInReview.js";
@@ -57,6 +59,8 @@ export const CmsHooksFeature = createFeature({
         // `cms.*` adapter rules (public CMS models only, R52)
         container.register(RequireApprovedReviewOnPublish);
         container.register(RequireApprovedReviewOnRepublish);
+        container.register(RequireApprovedReviewOnCreatePublished);
+        container.register(RequireApprovedReviewOnRevisionCreatePublished);
         container.register(BlockMoveWhileInReview);
         container.register(BlockFolderChangeWhileInReview);
         // After a move or a folder-changing update, the reviews follow the entry's folder.

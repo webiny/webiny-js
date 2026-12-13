@@ -340,8 +340,8 @@ export interface ReviewPublishBlockedErrorData {
 
 /**
  * On a workflow-bound model a revision is published only with an approved review (D79); thrown by
- * the app adapters' publish handlers (R53). Creating content as published is not a publish and is
- * not blocked (D134 point 2).
+ * the app adapters' publish handlers (R53). Also thrown when content is created as published on a
+ * bound model without force publish.
  */
 export class ReviewPublishBlockedError extends BaseError<ReviewPublishBlockedErrorData> {
     override readonly code = "Workflows/Review/PublishBlocked" as const;
