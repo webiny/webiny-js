@@ -175,7 +175,56 @@ describe("WbPageFormPresenter", () => {
             expect(read).toHaveBeenLastCalledWith(["about"], "de");
         });
 
-        it("reports the published title it reads", async () => {
+        it("runs the current search again in the new language", async () => {
+            const { presenter, search, onTargetTitle } = setup();
+            presenter.init({ entryId: null, language: "en", onTargetTitle });
+            presenter.setSearch("ab");
+            await vi.advanceTimersByTimeAsync(300);
+            await flush();
+            expect(presenter.vm.options).toEqual([ABOUT, CONTACT]);
+            const next = deferred();
+            search.mockReturnValueOnce(next.promise);
+
+            presenter.init({ entryId: null, language: "de", onTargetTitle });
+
+            expect(presenter.vm.options).toEqual([]);
+            expect(presenter.vm.searching).toBe(true);
+            expect(search).toHaveBeenLastCalledWith("ab", "de");
+            next.resolve(Result.ok([CONTACT]));
+            await flush();
+            expect(presenter.vm.options).toEqual([CONTACT]);
+            expect(presenter.vm.searching).toBe(false);
+        });
+
+        it("drops a pending answer in the old language", async () => {
+            const { presenter, search, onTargetTitle } = setup();
+            const first = deferred();
+            search.mockReturnValueOnce(first.promise);
+            presenter.init({ entryId: null, language: "en", onTargetTitle });
+            presenter.setSearch("");
+            await vi.advanceTimersByTimeAsync(300);
+
+            presenter.init({ entryId: null, language: "de", onTargetTitle });
+            first.resolve(Result.ok([ABOUT]));
+            await flush();
+
+            expect(search).toHaveBeenCalledTimes(2);
+            expect(search).toHaveBeenLastCalledWith("", "de");
+            expect(presenter.vm.options).toEqual([ABOUT, CONTACT]);
+        });
+
+        it("does not search on a language change before any search", async () => {
+            const { presenter, search, onTargetTitle } = setup();
+            presenter.init({ entryId: null, language: "en", onTargetTitle });
+
+            presenter.init({ entryId: null, language: "de", onTargetTitle });
+            await flush();
+
+            expect(search).not.toHaveBeenCalled();
+            expect(presenter.vm.options).toEqual([]);
+        });
+
+        it("passes the read title through to onTargetTitle", async () => {
             const { presenter, read, onTargetTitle } = setup();
             read.mockResolvedValueOnce(
                 Result.ok([{ ...ABOUT, title: "About (published)", isDraft: false }])

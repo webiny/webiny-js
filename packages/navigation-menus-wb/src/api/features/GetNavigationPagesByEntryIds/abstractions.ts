@@ -2,8 +2,10 @@ import { createAbstraction, type Result } from "@webiny/feature/api";
 import type { ListPagesUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
 import type { WbNavigationPage } from "~/api/domain/WbNavigationPage.js";
 import type { WbNavigationPagesError } from "~/api/domain/errors.js";
+import type { WbNavigationPagesValidationError } from "~/api/domain/errors.js";
 
 export interface GetNavigationPagesByEntryIdsInput {
+    /** At most 50 unique ids. */
     entryIds: string[];
     /** The menu's language: a page in another language is marked, not left out. */
     language?: string | null;
@@ -18,6 +20,7 @@ export interface GetNavigationPagesByEntryIdsQuery {
 export interface IGetNavigationPagesByEntryIdsErrors {
     listPages: ListPagesUseCase.Error;
     persistence: WbNavigationPagesError;
+    validation: WbNavigationPagesValidationError;
 }
 
 type GetNavigationPagesByEntryIdsError =
