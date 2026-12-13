@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/api";
-import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { RestoreMenuNodesUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { RestoreMenuNodesInputSchema } from "./schema.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
 import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";

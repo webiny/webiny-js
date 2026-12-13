@@ -170,6 +170,19 @@ describe("diffSourceChanges", () => {
         expect(diff(newSource, copy)).toEqual([]);
     });
 
+    it("reports a restore-pending node and its child as added", () => {
+        const cloned = clone(source);
+        const copy = [
+            ...cloned.filter(copyNode => copyNode.id !== "node-b"),
+            { ...tombstoneOf(cloned[1]), restorePending: true as const }
+        ];
+
+        expect(diff(source, copy)).toEqual([
+            { kind: "added", sourceNodeId: "node-b", title: "Products" },
+            { kind: "added", sourceNodeId: "node-b1", title: "Shoes" }
+        ]);
+    });
+
     it("reports a rename of an ungrouped child, as the next sync writes it", () => {
         const group = node({
             id: "node-g",

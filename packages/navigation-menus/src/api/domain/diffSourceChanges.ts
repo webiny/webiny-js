@@ -72,7 +72,8 @@ export const diffSourceChanges = (input: DiffSourceChangesInput): MenuSourceChan
     const { sourceTree, copyTree, mapped, translatableFieldIds } = input;
     const tombstones: NavigationMenuNode[] = [];
     walkNodes(copyTree, node => {
-        if (node.excludedFromSync) {
+        // A restore-pending tombstone excludes nothing: the next sync adds its source node back.
+        if (node.excludedFromSync && !node.restorePending) {
             tombstones.push(node);
         }
     });
