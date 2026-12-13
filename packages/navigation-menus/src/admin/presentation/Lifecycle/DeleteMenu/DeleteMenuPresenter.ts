@@ -129,17 +129,19 @@ class DeleteMenuPresenterImpl implements IDeleteMenuPresenter {
             return;
         }
 
-        if (session === this.session) {
-            runInAction(() => {
-                const returnTo = dialog.returnTo;
-                if (!returnTo) {
-                    this.dialog = null;
-                    return;
-                }
-                const copies = returnTo.copies.filter(copy => copy.menuId !== dialog.menuId);
-                this.dialog = this.blockedState(copies);
-            });
+        // The host went away or opened another menu: a late answer changes nothing.
+        if (session !== this.session) {
+            return;
         }
+        runInAction(() => {
+            const returnTo = dialog.returnTo;
+            if (!returnTo) {
+                this.dialog = null;
+                return;
+            }
+            const copies = returnTo.copies.filter(copy => copy.menuId !== dialog.menuId);
+            this.dialog = this.blockedState(copies);
+        });
         input.onDeleted(dialog.menuId);
     }
 
@@ -179,8 +181,16 @@ class DeleteMenuPresenterImpl implements IDeleteMenuPresenter {
         };
     }
 
-    /** The server's copies: the lines the host gave, else a line with the menu id only. */
+    /**
+     * The server's copies: the host's own lines when it resolves them, else the lines it gave,
+     * else a line with the menu id only.
+     */
     private serverCopies(menuIds: string[]): MenuDeleteBlockedCopy[] {
+        const resolveCopies = this.input?.resolveCopies;
+        if (resolveCopies) {
+            const resolved = resolveCopies(menuIds);
+            return resolved.sort((a, b) => a.languageLabel.localeCompare(b.languageLabel));
+        }
         const known = this.input?.copies ?? [];
         const permissions = {
             canCreate: this.permissions.canCreate("menu"),

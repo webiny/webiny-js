@@ -925,6 +925,37 @@ describe("MenuListPresenter", () => {
             });
         });
 
+        it("switches to the blocked dialog with the server's copy ids", async () => {
+            await setup();
+            deleteMenu.mockResolvedValueOnce(
+                Result.fail(new NavigationMenuHasCopiesError("footer", ["copy-new", "main-de"]))
+            );
+            presenter.requestDelete("footer");
+            await presenter.delete.confirmDelete();
+
+            expect(presenter.delete.vm.dialog).toEqual({
+                kind: "blocked",
+                menuId: "footer",
+                title: "Footer",
+                canDeleteMenu: false,
+                copies: [
+                    {
+                        menuId: "copy-new",
+                        title: "copy-new",
+                        slug: "",
+                        languageLabel: "",
+                        statusLine: "",
+                        canDetach: false,
+                        detachDisabledReason: null,
+                        canDelete: true,
+                        deleteDisabledReason: null
+                    },
+                    GERMAN
+                ]
+            });
+            expect(listMenuSummaries).toHaveBeenCalledTimes(1);
+        });
+
         it("disables delete without the permission", async () => {
             await setup({ canDelete: false });
 
