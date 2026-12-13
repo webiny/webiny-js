@@ -622,7 +622,7 @@ const openLanguageOptions = async (): Promise<void> => {
     act(() => {
         fireEvent.keyDown(trigger, { key: "Enter" });
     });
-    await screen.findByRole("option", { name: "Deutsch · copy" });
+    await screen.findByRole("option", { name: "Deutsch (de-DE) · copy" });
 };
 
 const pickLanguage = async (label: string): Promise<void> => {
@@ -645,8 +645,10 @@ describe("MenuEditorView", () => {
 
         expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
         await openLanguageOptions();
-        expect(screen.getByRole("option", { name: "English (US) · original" })).toBeTruthy();
-        expect(screen.getByRole("option", { name: "Deutsch · copy" })).toBeTruthy();
+        expect(
+            screen.getByRole("option", { name: "English (US) (en-US) · original" })
+        ).toBeTruthy();
+        expect(screen.getByRole("option", { name: "Deutsch (de-DE) · copy" })).toBeTruthy();
     });
 
     it("shows the language switcher only when the menu has a language or copies", async () => {
@@ -988,7 +990,7 @@ describe("MenuEditorView", () => {
         makeDirty(presenter());
         expect(router.guards).toHaveLength(1);
 
-        await pickLanguage("Deutsch · copy");
+        await pickLanguage("Deutsch (de-DE) · copy");
         expect(router.goToRoute).toHaveBeenCalledWith(Routes.Editor, { menuId: "main-de" });
         expect(screen.getByText("Leave without saving?")).toBeTruthy();
 
@@ -1033,7 +1035,7 @@ describe("MenuEditorView", () => {
     it("switches the language without asking while clean", async () => {
         const { router } = await renderView();
 
-        await pickLanguage("Deutsch · copy");
+        await pickLanguage("Deutsch (de-DE) · copy");
         expect(screen.queryByText("Leave without saving?")).toBeNull();
         expect(router.navigations).toEqual([
             { route: Routes.Editor, params: { menuId: "main-de" } }
