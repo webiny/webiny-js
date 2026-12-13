@@ -1,16 +1,18 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Button, Dialog, List, Text } from "@webiny/admin-ui";
-import type { IMenuListPresenter, MenuDeleteBlockedState } from "../abstractions.js";
+import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
+import type { MenuDeleteBlockedState } from "../DeleteMenu/abstractions.js";
 import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
-import { useDetachCopy } from "./useDetachCopy.js";
 
 /** The Lifecycle artboard's footer hint; also the disabled "Delete menu" reason. */
 const BLOCKED_HINT = "Delete stays off until no copies are left.";
 
 export interface DeleteMenuBlockedDialogProps {
-    presenter: IMenuListPresenter;
+    presenter: DeleteMenuPresenter.Interface;
     dialog: MenuDeleteBlockedState;
+    /** The host's Detach of a copy line: the list's or the editor's detach presenter. */
+    onDetach(menuId: string): void;
 }
 
 /**
@@ -19,8 +21,7 @@ export interface DeleteMenuBlockedDialogProps {
  * left.
  */
 export const DeleteMenuBlockedDialog = observer(
-    ({ presenter, dialog }: DeleteMenuBlockedDialogProps) => {
-        const detachCopy = useDetachCopy(presenter);
+    ({ presenter, dialog, onDetach }: DeleteMenuBlockedDialogProps) => {
         const deleteMenu = (
             <Button
                 variant={"primary"}
@@ -65,7 +66,7 @@ export const DeleteMenuBlockedDialog = observer(
                     {dialog.copies.map(copy => (
                         <List.Item
                             key={copy.menuId}
-                            // A copy the list didn't load has no language label: its menu id instead.
+                            // A copy the host didn't load has no language label: its menu id instead.
                             title={copy.languageLabel || copy.title}
                             description={copy.statusLine}
                             actions={
@@ -75,7 +76,7 @@ export const DeleteMenuBlockedDialog = observer(
                                             variant={"secondary"}
                                             text={"Detach"}
                                             disabled={!copy.canDetach}
-                                            onClick={() => detachCopy(copy.menuId)}
+                                            onClick={() => onDetach(copy.menuId)}
                                         />
                                     </OptionalDisabledReason>
                                     <OptionalDisabledReason reason={copy.deleteDisabledReason}>

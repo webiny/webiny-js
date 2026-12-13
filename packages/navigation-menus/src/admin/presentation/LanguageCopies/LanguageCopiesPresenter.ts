@@ -342,6 +342,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         const permissions = {
             canCreate: this.permissions.canCreate("menu"),
             canEdit: this.permissions.canEdit("menu"),
+            canDelete: this.permissions.canDelete("menu"),
             canPublish: this.permissions.canPublish("menu")
         };
         const sourceLanguageLabel = this.languageLabel(data.root.language);

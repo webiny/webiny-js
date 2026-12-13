@@ -1210,7 +1210,8 @@ class MenuEditorPresenterImpl
         };
         const permissions: MenuActionPermissions = {
             canCreate: this.permissions.canCreate("menu"),
-            canEdit: this.permissions.canEdit("menu")
+            canEdit: this.permissions.canEdit("menu"),
+            canDelete: this.permissions.canDelete("menu")
         };
         return menuActionState(subject, permissions);
     }
