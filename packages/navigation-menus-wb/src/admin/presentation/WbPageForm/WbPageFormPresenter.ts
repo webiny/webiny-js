@@ -25,6 +25,8 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
     private pickedState: WbPagePickedState = "none";
     /** The stored id the presenter follows; `undefined` until `init` (and after `dispose`). */
     private entryId: string | null | undefined = undefined;
+    /** The menu language searches and reads use. */
+    private language: string | null = null;
     private onTargetTitle: (title: string | null) => void = noTitle;
     /** Each search and keystroke takes the next number; an older answer is dropped. */
     private searchSequence = 0;
@@ -45,6 +47,7 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
             | "picked"
             | "pickedState"
             | "entryId"
+            | "language"
             | "onTargetTitle"
             | "searchSequence"
             | "readSequence"
@@ -60,6 +63,7 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
             picked: observableRef,
             pickedState: true,
             entryId: false,
+            language: false,
             onTargetTitle: false,
             searchSequence: false,
             readSequence: false,
@@ -82,10 +86,13 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
 
     init(input: WbPageFormInput): void {
         this.onTargetTitle = input.onTargetTitle;
-        if (input.entryId === this.entryId) {
+        if (input.entryId === this.entryId && input.language === this.language) {
             return;
         }
+        // A new language reads the page again, so its language mark follows the menu.
+        const languageChanged = input.language !== this.language;
         this.entryId = input.entryId;
+        this.language = input.language;
         this.readSequence += 1;
         if (input.entryId === null) {
             this.picked = null;
@@ -94,7 +101,7 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
             return;
         }
         // The page just picked: the search answer already holds it.
-        if (this.picked?.entryId === input.entryId) {
+        if (!languageChanged && this.picked?.entryId === input.entryId) {
             this.pickedState = "found";
             return;
         }
@@ -138,7 +145,7 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
         this.searchSequence += 1;
         const sequence = this.searchSequence;
         this.searching = true;
-        const result = await this.searchPages.execute(text);
+        const result = await this.searchPages.execute(text, this.language);
         if (sequence !== this.searchSequence) {
             return;
         }
@@ -154,11 +161,11 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
         });
     }
 
-    /** One read of the stored page: its title, path and status. */
+    /** One read of the stored page: its published title, path and tags. */
     private async read(entryId: string): Promise<void> {
         const sequence = this.readSequence;
         this.pickedState = "loading";
-        const result = await this.getPages.execute([entryId]);
+        const result = await this.getPages.execute([entryId], this.language);
         if (sequence !== this.readSequence) {
             return;
         }

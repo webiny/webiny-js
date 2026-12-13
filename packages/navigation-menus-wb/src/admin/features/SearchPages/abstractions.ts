@@ -7,7 +7,7 @@ import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
 // Gateway
 
 export interface ISearchPagesGateway {
-    execute(search: string): Promise<WbPageOption[]>;
+    execute(search: string, language: string | null): Promise<WbPageOption[]>;
 }
 
 export const SearchPagesGateway = createAbstraction<ISearchPagesGateway>(
@@ -30,7 +30,10 @@ export interface ISearchPagesRepositoryErrors {
 type RepositoryError = ISearchPagesRepositoryErrors[keyof ISearchPagesRepositoryErrors];
 
 export interface ISearchPagesRepository {
-    execute(search: string): Promise<Result<WbPageOption[], RepositoryError>>;
+    execute(
+        search: string,
+        language: string | null
+    ): Promise<Result<WbPageOption[], RepositoryError>>;
 }
 
 export const SearchPagesRepository = createAbstraction<ISearchPagesRepository>(
@@ -52,7 +55,7 @@ export interface ISearchPagesErrors {
 type UseCaseError = ISearchPagesErrors[keyof ISearchPagesErrors];
 
 export interface ISearchPagesUseCase {
-    execute(search: string): Promise<Result<WbPageOption[], UseCaseError>>;
+    execute(search: string, language: string | null): Promise<Result<WbPageOption[], UseCaseError>>;
 }
 
 export const SearchPagesUseCase = createAbstraction<ISearchPagesUseCase>(

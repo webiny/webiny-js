@@ -1,13 +1,15 @@
-/** A Website Builder page as the page picker shows it (its latest revision). */
+/** A Website Builder page as the page picker shows it. */
 export interface WbPageOption {
     /** The page id (never a revision id such as `abc#0002`). */
     entryId: string;
     /** `properties.sourcePage ?? entryId`: the page all its translations share. */
     rootEntryId: string;
-    /** The latest revision's title. */
+    /** The published revision's title; the latest revision's when the page is a draft. */
     title: string;
     path: string;
     language: string | null;
-    /** The page has a published revision. */
-    live: boolean;
+    /** The page has no published revision. */
+    isDraft: boolean;
+    /** The page is in another language than the menu. */
+    languageMismatch: boolean;
 }

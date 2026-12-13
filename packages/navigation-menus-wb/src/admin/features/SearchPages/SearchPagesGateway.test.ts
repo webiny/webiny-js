@@ -17,12 +17,12 @@ const createGateway = (execute: ReturnType<typeof vi.fn>): GatewayAbstraction.In
 };
 
 const respond = (data: unknown, error: unknown = null) => ({
-    websiteBuilder: { listPages: { data, error } }
+    navigationMenusWb: { searchPages: { data, error } }
 });
 
 const catchError = async (gateway: GatewayAbstraction.Interface): Promise<unknown> => {
     try {
-        await gateway.execute("abo");
+        await gateway.execute("abo", "en");
     } catch (e) {
         return e;
     }
@@ -30,65 +30,73 @@ const catchError = async (gateway: GatewayAbstraction.Interface): Promise<unknow
 };
 
 describe("SearchPagesGateway", () => {
-    it("searches ten pages and maps them, the page id from entryId and never the revision id", async () => {
+    it("searches ten pages of the menu language and maps them", async () => {
         const execute = vi.fn().mockResolvedValue(
             respond([
                 {
-                    id: "abc#0002",
                     entryId: "abc",
-                    live: null,
-                    properties: {
-                        title: "About",
-                        path: "/de/about",
-                        language: "de",
-                        sourcePage: "root1"
-                    }
+                    rootEntryId: "root1",
+                    title: "About",
+                    path: "/de/about",
+                    language: "de",
+                    isDraft: true,
+                    languageMismatch: true
                 },
                 {
-                    id: "xyz#0001",
                     entryId: "xyz",
-                    live: { version: 1 },
-                    properties: { title: "Contact", path: "/contact" }
-                },
-                null
+                    rootEntryId: "xyz",
+                    title: "Contact",
+                    path: null,
+                    language: null,
+                    isDraft: false,
+                    languageMismatch: false
+                }
             ])
         );
         const gateway = createGateway(execute);
 
-        await expect(gateway.execute(" abo ")).resolves.toEqual([
+        await expect(gateway.execute(" abo ", "en")).resolves.toEqual([
             {
                 entryId: "abc",
                 rootEntryId: "root1",
                 title: "About",
                 path: "/de/about",
                 language: "de",
-                live: false
+                isDraft: true,
+                languageMismatch: true
             },
             {
                 entryId: "xyz",
                 rootEntryId: "xyz",
                 title: "Contact",
-                path: "/contact",
+                path: "",
                 language: null,
-                live: true
+                isDraft: false,
+                languageMismatch: false
             }
         ]);
 
         expect(execute).toHaveBeenCalledTimes(1);
         const params = execute.mock.calls[0][0];
-        expect(params.query).toContain("listPages(search: $search, limit: $limit)");
-        expect(params.query).toMatch(/live\s*\{\s*version\s*\}/);
-        expect(params.query).toContain("entryId");
-        expect(params.variables).toEqual({ search: "abo", limit: 10 });
+        expect(params.query).toContain(
+            "searchPages(search: $search, language: $language, limit: $limit)"
+        );
+        expect(params.query).toContain("isDraft");
+        expect(params.query).toContain("languageMismatch");
+        expect(params.variables).toEqual({ search: "abo", language: "en", limit: 10 });
     });
 
     it("sends no search text for an empty search", async () => {
         const execute = vi.fn().mockResolvedValue(respond([]));
         const gateway = createGateway(execute);
 
-        await expect(gateway.execute("  ")).resolves.toEqual([]);
+        await expect(gateway.execute("  ", null)).resolves.toEqual([]);
 
-        expect(execute.mock.calls[0][0].variables).toEqual({ search: null, limit: 10 });
+        expect(execute.mock.calls[0][0].variables).toEqual({
+            search: null,
+            language: null,
+            limit: 10
+        });
     });
 
     it("keeps the API error code", async () => {

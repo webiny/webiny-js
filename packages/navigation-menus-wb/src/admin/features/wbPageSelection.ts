@@ -1,64 +1,56 @@
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
 
-/**
- * The page fields both page reads ask for. `live` is a nullable object, so it needs a sub-selection;
- * `entryId` is read as is, never derived from the revision `id`.
- */
+/** The page fields both `navigationMenusWb` page reads ask for. */
 export const WB_PAGE_SELECTION = /* GraphQL */ `
     entryId
-    live {
-        version
-    }
-    properties
+    rootEntryId
+    title
+    path
+    language
+    isDraft
+    languageMismatch
 `;
 
-export interface WbPageLiveDto {
-    version: number;
-}
-
-export interface WbPageDto {
+export interface WbNavigationPageDto {
     entryId: string;
-    live: WbPageLiveDto | null;
-    properties: Record<string, unknown> | null;
+    rootEntryId: string;
+    title: string;
+    path: string | null;
+    language: string | null;
+    isDraft: boolean;
+    languageMismatch: boolean;
 }
 
-export interface WbPagesListEnvelope {
-    data: (WbPageDto | null)[] | null;
+export interface WbNavigationPagesEnvelope {
+    data: WbNavigationPageDto[] | null;
     error: GraphQLResponseEnvelopeError | null;
 }
 
-export interface WbPagesListQuery {
-    listPages: WbPagesListEnvelope;
+export interface WbSearchPagesQuery {
+    searchPages: WbNavigationPagesEnvelope;
 }
 
-export interface WbPagesListResponse {
-    websiteBuilder: WbPagesListQuery;
+export interface WbSearchPagesResponse {
+    navigationMenusWb: WbSearchPagesQuery;
 }
 
-const stringOf = (value: unknown): string | null => {
-    return typeof value === "string" && value !== "" ? value : null;
-};
+export interface WbGetPagesByEntryIdsQuery {
+    getPagesByEntryIds: WbNavigationPagesEnvelope;
+}
 
-export const toWbPageOption = (page: WbPageDto): WbPageOption => {
-    const properties = page.properties ?? {};
+export interface WbGetPagesByEntryIdsResponse {
+    navigationMenusWb: WbGetPagesByEntryIdsQuery;
+}
+
+export const toWbPageOption = (page: WbNavigationPageDto): WbPageOption => {
     return {
         entryId: page.entryId,
-        rootEntryId: stringOf(properties.sourcePage) ?? page.entryId,
-        title: stringOf(properties.title) ?? "",
-        path: stringOf(properties.path) ?? "",
-        language: stringOf(properties.language),
-        live: page.live !== null && page.live !== undefined
+        rootEntryId: page.rootEntryId,
+        title: page.title,
+        path: page.path ?? "",
+        language: page.language,
+        isDraft: page.isDraft,
+        languageMismatch: page.languageMismatch
     };
-};
-
-/** The listed pages as options; empty list items are skipped. */
-export const toWbPageOptions = (pages: (WbPageDto | null)[]): WbPageOption[] => {
-    const options: WbPageOption[] = [];
-    for (const page of pages) {
-        if (page) {
-            options.push(toWbPageOption(page));
-        }
-    }
-    return options;
 };

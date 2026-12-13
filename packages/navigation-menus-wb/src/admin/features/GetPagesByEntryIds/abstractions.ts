@@ -7,7 +7,7 @@ import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
 // Gateway
 
 export interface IGetPagesByEntryIdsGateway {
-    execute(entryIds: string[]): Promise<WbPageOption[]>;
+    execute(entryIds: string[], language: string | null): Promise<WbPageOption[]>;
 }
 
 export const GetPagesByEntryIdsGateway = createAbstraction<IGetPagesByEntryIdsGateway>(
@@ -31,7 +31,10 @@ type RepositoryError =
     IGetPagesByEntryIdsRepositoryErrors[keyof IGetPagesByEntryIdsRepositoryErrors];
 
 export interface IGetPagesByEntryIdsRepository {
-    execute(entryIds: string[]): Promise<Result<WbPageOption[], RepositoryError>>;
+    execute(
+        entryIds: string[],
+        language: string | null
+    ): Promise<Result<WbPageOption[], RepositoryError>>;
 }
 
 export const GetPagesByEntryIdsRepository = createAbstraction<IGetPagesByEntryIdsRepository>(
@@ -53,7 +56,10 @@ export interface IGetPagesByEntryIdsErrors {
 type UseCaseError = IGetPagesByEntryIdsErrors[keyof IGetPagesByEntryIdsErrors];
 
 export interface IGetPagesByEntryIdsUseCase {
-    execute(entryIds: string[]): Promise<Result<WbPageOption[], UseCaseError>>;
+    execute(
+        entryIds: string[],
+        language: string | null
+    ): Promise<Result<WbPageOption[], UseCaseError>>;
 }
 
 export const GetPagesByEntryIdsUseCase = createAbstraction<IGetPagesByEntryIdsUseCase>(

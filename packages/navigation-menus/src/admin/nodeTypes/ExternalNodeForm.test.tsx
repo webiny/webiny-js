@@ -12,6 +12,7 @@ const createProps = (overrides: Partial<NodeDataFormProps> = {}): NodeDataFormPr
     onChange: vi.fn(),
     errors: {},
     readOnly: false,
+    language: null,
     onTargetTitle: vi.fn(),
     ...overrides
 });
