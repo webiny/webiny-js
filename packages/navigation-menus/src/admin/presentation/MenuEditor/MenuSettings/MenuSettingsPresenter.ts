@@ -42,6 +42,7 @@ import type { IMenuSettingsPresenter } from "./abstractions.js";
 import type { MenuSettingsTab } from "./abstractions.js";
 import type { MenuSettingsVm } from "./abstractions.js";
 import { DownstreamOverridesText } from "./DownstreamOverridesText.js";
+import type { OverrideLabelParts } from "./OverrideLabelParts.js";
 
 const MENU_SETTINGS_LOAD_FAILED_TEXT = "Couldn't load the menu settings.";
 
@@ -331,8 +332,11 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         return wildcard ? { ...wildcard, key: settingKey } : null;
     }
 
-    overrideLabel(node: EditorNode, settingKey: string): string {
-        const own = this.fieldFor(settingKey)?.label ?? settingKey;
+    overrideLabelParts(node: EditorNode, settingKey: string): OverrideLabelParts {
+        const own: OverrideLabelParts = {
+            field: this.fieldFor(settingKey)?.label ?? settingKey,
+            segment: null
+        };
         const fields = this.context?.fields ?? [];
         const [firstKey] = this.nodeCascadeKeys(node, settingKey);
         if (!firstKey) {
@@ -352,9 +356,9 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         const list = this.segments.segments.find(item => item.prefix === prefix);
         const segment = list?.segments.find(item => item.value === segmentValue);
         if (!segment) {
-            return wildcard.label;
+            return { field: wildcard.label, segment: null };
         }
-        return `${wildcard.label} (${segment.label})`;
+        return { field: wildcard.label, segment: segment.label };
     }
 
     nodeInputFor(settingKey: string): React.ComponentType<SettingInputProps> {

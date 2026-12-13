@@ -6,14 +6,15 @@ import { Routes } from "~/admin/routes.js";
 import { InheritedSettingField } from "../../Settings/components/InheritedSettingField.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 import type { NodeFormPresenter } from "../NodeForm/abstractions.js";
+import type { MissingSetting } from "../NodeForm/MissingSetting.js";
 import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
 
-// Placeholders (plan 7d Decision 8).
+// The designer's texts (round 2, answer 127).
 const SECTION_TEXT = "URL";
 const OPEN_SETTINGS_TEXT = "Open settings";
 const TRY_AGAIN_TEXT = "Try again";
-const missingText = (label: string): string =>
-    `No ${label} is set, so this node has no URL. Set one in navigation settings or override it here.`;
+const missingText = (missing: MissingSetting): string =>
+    `${missing.segment} has no ${missing.field} set, so this node has no URL. Set one in navigation settings or override it here.`;
 
 export interface NodeOverridesSectionProps {
     nodeForm: NodeFormPresenter.Interface;
@@ -64,9 +65,9 @@ export const NodeOverridesSection = observer(
                             {vm.error}
                         </Alert>
                     ) : null}
-                    {vm.missing.map(label => (
-                        <Alert key={label} type={"warning"}>
-                            {missingText(label)} {openSettings}
+                    {vm.missing.map(missing => (
+                        <Alert key={`${missing.segment}/${missing.field}`} type={"warning"}>
+                            {missingText(missing)} {openSettings}
                         </Alert>
                     ))}
                     {vm.rows.map(row => (
