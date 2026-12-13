@@ -1,4 +1,5 @@
 import {
+    ListQueryErrorKey,
     NavigationNodeType,
     renderUrlTemplate,
     type NavigationGeneratedNode,
@@ -14,7 +15,6 @@ import {
     CMS_ENTRY_LIST_MAX_LIMIT,
     entryListQuerySchema
 } from "~/api/domain/entryListQuerySchema.js";
-import { ListQueryErrorKey } from "~/api/domain/ListQueryErrorKey.js";
 import { checkEntryListQuery } from "~/api/domain/checkEntryListQuery.js";
 import { cmsListFields } from "~/api/domain/cmsListFields.js";
 import { cmsEntryTitle } from "~/api/domain/cmsEntryTitle.js";
