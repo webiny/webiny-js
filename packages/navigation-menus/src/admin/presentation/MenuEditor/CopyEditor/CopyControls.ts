@@ -43,7 +43,8 @@ export class CopyControls {
             disabled: line.syncModeDisabled || !editable,
             note: readOnlyReason ?? line.syncModeNote,
             syncNowDisabledReason: readOnlyReason ?? line.syncNowDisabledReason,
-            busy: line.busy
+            busy: line.busy,
+            syncing: line.syncing
         };
     }
 

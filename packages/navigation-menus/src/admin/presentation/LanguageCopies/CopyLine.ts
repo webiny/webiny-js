@@ -39,6 +39,8 @@ export interface CopyLinePermissions {
 /** The state of the line's last action ("Sync now", a mode change). */
 export interface CopyLineAction {
     busy: boolean;
+    /** "Sync now" runs (not a mode change). */
+    syncing: boolean;
     error: string | null;
 }
 
@@ -117,6 +119,7 @@ export class CopyLine {
             canDetach,
             detachDisabledReason,
             busy: action.busy,
+            syncing: action.syncing,
             actionError: action.error,
             syncError: copy.syncError,
             changes: this.changes()

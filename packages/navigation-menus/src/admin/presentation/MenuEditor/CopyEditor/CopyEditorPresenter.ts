@@ -39,6 +39,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
     /** The ids as clicked; `selected` is what is still checkable, in display order. */
     private selection: string[] = [];
     private originalTitles = OriginalTitles.empty();
+    private writing = false;
     private syncing = false;
     private restoring = false;
     /** Each `reset` takes the next number; an answer of an older one is dropped. */
@@ -132,6 +133,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         this.filterMode = "all";
         this.selection = [];
         this.originalTitles = OriginalTitles.empty();
+        this.writing = false;
         this.syncing = false;
         this.restoring = false;
     }
@@ -241,13 +243,13 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
             return;
         }
         const session = this.session;
-        this.syncing = true;
+        this.writing = true;
         const result = await this.changeMenuSyncMode.execute(host.vm.menuId, mode);
         if (session !== this.session) {
             return;
         }
         runInAction(() => {
-            this.syncing = false;
+            this.writing = false;
         });
         if (result.isFail()) {
             host.notifier?.error(result.error.message);
@@ -270,12 +272,14 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         }
         const session = this.session;
         host.build.markBuilding();
+        this.writing = true;
         this.syncing = true;
         const result = await this.syncMenuCopy.execute(host.vm.menuId);
         if (session !== this.session) {
             return;
         }
         runInAction(() => {
+            this.writing = false;
             this.syncing = false;
         });
         if (result.isFail()) {
@@ -526,7 +530,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
             },
             dirty: editor.dirty,
             saving: editor.saving,
-            action: { busy: this.syncing, error: null },
+            action: { busy: this.writing, syncing: this.syncing, error: null },
             changes: null
         }).toVm();
     }

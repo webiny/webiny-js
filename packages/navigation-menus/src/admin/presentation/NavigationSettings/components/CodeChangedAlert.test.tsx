@@ -22,7 +22,8 @@ const createPresenter = (vm: Partial<NavigationSettingsVm>) => {
                 title: "Code changed since the last build",
                 lines: ["Settings", "3 of 5 menus were built with older code."],
                 note: null,
-                actionText: "Rebuild all 3 menus"
+                actionText: "Rebuild all 3 menus",
+                pending: false
             },
             ...vm
         },
@@ -63,7 +64,8 @@ describe("CodeChangedAlert", () => {
                 title: "Code changed since the last build",
                 lines: ["Settings"],
                 note: "Only the latest 500 builds were checked.",
-                actionText: "Rebuild all 3 menus"
+                actionText: "Rebuild all 3 menus",
+                pending: false
             }
         });
         renderAlert(presenter);
@@ -81,14 +83,19 @@ describe("CodeChangedAlert", () => {
         expect(describedReason(action)).toBe("A rebuild was started.");
     });
 
-    it("disables the action with its reason while the request runs", () => {
+    it("disables the action and shows the pending label while the request runs", () => {
         const { presenter, rebuildAll } = createPresenter({
-            rebuildAllDisabledReason: "Starting the rebuild…"
+            codeChanges: {
+                title: "Code changed since the last build",
+                lines: ["Settings"],
+                note: null,
+                actionText: "Starting the rebuild…",
+                pending: true
+            }
         });
         renderAlert(presenter);
-        const action = screen.getByRole("button", { name: "Rebuild all 3 menus" });
+        const action = screen.getByRole("button", { name: "Starting the rebuild…" });
         expect((action as HTMLButtonElement).disabled).toBe(true);
-        expect(describedReason(action)).toBe("Starting the rebuild…");
         fireEvent.click(action);
         expect(rebuildAll).not.toHaveBeenCalled();
     });

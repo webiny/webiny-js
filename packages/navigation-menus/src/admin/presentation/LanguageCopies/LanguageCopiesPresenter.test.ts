@@ -409,6 +409,7 @@ describe("LanguageCopiesPresenter", () => {
 
             const pending = presenter.setSyncMode("copy-de", "manual");
             expect(lineOf(presenter, "copy-de").busy).toBe(true);
+            expect(lineOf(presenter, "copy-de").syncing).toBe(false);
             write.resolve(Result.ok(record("manual")));
             await pending;
 
@@ -569,6 +570,29 @@ describe("LanguageCopiesPresenter", () => {
 
             await presenter.syncNow("copy-de");
             expect(sync).toHaveBeenCalledTimes(1);
+        });
+
+        it("is syncing while the request runs, on success and on failure", async () => {
+            const write = deferred<Result<undefined, DomainError>>();
+            const { presenter } = setup({ sync: vi.fn(() => write.promise) });
+            presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+
+            const pending = presenter.syncNow("copy-de");
+            expect(lineOf(presenter, "copy-de").syncing).toBe(true);
+            write.resolve(Result.ok(undefined));
+            await pending;
+            expect(lineOf(presenter, "copy-de").syncing).toBe(false);
+
+            const failing = deferred<Result<undefined, DomainError>>();
+            const second = setup({ sync: vi.fn(() => failing.promise) });
+            second.presenter.open({ menuId: "menu-1", listener: null });
+            await settle();
+            const again = second.presenter.syncNow("copy-de");
+            expect(lineOf(second.presenter, "copy-de").syncing).toBe(true);
+            failing.resolve(Result.fail(new DomainError({ message: "Busy." })));
+            await again;
+            expect(lineOf(second.presenter, "copy-de").syncing).toBe(false);
         });
 
         it("shows the failure on the line", async () => {

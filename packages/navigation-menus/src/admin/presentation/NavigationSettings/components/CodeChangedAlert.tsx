@@ -21,7 +21,7 @@ export const CodeChangedAlert = observer(({ presenter }: CodeChangedAlertProps) 
         const button = (
             <Alert.Action
                 text={banner.actionText}
-                disabled={reason !== null}
+                disabled={reason !== null || banner.pending}
                 onClick={() => void presenter.rebuildAll()}
             />
         );

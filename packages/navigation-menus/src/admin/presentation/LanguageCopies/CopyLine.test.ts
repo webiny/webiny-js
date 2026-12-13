@@ -11,6 +11,7 @@ interface ILineOptions {
     dirty?: boolean;
     saving?: boolean;
     busy?: boolean;
+    syncing?: boolean;
     actionError?: string | null;
     changes?: CopyLineInput["changes"];
 }
@@ -44,7 +45,11 @@ const line = (options: ILineOptions = {}) => {
         },
         dirty: options.dirty ?? false,
         saving: options.saving ?? false,
-        action: { busy: options.busy ?? false, error: options.actionError ?? null },
+        action: {
+            busy: options.busy ?? false,
+            syncing: options.syncing ?? false,
+            error: options.actionError ?? null
+        },
         changes: options.changes ?? null
     }).toVm();
 };
@@ -252,7 +257,9 @@ describe("CopyLine", () => {
     it("carries the line's action state", () => {
         const vm = line({ busy: true, actionError: "Refused." });
         expect(vm.busy).toBe(true);
+        expect(vm.syncing).toBe(false);
         expect(vm.actionError).toBe("Refused.");
+        expect(line({ busy: true, syncing: true }).syncing).toBe(true);
     });
 
     it("has no changes item without changes in the original", () => {

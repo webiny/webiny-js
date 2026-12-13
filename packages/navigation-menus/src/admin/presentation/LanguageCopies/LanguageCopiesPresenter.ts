@@ -30,7 +30,7 @@ import type { CreateCopyLanguages } from "./CreateCopyForm.js";
 
 const ANY_LANGUAGE_LABEL = "Any language";
 
-const IDLE: CopyLineAction = { busy: false, error: null };
+const IDLE: CopyLineAction = { busy: false, syncing: false, error: null };
 
 /**
  * A successful write of one copy, kept until a read answers: a read that started before the
@@ -174,7 +174,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             return;
         }
         const session = this.session;
-        this.actions = { ...this.actions, [menuId]: { busy: true, error: null } };
+        this.actions = { ...this.actions, [menuId]: { busy: true, syncing: false, error: null } };
         const result = await this.changeMenuSyncMode.execute(menuId, syncMode);
         if (session !== this.session) {
             return;
@@ -196,7 +196,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
             return;
         }
         const session = this.session;
-        this.actions = { ...this.actions, [menuId]: { busy: true, error: null } };
+        this.actions = { ...this.actions, [menuId]: { busy: true, syncing: true, error: null } };
         const result = await this.syncMenuCopy.execute(menuId);
         if (session !== this.session) {
             return;
@@ -501,7 +501,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
     }
 
     private actionDone(menuId: string, error: string | null): void {
-        this.actions = { ...this.actions, [menuId]: { busy: false, error } };
+        this.actions = { ...this.actions, [menuId]: { busy: false, syncing: false, error } };
     }
 
     /** Keeps a successful write and applies it to the shown copies; the patched data, or null. */
