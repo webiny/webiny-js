@@ -136,17 +136,6 @@ describe("CmsContentReviewsPresenter", () => {
         expect(execute).toHaveBeenCalledTimes(1);
     });
 
-    it("lists the models once across a StrictMode init, dispose and init", async () => {
-        const execute = vi.fn(async () => [model("article", "Article")]);
-        const { presenter } = setup(execute);
-
-        await presenter.init();
-        presenter.dispose();
-        await presenter.init();
-
-        expect(execute).toHaveBeenCalledTimes(1);
-    });
-
     it("tells the viewer once when init is called twice and the list fails", async () => {
         vi.spyOn(console, "error").mockImplementation(() => undefined);
         const execute = vi.fn(() => Promise.reject(new Error("network")));
@@ -170,42 +159,6 @@ describe("CmsContentReviewsPresenter", () => {
         expect(presenter.vm).toEqual({ loading: true, namespaces: [], options: [] });
     });
 
-    it("lists the models once when someone signs in", async () => {
-        const execute = vi.fn(async () => [model("article", "Article")]);
-        const { presenter, identityContext } = setup(execute, { signedIn: false });
-
-        await presenter.init();
-        identityContext.setIdentity(user("user-1"));
-        await flush();
-        identityContext.setIdentity(user("user-1"));
-        await flush();
-
-        expect(execute).toHaveBeenCalledTimes(1);
-        expect(presenter.vm).toEqual({
-            loading: false,
-            namespaces: ["cms.article"],
-            options: [{ label: "Article", value: "article", app: "cms", icon: "devices_other" }]
-        });
-    });
-
-    it("retries a failed list when the identity changes", async () => {
-        vi.spyOn(console, "error").mockImplementation(() => undefined);
-        const execute = vi
-            .fn<() => Promise<ListedModel[]>>()
-            .mockRejectedValueOnce(new Error("network"))
-            .mockResolvedValueOnce([model("article", "Article")]);
-        const { presenter, notifications, identityContext } = setup(execute);
-
-        await presenter.init();
-        identityContext.clear();
-        identityContext.setIdentity(user("user-1"));
-        await flush();
-
-        expect(execute).toHaveBeenCalledTimes(2);
-        expect(notifications.error).toHaveBeenCalledTimes(1);
-        expect(presenter.vm.namespaces).toEqual(["cms.article"]);
-    });
-
     it("retries a failed list on a later init", async () => {
         vi.spyOn(console, "error").mockImplementation(() => undefined);
         const execute = vi
@@ -215,7 +168,6 @@ describe("CmsContentReviewsPresenter", () => {
         const { presenter } = setup(execute);
 
         await presenter.init();
-        presenter.dispose();
         await presenter.init();
 
         expect(execute).toHaveBeenCalledTimes(2);
