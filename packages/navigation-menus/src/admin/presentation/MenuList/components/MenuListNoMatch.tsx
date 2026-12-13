@@ -1,5 +1,6 @@
 import React from "react";
-import { Button, EmptyState } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { EmptyState } from "@webiny/admin-ui";
 
 export interface MenuListNoMatchProps {
     onClearFilters: () => void;

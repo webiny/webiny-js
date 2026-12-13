@@ -125,11 +125,12 @@ const MenuListViewInner = observer(() => {
 
     const loadError = <MenuListLoadError onRetry={() => void presenter.refresh()} />;
 
-    const emptyState = hasError ? (
-        loadError
-    ) : (
+    let emptyState = (
         <MenuListEmpty newMenu={<NewMenuButton presenter={presenter} onNewMenu={onNewMenu} />} />
     );
+    if (hasError) {
+        emptyState = loadError;
+    }
 
     return (
         <>

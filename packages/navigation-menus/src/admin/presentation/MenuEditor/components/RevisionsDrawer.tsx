@@ -1,25 +1,24 @@
 import React, { useState } from "react";
 import { observer } from "mobx-react-lite";
-import {
-    Alert,
-    Button,
-    Dialog,
-    Drawer,
-    DropdownMenu,
-    IconButton,
-    List,
-    Loader,
-    Tag,
-    Text,
-    TimeAgo
-} from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { Drawer } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { TimeAgo } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { Routes } from "~/admin/routes.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import type { RevisionRow } from "../Revisions/abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
-import { STATUS_STRONG, STATUS_TAGS } from "../../statusTag.js";
+import { STATUS_STRONG } from "../../statusTag.js";
+import { STATUS_TAGS } from "../../statusTag.js";
 
 // Decision 11 (placeholders except the confirm texts, which Decision 11 gives).
 const DRAWER_TITLE = "Revisions";

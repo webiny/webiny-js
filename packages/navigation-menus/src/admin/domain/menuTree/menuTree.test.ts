@@ -1,29 +1,33 @@
-import { describe, expect, it } from "vitest";
-import type { EditorNode, NodeKindResolver } from "./EditorNode.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { EditorNode } from "./EditorNode.js";
+import type { NodeKindResolver } from "./EditorNode.js";
 import { splitTombstones } from "./splitTombstones.js";
-import {
-    countDescendants,
-    countListNodes,
-    countNodes,
-    depthOf,
-    findNode,
-    findPosition,
-    listNodesInOrder,
-    nodePath,
-    subtreeHeight,
-    visibleOrder
-} from "./treeQueries.js";
-import { insertNode, liftChildren, moveNode, removeNode, updateNode } from "./treeEdits.js";
-import {
-    indentPosition,
-    isSamePosition,
-    moveDownPosition,
-    moveUpPosition,
-    outdentPosition
-} from "./movePositions.js";
+import { countDescendants } from "./treeQueries.js";
+import { countListNodes } from "./treeQueries.js";
+import { countNodes } from "./treeQueries.js";
+import { depthOf } from "./treeQueries.js";
+import { findNode } from "./treeQueries.js";
+import { findPosition } from "./treeQueries.js";
+import { listNodesInOrder } from "./treeQueries.js";
+import { nodePath } from "./treeQueries.js";
+import { subtreeHeight } from "./treeQueries.js";
+import { visibleOrder } from "./treeQueries.js";
+import { insertNode } from "./treeEdits.js";
+import { liftChildren } from "./treeEdits.js";
+import { moveNode } from "./treeEdits.js";
+import { removeNode } from "./treeEdits.js";
+import { updateNode } from "./treeEdits.js";
+import { indentPosition } from "./movePositions.js";
+import { isSamePosition } from "./movePositions.js";
+import { moveDownPosition } from "./movePositions.js";
+import { moveUpPosition } from "./movePositions.js";
+import { outdentPosition } from "./movePositions.js";
 import { canMoveTo } from "./canMoveTo.js";
 import { toTreeNodes } from "./toTreeNodes.js";
-import type { GeneratedRows, ListPreviewState } from "./toTreeNodes.js";
+import type { GeneratedRows } from "./toTreeNodes.js";
+import type { ListPreviewState } from "./toTreeNodes.js";
 
 const node = (id: string, type: string, children: EditorNode[] = []): EditorNode => ({
     id,

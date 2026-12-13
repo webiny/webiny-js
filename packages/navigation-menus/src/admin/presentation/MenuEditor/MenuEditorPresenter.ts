@@ -77,6 +77,7 @@ import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.js";
 import { generateNodeId, MAX_LIST_NODES, MAX_NODE_DEPTH } from "~/shared/menuTree.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
+import { TypeChangeText } from "./TypeChangeText.js";
 import { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
 import { RevisionsPresenter } from "./Revisions/abstractions.js";
 import { GeneratedRowsPresenter } from "./GeneratedRows/abstractions.js";
@@ -170,34 +171,6 @@ const EDITS_NOT_COPIED_TEXT = "Couldn't copy your edits.";
 const listLimitRefusal = (listNodeCount: number): string =>
     `Unavailable: this menu has ${listNodeCount} of ${MAX_LIST_NODES} list nodes. Remove one to add another.`;
 const changeTypeTitle = (typeLabel: string): string => `Change to ${typeLabel}?`;
-// Plan 9 Decisions 2 and 19; `loses`: a field would be lost.
-const changeTypeBody = (
-    oldTypeLabel: string,
-    fieldLabels: string[],
-    loses: boolean,
-    liftedChildren: number
-): string => {
-    let childNodesMove = `${liftedChildren} child nodes move`;
-    if (liftedChildren === 1) {
-        childNodesMove = "1 child node moves";
-    }
-    if (!loses && liftedChildren > 0) {
-        return `Its ${childNodesMove} up one level. The title and custom fields stay.`;
-    }
-    const moves = `its ${childNodesMove} up one level`;
-    if (fieldLabels.length === 0) {
-        if (liftedChildren === 0) {
-            return `Its ${oldTypeLabel} settings are cleared.`;
-        }
-        return `Its ${oldTypeLabel} settings are cleared, and ${moves}.`;
-    }
-    const labels = fieldLabels.join(", ");
-    const cleared = `These fields of ${oldTypeLabel} are cleared: ${labels}.`;
-    if (liftedChildren === 0) {
-        return `${cleared} The title, custom fields and child nodes stay.`;
-    }
-    return `${cleared} The title and custom fields stay, and ${moves}.`;
-};
 
 class MenuEditorPresenterImpl
     implements
@@ -685,12 +658,12 @@ class MenuEditorPresenterImpl
                 nodeId: id,
                 type,
                 title: changeTypeTitle(nodeType.label),
-                body: changeTypeBody(
+                body: TypeChangeText.from(
                     oldTypeLabel,
                     oldConfig?.fieldLabels ?? [],
                     loses,
                     liftedChildren
-                )
+                ).toString()
             };
             return null;
         }
@@ -1465,7 +1438,11 @@ class MenuEditorPresenterImpl
         const previous = this.tree;
         const staleCounts = Object.keys(this.generated.vm.lastCounts).filter(id => {
             const next = findNode(tree, id);
-            return !next || !compareStructural(next.data, findNode(previous, id)?.data);
+            if (!next) {
+                return true;
+            }
+            const previousData = findNode(previous, id)?.data;
+            return !compareStructural(next.data, previousData);
         });
         this.generated.clearCounts(staleCounts);
         this.tree = tree;
@@ -1743,7 +1720,8 @@ class MenuEditorPresenterImpl
             const subtree = [removed];
             this.applyExpanded(this.expandedIds.filter(item => findNode(subtree, item) === null));
             const counted = Object.keys(this.generated.vm.lastCounts);
-            this.generated.clearCounts(counted.filter(item => findNode(subtree, item) !== null));
+            const removedCounts = counted.filter(item => findNode(subtree, item) !== null);
+            this.generated.clearCounts(removedCounts);
         }
     }
 

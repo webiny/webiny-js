@@ -3,6 +3,8 @@ import { observer } from "mobx-react-lite";
 import { Select } from "@webiny/admin-ui";
 import { ListView } from "@webiny/app-admin/components/ListView/index.js";
 import { useBind } from "@webiny/app-admin/exports/admin/form.js";
+import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
+import { NO_LANGUAGE_FILTER } from "../abstractions.js";
 import type { MenuLanguageOption } from "../abstractions.js";
 
 /** "All" and "All languages" clear their filter key. */
@@ -39,13 +41,16 @@ interface LanguageFilterProps {
 /** "All languages" first, the languages, then "No language" (designer answer 6). */
 const LanguageFilter = ({ options }: LanguageFilterProps) => {
     const bind = useBind({ name: "language", beforeChange: clearAll });
-    const items = useMemo(
-        () => [
-            { label: "All languages", value: ALL },
-            ...options.map(option => ({ label: option.label, value: option.code }))
-        ],
-        [options]
-    );
+    const items = useMemo(() => {
+        const languageItems = options.map(option => {
+            if (option.code === NO_LANGUAGE_FILTER) {
+                return { label: option.label, value: option.code };
+            }
+            const text = LanguageOptionText.from(option.code, option.label);
+            return { label: text.toString(), value: option.code };
+        });
+        return [{ label: "All languages", value: ALL }, ...languageItems];
+    }, [options]);
     return (
         <Select
             label={"Language"}
