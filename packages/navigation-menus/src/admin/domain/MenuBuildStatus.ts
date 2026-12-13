@@ -1,3 +1,5 @@
+import type { MenuRuleArea } from "./MenuRuleArea.js";
+
 export interface MenuBuildError {
     message: string;
     at: string;
@@ -14,7 +16,7 @@ export interface MenuNodeIssue {
     code: string;
     reason?: string;
     field?: string;
-    area?: "conditions" | "order" | "limit";
+    area?: MenuRuleArea;
     count?: number;
 }
 

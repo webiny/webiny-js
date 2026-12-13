@@ -1,4 +1,4 @@
-import type { NavigationNodeQueryArea } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationNodeQueryArea } from "./NodeType/types.js";
 
 /** The part of a stored list query a schema issue points at: the rule's field and its area. */
 export class ListQueryErrorKey {

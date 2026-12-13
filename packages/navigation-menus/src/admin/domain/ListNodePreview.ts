@@ -1,3 +1,5 @@
+import type { MenuRuleArea } from "./MenuRuleArea.js";
+
 export interface ListPreviewNode {
     key: string;
     title: string;
@@ -8,7 +10,7 @@ export interface ListPreviewNode {
 export interface ListNodeQueryError {
     code: string;
     field: string;
-    area?: "conditions" | "order" | "limit" | null;
+    area?: MenuRuleArea | null;
     message: string;
 }
 

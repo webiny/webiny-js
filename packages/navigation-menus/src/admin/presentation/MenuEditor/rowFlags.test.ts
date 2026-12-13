@@ -280,6 +280,24 @@ describe("rowFlags", () => {
         expect(texts(tags)).toEqual(["Rule invalid: conditions"]);
     });
 
+    it("shows one area tag when only the preview error names the area", () => {
+        const tags = rowFlags(
+            input({
+                expands: true,
+                previewLoaded: true,
+                issues: [{ code: "queryInvalid", reason: "fieldRemoved", field: "Region" }],
+                queryError: {
+                    code: "fieldRemoved",
+                    field: "Region",
+                    area: "conditions",
+                    message: "Removed."
+                }
+            })
+        );
+
+        expect(texts(tags)).toEqual(["Rule invalid: conditions"]);
+    });
+
     it("tags the copy flags", () => {
         const tags = rowFlags(
             input({

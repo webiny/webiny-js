@@ -84,7 +84,7 @@ const queryInvalidText = (
 };
 
 /** `unknownType` is the `known` flag's tag (Decision 8); codes not in Decision 16 show nothing. */
-const issueText = (issue: MenuNodeIssue): string | null => {
+const issueText = (issue: MenuNodeIssue, area: string | null): string | null => {
     switch (issue.code) {
         case "notLive":
             return BROKEN_TEXT;
@@ -93,7 +93,7 @@ const issueText = (issue: MenuNodeIssue): string | null => {
         case "generatedUrlNotBuilt":
             return `${issue.count ?? 0} URLs not built`;
         case "queryInvalid":
-            return queryInvalidText(issue.reason, issue.field, issue.area);
+            return queryInvalidText(issue.reason, issue.field, area);
         default:
             return null;
     }
@@ -120,18 +120,21 @@ export const rowFlags = (input: RowFlagsInput): RowTag[] => {
     if (!input.known) {
         add(UNKNOWN_TYPE_TEXT, DESTRUCTIVE);
     }
+    // The build and the preview can name the rule's area in only one of them; both show it.
+    let area = input.queryError?.area ?? null;
+    if (!area) {
+        area =
+            input.issues.find(issue => issue.code === "queryInvalid" && issue.area)?.area ?? null;
+    }
     for (const issue of input.issues) {
-        const text = issueText(issue);
+        const text = issueText(issue, area);
         if (text !== null) {
             add(text, DESTRUCTIVE);
         }
     }
     // A node retyped away from a list type can keep a stale preview entry.
     if (input.queryError && input.expands && input.previewLoaded) {
-        add(
-            queryInvalidText(input.queryError.code, input.queryError.field, input.queryError.area),
-            DESTRUCTIVE
-        );
+        add(queryInvalidText(input.queryError.code, input.queryError.field, area), DESTRUCTIVE);
     }
     // Copy-only flags: a detached copy keeps them in its tree, so an original never shows them.
     if (input.isCopy && node.needsTranslation) {
