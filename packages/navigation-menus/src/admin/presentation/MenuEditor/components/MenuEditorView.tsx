@@ -13,6 +13,7 @@ import { MenuEditorPresenterFeature } from "../feature.js";
 import { LanguageCopiesDrawer } from "../../LanguageCopies/components/LanguageCopiesDrawer.js";
 import { DuplicateMenuDialog } from "../../Lifecycle/components/DuplicateMenuDialog.js";
 import { DetachCopyDialog } from "../../Lifecycle/components/DetachCopyDialog.js";
+import { DeleteMenuDialogs } from "../../Lifecycle/components/DeleteMenuDialogs.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { CopyProgressStrip } from "./CopyProgressStrip.js";
@@ -75,6 +76,19 @@ const ReadOnlyAlerts = observer(({ presenter }: EditorProps) => {
                 <Alert type={"info"}>{SHARED_REASONS.duplicatingReadOnly}</Alert>
             ) : null}
         </>
+    );
+});
+
+/** The menu actions' delete dialogs; the blocked dialog steps aside while Detach is open. */
+const DeleteDialogs = observer(({ presenter }: EditorProps) => {
+    if (presenter.detach.vm.open) {
+        return null;
+    }
+    return (
+        <DeleteMenuDialogs
+            presenter={presenter.delete}
+            onDetach={menuId => presenter.openDetach(menuId)}
+        />
     );
 });
 
@@ -178,13 +192,15 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
                     presenter={presenter.languageCopies}
                     onOpenMenu={copyMenuId => goToRoute(Routes.Editor, { menuId: copyMenuId })}
                 />
-                {/* The locked identifier's "Duplicate as new menu" (7e Decision 13). */}
+                {/* "Duplicate as new menu" of the locked identifier and the menu actions. */}
                 <DuplicateMenuDialog
                     presenter={presenter.duplicate}
                     onDuplicated={(_group, title) => notifier.success(duplicatedText(title))}
                 />
-                {/* The copy toolbar's "Detach" (A63). */}
+                {/* The menu actions' "Detach" (A63) and the blocked delete dialog's. */}
                 <DetachCopyDialog presenter={presenter.detach} />
+                {/* "Delete menu" (Decision 1): a deleted menu goes to the menu list. */}
+                <DeleteDialogs presenter={presenter} />
             </div>
             {/* A write blocks the editor until it returns: no route change or edit meanwhile. */}
             {vm.savingText ? <OverlayLoader text={vm.savingText} /> : null}

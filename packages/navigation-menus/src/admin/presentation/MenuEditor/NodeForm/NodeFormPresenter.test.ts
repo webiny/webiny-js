@@ -314,6 +314,10 @@ class FakeEditorHost implements EditorHost {
             canDelete: true,
             canDetach: false,
             detachDisabledReason: null,
+            canDuplicate: true,
+            duplicateDisabledReason: null,
+            canDeleteMenu: true,
+            deleteMenuDisabledReason: null,
             canReadSettings: this.canReadSettings
         };
     }

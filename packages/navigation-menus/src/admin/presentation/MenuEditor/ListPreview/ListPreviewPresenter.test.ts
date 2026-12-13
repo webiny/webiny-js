@@ -155,6 +155,10 @@ const BASE_VM: MenuEditorVm = {
     canDelete: true,
     canDetach: false,
     detachDisabledReason: null,
+    canDuplicate: true,
+    duplicateDisabledReason: null,
+    canDeleteMenu: true,
+    deleteMenuDisabledReason: null,
     canReadSettings: true
 };
 
