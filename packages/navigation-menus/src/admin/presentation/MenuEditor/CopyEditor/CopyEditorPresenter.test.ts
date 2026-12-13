@@ -692,6 +692,7 @@ describe("CopyEditorPresenter", () => {
             expect(changeMenuSyncMode).toHaveBeenCalledWith("copy", "draft");
             expect(host.copyChanged).toHaveBeenCalledWith(copyItem({ syncMode: "draft" }));
             expect(presenter.vm.syncMode?.busy).toBe(false);
+            expect(presenter.vm.syncMode?.syncing).toBe(false);
         });
 
         it("toasts a failure and keeps the mode", async () => {
@@ -722,6 +723,39 @@ describe("CopyEditorPresenter", () => {
             expect(order).toEqual(["build", "request"]);
             expect(syncMenuCopy).toHaveBeenCalledWith("copy");
             expect(host.copyChanged).toHaveBeenCalledWith(copyItem({ syncPending: true }));
+        });
+
+        it("is syncing, not just busy, while Sync now runs; a mode change is not syncing", async () => {
+            let finish: (value: Result<undefined, DomainError>) => void = () => undefined;
+            syncMenuCopy.mockImplementationOnce(
+                () => new Promise(resolve => (finish = resolve as typeof finish))
+            );
+            const pending = presenter.syncNow();
+            expect(presenter.vm.syncMode?.syncing).toBe(true);
+            expect(presenter.vm.syncMode?.busy).toBe(true);
+            finish(Result.ok(undefined));
+            await pending;
+            expect(presenter.vm.syncMode?.syncing).toBe(false);
+            expect(presenter.vm.syncMode?.busy).toBe(false);
+        });
+
+        it("is not syncing while a mode change runs", async () => {
+            let finish: (value: Result<{ syncMode: string }, DomainError>) => void = () =>
+                undefined;
+            changeMenuSyncMode.mockImplementationOnce(
+                () => new Promise(resolve => (finish = resolve as typeof finish))
+            );
+            const pending = presenter.setSyncMode("draft");
+            expect(presenter.vm.syncMode?.busy).toBe(true);
+            expect(presenter.vm.syncMode?.syncing).toBe(false);
+            finish(Result.ok({ syncMode: "draft" }));
+            await pending;
+        });
+
+        it("clears syncing when the sync fails", async () => {
+            syncMenuCopy.mockResolvedValueOnce(Result.fail(DomainError.from(new Error("No"))));
+            await presenter.syncNow();
+            expect(presenter.vm.syncMode?.syncing).toBe(false);
         });
 
         it("refreshes the build and toasts when the sync fails", async () => {

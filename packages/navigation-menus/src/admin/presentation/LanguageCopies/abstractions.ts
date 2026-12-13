@@ -107,6 +107,8 @@ export interface CopyLineVm {
     canDetach: boolean;
     detachDisabledReason: string | null;
     busy: boolean;
+    /** "Sync now" runs (not a mode change); the button shows "Syncing…". */
+    syncing: boolean;
     actionError: string | null;
     syncError: SyncErrorVm | null;
     /** `null` when the original has no changes for this copy. */

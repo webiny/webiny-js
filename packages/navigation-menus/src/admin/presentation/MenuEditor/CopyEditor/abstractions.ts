@@ -28,6 +28,8 @@ export interface CopySyncModeVm {
     syncNowDisabledReason: string | null;
     /** A mode change or "Sync now" is running. */
     busy: boolean;
+    /** "Sync now" runs (not a mode change); the button shows "Syncing…". */
+    syncing: boolean;
 }
 
 export interface TombstoneVm {

@@ -49,7 +49,7 @@ const SAVED_TEXT = "Settings saved. Menus rebuild in the background.";
 const FIX_ERRORS_TEXT = "Fix the errors before saving.";
 const REBUILD_STARTED_TEXT = "Rebuild started.";
 const REBUILD_STARTED_REASON = "A rebuild was started.";
-const REBUILD_STARTING_REASON = "Starting the rebuild…";
+const REBUILD_STARTING_TEXT = "Starting the rebuild…";
 
 type IssueMaps = Record<string, Record<string, string>>;
 type WarningMaps = Record<string, Record<string, string[]>>;
@@ -481,19 +481,18 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             return null;
         }
         const text = CodeChangedText.from(this.codeChanges);
+        const actionText = this.rebuilding ? REBUILD_STARTING_TEXT : text.action();
         return {
             title: text.title(),
             lines: text.lines(),
             note: text.note(),
-            actionText: text.action()
+            actionText,
+            pending: this.rebuilding
         };
     }
 
     private rebuildDisabledReason(): string | null {
-        if (this.rebuildStarted) {
-            return REBUILD_STARTED_REASON;
-        }
-        return this.rebuilding ? REBUILD_STARTING_REASON : null;
+        return this.rebuildStarted ? REBUILD_STARTED_REASON : null;
     }
 
     private canEdit(): boolean {

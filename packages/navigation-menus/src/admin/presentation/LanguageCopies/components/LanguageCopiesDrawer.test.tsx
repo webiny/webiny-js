@@ -3,7 +3,7 @@ import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { Result } from "@webiny/feature/admin";
+import { DomainError, Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { MenuCopiesData, MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
@@ -215,6 +215,21 @@ describe("LanguageCopiesDrawer", () => {
         expect(onOpenMenu).toHaveBeenCalledWith("copy-de");
     });
 
+    it("shows Syncing… on a disabled button while Sync now runs and the label returns after", async () => {
+        let finish: (value: Result<undefined, DomainError>) => void = () => undefined;
+        const sync = vi.fn(() => new Promise(resolve => (finish = resolve as typeof finish)));
+        await renderDrawer({ copies: [copyItem()], sync });
+
+        fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+
+        const pending = await screen.findByRole("button", { name: "Syncing…" });
+        expect((pending as HTMLButtonElement).disabled).toBe(true);
+        finish(Result.fail(new DomainError({ message: "Busy." })));
+        await screen.findByText("Busy.");
+        expect(screen.queryByRole("button", { name: "Syncing…" })).toBeNull();
+        expect(screen.getByRole("button", { name: "Sync now" })).toBeTruthy();
+    });
+
     it("shows the sync error", async () => {
         await renderDrawer({
             copies: [copyItem({ syncError: { message: "Boom", at: "2026-12-10T10:00:00.000Z" } })]
@@ -233,6 +248,24 @@ describe("LanguageCopiesDrawer", () => {
         fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
         await waitFor(() => expect(sync).toHaveBeenCalledTimes(1));
+    });
+
+    it("shows Syncing… on Try again while the sync runs", async () => {
+        let finish: (value: Result<undefined, DomainError>) => void = () => undefined;
+        const sync = vi.fn(() => new Promise(resolve => (finish = resolve as typeof finish)));
+        await renderDrawer({
+            copies: [copyItem({ syncError: { message: "Boom", at: "2026-12-10T10:00:00.000Z" } })],
+            sync
+        });
+
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+        await waitFor(() => {
+            const syncing = screen.getAllByRole("button", { name: "Syncing…" });
+            expect(syncing).toHaveLength(2);
+        });
+        finish(Result.ok(undefined));
+        await waitFor(() => expect(screen.queryByRole("button", { name: "Syncing…" })).toBeNull());
     });
 
     it("disables Try again while a sync is requested", async () => {
