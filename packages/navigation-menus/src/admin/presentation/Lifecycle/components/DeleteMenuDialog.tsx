@@ -1,10 +1,11 @@
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Alert, Button, Code, Dialog, Text } from "@webiny/admin-ui";
-import type { IMenuListPresenter, MenuDeleteConfirmState } from "../abstractions.js";
+import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
+import type { MenuDeleteConfirmState } from "../DeleteMenu/abstractions.js";
 
 export interface DeleteMenuDialogProps {
-    presenter: IMenuListPresenter;
+    presenter: DeleteMenuPresenter.Interface;
     dialog: MenuDeleteConfirmState;
 }
 

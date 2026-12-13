@@ -8,6 +8,7 @@ import type { MenuTranslationState } from "./menuTranslationState.js";
 import type { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import type { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import type { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
+import type { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.js";
 
 export type MenuStatusFilter = "all" | "draft" | "published" | "changesPending" | "needsAttention";
 
@@ -68,44 +69,6 @@ export interface MenuLanguageOption {
     label: string;
 }
 
-export interface MenuDeleteBlockedCopy {
-    menuId: string;
-    /** The copy's menu title; the dialog line shows its language label as the title. */
-    title: string;
-    languageLabel: string;
-    /** "<status> · <sync mode label>". */
-    statusLine: string;
-    canDetach: boolean;
-    detachDisabledReason: string | null;
-    canDelete: boolean;
-    deleteDisabledReason: string | null;
-}
-
-export interface MenuDeleteConfirmState {
-    kind: "confirm";
-    menuId: string;
-    title: string;
-    /** The identifier the confirm text names. */
-    slug: string;
-    /** The language of a copy ("Delete <title> (<language>)?"); null on an original. */
-    languageLabel: string | null;
-    /** The blocked dialog a copy's confirm returns to after a success or a cancel. */
-    returnTo: MenuDeleteBlockedState | null;
-    deleting: boolean;
-    error: string | null;
-}
-
-export interface MenuDeleteBlockedState {
-    kind: "blocked";
-    menuId: string;
-    title: string;
-    copies: MenuDeleteBlockedCopy[];
-    /** True once no copy is left: "Delete menu" opens the original's confirm. */
-    canDeleteMenu: boolean;
-}
-
-export type MenuDeleteDialogState = MenuDeleteConfirmState | MenuDeleteBlockedState;
-
 /** The DataTable's expanded state: `true` expands every group, else a map of row ids. */
 export type MenuListExpanded = Record<string, boolean> | true;
 
@@ -121,7 +84,6 @@ export interface MenuListViewModel {
     truncated: boolean;
     languageOptions: MenuLanguageOption[];
     permissions: MenuListPermissions;
-    deleteDialog: MenuDeleteDialogState | null;
     /** DataTable `expanded` (controlled); groups with a context root are expanded. */
     expanded: Record<string, boolean>;
     /** The "Code changed" line above the list; `null` when there is nothing to show. */
@@ -141,9 +103,10 @@ export interface IMenuListPresenter {
     /** Stops telling the assistant about the menu list. */
     dispose(): void;
     refresh(): Promise<void>;
+    /** Opens the delete dialogs on a row; an original with copies gets the blocked dialog. */
     requestDelete(menuId: string): void;
-    confirmDelete(): Promise<void>;
-    closeDeleteDialog(): void;
+    /** The delete dialogs' presenter (Decision 1). */
+    delete: DeleteMenuPresenter.Interface;
     /**
      * Requests a rebuild and shows the group as building, without a read: the build message reads
      * it back when the build ends. Never throws.
@@ -164,17 +127,13 @@ export interface IMenuListPresenter {
      */
     retryDuplicate(menuId: string): Promise<MenuRebuildResult>;
     /**
-     * Opens the Detach dialog on a copy. From the blocked dialog it returns there after the dialog
-     * closes. `onDetached` gets the copy's title and language label after a detach.
+     * Opens the Detach dialog on a copy; the blocked dialog steps aside while it is open (the view).
+     * `onDetached` gets the copy's title and language label after a detach.
      */
     openDetach(menuId: string, onDetached?: DetachCopyPresenter.DetachedListener): void;
     openDuplicate(menuId: string): void;
     /** A copy was detached: it leaves the blocked dialog and the list is read again. */
     detached(menuId: string): Promise<void>;
-    /** A copy's delete from the blocked dialog: asks to confirm, then returns there. */
-    requestCopyDelete(menuId: string): void;
-    /** The blocked dialog's "Delete menu", on once no copy is left. */
-    requestRootDelete(): void;
 }
 
 export const MenuListPresenter = createAbstraction<IMenuListPresenter>(

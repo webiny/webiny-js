@@ -41,6 +41,7 @@ const line = (options: ILineOptions = {}) => {
         permissions: {
             canCreate: true,
             canEdit: options.canEdit ?? true,
+            canDelete: true,
             canPublish: options.canPublish ?? true
         },
         dirty: options.dirty ?? false,

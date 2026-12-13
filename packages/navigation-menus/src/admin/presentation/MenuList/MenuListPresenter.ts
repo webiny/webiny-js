@@ -3,7 +3,6 @@ import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
-import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { RetryMenuGroupDuplicateUseCase } from "~/admin/features/RetryMenuGroupDuplicate/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
@@ -14,11 +13,12 @@ import { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import type { LanguageCopiesListener } from "../LanguageCopies/abstractions.js";
 import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
+import { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.js";
+import type { MenuDeleteBlockedCopy } from "../Lifecycle/DeleteMenu/abstractions.js";
+import { BlockedCopy } from "../Lifecycle/DeleteMenu/BlockedCopy.js";
 import { MenuListPresenter as Abstraction } from "./abstractions.js";
 import type {
     IMenuListPresenter,
-    MenuDeleteBlockedCopy,
-    MenuDeleteDialogState,
     MenuListExpanded,
     MenuListRow,
     MenuListViewModel,
@@ -27,8 +27,6 @@ import type {
 import { MenuSummaryDataSource } from "./MenuSummaryDataSource.js";
 import { menuActionState } from "../menuActionState.js";
 import type { MenuActionState } from "../menuActionState.js";
-import { menuBlockedCopy } from "./menuBlockedCopy.js";
-import { menuDeleteBlockedState } from "./menuDeleteBlockedState.js";
 
 /** The build messages update the list; this quiet read only covers a message that never came. */
 const BUILD_FALLBACK_MS = 60_000;
@@ -41,7 +39,6 @@ class MenuListPresenterImpl implements IMenuListPresenter {
     private dataSource: MenuSummaryDataSource | null = null;
     /** Groups with a retry in flight: a second click sends nothing. */
     private retrying = new Set<string>();
-    private deleteDialog: MenuDeleteDialogState | null = null;
     private userExpanded: Record<string, boolean> = {};
     /** Context groups the user collapsed; they stay collapsed until expanded again. */
     private collapsed = new Set<string>();
@@ -53,11 +50,12 @@ class MenuListPresenterImpl implements IMenuListPresenter {
     private disposed = false;
     /** The one-line "Code changed" text; `null` without settings access, a read or a change. */
     private codeChanged: string | null = null;
+    /** The delete dialogs' presenter (Decision 1); `delete` can't be a parameter property. */
+    readonly delete: DeleteMenuPresenter.Interface;
 
     constructor(
         private readonly listPresenter: ListPresenter.Interface<MenuListRow>,
         private readonly listMenuSummaries: ListMenuSummariesUseCase.Interface,
-        private readonly deleteMenu: DeleteMenuUseCase.Interface,
         private readonly rebuildMenu: RebuildMenuUseCase.Interface,
         private readonly retryMenuGroupDuplicate: RetryMenuGroupDuplicateUseCase.Interface,
         private readonly permissions: NavigationMenuPermissions.Interface,
@@ -66,14 +64,15 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         readonly languageCopies: LanguageCopiesPresenter.Interface,
         readonly detach: DetachCopyPresenter.Interface,
         readonly duplicate: DuplicateMenuPresenter.Interface,
+        deletePresenter: DeleteMenuPresenter.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
+        this.delete = deletePresenter;
         makeAutoObservable<
             MenuListPresenterImpl,
             | "dataSource"
             | "listPresenter"
             | "listMenuSummaries"
-            | "deleteMenu"
             | "rebuildMenu"
             | "retryMenuGroupDuplicate"
             | "permissions"
@@ -83,6 +82,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             | "languageCopies"
             | "detach"
             | "duplicate"
+            | "delete"
             | "refreshTimer"
             | "retrying"
             | "unsubscribe"
@@ -92,7 +92,6 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             dataSource: observableRef,
             listPresenter: false,
             listMenuSummaries: false,
-            deleteMenu: false,
             rebuildMenu: false,
             retryMenuGroupDuplicate: false,
             permissions: false,
@@ -102,6 +101,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             languageCopies: false,
             detach: false,
             duplicate: false,
+            delete: false,
             refreshTimer: false,
             retrying: false,
             unsubscribe: false,
@@ -121,7 +121,6 @@ class MenuListPresenterImpl implements IMenuListPresenter {
                 canDelete: this.permissions.canDelete("menu"),
                 canReadSettings: this.permissions.canRead("settings")
             },
-            deleteDialog: this.deleteDialog,
             expanded: this.expanded(list.rows),
             codeChanged: this.codeChanged
         };
@@ -178,8 +177,8 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         this.languageCopies.dispose();
         this.detach.dispose();
         this.duplicate.dispose();
+        this.delete.dispose();
         this.listPresenter.dispose();
-        this.deleteDialog = null;
         this.userExpanded = {};
         this.collapsed = new Set<string>();
         this.codeChanged = null;
@@ -195,118 +194,28 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             return;
         }
         // The root row carries its own id as `rootMenuId`; it is not its own copy.
-        const copies =
-            row.summary.isRoot && row.summary.copyCount > 0
-                ? this.blockedCopies(
-                      (this.dataSource?.summaries ?? [])
-                          .filter(summary => !summary.isRoot && summary.rootMenuId === menuId)
-                          .map(summary => summary.menuId)
-                  )
-                : [];
-        // No copy loaded or left this session: confirm; the server still answers HAS_COPIES.
-        if (copies.length > 0) {
-            this.deleteDialog = menuDeleteBlockedState(menuId, row.title, copies);
-            return;
+        let copies: MenuDeleteBlockedCopy[] = [];
+        if (row.summary.isRoot && row.summary.copyCount > 0) {
+            copies = this.blockedCopies(menuId);
         }
-        const languageLabel = row.summary.isRoot ? null : row.languageLabel;
-        this.deleteDialog = {
-            kind: "confirm",
+        let languageLabel: string | null = null;
+        if (!row.summary.isRoot) {
+            languageLabel = row.languageLabel;
+        }
+        this.delete.open({
             menuId,
             title: row.title,
             slug: row.slug,
             languageLabel,
-            returnTo: null,
-            deleting: false,
-            error: null
-        };
-    }
-
-    requestCopyDelete(menuId: string): void {
-        const dialog = this.deleteDialog;
-        if (!dialog || dialog.kind !== "blocked") {
-            return;
-        }
-        const copy = dialog.copies.find(item => item.menuId === menuId);
-        if (!copy || !copy.canDelete) {
-            return;
-        }
-        this.deleteDialog = {
-            kind: "confirm",
-            menuId,
-            title: copy.title,
-            slug: this.dataSource?.summaries.find(item => item.menuId === menuId)?.slug ?? "",
-            languageLabel: copy.languageLabel || null,
-            returnTo: dialog,
-            deleting: false,
-            error: null
-        };
-    }
-
-    requestRootDelete(): void {
-        const dialog = this.deleteDialog;
-        if (!dialog || dialog.kind !== "blocked" || !dialog.canDeleteMenu) {
-            return;
-        }
-        this.deleteDialog = {
-            kind: "confirm",
-            menuId: dialog.menuId,
-            title: dialog.title,
-            slug:
-                this.dataSource?.summaries.find(item => item.menuId === dialog.menuId)?.slug ?? "",
-            languageLabel: null,
-            returnTo: null,
-            deleting: false,
-            error: null
-        };
-    }
-
-    async confirmDelete(): Promise<void> {
-        const dialog = this.deleteDialog;
-        if (!dialog || dialog.kind !== "confirm" || dialog.deleting) {
-            return;
-        }
-        this.deleteDialog = { ...dialog, deleting: true, error: null };
-
-        const result = await this.deleteMenu.execute(dialog.menuId);
-        if (result.isFail()) {
-            const error = result.error;
-            runInAction(() => {
-                if (error.is("NavigationMenus/Menu/HasCopies")) {
-                    const copyIds = error.data?.copyIds;
-                    const copies = this.blockedCopies(
-                        Array.isArray(copyIds)
-                            ? copyIds.filter((id): id is string => typeof id === "string")
-                            : []
-                    );
-                    this.deleteDialog = menuDeleteBlockedState(dialog.menuId, dialog.title, copies);
+            copies,
+            onDeleted: deletedId => {
+                if (this.disposed) {
                     return;
                 }
-                this.deleteDialog = {
-                    ...dialog,
-                    deleting: false,
-                    error: error.message
-                };
-            });
-            return;
-        }
-
-        runInAction(() => {
-            this.dataSource?.hide(dialog.menuId);
-            const returnTo = dialog.returnTo;
-            if (!returnTo) {
-                this.deleteDialog = null;
-                return;
+                runInAction(() => this.dataSource?.hide(deletedId));
+                void this.listPresenter.actions.refresh();
             }
-            const copies = returnTo.copies.filter(copy => copy.menuId !== dialog.menuId);
-            this.deleteDialog = menuDeleteBlockedState(returnTo.menuId, returnTo.title, copies);
         });
-        await this.listPresenter.actions.refresh();
-    }
-
-    closeDeleteDialog(): void {
-        const dialog = this.deleteDialog;
-        // A copy's confirm returns to the blocked dialog it came from.
-        this.deleteDialog = dialog?.kind === "confirm" ? dialog.returnTo : null;
     }
 
     async rebuild(menuId: string): Promise<MenuRebuildResult> {
@@ -385,12 +294,6 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         }
         const title = summary.title;
         const languageLabel = dataSource.languageLabel(summary.language);
-        // The blocked dialog steps aside while Detach is open, and comes back when it closes.
-        const dialog = this.deleteDialog;
-        const returnTo = dialog?.kind === "blocked" ? dialog : null;
-        if (returnTo) {
-            this.deleteDialog = null;
-        }
         this.detach.open({
             menuId,
             title,
@@ -399,7 +302,6 @@ class MenuListPresenterImpl implements IMenuListPresenter {
                 if (this.disposed) {
                     return;
                 }
-                this.deleteDialog = returnTo;
                 if (detached) {
                     onDetached?.(title, languageLabel);
                     void this.detached(menuId);
@@ -417,11 +319,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
     }
 
     async detached(menuId: string): Promise<void> {
-        const dialog = this.deleteDialog;
-        if (dialog?.kind === "blocked") {
-            const copies = dialog.copies.filter(copy => copy.menuId !== menuId);
-            this.deleteDialog = menuDeleteBlockedState(dialog.menuId, dialog.title, copies);
-        }
+        this.delete.copyDetached(menuId);
         await this.dataSource?.reloadQuietly();
     }
 
@@ -498,27 +396,35 @@ class MenuListPresenterImpl implements IMenuListPresenter {
     private actionState(summary: MenuSummary): MenuActionState {
         return menuActionState(summary, {
             canCreate: this.permissions.canCreate("menu"),
-            canEdit: this.permissions.canEdit("menu")
+            canEdit: this.permissions.canEdit("menu"),
+            canDelete: this.permissions.canDelete("menu")
         });
     }
 
-    private blockedCopies(menuIds: string[]): MenuDeleteBlockedCopy[] {
+    /** The original's loaded copies, without those deleted this session; the presenter sorts them. */
+    private blockedCopies(menuId: string): MenuDeleteBlockedCopy[] {
         const dataSource = this.dataSource;
-        const visibleIds = menuIds.filter(menuId => !dataSource?.isHidden(menuId));
+        if (!dataSource) {
+            return [];
+        }
         const permissions = {
             canCreate: this.permissions.canCreate("menu"),
             canEdit: this.permissions.canEdit("menu"),
             canDelete: this.permissions.canDelete("menu")
         };
-        const copies = visibleIds.map(menuId => {
-            const summary = dataSource?.summaries.find(item => item.menuId === menuId);
-            let languageLabel = "";
-            if (summary && dataSource) {
-                languageLabel = dataSource.languageLabel(summary.language);
+        const copies: MenuDeleteBlockedCopy[] = [];
+        for (const summary of dataSource.summaries) {
+            if (summary.isRoot || summary.rootMenuId !== menuId) {
+                continue;
             }
-            return menuBlockedCopy(menuId, summary, languageLabel, permissions);
-        });
-        return copies.sort((a, b) => a.languageLabel.localeCompare(b.languageLabel));
+            if (dataSource.isHidden(summary.menuId)) {
+                continue;
+            }
+            const languageLabel = dataSource.languageLabel(summary.language);
+            const copy = BlockedCopy.fromSummary(summary, { languageLabel, permissions });
+            copies.push(copy.toCopy());
+        }
+        return copies;
     }
 }
 
@@ -527,7 +433,6 @@ export const MenuListPresenter = Abstraction.createImplementation({
     dependencies: [
         ListPresenter,
         ListMenuSummariesUseCase,
-        DeleteMenuUseCase,
         RebuildMenuUseCase,
         RetryMenuGroupDuplicateUseCase,
         NavigationMenuPermissions,
@@ -536,6 +441,7 @@ export const MenuListPresenter = Abstraction.createImplementation({
         LanguageCopiesPresenter,
         DetachCopyPresenter,
         DuplicateMenuPresenter,
+        DeleteMenuPresenter,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });

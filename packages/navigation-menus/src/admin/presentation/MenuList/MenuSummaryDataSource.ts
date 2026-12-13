@@ -291,12 +291,6 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
 
     private toRow(summary: MenuSummary, copies: MenuListRow[]): MenuListRow {
         const groupBuildFailures = menuGroupBuildFailures(summary);
-        const deleteDisabledReason = !this.permissions.canDelete("menu")
-            ? SHARED_REASONS.notAllowedToDelete
-            : summary.duplicating && summary.duplicate?.running !== false
-              ? SHARED_REASONS.duplicating
-              : null;
-
         const rebuildDisabledReason = !this.permissions.canEdit("menu")
             ? SHARED_REASONS.notAllowedToRebuild
             : summary.duplicating && summary.duplicate?.running !== false
@@ -307,7 +301,8 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
 
         const actions = menuActionState(summary, {
             canCreate: this.permissions.canCreate("menu"),
-            canEdit: this.permissions.canEdit("menu")
+            canEdit: this.permissions.canEdit("menu"),
+            canDelete: this.permissions.canDelete("menu")
         });
 
         return {
@@ -329,8 +324,6 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
                 savedOn: summary.savedOn
             },
             canOpen: !summary.duplicating,
-            canDelete: deleteDisabledReason === null,
-            deleteDisabledReason,
             canRebuild: rebuildDisabledReason === null,
             rebuildDisabledReason,
             ...actions,

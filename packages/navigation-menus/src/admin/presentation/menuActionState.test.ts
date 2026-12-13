@@ -34,11 +34,12 @@ const createSummary = (overrides: ISummaryOverrides = {}): MenuSummary => ({
     ...overrides
 });
 
-const ALLOWED: MenuActionPermissions = { canCreate: true, canEdit: true };
+const ALLOWED: MenuActionPermissions = { canCreate: true, canEdit: true, canDelete: true };
 const STILL_DUPLICATING = "This menu is still being duplicated.";
 const NOT_CREATE = "You are not allowed to create menus.";
 const STOPPED = "Retry or delete this duplicate first.";
 const NOT_EDIT = "You are not allowed to edit menus.";
+const NOT_DELETE = "You are not allowed to delete menus.";
 
 describe("menuActionState", () => {
     it("allows Duplicate on a root and offers no Detach", () => {
@@ -49,6 +50,8 @@ describe("menuActionState", () => {
             duplicateDisabledReason: null,
             canDetach: false,
             detachDisabledReason: null,
+            canDelete: true,
+            deleteDisabledReason: null,
             canRetryDuplicate: false,
             retryDisabledReason: null
         });
@@ -65,13 +68,16 @@ describe("menuActionState", () => {
     it("explains the missing permissions", () => {
         const state = menuActionState(createSummary({ isRoot: false }), {
             canCreate: false,
-            canEdit: false
+            canEdit: false,
+            canDelete: false
         });
 
         expect(state.canDuplicate).toBe(false);
         expect(state.duplicateDisabledReason).toBe(NOT_CREATE);
         expect(state.canDetach).toBe(false);
         expect(state.detachDisabledReason).toBe(NOT_EDIT);
+        expect(state.canDelete).toBe(false);
+        expect(state.deleteDisabledReason).toBe(NOT_DELETE);
     });
 
     it("disables the lifecycle actions on a running duplicate, copies included", () => {
@@ -92,6 +98,10 @@ describe("menuActionState", () => {
         expect(root.canRetryDuplicate).toBe(false);
         expect(copy.canDetach).toBe(false);
         expect(copy.detachDisabledReason).toBe(STILL_DUPLICATING);
+        expect(root.canDelete).toBe(false);
+        expect(root.deleteDisabledReason).toBe(STILL_DUPLICATING);
+        expect(copy.canDelete).toBe(false);
+        expect(copy.deleteDisabledReason).toBe(STILL_DUPLICATING);
     });
 
     it("treats a duplicate without progress as running", () => {
@@ -121,7 +131,11 @@ describe("menuActionState", () => {
             duplicate: { created: 1, total: 3, running: false }
         });
 
-        const state = menuActionState(stopped, { canCreate: false, canEdit: true });
+        const state = menuActionState(stopped, {
+            canCreate: false,
+            canEdit: true,
+            canDelete: true
+        });
 
         expect(state.canRetryDuplicate).toBe(false);
         expect(state.retryDisabledReason).toBe(NOT_CREATE);
@@ -140,6 +154,9 @@ describe("menuActionState", () => {
         expect(copy.canDetach).toBe(false);
         expect(copy.detachDisabledReason).toBe(STOPPED);
         expect(copy.duplicatingDisabledReason).toBeNull();
+        // Only Retry and Delete apply to a stopped duplicate.
+        expect(root.canDelete).toBe(true);
+        expect(copy.canDelete).toBe(true);
     });
 
     it("disables Detach of a copy with unsaved changes", () => {
@@ -150,10 +167,33 @@ describe("menuActionState", () => {
             hasUnsavedChanges: true
         };
         const dirty = menuActionState(copy, ALLOWED);
-        const notAllowed = menuActionState(copy, { canCreate: true, canEdit: false });
+        const notAllowed = menuActionState(copy, {
+            canCreate: true,
+            canEdit: false,
+            canDelete: true
+        });
 
         expect(dirty.canDetach).toBe(false);
         expect(dirty.detachDisabledReason).toBe("Save or discard your changes first.");
         expect(notAllowed.detachDisabledReason).toBe(NOT_EDIT);
+    });
+
+    it("disables Delete with unsaved changes, after the permission and a running duplicate", () => {
+        const dirty: MenuActionSubject = {
+            isRoot: true,
+            duplicating: false,
+            duplicate: null,
+            hasUnsavedChanges: true
+        };
+        const running: MenuActionSubject = { ...dirty, duplicating: true };
+
+        const state = menuActionState(dirty, ALLOWED);
+        const notAllowed = menuActionState(dirty, { ...ALLOWED, canDelete: false });
+        const duplicating = menuActionState(running, ALLOWED);
+
+        expect(state.canDelete).toBe(false);
+        expect(state.deleteDisabledReason).toBe("Save or discard your changes first.");
+        expect(notAllowed.deleteDisabledReason).toBe(NOT_DELETE);
+        expect(duplicating.deleteDisabledReason).toBe(STILL_DUPLICATING);
     });
 });
