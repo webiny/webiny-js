@@ -1,8 +1,11 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { CmsWhereMapper } from "@webiny/api-headless-cms";
 import { GetPublishedEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
+import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import type { CmsEntryListWhere } from "@webiny/api-headless-cms/types/index.js";
 import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstractions.js";
+import type { WbPage } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import { ListPagesUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
 import { NavigationPageView } from "~/api/domain/NavigationPageView.js";
 import { mapPageListWhere } from "~/api/domain/mapPageListWhere.js";
@@ -17,7 +20,9 @@ class SearchNavigationPagesRepositoryImpl implements RepositoryAbstraction.Inter
         private readonly identityContext: IdentityContext.Interface,
         private readonly pageModelProvider: PageModelProvider.Interface,
         private readonly listPages: ListPagesUseCase.Interface,
-        private readonly getPublishedEntriesByIds: GetPublishedEntriesByIdsUseCase.Interface
+        private readonly getPublishedEntriesByIds: GetPublishedEntriesByIdsUseCase.Interface,
+        private readonly listPublishedEntries: ListPublishedEntriesUseCase.Interface,
+        private readonly whereMapper: CmsWhereMapper.Interface
     ) {}
 
     async execute(query: SearchNavigationPagesQuery): RepositoryAbstraction.Return {
@@ -40,14 +45,66 @@ class SearchNavigationPagesRepositoryImpl implements RepositoryAbstraction.Inter
         if (latest.isFail()) {
             return Result.fail(latest.error);
         }
-        const pages = latest.value.pages;
-        if (pages.length === 0) {
-            return Result.ok([]);
-        }
+        const pages: WbPage[] = [...latest.value.pages];
 
         try {
             const model = await this.pageModelProvider.get();
-            const entryIds = pages.map(page => page.entryId);
+
+            if (query.search !== null && pages.length < query.limit) {
+                // Pages whose published title matches: any identity finds the ids, the caller's
+                // identity then reads only the pages it may list. The limit applies before that
+                // access filter, so a search can return fewer pages than the limit.
+                const publishedWhere = this.whereMapper.map({
+                    fields: model.fields,
+                    input: pageWhere
+                });
+                const search = query.search;
+                const publishedSearch = await this.identityContext.withoutAuthorization(() => {
+                    return this.listPublishedEntries.execute(model, {
+                        where: publishedWhere,
+                        search,
+                        limit: query.limit
+                    });
+                });
+                if (publishedSearch.isFail()) {
+                    return Result.fail(new WbNavigationPagesError(publishedSearch.error));
+                }
+
+                const found = new Set(pages.map(page => page.entryId));
+                const publishedOnlyIds = publishedSearch.value.entries
+                    .map(entry => entry.entryId)
+                    .filter(entryId => !found.has(entryId));
+
+                if (publishedOnlyIds.length > 0) {
+                    const byIds = await this.listPages.execute({
+                        where: { entryId_in: publishedOnlyIds },
+                        sort: [],
+                        limit: publishedOnlyIds.length,
+                        after: null
+                    });
+                    if (byIds.isFail()) {
+                        return Result.fail(byIds.error);
+                    }
+                    // Latest-title hits first, then the published-title hits in search order.
+                    const byEntryId = new Map<string, WbPage>();
+                    for (const page of byIds.value.pages) {
+                        byEntryId.set(page.entryId, page);
+                    }
+                    for (const entryId of publishedOnlyIds) {
+                        const page = byEntryId.get(entryId);
+                        if (page) {
+                            pages.push(page);
+                        }
+                    }
+                }
+            }
+
+            const shown = pages.slice(0, query.limit);
+            if (shown.length === 0) {
+                return Result.ok([]);
+            }
+
+            const entryIds = shown.map(page => page.entryId);
             // Only the pages the caller may list: their published revisions, whoever published them.
             const published = await this.identityContext.withoutAuthorization(() => {
                 return this.getPublishedEntriesByIds.execute(model, entryIds);
@@ -57,7 +114,7 @@ class SearchNavigationPagesRepositoryImpl implements RepositoryAbstraction.Inter
             }
 
             const views = NavigationPageView.list({
-                latest: pages,
+                latest: shown,
                 published: published.value,
                 language: query.language
             });
@@ -75,6 +132,8 @@ export const SearchNavigationPagesRepository = RepositoryAbstraction.createImple
         IdentityContext,
         PageModelProvider,
         ListPagesUseCase,
-        GetPublishedEntriesByIdsUseCase
+        GetPublishedEntriesByIdsUseCase,
+        ListPublishedEntriesUseCase,
+        CmsWhereMapper
     ]
 });
