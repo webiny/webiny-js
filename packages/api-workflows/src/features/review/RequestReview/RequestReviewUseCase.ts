@@ -54,7 +54,7 @@ class RequestReviewUseCaseImpl implements RequestReviewUseCaseAbstraction.Interf
 
         // Several loaders may match (e.g. a generic "cms.*" one and a specific one); the last
         // registered wins, the same rule as resolving a single registration.
-        const loader = [...this.targetLoaders].reverse().find(item => item.canLoad(input.model));
+        const loader = this.targetLoaders.findLast(item => item.canLoad(input.model));
         let target: ReviewTargetLoader.Target | null = null;
         if (loader) {
             try {

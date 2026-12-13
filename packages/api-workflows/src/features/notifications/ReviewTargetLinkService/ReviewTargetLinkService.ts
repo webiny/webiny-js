@@ -16,7 +16,7 @@ class ReviewTargetLinkServiceImpl implements Abstraction.Interface {
     public async getUrl(params: Abstraction.Params): Promise<string | null> {
         try {
             // Several adapters may match; the last registered wins, like `ReviewTargetEditorService`.
-            const link = [...this.links].reverse().find(item => item.canLink(params.model));
+            const link = this.links.findLast(item => item.canLink(params.model));
             if (!link) {
                 return null;
             }

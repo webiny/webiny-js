@@ -245,9 +245,9 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
                     folderCondition.type === params.folder.type &&
                     folderChainIds === null
                 ) {
-                    const folderChain = [...this.folderChains]
-                        .reverse()
-                        .find(item => item.canHandle(params.model));
+                    const folderChain = this.folderChains.findLast(item =>
+                        item.canHandle(params.model)
+                    );
                     if (!folderChain) {
                         return Result.fail(
                             new RoutingDependencyError(
@@ -618,8 +618,7 @@ class RoutingEvaluatorServiceImpl implements Abstraction.Interface {
         });
 
         // One read check per namespace; the last registered match wins, none means no access.
-        const readAccess =
-            [...this.readAccesses].reverse().find(item => item.canHandle(params.model)) ?? null;
+        const readAccess = this.readAccesses.findLast(item => item.canHandle(params.model)) ?? null;
 
         if (members.length === 0 && params.skipExclusionsWithoutMembers) {
             return Result.ok({ members, exclusions: [], readAccess });

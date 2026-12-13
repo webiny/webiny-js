@@ -110,7 +110,7 @@ class ReviewSaverImpl implements ReviewSaverAbstraction.Interface {
 
         // One sync per namespace; the last registered match wins. No match: nothing to sync.
         let synced: Result<void, Error> = Result.ok();
-        const targetSync = [...this.targetSyncs].reverse().find(item => item.canSync(saved.model));
+        const targetSync = this.targetSyncs.findLast(item => item.canSync(saved.model));
         if (targetSync) {
             try {
                 synced = await targetSync.sync({
