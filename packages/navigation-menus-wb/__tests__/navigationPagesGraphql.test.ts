@@ -1,0 +1,362 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { createDecorator } from "@webiny/feature/api";
+import type { Container } from "@webiny/di";
+import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
+import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import type { SecurityPermission } from "@webiny/api-core/types/security.js";
+import { GetPublishedEntriesByIdsRepository } from "@webiny/api-headless-cms/features/contentEntry/GetPublishedEntriesByIds/index.js";
+import { ListPagesUseCase } from "@webiny/api-website-builder/features/pages/ListPages/index.js";
+import { CreatePageUseCase } from "@webiny/api-website-builder/features/pages/CreatePage/index.js";
+import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
+import { UpdatePageUseCase } from "@webiny/api-website-builder/features/pages/UpdatePage/index.js";
+import { PublishPageUseCase } from "@webiny/api-website-builder/features/pages/PublishPage/index.js";
+import { useHandler } from "./helpers/useHandler.js";
+
+let latestReads = 0;
+let publishedReads = 0;
+
+class CountingListPages implements ListPagesUseCase.Interface {
+    constructor(private readonly decoratee: ListPagesUseCase.Interface) {}
+
+    execute: ListPagesUseCase.Interface["execute"] = params => {
+        latestReads++;
+        return this.decoratee.execute(params);
+    };
+}
+
+class CountingGetPublishedEntriesByIds implements GetPublishedEntriesByIdsRepository.Interface {
+    constructor(private readonly decoratee: GetPublishedEntriesByIdsRepository.Interface) {}
+
+    execute: GetPublishedEntriesByIdsRepository.Interface["execute"] = (model, ids) => {
+        publishedReads++;
+        return this.decoratee.execute(model, ids);
+    };
+}
+
+const CountingListPagesDecorator = createDecorator({
+    abstraction: ListPagesUseCase,
+    decorator: CountingListPages,
+    dependencies: []
+});
+
+const CountingPublishedDecorator = createDecorator({
+    abstraction: GetPublishedEntriesByIdsRepository,
+    decorator: CountingGetPublishedEntriesByIds,
+    dependencies: []
+});
+
+const SEARCH_PAGES = /* GraphQL */ `
+    query SearchPages($search: String, $language: String, $limit: Int) {
+        navigationMenusWb {
+            searchPages(search: $search, language: $language, limit: $limit) {
+                data {
+                    entryId
+                    rootEntryId
+                    title
+                    path
+                    language
+                    isDraft
+                    languageMismatch
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+const GET_PAGES = /* GraphQL */ `
+    query GetPages($entryIds: [String!]!, $language: String) {
+        navigationMenusWb {
+            getPagesByEntryIds(entryIds: $entryIds, language: $language) {
+                data {
+                    entryId
+                    rootEntryId
+                    title
+                    path
+                    language
+                    isDraft
+                    languageMismatch
+                }
+                error {
+                    code
+                    message
+                }
+            }
+        }
+    }
+`;
+
+interface NavigationPageResult {
+    entryId: string;
+    rootEntryId: string;
+    title: string;
+    path: string | null;
+    language: string | null;
+    isDraft: boolean;
+    languageMismatch: boolean;
+}
+
+interface PagesEnvelope {
+    data: NavigationPageResult[] | null;
+    error: { code: string; message: string } | null;
+}
+
+interface HandlerOptions {
+    identity?: IdentityData;
+    permissions?: SecurityPermission[];
+}
+
+const IDENTITY_A: IdentityData = { id: "identity-a", type: "admin", displayName: "User A" };
+const IDENTITY_B: IdentityData = { id: "identity-b", type: "admin", displayName: "User B" };
+
+const counting = (container: Container) => {
+    container.registerDecorator(CountingListPagesDecorator);
+    container.registerDecorator(CountingPublishedDecorator);
+};
+
+const createHandler = (options: HandlerOptions = {}) => {
+    return useHandler({
+        identity: options.identity ?? IDENTITY_A,
+        permissions: options.permissions,
+        legacyPlugins: [counting]
+    });
+};
+
+const searchPages = async (
+    variables: Record<string, unknown>,
+    options: HandlerOptions = {}
+): Promise<PagesEnvelope> => {
+    const [body] = await createHandler(options).invoke({
+        body: { query: SEARCH_PAGES, variables }
+    });
+    return (body as any).data.navigationMenusWb.searchPages;
+};
+
+const getPages = async (
+    variables: Record<string, unknown>,
+    options: HandlerOptions = {}
+): Promise<PagesEnvelope> => {
+    const [body] = await createHandler(options).invoke({
+        body: { query: GET_PAGES, variables }
+    });
+    return (body as any).data.navigationMenusWb.getPagesByEntryIds;
+};
+
+const byEntryId = (pages: NavigationPageResult[] | null) => {
+    const map = new Map<string, NavigationPageResult>();
+    for (const page of pages ?? []) {
+        map.set(page.entryId, page);
+    }
+    return map;
+};
+
+describe("navigationMenusWb pages GraphQL", () => {
+    let context: ApiCoreContext;
+    /** en, published. */
+    let home: { id: string; entryId: string };
+    /** en, published, then a draft revision with another title. */
+    let about: { id: string; entryId: string };
+    /** en, never published. */
+    let draft: { id: string; entryId: string };
+    /** de, published. */
+    let german: { id: string; entryId: string };
+
+    const createPage = async (title: string, path: string, language: string) => {
+        const result = await context.container.resolve(CreatePageUseCase).execute({
+            properties: { title, path, language },
+            metadata: {},
+            bindings: {},
+            elements: [],
+            location: { folderId: "root" }
+        });
+        if (result.isFail()) {
+            throw result.error;
+        }
+        return result.value;
+    };
+
+    const publish = async (id: string) => {
+        const result = await context.container.resolve(PublishPageUseCase).execute({ id });
+        if (result.isFail()) {
+            throw result.error;
+        }
+    };
+
+    beforeEach(async () => {
+        context = await useHandler({ identity: IDENTITY_A }).handler();
+
+        home = await createPage("Home", "/home", "en");
+        await publish(home.id);
+
+        about = await createPage("About", "/about", "en");
+        await publish(about.id);
+        const revision = await context.container
+            .resolve(CreatePageRevisionFromUseCase)
+            .execute({ id: about.id });
+        if (revision.isFail()) {
+            throw revision.error;
+        }
+        const updated = await context.container
+            .resolve(UpdatePageUseCase)
+            .execute(revision.value.id, {
+                properties: { ...revision.value.properties, title: "About us (draft)" }
+            });
+        if (updated.isFail()) {
+            throw updated.error;
+        }
+
+        draft = await createPage("Coming soon", "/coming-soon", "en");
+
+        german = await createPage("Startseite", "/de/home", "de");
+        await publish(german.id);
+
+        latestReads = 0;
+        publishedReads = 0;
+    });
+
+    it("searches the pages of one language with their published titles", async () => {
+        const response = await searchPages({ language: "en" });
+
+        expect(response.error).toBeNull();
+        const pages = byEntryId(response.data);
+        expect([...pages.keys()].sort()).toEqual(
+            [home.entryId, about.entryId, draft.entryId].sort()
+        );
+        expect(pages.get(home.entryId)).toEqual({
+            entryId: home.entryId,
+            rootEntryId: home.entryId,
+            title: "Home",
+            path: "/home",
+            language: "en",
+            isDraft: false,
+            languageMismatch: false
+        });
+        expect(pages.get(about.entryId)).toMatchObject({
+            title: "About",
+            path: "/about",
+            isDraft: false
+        });
+        expect(pages.get(draft.entryId)).toMatchObject({
+            title: "Coming soon",
+            path: "/coming-soon",
+            isDraft: true,
+            languageMismatch: false
+        });
+    });
+
+    it("makes one latest read and one published read per search", async () => {
+        await searchPages({ language: "en" });
+
+        expect(latestReads).toBe(1);
+        expect(publishedReads).toBe(1);
+    });
+
+    it("searches every language without a language", async () => {
+        const response = await searchPages({});
+
+        expect(response.error).toBeNull();
+        const pages = byEntryId(response.data);
+        expect([...pages.keys()].sort()).toEqual(
+            [home.entryId, about.entryId, draft.entryId, german.entryId].sort()
+        );
+        expect(pages.get(german.entryId)).toMatchObject({
+            title: "Startseite",
+            language: "de",
+            languageMismatch: false
+        });
+    });
+
+    it("searches by title text", async () => {
+        const response = await searchPages({ search: "Home", language: "en" });
+
+        expect(response.error).toBeNull();
+        expect(response.data?.map(page => page.entryId)).toEqual([home.entryId]);
+    });
+
+    it("limits the search", async () => {
+        const response = await searchPages({ limit: 2 });
+
+        expect(response.data).toHaveLength(2);
+    });
+
+    it("reads pages by entry id and marks a page of another language", async () => {
+        const response = await getPages({
+            entryIds: [about.entryId, german.entryId, draft.entryId],
+            language: "en"
+        });
+
+        expect(response.error).toBeNull();
+        const pages = byEntryId(response.data);
+        expect(pages.get(about.entryId)).toMatchObject({
+            title: "About",
+            isDraft: false,
+            languageMismatch: false
+        });
+        expect(pages.get(german.entryId)).toMatchObject({
+            title: "Startseite",
+            language: "de",
+            languageMismatch: true
+        });
+        expect(pages.get(draft.entryId)).toMatchObject({
+            title: "Coming soon",
+            isDraft: true
+        });
+        expect(latestReads).toBe(1);
+        expect(publishedReads).toBe(1);
+    });
+
+    it("marks no mismatch when reading by entry id without a language", async () => {
+        const response = await getPages({ entryIds: [german.entryId] });
+
+        expect(response.data).toEqual([
+            expect.objectContaining({ entryId: german.entryId, languageMismatch: false })
+        ]);
+    });
+
+    it("reads nothing for no entry ids", async () => {
+        const response = await getPages({ entryIds: [] });
+
+        expect(response).toEqual({ data: [], error: null });
+        expect(latestReads).toBe(0);
+        expect(publishedReads).toBe(0);
+    });
+
+    it("refuses a caller without Website Builder page read", async () => {
+        const options = { identity: IDENTITY_B, permissions: [{ name: "cms.*" }] };
+
+        const search = await searchPages({ language: "en" }, options);
+        const read = await getPages({ entryIds: [home.entryId] }, options);
+
+        expect(search.data).toBeNull();
+        expect(search.error?.code).toBe("WebsiteBuilder/Page/NotAuthorized");
+        expect(read.data).toBeNull();
+        expect(read.error?.code).toBe("WebsiteBuilder/Page/NotAuthorized");
+        expect(publishedReads).toBe(0);
+    });
+
+    it("lists only the caller's own pages under own-records access", async () => {
+        const contextB = await useHandler({ identity: IDENTITY_B }).handler();
+        const created = await contextB.container.resolve(CreatePageUseCase).execute({
+            properties: { title: "Mine", path: "/mine", language: "en" },
+            metadata: {},
+            bindings: {},
+            elements: [],
+            location: { folderId: "root" }
+        });
+        if (created.isFail()) {
+            throw created.error;
+        }
+        const options = { identity: IDENTITY_B, permissions: [{ name: "wb.page", own: true }] };
+
+        const search = await searchPages({ language: "en" }, options);
+        const read = await getPages({ entryIds: [home.entryId, created.value.entryId] }, options);
+
+        expect(search.error).toBeNull();
+        expect(search.data?.map(page => page.entryId)).toEqual([created.value.entryId]);
+        expect(read.error).toBeNull();
+        expect(read.data?.map(page => page.entryId)).toEqual([created.value.entryId]);
+    });
+});
