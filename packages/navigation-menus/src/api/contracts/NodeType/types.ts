@@ -45,9 +45,13 @@ export interface NavigationGeneratedNode {
     watchIds: string[];
 }
 
+export type NavigationNodeQueryArea = "conditions" | "order" | "limit";
+
 export interface NavigationNodeQueryError {
     code: "fieldRemoved" | "fieldTypeChanged" | "operatorNotAllowed";
     field: string;
+    /** The part of the rule that is invalid; omitted when the type cannot tell. */
+    area?: NavigationNodeQueryArea;
     message: string;
 }
 

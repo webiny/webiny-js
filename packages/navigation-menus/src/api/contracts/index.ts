@@ -7,6 +7,7 @@ export type {
     NavigationGeneratedNode,
     NavigationNodeExpansion,
     NavigationNodeQueryError,
+    NavigationNodeQueryArea,
     NavigationNodeDataIssue,
     NavigationNodeLanguageMapping
 } from "./NodeType/types.js";

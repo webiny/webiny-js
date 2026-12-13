@@ -271,7 +271,8 @@ describe("CMS node types in a menu build", () => {
             expect.objectContaining({
                 code: "queryInvalid",
                 reason: "fieldRemoved",
-                field: "slug"
+                field: "slug",
+                area: "conditions"
             })
         );
         expect(afterBuild.codeChanges).toEqual([]);

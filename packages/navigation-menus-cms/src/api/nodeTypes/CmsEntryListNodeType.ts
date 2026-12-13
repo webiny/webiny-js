@@ -14,6 +14,7 @@ import {
     CMS_ENTRY_LIST_MAX_LIMIT,
     entryListQuerySchema
 } from "~/api/domain/entryListQuerySchema.js";
+import { ListQueryErrorKey } from "~/api/domain/ListQueryErrorKey.js";
 import { checkEntryListQuery } from "~/api/domain/checkEntryListQuery.js";
 import { cmsListFields } from "~/api/domain/cmsListFields.js";
 import { cmsEntryTitle } from "~/api/domain/cmsEntryTitle.js";
@@ -35,10 +36,6 @@ interface ReadableListNode {
     model: CmsModel;
     query: EntryListQuery;
 }
-
-const getErrorField = (key: PropertyKey | undefined): "where" | "sort" | "limit" => {
-    return key === "sort" || key === "limit" ? key : "where";
-};
 
 class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "cmsEntryList";
@@ -154,12 +151,14 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
 
             const parsed = entryListQuerySchema.safeParse(node.data);
             if (!parsed.success) {
+                const errorKey = ListQueryErrorKey.from(parsed.error.issues[0]?.path[0]);
                 expansions.set(node.id, {
                     nodeId: node.id,
                     nodes: [],
                     error: {
                         code: "operatorNotAllowed",
-                        field: getErrorField(parsed.error.issues[0]?.path[0]),
+                        field: errorKey.field,
+                        area: errorKey.area,
                         message:
                             parsed.error.issues[0]?.message ?? "The entry list query is invalid."
                     }
