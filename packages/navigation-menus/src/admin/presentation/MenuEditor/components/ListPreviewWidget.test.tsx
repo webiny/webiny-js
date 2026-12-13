@@ -239,6 +239,14 @@ describe("ListPreviewWidget", () => {
         expect(preview.load).toHaveBeenCalledTimes(1);
     });
 
+    it("reloads the preview from the Try again action of the error", () => {
+        const preview = renderWidget({ failed: true, rows: [] });
+
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+        expect(preview.load).toHaveBeenCalledTimes(1);
+    });
+
     it.each([
         ["title", "Add a title to see a preview."],
         ["data", "Complete the form to see a preview."],
