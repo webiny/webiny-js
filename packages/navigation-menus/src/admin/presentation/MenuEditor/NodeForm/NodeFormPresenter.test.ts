@@ -34,6 +34,7 @@ import type {
     MenuSettingsLevel
 } from "~/admin/domain/settings/MenuSettingsContext.js";
 import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions.js";
+import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { NodeFormPresenter as Abstraction } from "./abstractions.js";
 import { NodeFormPresenter } from "./NodeFormPresenter.js";
@@ -1100,13 +1101,13 @@ describe("NodeFormPresenter", () => {
         const CONTEXT_FIELDS: MenuSettingsContext["fields"] = [
             {
                 key: DEFAULT_KEY,
-                label: "Entry URL template",
+                label: "Entry URL",
                 group: "CMS",
                 description: "How entry URLs look."
             },
             {
                 key: "cms.models.*.entryUrlTemplate",
-                label: "Entry URL template",
+                label: "Entry URL",
                 group: "CMS",
                 description: null
             }
@@ -1151,6 +1152,11 @@ describe("NodeFormPresenter", () => {
             container.registerInstance(LoadMenuSettingsUseCase, {
                 execute: loadMenuSettings
             } as unknown as LoadMenuSettingsUseCase.Interface);
+            container.registerInstance(SettingKeySegments, {
+                prefix: "cms.models",
+                label: "Per model",
+                list: vi.fn(async () => Result.ok([{ value: "article", label: "Article" }]))
+            } as unknown as SettingKeySegments.Interface);
             registerIdentifierFakes(container);
             container.registerInstance(NavigationMenuPermissions, {
                 canCreate: vi.fn(() => true)
@@ -1209,7 +1215,8 @@ describe("NodeFormPresenter", () => {
 
             expect(row()).toMatchObject({
                 key: OVERRIDE_KEY,
-                label: "Entry URL template",
+                label: "Entry URL (Article)",
+                fieldLabel: "Entry URL (Article)",
                 description: "How entry URLs look.",
                 set: true,
                 value: "/node/{slug}",
@@ -1300,7 +1307,7 @@ describe("NodeFormPresenter", () => {
             await setup([]);
 
             expect(presenter.vm.overrides).toMatchObject({
-                missing: ["Entry URL template"],
+                missing: ["Entry URL (Article)"],
                 canOpenSettings: true
             });
             expect(row().source).toEqual({ text: "Not set", variant: "neutral-muted" });

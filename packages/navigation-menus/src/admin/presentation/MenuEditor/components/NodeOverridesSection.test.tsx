@@ -110,7 +110,7 @@ const createRow = (options: IRowOptions = {}): SettingRowVm => {
         key: OVERRIDE_KEY,
         field: {
             key: "cms.entryUrlTemplate",
-            label: "Entry URL template",
+            label: "Entry URL",
             group: "CMS",
             description: null
         },
@@ -187,7 +187,7 @@ const setup = (vm: NodeOverridesVm | null): ISetupResult => {
 };
 
 const MISSING_TEXT =
-    "No Entry URL template is set, so this node has no URL. Set one in navigation settings or override it here.";
+    "No Entry URL is set, so this node has no URL. Set one in navigation settings or override it here.";
 
 describe("NodeOverridesSection", () => {
     afterEach(() => {
@@ -204,7 +204,7 @@ describe("NodeOverridesSection", () => {
         const { nodeForm } = setup(createVm());
 
         expect(screen.getByText("URL")).not.toBeNull();
-        expect(screen.getByText("Entry URL template")).not.toBeNull();
+        expect(screen.getByText("Entry URL")).not.toBeNull();
         expect(screen.getByText("From this menu")).not.toBeNull();
         expect(screen.getByDisplayValue("/menu/{slug}")).not.toBeNull();
 
@@ -264,9 +264,7 @@ describe("NodeOverridesSection", () => {
     });
 
     it("prompts when nothing is set and opens the navigation settings", () => {
-        const { goToRoute } = setup(
-            createVm({ rows: [createRow()], missing: ["Entry URL template"] })
-        );
+        const { goToRoute } = setup(createVm({ rows: [createRow()], missing: ["Entry URL"] }));
 
         expect(screen.getByText(MISSING_TEXT)).not.toBeNull();
         fireEvent.click(screen.getByRole("link", { name: "Open settings" }));
@@ -274,7 +272,7 @@ describe("NodeOverridesSection", () => {
     });
 
     it("shows Open settings as a link inside the Alert text", () => {
-        setup(createVm({ rows: [createRow()], missing: ["Entry URL template"] }));
+        setup(createVm({ rows: [createRow()], missing: ["Entry URL"] }));
 
         const link = screen.getByRole("link", { name: "Open settings" });
         expect(link.getAttribute("href")).toBe("/navigation/settings");
@@ -285,7 +283,7 @@ describe("NodeOverridesSection", () => {
         setup(
             createVm({
                 rows: [createRow()],
-                missing: ["Entry URL template"],
+                missing: ["Entry URL"],
                 canOpenSettings: false
             })
         );
@@ -298,7 +296,7 @@ describe("NodeOverridesSection", () => {
         setup(createVm({ loading: true, rows: [] }));
 
         expect(screen.getByText("URL")).not.toBeNull();
-        expect(screen.queryByText("Entry URL template")).toBeNull();
+        expect(screen.queryByText("Entry URL")).toBeNull();
     });
 
     it("shows the load error with Try again", () => {

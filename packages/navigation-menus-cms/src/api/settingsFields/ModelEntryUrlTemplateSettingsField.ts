@@ -20,7 +20,7 @@ const MODEL_ID_SEGMENT = 2;
 
 class ModelEntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Interface {
     public readonly key = "cms.models.*.entryUrlTemplate";
-    public readonly label = "Entry URL template";
+    public readonly label = "Entry URL";
     public readonly group = "CMS URL patterns";
     public readonly schema = cmsUrlTemplateSchema;
 

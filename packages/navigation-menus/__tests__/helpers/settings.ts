@@ -37,7 +37,7 @@ export const TestTemplateSettingsField = NavigationSettingsField.createImplement
 
 class TestModelTemplateSettingsFieldImpl implements NavigationSettingsField.Interface {
     public readonly key = "cms.models.*.entryUrlTemplate";
-    public readonly label = "Model entry URL template";
+    public readonly label = "Model entry URL";
     public readonly group = "Test";
     public readonly schema = z.string();
 }
@@ -49,7 +49,7 @@ export const TestModelTemplateSettingsField = NavigationSettingsField.createImpl
 
 class TestEntryTemplateSettingsFieldImpl implements NavigationSettingsField.Interface {
     public readonly key = "cms.entryUrlTemplate";
-    public readonly label = "Entry URL template";
+    public readonly label = "Entry URL";
     public readonly group = "Test";
     public readonly schema = z.string();
 }

@@ -19,13 +19,13 @@ const SLASH: SettingsFieldInfo = {
 };
 const PER_MODEL: SettingsFieldInfo = {
     key: "cms.models.*.entryUrlTemplate",
-    label: "Entry URL template",
+    label: "Entry URL",
     group: "CMS",
     description: "Per model"
 };
 const DEFAULT: SettingsFieldInfo = {
     key: "cms.entryUrlTemplate",
-    label: "Default entry URL template",
+    label: "Default entry URL",
     group: "CMS",
     description: null
 };
@@ -127,7 +127,7 @@ describe("SettingsSections", () => {
         const model: SettingsFieldInfo = {
             ...PER_MODEL,
             key: "cms.models.*.modelUrlTemplate",
-            label: "Model URL template"
+            label: "Model URL"
         };
         const sections = SettingsSections.from(
             create({
@@ -145,8 +145,8 @@ describe("SettingsSections", () => {
         ).toList();
         const rows = sections[0].segmentGroups[0].items[0].rows;
         expect(rows.map(row => row.label)).toEqual([
-            "Article \u00b7 Entry URL template",
-            "Article \u00b7 Model URL template"
+            "Article \u00b7 Entry URL",
+            "Article \u00b7 Model URL"
         ]);
     });
 
@@ -269,9 +269,9 @@ describe("SettingsSections", () => {
             expect(cms.segmentGroups[0].total).toBe(2);
             expect(cms.segmentTotal).toBe(2);
             expect(article.key).toBe("CMS:cms.models:a");
-            expect(article.rows[0].fieldLabel).toBe("Entry URL template");
+            expect(article.rows[0].fieldLabel).toBe("Entry URL");
             expect(article.rows[0].label).toBe("Article");
-            expect(article.summary.description).toBe("Entry URL template /a");
+            expect(article.summary.description).toBe("Entry URL /a");
             expect(article.summary.sourceTag.text).toBe("Set for German");
             expect(blog.summary.description).toBe("Uses defaults");
             expect(blog.summary.sourceTag.text).toBe("Uses defaults");
@@ -300,7 +300,7 @@ describe("SettingsSections", () => {
             expect(cms.defaults?.rows).toBe(cms.rows);
             expect(cms.defaults?.setCount).toBe(1);
             expect(cms.defaults?.summary.title).toBe("Defaults");
-            expect(cms.defaults?.summary.description).toBe("Default entry URL template /d");
+            expect(cms.defaults?.summary.description).toBe("Default entry URL /d");
             expect(cms.defaults?.summary.sourceTag.text).toBe("Set site-wide");
         });
 

@@ -69,6 +69,7 @@ interface ISetupOptions {
     tree?: EditorNode[];
     levels?: MenuSettingsLevel[];
     loadError?: string;
+    segmentsError?: string;
 }
 
 const PER_MODEL_KEY = "cms.models.*.entryUrlTemplate";
@@ -78,8 +79,8 @@ const DEFAULT_KEY = "cms.entryUrlTemplate";
 const FIELDS: SettingsFieldInfo[] = [
     { key: "baseUrl", label: "Base URL", group: "URLs", description: null },
     { key: "trailingSlash", label: "Trailing slash", group: "URLs", description: null },
-    { key: DEFAULT_KEY, label: "Entry URL template", group: "CMS", description: null },
-    { key: PER_MODEL_KEY, label: "Entry URL template", group: "CMS", description: null }
+    { key: DEFAULT_KEY, label: "Default entry URL", group: "CMS", description: null },
+    { key: PER_MODEL_KEY, label: "Entry URL", group: "CMS", description: null }
 ];
 
 const GLOBAL: MenuSettingsLevel = {
@@ -271,7 +272,12 @@ describe("MenuSettingsPresenter", () => {
         container.registerInstance(LoadMenuSettingsUseCase, {
             execute: loadMenuSettings
         } as unknown as LoadMenuSettingsUseCase.Interface);
-        listSegments = vi.fn(async () => Result.ok([{ value: "article", label: "Article" }]));
+        listSegments = vi.fn(async () => {
+            if (options.segmentsError) {
+                return Result.fail(new DomainError({ message: options.segmentsError }));
+            }
+            return Result.ok([{ value: "article", label: "Article" }]);
+        });
         container.registerInstance(SettingKeySegments, {
             prefix: "cms.models",
             label: "Per model",
@@ -423,6 +429,42 @@ describe("MenuSettingsPresenter", () => {
         await vi.waitFor(() => expect(group()?.error).toBeNull());
 
         expect(listSegments).toHaveBeenCalledTimes(2);
+    });
+
+    it("labels a node override with the segment of its first cascade key once loaded", async () => {
+        const node = entryNode("e1", "Alpha", true);
+        await setup({ tree: [node] });
+        presenter.ensureContext();
+        await vi.waitFor(() => expect(presenter.vm.contextReady).toBe(true));
+
+        expect(presenter.overrideLabel(node, DEFAULT_KEY)).toBe("Entry URL (Article)");
+        expect(listSegments).toHaveBeenCalledTimes(1);
+    });
+
+    it("labels a node override without the segment when the segments failed", async () => {
+        const node = entryNode("e1", "Alpha", true);
+        await setup({ tree: [node], segmentsError: "Models failed." });
+        await openLoaded();
+
+        expect(presenter.overrideLabel(node, DEFAULT_KEY)).toBe("Entry URL");
+    });
+
+    it("labels a node override without the suffix when the model is missing", async () => {
+        const node: EditorNode = { ...entryNode("e1", "Alpha", true), data: { modelId: "page" } };
+        await setup({ tree: [node] });
+        presenter.ensureContext();
+        await vi.waitFor(() => expect(presenter.vm.contextReady).toBe(true));
+
+        expect(presenter.overrideLabel(node, DEFAULT_KEY)).toBe("Entry URL");
+    });
+
+    it("keeps the field's own label when the first cascade key matches no wildcard field", async () => {
+        const node = groupNode("n1");
+        await setup({ tree: [node] });
+        presenter.ensureContext();
+        await vi.waitFor(() => expect(presenter.vm.contextReady).toBe(true));
+
+        expect(presenter.overrideLabel(node, DEFAULT_KEY)).toBe("Default entry URL");
     });
 
     it("runs no list preview query when the drawer opens", async () => {
@@ -738,7 +780,7 @@ describe("MenuSettingsPresenter", () => {
         await vi.waitFor(() => expect(presenter.vm.contextReady).toBe(true));
 
         expect(presenter.inheritedFor(node, DEFAULT_KEY)?.value).toBe("/a/{slug}");
-        expect(presenter.fieldFor(ARTICLE_KEY)?.label).toBe("Entry URL template");
+        expect(presenter.fieldFor(ARTICLE_KEY)?.label).toBe("Entry URL");
 
         // The first level with either key wins: the menu's default beats the site-wide model key.
         presenter.setValue(DEFAULT_KEY, "/menu/{slug}");
