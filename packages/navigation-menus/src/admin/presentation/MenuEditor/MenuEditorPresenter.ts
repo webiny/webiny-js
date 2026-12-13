@@ -1139,7 +1139,10 @@ class MenuEditorPresenterImpl
         });
     }
 
-    /** A copy of the open original, from the blocked delete dialog: it leaves the copies. */
+    /**
+     * A copy of the open original, from the blocked delete dialog: its line's Detach rules apply,
+     * and a detached copy leaves the copies.
+     */
     private openCopyDetach(menuId: string): void {
         const item = this.copies.find(copy => copy.menuId === menuId);
         if (!item) {
@@ -1147,6 +1150,15 @@ class MenuEditorPresenterImpl
         }
         const title = item.title;
         const languageLabel = this.languageLabel(item.language);
+        const slug = this.group?.slug ?? "";
+        const duplicating = this.group?.duplicating ?? false;
+        const permissions = this.actionPermissions();
+        const context = { languageLabel, permissions };
+        const blockedCopy = BlockedCopy.fromCopyItem(item, duplicating, slug, context);
+        const line = blockedCopy.toCopy();
+        if (!line.canDetach) {
+            return;
+        }
         this.detach.open({
             menuId,
             title,

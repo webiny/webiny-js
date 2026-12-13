@@ -13,10 +13,10 @@ import { MenuEditorPresenterFeature } from "../feature.js";
 import { LanguageCopiesDrawer } from "../../LanguageCopies/components/LanguageCopiesDrawer.js";
 import { DuplicateMenuDialog } from "../../Lifecycle/components/DuplicateMenuDialog.js";
 import { DetachCopyDialog } from "../../Lifecycle/components/DetachCopyDialog.js";
-import { DeleteMenuDialogs } from "../../Lifecycle/components/DeleteMenuDialogs.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { CopyProgressStrip } from "./CopyProgressStrip.js";
+import { DeleteDialogs } from "./DeleteDialogs.js";
 import { EditorDialogs } from "./EditorDialogs.js";
 import { EditorToolbar } from "./EditorToolbar.js";
 import { MenuSettingsDrawer } from "./MenuSettingsDrawer.js";
@@ -76,19 +76,6 @@ const ReadOnlyAlerts = observer(({ presenter }: EditorProps) => {
                 <Alert type={"info"}>{SHARED_REASONS.duplicatingReadOnly}</Alert>
             ) : null}
         </>
-    );
-});
-
-/** The menu actions' delete dialogs; the blocked dialog steps aside while Detach is open. */
-const DeleteDialogs = observer(({ presenter }: EditorProps) => {
-    if (presenter.detach.vm.open) {
-        return null;
-    }
-    return (
-        <DeleteMenuDialogs
-            presenter={presenter.delete}
-            onDetach={menuId => presenter.openDetach(menuId)}
-        />
     );
 });
 
