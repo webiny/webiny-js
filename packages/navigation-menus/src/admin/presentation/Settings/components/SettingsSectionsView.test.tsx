@@ -28,6 +28,7 @@ const row = (key: string, overrides: Partial<SettingRowVm> = {}): SettingRowVm =
     label: `Label ${key}`,
     fieldLabel: `Label ${key}`,
     description: null,
+    inheritedDescription: null,
     set: true,
     value: "v",
     inheritedValue: undefined,
@@ -214,6 +215,15 @@ describe("SettingsSectionsView", () => {
         expect(screen.getByLabelText("input baseUrl")).toBeTruthy();
     });
 
+    it("stacks a separator and its first field at gap-sm, and the sections at gap-lg", () => {
+        setup();
+        const header = screen.getByText("General").closest(".gap-xs") as HTMLElement;
+        const section = header.parentElement as HTMLElement;
+        expect(section.className).toContain("gap-sm");
+        expect(section.contains(screen.getByLabelText("input baseUrl"))).toBe(true);
+        expect(section.parentElement?.className).toContain("gap-lg");
+    });
+
     it("renders each section title as the label of a separator", () => {
         setup();
         const separator = screen.getByText("General").parentElement;
@@ -248,7 +258,7 @@ describe("SettingsSectionsView", () => {
     };
     /** The child of the section's column that holds the row: the row itself, or its shared line. */
     const lineOf = (key: string): Element | null => {
-        const column = screen.getByText("S").closest(".gap-lg");
+        const column = screen.getByText("S").closest(".gap-sm")?.querySelector(":scope > .gap-lg");
         let element: Element | null = screen.getByLabelText(`input ${key}`);
         while (element && element.parentElement !== column) {
             element = element.parentElement;

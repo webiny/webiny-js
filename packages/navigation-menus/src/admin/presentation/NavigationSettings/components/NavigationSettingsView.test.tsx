@@ -333,13 +333,13 @@ describe("NavigationSettingsView", () => {
         expect(screen.queryByRole("button", { name: "Rebuild all 3 menus" })).toBeNull();
     });
 
-    it("shows the settings icon in the title row and Applies to as a level 5 heading", async () => {
+    it("shows the settings icon in the title row and Applies to as a level 6 heading", async () => {
         await setup();
         // The icon's label comes first; the title row holds no block element inside the heading.
         const heading = screen.getByRole("heading", {
             name: /^Settings\s*Navigation settings · Site-wide/
         });
         expect(heading.querySelector("div")).toBeNull();
-        expect(screen.getByRole("heading", { level: 5, name: "Applies to" })).not.toBeNull();
+        expect(screen.getByRole("heading", { level: 6, name: "Applies to" })).not.toBeNull();
     });
 });

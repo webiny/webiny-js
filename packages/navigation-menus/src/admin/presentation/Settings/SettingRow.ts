@@ -25,6 +25,7 @@ export class SettingRow {
             label: input.field.label,
             fieldLabel: input.field.label,
             description: input.field.description,
+            inheritedDescription: set ? null : this.inheritedDescription(winner),
             set,
             value: input.ownValue,
             inheritedValue,
@@ -48,6 +49,16 @@ export class SettingRow {
         const label = this.input.levelLabel(lower.level);
         const value = SettingValueText.from(lower.value, this.input.valueLabels);
         return `${label.charAt(0).toUpperCase()}${label.slice(1)}: ${value.toString()}`;
+    }
+
+    private inheritedDescription(winner: SettingChainEntry | undefined): string | null {
+        const source = winner ?? this.input.chain[this.input.chain.length - 1];
+        if (!source) {
+            return null;
+        }
+        const label = this.input.levelLabel(source.level);
+        const value = SettingValueText.from(winner?.value, this.input.valueLabels).toString();
+        return `From ${label}: ${value === "" ? "not set" : value}`;
     }
 
     private inheritedSource(

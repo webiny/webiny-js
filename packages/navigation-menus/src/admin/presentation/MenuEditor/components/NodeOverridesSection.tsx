@@ -47,42 +47,44 @@ export const NodeOverridesSection = observer(
         }
         return (
             <Grid.Column span={12}>
-                <div className={"flex flex-col gap-md"}>
+                <div className={"flex flex-col gap-sm"}>
                     <Separator variant={"accent"} labelPosition={"start"}>
                         {SECTION_TEXT}
                     </Separator>
-                    {vm.loading ? <Loader /> : null}
-                    {vm.error ? (
-                        <Alert
-                            type={"danger"}
-                            actions={
-                                <Alert.Action
-                                    text={TRY_AGAIN_TEXT}
-                                    onClick={() => menuSettings.retry()}
-                                />
-                            }
-                        >
-                            {vm.error}
-                        </Alert>
-                    ) : null}
-                    {vm.missing.map(missing => (
-                        <Alert key={`${missing.segment}/${missing.field}`} type={"warning"}>
-                            {missingText(missing)} {openSettings}
-                        </Alert>
-                    ))}
-                    {vm.rows.map(row => (
-                        <InheritedSettingField
-                            key={row.key}
-                            row={row}
-                            input={nodeForm.inputFor(row.key)}
-                            context={nodeForm.contextFor(row.key)}
-                            levelLabel={level => menuSettings.levelLabel(level)}
-                            onOpenLevel={openLevel}
-                            onChange={(key, value) => nodeForm.setOverride(key, value)}
-                            onSet={key => nodeForm.setOwnOverride(key)}
-                            onReset={key => nodeForm.setOverride(key, undefined)}
-                        />
-                    ))}
+                    <div className={"flex flex-col gap-md"}>
+                        {vm.loading ? <Loader /> : null}
+                        {vm.error ? (
+                            <Alert
+                                type={"danger"}
+                                actions={
+                                    <Alert.Action
+                                        text={TRY_AGAIN_TEXT}
+                                        onClick={() => menuSettings.retry()}
+                                    />
+                                }
+                            >
+                                {vm.error}
+                            </Alert>
+                        ) : null}
+                        {vm.missing.map(missing => (
+                            <Alert key={`${missing.segment}/${missing.field}`} type={"warning"}>
+                                {missingText(missing)} {openSettings}
+                            </Alert>
+                        ))}
+                        {vm.rows.map(row => (
+                            <InheritedSettingField
+                                key={row.key}
+                                row={row}
+                                input={nodeForm.inputFor(row.key)}
+                                context={nodeForm.contextFor(row.key)}
+                                levelLabel={level => menuSettings.levelLabel(level)}
+                                onOpenLevel={openLevel}
+                                onChange={(key, value) => nodeForm.setOverride(key, value)}
+                                onSet={key => nodeForm.setOwnOverride(key)}
+                                onReset={key => nodeForm.setOverride(key, undefined)}
+                            />
+                        ))}
+                    </div>
                 </div>
             </Grid.Column>
         );

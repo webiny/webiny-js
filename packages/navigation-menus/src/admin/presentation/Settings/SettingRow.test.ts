@@ -69,6 +69,27 @@ const input = (
 };
 
 describe("SettingRow", () => {
+    it("describes an inherited value by its level and value", () => {
+        const vm = SettingRow.from(
+            input(menuScope, [levels.menu({}), levels.global({ [KEY]: "leave" })], {
+                valueLabels: { leave: "Keep as built" }
+            })
+        ).toVm();
+        expect(vm.inheritedDescription).toBe("From site-wide: Keep as built");
+    });
+
+    it("describes an inherited empty value as not set", () => {
+        const vm = SettingRow.from(input(menuScope, [levels.menu({}), levels.global({})])).toVm();
+        expect(vm.inheritedDescription).toBe("From site-wide: not set");
+    });
+
+    it("has no inherited description on an owned row", () => {
+        const vm = SettingRow.from(
+            input(menuScope, [levels.menu({ [KEY]: "/a" }), levels.global({ [KEY]: "/g" })])
+        ).toVm();
+        expect(vm.inheritedDescription).toBeNull();
+    });
+
     it("is set when the scope owns the key", () => {
         const vm = SettingRow.from(
             input(menuScope, [levels.menu({ [KEY]: "/a" }), levels.global({ [KEY]: "/g" })])
