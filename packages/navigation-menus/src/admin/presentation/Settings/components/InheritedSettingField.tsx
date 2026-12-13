@@ -85,7 +85,7 @@ export const InheritedSettingField = ({
         <SettingInput
             settingKey={row.key}
             label={label}
-            description={row.description}
+            description={row.inheritedDescription ?? row.description}
             value={row.set ? row.value : row.inheritedValue}
             error={row.error}
             readOnly={row.readOnly || !row.set}
