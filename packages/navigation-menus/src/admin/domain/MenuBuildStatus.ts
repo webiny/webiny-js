@@ -20,9 +20,14 @@ export interface MenuNodeIssue {
     count?: number;
 }
 
+/** Why an outdated build stopped: a user stopped it, or it did not finish. */
+export type MenuBuildStopReason = "stopped" | "interrupted";
+
 export interface MenuBuildStatus {
     building: boolean;
     outdated: boolean;
+    /** Null unless outdated. */
+    stopReason: MenuBuildStopReason | null;
     slugConflict: boolean;
     languages: MenuBuildLanguage[];
     nodeIssues: Record<string, MenuNodeIssue[]>;

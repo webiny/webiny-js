@@ -24,6 +24,7 @@ const createGateway = (client: IFakeClient): GatewayAbstraction.Interface => {
 const status: MenuBuildStatus = {
     building: false,
     outdated: true,
+    stopReason: "interrupted",
     slugConflict: false,
     languages: [
         { menuId: "menu-1", language: "en", builtAt: "2026-01-01T00:00:00.000Z", error: null },
@@ -66,7 +67,7 @@ describe("GetMenuBuildStatusGateway", () => {
         expect(params.variables).toEqual({ menuId: "menu-1" });
     });
 
-    it("keeps menuId and language per language entry and selects outdated", async () => {
+    it("keeps menuId and language per language entry and selects outdated and stopReason", async () => {
         const execute = vi.fn().mockResolvedValue({
             navigationMenus: { getMenuBuildStatus: { data: status, error: null } }
         });
@@ -76,6 +77,7 @@ describe("GetMenuBuildStatusGateway", () => {
 
         const query = execute.mock.calls[0][0].query as string;
         expect(query).toContain("outdated");
+        expect(query).toContain("stopReason");
         expect(query).toContain("languages {");
         expect(query).toContain("nodeIssues");
         expect(query).not.toContain("codeChanges");
@@ -90,6 +92,7 @@ describe("GetMenuBuildStatusGateway", () => {
         const result = await gateway.execute("menu-1");
 
         expect(result?.outdated).toBe(true);
+        expect(result?.stopReason).toBe("interrupted");
         expect(result?.languages.map(l => [l.menuId, l.language])).toEqual([
             ["menu-1", "en"],
             ["menu-2", "de"]

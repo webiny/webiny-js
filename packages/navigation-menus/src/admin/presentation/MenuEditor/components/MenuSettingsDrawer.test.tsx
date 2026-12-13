@@ -106,6 +106,7 @@ const NODE_TYPES: NodeTypeInfo[] = [
 const BUILT: MenuBuildStatus = {
     building: false,
     outdated: false,
+    stopReason: null,
     slugConflict: false,
     languages: [],
     nodeIssues: {}

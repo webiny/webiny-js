@@ -64,6 +64,7 @@ const language = (
 const createStatus = (overrides: Partial<MenuBuildStatus> = {}): MenuBuildStatus => ({
     building: false,
     outdated: false,
+    stopReason: null,
     slugConflict: false,
     languages: [language("main", "en-US", { builtAt: BUILT_AT })],
     nodeIssues: {},
@@ -212,7 +213,7 @@ describe("BuildStatusPresenter", () => {
 
         it("shows a stopped build and keeps it after a fresh start", () => {
             setup();
-            const status = createStatus({ outdated: true });
+            const status = createStatus({ outdated: true, stopReason: "stopped" });
             presenter.start(startInput(status));
             expect(presenter.vm.kind).toBe("stopped");
             expect(presenter.vm.tag).toEqual({
@@ -224,6 +225,26 @@ describe("BuildStatusPresenter", () => {
             presenter.reset();
             presenter.start(startInput(status));
             expect(presenter.vm.kind).toBe("stopped");
+        });
+
+        it("shows a build that did not finish, with Rebuild", () => {
+            setup();
+            presenter.start(
+                startInput(createStatus({ outdated: true, stopReason: "interrupted" }))
+            );
+            expect(presenter.vm.kind).toBe("stopped");
+            expect(presenter.vm.tag).toEqual({
+                before: "Build didn't finish · live menu not updated",
+                time: null,
+                after: ""
+            });
+            expect(presenter.vm.canRebuild).toBe(true);
+        });
+
+        it("shows Rebuild on a stopped build", () => {
+            setup();
+            presenter.start(startInput(createStatus({ outdated: true, stopReason: "stopped" })));
+            expect(presenter.vm.canRebuild).toBe(true);
         });
 
         it("shows a menu that was never built", () => {

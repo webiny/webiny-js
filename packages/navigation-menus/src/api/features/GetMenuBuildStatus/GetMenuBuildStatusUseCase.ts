@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { GetMenuBuildStatusUseCase as UseCaseAbstraction } from "./abstractions.js";
 import type { MenuBuildLanguageStatus } from "./abstractions.js";
+import type { MenuBuildStopReason } from "./abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
@@ -76,6 +77,11 @@ class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const building = await isOwnerAlive(owner, this.buildTaskStatus, new Date());
         const outdated = !building && !!request && request.requestId !== owner?.handledRequestId;
+        let stopReason: MenuBuildStopReason | null = null;
+        if (outdated) {
+            const stopped = owner?.stoppedRequestId === request?.requestId;
+            stopReason = stopped ? "stopped" : "interrupted";
+        }
 
         const languages: MenuBuildLanguageStatus[] = latestResult.value.map(item => {
             const build = buildsByRecordId.get(
@@ -116,6 +122,7 @@ class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {
         return Result.ok({
             building,
             outdated,
+            stopReason,
             slugConflict: owner?.slugConflict ?? false,
             languages,
             nodeIssues: ownBuild ? ownBuild.nodeIssues : {},

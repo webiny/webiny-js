@@ -19,6 +19,7 @@ class NavigationMenuGroupOwnerModelFactory implements ModelFactory.Interface {
             everBuilt: fields.boolean().label("Ever Built"),
             slugConflict: fields.boolean().label("Slug Conflict"),
             handledRequestId: fields.text().label("Handled Request ID"),
+            stoppedRequestId: fields.text().label("Stopped Request ID"),
             deletionsHandledAt: fields.text().label("Deletions Handled At"),
             buildErrors: fields.text().label("Build Errors"),
             syncHandledAt: fields.text().label("Sync Handled At"),
