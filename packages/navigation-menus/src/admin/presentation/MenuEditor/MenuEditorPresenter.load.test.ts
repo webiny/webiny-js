@@ -411,8 +411,8 @@ describe("MenuEditorPresenter load", () => {
         expect(vm.languageLabel).toBe("Deutsch (de-DE)");
         expect(vm.sourceLanguageLabel).toBe("English (US)");
         expect(vm.languageOptions).toEqual([
-            { menuId: "main", label: "English (US) · original", current: false },
-            { menuId: "main-de", label: "Deutsch (de-DE) · copy", current: true }
+            { menuId: "main", label: "English (US) (en-US) · original", current: false },
+            { menuId: "main-de", label: "Deutsch (de-DE) (de-DE) · copy", current: true }
         ]);
     });
 

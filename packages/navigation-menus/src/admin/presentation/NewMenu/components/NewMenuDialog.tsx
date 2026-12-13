@@ -1,3 +1,4 @@
+import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Alert, Button, Dialog, Input, Select } from "@webiny/admin-ui";
@@ -80,7 +81,7 @@ export const NewMenuDialog = observer(({ presenter, onCreated }: NewMenuDialogPr
                 options={[
                     { label: ANY_LANGUAGE, value: ANY_LANGUAGE_VALUE },
                     ...vm.languageOptions.map(option => ({
-                        label: option.label,
+                        label: LanguageOptionText.from(option.code, option.label).toString(),
                         value: option.code
                     }))
                 ]}

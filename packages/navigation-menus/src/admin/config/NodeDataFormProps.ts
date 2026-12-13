@@ -24,4 +24,9 @@ export interface NodeDataFormProps {
      * one node.
      */
     onTargetTitle: (title: string | null) => void;
+    /**
+     * A language's name, or its code when the name is unknown. For text that names a language, such
+     * as a picked target's language. Stable for one menu.
+     */
+    languageLabel: (code: string | null) => string;
 }

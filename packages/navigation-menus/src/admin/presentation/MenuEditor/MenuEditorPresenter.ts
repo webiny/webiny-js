@@ -1,3 +1,4 @@
+import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import {
     makeAutoObservable,
     compareStructural,
@@ -1636,15 +1637,24 @@ class MenuEditorPresenterImpl
         }
         const original: LanguageSwitchOption = {
             menuId: group.rootMenuId,
-            label: `${this.languageLabel(this.rootLanguage())} · original`,
+            label: `${this.languageOptionText(this.rootLanguage())} · original`,
             current: group.rootMenuId === menuId
         };
         const copies = this.copies.map(copy => ({
             menuId: copy.menuId,
-            label: `${this.languageLabel(copy.language)} · copy`,
+            label: `${this.languageOptionText(copy.language)} · copy`,
             current: copy.menuId === menuId
         }));
         return [original, ...copies];
+    }
+
+    /** "<name> (<code>)" for a picker item; the bare label for a menu without a language. */
+    private languageOptionText(language: string | null): string {
+        if (!language) {
+            return ANY_LANGUAGE_LABEL;
+        }
+        const name = this.languages?.find(item => item.code === language)?.name;
+        return LanguageOptionText.from(language, name).toString();
     }
 
     /** The language name when known, else the code (Decision 18). */

@@ -104,7 +104,8 @@ const setup = (options: ISetupOptions = {}): ISetup => {
         errors: options.errors ?? {},
         readOnly: options.readOnly ?? false,
         language: options.language === undefined ? "en" : options.language,
-        onTargetTitle
+        onTargetTitle,
+        languageLabel: code => (code === "de" ? "Deutsch" : (code ?? "Any language"))
     };
     render(
         <AdminUiProvider>
@@ -133,9 +134,9 @@ describe("WbPageForm", () => {
         await waitFor(() => expect(pageInput().value).toBe("About"));
         expect(read).toHaveBeenCalledTimes(1);
         expect(read).toHaveBeenCalledWith(["about"], "en");
-        expect(screen.getByText("/de/about · de")).toBeTruthy();
+        expect(screen.getByText("/de/about · Deutsch")).toBeTruthy();
         expect(screen.getByText("Draft")).toBeTruthy();
-        expect(screen.getByText("de")).toBeTruthy();
+        expect(screen.getByText("Deutsch")).toBeTruthy();
         expect(onTargetTitle).toHaveBeenCalledWith("About");
     });
 
@@ -216,9 +217,9 @@ describe("WbPageForm", () => {
         typeSearch("con");
         await waitFor(() => expect(search).toHaveBeenCalledWith("con", "en"));
         expect(await screen.findByText("/contact")).toBeTruthy();
-        expect(screen.getByText("/de/about · de")).toBeTruthy();
+        expect(screen.getByText("/de/about · Deutsch")).toBeTruthy();
         expect(screen.getByText("Draft")).toBeTruthy();
-        expect(screen.getByText("de")).toBeTruthy();
+        expect(screen.getByText("Deutsch")).toBeTruthy();
         expect(screen.queryByText("Published")).toBeNull();
 
         fireEvent.click(screen.getByText("Contact"));

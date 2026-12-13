@@ -563,7 +563,7 @@ describe("EditorDialogs", () => {
         expect(view.getByText("Move a node from English (US)?")).toBeTruthy();
         expect(
             view.getByText(
-                "Start came from the English (US) original. The next sync puts it back where English (US) has it. Nodes you added in this copy keep their place."
+                "This node came from the English (US) original. The next sync puts it back where English (US) has it. Nodes you added in this copy keep their place."
             )
         ).toBeTruthy();
         fireEvent.click(view.getByRole("checkbox"));
