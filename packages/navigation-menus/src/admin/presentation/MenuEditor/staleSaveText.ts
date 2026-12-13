@@ -17,6 +17,7 @@ export interface StaleSaveText {
 // Decision 7; the singular sentence, the "This menu changed" variant and the fallbacks are placeholders.
 const TITLE_WITH_EDITS = "Your changes weren't saved";
 const TITLE_WITHOUT_EDITS = "This menu changed";
+const NO_EDITS_ENDING = "Reload to see the current version, then try again.";
 const SOMEONE = "Someone";
 const THE_ORIGINAL = "the original";
 
@@ -35,7 +36,7 @@ export const staleSaveText = (input: StaleSaveTextInput): StaleSaveText => {
     const hasEdits = editCount > 0;
     const title = hasEdits ? TITLE_WITH_EDITS : TITLE_WITHOUT_EDITS;
     const ending = (reload: string): string =>
-        hasEdits ? `${reload}. ${editsSentence(cause, editCount)}` : `${reload}, then try again.`;
+        hasEdits ? `${reload}. ${editsSentence(cause, editCount)}` : NO_EDITS_ENDING;
 
     switch (cause) {
         case "sync": {

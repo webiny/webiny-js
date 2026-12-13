@@ -540,7 +540,7 @@ describe("MenuEditorPresenter revisions", () => {
                 text: {
                     title: "This menu changed",
                     description: {
-                        before: "This menu was published or unpublished after you opened it. Reload to get its current state, then try again.",
+                        before: "This menu was published or unpublished after you opened it. Reload to see the current version, then try again.",
                         time: null,
                         after: ""
                     }

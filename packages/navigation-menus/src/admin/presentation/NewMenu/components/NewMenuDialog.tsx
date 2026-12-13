@@ -5,6 +5,8 @@ import { IdentifierField } from "../../IdentifierCheck/components/IdentifierFiel
 import type { INewMenuPresenter } from "../abstractions.js";
 
 const ANY_LANGUAGE = "Any language";
+const CHECK_FAILED_NOTE =
+    "Couldn't check this identifier. You can still create the menu; it's checked again when you do.";
 /** Radix Select has no empty item value, so "Any language" travels as this marker. */
 const ANY_LANGUAGE_VALUE = "__any__";
 
@@ -17,9 +19,6 @@ export interface NewMenuDialogProps {
 /** Create a menu: title, identifier with a live availability check, optional language (designer answer 3). */
 export const NewMenuDialog = observer(({ presenter, onCreated }: NewMenuDialogProps) => {
     const { vm } = presenter;
-    const alert =
-        vm.error ?? (vm.identifierState.kind === "error" ? vm.identifierState.message : null);
-
     const submit = async () => {
         const menuId = await presenter.submit();
         if (menuId) {
@@ -51,6 +50,11 @@ export const NewMenuDialog = observer(({ presenter, onCreated }: NewMenuDialogPr
                 </>
             }
         >
+            {vm.error ? (
+                <Alert type={"danger"} variant={"subtle"}>
+                    {`Couldn't create the menu: ${vm.error}`}
+                </Alert>
+            ) : null}
             <Input
                 label={"Title"}
                 required={true}
@@ -65,6 +69,7 @@ export const NewMenuDialog = observer(({ presenter, onCreated }: NewMenuDialogPr
                 disabled={false}
                 onChange={value => presenter.setIdentifier(value)}
                 onEnter={() => void submit()}
+                checkFailedNote={CHECK_FAILED_NOTE}
             />
             <Select
                 label={"Language"}
@@ -81,11 +86,6 @@ export const NewMenuDialog = observer(({ presenter, onCreated }: NewMenuDialogPr
                 ]}
                 note={"Pick a language if you'll make language copies later."}
             />
-            {alert ? (
-                <Alert type={"danger"} variant={"subtle"}>
-                    {alert}
-                </Alert>
-            ) : null}
         </Dialog>
     );
 });

@@ -6,6 +6,7 @@ import { TextWithTimeView } from "./TextWithTimeView.js";
 
 // Decision 7.
 const UNSAVED_TEXT = "Unsaved";
+const CANCEL_TEXT = "Cancel";
 const COPY_TEXT = "Copy my edits";
 const RELOAD_TEXT = "Reload menu";
 
@@ -15,8 +16,9 @@ export interface StaleSaveDialogProps {
 }
 
 /**
- * A save or publish refused as stale (Decision 7). It cannot be dismissed: Escape, the overlay and a
- * close button do nothing, so the unsaved edits stay listed until "Reload menu".
+ * A save or publish refused as stale (Decision 7). With unsaved edits it cannot be dismissed:
+ * Escape, the overlay and a close button do nothing, so the edits stay listed until "Reload menu".
+ * Without edits it is dismissible: Cancel, Escape and the close button close it (Decision 13).
  */
 export const StaleSaveDialog = observer(({ presenter, dialog }: StaleSaveDialogProps) => {
     const hasEdits = dialog.edits.length > 0;
@@ -25,8 +27,13 @@ export const StaleSaveDialog = observer(({ presenter, dialog }: StaleSaveDialogP
         <Dialog
             open={true}
             size={"lg"}
-            dismissible={false}
-            showCloseButton={false}
+            dismissible={!hasEdits}
+            showCloseButton={!hasEdits}
+            onOpenChange={open => {
+                if (!open && !hasEdits) {
+                    presenter.closeStaleDialog();
+                }
+            }}
             title={dialog.text.title}
             description={<TextWithTimeView value={dialog.text.description} />}
             actions={
@@ -37,7 +44,13 @@ export const StaleSaveDialog = observer(({ presenter, dialog }: StaleSaveDialogP
                             text={COPY_TEXT}
                             onClick={() => void presenter.copyUnsavedEdits()}
                         />
-                    ) : null}
+                    ) : (
+                        <Button
+                            variant={"secondary"}
+                            text={CANCEL_TEXT}
+                            onClick={() => presenter.closeStaleDialog()}
+                        />
+                    )}
                     <Button
                         variant={"primary"}
                         text={RELOAD_TEXT}
