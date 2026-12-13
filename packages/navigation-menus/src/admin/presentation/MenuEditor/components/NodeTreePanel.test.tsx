@@ -355,8 +355,8 @@ const rowOf = (text: string): HTMLElement => {
 const treeArea = (): HTMLElement => screen.getByRole("group", { name: "Main menu nodes" });
 
 /** A keydown on the tree wrapper itself; returns the event to read `defaultPrevented`. */
-const pressOnTree = (key: string, shiftKey = false): KeyboardEvent => {
-    const event = new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true });
+const pressOnTree = (key: string, init: KeyboardEventInit = {}): KeyboardEvent => {
+    const event = new KeyboardEvent("keydown", { ...init, key, bubbles: true, cancelable: true });
     act(() => {
         treeArea().dispatchEvent(event);
     });
@@ -868,6 +868,20 @@ describe("NodeTreePanel", () => {
         expect(await screen.findByText("Article 1")).toBeTruthy();
     });
 
+    it("shows the last generated count on a collapsed list node, not while open or never read", async () => {
+        const seven: ListNodePreview[] = [{ ...PREVIEW[0], nodes: PREVIEW[0].nodes.slice(0, 7) }];
+        const presenter = await renderPanel({ previewExecute: async () => Result.ok(seven) });
+        expect(within(rowOf("News")).queryByText(/generated/)).toBeNull();
+
+        act(() => presenter.setExpandedIds(["news"]));
+        await screen.findByText("Article 1");
+        expect(within(rowOf("News")).queryByText("7 generated")).toBeNull();
+
+        act(() => presenter.setExpandedIds([]));
+
+        expect(within(rowOf("News")).getByText("7 generated")).toBeTruthy();
+    });
+
     it("shows all generated rows from the Show all (12) link", async () => {
         const presenter = await renderPanel();
         act(() => presenter.setExpandedIds(["news"]));
@@ -1071,23 +1085,77 @@ describe("NodeTreePanel", () => {
         expect(event.defaultPrevented).toBe(true);
     });
 
-    it("lets Tab through when the selected node cannot indent or outdent", async () => {
+    it("leaves Tab and Shift+Tab to the browser, so focus leaves the tree", async () => {
         const presenter = await renderPanel();
-        act(() => presenter.select("company"));
+        act(() => presenter.select("news"));
         const before = presenter.vm.tree;
 
-        // The first child: no previous sibling to indent into.
         expect(pressOnTree("Tab").defaultPrevented).toBe(false);
+        expect(pressOnTree("Tab", { shiftKey: true }).defaultPrevented).toBe(false);
         expect(presenter.vm.tree).toBe(before);
+    });
 
-        act(() => presenter.select("about"));
-        // A top level node has nothing to outdent from.
-        expect(pressOnTree("Tab", true).defaultPrevented).toBe(false);
-        expect(presenter.vm.tree).toBe(before);
-
+    it("indents with Alt+ArrowRight and outdents with Alt+ArrowLeft, not opening or closing", async () => {
+        const presenter = await renderPanel();
         act(() => presenter.select("news"));
-        expect(pressOnTree("Tab").defaultPrevented).toBe(true);
+
+        expect(pressOnTree("ArrowRight", { altKey: true }).defaultPrevented).toBe(true);
         expect(presenter.vm.tree.map(item => item.id)).toEqual(["about", "legacy", "contact"]);
+        expect(presenter.vm.tree[0].children.map(item => item.id)).toEqual(["company", "news"]);
+        expect(presenter.vm.expandedIds).not.toContain("news");
+
+        expect(pressOnTree("ArrowLeft", { altKey: true }).defaultPrevented).toBe(true);
+        expect(presenter.vm.tree.map(item => item.id)).toEqual([
+            "about",
+            "news",
+            "legacy",
+            "contact"
+        ]);
+    });
+
+    it("prevents the default of Alt+arrows even when the node cannot move (no browser Back)", async () => {
+        const presenter = await renderPanel();
+        act(() => presenter.setExpandedIds(["about"]));
+        act(() => presenter.select("about"));
+        const before = presenter.vm.tree;
+
+        // A top level node has nothing to outdent from; it stays open.
+        expect(pressOnTree("ArrowLeft", { altKey: true }).defaultPrevented).toBe(true);
+        expect(presenter.vm.expandedIds).toContain("about");
+        // The first node has nothing to indent into or to move above.
+        expect(pressOnTree("ArrowRight", { altKey: true }).defaultPrevented).toBe(true);
+        expect(pressOnTree("ArrowUp", { altKey: true }).defaultPrevented).toBe(true);
+        expect(presenter.vm.tree).toBe(before);
+    });
+
+    it("reorders with Alt+ArrowUp and Alt+ArrowDown", async () => {
+        const presenter = await renderPanel();
+        act(() => presenter.select("news"));
+
+        expect(pressOnTree("ArrowUp", { altKey: true }).defaultPrevented).toBe(true);
+        expect(presenter.vm.tree.map(item => item.id)).toEqual([
+            "news",
+            "about",
+            "legacy",
+            "contact"
+        ]);
+        expect(pressOnTree("ArrowDown", { altKey: true }).defaultPrevented).toBe(true);
+        expect(presenter.vm.tree.map(item => item.id)).toEqual([
+            "about",
+            "news",
+            "legacy",
+            "contact"
+        ]);
+    });
+
+    it("closes an open row with ArrowLeft and lets it through on a closed one", async () => {
+        const presenter = await renderPanel();
+        act(() => presenter.setExpandedIds(["about"]));
+        act(() => presenter.select("about"));
+
+        expect(pressOnTree("ArrowLeft").defaultPrevented).toBe(true);
+        expect(presenter.vm.expandedIds).not.toContain("about");
+        expect(pressOnTree("ArrowLeft").defaultPrevented).toBe(false);
     });
 
     it("lets ArrowDown through on the last row", async () => {

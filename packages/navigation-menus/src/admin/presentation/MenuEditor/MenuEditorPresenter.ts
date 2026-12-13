@@ -762,6 +762,10 @@ class MenuEditorPresenterImpl
             return;
         }
         this.tree = updateTreeNode(this.tree, id, patch);
+        // A list node's count is of its old query (plan 9 Decision 15); a type change passes here.
+        if (Object.hasOwn(patch, "data")) {
+            this.generated.clearCounts([id]);
+        }
         if (Object.hasOwn(this.nodeIssues, id)) {
             const nodeIssues = { ...this.nodeIssues };
             delete nodeIssues[id];
@@ -1571,6 +1575,8 @@ class MenuEditorPresenterImpl
         if (removed) {
             const subtree = [removed];
             this.applyExpanded(this.expandedIds.filter(item => findNode(subtree, item) === null));
+            const counted = Object.keys(this.generated.vm.lastCounts);
+            this.generated.clearCounts(counted.filter(item => findNode(subtree, item) !== null));
         }
     }
 

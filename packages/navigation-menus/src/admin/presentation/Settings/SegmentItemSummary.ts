@@ -3,6 +3,7 @@ import type { SegmentItemSummaryInput } from "./SegmentItemSummaryInput.js";
 import type { SegmentItemSummaryVm } from "./SegmentItemSummaryVm.js";
 import type { SettingRowVm } from "./SettingRowVm.js";
 import type { SettingSourceVm } from "./SettingSourceVm.js";
+import { STATUS_LIGHT } from "../statusTag.js";
 import { SettingScopeTexts } from "./SettingScopeTexts.js";
 
 const SEPARATOR = " · ";
@@ -77,6 +78,6 @@ export class SegmentItemSummary {
         if (inheritedFrom !== null) {
             return texts.inheritedTag(inheritedFrom);
         }
-        return { text: input.fallbackTagText, variant: "neutral-muted" };
+        return { text: input.fallbackTagText, variant: STATUS_LIGHT };
     }
 }

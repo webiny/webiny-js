@@ -1239,7 +1239,7 @@ describe("NodeFormPresenter", () => {
             expect(row()).toMatchObject({
                 set: false,
                 inheritedValue: "/menu/{slug}",
-                source: { text: "From this menu", variant: "neutral-base-outline" },
+                source: { text: "From this menu", variant: "neutral-light" },
                 actionText: "Override on this node"
             });
             expect(row().chain[0]).toMatchObject({ key: null, used: false });
@@ -1257,7 +1257,7 @@ describe("NodeFormPresenter", () => {
             expect(row()).toMatchObject({
                 set: false,
                 inheritedValue: "/article/{slug}",
-                source: { text: "From site-wide", variant: "neutral-base-outline" }
+                source: { text: "From site-wide", variant: "neutral-light" }
             });
             expect(row().chain.find(item => item.used)).toMatchObject({ key: ARTICLE_KEY });
         });
@@ -1310,7 +1310,7 @@ describe("NodeFormPresenter", () => {
                 missing: [{ field: "Entry URL", segment: "Article" }],
                 canOpenSettings: true
             });
-            expect(row().source).toEqual({ text: "Not set", variant: "neutral-muted" });
+            expect(row().source).toEqual({ text: "Not set", variant: "neutral-light" });
 
             runInAction(() => {
                 host.canReadSettings = false;

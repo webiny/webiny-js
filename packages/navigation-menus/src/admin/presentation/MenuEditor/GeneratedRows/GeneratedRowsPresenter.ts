@@ -31,6 +31,8 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
     private shownAll: string[] = [];
     private loadingIds: string[] = [];
     private failedIds: string[] = [];
+    /** List node id to the generated count of its last read; a collapse keeps it. */
+    private lastCounts: Record<string, number> = {};
     /** Each `load` takes the next number. */
     private sequence = 0;
     /** List node id to the number of its running load; a result applies only with it. */
@@ -47,6 +49,7 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
             | "shownAll"
             | "loadingIds"
             | "failedIds"
+            | "lastCounts"
             | "sequence"
             | "tokens"
             | "adoptions"
@@ -58,6 +61,7 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
             shownAll: observableRef,
             loadingIds: observableRef,
             failedIds: observableRef,
+            lastCounts: observableRef,
             sequence: false,
             tokens: false,
             adoptions: false,
@@ -88,7 +92,8 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
             queryErrors,
             readAt,
             loadingIds: this.loadingIds,
-            failedIds: this.failedIds
+            failedIds: this.failedIds,
+            lastCounts: this.lastCounts
         };
     }
 
@@ -126,6 +131,8 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
                 const preview = previews.find(item => item.nodeId === node.id);
                 if (!preview) {
                     this.removeEntry(node.id);
+                    // A failed read leaves no known count.
+                    this.clearCounts([node.id]);
                     failed.push(node.id);
                     continue;
                 }
@@ -144,6 +151,18 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
         this.shownAll = without(this.shownAll, nodeId);
         this.loadingIds = without(this.loadingIds, nodeId);
         this.failedIds = without(this.failedIds, nodeId);
+    }
+
+    clearCounts(nodeIds: string[]): void {
+        const known = nodeIds.filter(id => Object.hasOwn(this.lastCounts, id));
+        if (known.length === 0) {
+            return;
+        }
+        const lastCounts = { ...this.lastCounts };
+        for (const id of known) {
+            delete lastCounts[id];
+        }
+        this.lastCounts = lastCounts;
     }
 
     showAll(listNodeId: string): void {
@@ -171,10 +190,15 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
         this.shownAll = [];
         this.loadingIds = [];
         this.failedIds = [];
+        this.lastCounts = {};
     }
 
-    /** Stores or replaces the node's entry, read now. */
+    /**
+     * Stores or replaces the node's entry, read now, and its count: every returned row, which is
+     * `showAllCount ?? rows.length` whether or not "Show all" was used.
+     */
     private putEntry(node: EditorNode, preview: ListNodePreview): void {
+        this.lastCounts = { ...this.lastCounts, [node.id]: preview.nodes.length };
         const entry: GeneratedEntry = {
             nodeId: node.id,
             sent: node,

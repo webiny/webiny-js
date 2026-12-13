@@ -15,7 +15,8 @@ import {
     URL_NOT_BUILT_TEXT,
     WARNING
 } from "../rowFlags.js";
-import { SYNC_OUTLINE } from "../../statusTag.js";
+import { STATUS_LIGHT } from "../../statusTag.js";
+import { STATUS_STRONG } from "../../statusTag.js";
 
 export type CopyTreeFilter = "all" | "flagged" | "syncChanged";
 
@@ -85,8 +86,8 @@ const FLAG_KINDS: FlagKind[] = [
     { text: RULE_INVALID_TEXT, variant: DESTRUCTIVE, shared: true },
     { text: UNKNOWN_TYPE_TEXT, variant: DESTRUCTIVE, shared: true },
     { text: FIX_ERRORS_TEXT, variant: DESTRUCTIVE, shared: true },
-    { text: MOVED_BY_SYNC_TEXT, variant: SYNC_OUTLINE, shared: false },
-    { text: CHANGED_BY_SYNC_TEXT, variant: SYNC_OUTLINE, shared: false }
+    { text: MOVED_BY_SYNC_TEXT, variant: STATUS_LIGHT, shared: false },
+    { text: CHANGED_BY_SYNC_TEXT, variant: STATUS_STRONG, shared: false }
 ];
 
 /** The kinds an original counts and walks. */

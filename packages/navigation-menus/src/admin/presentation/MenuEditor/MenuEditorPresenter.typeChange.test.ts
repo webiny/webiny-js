@@ -363,6 +363,7 @@ describe("MenuEditorPresenter type change", () => {
         expect(find("news")?.type).toBe("group");
         expect(presenter.generated.vm.rows.news).toBeUndefined();
         expect(presenter.generated.vm.readAt.news).toBeUndefined();
+        expect(presenter.generated.vm.lastCounts.news).toBeUndefined();
         expect(presenter.vm.expandedIds).toEqual([]);
         expect(previewListNodes).not.toHaveBeenCalled();
     });

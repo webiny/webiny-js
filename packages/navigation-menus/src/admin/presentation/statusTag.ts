@@ -6,8 +6,14 @@ export interface StatusTag {
     variant: TagProps["variant"];
 }
 
-/** The outlined neutral tag of a sync state (answers 53, 73, 80), shared by the editor and drawer. */
-export const SYNC_OUTLINE: TagProps["variant"] = "neutral-base-outline";
+/**
+ * The lighter neutral tag (plan 9 Decision 3): "Generated" / "Preview", "Uses defaults", "Not set",
+ * "From <level>", "Moved by sync" and "Original has changes".
+ */
+export const STATUS_LIGHT: NonNullable<TagProps["variant"]> = "neutral-light";
+
+/** The stronger neutral tag (plan 9 Decision 3): counts and "Changed by sync". */
+export const STATUS_STRONG: NonNullable<TagProps["variant"]> = "neutral-muted";
 
 /** The menu status as a word in a `Tag` (7a); the list and the editor toolbar share it. */
 export const STATUS_TAGS: Record<MenuStatusKind, StatusTag> = {

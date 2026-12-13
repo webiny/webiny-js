@@ -258,7 +258,7 @@ describe("CopyEditorPresenter", () => {
             expect(presenter.vm.progress).toEqual({ nodes: 7, translated: 2, percent: 29 });
             expect(presenter.vm.flagCounts).toEqual([
                 { text: "Needs translation", variant: "warning-light", count: 5 },
-                { text: "Changed by sync", variant: "neutral-base-outline", count: 1 }
+                { text: "Changed by sync", variant: "neutral-muted", count: 1 }
             ]);
         });
 

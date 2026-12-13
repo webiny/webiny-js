@@ -8,6 +8,7 @@ const vm = (overrides: Partial<GeneratedRowsVm> = {}): GeneratedRowsVm => ({
     readAt: {},
     loadingIds: [],
     failedIds: [],
+    lastCounts: {},
     ...overrides
 });
 

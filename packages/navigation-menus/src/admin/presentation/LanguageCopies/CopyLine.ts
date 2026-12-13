@@ -7,7 +7,7 @@ import { menuActionState } from "../menuActionState.js";
 import type { MenuActionSubject } from "../menuActionState.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
 import { STATUS_TAGS } from "../statusTag.js";
-import { SYNC_OUTLINE } from "../statusTag.js";
+import { STATUS_LIGHT } from "../statusTag.js";
 import type { StatusTag } from "../statusTag.js";
 import type { CopyLineVm } from "./abstractions.js";
 import type { CopyProgressVm } from "./abstractions.js";
@@ -130,7 +130,7 @@ export class CopyLine {
         const copy = this.input.copy;
         const tags: CopyTagVm[] = [];
         if (copy.syncMode === "manual" && copy.sourceHasChanges) {
-            tags.push({ text: "Original has changes", variant: SYNC_OUTLINE, tooltip: null });
+            tags.push({ text: "Original has changes", variant: STATUS_LIGHT, tooltip: null });
         }
         if (copy.syncMode === "manual" && copy.syncRecommended) {
             tags.push({

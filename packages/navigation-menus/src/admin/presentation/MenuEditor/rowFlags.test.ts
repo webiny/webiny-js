@@ -39,6 +39,7 @@ const input = (overrides: Partial<RowFlagsInput> = {}): RowFlagsInput => ({
     queryError: null,
     hasValidationIssues: false,
     collapsedDescendants: null,
+    collapsedGenerated: null,
     previewLoaded: false,
     isCopy: false,
     dismissible: false,
@@ -84,7 +85,7 @@ describe("rowFlags", () => {
                     node: node({ sourceNodeId: "s", changedBySync: true, movedBySync: true })
                 })
             )
-        ).toEqual([{ text: "Moved by sync", variant: "neutral-base-outline", dismiss: null }]);
+        ).toEqual([{ text: "Moved by sync", variant: "neutral-light", dismiss: null }]);
     });
 
     it("dismisses the sync tags only when dismissible", () => {
@@ -314,7 +315,7 @@ describe("rowFlags", () => {
         expect(tags).toEqual([
             { text: "Needs translation", variant: "warning-light", dismiss: null },
             { text: "Missing translation", variant: "accent-light", dismiss: null },
-            { text: "Moved by sync", variant: "neutral-base-outline", dismiss: null }
+            { text: "Moved by sync", variant: "neutral-light", dismiss: null }
         ]);
     });
 
@@ -352,6 +353,16 @@ describe("rowFlags", () => {
         expect(rowFlags(input({ collapsedDescendants: 24 }))).toEqual([
             { text: "24", variant: "neutral-muted", dismiss: null }
         ]);
+    });
+
+    it("tags a collapsed list node with its last generated count, stronger", () => {
+        expect(rowFlags(input({ expands: true, collapsedGenerated: 7 }))).toEqual([
+            { text: "7 generated", variant: "neutral-muted", dismiss: null }
+        ]);
+    });
+
+    it("gives a list node without a known generated count no count tag", () => {
+        expect(rowFlags(input({ expands: true, collapsedGenerated: null }))).toEqual([]);
     });
 
     it("shows the preview query error only on an expanded list node with a loaded preview", () => {

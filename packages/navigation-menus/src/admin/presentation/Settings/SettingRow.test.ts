@@ -121,7 +121,7 @@ describe("SettingRow", () => {
         ).toVm();
         expect(vm.set).toBe(false);
         expect(vm.inheritedValue).toBe("/g");
-        expect(vm.source).toEqual({ text: "From site-wide", variant: "neutral-base-outline" });
+        expect(vm.source).toEqual({ text: "From site-wide", variant: "neutral-light" });
         expect(vm.actionText).toBe("Override for this menu");
         expect(vm.fallbackText).toBeNull();
     });
@@ -143,7 +143,7 @@ describe("SettingRow", () => {
         const vm = SettingRow.from(input(menuScope, [levels.menu({}), levels.global({})])).toVm();
         expect(vm.set).toBe(false);
         expect(vm.inheritedValue).toBeUndefined();
-        expect(vm.source).toEqual({ text: "Not set", variant: "neutral-muted" });
+        expect(vm.source).toEqual({ text: "Not set", variant: "neutral-light" });
         expect(vm.actionText).toBe("Override for this menu");
     });
 

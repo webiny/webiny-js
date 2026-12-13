@@ -13,7 +13,7 @@ describe("SettingScopeTexts", () => {
         expect(texts.setTag).toBeNull();
         expect(texts.setAction).toBeNull();
         expect(texts.inheritedAction).toBeNull();
-        expect(texts.notSetTag).toEqual({ text: "Not set", variant: "neutral-muted" });
+        expect(texts.notSetTag).toEqual({ text: "Not set", variant: "neutral-light" });
     });
 
     it("reads the language table row", () => {
@@ -23,7 +23,7 @@ describe("SettingScopeTexts", () => {
         expect(texts.inheritedAction).toBe("Set for German");
         expect(texts.inheritedTag("site-wide")).toEqual({
             text: "From site-wide",
-            variant: "neutral-base-outline"
+            variant: "neutral-light"
         });
     });
 

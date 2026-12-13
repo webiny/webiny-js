@@ -782,6 +782,45 @@ describe("MenuEditorPresenter tree commands", () => {
             expect(previewListNodes).toHaveBeenCalledTimes(2);
         });
 
+        it("collapsing a list node keeps its last generated count", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), previewListNodes });
+            presenter.setExpandedIds(["news"]);
+            await vi.waitFor(() => expect(presenter.generated.vm.rows["news"]).toBeDefined());
+            const count = presenter.generated.vm.lastCounts["news"];
+            expect(typeof count).toBe("number");
+
+            presenter.setExpandedIds([]);
+
+            expect(presenter.generated.vm.lastCounts["news"]).toBe(count);
+        });
+
+        it("deleting a collapsed list node clears its last generated count", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), previewListNodes });
+            presenter.setExpandedIds(["news"]);
+            await vi.waitFor(() => expect(presenter.generated.vm.rows["news"]).toBeDefined());
+            presenter.setExpandedIds([]);
+
+            presenter.deleteNode("news");
+
+            expect(presenter.generated.vm.lastCounts["news"]).toBeUndefined();
+        });
+
+        it("changing a list node's data clears its last generated count", async () => {
+            const previewListNodes = vi.fn(answer);
+            await setup({ tree: expandTree(), previewListNodes });
+            presenter.setExpandedIds(["news"]);
+            await vi.waitFor(() => expect(presenter.generated.vm.rows["news"]).toBeDefined());
+            presenter.setExpandedIds([]);
+
+            presenter.updateNode("news", { title: "Latest news" });
+            expect(presenter.generated.vm.lastCounts["news"]).toBeDefined();
+            presenter.updateNode("news", { data: { limit: 3 } });
+
+            expect(presenter.generated.vm.lastCounts["news"]).toBeUndefined();
+        });
+
         it("deleting an expanded list node drops its open state and its preview", async () => {
             const previewListNodes = vi.fn(answer);
             await setup({ tree: expandTree(), previewListNodes });

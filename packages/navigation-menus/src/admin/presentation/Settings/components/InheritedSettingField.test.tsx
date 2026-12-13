@@ -74,7 +74,7 @@ const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     set: false,
     value: undefined,
     inheritedValue: "https://a.b",
-    source: { text: "From site-wide", variant: "neutral-base-outline" },
+    source: { text: "From site-wide", variant: "neutral-light" },
     actionText: "Override for this menu",
     fallbackText: null,
     chain,

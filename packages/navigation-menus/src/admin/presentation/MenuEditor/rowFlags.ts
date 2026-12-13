@@ -2,7 +2,8 @@ import type { TagProps } from "@webiny/admin-ui";
 import type { ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { SYNC_OUTLINE } from "../statusTag.js";
+import { STATUS_LIGHT } from "../statusTag.js";
+import { STATUS_STRONG } from "../statusTag.js";
 
 /** A status word on a tree row; existing admin-ui `Tag` variants only. */
 export interface RowTag {
@@ -23,6 +24,8 @@ export interface RowFlagsInput {
     hasValidationIssues: boolean;
     /** All descendants of a collapsed node with children; null otherwise. */
     collapsedDescendants: number | null;
+    /** The last generated count of a collapsed list node; null when open or never read. */
+    collapsedGenerated: number | null;
     /** The node is expanded and its preview loaded. */
     previewLoaded: boolean;
     /** The node is in a copy menu. */
@@ -53,7 +56,7 @@ const HIDDEN_TEXT = "Hidden";
 const URL_OVERRIDE_TEXT = "URL override";
 
 /** The tag of a preview row (placeholder wording; the variant is a designer question). */
-export const PREVIEW_TAG: RowTag = { text: "Preview", variant: "neutral-light", dismiss: null };
+export const PREVIEW_TAG: RowTag = { text: "Preview", variant: STATUS_LIGHT, dismiss: null };
 
 /**
  * "Rule invalid: <area>" when the API names the area; otherwise "Rule invalid: <reason>". A reason
@@ -148,9 +151,9 @@ export const rowFlags = (input: RowFlagsInput): RowTag[] => {
     }
     const dismiss = input.dismissible ? "reviewed" : null;
     if (input.isCopy && node.movedBySync) {
-        add(MOVED_BY_SYNC_TEXT, SYNC_OUTLINE, dismiss);
+        add(MOVED_BY_SYNC_TEXT, STATUS_LIGHT, dismiss);
     } else if (input.isCopy && node.changedBySync) {
-        add(CHANGED_BY_SYNC_TEXT, MUTED, dismiss);
+        add(CHANGED_BY_SYNC_TEXT, STATUS_STRONG, dismiss);
     }
     if (input.expands && node.expandPlacement === "inline") {
         add(INLINE_LIST_TEXT, MUTED);
@@ -162,7 +165,10 @@ export const rowFlags = (input: RowFlagsInput): RowTag[] => {
         add(HIDDEN_TEXT, MUTED);
     }
     if (input.collapsedDescendants !== null) {
-        add(String(input.collapsedDescendants), MUTED);
+        add(String(input.collapsedDescendants), STATUS_STRONG);
+    }
+    if (input.collapsedGenerated !== null) {
+        add(`${input.collapsedGenerated} generated`, STATUS_STRONG);
     }
     return tags;
 };
