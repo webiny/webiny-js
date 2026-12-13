@@ -34,6 +34,16 @@ describe("operatorLabel", () => {
         expect(operatorLabel("date", "empty")).toBe("is empty");
     });
 
+    it("labels date-only operators as days", () => {
+        expect(operatorLabel("dateOnly", "lt")).toBe("before");
+        expect(operatorLabel("dateOnly", "lte")).toBe("on or before");
+        expect(operatorLabel("dateOnly", "gt")).toBe("after");
+        expect(operatorLabel("dateOnly", "gte")).toBe("on or after");
+        expect(operatorLabel("dateOnly", "eq")).toBe("on");
+        expect(operatorLabel("dateOnly", "not")).toBe("not on");
+        expect(operatorLabel("dateOnly", "empty")).toBe("is empty");
+    });
+
     it("shows an unknown operator as its key", () => {
         expect(operatorLabel("text", "near")).toBe("near");
     });

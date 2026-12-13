@@ -37,6 +37,7 @@ const TEXT_ORDER_OPTIONS: SelectOptionDto[] = [
 ];
 const ORDER_OPTIONS_BY_TYPE: Partial<Record<QueryFieldValueType, SelectOptionDto[]>> = {
     date: DATE_ORDER_OPTIONS,
+    dateOnly: DATE_ORDER_OPTIONS,
     number: NUMBER_ORDER_OPTIONS,
     text: TEXT_ORDER_OPTIONS,
     choice: TEXT_ORDER_OPTIONS

@@ -30,10 +30,23 @@ const DATE_LABELS: Record<string, string> = {
     not: "is not exactly"
 };
 
+// A date-only value is a day, so `eq` is "on".
+const DATE_ONLY_LABELS: Record<string, string> = {
+    lt: "before",
+    lte: "on or before",
+    gt: "after",
+    gte: "on or after",
+    eq: "on",
+    not: "not on"
+};
+
 /** The operator's label for a field type; an unknown operator shows its key. */
 export const operatorLabel = (valueType: QueryFieldValueType, operator: string): string => {
     if (valueType === "date" && DATE_LABELS[operator]) {
         return DATE_LABELS[operator];
+    }
+    if (valueType === "dateOnly" && DATE_ONLY_LABELS[operator]) {
+        return DATE_ONLY_LABELS[operator];
     }
     return LABELS[operator] ?? operator;
 };

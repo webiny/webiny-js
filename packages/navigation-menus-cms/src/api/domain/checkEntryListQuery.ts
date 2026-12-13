@@ -6,6 +6,7 @@ import type {
     EntryListWhere
 } from "./EntryListQuery.js";
 import { cmsListFields } from "./cmsListFields.js";
+import { DateOnlyCondition } from "./DateOnlyCondition.js";
 import { parseWhereKey } from "./parseWhereKey.js";
 import { stripWhereKeyOperator } from "./stripWhereKeyOperator.js";
 
@@ -22,6 +23,8 @@ const isScalarOf = (valueType: CmsListField["valueType"], value: unknown): boole
             return typeof value === "boolean";
         case "date":
             return typeof value === "string" && ISO_DATE.test(value) && !isNaN(Date.parse(value));
+        case "dateOnly":
+            return DateOnlyCondition.isDay(value);
         default:
             return typeof value === "string";
     }

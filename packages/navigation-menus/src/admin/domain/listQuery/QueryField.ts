@@ -1,4 +1,4 @@
-export type QueryFieldValueType = "text" | "number" | "boolean" | "date" | "choice";
+export type QueryFieldValueType = "text" | "number" | "boolean" | "date" | "dateOnly" | "choice";
 
 export interface QueryFieldOption {
     label: string;

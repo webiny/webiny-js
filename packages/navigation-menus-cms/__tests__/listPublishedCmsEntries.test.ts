@@ -211,10 +211,17 @@ describe("ListPublishedCmsEntriesUseCase", () => {
         ]);
     });
 
-    it("should filter by a date equality on the stored ISO value", async () => {
-        expect(await titles({ where: { publishDate: "2026-02-10T00:00:00.000Z" } })).toEqual([
-            "Beta news"
-        ]);
+    it.each([
+        ["publishDate", ["Beta news"]],
+        ["publishDate_not", ["Alpha guide", "Gamma"]],
+        ["publishDate_lt", ["Alpha guide"]],
+        ["publishDate_lte", ["Alpha guide", "Beta news"]],
+        ["publishDate_gt", ["Gamma"]],
+        ["publishDate_gte", ["Beta news", "Gamma"]]
+    ])("should filter the date-only field by %s with a day", async (key, expected) => {
+        expect(await titles({ where: { [key]: "2026-02-10" }, sort: ["slug_ASC"] })).toEqual(
+            expected
+        );
     });
 
     it("should filter by title null", async () => {

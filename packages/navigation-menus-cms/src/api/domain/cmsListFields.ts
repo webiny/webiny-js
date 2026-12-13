@@ -88,6 +88,14 @@ const toListField = (field: CmsListModelField): CmsListField | null => {
             if (field.settings?.type === "time") {
                 return null;
             }
+            if (field.settings?.type === "date") {
+                return {
+                    ...base,
+                    valueType: "dateOnly",
+                    operators: DATE_OPERATORS,
+                    sortable: true
+                };
+            }
             return { ...base, valueType: "date", operators: DATE_OPERATORS, sortable: true };
         }
         default:

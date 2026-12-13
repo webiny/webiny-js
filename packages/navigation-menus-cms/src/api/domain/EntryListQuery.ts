@@ -16,7 +16,7 @@ export type EntryListQuery = {
     limit: number;
 };
 
-export type CmsListValueType = "text" | "number" | "boolean" | "date" | "choice";
+export type CmsListValueType = "text" | "number" | "boolean" | "date" | "dateOnly" | "choice";
 
 export interface CmsListFieldOption {
     label: string;
