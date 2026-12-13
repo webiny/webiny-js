@@ -14,6 +14,11 @@ export interface NodeDataFormProps {
     errors: Record<string, string>;
     readOnly: boolean;
     /**
+     * The menu revision's language, `null` for a menu without one. A form that picks targets may
+     * search in it and mark a target of another language.
+     */
+    language: string | null;
+    /**
      * The picked target's title, for the inherited title placeholder (not stored). Call it on
      * mount and on every pick, with `null` when nothing is picked or the read fails. Stable for
      * one node.

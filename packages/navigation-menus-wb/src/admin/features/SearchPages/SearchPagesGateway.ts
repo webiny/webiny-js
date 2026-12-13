@@ -1,14 +1,15 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { WB_PAGE_SELECTION, toWbPageOptions } from "~/admin/features/wbPageSelection.js";
-import type { WbPagesListResponse } from "~/admin/features/wbPageSelection.js";
+import { WB_PAGE_SELECTION } from "~/admin/features/wbPageSelection.js";
+import { toWbPageOption } from "~/admin/features/wbPageSelection.js";
+import type { WbSearchPagesResponse } from "~/admin/features/wbPageSelection.js";
 import { SearchPagesGateway as GatewayAbstraction } from "./abstractions.js";
 
 const SEARCH_PAGES = /* GraphQL */ `
-    query NavigationMenusWbSearchPages($search: String, $limit: Int) {
-        websiteBuilder {
-            listPages(search: $search, limit: $limit) {
+    query NavigationMenusWbSearchPages($search: String, $language: String, $limit: Int) {
+        navigationMenusWb {
+            searchPages(search: $search, language: $language, limit: $limit) {
                 data {
                     ${WB_PAGE_SELECTION}
                 }
@@ -27,27 +28,30 @@ const LIMIT = 10;
 
 interface SearchPagesVariables {
     search: string | null;
+    language: string | null;
     limit: number;
 }
 
 class SearchPagesGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private readonly client: MainGraphQLClient.Interface) {}
 
-    async execute(search: string): GatewayAbstraction.Return {
+    async execute(search: string, language: string | null): GatewayAbstraction.Return {
         const text = search.trim();
         const { data } = await unwrapGraphQLResponse(async () => {
-            const response = await this.client.execute<WbPagesListResponse, SearchPagesVariables>({
-                query: SEARCH_PAGES,
-                variables: { search: text === "" ? null : text, limit: LIMIT }
-            });
-            return response.websiteBuilder.listPages;
+            const response = await this.client.execute<WbSearchPagesResponse, SearchPagesVariables>(
+                {
+                    query: SEARCH_PAGES,
+                    variables: { search: text === "" ? null : text, language, limit: LIMIT }
+                }
+            );
+            return response.navigationMenusWb.searchPages;
         });
 
         if (data === null) {
             throw new GatewayError({ message: "Could not search the pages." });
         }
 
-        return toWbPageOptions(data);
+        return data.map(toWbPageOption);
     }
 }
 

@@ -158,6 +158,7 @@ const Harness = (props: IHarnessProps) => {
         onChange,
         errors: props.errors,
         readOnly: props.readOnly,
+        language: null,
         onTargetTitle: () => undefined
     };
     return (

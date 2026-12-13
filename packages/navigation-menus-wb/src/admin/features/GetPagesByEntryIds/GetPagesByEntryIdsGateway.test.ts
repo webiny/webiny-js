@@ -17,12 +17,12 @@ const createGateway = (execute: ReturnType<typeof vi.fn>): GatewayAbstraction.In
 };
 
 const respond = (data: unknown, error: unknown = null) => ({
-    websiteBuilder: { listPages: { data, error } }
+    navigationMenusWb: { getPagesByEntryIds: { data, error } }
 });
 
 const catchError = async (gateway: GatewayAbstraction.Interface): Promise<unknown> => {
     try {
-        await gateway.execute(["abc"]);
+        await gateway.execute(["abc"], "en");
     } catch (e) {
         return e;
     }
@@ -30,43 +30,46 @@ const catchError = async (gateway: GatewayAbstraction.Interface): Promise<unknow
 };
 
 describe("GetPagesByEntryIdsGateway", () => {
-    it("reads the pages by entryId in one call and maps the revision to its page id", async () => {
+    it("reads the pages by entryId in one call with the menu language", async () => {
         const execute = vi.fn().mockResolvedValue(
             respond([
                 {
-                    id: "abc#0002",
                     entryId: "abc",
-                    live: null,
-                    properties: { title: "Über uns", path: "/de/about", language: "de" }
+                    rootEntryId: "abc",
+                    title: "Über uns",
+                    path: "/de/about",
+                    language: "de",
+                    isDraft: false,
+                    languageMismatch: true
                 }
             ])
         );
         const gateway = createGateway(execute);
 
-        await expect(gateway.execute(["abc", "gone"])).resolves.toEqual([
+        await expect(gateway.execute(["abc", "gone"], "en")).resolves.toEqual([
             {
                 entryId: "abc",
                 rootEntryId: "abc",
                 title: "Über uns",
                 path: "/de/about",
                 language: "de",
-                live: false
+                isDraft: false,
+                languageMismatch: true
             }
         ]);
 
         expect(execute).toHaveBeenCalledTimes(1);
         const params = execute.mock.calls[0][0];
         expect(params.query).toContain(
-            "listPages(where: { entryId_in: $entryIds }, limit: $limit)"
+            "getPagesByEntryIds(entryIds: $entryIds, language: $language)"
         );
-        expect(params.query).toMatch(/live\s*\{\s*version\s*\}/);
-        expect(params.variables).toEqual({ entryIds: ["abc", "gone"], limit: 2 });
+        expect(params.variables).toEqual({ entryIds: ["abc", "gone"], language: "en" });
     });
 
     it("makes no call for no ids", async () => {
         const execute = vi.fn();
 
-        await expect(createGateway(execute).execute([])).resolves.toEqual([]);
+        await expect(createGateway(execute).execute([], "en")).resolves.toEqual([]);
 
         expect(execute).not.toHaveBeenCalled();
     });

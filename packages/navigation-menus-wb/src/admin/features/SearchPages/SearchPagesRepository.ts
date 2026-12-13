@@ -9,10 +9,10 @@ import {
 class SearchPagesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: SearchPagesGateway.Interface) {}
 
-    async execute(search: string): RepositoryAbstraction.Return {
+    async execute(search: string, language: string | null): RepositoryAbstraction.Return {
         let options: WbPageOption[];
         try {
-            options = await this.gateway.execute(search);
+            options = await this.gateway.execute(search, language);
         } catch (error) {
             return Result.fail(DomainError.from(error));
         }

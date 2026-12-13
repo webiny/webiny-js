@@ -202,6 +202,7 @@ const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
             onChange={onChange}
             errors={vm.issues.data}
             readOnly={vm.kind === "readOnly"}
+            language={presenter.vm.language}
             onTargetTitle={onTargetTitle}
         />
     );

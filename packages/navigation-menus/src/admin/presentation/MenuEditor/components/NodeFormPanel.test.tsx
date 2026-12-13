@@ -978,6 +978,17 @@ describe("NodeFormPanel", () => {
             expect(presenter.vm.dirty).toBe(false);
         });
 
+        it("passes the menu language to the data form", async () => {
+            const { presenter } = await renderPanels();
+            linkFormRenders.length = 0;
+            selectNode(presenter, "pricing");
+
+            expect(linkFormRenders.length).toBeGreaterThan(0);
+            for (const props of linkFormRenders) {
+                expect(props.language).toBe("en-US");
+            }
+        });
+
         it("keeps onChange and onTargetTitle stable across renders of one node", async () => {
             const { presenter } = await renderPanels();
             linkFormRenders.length = 0;
