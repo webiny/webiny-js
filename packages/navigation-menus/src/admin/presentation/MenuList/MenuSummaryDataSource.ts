@@ -1,9 +1,9 @@
-import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import { makeObservable, observable, observableRef, computed, action, runInAction } from "mobx";
 import { LocalDataSource } from "@webiny/app-admin/presentation/listPresenter/LocalDataSource.js";
 import type { IDataSourceQuery } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import type { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import type { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";

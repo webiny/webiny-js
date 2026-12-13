@@ -1,4 +1,3 @@
-import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import {
     makeAutoObservable,
     compareStructural,
@@ -25,6 +24,7 @@ import type {
     MenuRevisionData,
     MenuWriteResult
 } from "~/admin/domain/MenuDetails.js";
+import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import type { NavigationMenuStaleErrorData } from "~/admin/domain/errors.js";
 import { canHaveChildren, canMoveTo } from "~/admin/domain/menuTree/canMoveTo.js";
 import type {

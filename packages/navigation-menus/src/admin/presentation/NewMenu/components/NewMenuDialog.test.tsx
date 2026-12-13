@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { Container } from "@webiny/di";
 import { DomainError, Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
+import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
 import { NewMenuPresenter as Abstraction } from "../abstractions.js";
@@ -22,6 +23,7 @@ beforeAll(() => {
         unobserve(): void {}
         disconnect(): void {}
     };
+    Element.prototype.scrollIntoView ??= () => undefined;
 });
 
 afterEach(() => {
@@ -113,5 +115,38 @@ describe("NewMenuDialog", () => {
         expect((screen.getByRole("textbox", { name: /Title/ }) as HTMLInputElement).value).toBe(
             "Main"
         );
+    });
+
+    it("lists the languages as name and code", async () => {
+        const container = new Container();
+        container.registerInstance(CheckMenuSlugUseCase, {
+            execute: vi.fn(async () => Result.ok({ available: true, takenByTitle: null }))
+        } as unknown as CheckMenuSlugUseCase.Interface);
+        container.registerInstance(CreateMenuUseCase, {
+            execute: vi.fn()
+        } as unknown as CreateMenuUseCase.Interface);
+        container.registerInstance(ListLanguagesUseCase, {
+            execute: vi.fn(async () =>
+                Result.ok([
+                    { id: "1", code: "de-DE", name: "Deutsch" },
+                    { id: "2", code: "fr-FR", name: "" }
+                ])
+            )
+        } as unknown as ListLanguagesUseCase.Interface);
+        container.register(NewMenuPresenter);
+        const presenter = container.resolve(Abstraction);
+        render(
+            <AdminUiProvider>
+                <NewMenuDialog presenter={presenter} onCreated={vi.fn()} />
+            </AdminUiProvider>
+        );
+        presenter.open();
+        await screen.findByText("New menu");
+        await waitFor(() => expect(presenter.vm.languageOptions).toHaveLength(2));
+
+        fireEvent.keyDown(screen.getByRole("combobox", { name: /Language/ }), { key: "Enter" });
+
+        expect(await screen.findByRole("option", { name: "Deutsch (de-DE)" })).toBeTruthy();
+        expect(screen.getByRole("option", { name: "fr-FR" })).toBeTruthy();
     });
 });
