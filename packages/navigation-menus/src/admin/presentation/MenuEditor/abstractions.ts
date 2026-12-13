@@ -129,8 +129,7 @@ export type EditorDialog =
     | RevisionWriteDialogState
     | ChangeTypeDialogState;
 
-/** `openLatest`: the view opens the route without `revision`. */
-export type RevisionDeleteOutcome = "deleted" | "openLatest" | "failed";
+export type RevisionDeleteOutcome = "deleted" | "failed";
 
 export interface MenuEditorVm {
     loading: boolean;

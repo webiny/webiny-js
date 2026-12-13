@@ -104,12 +104,11 @@ export class RevisionWrites {
             return "failed";
         }
         const wasLatest = row.isLatest;
-        const wasViewed = host.viewingRevision?.id === revisionId;
         const drawerOpen = host.revisions.vm.open;
         host.setSaving(true);
         host.revisions.setError(null);
         const result = await this.deleteMenuRevision.execute(revisionId);
-        // The view went away meanwhile: no reload, no navigation (one presenter per route).
+        // The view went away meanwhile: no reload (one presenter per route).
         if (host.disposed) {
             return result.isFail() ? "failed" : "deleted";
         }
@@ -122,7 +121,7 @@ export class RevisionWrites {
             return "failed";
         }
         host.setSaving(false);
-        if (!wasViewed && wasLatest) {
+        if (wasLatest) {
             // The load reads the build status again and resets the drawer, so it opens again.
             await host.load(input);
             if (drawerOpen && !host.disposed) {
@@ -132,7 +131,7 @@ export class RevisionWrites {
         }
         void host.build.refresh();
         void host.revisions.reload();
-        return wasViewed ? "openLatest" : "deleted";
+        return "deleted";
     }
 
     private canUnpublish(): boolean {

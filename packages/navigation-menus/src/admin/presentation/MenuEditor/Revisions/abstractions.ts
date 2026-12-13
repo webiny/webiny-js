@@ -6,7 +6,6 @@ export interface RevisionRow {
     id: string;
     version: number;
     status: string;
-    statusText: string;
     /** The display name as is: a sync-written revision carries the triggering user. */
     savedBy: string | null;
     /** Written by a sync: the view shows "Sync" instead of the name. */
@@ -15,8 +14,12 @@ export interface RevisionRow {
     syncedFrom: string | null;
     savedOn: string;
     isLatest: boolean;
+    /** The published revision: the drawer tags it "Live". */
+    isLive: boolean;
     /** The revision the editor shows: the viewed one in a revision view, else the latest. */
-    isViewed: boolean;
+    isCurrent: boolean;
+    /** Not the live revision: the drawer tags it "Draft". */
+    isDraft: boolean;
     publishVisible: boolean;
     publishDisabledReason: string | null;
     unpublishVisible: boolean;

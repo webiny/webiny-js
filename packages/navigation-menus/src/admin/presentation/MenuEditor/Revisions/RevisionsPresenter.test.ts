@@ -120,47 +120,50 @@ describe("RevisionsPresenter", () => {
                 id: "main#0003",
                 version: 3,
                 status: "draft",
-                statusText: "Draft",
                 savedBy: "Ana Horvat",
                 bySync: false,
                 syncedFrom: null,
                 savedOn: SAVED_ON,
                 isLatest: true,
-                isViewed: true,
+                isLive: false,
+                isCurrent: true,
+                isDraft: true,
                 publishVisible: true,
                 publishDisabledReason: null,
                 unpublishVisible: false,
                 unpublishDisabledReason: null,
-                deleteDisabledReason: null
+                deleteDisabledReason: "You're editing this revision."
             },
             {
                 id: "main#0002",
                 version: 2,
                 status: "published",
-                statusText: "Published",
                 savedBy: "Ana Horvat",
                 bySync: false,
                 syncedFrom: null,
                 savedOn: SAVED_ON,
                 isLatest: false,
-                isViewed: false,
+                isLive: true,
+                isCurrent: false,
+                isDraft: false,
                 publishVisible: false,
                 publishDisabledReason: null,
                 unpublishVisible: true,
                 unpublishDisabledReason: null,
-                deleteDisabledReason: "The published revision can't be deleted. Unpublish it first."
+                deleteDisabledReason: "The live revision can't be deleted."
             },
             {
                 id: "main#0001",
                 version: 1,
                 status: "unpublished",
-                statusText: "Unpublished",
                 savedBy: "Ana Horvat",
                 bySync: false,
                 syncedFrom: null,
                 savedOn: SAVED_ON,
                 isLatest: false,
-                isViewed: false,
+                isLive: false,
+                isCurrent: false,
+                isDraft: true,
                 publishVisible: true,
                 publishDisabledReason: null,
                 unpublishVisible: false,
@@ -196,8 +199,8 @@ describe("RevisionsPresenter", () => {
     it("marks the viewed revision in a revision view", async () => {
         await setup({ viewingRevision: { id: "main#0001", version: 1, status: "unpublished" } });
 
-        expect(row(1).isViewed).toBe(true);
-        expect(row(3).isViewed).toBe(false);
+        expect(row(1).isCurrent).toBe(true);
+        expect(row(3).isCurrent).toBe(false);
     });
 
     it("hides publish on the published revision and shows unpublish only there", async () => {
@@ -257,24 +260,26 @@ describe("RevisionsPresenter", () => {
     });
 
     describe("delete disabled reasons", () => {
-        it("refuses the only revision", async () => {
-            await setup({ publishedRevisionId: null }, [item(3, "draft")]);
+        it("refuses the current revision", async () => {
+            await setup();
 
-            expect(row(3).deleteDisabledReason).toBe(
-                "This is the only revision. Delete the menu instead."
-            );
+            expect(row(3).deleteDisabledReason).toBe("You're editing this revision.");
+            expect(row(1).deleteDisabledReason).toBeNull();
         });
 
-        it("refuses the latest revision only while the editor is dirty", async () => {
-            await setup();
+        it("refuses the viewed revision in a revision view and frees the latest", async () => {
+            await setup({
+                viewingRevision: { id: "main#0001", version: 1, status: "unpublished" }
+            });
+
+            expect(row(1).deleteDisabledReason).toBe("You're editing this revision.");
             expect(row(3).deleteDisabledReason).toBeNull();
+        });
 
-            host.vm = createHostVm({ dirty: true });
+        it("refuses the live revision first when it is also the current one", async () => {
+            await setup({ latestRevisionId: "main#0002" }, [item(2, "published")]);
 
-            expect(row(3).deleteDisabledReason).toBe(
-                "Save or discard your changes before deleting the latest revision."
-            );
-            expect(row(1).deleteDisabledReason).toBeNull();
+            expect(row(2).deleteDisabledReason).toBe("The live revision can't be deleted.");
         });
 
         it("refuses every revision without the delete permission", async () => {
