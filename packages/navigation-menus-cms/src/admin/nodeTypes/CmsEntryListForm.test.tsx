@@ -104,6 +104,13 @@ const DESCRIPTION = {
             options: [{ label: "News", value: "news" }]
         },
         {
+            id: "publishDate",
+            label: "Publish date",
+            valueType: "dateOnly",
+            operators: ["eq", "lt"],
+            sortable: true
+        },
+        {
             id: "firstPublishedOn",
             label: "First published on",
             valueType: "date",
@@ -266,6 +273,11 @@ describe("CmsEntryListForm", () => {
         await waitFor(() => expect(combobox(/Order/).textContent).toContain("Smallest first"));
         await pick(/Order/, "Largest first");
         expect(onChange).toHaveBeenLastCalledWith({ ...STORED, sort: ["price_DESC"] });
+
+        await pick(/Sort by/, "Publish date");
+        await waitFor(() => expect(combobox(/Order/).textContent).toContain("Newest first"));
+        await pick(/Order/, "Oldest first");
+        expect(onChange).toHaveBeenLastCalledWith({ ...STORED, sort: ["publishDate_ASC"] });
     });
 
     it("resets where and sort when the model changes in the lead form", async () => {

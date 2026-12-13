@@ -30,9 +30,10 @@ class ListPublishedCmsEntriesRepositoryImpl implements RepositoryAbstraction.Int
         }
 
         try {
+            const listWhere = mapEntryListWhere(input.model, input.where ?? {});
             const where = this.whereMapper.map({
                 fields: input.model.fields,
-                input: mapEntryListWhere(input.where ?? {})
+                input: listWhere
             });
             const sort = this.sortMapper.map({
                 fields: input.model.fields,

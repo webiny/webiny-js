@@ -6,7 +6,14 @@ export interface ListQueryDescription {
     maxLimit: number;
 }
 
-const VALUE_TYPES: QueryFieldValueType[] = ["text", "number", "boolean", "date", "choice"];
+const VALUE_TYPES: QueryFieldValueType[] = [
+    "text",
+    "number",
+    "boolean",
+    "date",
+    "dateOnly",
+    "choice"
+];
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
     return typeof value === "object" && value !== null && !Array.isArray(value);

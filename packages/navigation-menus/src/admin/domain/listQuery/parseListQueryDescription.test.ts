@@ -68,6 +68,20 @@ describe("parseListQueryDescription", () => {
         expect(parseListQueryDescription(data).fields.map(field => field.id)).toEqual(["d"]);
     });
 
+    it("keeps a date-only field", () => {
+        const field = {
+            id: "publishDate",
+            label: "Publish date",
+            valueType: "dateOnly",
+            operators: ["eq", "lt"],
+            sortable: true
+        };
+
+        expect(parseListQueryDescription({ fields: [field], maxLimit: 10 }).fields).toEqual([
+            field
+        ]);
+    });
+
     it("fails closed on a wrong shape", () => {
         expect(parseListQueryDescription(null)).toEqual({ fields: [], maxLimit: 0 });
         expect(parseListQueryDescription({ fields: {}, maxLimit: "10" })).toEqual({

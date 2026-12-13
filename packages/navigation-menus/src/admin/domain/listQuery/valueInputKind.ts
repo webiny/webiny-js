@@ -34,5 +34,8 @@ export const valueInputKind = (field: QueryField, operator: string): ValueInputK
     if (field.valueType === "date") {
         return DATE_RANGE_OPERATORS.includes(operator) ? "date" : "dateTime";
     }
+    if (field.valueType === "dateOnly") {
+        return "date";
+    }
     return field.valueType;
 };
