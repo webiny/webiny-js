@@ -1,5 +1,6 @@
 import React from "react";
-import { SegmentedControl, Text } from "@webiny/admin-ui";
+import { SegmentedControl } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import type { ListQueryMode } from "./ListQueryMode.js";
 
 const RAW_ONLY_TEXT = "This rule can only be edited in Raw.";
