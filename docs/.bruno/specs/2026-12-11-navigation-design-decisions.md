@@ -20,13 +20,13 @@ Status: DONE | CHANGE | API | DS | CONFLICT | OPEN. One status per line; mixed i
 | Screen | CHANGE | API | DS | CONFLICT |
 |---|---|---|---|---|
 | A Menu list, new menu, delete/duplicate, permissions | 0 | 0 | 0 | 0 |
-| B Menu editor (tree, add node, node forms, conditions, raw, pickers, overlays, build) | 0 | 5 | 2 | 0 |
-| C Menu settings drawer + node URL overrides | 0 | 1 | 0 | 0 |
-| D Settings page | 0 | 2 | 6 | 4 |
+| B Menu editor (tree, add node, node forms, conditions, raw, pickers, overlays, build) | 0 | 1 | 2 | 0 |
+| C Menu settings drawer + node URL overrides | 0 | 0 | 0 | 0 |
+| D Settings page | 0 | 1 | 6 | 4 |
 | E Language copies drawer + lifecycle | 0 | 0 | 2 | 0 |
-| F Copy editor | 0 | 1 | 3 | 0 |
+| F Copy editor | 0 | 0 | 3 | 0 |
 
-DONE: A 20, B 40, C 10, D 56, E 21, F 26. OPEN: B 1 (A18). Counts as of plan 7g (2026-12-11); moved lines count under API / DS.
+DONE: A 20, B 45, C 11, D 57, E 21, F 27. OPEN: B 1 (A18). The API column now counts NOT BUILT lines (B: A9b between, plan 8 Decision 2; D: A47 deploy date, plan 8 Decision 1). Counts as of plan 8 (2026-12-13); moved lines count under API / DS. Detach clearing the copy flags (not a line here) is DONE (d99d0123c0).
 
 ## A. Menu list, New menu, delete/duplicate dialogs, permissions
 
@@ -57,7 +57,7 @@ DONE: A 20, B 40, C 10, D 56, E 21, F 26. OPEN: B 1 (A18). Counts as of plan 7g 
 - Corr2 / Dec Build — DONE — per-language status, one "Rebuild menu" — nm/presentation/MenuEditor/components/BuildDetailsDialog.tsx:11-17
 - Dec Page list folder — DONE — optional Select, "All folders", note text — wb/admin/nodeTypes/WbPageListForm.tsx:20-21,74-86
 - Dec Page list order — DONE — SegmentedControl Newest/Oldest first, "By first published date", no Sort by — WbPageListForm.tsx:23-26,135-146
-- Dec Rule invalid tree tag (area) — API — build issues carry `reason`/`field` only, no area (conditions/order/limit); needed for "Rule invalid: <area>" without a loaded preview — nm/domain/MenuBuildStatus.ts:14-16
+- Dec Rule invalid tree tag (area) — DONE (18d16f61f5, d45211751a) — build issues carry `reason`/`field` only, no area (conditions/order/limit); needed for "Rule invalid: <area>" without a loaded preview — nm/domain/MenuBuildStatus.ts:14-16
 - Dec Rule invalid tree tag (text) — DONE (d0dc7911bc) — "Query invalid: field X removed" → "Rule invalid: <area>" — nm/presentation/MenuEditor/rowFlags.ts:43,59-75
 - Dec Rule invalid counts as flagged — DONE — nm/presentation/MenuEditor/CopyEditor/CopyTreeReview.ts:86-91 (copies only; see A93)
 - Dec Rule invalid danger Alert — DONE — wording per children/in line — nm/presentation/MenuEditor/NodeForm/queryInvalidState.ts:9-16
@@ -82,8 +82,9 @@ DONE: A 20, B 40, C 10, D 56, E 21, F 26. OPEN: B 1 (A18). Counts as of plan 7g 
 - A9a (wording) — DONE (d0dc7911bc) — "Check query" → "Check rule"; "…because its query stopped working" → "rule" — queryInvalidState.ts:11,14
 - A9a (one button) — DONE (79f0e3b470) — hide the widget's "Load preview" while the unconfirmed Alert shows — ListPreviewWidget.tsx:96-113
 - A9a (no reset) — DONE
-- A9b — API — field valueType is only "date"; no date-only vs date-time split, no between/not between for dates — nm/domain/listQuery/QueryField.ts:1; cms/api/domain/cmsListFields.ts:33,87-91
-- A9b (labels) — API (moved by 7g) — after the API: date-only "on"/"not on", between; date-time keeps "is exactly" + time — nm/domain/listQuery/operatorLabels.ts:23-31; valueInputKind.ts:30-36
+- A9b — DONE (18adaceac9, 23b94eac96) — field valueType is only "date"; date-only fields are now `dateOnly` (day-range expansion); between is split into its own line — nm/domain/listQuery/QueryField.ts:1; cms/api/domain/cmsListFields.ts:33,87-91
+- A9b (labels) — DONE (18adaceac9) — after the API: date-only "on"/"not on", between; date-time keeps "is exactly" + time — nm/domain/listQuery/operatorLabels.ts:23-31; valueInputKind.ts:30-36
+- A9b (between) — NOT BUILT (plan 8 Decision 2) — between / not between for dates: CMS datetime filters have no `_between` (api-headless-cms change); goes to the designer list as unavailable
 - A10 — DONE (79f0e3b470) — tooltip "A rule can have up to 50 conditions." on disabled "Add condition"; rest DONE — nm/presentation/ListQuery/ConditionBuilder.tsx:57
 - A11 (Raw text) — DONE (d0dc7911bc) — "These conditions can't be shown as a list. Edit them here." — nm/presentation/ListQuery/ListQueryState.ts:21,100-102
 - A11 (tab tooltip) — DS — SegmentedControl items have no tooltip/disabled reason for "This rule can only be edited in Raw." — aui/SegmentedControl/domains/SegmentedControlItemParams.ts; nm/presentation/ListQuery/FilterModeSwitch.tsx:15-21
@@ -94,8 +95,8 @@ DONE: A 20, B 40, C 10, D 56, E 21, F 26. OPEN: B 1 (A18). Counts as of plan 7g 
 - A14 (validity while typing) — DONE (79f0e3b470) — debounced (~400 ms) JSON check while typing, apply on blur (now only on blur) — ListQueryState.ts:295-310; RawWhereEditor.tsx
 - A15 (drafts Tag, description) — DONE — wb/admin/nodeTypes/WbPageForm.tsx:26-35
 - A15 (loading label) — DONE (96a5add872) — "Loading…" (now "Loading page…"/"Loading entry…"); show stored id until the missing text replaces it — WbPageForm.tsx:13,138; cms/admin/nodeTypes/CmsEntryForm.tsx:14
-- A15 (language) — API (moved by 7g) — list only pages in the menu's language (all when none); language Tag for a stored page in another language (assumes WB listPages can filter by language) — wb/admin/features/SearchPages/SearchPagesGateway.ts; WbPageForm.tsx
-- A15 (published title) — API — WB reads return latest revisions only; inherited title needs the published revision's title (+ "Draft" Tag when never published) — wb/admin/domain/WbPageOption.ts:7; wb/admin/features/GetPagesByEntryIds/GetPagesByEntryIdsGateway.ts:31 (CMS already DONE: cms/admin/presentation/CmsEntryForm/CmsEntryFormPresenter.ts:24)
+- A15 (language) — DONE (91237c9f72, 3777202e77, 28b3dbaeee) — list only pages in the menu's language (all when none); language Tag for a stored page in another language (assumes WB listPages can filter by language) — wb/admin/features/SearchPages/SearchPagesGateway.ts; WbPageForm.tsx
+- A15 (published title) — DONE (3777202e77, 91237c9f72) — WB reads return latest revisions only; inherited title needs the published revision's title (+ "Draft" Tag when never published) — wb/admin/domain/WbPageOption.ts:7; wb/admin/features/GetPagesByEntryIds/GetPagesByEntryIdsGateway.ts:31 (CMS already DONE: cms/admin/presentation/CmsEntryForm/CmsEntryFormPresenter.ts:24)
 - A16 — DONE (96a5add872) — offer the root folder as a choice, named as Website Builder names it (only "All folders" + folders today) — WbPageListForm.tsx:33-42
 - A17 — DONE (96a5add872) — entry under a missing model: card text "The model of this entry no longer exists." + "Change" action (now "<id> (not available)" in the model Select) — cms/admin/nodeTypes/CmsEntryForm.tsx; cms/admin/ModelSelect.tsx:22-26
 - A18 — OPEN — send 7a/7b open questions to the designer (see end)
@@ -107,7 +108,7 @@ DONE: A 20, B 40, C 10, D 56, E 21, F 26. OPEN: B 1 (A18). Counts as of plan 7g 
 - A38 — DONE — same default Drawer width as Revisions; toolbar + row-menu entry points — components/MenuSettingsDrawer.tsx:26; RevisionsDrawer.tsx:153; MenuRowActions.tsx
 - A39 — DONE — General tab — components/MenuSettingsGeneralTab.tsx
 - A40 — DONE (d0dc7911bc) — "… and <n−3> more" instead of ", …" — nm/presentation/MenuEditor/MenuSettings/DownstreamOverridesText.ts:25
-- A41 — API (moved by 7g) — node override label names the model "Entry URL (Article)" — NodeForm/NodeFormPresenter.ts (overrides rows, ~480-560); depends on A107 labels
+- A41 — DONE (372f7d10dc) — node override label names the model "Entry URL (Article)" — NodeForm/NodeFormPresenter.ts (overrides rows, ~480-560); depends on A107 labels
 - A42 — DONE — "URL override" muted Tag — rowFlags.ts:51,140-142
 - A43 — DONE (79f0e3b470) — "Open settings" as a Link, not an Alert action — components/NodeOverridesSection.tsx:30-32
 - A44 — DONE (d0dc7911bc) — "Couldn't load the menu settings." (now the raw error message) — NodeOverridesSection.tsx:40-51; components/MenuSettingsUrlsTab.tsx; MenuSettings/MenuSettingsPresenter.ts
@@ -162,7 +163,7 @@ DONE: A 20, B 40, C 10, D 56, E 21, F 26. OPEN: B 1 (A18). Counts as of plan 7g 
 - A36 — DONE — warning, no fix action
 - A37 — DONE (1027f8ae3a) — "Leave as built" → "Keep as built" — nm/settingsFields/TrailingSlashSettingInput.tsx:6
 - A47 (structure) — DONE — nm/presentation/NavigationSettings/CodeChangedText.ts
-- A47 (deploy date) — API — CodeChanges has no deploy date — nm/domain/settings/CodeChanges.ts
+- A47 (deploy date) — NOT BUILT (plan 8 Decision 1) — CodeChanges has no deploy date — nm/domain/settings/CodeChanges.ts
 - A47 (500 line) — DONE (1027f8ae3a) — render "Only the latest 500 builds were checked." as small text — components/CodeChangedAlert.tsx; CodeChangedText.ts:44-46
 - A48 — DONE (1027f8ae3a) — drop the "Content the menus use" line — CodeChangedText.ts:19
 - A49 (header button) — CONFLICT — answer specifies a header "Rebuild all menus" button; user removed it on 2026-12-10 (only in the Code changed alert; roadmap "Settings page work done on user request") — CodeChangedAlert.tsx
@@ -182,7 +183,7 @@ DONE: A 20, B 40, C 10, D 56, E 21, F 26. OPEN: B 1 (A18). Counts as of plan 7g 
 - A104 — DONE — "Preview: <url>" — previewMessages.ts:6
 - A105 — DONE (bb8573bfef) — prepend the effective base URL when set (assumption: preview returns the path only) — UrlTemplateInputPresenter.ts:97-101
 - A106 — DONE (1027f8ae3a) — SegmentedControl label "Show" (none now) — components/SegmentToolbar.tsx:54-59
-- A107 — API — short labels "Entry URL"/"Model URL" come from the API field registrations ("Entry URL template", "Model URL template") — cms/api/settingsFields/ModelEntryUrlTemplateSettingsField.ts:23; ModelModelUrlTemplateSettingsField.ts:22
+- A107 — DONE (372f7d10dc, 74a04328dc) — short labels "Entry URL"/"Model URL" come from the API field registrations ("Entry URL template", "Model URL template") — cms/api/settingsFields/ModelEntryUrlTemplateSettingsField.ts:23; ModelModelUrlTemplateSettingsField.ts:22
 - A108 — DONE — "All <n>" — UrlTemplateSettingInput.tsx (ALL_TEXT)
 - A109 — DONE — SettingsSectionsView.tsx:15; SegmentToolbar.tsx:35
 - A110 — DONE (bb8573bfef) — `{key}` buttons get the label as Tooltip — UrlTemplateSettingInput.tsx (quickPlaceholders buttons)
@@ -238,7 +239,7 @@ DONE: A 20, B 40, C 10, D 56, E 21, F 26. OPEN: B 1 (A18). Counts as of plan 7g 
 - A82 — DONE — NodeActionsMenu.tsx:99-105
 - A83 — DONE — nm/domain/menuTree/describeUnsavedEdits.ts:28-29
 - A84 — DONE — components/DeletedInCopySection.tsx
-- A85 — API — "Restore pending": restore removes the tombstone at once and returns no pending state, so it can't survive a reload (in-session Tag is a CHANGE in DeletedInCopySection.tsx) — nmapi/features/RestoreMenuNodes/RestoreMenuNodesUseCase.ts:99-107
+- A85 — DONE (b79a497de1, df246956a9) — "Restore pending": restore removes the tombstone at once and returns no pending state, so it can't survive a reload (in-session Tag is a CHANGE in DeletedInCopySection.tsx) — nmapi/features/RestoreMenuNodes/RestoreMenuNodesUseCase.ts:99-107
 - A86 — DONE — NodeForm/NodeCopy.ts:18
 - A87 — DONE — NodeCopy.ts:56
 - A88 (layout) — DONE — NodeCopy.ts:65-67
