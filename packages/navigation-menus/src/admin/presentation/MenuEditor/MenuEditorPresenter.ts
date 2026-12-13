@@ -1299,6 +1299,13 @@ class MenuEditorPresenterImpl
     /** Working and loaded trees become the given one; selection and open state kept by id. */
     private replaceTree(menuTree: EditorNode[]): void {
         const { tree, tombstones } = splitTombstones(menuTree);
+        // A count is of the read data: it goes when the node left or its data changed (Decision 15).
+        const previous = this.tree;
+        const staleCounts = Object.keys(this.generated.vm.lastCounts).filter(id => {
+            const next = findNode(tree, id);
+            return !next || !compareStructural(next.data, findNode(previous, id)?.data);
+        });
+        this.generated.clearCounts(staleCounts);
         this.tree = tree;
         this.loadedTree = tree;
         this.tombstones = tombstones;

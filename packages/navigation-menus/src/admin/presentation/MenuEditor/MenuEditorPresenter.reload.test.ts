@@ -312,6 +312,38 @@ describe("MenuEditorPresenter quiet reload", () => {
         expect(previewListNodes).toHaveBeenCalledWith("main", [news]);
     });
 
+    it("a quiet reload drops the generated counts of list nodes whose data changed or that left", async () => {
+        const news: EditorNode = { ...node("news"), type: "testList" };
+        const posts: EditorNode = { ...node("posts"), type: "testList" };
+        const gone: EditorNode = { ...node("gone"), type: "testList" };
+        const tree = [...LOADED_TREE, news, posts, gone];
+        await setup({ tree });
+        previewListNodes.mockImplementation(async (_menuId: string, nodes: EditorNode[]) =>
+            Result.ok(
+                nodes.map(item => ({
+                    nodeId: item.id,
+                    nodes: [{ key: "k", title: "Row", url: null, reason: null }],
+                    totalCount: null,
+                    queryError: null,
+                    issues: []
+                }))
+            )
+        );
+        presenter.setExpandedIds(["news", "posts", "gone"]);
+        await vi.advanceTimersByTimeAsync(0);
+        presenter.setExpandedIds([]);
+        expect(presenter.generated.vm.lastCounts).toEqual({ news: 1, posts: 1, gone: 1 });
+        const changedNews: EditorNode = { ...news, data: { limit: 3 } };
+        getMenu.mockResolvedValueOnce(
+            Result.ok(createDetails([...LOADED_TREE, changedNews, posts]))
+        );
+
+        await pollBuildEnd();
+
+        expect(ids()).toEqual(["a", "b", "news", "posts"]);
+        expect(presenter.generated.vm.lastCounts).toEqual({ posts: 1 });
+    });
+
     it("does not reload a dirty editor and keeps its edits", async () => {
         await setup();
         presenter.updateNode("b", { title: "Contact" });
