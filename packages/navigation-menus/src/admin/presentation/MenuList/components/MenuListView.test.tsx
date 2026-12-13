@@ -66,6 +66,8 @@ interface IRenderOptions {
     slugCheck?: MenuSlugCheck;
     retryError?: DomainError;
     outdatedMenus?: number;
+    /** The first load of the summaries fails with this error. */
+    firstLoadError?: DomainError;
 }
 
 interface IRenderResult {
@@ -169,7 +171,14 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
         items: options.summaries,
         truncated: options.truncated ?? false
     };
-    const listMenuSummaries = vi.fn(async () => Result.ok(list));
+    let loadFailed = false;
+    const listMenuSummaries = vi.fn(async () => {
+        if (options.firstLoadError && !loadFailed) {
+            loadFailed = true;
+            return Result.fail(options.firstLoadError);
+        }
+        return Result.ok(list);
+    });
     container.registerInstance(ListMenuSummariesUseCase, {
         execute: listMenuSummaries
     } as unknown as ListMenuSummariesUseCase.Interface);
@@ -296,8 +305,12 @@ const renderView = async (options: IRenderOptions): Promise<IRenderResult> => {
         </AdminUiProvider>
     );
 
-    await screen.findAllByRole("row");
-    await waitFor(() => expect(screen.queryByText(options.summaries[0].title)).not.toBeNull());
+    if (options.firstLoadError) {
+        await screen.findByText("Couldn't load the menus.");
+    } else {
+        await screen.findAllByRole("row");
+        await waitFor(() => expect(screen.queryByText(options.summaries[0].title)).not.toBeNull());
+    }
     return {
         goToRoute,
         createMenu,
@@ -346,6 +359,42 @@ describe("MenuListView", () => {
 
         expect(screen.getByText("Hauptmenü")).toBeTruthy();
         expect(screen.getByText("Menu principal")).toBeTruthy();
+    });
+
+    it("shows a danger alert with Try again and no rows when the load fails", async () => {
+        const { listMenuSummaries } = await renderView({
+            summaries: [footer],
+            firstLoadError: new DomainError({ message: "Network down." })
+        });
+
+        expect(screen.getByText("Couldn't load the menus.")).toBeTruthy();
+        expect(screen.queryByRole("row")).toBeNull();
+        expect(screen.queryByText("Footer")).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+        await screen.findByText("Footer");
+        expect(listMenuSummaries).toHaveBeenCalledTimes(2);
+        expect(screen.queryByText("Couldn't load the menus.")).toBeNull();
+    });
+
+    it("shows the filtered-empty state without a footer, and Clear filters brings the rows back", async () => {
+        await renderView({ summaries: [footer] });
+        expect(screen.getByText("Showing 1 out of 1 menu.")).toBeTruthy();
+
+        fireEvent.change(screen.getByPlaceholderText("Search menus"), {
+            target: { value: "zzz-no-match" }
+        });
+
+        await screen.findByText("No menus match your search or filters.");
+        expect(screen.queryByText("No menus yet")).toBeNull();
+        expect(screen.queryByText(/^Showing \d+ out of/)).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+        await screen.findByText("Footer");
+        expect(screen.queryByText("No menus match your search or filters.")).toBeNull();
+        expect((screen.getByPlaceholderText("Search menus") as HTMLInputElement).value).toBe("");
     });
 
     it("shows the truncation alert above the table", async () => {
