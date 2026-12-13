@@ -1,7 +1,7 @@
-import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import React from "react";
 import { observer } from "mobx-react-lite";
 import { Alert, Button, Dialog, Input, Select } from "@webiny/admin-ui";
+import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
 import type { INewMenuPresenter } from "../abstractions.js";
 

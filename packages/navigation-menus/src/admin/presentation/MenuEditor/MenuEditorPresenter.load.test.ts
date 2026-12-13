@@ -180,7 +180,7 @@ const NODE_FIELDS: NodeFieldsData = { fields: [], layout: [] };
 
 const LANGUAGES: LanguageDto[] = [
     { id: "1", code: "en-US", name: "English (US)" },
-    { id: "2", code: "de-DE", name: "Deutsch (de-DE)" }
+    { id: "2", code: "de-DE", name: "Deutsch" }
 ];
 
 const EMPTY_BUILD: MenuBuildStatus = {
@@ -408,11 +408,11 @@ describe("MenuEditorPresenter load", () => {
         expect(getMenuCopies).toHaveBeenCalledWith("main-de");
         expect(vm.isCopy).toBe(true);
         expect(vm.syncMode).toBe("draft");
-        expect(vm.languageLabel).toBe("Deutsch (de-DE)");
+        expect(vm.languageLabel).toBe("Deutsch");
         expect(vm.sourceLanguageLabel).toBe("English (US)");
         expect(vm.languageOptions).toEqual([
             { menuId: "main", label: "English (US) (en-US) · original", current: false },
-            { menuId: "main-de", label: "Deutsch (de-DE) (de-DE) · copy", current: true }
+            { menuId: "main-de", label: "Deutsch (de-DE) · copy", current: true }
         ]);
     });
 
