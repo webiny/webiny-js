@@ -54,13 +54,15 @@ export const SettingSourceChain = ({
                 if (entry.key !== null) {
                     value = SettingValueText.from(entry.value, valueLabels).toString();
                 }
+                let usedTag: React.ReactNode = null;
+                if (entry.used) {
+                    usedTag = <Tag content={USED} variant={"accent-light"} icon={<CheckIcon />} />;
+                }
                 return (
                     <div key={entry.level.level} className={"flex items-center gap-sm"}>
                         <Text>{label.charAt(0).toUpperCase() + label.slice(1)}</Text>
                         <Text>{value}</Text>
-                        {entry.used && (
-                            <Tag content={USED} variant={"accent-light"} icon={<CheckIcon />} />
-                        )}
+                        {usedTag}
                     </div>
                 );
             })}

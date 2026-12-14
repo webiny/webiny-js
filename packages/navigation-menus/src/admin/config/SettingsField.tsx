@@ -17,41 +17,68 @@ const BaseSettingsField = makeDecoratable(
     }: SettingsFieldProps) => {
         const getId = useIdGenerator("settingsField");
 
+        let inputProperty: React.ReactNode = null;
+        if (input) {
+            inputProperty = (
+                <Property id={getId(settingKey, "input")} name={"input"} value={input} />
+            );
+        }
+        let emptyValueProperty: React.ReactNode = null;
+        if (emptyValue !== undefined) {
+            emptyValueProperty = (
+                <Property
+                    id={getId(settingKey, "emptyValue")}
+                    name={"emptyValue"}
+                    value={emptyValue}
+                />
+            );
+        }
+        let previewContextProperty: React.ReactNode = null;
+        if (previewContext) {
+            previewContextProperty = (
+                <Property
+                    id={getId(settingKey, "previewContext")}
+                    name={"previewContext"}
+                    value={previewContext}
+                />
+            );
+        }
+        let cascadeKeysProperty: React.ReactNode = null;
+        if (cascadeKeys) {
+            cascadeKeysProperty = (
+                <Property
+                    id={getId(settingKey, "cascadeKeys")}
+                    name={"cascadeKeys"}
+                    value={cascadeKeys}
+                />
+            );
+        }
+        let columnsProperty: React.ReactNode = null;
+        if (columns) {
+            columnsProperty = (
+                <Property id={getId(settingKey, "columns")} name={"columns"} value={columns} />
+            );
+        }
+        let valueLabelsProperty: React.ReactNode = null;
+        if (valueLabels) {
+            valueLabelsProperty = (
+                <Property
+                    id={getId(settingKey, "valueLabels")}
+                    name={"valueLabels"}
+                    value={valueLabels}
+                />
+            );
+        }
+
         return (
             <Property id={getId(settingKey)} name={"settingsFields"} remove={remove} array={true}>
                 <Property id={getId(settingKey, "key")} name={"key"} value={settingKey} />
-                {input && <Property id={getId(settingKey, "input")} name={"input"} value={input} />}
-                {emptyValue !== undefined && (
-                    <Property
-                        id={getId(settingKey, "emptyValue")}
-                        name={"emptyValue"}
-                        value={emptyValue}
-                    />
-                )}
-                {previewContext && (
-                    <Property
-                        id={getId(settingKey, "previewContext")}
-                        name={"previewContext"}
-                        value={previewContext}
-                    />
-                )}
-                {cascadeKeys && (
-                    <Property
-                        id={getId(settingKey, "cascadeKeys")}
-                        name={"cascadeKeys"}
-                        value={cascadeKeys}
-                    />
-                )}
-                {columns && (
-                    <Property id={getId(settingKey, "columns")} name={"columns"} value={columns} />
-                )}
-                {valueLabels && (
-                    <Property
-                        id={getId(settingKey, "valueLabels")}
-                        name={"valueLabels"}
-                        value={valueLabels}
-                    />
-                )}
+                {inputProperty}
+                {emptyValueProperty}
+                {previewContextProperty}
+                {cascadeKeysProperty}
+                {columnsProperty}
+                {valueLabelsProperty}
             </Property>
         );
     }

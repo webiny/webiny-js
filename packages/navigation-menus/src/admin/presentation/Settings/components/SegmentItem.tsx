@@ -49,6 +49,23 @@ export const SegmentItem = ({
         }
     };
 
+    let content: React.ReactNode = null;
+    if (open) {
+        content = (
+            <div className={"flex flex-col gap-md"}>
+                {note ? <Text size={"sm"}>{note}</Text> : null}
+                {renderRows(rows, !isDefaults)}
+                <SegmentItemFooter
+                    title={summary.title}
+                    canUseDefaults={canEdit && !isDefaults && item.setCount > 0}
+                    onUseDefaults={onUseDefaults}
+                    onCancel={onCancel}
+                    onDone={onDone}
+                />
+            </div>
+        );
+    }
+
     return (
         <Accordion.Item
             title={summary.title}
@@ -57,19 +74,7 @@ export const SegmentItem = ({
             open={open}
             onOpenChange={onOpenChange}
         >
-            {open && (
-                <div className={"flex flex-col gap-md"}>
-                    {note ? <Text size={"sm"}>{note}</Text> : null}
-                    {renderRows(rows, !isDefaults)}
-                    <SegmentItemFooter
-                        title={summary.title}
-                        canUseDefaults={canEdit && !isDefaults && item.setCount > 0}
-                        onUseDefaults={onUseDefaults}
-                        onCancel={onCancel}
-                        onDone={onDone}
-                    />
-                </div>
-            )}
+            {content}
         </Accordion.Item>
     );
 };

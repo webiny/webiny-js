@@ -43,8 +43,10 @@ const PageTags = ({ page, languageLabel }: PageTagsProps) => {
 
     return (
         <>
-            {page.isDraft && <Tag content={"Draft"} variant={"neutral-muted"} />}
-            {mismatchedLanguage && <Tag content={mismatchedLanguage} variant={"warning-light"} />}
+            {page.isDraft ? <Tag content={"Draft"} variant={"neutral-muted"} /> : null}
+            {mismatchedLanguage ? (
+                <Tag content={mismatchedLanguage} variant={"warning-light"} />
+            ) : null}
         </>
     );
 };
