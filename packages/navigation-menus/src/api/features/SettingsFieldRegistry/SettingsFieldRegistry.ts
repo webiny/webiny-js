@@ -1,6 +1,5 @@
 import { NavigationSettingsField } from "~/api/contracts/index.js";
-import { isValidSettingsFieldKey } from "~/api/contracts/index.js";
-import { matchesSettingsFieldKey } from "~/api/contracts/index.js";
+import { SettingsKey } from "~/api/contracts/index.js";
 import { SettingsFieldRegistry as RegistryAbstraction } from "./abstractions.js";
 
 class SettingsFieldRegistryImpl implements RegistryAbstraction.Interface {
@@ -11,7 +10,7 @@ class SettingsFieldRegistryImpl implements RegistryAbstraction.Interface {
     public constructor(fields: NavigationSettingsField.Interface[]) {
         const seen = new Set<string>();
         for (const field of fields) {
-            if (!isValidSettingsFieldKey(field.key)) {
+            if (!SettingsKey.isValidFieldKey(field.key)) {
                 throw new Error(`Invalid navigation settings field key "${field.key}".`);
             }
             if (seen.has(field.key)) {
@@ -32,7 +31,7 @@ class SettingsFieldRegistryImpl implements RegistryAbstraction.Interface {
         if (exact) {
             return exact;
         }
-        return this.patterns.find(field => matchesSettingsFieldKey(field.key, key));
+        return this.patterns.find(field => SettingsKey.matchesFieldKey(field.key, key));
     }
 
     public list(): NavigationSettingsField.Interface[] {

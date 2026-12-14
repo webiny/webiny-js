@@ -29,11 +29,7 @@ export type {
     NavigationSettingsLevelValues,
     NavigationResolvedSettings
 } from "./SettingsField/types.js";
-export {
-    isValidSettingsKey,
-    isValidSettingsFieldKey,
-    matchesSettingsFieldKey
-} from "~/shared/settingsKeys.js";
+export { SettingsKey } from "~/shared/SettingsKey.js";
 export { UrlTemplate } from "./urlTemplate/UrlTemplate.js";
 export type {
     UrlTemplateKey,

@@ -9,7 +9,7 @@ import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import type { ListNodePreviewIssue } from "~/admin/domain/ListNodePreview.js";
 import type { ListPreviewNode } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
+import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import { PREVIEW_ROWS } from "../GeneratedRows/abstractions.js";
@@ -438,7 +438,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         if (!host || id === null || !host.vm.canEdit) {
             return null;
         }
-        const node = findNode(host.vm.tree, id);
+        const node = EditorTree.findNode(host.vm.tree, id);
         if (!node) {
             return null;
         }

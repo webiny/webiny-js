@@ -7,8 +7,7 @@ import { Select } from "@webiny/admin-ui";
 import type { SelectOptionDto } from "@webiny/admin-ui";
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
-import { toInputValue } from "~/admin/domain/listQuery/conditionValue.js";
-import { valueInputKind } from "~/admin/domain/listQuery/valueInputKind.js";
+import { ConditionInput } from "~/admin/domain/listQuery/ConditionInput.js";
 import { notAvailableOptions } from "./notAvailableOptions.js";
 
 const MAX_TEXT_LENGTH = 200;
@@ -49,10 +48,10 @@ export const ConditionValueInput = ({
     readOnly,
     onChange
 }: ConditionValueInputProps) => {
-    const kind = valueInputKind(field, row.operator);
+    const kind = ConditionInput.kindOf(field, row.operator);
     let input = row.input;
     if (input === undefined) {
-        input = toInputValue(field, row.operator, row.value);
+        input = ConditionInput.fromValue(field, row.operator, row.value);
     }
     const validation = error ? { isValid: false, message: error } : undefined;
 

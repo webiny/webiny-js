@@ -2,7 +2,7 @@ import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { MappedNodeData } from "./MappedNodeData.js";
 import { MenuTree } from "./MenuTree.js";
 import { MenuValue } from "./MenuValue.js";
-import { movedNodeIds } from "./movedNodeIds.js";
+import { MovedNodeIds } from "~/shared/MovedNodeIds.js";
 import { NodeTextHash } from "./NodeTextHash.js";
 
 export type MenuSourceChangeKind = "added" | "moved" | "renamed" | "relinked" | "removed";
@@ -48,7 +48,7 @@ export class MenuSourceChanges {
         const linked = MenuTree.linkedCopyNodes(copyTree);
         const includedSource = MenuSourceChanges.withoutExcluded(sourceTree, excluded);
         const projectedCopy = MenuSourceChanges.projectCopyTree(copyTree, linked);
-        const moved = movedNodeIds(includedSource, projectedCopy);
+        const moved = MovedNodeIds.between(includedSource, projectedCopy);
 
         const changes: MenuSourceChange[] = [];
         const sourceIds = new Set<string>();

@@ -3,7 +3,7 @@ import { Tag } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { TimeAgo } from "@webiny/admin-ui";
 import type { MenuListRow } from "../abstractions.js";
-import type { MenuGroupBuildFailures } from "../menuBuildState.js";
+import type { MenuGroupBuildFailures } from "../MenuBuildState.js";
 import { NotBuiltReasonTooltip } from "./NotBuiltReasonTooltip.js";
 
 export interface MenuBuildCellProps {

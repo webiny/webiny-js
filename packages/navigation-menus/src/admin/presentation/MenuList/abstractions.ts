@@ -2,10 +2,10 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { IListViewModel } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import type { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
-import type { MenuStatusKind } from "./menuStatusState.js";
-import type { MenuBuildState } from "./menuBuildState.js";
-import type { MenuGroupBuildFailures } from "./menuBuildState.js";
-import type { MenuTranslationState } from "./menuTranslationState.js";
+import type { MenuStatusKind } from "./MenuStatusState.js";
+import type { MenuBuildStateValue } from "./MenuBuildState.js";
+import type { MenuGroupBuildFailures } from "./MenuBuildState.js";
+import type { MenuTranslationStateValue } from "./MenuTranslationState.js";
 import type { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import type { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import type { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
@@ -36,9 +36,9 @@ export interface MenuListRow {
     /** "Any language" without a language; the language name when known, else the code. */
     languageLabel: string;
     status: MenuStatusKind;
-    build: MenuBuildState;
+    build: MenuBuildStateValue;
     groupBuildFailures: MenuGroupBuildFailures | null;
-    translation: MenuTranslationState;
+    translation: MenuTranslationStateValue;
     /** The menu needs attention, or (an original) a language of its group failed to build. */
     needsAttention: boolean;
     context: boolean;

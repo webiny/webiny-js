@@ -16,11 +16,10 @@ import { NO_LANGUAGE_FILTER } from "./abstractions.js";
 import type { MenuLanguageOption } from "./abstractions.js";
 import type { MenuListFilters } from "./abstractions.js";
 import type { MenuListRow } from "./abstractions.js";
-import { menuStatusState } from "./menuStatusState.js";
-import { menuBuildState } from "./menuBuildState.js";
-import { menuGroupBuildFailures } from "./menuBuildState.js";
-import { menuTranslationState } from "./menuTranslationState.js";
-import { menuActionState } from "../menuActionState.js";
+import { MenuStatusState } from "./MenuStatusState.js";
+import { MenuBuildState } from "./MenuBuildState.js";
+import { MenuTranslationState } from "./MenuTranslationState.js";
+import { MenuActionState } from "../MenuActionState.js";
 
 const ANY_LANGUAGE_LABEL = "Any language";
 const NO_LANGUAGE_LABEL = "No language";
@@ -300,7 +299,8 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     }
 
     private toRow(summary: MenuSummary, copies: MenuListRow[]): MenuListRow {
-        const groupBuildFailures = menuGroupBuildFailures(summary);
+        const build = MenuBuildState.from(summary);
+        const groupBuildFailures = build.groupFailures;
         let rebuildDisabledReason: string | null = null;
         if (!this.permissions.canEdit("menu")) {
             rebuildDisabledReason = SHARED_REASONS.notAllowedToRebuild;
@@ -310,7 +310,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             rebuildDisabledReason = NOT_PUBLISHED;
         }
 
-        const actions = menuActionState(summary, {
+        const actions = MenuActionState.from(summary, {
             canCreate: this.permissions.canCreate("menu"),
             canEdit: this.permissions.canEdit("menu"),
             canDelete: this.permissions.canDelete("menu")
@@ -323,10 +323,10 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
             savedOn: summary.savedOn,
             summary,
             languageLabel: this.languageLabel(summary.language),
-            status: menuStatusState(summary),
-            build: menuBuildState(summary),
+            status: MenuStatusState.from(summary).kind,
+            build: build.value,
             groupBuildFailures,
-            translation: menuTranslationState(summary),
+            translation: MenuTranslationState.from(summary).value,
             needsAttention: summary.needsAttention || groupBuildFailures !== null,
             context: false,
             modified: {

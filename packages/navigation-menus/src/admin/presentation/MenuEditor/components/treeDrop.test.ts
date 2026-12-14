@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import type { NodeDto } from "@webiny/admin-ui";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
-import type { EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
+import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { canDropOnRow } from "./treeDrop.js";
 import { dropIndex } from "./treeDrop.js";

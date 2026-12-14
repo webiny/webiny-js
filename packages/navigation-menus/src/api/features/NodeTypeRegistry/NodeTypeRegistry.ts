@@ -1,4 +1,4 @@
-import { isValidSettingsKey } from "~/api/contracts/index.js";
+import { SettingsKey } from "~/api/contracts/index.js";
 import { NavigationNodeType } from "~/api/contracts/index.js";
 import { NodeTypeRegistry as RegistryAbstraction } from "./abstractions.js";
 
@@ -23,7 +23,7 @@ class NodeTypeRegistryImpl implements RegistryAbstraction.Interface {
                         `Navigation node type "${nodeType.type}" lists setting key "${setting.settingKey}" twice.`
                     );
                 }
-                if (!isValidSettingsKey(setting.settingKey)) {
+                if (!SettingsKey.isValid(setting.settingKey)) {
                     throw new Error(
                         `Navigation node type "${nodeType.type}" has an invalid setting key "${setting.settingKey}".`
                     );

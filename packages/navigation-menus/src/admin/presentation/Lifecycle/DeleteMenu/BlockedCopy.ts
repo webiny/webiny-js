@@ -1,9 +1,9 @@
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
-import { menuActionState } from "../../menuActionState.js";
-import type { MenuActionPermissions } from "../../menuActionState.js";
-import type { MenuActionSubject } from "../../menuActionState.js";
+import { MenuActionState } from "../../MenuActionState.js";
+import type { MenuActionPermissions } from "../../MenuActionState.js";
+import type { MenuActionSubject } from "../../MenuActionState.js";
 import type { MenuDeleteBlockedCopy } from "./abstractions.js";
 
 /** What the host knows beside the copy: its language label and the user's permissions. */
@@ -68,7 +68,7 @@ export class BlockedCopy {
         slug: string,
         context: BlockedCopyContext
     ): BlockedCopy {
-        const actions = menuActionState(menu, context.permissions);
+        const actions = MenuActionState.from(menu, context.permissions);
         return new BlockedCopy({
             menuId: menu.menuId,
             title: menu.title,

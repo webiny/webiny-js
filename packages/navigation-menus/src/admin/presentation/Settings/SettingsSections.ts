@@ -1,6 +1,6 @@
 import { SettingsLevelChain } from "~/admin/domain/settings/SettingsLevelChain.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
-import { matchesSettingsFieldKey } from "~/shared/settingsKeys.js";
+import { SettingsKey } from "~/shared/SettingsKey.js";
 import { SegmentItemSummary } from "./SegmentItemSummary.js";
 import { SettingRow } from "./SettingRow.js";
 import type { SettingRowVm } from "./SettingRowVm.js";
@@ -143,7 +143,7 @@ export class SettingsSections {
         const depth = prefix.split(".").length;
         for (const map of maps) {
             for (const key of Object.keys(map)) {
-                if (!fields.some(field => matchesSettingsFieldKey(field.key, key))) {
+                if (!fields.some(field => SettingsKey.matchesFieldKey(field.key, key))) {
                     continue;
                 }
                 const value = key.split(".")[depth];

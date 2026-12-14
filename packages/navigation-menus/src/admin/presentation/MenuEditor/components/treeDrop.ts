@@ -1,8 +1,8 @@
 import type { NodeDto } from "@webiny/admin-ui";
-import { canMoveTo } from "~/admin/domain/menuTree/canMoveTo.js";
+import { EditorTreeMoves } from "~/admin/domain/menuTree/EditorTreeMoves.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
-import type { EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
+import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 
 /** The admin-ui `Tree` root id; a drop onto it lands on the top level. */
@@ -38,7 +38,7 @@ export const canDropOnRow = (
         return false;
     }
     const parentId = dropTargetId === TREE_ROOT_ID ? null : dropTargetId;
-    return canMoveTo(tree, dragSourceId, { parentId, index: 0 }, kinds) === null;
+    return EditorTreeMoves.canMoveTo(tree, dragSourceId, { parentId, index: 0 }, kinds) === null;
 };
 
 /** Thrown from `onDrop` so the `Tree` drops its own order (`admin-ui/src/Tree/useTree.ts`). */

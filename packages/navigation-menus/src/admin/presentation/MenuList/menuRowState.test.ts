@@ -2,10 +2,9 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
-import { menuStatusState } from "./menuStatusState.js";
-import { menuBuildState } from "./menuBuildState.js";
-import { menuGroupBuildFailures } from "./menuBuildState.js";
-import { menuTranslationState } from "./menuTranslationState.js";
+import { MenuStatusState } from "./MenuStatusState.js";
+import { MenuBuildState } from "./MenuBuildState.js";
+import { MenuTranslationState } from "./MenuTranslationState.js";
 
 interface ISummaryOverrides extends Partial<MenuSummary> {}
 
@@ -47,69 +46,71 @@ const createCopy = (overrides: ISummaryOverrides = {}): MenuSummary =>
         ...overrides
     });
 
-describe("menuStatusState", () => {
+describe("MenuStatusState", () => {
     it("returns draft, unpublished and published", () => {
-        expect(menuStatusState(createSummary())).toBe("draft");
-        expect(menuStatusState(createSummary({ status: "unpublished" }))).toBe("unpublished");
-        expect(menuStatusState(createSummary({ status: "published" }))).toBe("published");
+        expect(MenuStatusState.from(createSummary()).kind).toBe("draft");
+        expect(MenuStatusState.from(createSummary({ status: "unpublished" })).kind).toBe(
+            "unpublished"
+        );
+        expect(MenuStatusState.from(createSummary({ status: "published" })).kind).toBe("published");
     });
 
     it("returns changesPending over published", () => {
         expect(
-            menuStatusState(
+            MenuStatusState.from(
                 createSummary({
                     status: "draft",
                     publishedRevisionId: "menu-1#0001",
                     changesPending: true
                 })
-            )
+            ).kind
         ).toBe("changesPending");
     });
 
     it("returns identifierInUse over changes pending", () => {
         expect(
-            menuStatusState(
+            MenuStatusState.from(
                 createSummary({
                     status: "draft",
                     publishedRevisionId: "menu-1#0001",
                     changesPending: true,
                     slugConflict: true
                 })
-            )
+            ).kind
         ).toBe("identifierInUse");
     });
 
     it("returns duplicating over a slug conflict", () => {
         expect(
-            menuStatusState(
+            MenuStatusState.from(
                 createSummary({
                     duplicating: true,
                     slugConflict: true,
                     duplicate: { created: 1, total: 3, running: true }
                 })
-            )
+            ).kind
         ).toBe("duplicating");
     });
 
     it("returns duplicating while the duplicate progress is not known", () => {
-        expect(menuStatusState(createSummary({ duplicating: true, duplicate: null }))).toBe(
-            "duplicating"
-        );
+        expect(
+            MenuStatusState.from(createSummary({ duplicating: true, duplicate: null })).kind
+        ).toBe("duplicating");
     });
 
     it("returns duplicationIncomplete for a stopped duplicate", () => {
         expect(
-            menuStatusState(
+            MenuStatusState.from(
                 createSummary({
                     duplicating: true,
                     duplicate: { created: 1, total: 3, running: false }
                 })
-            )
+            ).kind
         ).toBe("duplicationIncomplete");
     });
 });
 
-describe("menuBuildState", () => {
+describe("MenuBuildState.value", () => {
     const failedBuild = {
         building: false,
         builtAt: null,
@@ -124,11 +125,17 @@ describe("menuBuildState", () => {
             duplicate: { created: 1, total: 3, running: true },
             build: { ...failedBuild, building: true }
         });
-        expect(menuBuildState(summary)).toEqual({ kind: "duplicating", created: 1, total: 3 });
+        expect(MenuBuildState.from(summary).value).toEqual({
+            kind: "duplicating",
+            created: 1,
+            total: 3
+        });
     });
 
     it("returns duplicating with zero progress while the duplicate is not known", () => {
-        expect(menuBuildState(createSummary({ duplicating: true, duplicate: null }))).toEqual({
+        expect(
+            MenuBuildState.from(createSummary({ duplicating: true, duplicate: null })).value
+        ).toEqual({
             kind: "duplicating",
             created: 0,
             total: 0
@@ -137,28 +144,30 @@ describe("menuBuildState", () => {
 
     it("returns building over failed", () => {
         const summary = createSummary({ build: { ...failedBuild, building: true } });
-        expect(menuBuildState(summary)).toEqual({ kind: "building" });
+        expect(MenuBuildState.from(summary).value).toEqual({ kind: "building" });
     });
 
     it("is per row: own error fails, sibling is built", () => {
         const builtAt = "2026-12-05T09:00:00.000Z";
-        expect(menuBuildState(createCopy({ build: failedBuild }))).toEqual({ kind: "failed" });
+        expect(MenuBuildState.from(createCopy({ build: failedBuild })).value).toEqual({
+            kind: "failed"
+        });
         expect(
-            menuBuildState(
+            MenuBuildState.from(
                 createCopy({ build: { ...failedBuild, error: null, builtAt, failedLanguages: 1 } })
-            )
+            ).value
         ).toEqual({ kind: "built", builtAt });
     });
 
     it("returns notBuilt with its reason without a build", () => {
-        expect(menuBuildState(createSummary())).toEqual({
+        expect(MenuBuildState.from(createSummary()).value).toEqual({
             kind: "notBuilt",
             reason: "Only published menus are built. Publish this menu."
         });
     });
 
     it("gives a draft copy in Draft mode the switch-mode reason", () => {
-        expect(menuBuildState(createCopy({ syncMode: "draft" }))).toEqual({
+        expect(MenuBuildState.from(createCopy({ syncMode: "draft" })).value).toEqual({
             kind: "notBuilt",
             reason: "Only published menus are built. Publish this copy, or switch it to a publishing sync mode."
         });
@@ -167,7 +176,8 @@ describe("menuBuildState", () => {
     it("counts the flagged nodes of a copy that publishes when translated", () => {
         const translation = { nodes: 9, translated: 4, needsTranslation: 3, missingTranslation: 2 };
         expect(
-            menuBuildState(createCopy({ syncMode: "publishWhenTranslated", translation }))
+            MenuBuildState.from(createCopy({ syncMode: "publishWhenTranslated", translation }))
+                .value
         ).toEqual({
             kind: "notBuilt",
             reason: "Only published menus are built. This copy publishes by itself once every node is translated (5 left)."
@@ -176,21 +186,21 @@ describe("menuBuildState", () => {
 
     it("keys the reason on the published revision, not the status", () => {
         const summary = createSummary({ status: "draft", publishedRevisionId: "menu-1#0001" });
-        expect(menuBuildState(summary)).toEqual({
+        expect(MenuBuildState.from(summary).value).toEqual({
             kind: "notBuilt",
             reason: "Waiting for the first build. Rebuild if this stays."
         });
     });
 
     it("gives an unpublished menu and a slug conflict their reasons", () => {
-        expect(menuBuildState(createSummary({ status: "unpublished" }))).toEqual({
+        expect(MenuBuildState.from(createSummary({ status: "unpublished" })).value).toEqual({
             kind: "notBuilt",
             reason: "This menu is unpublished, so the website no longer gets it."
         });
         expect(
-            menuBuildState(
+            MenuBuildState.from(
                 createSummary({ publishedRevisionId: "menu-1#0001", slugConflict: true })
-            )
+            ).value
         ).toEqual({
             kind: "notBuilt",
             reason: "The identifier is in use by another menu, so nothing is built. Change the identifier."
@@ -202,40 +212,42 @@ describe("menuBuildState", () => {
         const summary = createSummary({
             build: { building: false, builtAt, error: null, failedLanguages: 0, languages: 1 }
         });
-        expect(menuBuildState(summary)).toEqual({ kind: "built", builtAt });
+        expect(MenuBuildState.from(summary).value).toEqual({ kind: "built", builtAt });
     });
 });
 
-describe("menuGroupBuildFailures", () => {
+describe("MenuBuildState.groupFailures", () => {
     const build = { building: false, builtAt: null, error: null, failedLanguages: 1, languages: 3 };
 
     it("reports on the original only", () => {
-        expect(menuGroupBuildFailures(createSummary({ copyCount: 2, build }))).toEqual({
+        expect(MenuBuildState.from(createSummary({ copyCount: 2, build })).groupFailures).toEqual({
             failed: 1,
             total: 3
         });
-        expect(menuGroupBuildFailures(createCopy({ build }))).toBeNull();
+        expect(MenuBuildState.from(createCopy({ build })).groupFailures).toBeNull();
     });
 
     it("is null without failures or without copies", () => {
         expect(
-            menuGroupBuildFailures(
+            MenuBuildState.from(
                 createSummary({ copyCount: 2, build: { ...build, failedLanguages: 0 } })
-            )
+            ).groupFailures
         ).toBeNull();
-        expect(menuGroupBuildFailures(createSummary({ copyCount: 0, build }))).toBeNull();
+        expect(
+            MenuBuildState.from(createSummary({ copyCount: 0, build })).groupFailures
+        ).toBeNull();
     });
 });
 
-describe("menuTranslationState", () => {
+describe("MenuTranslationState", () => {
     it("covers duplicating, original and no copies", () => {
-        expect(menuTranslationState(createCopy({ duplicating: true }))).toEqual({
+        expect(MenuTranslationState.from(createCopy({ duplicating: true })).value).toEqual({
             kind: "notEditableYet"
         });
-        expect(menuTranslationState(createSummary({ copyCount: 1 }))).toEqual({
+        expect(MenuTranslationState.from(createSummary({ copyCount: 1 })).value).toEqual({
             kind: "original"
         });
-        expect(menuTranslationState(createSummary())).toEqual({ kind: "noCopies" });
+        expect(MenuTranslationState.from(createSummary()).value).toEqual({ kind: "noCopies" });
     });
 
     it("returns notEditableYet over broken on a duplicating copy", () => {
@@ -243,7 +255,7 @@ describe("menuTranslationState", () => {
             duplicating: true,
             issues: { broken: 2, urlNotBuilt: 0, unknownType: 0, queryInvalid: 0 }
         });
-        expect(menuTranslationState(summary)).toEqual({ kind: "notEditableYet" });
+        expect(MenuTranslationState.from(summary).value).toEqual({ kind: "notEditableYet" });
     });
 
     it("returns broken over progress", () => {
@@ -251,14 +263,14 @@ describe("menuTranslationState", () => {
             issues: { broken: 2, urlNotBuilt: 0, unknownType: 0, queryInvalid: 0 },
             translation: { nodes: 10, translated: 5, needsTranslation: 3, missingTranslation: 2 }
         });
-        expect(menuTranslationState(summary)).toEqual({ kind: "broken", count: 2 });
+        expect(MenuTranslationState.from(summary).value).toEqual({ kind: "broken", count: 2 });
     });
 
     it("returns progress", () => {
         const summary = createCopy({
             translation: { nodes: 40, translated: 28, needsTranslation: 8, missingTranslation: 4 }
         });
-        expect(menuTranslationState(summary)).toEqual({
+        expect(MenuTranslationState.from(summary).value).toEqual({
             kind: "progress",
             percent: 70,
             toTranslate: 12
@@ -267,7 +279,7 @@ describe("menuTranslationState", () => {
 
     it("rounds the percent to the nearest whole number", () => {
         expect(
-            menuTranslationState(
+            MenuTranslationState.from(
                 createCopy({
                     translation: {
                         nodes: 3,
@@ -276,10 +288,10 @@ describe("menuTranslationState", () => {
                         missingTranslation: 0
                     }
                 })
-            )
+            ).value
         ).toEqual({ kind: "progress", percent: 67, toTranslate: 1 });
         expect(
-            menuTranslationState(
+            MenuTranslationState.from(
                 createCopy({
                     translation: {
                         nodes: 3,
@@ -288,13 +300,13 @@ describe("menuTranslationState", () => {
                         missingTranslation: 2
                     }
                 })
-            )
+            ).value
         ).toEqual({ kind: "progress", percent: 33, toTranslate: 2 });
     });
 
     it("returns upToDate when nothing is left or there are no nodes", () => {
         expect(
-            menuTranslationState(
+            MenuTranslationState.from(
                 createCopy({
                     translation: {
                         nodes: 4,
@@ -303,10 +315,10 @@ describe("menuTranslationState", () => {
                         missingTranslation: 0
                     }
                 })
-            )
+            ).value
         ).toEqual({ kind: "upToDate" });
         expect(
-            menuTranslationState(
+            MenuTranslationState.from(
                 createCopy({
                     translation: {
                         nodes: 0,
@@ -315,8 +327,8 @@ describe("menuTranslationState", () => {
                         missingTranslation: 0
                     }
                 })
-            )
+            ).value
         ).toEqual({ kind: "upToDate" });
-        expect(menuTranslationState(createCopy())).toEqual({ kind: "upToDate" });
+        expect(MenuTranslationState.from(createCopy()).value).toEqual({ kind: "upToDate" });
     });
 });

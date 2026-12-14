@@ -1,5 +1,5 @@
 import type React from "react";
-import { matchesSettingsFieldKey } from "~/shared/settingsKeys.js";
+import { SettingsKey } from "~/shared/SettingsKey.js";
 import { TextSettingInput } from "~/admin/settingsFields/TextSettingInput.js";
 import type { SettingsFieldConfig } from "./types.js";
 import type { SettingInputProps } from "./SettingInputProps.js";
@@ -18,7 +18,7 @@ export class SettingsFieldRegistry {
         if (exact) {
             return exact;
         }
-        return this.configs.find(config => matchesSettingsFieldKey(config.key, key)) ?? null;
+        return this.configs.find(config => SettingsKey.matchesFieldKey(config.key, key)) ?? null;
     }
 
     inputFor(key: string): React.ComponentType<SettingInputProps> {

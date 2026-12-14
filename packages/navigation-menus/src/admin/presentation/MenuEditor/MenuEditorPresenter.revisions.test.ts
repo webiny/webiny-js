@@ -22,7 +22,7 @@ import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import type { MenuRevisionData } from "~/admin/domain/MenuDetails.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
-import { describeUnsavedEdits } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
+import { UnsavedEdits } from "~/admin/domain/menuTree/UnsavedEdits.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
@@ -425,7 +425,7 @@ describe("MenuEditorPresenter revisions", () => {
     const loadedTree = (): EditorNode[] => (presenter as unknown as ILoadedTreeState).loadedTree;
 
     const unsavedEdits = (): Array<string | null> =>
-        describeUnsavedEdits({
+        UnsavedEdits.describe({
             loaded: loadedTree(),
             working: presenter.vm.tree,
             typeLabel: type => type,

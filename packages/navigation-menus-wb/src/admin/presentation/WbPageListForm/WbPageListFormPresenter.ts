@@ -6,7 +6,7 @@ import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features
 import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
 import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
-import { parseListQueryDescription } from "@webiny/navigation-menus/admin/domain/listQuery/parseListQueryDescription.js";
+import { ListQueryDescription } from "@webiny/navigation-menus/admin/domain/listQuery/ListQueryDescription.js";
 import { KeptRowsReport } from "@webiny/navigation-menus/admin/presentation/ListQuery/KeptRowsReport.js";
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
 import { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
@@ -249,7 +249,7 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
                 this.orderAvailable = null;
                 return;
             }
-            const description = parseListQueryDescription(result.value);
+            const description = ListQueryDescription.parse(result.value);
             const order = description.fields.find(field => field.id === ORDER_FIELD);
             const fields = description.fields.filter(
                 field => field.id !== FOLDER_FIELD && field.id !== ORDER_FIELD

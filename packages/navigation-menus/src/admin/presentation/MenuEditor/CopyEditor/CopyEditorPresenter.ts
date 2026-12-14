@@ -2,8 +2,8 @@ import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
 import { runInAction } from "mobx";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
-import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
+import type { EditorNodePatch } from "~/admin/domain/menuTree/EditorTreeEdits.js";
+import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
@@ -204,7 +204,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
     }
 
     marksFor(id: string): NodeMarksVm {
-        const node = this.host ? findNode(this.host.tree, id) : null;
+        const node = this.host ? EditorTree.findNode(this.host.tree, id) : null;
         if (!node || !this.editable) {
             return { canMarkTranslated: false, canMarkReviewed: false };
         }
@@ -414,7 +414,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         }
         const nodes: EditorNode[] = [];
         for (const id of this.selected) {
-            const node = findNode(host.tree, id);
+            const node = EditorTree.findNode(host.tree, id);
             if (node) {
                 nodes.push(node);
             }
@@ -543,7 +543,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         }
         const targets: string[] = [];
         for (const id of ids) {
-            const node = findNode(host.tree, id);
+            const node = EditorTree.findNode(host.tree, id);
             if (node && applies(node)) {
                 targets.push(id);
             }

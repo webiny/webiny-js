@@ -18,9 +18,9 @@ import type { SettingContextInput } from "~/admin/config/SettingContextInput.js"
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { SettingsFieldConfig } from "~/admin/config/types.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
-import { updateNode } from "~/admin/domain/menuTree/treeEdits.js";
-import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
+import type { EditorNodePatch } from "~/admin/domain/menuTree/EditorTreeEdits.js";
+import { EditorTreeEdits } from "~/admin/domain/menuTree/EditorTreeEdits.js";
+import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
@@ -363,7 +363,7 @@ class FakeEditorHost implements EditorHost {
 
     updateNode(id: string, patch: EditorNodePatch): void {
         this.updates.push(patch);
-        this.tree = updateNode(this.tree, id, patch);
+        this.tree = EditorTreeEdits.updateNode(this.tree, id, patch);
         if (Object.hasOwn(this.nodeIssues, id)) {
             const nodeIssues = { ...this.nodeIssues };
             delete nodeIssues[id];
@@ -381,7 +381,7 @@ describe("NodeFormPresenter", () => {
     let host: FakeEditorHost;
 
     const selected = (): EditorNode | null =>
-        host.selectedId === null ? null : findNode(host.tree, host.selectedId);
+        host.selectedId === null ? null : EditorTree.findNode(host.tree, host.selectedId);
 
     beforeEach(() => {
         vi.restoreAllMocks();
@@ -856,7 +856,9 @@ describe("NodeFormPresenter", () => {
             runInAction(() => {
                 host.isCopy = true;
                 host.sourceLanguageLabel = "English (US)";
-                host.tree = updateNode(host.tree, "list", { sourceNodeId: "src-2" });
+                host.tree = EditorTreeEdits.updateNode(host.tree, "list", {
+                    sourceNodeId: "src-2"
+                });
             });
             host.select("list");
             expect(presenter.vm.copyNote).not.toBeNull();
@@ -866,7 +868,9 @@ describe("NodeFormPresenter", () => {
             runInAction(() => {
                 host.isCopy = true;
                 host.sourceLanguageLabel = "English (US)";
-                host.tree = updateNode(host.tree, "about", { sourceNodeId: "src-3" });
+                host.tree = EditorTreeEdits.updateNode(host.tree, "about", {
+                    sourceNodeId: "src-3"
+                });
             });
             host.select("about");
             expect(presenter.vm.copyNote).toBeNull();
@@ -956,7 +960,7 @@ describe("NodeFormPresenter", () => {
         it("replaces the title description with the was-text", () => {
             startCopy();
             runInAction(() => {
-                host.tree = updateNode(host.tree, "list", {
+                host.tree = EditorTreeEdits.updateNode(host.tree, "list", {
                     sourceNodeId: "src-9",
                     sourceTitleBefore: "Old"
                 });
@@ -1112,7 +1116,9 @@ describe("NodeFormPresenter", () => {
         it("follows the placement", () => {
             runInAction(() => {
                 host.previewVm = signal(false, true);
-                host.tree = updateNode(host.tree, "list", { expandPlacement: "inline" });
+                host.tree = EditorTreeEdits.updateNode(host.tree, "list", {
+                    expandPlacement: "inline"
+                });
             });
 
             expect(presenter.vm.queryInvalid?.alertText).toBe(
