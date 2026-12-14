@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
-import { ListTargetReviewsUseCase } from "@webiny/api-workflows/features/review/ListTargetReviews/index.js";
-import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
+import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 
 class FailingListTargetReviews implements ListTargetReviewsUseCase.Interface {
     public constructor(private decoratee: ListTargetReviewsUseCase.Interface) {}

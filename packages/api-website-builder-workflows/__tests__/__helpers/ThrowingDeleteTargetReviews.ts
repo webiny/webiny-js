@@ -1,5 +1,5 @@
 import type { Container } from "@webiny/di";
-import { DeleteTargetReviewsUseCase } from "@webiny/api-workflows/features/review/DeleteTargetReviews/index.js";
+import { DeleteTargetReviewsUseCase } from "@webiny/workflows/api/features/review/DeleteTargetReviews/index.js";
 
 class ThrowingDeleteTargetReviews implements DeleteTargetReviewsUseCase.Interface {
     public constructor(private decoratee: DeleteTargetReviewsUseCase.Interface) {}

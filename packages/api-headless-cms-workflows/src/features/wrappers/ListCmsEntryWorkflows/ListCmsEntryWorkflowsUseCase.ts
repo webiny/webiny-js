@@ -1,9 +1,9 @@
 import { Result } from "@webiny/feature/api";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { ListWorkflowsUseCase } from "@webiny/api-workflows/features/workflow/ListWorkflows/index.js";
-import type { Workflow } from "@webiny/api-workflows/domain/workflow/types.js";
-import { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
-import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/ListWorkflows/index.js";
+import type { Workflow } from "@webiny/workflows/api/domain/workflow/types.js";
+import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { isCmsWorkflow } from "../shared/cmsWorkflows.js";

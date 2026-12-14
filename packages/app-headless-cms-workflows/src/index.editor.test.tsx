@@ -22,9 +22,9 @@ import { RevisionsListPresenter } from "@webiny/app-headless-cms/presentation/co
 import { CmsModelContext } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import { ContentEntryForm } from "@webiny/app-headless-cms/presentation/contentEntries/views/layout/index.js";
 import { ContentEntryFormContent } from "@webiny/app-headless-cms/presentation/contentEntries/views/layout/index.js";
-import { TargetReviewPresenter } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
-import { createFakePresenter } from "@webiny/app-workflows/review/testing/fakeTargetReviewPresenter.js";
-import { createTargetReviewViewModel } from "@webiny/app-workflows/review/testing/createTargetReviewViewModel.js";
+import { TargetReviewPresenter } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
+import { createFakePresenter } from "@webiny/workflows/admin/review/testing/fakeTargetReviewPresenter.js";
+import { createTargetReviewViewModel } from "@webiny/workflows/admin/review/testing/createTargetReviewViewModel.js";
 import { CmsEntryReview } from "~/features/editorReview/abstractions.js";
 import { CmsWorkflows } from "./index.js";
 import { createEntry } from "~/testing/createEntry.js";
@@ -51,7 +51,7 @@ vi.mock("@webiny/app-headless-cms/admin/hooks/usePermission.js", () => {
     };
 });
 
-vi.mock("@webiny/app-workflows/review/editor/components/EditorReviewBar.js", async () => {
+vi.mock("@webiny/workflows/admin/review/editor/components/EditorReviewBar.js", async () => {
     const React = await import("react");
 
     return {

@@ -4,7 +4,7 @@ import { InternalContentEntryEditorConfig } from "@webiny/app-headless-cms/admin
 import { IsModelPublishable } from "@webiny/app-headless-cms/admin/components/IsModelPublishable.js";
 import { usePermission } from "@webiny/app-headless-cms/admin/hooks/usePermission.js";
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
-import { ReviewTooltip } from "@webiny/app-workflows/review/presentation/targetReview/components/ReviewTooltip.js";
+import { ReviewTooltip } from "@webiny/workflows/admin/review/presentation/targetReview/components/ReviewTooltip.js";
 import { useCmsEntryReview } from "~/features/editorReview/useCmsEntryReview.js";
 import { isReviewableModel } from "~/utils/isReviewableModel.js";
 import { ignoreAction } from "../ignoreAction.js";

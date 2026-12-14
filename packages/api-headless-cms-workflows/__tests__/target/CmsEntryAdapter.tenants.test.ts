@@ -6,7 +6,7 @@ import { TenantScopes } from "@webiny/api-core/features/tenancy/TenantScopes/ind
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { CreateUserUseCase } from "@webiny/api-core/features/users/CreateUser/index.js";
 import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/index.js";
-import { ReviewTargetReadAccess } from "@webiny/api-workflows/features/review/ReviewTargetReadAccess/index.js";
+import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
 import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { createContextHandler } from "~tests/__handler/context.js";

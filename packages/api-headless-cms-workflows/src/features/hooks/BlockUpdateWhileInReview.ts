@@ -1,6 +1,6 @@
 import { EntryBeforeUpdateEventHandler } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
-import { ReviewTargetUpdateGuard } from "@webiny/api-workflows/features/review/ReviewTargetUpdateGuard/index.js";
-import { CmsEntryReviewNamespace } from "@webiny/api-workflows/features/review/CmsEntryReviewNamespace/index.js";
+import { ReviewTargetUpdateGuard } from "@webiny/workflows/api/features/review/ReviewTargetUpdateGuard/index.js";
+import { CmsEntryReviewNamespace } from "@webiny/workflows/api/features/review/CmsEntryReviewNamespace/index.js";
 
 /**
  * The save block (spec 9.2, D62, D80, D134, R54): on a model bound to a workflow, a revision with

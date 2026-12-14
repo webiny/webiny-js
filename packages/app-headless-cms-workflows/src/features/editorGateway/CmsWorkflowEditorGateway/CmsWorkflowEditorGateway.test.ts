@@ -5,17 +5,17 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
-import { ERROR_FIELDS } from "@webiny/app-workflows/review/gateway/reviewFields.js";
-import { EDITOR_ROUTING_INSPECTION_FIELDS } from "@webiny/app-workflows/editor/gateway/editorFields.js";
-import { EDITOR_WORKFLOW_FIELDS } from "@webiny/app-workflows/editor/gateway/editorFields.js";
-import type { EditorWorkflowInput } from "@webiny/app-workflows/editor/domain/types.js";
-import type { FolderExistsParams } from "@webiny/app-workflows/editor/appGateway/IWorkflowEditorAppGateway.js";
-import type { InspectRoutingParams } from "@webiny/app-workflows/editor/appGateway/IWorkflowEditorAppGateway.js";
-import { EDITOR_SAVED_ON } from "@webiny/app-workflows/editor/testing/editorFixtures.js";
-import { createEditorWorkflowDto } from "@webiny/app-workflows/editor/testing/editorFixtures.js";
-import { createRoutingInspectionDto } from "@webiny/app-workflows/editor/testing/editorFixtures.js";
-import { createWorkflowModelRowDto } from "@webiny/app-workflows/editor/testing/editorFixtures.js";
-import { WorkflowEditorAppGateway as GatewayAbstraction } from "@webiny/app-workflows/editor/appGateway/abstractions.js";
+import { ERROR_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
+import { EDITOR_ROUTING_INSPECTION_FIELDS } from "@webiny/workflows/admin/editor/gateway/editorFields.js";
+import { EDITOR_WORKFLOW_FIELDS } from "@webiny/workflows/admin/editor/gateway/editorFields.js";
+import type { EditorWorkflowInput } from "@webiny/workflows/admin/editor/domain/types.js";
+import type { FolderExistsParams } from "@webiny/workflows/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
+import type { InspectRoutingParams } from "@webiny/workflows/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
+import { EDITOR_SAVED_ON } from "@webiny/workflows/admin/editor/testing/editorFixtures.js";
+import { createEditorWorkflowDto } from "@webiny/workflows/admin/editor/testing/editorFixtures.js";
+import { createRoutingInspectionDto } from "@webiny/workflows/admin/editor/testing/editorFixtures.js";
+import { createWorkflowModelRowDto } from "@webiny/workflows/admin/editor/testing/editorFixtures.js";
+import { WorkflowEditorAppGateway as GatewayAbstraction } from "@webiny/workflows/admin/editor/appGateway/abstractions.js";
 import { CmsWorkflowEditorGateway } from "./CmsWorkflowEditorGateway.js";
 
 const input: EditorWorkflowInput = {

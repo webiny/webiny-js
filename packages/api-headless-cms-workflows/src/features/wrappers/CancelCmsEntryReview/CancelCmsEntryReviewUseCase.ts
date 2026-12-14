@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
-import { CancelReviewUseCase } from "@webiny/api-workflows/features/review/CancelReview/index.js";
-import { canCancelByPermission } from "@webiny/api-workflows/domain/review/canCancelByPermission.js";
-import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
+import { CancelReviewUseCase } from "@webiny/workflows/api/features/review/CancelReview/index.js";
+import { canCancelByPermission } from "@webiny/workflows/api/domain/review/canCancelByPermission.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import { CmsEntryReviewGuardService } from "../CmsEntryReviewGuardService/index.js";
 import { CancelCmsEntryReviewUseCase as UseCase } from "./abstractions.js";
 

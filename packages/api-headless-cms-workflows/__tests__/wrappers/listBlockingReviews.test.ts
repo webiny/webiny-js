@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CmsContext, CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
-import type { WorkflowBlockingReview } from "@webiny/api-workflows/domain/workflow/types.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
+import type { WorkflowBlockingReview } from "@webiny/workflows/api/domain/workflow/types.js";
 import { CreateEntryRevisionFromUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
 import { storeWorkflow } from "~tests/__workflows/workflow.js";
 import {

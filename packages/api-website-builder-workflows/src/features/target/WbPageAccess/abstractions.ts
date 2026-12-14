@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { FolderReadRule } from "@webiny/api-workflows/features/identity/FolderReadRule.js";
+import type { FolderReadRule } from "@webiny/workflows/api/features/identity/FolderReadRule.js";
 import type { WbPageTarget } from "../WbPageTargetReader/abstractions.js";
 
 export interface IWbPageAccess {

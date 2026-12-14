@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Container } from "@webiny/di";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
-import type { WorkflowHasActiveReviewsErrorData } from "@webiny/api-workflows/domain/workflow/errors.js";
+import type { WorkflowHasActiveReviewsErrorData } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { createWorkflowValues, storeWorkflow } from "~tests/__workflows/workflow.js";
 import { createAuthorEntry, expectOk } from "~tests/__helpers/entries.js";
 import { requestEntryReview } from "~tests/__helpers/engine.js";
 import { createUserContext, type UserContextParams } from "~tests/__helpers/userContext.js";
-import { GetWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetWorkflow/index.js";
+import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
 import { EDITOR, READER, toActor } from "~tests/__helpers/identities.js";
 import {
     RecordingEventPublisher,

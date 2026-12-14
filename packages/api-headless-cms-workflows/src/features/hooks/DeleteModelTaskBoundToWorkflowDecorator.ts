@@ -1,7 +1,7 @@
 import { TaskHandler } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { DELETE_MODEL_TASK } from "@webiny/api-headless-cms-tasks/constants.js";
 import type { IDeleteModelTaskInput } from "@webiny/api-headless-cms-tasks/features/DeleteModelTask/types.js";
-import { ListWorkflowsUseCase } from "@webiny/api-workflows/features/workflow/ListWorkflows/index.js";
+import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/ListWorkflows/index.js";
 import { ModelBoundToWorkflowError } from "~/domain/errors.js";
 import { toCmsNamespace } from "~/utils/appName.js";
 

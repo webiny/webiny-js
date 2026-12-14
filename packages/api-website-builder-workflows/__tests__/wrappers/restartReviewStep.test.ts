@@ -41,7 +41,7 @@ import {
     triggeredTasks
 } from "~tests/__helpers/FakeTaskService.js";
 import { registerFakeGetTask } from "~tests/__helpers/FakeGetTask.js";
-import { ReviewRepository } from "@webiny/api-workflows/domain/review/abstractions/ReviewRepository.js";
+import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
 import { RestartWebsiteBuilderPageReviewStepUseCase } from "~/features/wrappers/RestartWebsiteBuilderPageReviewStep/index.js";
 
 const REASSIGNER_PERMISSIONS = [WORKFLOWS_REASSIGN, ...WB_READER];

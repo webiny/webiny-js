@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { CreateEntryRevisionFromUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
-import { DeleteWorkflowUseCase } from "@webiny/api-workflows/features/workflow/DeleteWorkflow/index.js";
-import { WorkflowBypassService } from "@webiny/api-workflows/features/bypass/WorkflowBypassService/index.js";
+import { DeleteWorkflowUseCase } from "@webiny/workflows/api/features/workflow/DeleteWorkflow/index.js";
+import { WorkflowBypassService } from "@webiny/workflows/api/features/bypass/WorkflowBypassService/index.js";
 import { ADMIN_ACTOR, createWorkflowValues, storeWorkflow } from "~tests/__workflows/workflow.js";
 import { createAuthorEntry, expectOk, getAuthorModel } from "~tests/__helpers/entries.js";
 import { createTestContext } from "~tests/__helpers/testContext.js";

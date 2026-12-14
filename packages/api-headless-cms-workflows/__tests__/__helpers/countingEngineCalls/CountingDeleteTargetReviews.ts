@@ -1,5 +1,5 @@
 import type { Container } from "@webiny/di";
-import { DeleteTargetReviewsUseCase } from "@webiny/api-workflows/features/review/DeleteTargetReviews/index.js";
+import { DeleteTargetReviewsUseCase } from "@webiny/workflows/api/features/review/DeleteTargetReviews/index.js";
 import { engineCalls } from "./engineCalls.js";
 
 class CountingDeleteTargetReviews implements DeleteTargetReviewsUseCase.Interface {

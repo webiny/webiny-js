@@ -1,4 +1,4 @@
-import { AppReviewRowProvider } from "@webiny/app-workflows/review/mounting/AppReviewRowProvider.js";
+import { AppReviewRowProvider } from "@webiny/workflows/admin/review/mounting/AppReviewRowProvider.js";
 import { WbReviewContentAdapter } from "../WbReviewContentAdapter/abstractions.js";
 import { WbReviewRowProvider as Abstraction } from "./abstractions.js";
 

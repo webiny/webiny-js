@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { DeletePageRevisionUseCase } from "@webiny/api-website-builder/features/pages/DeletePageRevision/index.js";
 import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
-import { GetReviewUseCase } from "@webiny/api-workflows/features/review/GetReview/index.js";
+import { GetReviewUseCase } from "@webiny/workflows/api/features/review/GetReview/index.js";
 import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { failDeleteTargetReviews } from "~tests/__helpers/FailingDeleteTargetReviews.js";

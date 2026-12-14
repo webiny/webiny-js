@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { TaskDataStatus } from "@webiny/api-core/features/task/TaskService/index.js";
-import { ReviewRepository } from "@webiny/api-workflows/domain/review/abstractions/ReviewRepository.js";
+import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
 import { storeWorkflow } from "~tests/__workflows/workflow.js";
 import { createAuthorEntry, expectOk } from "~tests/__helpers/entries.js";
 import { requestEntryReview, STEP_ID } from "~tests/__helpers/engine.js";

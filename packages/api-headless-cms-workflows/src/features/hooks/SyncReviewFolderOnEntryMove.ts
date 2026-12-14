@@ -1,8 +1,8 @@
 import { EntryAfterMoveEventHandler } from "@webiny/api-headless-cms/features/contentEntry/MoveEntry/index.js";
 import { ROOT_FOLDER } from "@webiny/api-headless-cms/constants.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { SyncTargetFolderUseCase } from "@webiny/api-workflows/features/review/SyncTargetFolder/index.js";
-import { PersistenceError } from "@webiny/api-workflows/domain/PersistenceError.js";
+import { SyncTargetFolderUseCase } from "@webiny/workflows/api/features/review/SyncTargetFolder/index.js";
+import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 import { getCmsNamespace } from "~/utils/appName.js";
 import { toCmsFolderType } from "~/utils/folderType.js";
 

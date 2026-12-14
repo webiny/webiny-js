@@ -1,6 +1,6 @@
 import { computed } from "mobx";
 import type { Editor } from "@webiny/app-website-builder/editorSdk/Editor.js";
-import type { IReviewUnsavedChanges } from "@webiny/app-workflows/review/content/IReviewUnsavedChanges.js";
+import type { IReviewUnsavedChanges } from "@webiny/workflows/admin/review/content/IReviewUnsavedChanges.js";
 import type { IPageEditorDocument } from "~/Components/PageEditor/pageEditorDocument.js";
 
 /*

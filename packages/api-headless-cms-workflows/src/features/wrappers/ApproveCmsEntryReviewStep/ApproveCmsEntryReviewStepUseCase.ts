@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/api";
-import { ApproveReviewStepUseCase } from "@webiny/api-workflows/features/review/ApproveReviewStep/index.js";
+import { ApproveReviewStepUseCase } from "@webiny/workflows/api/features/review/ApproveReviewStep/index.js";
 import { CmsEntryReviewGuardService } from "../CmsEntryReviewGuardService/index.js";
 import { ApproveCmsEntryReviewStepUseCase as UseCase } from "./abstractions.js";
 

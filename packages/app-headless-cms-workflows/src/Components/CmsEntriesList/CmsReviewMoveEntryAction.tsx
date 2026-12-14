@@ -5,8 +5,8 @@ import { OptionsMenuItem } from "@webiny/app-admin";
 import { ContentEntryListConfig } from "@webiny/app-headless-cms/exports/admin/cms/entry/list.js";
 import { useEntry } from "@webiny/app-headless-cms/admin/hooks/useEntry.js";
 import { ReactComponent as MoveIcon } from "@webiny/icons/exit_to_app.svg";
-import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import { MOVE_BLOCKED_IN_REVIEW } from "@webiny/app-workflows/review/presentation/targetReview/moveBlockedInReview.js";
+import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import { MOVE_BLOCKED_IN_REVIEW } from "@webiny/workflows/admin/review/presentation/targetReview/moveBlockedInReview.js";
 import type { ICmsEntryMetaWithReview } from "~/types.js";
 import { ignoreAction } from "../ignoreAction.js";
 

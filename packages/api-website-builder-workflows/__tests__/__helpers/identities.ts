@@ -1,6 +1,6 @@
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import type { Actor } from "@webiny/api-workflows/domain/review/types.js";
+import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
 
 /** The default identity of `createCmsTestHandler`. */
 export const ADMIN: IdentityData = { id: "id-12345678", type: "admin", displayName: "John Doe" };

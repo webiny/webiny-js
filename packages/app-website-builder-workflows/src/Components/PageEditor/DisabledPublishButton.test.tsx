@@ -16,7 +16,7 @@ vi.mock("@webiny/icons/publish.svg", () => {
 });
 
 vi.mock(
-    "@webiny/app-workflows/review/presentation/targetReview/components/ReviewTooltip.js",
+    "@webiny/workflows/admin/review/presentation/targetReview/components/ReviewTooltip.js",
     async () => {
         const React = await import("react");
         interface StubProps {

@@ -1,8 +1,8 @@
 import { PageAfterDeleteEventHandler } from "@webiny/api-website-builder/features/pages/DeletePage/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { DeleteTargetReviewsUseCase } from "@webiny/api-workflows/features/review/DeleteTargetReviews/index.js";
+import { DeleteTargetReviewsUseCase } from "@webiny/workflows/api/features/review/DeleteTargetReviews/index.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";
-import { PersistenceError } from "@webiny/api-workflows/domain/PersistenceError.js";
+import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 
 /**
  * Deletes every review of a permanently deleted page with its assignment records (spec 9.3, R56).

@@ -1,9 +1,9 @@
 import { EntryAfterPublishEventHandler } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { OverrideReviewUseCase } from "@webiny/api-workflows/features/review/OverrideReview/index.js";
-import { PersistenceError } from "@webiny/api-workflows/domain/PersistenceError.js";
-import { ForcePublishMarkers } from "@webiny/api-workflows/features/publishRule/ForcePublishMarkers/index.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { OverrideReviewUseCase } from "@webiny/workflows/api/features/review/OverrideReview/index.js";
+import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
+import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
 import { getCmsNamespace } from "~/utils/appName.js";
 
 /**

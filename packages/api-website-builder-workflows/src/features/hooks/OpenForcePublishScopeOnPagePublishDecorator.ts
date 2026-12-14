@@ -1,5 +1,5 @@
 import { PublishPageUseCase } from "@webiny/api-website-builder/features/pages/PublishPage/index.js";
-import { ForcePublishMarkers } from "@webiny/api-workflows/features/publishRule/ForcePublishMarkers/index.js";
+import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
 
 /**
  * Opens the forced-publish marker scope around the whole page publish (force publish spec,

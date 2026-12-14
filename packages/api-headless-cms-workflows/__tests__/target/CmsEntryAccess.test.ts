@@ -24,7 +24,7 @@ import {
 } from "~tests/__helpers/FakeFolderLevelPermissions.js";
 import { CmsEntryTargetReader } from "~/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "~/features/target/CmsEntryAccess/index.js";
-import { CmsEntryReviewNamespace } from "@webiny/api-workflows/features/review/CmsEntryReviewNamespace/index.js";
+import { CmsEntryReviewNamespace } from "@webiny/workflows/api/features/review/CmsEntryReviewNamespace/index.js";
 import { FakeGetFlp } from "~tests/__helpers/FakeGetFlp.js";
 
 const registerFakeFlp = (container: Container) => {

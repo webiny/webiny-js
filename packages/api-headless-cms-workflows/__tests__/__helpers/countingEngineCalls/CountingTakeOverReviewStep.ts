@@ -1,5 +1,5 @@
 import type { Container } from "@webiny/di";
-import { TakeOverReviewStepUseCase } from "@webiny/api-workflows/features/review/TakeOverReviewStep/index.js";
+import { TakeOverReviewStepUseCase } from "@webiny/workflows/api/features/review/TakeOverReviewStep/index.js";
 import { engineCalls } from "./engineCalls.js";
 
 class CountingTakeOverReviewStep implements TakeOverReviewStepUseCase.Interface {

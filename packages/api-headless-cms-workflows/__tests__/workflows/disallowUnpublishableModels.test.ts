@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import type { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { ModelNotAuthorizedError } from "@webiny/api-headless-cms/domain/contentModel/errors.js";
-import type { WorkflowBeforeCreateEventHandler } from "@webiny/api-workflows/features/workflow/StoreWorkflow/index.js";
+import type { WorkflowBeforeCreateEventHandler } from "@webiny/workflows/api/features/workflow/StoreWorkflow/index.js";
 import { DisallowUnpublishableModelsOnBeforeCreate } from "~/features/Workflows/handlers/DisallowUnpublishableModelsOnBeforeCreate.js";
 import { describe, expect, it } from "vitest";
 import { createContextHandler } from "~tests/__handler/context.js";

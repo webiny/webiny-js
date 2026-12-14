@@ -1,5 +1,5 @@
-import { ERROR_FIELDS } from "@webiny/app-workflows/review/gateway/reviewFields.js";
-import { STEP_CANDIDATE_FIELDS } from "@webiny/app-workflows/review/gateway/reviewFields.js";
+import { ERROR_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
+import { STEP_CANDIDATE_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 
 export const LIST_WEBSITE_BUILDER_PAGE_REVIEW_STEP_CANDIDATES = /* GraphQL */ `
     query ListWebsiteBuilderPageReviewStepCandidates($reviewId: ID!, $stepId: ID!) {

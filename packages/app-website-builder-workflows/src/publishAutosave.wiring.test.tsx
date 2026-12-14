@@ -12,7 +12,7 @@ import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { InternalPageEditorConfig } from "@webiny/app-website-builder/presentation/pages/PageEditor/PageEditorConfig.js";
 import { PageEditorConfig } from "@webiny/app-website-builder/presentation/pages/PageEditor/PageEditorConfig.js";
-import { TargetReviewPresenter } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
+import { TargetReviewPresenter } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
 import { WbEditorHarness } from "~/testing/WbEditorHarness.js";
 import { createFakeSession } from "~/testing/createFakeSession.js";
 import type { FakeReviewKind } from "~/testing/createFakeVm.js";
@@ -57,7 +57,7 @@ vi.mock(
 );
 
 vi.mock(
-    "@webiny/app-workflows/review/presentation/targetReview/components/ReviewTooltip.js",
+    "@webiny/workflows/admin/review/presentation/targetReview/components/ReviewTooltip.js",
     async () => {
         const React = await import("react");
         interface StubProps {

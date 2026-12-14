@@ -1,4 +1,4 @@
-import type { TargetReviewContext } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
+import type { TargetReviewContext } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
 import { WbPageStatus } from "@webiny/app-website-builder/constants.js";
 import type { ISelectedPage } from "./pageEditorDocument.js";
 

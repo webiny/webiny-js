@@ -1,14 +1,14 @@
 import { Result } from "@webiny/feature/api";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { ListTargetReviewsUseCase } from "@webiny/api-workflows/features/review/ListTargetReviews/index.js";
-import { CancelTargetReviewsUseCase } from "@webiny/api-workflows/features/review/CancelTargetReviews/index.js";
-import { canCancelByPermission } from "@webiny/api-workflows/domain/review/canCancelByPermission.js";
-import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
+import { CancelTargetReviewsUseCase } from "@webiny/workflows/api/features/review/CancelTargetReviews/index.js";
+import { canCancelByPermission } from "@webiny/workflows/api/domain/review/canCancelByPermission.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import {
     ReviewPersistenceError,
     ReviewTargetNotFoundError
-} from "@webiny/api-workflows/domain/review/errors.js";
-import { getDeleteCancelReason } from "@webiny/api-workflows/domain/review/getDeleteCancelReason.js";
+} from "@webiny/workflows/api/domain/review/errors.js";
+import { getDeleteCancelReason } from "@webiny/workflows/api/domain/review/getDeleteCancelReason.js";
 import { WbPageTargetReader } from "~/features/target/WbPageTargetReader/index.js";
 import { WbPageAccess } from "~/features/target/WbPageAccess/index.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";

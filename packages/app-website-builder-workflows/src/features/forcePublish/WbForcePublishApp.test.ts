@@ -5,7 +5,7 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { render } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { ForcePublishApp } from "@webiny/app-workflows/settings/apps/abstractions.js";
+import { ForcePublishApp } from "@webiny/workflows/admin/settings/apps/abstractions.js";
 import { WbForcePublishFeature } from "./feature.js";
 
 const createApp = (): ForcePublishApp.Interface => {

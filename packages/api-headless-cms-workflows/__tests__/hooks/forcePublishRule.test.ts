@@ -4,11 +4,11 @@ import { PublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEn
 import { RepublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/RepublishEntry/index.js";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { StepRunScope } from "@webiny/api-workflows/features/stepRun/StepRunScope/index.js";
-import { GetActiveTargetReviewUseCase } from "@webiny/api-workflows/features/review/GetActiveTargetReview/index.js";
-import { OverrideReviewUseCase } from "@webiny/api-workflows/features/review/OverrideReview/index.js";
-import { ApprovedReviewPublishRule } from "@webiny/api-workflows/features/publishRule/ApprovedReviewPublishRule/index.js";
-import { ForcePublishMarkers } from "@webiny/api-workflows/features/publishRule/ForcePublishMarkers/index.js";
+import { StepRunScope } from "@webiny/workflows/api/features/stepRun/StepRunScope/index.js";
+import { GetActiveTargetReviewUseCase } from "@webiny/workflows/api/features/review/GetActiveTargetReview/index.js";
+import { OverrideReviewUseCase } from "@webiny/workflows/api/features/review/OverrideReview/index.js";
+import { ApprovedReviewPublishRule } from "@webiny/workflows/api/features/publishRule/ApprovedReviewPublishRule/index.js";
+import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
 import { createAuthorEntry, expectOk, getAuthorModel } from "~tests/__helpers/entries.js";
 import { createTestContext } from "~tests/__helpers/testContext.js";
 import { ADMIN, createApiKeyIdentity, toActor } from "~tests/__helpers/identities.js";

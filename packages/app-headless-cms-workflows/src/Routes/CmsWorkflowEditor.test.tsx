@@ -18,9 +18,9 @@ import { AdminWithConfig } from "@webiny/app-admin/config/AdminConfig.js";
 import { useAdminConfig } from "@webiny/app-admin/config/AdminConfig.js";
 import { Route } from "@webiny/app/features/router/Route.js";
 import { CompositionProvider } from "@webiny/react-composition";
-import { createFakeAppAdapter } from "@webiny/app-workflows/editor/testing/fakeEditorAppAdapter.js";
-import { findElements } from "@webiny/app-workflows/editor/testing/findElements.js";
-import type { WorkflowEditorRouteViewProps } from "@webiny/app-workflows/editor/mounting/components/WorkflowEditorRouteView.js";
+import { createFakeAppAdapter } from "@webiny/workflows/admin/editor/testing/fakeEditorAppAdapter.js";
+import { findElements } from "@webiny/workflows/admin/editor/testing/findElements.js";
+import type { WorkflowEditorRouteViewProps } from "@webiny/workflows/admin/editor/mounting/components/WorkflowEditorRouteView.js";
 import { Routes } from "~/routes.js";
 import { CmsWorkflowEditorAppAdapter } from "~/features/editorMounting/abstractions.js";
 import { CmsWorkflowEditor } from "./CmsWorkflowEditor.js";
@@ -33,7 +33,7 @@ const permission = vi.hoisted(() => {
     return { editor: true };
 });
 
-vi.mock("@webiny/app-workflows/presentation/permissions/useWorkflowsPermission.js", () => {
+vi.mock("@webiny/workflows/admin/presentation/permissions/useWorkflowsPermission.js", () => {
     return {
         useWorkflowsPermission: () => {
             return { editor: permission.editor, reassign: false };
@@ -41,9 +41,12 @@ vi.mock("@webiny/app-workflows/presentation/permissions/useWorkflowsPermission.j
     };
 });
 
-vi.mock("@webiny/app-workflows/editor/presentation/editor/components/WorkflowEditorView.js", () => {
-    return { WorkflowEditorView: () => null };
-});
+vi.mock(
+    "@webiny/workflows/admin/editor/presentation/editor/components/WorkflowEditorView.js",
+    () => {
+        return { WorkflowEditorView: () => null };
+    }
+);
 
 vi.mock("@webiny/app-admin", async importOriginal => {
     const actual = await importOriginal<typeof import("@webiny/app-admin")>();

@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
-import { ReassignReviewStepUseCase } from "@webiny/api-workflows/features/review/ReassignReviewStep/index.js";
-import { canReassignByPermission } from "@webiny/api-workflows/domain/review/canReassignByPermission.js";
-import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
+import { ReassignReviewStepUseCase } from "@webiny/workflows/api/features/review/ReassignReviewStep/index.js";
+import { canReassignByPermission } from "@webiny/workflows/api/domain/review/canReassignByPermission.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import { WbPageReviewGuardService } from "../WbPageReviewGuardService/index.js";
 import { ReassignWebsiteBuilderPageReviewStepUseCase as UseCase } from "./abstractions.js";
 

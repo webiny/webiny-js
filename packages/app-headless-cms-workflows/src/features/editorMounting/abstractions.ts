@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { WorkflowEditorAppAdapter } from "@webiny/app-workflows/editor/WorkflowEditorAppAdapter.js";
+import type { WorkflowEditorAppAdapter } from "@webiny/workflows/admin/editor/WorkflowEditorAppAdapter.js";
 
 export const CmsWorkflowEditorAppAdapter = createAbstraction<WorkflowEditorAppAdapter>(
     "Cms/Workflows/EditorAppAdapter"

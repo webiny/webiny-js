@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
-import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
-import { ReviewListReadFilterProvider } from "@webiny/api-workflows/features/review/ReviewListReadFilterProvider/index.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+import { ReviewListReadFilterProvider } from "@webiny/workflows/api/features/review/ReviewListReadFilterProvider/index.js";
 import { isBindableModel } from "~/utils/isBindableModel.js";
 import { CmsEntryReviewReadFilter } from "./CmsEntryReviewReadFilter/index.js";
 

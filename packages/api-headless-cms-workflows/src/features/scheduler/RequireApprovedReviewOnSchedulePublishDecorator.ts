@@ -6,7 +6,7 @@ import {
 import { extractModelIdFromNamespace } from "@webiny/api-headless-cms-scheduler/utils/namespace.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import type { GenericRecord } from "@webiny/api/types.js";
-import { ApprovedReviewPublishRule } from "@webiny/api-workflows/features/publishRule/ApprovedReviewPublishRule/index.js";
+import { ApprovedReviewPublishRule } from "@webiny/workflows/api/features/publishRule/ApprovedReviewPublishRule/index.js";
 import { getCmsNamespace } from "~/utils/appName.js";
 
 /**

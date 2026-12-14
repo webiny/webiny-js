@@ -2,11 +2,11 @@ import { createAbstraction, type Result } from "@webiny/feature/api";
 import type {
     WorkflowsNotAuthenticatedError,
     WorkflowsNotAuthorizedError
-} from "@webiny/api-workflows/domain/permissions/errors.js";
-import type { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
-import type { GetTargetReviewUseCase } from "@webiny/api-workflows/features/review/GetTargetReview/index.js";
-import type { ListReviewAssignmentsUseCase } from "@webiny/api-workflows/features/assignment/ListReviewAssignments/index.js";
-import type { ReviewWithAssignmentsAndViewerFlags } from "@webiny/api-workflows/domain/assignment/types.js";
+} from "@webiny/workflows/api/domain/permissions/errors.js";
+import type { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+import type { GetTargetReviewUseCase } from "@webiny/workflows/api/features/review/GetTargetReview/index.js";
+import type { ListReviewAssignmentsUseCase } from "@webiny/workflows/api/features/assignment/ListReviewAssignments/index.js";
+import type { ReviewWithAssignmentsAndViewerFlags } from "@webiny/workflows/api/domain/assignment/types.js";
 
 export interface GetWebsiteBuilderPageTargetReviewInput {
     /** The page revision id (`<pageId>#<version>`). */

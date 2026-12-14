@@ -10,7 +10,7 @@ import type { CmsContext, CmsEntry, CmsModel } from "@webiny/api-headless-cms/ty
 import { DeleteModelTask } from "@webiny/api-headless-cms-tasks/features/DeleteModelTask/DeleteModelTask.js";
 import { CMS_MODEL_SINGLETON_TAG } from "@webiny/api-headless-cms/constants.js";
 import { DeleteModelOperations } from "@webiny/api-headless-cms-tasks/graphql/deleteModel/abstractions.js";
-import { DeleteWorkflowUseCase } from "@webiny/api-workflows/features/workflow/DeleteWorkflow/index.js";
+import { DeleteWorkflowUseCase } from "@webiny/workflows/api/features/workflow/DeleteWorkflow/index.js";
 import { createContextHandler } from "~tests/__handler/context.js";
 import { ADMIN_ACTOR, createWorkflowValues, storeWorkflow } from "~tests/__workflows/workflow.js";
 import { createDbModel } from "~tests/__helpers/dbModels.js";

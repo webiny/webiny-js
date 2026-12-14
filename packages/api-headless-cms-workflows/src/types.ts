@@ -1,4 +1,4 @@
-import type { ReviewSystemWorkflow } from "@webiny/api-workflows/domain/review/types.js";
+import type { ReviewSystemWorkflow } from "@webiny/workflows/api/domain/review/types.js";
 
 /** Filterable keys of `system.workflow`; text values, with `_in` for a list. */
 export interface CmsEntryListWhereSystemWorkflow {

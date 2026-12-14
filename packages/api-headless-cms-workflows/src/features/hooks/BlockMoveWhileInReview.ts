@@ -1,7 +1,7 @@
 import { EntryBeforeMoveEventHandler } from "@webiny/api-headless-cms/features/contentEntry/MoveEntry/index.js";
-import { GetBoundWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetBoundWorkflow/index.js";
-import { ListTargetReviewsUseCase } from "@webiny/api-workflows/features/review/ListTargetReviews/index.js";
-import { ReviewTargetLockedError } from "@webiny/api-workflows/domain/review/errors.js";
+import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetBoundWorkflow/index.js";
+import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
+import { ReviewTargetLockedError } from "@webiny/workflows/api/domain/review/errors.js";
 import { getCmsNamespace } from "~/utils/appName.js";
 
 /**

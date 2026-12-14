@@ -18,15 +18,15 @@ import { PageDtoMapper } from "@webiny/app-website-builder/domain/Page/index.js"
 import { PageListConfig } from "@webiny/app-website-builder/presentation/pages/PageList/configs/index.js";
 import { PageProvider } from "@webiny/app-website-builder/presentation/pages/PageList/hooks/usePage.js";
 import type { WbStatus } from "@webiny/app-website-builder/constants.js";
-import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import { StepState } from "@webiny/app-workflows/review/domain/StepState.js";
-import type { ReviewWorkflow } from "@webiny/app-workflows/review/domain/types.js";
-import { GetBoundWorkflowUseCase } from "@webiny/app-workflows/review/useCases/getBoundWorkflow/abstractions.js";
-import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/boundWorkflow/feature.js";
+import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import type { ReviewStateValue } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
+import type { ReviewWorkflow } from "@webiny/workflows/admin/review/domain/types.js";
+import { GetBoundWorkflowUseCase } from "@webiny/workflows/admin/review/useCases/getBoundWorkflow/abstractions.js";
+import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
 import "~/types.js";
 import { PageListReviewGatedActions } from "./PageListReviewGatedActions.js";
-import { boundWorkflowResult } from "@webiny/app-workflows/review/testing/boundWorkflowResult.js";
+import { boundWorkflowResult } from "@webiny/workflows/admin/review/testing/boundWorkflowResult.js";
 
 interface FakeMenuItemProps {
     label: string;

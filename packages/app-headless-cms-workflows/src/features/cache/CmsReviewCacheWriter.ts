@@ -1,8 +1,8 @@
 import { ContentEntriesCacheProvider } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import type { ReviewCacheRef } from "@webiny/app-workflows/review/cache/IReviewCacheWriter.js";
-import { SystemWorkflow } from "@webiny/app-workflows/review/domain/SystemWorkflow.js";
-import type { SystemWorkflowValue } from "@webiny/app-workflows/review/domain/types.js";
+import type { ReviewCacheRef } from "@webiny/workflows/admin/review/cache/IReviewCacheWriter.js";
+import { SystemWorkflow } from "@webiny/workflows/admin/review/domain/SystemWorkflow.js";
+import type { SystemWorkflowValue } from "@webiny/workflows/admin/review/domain/types.js";
 import { isCmsAppName } from "~/utils/appName.js";
 import { parseAppName } from "~/utils/appName.js";
 import type { ICmsEntryMetaWithReview } from "~/types.js";

@@ -6,7 +6,7 @@ import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import { NoopFolderLevelPermissions } from "@webiny/api-aco/features/flp/FolderLevelPermissions/index.js";
 import { createModelsPlugins, type ICreateModelsPluginsParams } from "../__cms/models.js";
-import { WorkflowsFeature } from "@webiny/api-workflows";
+import { WorkflowsFeature } from "@webiny/workflows/api";
 import { CmsWorkflowsFeature } from "~/index.js";
 import { registerFakeFolders } from "../__helpers/FakeFolders.js";
 import { GetTaskUseCase } from "@webiny/background-tasks/api/features/GetTask/index.js";

@@ -1,7 +1,7 @@
 import React from "react";
 import { useMemo } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { EditorReviewBar } from "@webiny/app-workflows/review/editor/components/EditorReviewBar.js";
+import { EditorReviewBar } from "@webiny/workflows/admin/review/editor/components/EditorReviewBar.js";
 import { ContentEntryFormContent } from "@webiny/app-headless-cms/presentation/contentEntries/views/layout/index.js";
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { useCmsEntryReview } from "~/features/editorReview/useCmsEntryReview.js";

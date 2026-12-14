@@ -1,6 +1,6 @@
-import type { ReviewCacheRef } from "@webiny/app-workflows/review/cache/IReviewCacheWriter.js";
-import { SystemWorkflow } from "@webiny/app-workflows/review/domain/SystemWorkflow.js";
-import type { SystemWorkflowValue } from "@webiny/app-workflows/review/domain/types.js";
+import type { ReviewCacheRef } from "@webiny/workflows/admin/review/cache/IReviewCacheWriter.js";
+import { SystemWorkflow } from "@webiny/workflows/admin/review/domain/SystemWorkflow.js";
+import type { SystemWorkflowValue } from "@webiny/workflows/admin/review/domain/types.js";
 import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
 import { FullPageCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";
 import { PageListCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";

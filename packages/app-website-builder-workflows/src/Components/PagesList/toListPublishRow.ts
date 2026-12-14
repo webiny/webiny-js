@@ -1,4 +1,4 @@
-import type { ListPublishRow } from "@webiny/app-workflows/review/presentation/listActions/ListPublishRow.js";
+import type { ListPublishRow } from "@webiny/workflows/admin/review/presentation/listActions/ListPublishRow.js";
 import type { WbPageSystem } from "@webiny/app-website-builder/types.js";
 import { WbPageStatus } from "@webiny/app-website-builder/constants.js";
 import "~/types.js";

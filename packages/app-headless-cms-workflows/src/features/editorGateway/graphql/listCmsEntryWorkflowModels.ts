@@ -1,4 +1,4 @@
-import { ERROR_FIELDS } from "@webiny/app-workflows/review/gateway/reviewFields.js";
+import { ERROR_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 
 export const LIST_CMS_ENTRY_WORKFLOW_MODELS = /* GraphQL */ `
     query ListCmsEntryWorkflowModels($search: String, $hasWorkflow: Boolean, $limit: Int, $after: String) {

@@ -10,10 +10,10 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { PageEditorConfig } from "@webiny/app-website-builder/presentation/pages/PageEditor/PageEditorConfig.js";
-import { TargetReviewPresenter } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
+import { TargetReviewPresenter } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
 import { createAbstraction } from "@webiny/feature/admin";
-import type { IEditorReviewSession } from "@webiny/app-workflows/review/editor/abstractions.js";
-import { EditorReviewSession } from "@webiny/app-workflows/review/editor/EditorReviewSession.js";
+import type { IEditorReviewSession } from "@webiny/workflows/admin/review/editor/abstractions.js";
+import { EditorReviewSession } from "@webiny/workflows/admin/review/editor/EditorReviewSession.js";
 import { WbPageReview } from "~/features/editorReview/abstractions.js";
 import { WbEditorHarness } from "~/testing/WbEditorHarness.js";
 import { createFakeSession } from "~/testing/createFakeSession.js";
@@ -64,7 +64,7 @@ vi.mock("@webiny/app-website-builder/BaseEditor/config/TopBar/Layout.js", async 
     return { Layout, TopBarOptionsMenu: () => null };
 });
 
-vi.mock("@webiny/app-workflows/review/editor/components/EditorReviewBar.js", async () => {
+vi.mock("@webiny/workflows/admin/review/editor/components/EditorReviewBar.js", async () => {
     const React = await import("react");
     const EditorReviewBar = () => {
         return React.createElement("div", { "data-testid": "review-bar" });

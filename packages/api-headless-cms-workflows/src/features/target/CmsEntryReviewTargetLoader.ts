@@ -1,4 +1,4 @@
-import { ReviewTargetLoader } from "@webiny/api-workflows/features/review/ReviewTargetLoader/index.js";
+import { ReviewTargetLoader } from "@webiny/workflows/api/features/review/ReviewTargetLoader/index.js";
 import { isCmsNamespace } from "~/utils/appName.js";
 import { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
 import { toCmsReviewTarget } from "./toCmsReviewTarget.js";

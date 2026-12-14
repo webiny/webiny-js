@@ -13,10 +13,10 @@ import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
 import { PageDtoMapper } from "@webiny/app-website-builder/domain/Page/index.js";
 import { PageListConfig } from "@webiny/app-website-builder/presentation/pages/PageList/configs/index.js";
 import { PageProvider } from "@webiny/app-website-builder/presentation/pages/PageList/hooks/usePage.js";
-import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import { StepState } from "@webiny/app-workflows/review/domain/StepState.js";
-import { MOVE_BLOCKED_IN_REVIEW } from "@webiny/app-workflows/review/presentation/targetReview/moveBlockedInReview.js";
+import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import type { ReviewStateValue } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
+import { MOVE_BLOCKED_IN_REVIEW } from "@webiny/workflows/admin/review/presentation/targetReview/moveBlockedInReview.js";
 import "~/types.js";
 import { PageListReviewMoveAction } from "./PageListReviewMoveAction.js";
 

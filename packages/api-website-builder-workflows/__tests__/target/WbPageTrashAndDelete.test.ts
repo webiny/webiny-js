@@ -6,7 +6,7 @@ import {
 } from "@webiny/api-website-builder/features/pages/DeletePage/index.js";
 import { PageBeforeDeleteEvent } from "@webiny/api-website-builder/features/pages/DeletePage/events.js";
 import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
-import { GetReviewUseCase } from "@webiny/api-workflows/features/review/GetReview/index.js";
+import { GetReviewUseCase } from "@webiny/workflows/api/features/review/GetReview/index.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import {
     failDeleteTargetReviews,

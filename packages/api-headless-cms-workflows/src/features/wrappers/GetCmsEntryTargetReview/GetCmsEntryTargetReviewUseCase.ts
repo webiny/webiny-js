@@ -1,15 +1,15 @@
 import { Result } from "@webiny/feature/api";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { GetTargetReviewUseCase } from "@webiny/api-workflows/features/review/GetTargetReview/index.js";
-import { ListReviewAssignmentsUseCase } from "@webiny/api-workflows/features/assignment/ListReviewAssignments/index.js";
-import { getReviewViewerFlags } from "@webiny/api-workflows/domain/review/getReviewViewerFlags.js";
-import { redactAssignmentRecords } from "@webiny/api-workflows/domain/assignment/redactAssignmentRecords.js";
-import { attachAssignmentRecords } from "@webiny/api-workflows/domain/assignment/attachAssignmentRecords.js";
-import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { GetTargetReviewUseCase } from "@webiny/workflows/api/features/review/GetTargetReview/index.js";
+import { ListReviewAssignmentsUseCase } from "@webiny/workflows/api/features/assignment/ListReviewAssignments/index.js";
+import { getReviewViewerFlags } from "@webiny/workflows/api/domain/review/getReviewViewerFlags.js";
+import { redactAssignmentRecords } from "@webiny/workflows/api/domain/assignment/redactAssignmentRecords.js";
+import { attachAssignmentRecords } from "@webiny/workflows/api/domain/assignment/attachAssignmentRecords.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import {
     ReviewPersistenceError,
     ReviewTargetNotFoundError
-} from "@webiny/api-workflows/domain/review/errors.js";
+} from "@webiny/workflows/api/domain/review/errors.js";
 import { CmsEntryTargetReader } from "~/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "~/features/target/CmsEntryAccess/index.js";
 import { isCmsNamespace } from "~/utils/appName.js";

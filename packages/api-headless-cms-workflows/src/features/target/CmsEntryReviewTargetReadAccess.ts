@@ -1,14 +1,14 @@
 import type { CmsGroup, CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { ROOT_FOLDER } from "@webiny/api-headless-cms/constants.js";
-import { ReviewTargetReadAccess } from "@webiny/api-workflows/features/review/ReviewTargetReadAccess/index.js";
-import { CandidateReadAccess } from "@webiny/api-workflows/features/identity/CandidateReadAccess/index.js";
+import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
+import { CandidateReadAccess } from "@webiny/workflows/api/features/identity/CandidateReadAccess/index.js";
 import { getModelIdFromAppName, isCmsNamespace } from "~/utils/appName.js";
 import { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "./CmsEntryAccess/index.js";
 import { CmsModelGroupService } from "./CmsModelGroupService/index.js";
-import { CandidateFolderReadRules } from "@webiny/api-workflows/features/identity/CandidateFolderReadRules/index.js";
-import type { FolderReadRule } from "@webiny/api-workflows/features/identity/FolderReadRule.js";
+import { CandidateFolderReadRules } from "@webiny/workflows/api/features/identity/CandidateFolderReadRules/index.js";
+import type { FolderReadRule } from "@webiny/workflows/api/features/identity/FolderReadRule.js";
 
 /** What every candidate's check needs, read once per call as the current identity. */
 interface CandidateReadSubject {

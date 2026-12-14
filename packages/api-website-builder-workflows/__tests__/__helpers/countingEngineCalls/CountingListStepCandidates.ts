@@ -1,5 +1,5 @@
 import type { Container } from "@webiny/di";
-import { ListStepCandidatesUseCase } from "@webiny/api-workflows/features/routing/ListStepCandidates/index.js";
+import { ListStepCandidatesUseCase } from "@webiny/workflows/api/features/routing/ListStepCandidates/index.js";
 import { engineCalls } from "./engineCalls.js";
 
 class CountingListStepCandidates implements ListStepCandidatesUseCase.Interface {

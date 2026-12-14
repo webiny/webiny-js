@@ -16,7 +16,7 @@ const hoisted = vi.hoisted(() => {
     return { editor: true };
 });
 
-vi.mock("@webiny/app-workflows/presentation/permissions/useWorkflowsPermission.js", () => {
+vi.mock("@webiny/workflows/admin/presentation/permissions/useWorkflowsPermission.js", () => {
     return { useWorkflowsPermission: () => ({ editor: hoisted.editor }) };
 });
 

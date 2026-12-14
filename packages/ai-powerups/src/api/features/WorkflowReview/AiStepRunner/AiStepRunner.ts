@@ -2,21 +2,21 @@ import { NoObjectGeneratedError, NoOutputGeneratedError, Output, stepCountIs } f
 import type { ToolSet } from "ai";
 import { Ai } from "@webiny/api-core/features/ai/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { getAiActor } from "@webiny/api-workflows/domain/ai/getAiActor.js";
-import { REJECT_COMMENT_MIN_LENGTH } from "@webiny/api-workflows/domain/review/Review.js";
-import type { Actor } from "@webiny/api-workflows/domain/review/types.js";
-import { AI_STEP_TYPE } from "@webiny/api-workflows/domain/workflow/stepTypes.js";
+import { getAiActor } from "@webiny/workflows/api/domain/ai/getAiActor.js";
+import { REJECT_COMMENT_MIN_LENGTH } from "@webiny/workflows/api/domain/review/Review.js";
+import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
+import { AI_STEP_TYPE } from "@webiny/workflows/api/domain/workflow/stepTypes.js";
 import {
     AI_STEP_CONTENT_TOO_LARGE_MESSAGE,
     AI_TOOL_STEP_NOT_RUNNING_MESSAGE
-} from "@webiny/api-workflows/features/aiTools/constants.js";
-import type { WorkflowAiTool } from "@webiny/api-workflows/features/aiTools/WorkflowAiTool/index.js";
-import { WorkflowAiToolRegistryService } from "@webiny/api-workflows/features/aiTools/WorkflowAiToolRegistryService/index.js";
-import { ReviewTargetEditorService } from "@webiny/api-workflows/features/review/ReviewTargetEditorService/index.js";
-import { StepRunFailure } from "@webiny/api-workflows/features/stepRun/StepRunFailure.js";
-import { STEP_RUN_STALE_CHECK_INTERVAL_MS } from "@webiny/api-workflows/features/stepRun/constants.js";
-import { StepRunner } from "@webiny/api-workflows/features/stepRun/StepRunner/index.js";
-import { StepRunStaleCheckService } from "@webiny/api-workflows/features/stepRun/StepRunStaleCheckService/index.js";
+} from "@webiny/workflows/api/features/aiTools/constants.js";
+import type { WorkflowAiTool } from "@webiny/workflows/api/features/aiTools/WorkflowAiTool/index.js";
+import { WorkflowAiToolRegistryService } from "@webiny/workflows/api/features/aiTools/WorkflowAiToolRegistryService/index.js";
+import { ReviewTargetEditorService } from "@webiny/workflows/api/features/review/ReviewTargetEditorService/index.js";
+import { StepRunFailure } from "@webiny/workflows/api/features/stepRun/StepRunFailure.js";
+import { STEP_RUN_STALE_CHECK_INTERVAL_MS } from "@webiny/workflows/api/features/stepRun/constants.js";
+import { StepRunner } from "@webiny/workflows/api/features/stepRun/StepRunner/index.js";
+import { StepRunStaleCheckService } from "@webiny/workflows/api/features/stepRun/StepRunStaleCheckService/index.js";
 import {
     AiCapabilityDisabledError,
     AiModelNotAvailableError,

@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { Container } from "@webiny/di";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { ReviewTargetLoader } from "@webiny/api-workflows/features/review/ReviewTargetLoader/index.js";
-import { ReviewTargetSync } from "@webiny/api-workflows/features/review/ReviewTargetSync/index.js";
-import { ReviewTargetReadAccess } from "@webiny/api-workflows/features/review/ReviewTargetReadAccess/index.js";
-import { StartReviewStepUseCase } from "@webiny/api-workflows/features/review/StartReviewStep/index.js";
+import { ReviewTargetLoader } from "@webiny/workflows/api/features/review/ReviewTargetLoader/index.js";
+import { ReviewTargetSync } from "@webiny/workflows/api/features/review/ReviewTargetSync/index.js";
+import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
+import { StartReviewStepUseCase } from "@webiny/workflows/api/features/review/StartReviewStep/index.js";
 import type { CmsContext, CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
 import { UpdateEntrySystemUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntrySystem/index.js";
 import { createContextHandler } from "~tests/__handler/context.js";

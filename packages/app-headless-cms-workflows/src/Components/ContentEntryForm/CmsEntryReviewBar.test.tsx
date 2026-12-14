@@ -23,7 +23,7 @@ interface FakeBarProps {
     contentTypeLabel?: string;
 }
 
-vi.mock("@webiny/app-workflows/review/editor/components/EditorReviewBar.js", async () => {
+vi.mock("@webiny/workflows/admin/review/editor/components/EditorReviewBar.js", async () => {
     const React = await import("react");
 
     return {

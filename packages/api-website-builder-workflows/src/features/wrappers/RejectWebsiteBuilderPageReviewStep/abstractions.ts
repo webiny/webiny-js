@@ -1,6 +1,6 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
-import type { RejectReviewStepUseCase } from "@webiny/api-workflows/features/review/RejectReviewStep/index.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
+import type { RejectReviewStepUseCase } from "@webiny/workflows/api/features/review/RejectReviewStep/index.js";
 import type { WbPageReviewGuardService } from "../WbPageReviewGuardService/index.js";
 
 export interface RejectWebsiteBuilderPageReviewStepInput {

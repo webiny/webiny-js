@@ -1,8 +1,8 @@
-import type { TargetReviewKind } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
-import type { TargetReviewPresenter } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
-import type { TargetReviewStatus } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
-import { getEditorRules } from "@webiny/app-workflows/review/presentation/targetReview/getEditorRules.js";
-import { createTargetReviewViewModel } from "@webiny/app-workflows/review/testing/createTargetReviewViewModel.js";
+import type { TargetReviewKind } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
+import type { TargetReviewPresenter } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
+import type { TargetReviewStatus } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
+import { getEditorRules } from "@webiny/workflows/admin/review/presentation/targetReview/getEditorRules.js";
+import { createTargetReviewViewModel } from "@webiny/workflows/admin/review/testing/createTargetReviewViewModel.js";
 
 export type FakeReviewKind =
     | "loading"

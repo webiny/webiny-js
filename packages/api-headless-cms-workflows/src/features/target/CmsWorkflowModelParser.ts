@@ -1,4 +1,4 @@
-import { WorkflowModelParser } from "@webiny/api-workflows/features/model/WorkflowModelParser/index.js";
+import { WorkflowModelParser } from "@webiny/workflows/api/features/model/WorkflowModelParser/index.js";
 import { getModelIdFromAppName } from "~/utils/appName.js";
 
 /** A `cms.<modelId>` workflow model: the `cms` app and the CMS model id (D15, D137, R113). */

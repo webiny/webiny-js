@@ -1,8 +1,8 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
-import { ReviewContentReviewsMenu } from "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsMenu.js";
-import { ReviewContentReviewsRoute } from "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsRoute.js";
+import { ReviewContentReviewsMenu } from "@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsMenu.js";
+import { ReviewContentReviewsRoute } from "@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsRoute.js";
 import { CmsReviewFeature } from "~/features/gateway/feature.js";
 import { CmsContentReviewsPresenterFeature } from "~/presentation/contentReviews/feature.js";
 import { Routes } from "~/routes.js";

@@ -1,6 +1,6 @@
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { isCmsNamespace } from "@webiny/api-headless-cms-workflows/utils/appName.js";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 import { ActivityActor } from "~/api/domain/ActivityActor.js";
 import { CorrelationId } from "~/api/domain/CorrelationId.js";
 import { EntryTarget } from "~/api/domain/EntryTarget.js";

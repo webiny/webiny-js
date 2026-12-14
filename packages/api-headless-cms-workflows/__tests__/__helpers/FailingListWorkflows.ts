@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
-import { ListWorkflowsUseCase } from "@webiny/api-workflows/features/workflow/ListWorkflows/index.js";
-import { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
+import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/ListWorkflows/index.js";
+import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
 
 class FailingListWorkflows implements ListWorkflowsUseCase.Interface {
     public constructor(private decoratee: ListWorkflowsUseCase.Interface) {}

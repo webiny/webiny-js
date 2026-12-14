@@ -1,7 +1,7 @@
 import type { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import type { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import type { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js";
-import type { WorkflowValues } from "@webiny/api-workflows/domain/workflow/types.js";
+import type { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
+import type { WorkflowValues } from "@webiny/workflows/api/domain/workflow/types.js";
 import { getModelIdFromAppName } from "~/utils/appName.js";
 
 export interface ICanReadCmsWorkflowParams {

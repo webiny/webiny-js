@@ -3,7 +3,7 @@ import type {
     CmsModel,
     CmsModelField
 } from "@webiny/api-headless-cms/types/index.js";
-import type { ReviewTargetEditorField } from "@webiny/api-workflows/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetEditorField } from "@webiny/workflows/api/features/review/ReviewTargetEditor/abstractions.js";
 
 /** The field types the AI may write (R172). Everything else is read-only. */
 const WRITABLE_FIELD_TYPES: string[] = ["text", "long-text", "number", "boolean", "datetime"];

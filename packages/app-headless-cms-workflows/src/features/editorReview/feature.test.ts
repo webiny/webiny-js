@@ -2,9 +2,9 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { TargetReviewPresenter } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
-import { EditorReviewSession } from "@webiny/app-workflows/review/editor/EditorReviewSession.js";
-import { createFakePresenter } from "@webiny/app-workflows/review/testing/fakeTargetReviewPresenter.js";
+import { TargetReviewPresenter } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
+import { EditorReviewSession } from "@webiny/workflows/admin/review/editor/EditorReviewSession.js";
+import { createFakePresenter } from "@webiny/workflows/admin/review/testing/fakeTargetReviewPresenter.js";
 import { CmsEntryReviewFeature } from "~/features/editorReview/feature.js";
 
 function createContainer() {

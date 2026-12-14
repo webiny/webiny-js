@@ -17,7 +17,7 @@ import { AdvancedContentOrganisation } from "@webiny/app-aco";
 import { Extension as WebsiteBuilder } from "@webiny/app-website-builder/Extension.js";
 import { SchedulerModule } from "@webiny/app-scheduler";
 import { CmsScheduler } from "@webiny/app-headless-cms-scheduler";
-import { WorkflowsAdminApp } from "@webiny/app-workflows";
+import { WorkflowsAdminApp } from "@webiny/workflows/admin";
 import { CmsWorkflows } from "@webiny/app-headless-cms-workflows";
 import { WebsiteBuilderWorkflows } from "@webiny/app-website-builder-workflows";
 import type { Container } from "@webiny/di";

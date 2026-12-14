@@ -1,6 +1,6 @@
 import type { Container } from "@webiny/di";
-import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js";
-import type { WorkflowsPermissionSet } from "@webiny/api-workflows/domain/permissions/types.js";
+import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
+import type { WorkflowsPermissionSet } from "@webiny/workflows/api/domain/permissions/types.js";
 
 const fail = (): never => {
     throw new Error("Loading the identity's permissions failed.");

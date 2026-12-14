@@ -1,14 +1,14 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { ReviewData, ReviewPick } from "@webiny/api-workflows/domain/review/types.js";
+import type { ReviewData, ReviewPick } from "@webiny/workflows/api/domain/review/types.js";
 import type {
     WorkflowsNotAuthenticatedError,
     WorkflowsNotAuthorizedError
-} from "@webiny/api-workflows/domain/permissions/errors.js";
+} from "@webiny/workflows/api/domain/permissions/errors.js";
 import type {
     ReviewPersistenceError,
     ReviewTargetNotFoundError
-} from "@webiny/api-workflows/domain/review/errors.js";
-import type { RequestReviewUseCase } from "@webiny/api-workflows/features/review/RequestReview/index.js";
+} from "@webiny/workflows/api/domain/review/errors.js";
+import type { RequestReviewUseCase } from "@webiny/workflows/api/features/review/RequestReview/index.js";
 
 export interface RequestWebsiteBuilderPageReviewInput {
     /** The page id. */

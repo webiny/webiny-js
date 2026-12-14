@@ -1,4 +1,4 @@
-import type { WorkflowModelParser } from "@webiny/api-workflows/features/model/WorkflowModelParser/index.js";
+import type { WorkflowModelParser } from "@webiny/workflows/api/features/model/WorkflowModelParser/index.js";
 import { APP_HEADLESS_CMS } from "~/shared/constants.js";
 
 export interface ReviewNotificationLink {

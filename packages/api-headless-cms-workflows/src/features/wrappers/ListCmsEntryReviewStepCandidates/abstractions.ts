@@ -1,7 +1,7 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { StepCandidate } from "@webiny/api-workflows/domain/routing/types.js";
-import type { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
-import type { ListStepCandidatesUseCase } from "@webiny/api-workflows/features/routing/ListStepCandidates/index.js";
+import type { StepCandidate } from "@webiny/workflows/api/domain/routing/types.js";
+import type { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
+import type { ListStepCandidatesUseCase } from "@webiny/workflows/api/features/routing/ListStepCandidates/index.js";
 import type { CmsEntryReviewGuardService } from "../CmsEntryReviewGuardService/index.js";
 
 export interface ListCmsEntryReviewStepCandidatesInput {

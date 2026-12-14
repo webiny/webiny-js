@@ -1,8 +1,8 @@
 import { EntryRevisionAfterDeleteEventHandler } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntryRevision/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { DeleteTargetReviewsUseCase } from "@webiny/api-workflows/features/review/DeleteTargetReviews/index.js";
+import { DeleteTargetReviewsUseCase } from "@webiny/workflows/api/features/review/DeleteTargetReviews/index.js";
 import { getCmsNamespace } from "~/utils/appName.js";
-import { PersistenceError } from "@webiny/api-workflows/domain/PersistenceError.js";
+import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 
 /**
  * Deletes the reviews of a deleted CMS revision with their assignment records (spec 9.3, R56).

@@ -16,16 +16,16 @@ import { ModelContext } from "@webiny/app-headless-cms/admin/components/ModelPro
 import { EntryProvider } from "@webiny/app-headless-cms/admin/hooks/useEntry.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
-import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import type { ReviewWorkflow } from "@webiny/app-workflows/review/domain/types.js";
-import { GetBoundWorkflowUseCase } from "@webiny/app-workflows/review/useCases/getBoundWorkflow/abstractions.js";
-import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/boundWorkflow/feature.js";
+import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import type { ReviewWorkflow } from "@webiny/workflows/admin/review/domain/types.js";
+import { GetBoundWorkflowUseCase } from "@webiny/workflows/admin/review/useCases/getBoundWorkflow/abstractions.js";
+import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
 import { CmsReviewPublishEntryAction } from "./CmsReviewPublishEntryAction.js";
 import { MODEL } from "~/testing/models.js";
 import { SINGLETON_MODEL } from "~/testing/models.js";
 import { IN_REVIEW_REASON } from "~/testing/reviewStates.js";
 import { NEEDS_REVIEW } from "~/testing/reviewStates.js";
-import { boundWorkflowResult } from "@webiny/app-workflows/review/testing/boundWorkflowResult.js";
+import { boundWorkflowResult } from "@webiny/workflows/admin/review/testing/boundWorkflowResult.js";
 
 interface FakeActionProps {
     name: string;

@@ -1,5 +1,5 @@
 import type { WbPage } from "@webiny/api-website-builder/domain/page/abstractions.js";
-import type { ReviewTargetEditorField } from "@webiny/api-workflows/features/review/ReviewTargetEditor/abstractions.js";
+import type { ReviewTargetEditorField } from "@webiny/workflows/api/features/review/ReviewTargetEditor/abstractions.js";
 
 /** The parts of a page the editor reads. */
 export type WbPageEditorSource = Pick<

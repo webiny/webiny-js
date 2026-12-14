@@ -1,5 +1,5 @@
-import { EditorReviewSession } from "@webiny/app-workflows/review/editor/EditorReviewSession.js";
-import { TargetReviewPresenter } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
+import { EditorReviewSession } from "@webiny/workflows/admin/review/editor/EditorReviewSession.js";
+import { TargetReviewPresenter } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
 import { CmsEntryReview as Abstraction } from "./abstractions.js";
 
 /*

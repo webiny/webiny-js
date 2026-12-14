@@ -7,11 +7,11 @@ import type { Page } from "@webiny/app-website-builder/domain/Page/Page.js";
 import { DeletePageRepository } from "@webiny/app-website-builder/features/pages/deletePage/abstractions.js";
 import { BulkDeletePagesByIdsUseCase as UseCaseAbstraction } from "@webiny/app-website-builder/features/pages/bulkDeletePagesByIds/abstractions.js";
 import { BulkDeletePagesByIdsUseCase } from "@webiny/app-website-builder/features/pages/bulkDeletePagesByIds/BulkDeletePagesByIdsUseCase.js";
-import type { ActiveReviewGuard as GuardAbstraction } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
-import { ActiveReviewBlockCollector } from "@webiny/app-workflows/review/trash/ActiveReviewBlockCollector/ActiveReviewBlockCollector.js";
-import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/ActiveReviewGuard.js";
-import { createTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/createTrashUseCaseFakes.js";
-import { registerTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/registerTrashUseCaseFakes.js";
+import type { ActiveReviewGuard as GuardAbstraction } from "@webiny/workflows/admin/review/trash/ActiveReviewGuard/abstractions.js";
+import { ActiveReviewBlockCollector } from "@webiny/workflows/admin/review/trash/ActiveReviewBlockCollector/ActiveReviewBlockCollector.js";
+import { ActiveReviewGuard } from "@webiny/workflows/admin/review/trash/ActiveReviewGuard/ActiveReviewGuard.js";
+import { createTrashUseCaseFakes } from "@webiny/workflows/admin/review/testing/createTrashUseCaseFakes.js";
+import { registerTrashUseCaseFakes } from "@webiny/workflows/admin/review/testing/registerTrashUseCaseFakes.js";
 import { BulkDeletePagesByIdsUseCaseReviewDecorator } from "./BulkDeletePagesByIdsUseCaseReviewDecorator.js";
 
 function createRefusal(entryId: string) {

@@ -1,4 +1,4 @@
-import type { TargetReviewPresenter } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
+import type { TargetReviewPresenter } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
 
 export const CHECKING = "Checking review status…";
 export const FAILED_REASON =

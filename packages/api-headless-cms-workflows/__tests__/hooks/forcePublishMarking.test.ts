@@ -5,11 +5,11 @@ import type { CmsContext, CmsEntry } from "@webiny/api-headless-cms/types/index.
 import { PublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
 import { RepublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/RepublishEntry/index.js";
 import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
-import { ReviewSaver } from "@webiny/api-workflows/features/review/ReviewSaver/abstractions.js";
-import { ReviewOverriddenEventHandler } from "@webiny/api-workflows/features/review/OverrideReview/index.js";
-import { GetActiveTargetReviewUseCase } from "@webiny/api-workflows/features/review/GetActiveTargetReview/index.js";
-import type { Review } from "@webiny/api-workflows/domain/review/Review.js";
-import { ForcePublishMarkers } from "@webiny/api-workflows/features/publishRule/ForcePublishMarkers/index.js";
+import { ReviewSaver } from "@webiny/workflows/api/features/review/ReviewSaver/abstractions.js";
+import { ReviewOverriddenEventHandler } from "@webiny/workflows/api/features/review/OverrideReview/index.js";
+import { GetActiveTargetReviewUseCase } from "@webiny/workflows/api/features/review/GetActiveTargetReview/index.js";
+import type { Review } from "@webiny/workflows/api/domain/review/Review.js";
+import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
 import { createAuthorEntry, expectOk, getAuthorModel } from "~tests/__helpers/entries.js";
 import { createTestContext } from "~tests/__helpers/testContext.js";
 import { ADMIN } from "~tests/__helpers/identities.js";

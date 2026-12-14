@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { WorkflowModelParser } from "@webiny/api-workflows/features/model/WorkflowModelParser/index.js";
+import { WorkflowModelParser } from "@webiny/workflows/api/features/model/WorkflowModelParser/index.js";
 import { createTestContext } from "~tests/__helpers/testContext.js";
 
 let parser: WorkflowModelParser.Interface;

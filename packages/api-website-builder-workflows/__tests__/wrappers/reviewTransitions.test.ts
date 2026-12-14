@@ -7,8 +7,8 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { AuthenticationContext } from "@webiny/api-core/features/security/authentication/AuthenticationContext/index.js";
 import { CreateApiKeyUseCase } from "@webiny/api-core/features/security/apiKeys/CreateApiKey/index.js";
 import type { Container } from "@webiny/di";
-import { ApproveReviewStepUseCase } from "@webiny/api-workflows/features/review/ApproveReviewStep/index.js";
-import { RejectReviewStepUseCase } from "@webiny/api-workflows/features/review/RejectReviewStep/index.js";
+import { ApproveReviewStepUseCase } from "@webiny/workflows/api/features/review/ApproveReviewStep/index.js";
+import { RejectReviewStepUseCase } from "@webiny/workflows/api/features/review/RejectReviewStep/index.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
 import { createPage, expectOk } from "~tests/__helpers/pages.js";
 import {

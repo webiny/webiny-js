@@ -1,6 +1,6 @@
 import { DeletePageUseCase } from "@webiny/app-website-builder/features/pages/deletePage/abstractions.js";
 import { PageActionCancelledError } from "@webiny/app-website-builder/domain/Page/errors.js";
-import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
+import { ActiveReviewGuard } from "@webiny/workflows/admin/review/trash/ActiveReviewGuard/abstractions.js";
 
 class DeletePageUseCaseReviewDecoratorImpl implements DeletePageUseCase.Interface {
     constructor(

@@ -13,32 +13,32 @@ import { FeatureFlags } from "@webiny/feature-flags";
 import { FolderModelProvider } from "@webiny/app-aco/features/folders/abstractions.js";
 import { ListFoldersGateway } from "@webiny/app-aco/features/folders/listFolders/abstractions.js";
 import { WebsocketEventHandler } from "@webiny/app-websockets/events/abstractions.js";
-import { AppReviewRowProvider } from "@webiny/app-workflows/review/mounting/AppReviewRowProvider.js";
-import { ReviewNotificationHandler } from "@webiny/app-workflows/review/mounting/ReviewNotificationHandler.js";
-import { ReviewNotificationService } from "@webiny/app-workflows/review/notifications/abstractions.js";
-import { ReviewActivity } from "@webiny/app-workflows/review/activity/abstractions.js";
-import { ReviewChangeMessageHandler } from "@webiny/app-workflows/review/mounting/ReviewChangeMessageHandler.js";
+import { AppReviewRowProvider } from "@webiny/workflows/admin/review/mounting/AppReviewRowProvider.js";
+import { ReviewNotificationHandler } from "@webiny/workflows/admin/review/mounting/ReviewNotificationHandler.js";
+import { ReviewNotificationService } from "@webiny/workflows/admin/review/notifications/abstractions.js";
+import { ReviewActivity } from "@webiny/workflows/admin/review/activity/abstractions.js";
+import { ReviewChangeMessageHandler } from "@webiny/workflows/admin/review/mounting/ReviewChangeMessageHandler.js";
 import { WbReviewRowProvider } from "~/features/gateway/WbReviewRowProvider/abstractions.js";
 import { WbReviewGateway } from "~/features/gateway/WbReviewGateway/WbReviewGateway.js";
 import { WbReviewContentAdapter } from "~/features/gateway/WbReviewContentAdapter/abstractions.js";
 import { CompositionProvider } from "@webiny/react-composition";
-import { WorkflowsAdminApp } from "@webiny/app-workflows/app.js";
-import { WorkflowEditorAppGateway } from "@webiny/app-workflows/editor/appGateway/abstractions.js";
-import { WorkflowEditorGateway } from "@webiny/app-workflows/editor/gateway/abstractions.js";
-import { WorkflowEditorRepositoryFeature } from "@webiny/app-workflows/editor/repository/feature.js";
-import { GetWorkflowUseCase } from "@webiny/app-workflows/editor/useCases/getWorkflow/abstractions.js";
-import { InspectRoutingUseCase } from "@webiny/app-workflows/editor/useCases/inspectRouting/abstractions.js";
-import { InspectRoutingFeature } from "@webiny/app-workflows/editor/useCases/inspectRouting/feature.js";
-import { createEditorWorkflowDto } from "@webiny/app-workflows/editor/testing/editorFixtures.js";
-import { createFakeEditorAppGateway } from "@webiny/app-workflows/editor/testing/fakeWorkflowEditorAppGateway.js";
+import { WorkflowsAdminApp } from "@webiny/workflows/admin/app.js";
+import { WorkflowEditorAppGateway } from "@webiny/workflows/admin/editor/appGateway/abstractions.js";
+import { WorkflowEditorGateway } from "@webiny/workflows/admin/editor/gateway/abstractions.js";
+import { WorkflowEditorRepositoryFeature } from "@webiny/workflows/admin/editor/repository/feature.js";
+import { GetWorkflowUseCase } from "@webiny/workflows/admin/editor/useCases/getWorkflow/abstractions.js";
+import { InspectRoutingUseCase } from "@webiny/workflows/admin/editor/useCases/inspectRouting/abstractions.js";
+import { InspectRoutingFeature } from "@webiny/workflows/admin/editor/useCases/inspectRouting/feature.js";
+import { createEditorWorkflowDto } from "@webiny/workflows/admin/editor/testing/editorFixtures.js";
+import { createFakeEditorAppGateway } from "@webiny/workflows/admin/editor/testing/fakeWorkflowEditorAppGateway.js";
 import { WbWorkflowEditorAppAdapter } from "~/features/editorMounting/abstractions.js";
 import { createFolder } from "~/testing/createFolder.js";
-import { ReviewAppGateway } from "@webiny/app-workflows/review/appGateway/abstractions.js";
-import { ReviewGateway as ReviewGatewayAbstraction } from "@webiny/app-workflows/review/gateway/abstractions.js";
-import { ReviewServicesFeature } from "@webiny/app-workflows/review/feature.js";
-import { createFakeReviewAppGateway } from "@webiny/app-workflows/review/testing/fakeReviewAppGateway.js";
-import { createReviewDto } from "@webiny/app-workflows/review/testing/reviewFixtures.js";
-import { createReviewWithFlagsDto } from "@webiny/app-workflows/review/testing/reviewFixtures.js";
+import { ReviewAppGateway } from "@webiny/workflows/admin/review/appGateway/abstractions.js";
+import { ReviewGateway as ReviewGatewayAbstraction } from "@webiny/workflows/admin/review/gateway/abstractions.js";
+import { ReviewServicesFeature } from "@webiny/workflows/admin/review/feature.js";
+import { createFakeReviewAppGateway } from "@webiny/workflows/admin/review/testing/fakeReviewAppGateway.js";
+import { createReviewDto } from "@webiny/workflows/admin/review/testing/reviewFixtures.js";
+import { createReviewWithFlagsDto } from "@webiny/workflows/admin/review/testing/reviewFixtures.js";
 import { WebsiteBuilderWorkflows } from "./index.js";
 
 vi.mock("~/Routes/index.js", () => {
@@ -76,30 +76,30 @@ vi.mock("~/presentation/page/PageGet/feature.js", () => {
     };
 });
 
-vi.mock("@webiny/app-workflows/presentation/permissions/index.js", async importOriginal => {
+vi.mock("@webiny/workflows/admin/presentation/permissions/index.js", async importOriginal => {
     const actual =
         await importOriginal<
-            typeof import("@webiny/app-workflows/presentation/permissions/index.js")
+            typeof import("@webiny/workflows/admin/presentation/permissions/index.js")
         >();
     return { ...actual, SecurityPermissions: () => null };
 });
 
-vi.mock("@webiny/app-workflows/editor/WorkflowEditorConfig.js", () => {
+vi.mock("@webiny/workflows/admin/editor/WorkflowEditorConfig.js", () => {
     return { WorkflowEditorConfig: () => null };
 });
 
-vi.mock("@webiny/app-workflows/settings/mounting/ExclusionsSettings.js", () => {
+vi.mock("@webiny/workflows/admin/settings/mounting/ExclusionsSettings.js", () => {
     return { ExclusionsSettings: () => null };
 });
 
 vi.mock(
-    "@webiny/app-workflows/review/publishingOverrides/components/ForcePublishConfirmConfig.js",
+    "@webiny/workflows/admin/review/publishingOverrides/components/ForcePublishConfirmConfig.js",
     () => {
         return { ForcePublishConfirmConfig: () => null };
     }
 );
 
-vi.mock("@webiny/app-workflows/review/trash/components/ActiveReviewWarningConfig.js", () => {
+vi.mock("@webiny/workflows/admin/review/trash/components/ActiveReviewWarningConfig.js", () => {
     return { ActiveReviewWarningConfig: () => null };
 });
 

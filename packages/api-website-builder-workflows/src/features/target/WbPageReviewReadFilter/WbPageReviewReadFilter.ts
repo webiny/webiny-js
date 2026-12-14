@@ -1,9 +1,9 @@
 import { Result } from "@webiny/feature/api";
 import { WbPermissions } from "@webiny/api-website-builder/features/permissions/abstractions.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import type { ReviewListReadFilter } from "@webiny/api-workflows/domain/review/types.js";
-import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
-import { ListReviewedModelsUseCase } from "@webiny/api-workflows/features/review/ListReviewedModels/index.js";
+import type { ReviewListReadFilter } from "@webiny/workflows/api/domain/review/types.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+import { ListReviewedModelsUseCase } from "@webiny/workflows/api/features/review/ListReviewedModels/index.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";
 import { WbPageDeniedFolders } from "../WbPageDeniedFolders/index.js";
 import { WbPageReviewReadFilter as Abstraction } from "./abstractions.js";

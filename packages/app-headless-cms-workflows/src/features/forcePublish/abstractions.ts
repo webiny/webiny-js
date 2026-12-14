@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { PickerOption } from "@webiny/app-workflows/components/picker/PickerOption.js";
+import type { PickerOption } from "@webiny/workflows/admin/components/picker/PickerOption.js";
 
 // Every model of the app: what `All models` writes.
 export const ALL_MODELS = "*";

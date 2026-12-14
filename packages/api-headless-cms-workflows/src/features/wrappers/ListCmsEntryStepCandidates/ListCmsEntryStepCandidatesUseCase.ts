@@ -1,14 +1,14 @@
 import { Result } from "@webiny/feature/api";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { ListStepCandidatesUseCase } from "@webiny/api-workflows/features/routing/ListStepCandidates/index.js";
-import { GetWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetWorkflow/index.js";
-import { redactStepCandidates } from "@webiny/api-workflows/domain/routing/redactStepCandidates.js";
-import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
-import { WorkflowNotFoundError } from "@webiny/api-workflows/domain/workflow/errors.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { ListStepCandidatesUseCase } from "@webiny/workflows/api/features/routing/ListStepCandidates/index.js";
+import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
+import { redactStepCandidates } from "@webiny/workflows/api/domain/routing/redactStepCandidates.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
+import { WorkflowNotFoundError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import {
     ReviewPersistenceError,
     ReviewTargetNotFoundError
-} from "@webiny/api-workflows/domain/review/errors.js";
+} from "@webiny/workflows/api/domain/review/errors.js";
 import { CmsEntryTargetReader } from "~/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "~/features/target/CmsEntryAccess/index.js";
 import { isCmsNamespace } from "~/utils/appName.js";

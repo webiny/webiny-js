@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/api";
-import { ListStepCandidatesUseCase } from "@webiny/api-workflows/features/routing/ListStepCandidates/index.js";
-import { canReassignByPermission } from "@webiny/api-workflows/domain/review/canReassignByPermission.js";
-import { redactStepCandidates } from "@webiny/api-workflows/domain/routing/redactStepCandidates.js";
-import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
+import { ListStepCandidatesUseCase } from "@webiny/workflows/api/features/routing/ListStepCandidates/index.js";
+import { canReassignByPermission } from "@webiny/workflows/api/domain/review/canReassignByPermission.js";
+import { redactStepCandidates } from "@webiny/workflows/api/domain/routing/redactStepCandidates.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import { CmsEntryReviewGuardService } from "../CmsEntryReviewGuardService/index.js";
 import { ListCmsEntryReviewStepCandidatesUseCase as UseCase } from "./abstractions.js";
 

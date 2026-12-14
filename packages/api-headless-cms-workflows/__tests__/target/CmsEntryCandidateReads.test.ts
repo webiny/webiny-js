@@ -5,8 +5,8 @@ import { ListUsersUseCase } from "@webiny/api-core/features/users/ListUsers/inde
 import { GetUserUseCase } from "@webiny/api-core/features/users/GetUser/index.js";
 import type { AdminUser } from "@webiny/api-core/types/users.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import { RoutingEvaluatorService } from "@webiny/api-workflows/features/routing/RoutingEvaluatorService/index.js";
-import type { ReviewStepConfig } from "@webiny/api-workflows/domain/workflow/types.js";
+import { RoutingEvaluatorService } from "@webiny/workflows/api/features/routing/RoutingEvaluatorService/index.js";
+import type { ReviewStepConfig } from "@webiny/workflows/api/domain/workflow/types.js";
 import { createContextHandler } from "~tests/__handler/context.js";
 import { AUTHOR_NAMESPACE, createAuthorEntry } from "~tests/__helpers/entries.js";
 import { ADMIN } from "~tests/__helpers/identities.js";

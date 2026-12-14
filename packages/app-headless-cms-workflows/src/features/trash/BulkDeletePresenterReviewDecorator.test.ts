@@ -15,16 +15,16 @@ import { BulkDeletePresenter as BaseBulkDeletePresenter } from "@webiny/app-head
 import { CmsModelContext } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
 import type { CmsModel } from "@webiny/app-headless-cms/types.js";
-import { createBlockingReview } from "@webiny/app-workflows/review/testing/reviewFixtures.js";
-import { NO_ACCESS_MESSAGE } from "@webiny/app-workflows/review/presentation/noAccessMessage.js";
-import { GENERIC_ERROR } from "@webiny/app-workflows/review/presentation/actionDialog/reviewErrorMessages.js";
-import { REVIEW_TOAST_DURATION } from "@webiny/app-workflows/review/toasts/constants.js";
-import { REVIEW_TOAST_POSITION } from "@webiny/app-workflows/review/toasts/constants.js";
-import { ActiveReviewGuard as GuardAbstraction } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
-import { ActiveReviewBlockCollector } from "@webiny/app-workflows/review/trash/ActiveReviewBlockCollector/ActiveReviewBlockCollector.js";
-import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/ActiveReviewGuard.js";
-import { createTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/createTrashUseCaseFakes.js";
-import { registerTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/registerTrashUseCaseFakes.js";
+import { createBlockingReview } from "@webiny/workflows/admin/review/testing/reviewFixtures.js";
+import { NO_ACCESS_MESSAGE } from "@webiny/workflows/admin/review/presentation/noAccessMessage.js";
+import { GENERIC_ERROR } from "@webiny/workflows/admin/review/presentation/actionDialog/reviewErrorMessages.js";
+import { REVIEW_TOAST_DURATION } from "@webiny/workflows/admin/review/toasts/constants.js";
+import { REVIEW_TOAST_POSITION } from "@webiny/workflows/admin/review/toasts/constants.js";
+import { ActiveReviewGuard as GuardAbstraction } from "@webiny/workflows/admin/review/trash/ActiveReviewGuard/abstractions.js";
+import { ActiveReviewBlockCollector } from "@webiny/workflows/admin/review/trash/ActiveReviewBlockCollector/ActiveReviewBlockCollector.js";
+import { ActiveReviewGuard } from "@webiny/workflows/admin/review/trash/ActiveReviewGuard/ActiveReviewGuard.js";
+import { createTrashUseCaseFakes } from "@webiny/workflows/admin/review/testing/createTrashUseCaseFakes.js";
+import { registerTrashUseCaseFakes } from "@webiny/workflows/admin/review/testing/registerTrashUseCaseFakes.js";
 import { BulkDeleteEntriesByIdsUseCaseReviewDecorator } from "./BulkDeleteEntriesByIdsUseCaseReviewDecorator.js";
 import { BulkDeletePresenterReviewDecorator } from "./BulkDeletePresenterReviewDecorator.js";
 

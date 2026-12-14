@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { ReviewTargetFolderChain } from "@webiny/api-workflows/features/review/ReviewTargetFolderChain/index.js";
-import { ReviewTargetReadAccess } from "@webiny/api-workflows/features/review/ReviewTargetReadAccess/index.js";
+import { ReviewTargetFolderChain } from "@webiny/workflows/api/features/review/ReviewTargetFolderChain/index.js";
+import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
 import { GetFolderUseCase } from "@webiny/api-aco/features/folder/GetFolder/index.js";
-import type { ReviewStepAssignmentConfig } from "@webiny/api-workflows/domain/workflow/types.js";
+import type { ReviewStepAssignmentConfig } from "@webiny/workflows/api/domain/workflow/types.js";
 import { createUserContext, type UserContextParams } from "~tests/__helpers/userContext.js";
 import { createPage } from "~tests/__helpers/pages.js";
 import { requestPageReview, storeWbWorkflowWithAssignment } from "~tests/__helpers/engine.js";

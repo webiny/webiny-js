@@ -1,4 +1,4 @@
-import { ReviewWidgetSource } from "@webiny/app-workflows/review/widgetSource/abstractions.js";
+import { ReviewWidgetSource } from "@webiny/workflows/admin/review/widgetSource/abstractions.js";
 import { WB_PAGE_APP } from "~/constants.js";
 import { WbReviewRowProvider } from "./WbReviewRowProvider/abstractions.js";
 

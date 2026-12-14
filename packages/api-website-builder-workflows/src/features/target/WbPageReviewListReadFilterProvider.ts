@@ -1,4 +1,4 @@
-import { ReviewListReadFilterProvider } from "@webiny/api-workflows/features/review/ReviewListReadFilterProvider/index.js";
+import { ReviewListReadFilterProvider } from "@webiny/workflows/api/features/review/ReviewListReadFilterProvider/index.js";
 import { WbPageReviewReadFilter } from "./WbPageReviewReadFilter/index.js";
 
 /**

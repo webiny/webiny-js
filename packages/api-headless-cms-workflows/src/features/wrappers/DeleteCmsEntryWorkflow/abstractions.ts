@@ -1,12 +1,12 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { Workflow } from "@webiny/api-workflows/domain/workflow/types.js";
+import type { Workflow } from "@webiny/workflows/api/domain/workflow/types.js";
 import type {
     WorkflowsNotAuthenticatedError,
     WorkflowsNotAuthorizedError
-} from "@webiny/api-workflows/domain/permissions/errors.js";
-import type { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
-import type { GetWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetWorkflow/index.js";
-import type { DeleteWorkflowUseCase } from "@webiny/api-workflows/features/workflow/DeleteWorkflow/index.js";
+} from "@webiny/workflows/api/domain/permissions/errors.js";
+import type { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
+import type { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
+import type { DeleteWorkflowUseCase } from "@webiny/workflows/api/features/workflow/DeleteWorkflow/index.js";
 
 export interface DeleteCmsEntryWorkflowInput {
     id: string;

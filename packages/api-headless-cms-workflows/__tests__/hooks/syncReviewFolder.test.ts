@@ -8,7 +8,7 @@ import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { MoveEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/MoveEntry/index.js";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { CreateEntryRevisionFromUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
-import { ReviewRepository } from "@webiny/api-workflows/domain/review/abstractions/ReviewRepository.js";
+import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
 import { storeWorkflow } from "~tests/__workflows/workflow.js";
 import { createAuthorEntry } from "~tests/__helpers/entries.js";
 import { expectOk } from "~tests/__helpers/entries.js";

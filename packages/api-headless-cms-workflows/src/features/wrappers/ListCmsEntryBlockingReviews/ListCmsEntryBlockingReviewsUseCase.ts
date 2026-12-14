@@ -1,16 +1,16 @@
 import { Result } from "@webiny/feature/api";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { GetLatestEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetLatestEntriesByIds/index.js";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { GetBoundWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetBoundWorkflow/index.js";
-import { ListReviewsByTargetsUseCase } from "@webiny/api-workflows/features/review/ListReviewsByTargets/index.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetBoundWorkflow/index.js";
+import { ListReviewsByTargetsUseCase } from "@webiny/workflows/api/features/review/ListReviewsByTargets/index.js";
 import {
     ReviewPersistenceError,
     ReviewValidationError
-} from "@webiny/api-workflows/domain/review/errors.js";
-import { toBlockingReview } from "@webiny/api-workflows/domain/review/toBlockingReview.js";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
-import type { WorkflowBlockingReview } from "@webiny/api-workflows/domain/workflow/types.js";
+} from "@webiny/workflows/api/domain/review/errors.js";
+import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
+import type { WorkflowBlockingReview } from "@webiny/workflows/api/domain/workflow/types.js";
 import { CmsEntryAccess } from "~/features/target/CmsEntryAccess/index.js";
 import { UNREADABLE_CODES } from "~/features/target/CmsEntryAccess/index.js";
 import { CmsModelGroupService } from "~/features/target/CmsModelGroupService/index.js";

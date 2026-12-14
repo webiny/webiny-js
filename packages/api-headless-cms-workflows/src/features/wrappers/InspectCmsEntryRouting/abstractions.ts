@@ -1,14 +1,14 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { RoutingInspection } from "@webiny/api-workflows/domain/routing/types.js";
+import type { RoutingInspection } from "@webiny/workflows/api/domain/routing/types.js";
 import type {
     WorkflowsNotAuthenticatedError,
     WorkflowsNotAuthorizedError
-} from "@webiny/api-workflows/domain/permissions/errors.js";
+} from "@webiny/workflows/api/domain/permissions/errors.js";
 import type {
     WorkflowPersistenceError,
     WorkflowValidationError
-} from "@webiny/api-workflows/domain/workflow/errors.js";
-import type { InspectRoutingUseCase } from "@webiny/api-workflows/features/routing/InspectRouting/index.js";
+} from "@webiny/workflows/api/domain/workflow/errors.js";
+import type { InspectRoutingUseCase } from "@webiny/workflows/api/features/routing/InspectRouting/index.js";
 
 export interface InspectCmsEntryRoutingInput {
     /** The step config as the editor holds it, unsaved; the engine validates it. */

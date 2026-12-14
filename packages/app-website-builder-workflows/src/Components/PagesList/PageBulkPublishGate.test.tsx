@@ -14,16 +14,16 @@ import { DiContainerProvider } from "@webiny/app";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
 import type { WbStatus } from "@webiny/app-website-builder/constants.js";
-import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import { StepState } from "@webiny/app-workflows/review/domain/StepState.js";
-import type { ReviewWorkflow } from "@webiny/app-workflows/review/domain/types.js";
-import { GetBoundWorkflowUseCase } from "@webiny/app-workflows/review/useCases/getBoundWorkflow/abstractions.js";
-import { createWorkflowsIdentityContext } from "@webiny/app-workflows/review/testing/createWorkflowsIdentityContext.js";
-import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/boundWorkflow/feature.js";
+import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import type { ReviewStateValue } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
+import type { ReviewWorkflow } from "@webiny/workflows/admin/review/domain/types.js";
+import { GetBoundWorkflowUseCase } from "@webiny/workflows/admin/review/useCases/getBoundWorkflow/abstractions.js";
+import { createWorkflowsIdentityContext } from "@webiny/workflows/admin/review/testing/createWorkflowsIdentityContext.js";
+import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
 import "~/types.js";
 import { PageBulkPublishGate } from "./PageBulkPublishGate.js";
-import { boundWorkflowResult } from "@webiny/app-workflows/review/testing/boundWorkflowResult.js";
+import { boundWorkflowResult } from "@webiny/workflows/admin/review/testing/boundWorkflowResult.js";
 
 interface FakeListVm {
     rows: Page[];

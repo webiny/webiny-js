@@ -3,9 +3,9 @@ import type { CmsGroup, CmsModel } from "@webiny/api-headless-cms/types/index.js
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { ListGroupsUseCase } from "@webiny/api-headless-cms/features/contentModelGroup/ListGroups/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import type { ReviewListReadFilter } from "@webiny/api-workflows/domain/review/types.js";
-import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
-import { ListReviewedModelsUseCase } from "@webiny/api-workflows/features/review/ListReviewedModels/index.js";
+import type { ReviewListReadFilter } from "@webiny/workflows/api/domain/review/types.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+import { ListReviewedModelsUseCase } from "@webiny/workflows/api/features/review/ListReviewedModels/index.js";
 import { toCmsNamespace } from "~/utils/appName.js";
 import { UNREADABLE_CODES } from "../CmsEntryAccess/index.js";
 import { CmsEntryDeniedFolders } from "../CmsEntryDeniedFolders/index.js";

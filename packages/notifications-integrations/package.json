@@ -16,12 +16,12 @@
   "license": "MIT",
   "dependencies": {
     "@webiny/api-core": "0.0.0",
-    "@webiny/api-workflows": "0.0.0",
     "@webiny/collaboration": "0.0.0",
     "@webiny/feature": "0.0.0",
     "@webiny/notifications": "0.0.0",
     "@webiny/project-extensions": "0.0.0",
     "@webiny/utils": "0.0.0",
+    "@webiny/workflows": "0.0.0",
     "react": "19.3.1"
   },
   "devDependencies": {

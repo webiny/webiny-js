@@ -23,16 +23,16 @@ import { PageProvider } from "@webiny/app-website-builder/presentation/pages/Pag
 import { FullPageCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";
 import { PageListCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";
 import { TableRowMapper as BaseTableRowMapper } from "@webiny/app-website-builder/presentation/pages/PageList/components/Table/TableRowMapper.js";
-import { ReviewNotificationService } from "@webiny/app-workflows/review/notifications/abstractions.js";
-import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import { StepState } from "@webiny/app-workflows/review/domain/StepState.js";
-import type { ReviewWorkflow } from "@webiny/app-workflows/review/domain/types.js";
-import { GetBoundWorkflowUseCase } from "@webiny/app-workflows/review/useCases/getBoundWorkflow/abstractions.js";
-import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/boundWorkflow/feature.js";
+import { ReviewNotificationService } from "@webiny/workflows/admin/review/notifications/abstractions.js";
+import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import type { ReviewStateValue } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
+import type { ReviewWorkflow } from "@webiny/workflows/admin/review/domain/types.js";
+import { GetBoundWorkflowUseCase } from "@webiny/workflows/admin/review/useCases/getBoundWorkflow/abstractions.js";
+import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
 import "~/types.js";
 import { WebsiteBuilderWorkflows } from "~/index.js";
-import { boundWorkflowResult } from "@webiny/app-workflows/review/testing/boundWorkflowResult.js";
+import { boundWorkflowResult } from "@webiny/workflows/admin/review/testing/boundWorkflowResult.js";
 
 interface MenuItemStubProps {
     label: string;
@@ -101,7 +101,7 @@ interface OverlayStubProps {
 }
 
 // The overlay's own behaviour is covered in app-workflows; here only that the item opens it.
-vi.mock("@webiny/app-workflows/review/mounting/components/ReviewContentReviewsOverlay.js", () => {
+vi.mock("@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsOverlay.js", () => {
     return {
         ReviewContentReviewsOverlay: (props: OverlayStubProps) => {
             return (

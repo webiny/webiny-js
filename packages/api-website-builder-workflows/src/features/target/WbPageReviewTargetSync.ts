@@ -2,7 +2,7 @@ import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { UpdateEntrySystemUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntrySystem/index.js";
 import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstractions.js";
-import { ReviewTargetSync } from "@webiny/api-workflows/features/review/ReviewTargetSync/index.js";
+import { ReviewTargetSync } from "@webiny/workflows/api/features/review/ReviewTargetSync/index.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";
 
 /**

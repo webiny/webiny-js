@@ -1,8 +1,8 @@
-import type { WorkflowValues } from "@webiny/api-workflows/domain/workflow/types.js";
+import type { WorkflowValues } from "@webiny/workflows/api/domain/workflow/types.js";
 import {
     belongsToApp,
     isAppWorkflow
-} from "@webiny/api-workflows/domain/workflow/isAppWorkflow.js";
+} from "@webiny/workflows/api/domain/workflow/isAppWorkflow.js";
 import { isCmsNamespace } from "~/utils/appName.js";
 
 export const CMS_MODELS_ONLY = 'A CMS workflow can only be bound to CMS models ("cms.<modelId>").';

@@ -1,4 +1,4 @@
-import { SyncTargetFolderUseCase } from "@webiny/api-workflows/features/review/SyncTargetFolder/index.js";
+import { SyncTargetFolderUseCase } from "@webiny/workflows/api/features/review/SyncTargetFolder/index.js";
 
 export class ThrowingSyncTargetFolder implements SyncTargetFolderUseCase.Interface {
     public constructor(private decoratee: SyncTargetFolderUseCase.Interface) {}

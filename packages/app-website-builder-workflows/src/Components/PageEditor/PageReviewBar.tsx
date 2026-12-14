@@ -6,7 +6,7 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { useSelectFromDocument } from "@webiny/app-website-builder/BaseEditor/hooks/useSelectFromDocument.js";
 import { WbPageStatus } from "@webiny/app-website-builder/constants.js";
 import { useDocumentEditor } from "@webiny/app-website-builder/DocumentEditor/index.js";
-import { EditorReviewBar } from "@webiny/app-workflows/review/editor/components/EditorReviewBar.js";
+import { EditorReviewBar } from "@webiny/workflows/admin/review/editor/components/EditorReviewBar.js";
 import { WB_PAGE_APP } from "~/constants.js";
 import { WbPageReviewFeature } from "~/features/editorReview/feature.js";
 import { GetPageFeature } from "@webiny/app-website-builder/features/pages/getPage/index.js";

@@ -1,5 +1,5 @@
 import type { Container } from "@webiny/di";
-import { ReassignReviewStepUseCase } from "@webiny/api-workflows/features/review/ReassignReviewStep/index.js";
+import { ReassignReviewStepUseCase } from "@webiny/workflows/api/features/review/ReassignReviewStep/index.js";
 import { engineCalls } from "./engineCalls.js";
 
 class CountingReassignReviewStep implements ReassignReviewStepUseCase.Interface {

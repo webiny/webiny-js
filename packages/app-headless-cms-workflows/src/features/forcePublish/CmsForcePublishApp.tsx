@@ -1,4 +1,4 @@
-import { ForcePublishApp as AppAbstraction } from "@webiny/app-workflows/settings/apps/abstractions.js";
+import { ForcePublishApp as AppAbstraction } from "@webiny/workflows/admin/settings/apps/abstractions.js";
 import { CmsForcePublishTargets } from "./CmsForcePublishTargets.js";
 
 /*

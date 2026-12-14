@@ -7,7 +7,7 @@ import { vi } from "vitest";
 import { fireEvent } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
-import type { ReviewListViewProps } from "@webiny/app-workflows/review/presentation/reviewList/components/ReviewListView.js";
+import type { ReviewListViewProps } from "@webiny/workflows/admin/review/presentation/reviewList/components/ReviewListView.js";
 import { CmsContentReviewsSidebarItem } from "./CmsContentReviewsSidebarItem.js";
 
 interface FooterStubProps {
@@ -94,7 +94,7 @@ vi.mock("@webiny/app", async importOriginal => {
 });
 
 vi.mock(
-    "@webiny/app-workflows/review/presentation/reviewList/components/ReviewListView.js",
+    "@webiny/workflows/admin/review/presentation/reviewList/components/ReviewListView.js",
     async () => {
         const React = await import("react");
         return {

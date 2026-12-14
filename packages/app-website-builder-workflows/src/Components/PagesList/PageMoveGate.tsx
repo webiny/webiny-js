@@ -1,5 +1,5 @@
 import React from "react";
-import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
+import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
 import { usePage } from "~/hooks/usePage.js";
 import { PageMoveBlocked } from "./PageMoveBlocked.js";
 

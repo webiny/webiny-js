@@ -1,4 +1,4 @@
-import { ReviewStepReassignedEventHandler } from "@webiny/api-workflows/features/review/ReassignReviewStep/index.js";
+import { ReviewStepReassignedEventHandler } from "@webiny/workflows/api/features/review/ReassignReviewStep/index.js";
 import { ReviewActivityRecorder } from "./abstractions.js";
 
 /** A step was reassigned to another reviewer. */

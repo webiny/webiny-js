@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import { CmsEntryReviewNamespace } from "@webiny/api-workflows/features/review/CmsEntryReviewNamespace/index.js";
+import { CmsEntryReviewNamespace } from "@webiny/workflows/api/features/review/CmsEntryReviewNamespace/index.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
 import { createPage, getPageModel } from "~tests/__helpers/pages.js";
 import {

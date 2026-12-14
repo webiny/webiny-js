@@ -1,7 +1,7 @@
-import { StoreWorkflowUseCase } from "@webiny/api-workflows/features/workflow/StoreWorkflow/index.js";
-import type { Actor } from "@webiny/api-workflows/domain/review/types.js";
-import type { WorkflowValues } from "@webiny/api-workflows/domain/workflow/types.js";
-import type { ReviewStepAssignmentConfig } from "@webiny/api-workflows/domain/workflow/types.js";
+import { StoreWorkflowUseCase } from "@webiny/workflows/api/features/workflow/StoreWorkflow/index.js";
+import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
+import type { WorkflowValues } from "@webiny/workflows/api/domain/workflow/types.js";
+import type { ReviewStepAssignmentConfig } from "@webiny/workflows/api/domain/workflow/types.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { model } from "~tests/__cms/models.js";
 

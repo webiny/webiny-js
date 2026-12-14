@@ -3,7 +3,7 @@ import {
     PublishEntryUseCase
 } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/abstractions.js";
 import type { CmsEntryValues, CmsModel } from "@webiny/api-headless-cms/types/index.js";
-import { ForcePublishMarkers } from "@webiny/api-workflows/features/publishRule/ForcePublishMarkers/index.js";
+import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
 
 /**
  * Opens the forced-publish marker scope around the whole publish (force publish spec, section 3),

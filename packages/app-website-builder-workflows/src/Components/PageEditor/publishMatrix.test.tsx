@@ -15,9 +15,9 @@ import { InternalPageEditorConfig } from "@webiny/app-website-builder/presentati
 import { PageEditorConfig } from "@webiny/app-website-builder/presentation/pages/PageEditor/PageEditorConfig.js";
 import type { WbStatus } from "@webiny/app-website-builder/constants.js";
 import { Confirmation } from "@webiny/app-admin/features/confirmation/abstractions.js";
-import { FORCE_PUBLISH_DIALOG } from "@webiny/app-workflows/review/publishingOverrides/constants.js";
-import { FORCE_PUBLISH_PAGE_ACTIVE_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
-import { FORCE_PUBLISH_PAGE_NO_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
+import { FORCE_PUBLISH_DIALOG } from "@webiny/workflows/admin/review/publishingOverrides/constants.js";
+import { FORCE_PUBLISH_PAGE_ACTIVE_REVIEW_TEXT } from "@webiny/workflows/admin/review/publishingOverrides/forcePublishCopy.js";
+import { FORCE_PUBLISH_PAGE_NO_REVIEW_TEXT } from "@webiny/workflows/admin/review/publishingOverrides/forcePublishCopy.js";
 import { WbPageReview } from "~/features/editorReview/abstractions.js";
 import { WbEditorHarness } from "~/testing/WbEditorHarness.js";
 import { createFakeSession } from "~/testing/createFakeSession.js";
@@ -76,7 +76,7 @@ vi.mock(
 );
 
 vi.mock(
-    "@webiny/app-workflows/review/presentation/targetReview/components/ReviewTooltip.js",
+    "@webiny/workflows/admin/review/presentation/targetReview/components/ReviewTooltip.js",
     async () => {
         const React = await import("react");
         interface StubProps {

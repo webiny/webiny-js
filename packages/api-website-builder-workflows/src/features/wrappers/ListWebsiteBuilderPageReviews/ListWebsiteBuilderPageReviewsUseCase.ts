@@ -1,9 +1,9 @@
 import { Result } from "@webiny/feature/api";
-import { getReviewViewerFlags } from "@webiny/api-workflows/domain/review/getReviewViewerFlags.js";
-import { canReassignByPermission } from "@webiny/api-workflows/domain/review/canReassignByPermission.js";
-import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { ListReviewsUseCase } from "@webiny/api-workflows/features/review/ListReviews/index.js";
+import { getReviewViewerFlags } from "@webiny/workflows/api/domain/review/getReviewViewerFlags.js";
+import { canReassignByPermission } from "@webiny/workflows/api/domain/review/canReassignByPermission.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { ListReviewsUseCase } from "@webiny/workflows/api/features/review/ListReviews/index.js";
 import { WbPageReviewReadFilter } from "~/features/target/WbPageReviewReadFilter/index.js";
 import { ListWebsiteBuilderPageReviewsUseCase as UseCase } from "./abstractions.js";
 

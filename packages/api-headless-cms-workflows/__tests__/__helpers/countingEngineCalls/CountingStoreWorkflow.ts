@@ -1,5 +1,5 @@
 import type { Container } from "@webiny/di";
-import { StoreWorkflowUseCase } from "@webiny/api-workflows/features/workflow/StoreWorkflow/index.js";
+import { StoreWorkflowUseCase } from "@webiny/workflows/api/features/workflow/StoreWorkflow/index.js";
 import { engineCalls } from "./engineCalls.js";
 
 class CountingStoreWorkflow implements StoreWorkflowUseCase.Interface {

@@ -1,6 +1,6 @@
-import { WorkflowBeforeUpdateEventHandler } from "@webiny/api-workflows/features/workflow/StoreWorkflow/index.js";
+import { WorkflowBeforeUpdateEventHandler } from "@webiny/workflows/api/features/workflow/StoreWorkflow/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import { WorkflowValidationError } from "@webiny/api-workflows/domain/workflow/errors.js";
+import { WorkflowValidationError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { getModelIdFromAppName } from "~/utils/appName.js";
 import {
     CMS_MODEL_PUBLISHING_DISABLED_TAG,

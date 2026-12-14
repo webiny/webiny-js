@@ -3,8 +3,8 @@ import type { IdentityData } from "@webiny/api-core/features/security/IdentityCo
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import { TaskDataStatus } from "@webiny/api-core/features/task/TaskService/index.js";
-import { ReviewRepository } from "@webiny/api-workflows/domain/review/abstractions/ReviewRepository.js";
-import type { ReviewData, ReviewStepRun } from "@webiny/api-workflows/domain/review/types.js";
+import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
+import type { ReviewData, ReviewStepRun } from "@webiny/workflows/api/domain/review/types.js";
 import { storeWorkflow } from "~tests/__workflows/workflow.js";
 import { createAuthorEntry, expectOk } from "~tests/__helpers/entries.js";
 import { requestEntryReview, STEP_ID } from "~tests/__helpers/engine.js";

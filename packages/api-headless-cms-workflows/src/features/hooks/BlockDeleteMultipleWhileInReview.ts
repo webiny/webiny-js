@@ -1,11 +1,11 @@
 import { EntryBeforeDeleteMultipleEventHandler } from "@webiny/api-headless-cms/features/contentEntry/DeleteMultipleEntries/index.js";
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import { GetBoundWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetBoundWorkflow/index.js";
-import { ListReviewsByTargetsUseCase } from "@webiny/api-workflows/features/review/ListReviewsByTargets/index.js";
-import { ReviewActiveOnTrashError } from "@webiny/api-workflows/domain/review/errors.js";
-import { toBlockingReview } from "@webiny/api-workflows/domain/review/toBlockingReview.js";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
-import type { WorkflowBlockingReview } from "@webiny/api-workflows/domain/workflow/types.js";
+import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetBoundWorkflow/index.js";
+import { ListReviewsByTargetsUseCase } from "@webiny/workflows/api/features/review/ListReviewsByTargets/index.js";
+import { ReviewActiveOnTrashError } from "@webiny/workflows/api/domain/review/errors.js";
+import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
+import type { WorkflowBlockingReview } from "@webiny/workflows/api/domain/workflow/types.js";
 import { getCmsNamespace } from "~/utils/appName.js";
 
 /**

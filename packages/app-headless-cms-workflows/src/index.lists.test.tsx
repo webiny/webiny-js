@@ -22,10 +22,10 @@ import { GetEntryGraphQLFieldSelection } from "@webiny/app-headless-cms/exports/
 import { ListEntriesGraphQLFieldSelection } from "@webiny/app-headless-cms/exports/admin/cms/entry/list.js";
 import { TableRowMapper } from "@webiny/app-headless-cms/exports/admin/cms/entry/list.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import { SystemWorkflow } from "@webiny/app-workflows/review/domain/SystemWorkflow.js";
-import { ReviewChangedEvent } from "@webiny/app-workflows/review/events/ReviewChangedEvent.js";
-import { ReviewChangedHandler } from "@webiny/app-workflows/review/events/ReviewChangedHandler.js";
-import { createReview } from "@webiny/app-workflows/review/testing/reviewFixtures.js";
+import { SystemWorkflow } from "@webiny/workflows/admin/review/domain/SystemWorkflow.js";
+import { ReviewChangedEvent } from "@webiny/workflows/admin/review/events/ReviewChangedEvent.js";
+import { ReviewChangedHandler } from "@webiny/workflows/admin/review/events/ReviewChangedHandler.js";
+import { createReview } from "@webiny/workflows/admin/review/testing/reviewFixtures.js";
 import { CmsWorkflows } from "./index.js";
 import { MODEL } from "~/testing/models.js";
 

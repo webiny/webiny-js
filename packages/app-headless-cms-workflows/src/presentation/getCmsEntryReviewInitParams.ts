@@ -1,8 +1,8 @@
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
-import type { IReviewContentReloader } from "@webiny/app-workflows/review/content/IReviewContentReloader.js";
-import type { IReviewUnsavedChanges } from "@webiny/app-workflows/review/content/IReviewUnsavedChanges.js";
-import type { TargetReviewInitParams } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
+import type { IReviewContentReloader } from "@webiny/workflows/admin/review/content/IReviewContentReloader.js";
+import type { IReviewUnsavedChanges } from "@webiny/workflows/admin/review/content/IReviewUnsavedChanges.js";
+import type { TargetReviewInitParams } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
 import type { ICmsEntryMetaWithReview } from "~/types.js";
 import { createAppName } from "~/utils/appName.js";
 import { getCmsEntryReviewContext } from "./getCmsEntryReviewContext.js";

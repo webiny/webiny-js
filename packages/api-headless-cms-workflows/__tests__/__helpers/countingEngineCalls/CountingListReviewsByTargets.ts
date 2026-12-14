@@ -1,5 +1,5 @@
 import type { Container } from "@webiny/di";
-import { ListReviewsByTargetsUseCase } from "@webiny/api-workflows/features/review/ListReviewsByTargets/index.js";
+import { ListReviewsByTargetsUseCase } from "@webiny/workflows/api/features/review/ListReviewsByTargets/index.js";
 import { engineCalls } from "./engineCalls.js";
 
 class CountingListReviewsByTargets implements ListReviewsByTargetsUseCase.Interface {

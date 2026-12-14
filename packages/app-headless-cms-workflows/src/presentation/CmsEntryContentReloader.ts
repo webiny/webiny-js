@@ -1,5 +1,5 @@
 import type { ContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
-import type { IReviewContentReloader } from "@webiny/app-workflows/review/content/IReviewContentReloader.js";
+import type { IReviewContentReloader } from "@webiny/workflows/admin/review/content/IReviewContentReloader.js";
 
 /*
  * Reloads the revision a review is tracking after an AI or automation step may have changed it

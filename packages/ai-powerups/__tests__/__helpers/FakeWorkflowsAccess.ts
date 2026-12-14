@@ -1,9 +1,9 @@
 import type { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js";
-import { WorkflowsNotAuthenticatedError } from "@webiny/api-workflows/domain/permissions/errors.js";
-import type { Actor } from "@webiny/api-workflows/domain/review/types.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
+import { WorkflowsNotAuthenticatedError } from "@webiny/workflows/api/domain/permissions/errors.js";
+import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
 
 export const EDITOR_ACTOR: Actor = {
     type: "user",

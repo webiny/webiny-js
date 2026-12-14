@@ -9,9 +9,9 @@ import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { DiContainerProvider } from "@webiny/app";
-import type { IReviewContentAdapter } from "@webiny/app-workflows/review/content/IReviewContentAdapter.js";
-import type { IReviewContentTypesSource } from "@webiny/app-workflows/review/presentation/reviewList/IReviewContentTypesSource.js";
-import type { IReviewRowProvider } from "@webiny/app-workflows/review/presentation/reviewList/abstractions.js";
+import type { IReviewContentAdapter } from "@webiny/workflows/admin/review/content/IReviewContentAdapter.js";
+import type { IReviewContentTypesSource } from "@webiny/workflows/admin/review/presentation/reviewList/IReviewContentTypesSource.js";
+import type { IReviewRowProvider } from "@webiny/workflows/admin/review/presentation/reviewList/abstractions.js";
 import { WbReviewContentAdapter } from "~/features/gateway/WbReviewContentAdapter/abstractions.js";
 import { WbReviewRowProvider } from "~/features/gateway/WbReviewRowProvider/abstractions.js";
 import { Routes } from "~/routes.js";
@@ -32,7 +32,7 @@ interface MenuStubProps {
 }
 
 vi.mock(
-    "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsRoute.js",
+    "@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsRoute.js",
     async () => {
         const React = await import("react");
         return {
@@ -53,7 +53,7 @@ vi.mock(
 );
 
 vi.mock(
-    "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsMenu.js",
+    "@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsMenu.js",
     async () => {
         const React = await import("react");
         return {

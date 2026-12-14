@@ -2,15 +2,15 @@ import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { getEntryTitle } from "@webiny/api-headless-cms/utils/getEntryTitle.js";
 import { UpdateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
-import { ReviewTargetEditor } from "@webiny/api-workflows/features/review/ReviewTargetEditor/index.js";
+import { ReviewTargetEditor } from "@webiny/workflows/api/features/review/ReviewTargetEditor/index.js";
 import type {
     ReviewTargetContent,
     ReviewTargetEditorField,
     ReviewTargetEditorReadParams,
     ReviewTargetEditorUpdateParams,
     ReviewTargetEditorUpdateResult
-} from "@webiny/api-workflows/features/review/ReviewTargetEditor/abstractions.js";
-import { ReviewTargetEditorError } from "@webiny/api-workflows/domain/review/errors.js";
+} from "@webiny/workflows/api/features/review/ReviewTargetEditor/abstractions.js";
+import { ReviewTargetEditorError } from "@webiny/workflows/api/domain/review/errors.js";
 import { isCmsNamespace } from "~/utils/appName.js";
 import { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
 import { toEditorFields } from "./toEditorFields.js";
@@ -20,7 +20,7 @@ import {
     GENERIC_VALIDATION_MESSAGE,
     getModelSafeValidationMessage
 } from "./getModelSafeValidationMessage.js";
-import { PersistenceError } from "@webiny/api-workflows/domain/PersistenceError.js";
+import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 
 /**
  * The `cms.<modelId>` editor of the AI step's built-in tools (spec 9.3, R172). `read` returns the

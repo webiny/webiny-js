@@ -1,6 +1,6 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { ReviewListReadFilter } from "@webiny/api-workflows/domain/review/types.js";
-import type { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
+import type { ReviewListReadFilter } from "@webiny/workflows/api/domain/review/types.js";
+import type { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 
 export interface IWbPageReviewReadFilter {
     /**

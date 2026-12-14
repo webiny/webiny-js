@@ -1,5 +1,5 @@
 import type { Container } from "@webiny/di";
-import { ListWorkflowsUseCase } from "@webiny/api-workflows/features/workflow/ListWorkflows/index.js";
+import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/ListWorkflows/index.js";
 import { engineCalls } from "./engineCalls.js";
 
 class CountingListWorkflows implements ListWorkflowsUseCase.Interface {

@@ -1,6 +1,6 @@
 import type { Page } from "@webiny/app-website-builder/domain/Page/Page.js";
 import { TableRowMapper } from "@webiny/app-website-builder/presentation/pages/PageList/components/Table/abstractions.js";
-import { isReviewSelectable } from "@webiny/app-workflows/review/domain/isReviewSelectable.js";
+import { isReviewSelectable } from "@webiny/workflows/admin/review/domain/isReviewSelectable.js";
 import "~/types.js";
 
 class WbReviewTableRowMapperDecoratorImpl implements TableRowMapper.Interface {

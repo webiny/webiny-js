@@ -1,5 +1,5 @@
 import { PermanentlyDeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/permanentlyDeleteEntry/abstractions.js";
-import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
+import { ActiveReviewGuard } from "@webiny/workflows/admin/review/trash/ActiveReviewGuard/abstractions.js";
 import { EntryActionCancelledError } from "@webiny/app-headless-cms/domain/contentEntry/errors.js";
 
 class PermanentlyDeleteEntryUseCaseReviewDecoratorImpl

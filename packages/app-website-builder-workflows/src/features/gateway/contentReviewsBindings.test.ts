@@ -8,15 +8,15 @@ import { WebsocketEvent } from "@webiny/app-websockets/events/WebsocketEvent.js"
 import { WebsocketEventHandler } from "@webiny/app-websockets/events/abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { createAbstraction } from "@webiny/feature/admin";
-import type { IReviewContentAdapter } from "@webiny/app-workflows/review/content/IReviewContentAdapter.js";
-import { AppReviewRowProvider } from "@webiny/app-workflows/review/mounting/AppReviewRowProvider.js";
-import type { IReviewRowProvider } from "@webiny/app-workflows/review/presentation/reviewList/abstractions.js";
-import { ReviewNotificationHandler } from "@webiny/app-workflows/review/mounting/ReviewNotificationHandler.js";
-import { ReviewNotificationService } from "@webiny/app-workflows/review/notifications/abstractions.js";
-import { ReviewActivity } from "@webiny/app-workflows/review/activity/abstractions.js";
-import { ReviewChangeMessageHandler } from "@webiny/app-workflows/review/mounting/ReviewChangeMessageHandler.js";
-import { WORKFLOWS_REVIEW_CHANGED_ACTION } from "@webiny/app-workflows/review/domain/constants.js";
-import { WORKFLOWS_NOTIFICATION_ACTION } from "@webiny/app-workflows/review/domain/constants.js";
+import type { IReviewContentAdapter } from "@webiny/workflows/admin/review/content/IReviewContentAdapter.js";
+import { AppReviewRowProvider } from "@webiny/workflows/admin/review/mounting/AppReviewRowProvider.js";
+import type { IReviewRowProvider } from "@webiny/workflows/admin/review/presentation/reviewList/abstractions.js";
+import { ReviewNotificationHandler } from "@webiny/workflows/admin/review/mounting/ReviewNotificationHandler.js";
+import { ReviewNotificationService } from "@webiny/workflows/admin/review/notifications/abstractions.js";
+import { ReviewActivity } from "@webiny/workflows/admin/review/activity/abstractions.js";
+import { ReviewChangeMessageHandler } from "@webiny/workflows/admin/review/mounting/ReviewChangeMessageHandler.js";
+import { WORKFLOWS_REVIEW_CHANGED_ACTION } from "@webiny/workflows/admin/review/domain/constants.js";
+import { WORKFLOWS_NOTIFICATION_ACTION } from "@webiny/workflows/admin/review/domain/constants.js";
 import { WbReviewFeature } from "./feature.js";
 import { WbReviewRowProvider } from "./WbReviewRowProvider/abstractions.js";
 

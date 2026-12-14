@@ -2,8 +2,8 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "@webiny/app-workflows/review/domain/ReviewState.js";
+import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import type { ReviewStateValue } from "@webiny/workflows/admin/review/domain/ReviewState.js";
 import { toListPublishRow } from "./toListPublishRow.js";
 
 function createEntry(reviewState: ReviewStateValue | null, status: string): CmsContentEntry {

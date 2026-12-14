@@ -1,8 +1,8 @@
 import { PageAfterUpdateEventHandler } from "@webiny/api-website-builder/features/pages/UpdatePage/index.js";
 import { ROOT_FOLDER } from "@webiny/api-website-builder/constants.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { SyncTargetFolderUseCase } from "@webiny/api-workflows/features/review/SyncTargetFolder/index.js";
-import { PersistenceError } from "@webiny/api-workflows/domain/PersistenceError.js";
+import { SyncTargetFolderUseCase } from "@webiny/workflows/api/features/review/SyncTargetFolder/index.js";
+import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 import { WB_PAGE_FOLDER_TYPE } from "~/constants.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";
 

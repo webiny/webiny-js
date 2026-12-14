@@ -1,5 +1,5 @@
 import type { Container } from "@webiny/di";
-import { InspectRoutingUseCase } from "@webiny/api-workflows/features/routing/InspectRouting/index.js";
+import { InspectRoutingUseCase } from "@webiny/workflows/api/features/routing/InspectRouting/index.js";
 import { engineCalls } from "./engineCalls.js";
 
 class CountingInspectRouting implements InspectRoutingUseCase.Interface {

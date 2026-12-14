@@ -1,7 +1,7 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
-import type { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
-import type { ReassignReviewStepUseCase } from "@webiny/api-workflows/features/review/ReassignReviewStep/index.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
+import type { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
+import type { ReassignReviewStepUseCase } from "@webiny/workflows/api/features/review/ReassignReviewStep/index.js";
 import type { CmsEntryReviewGuardService } from "../CmsEntryReviewGuardService/index.js";
 
 export interface ReassignCmsEntryReviewStepInput {

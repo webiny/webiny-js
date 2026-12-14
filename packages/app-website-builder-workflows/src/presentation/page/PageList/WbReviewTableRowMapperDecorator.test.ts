@@ -6,9 +6,9 @@ import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
 import { WbPageStatus } from "@webiny/app-website-builder/constants.js";
 import { TableRowMapper as TableRowMapperAbstraction } from "@webiny/app-website-builder/presentation/pages/PageList/components/Table/abstractions.js";
 import { TableRowMapper as BaseTableRowMapper } from "@webiny/app-website-builder/presentation/pages/PageList/components/Table/TableRowMapper.js";
-import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import { StepState } from "@webiny/app-workflows/review/domain/StepState.js";
+import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import type { ReviewStateValue } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
 import "~/types.js";
 import { WbReviewTableRowMapperDecorator } from "./WbReviewTableRowMapperDecorator.js";
 

@@ -1,4 +1,4 @@
-import type { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js";
+import type { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
 import type { WbPermissions } from "@webiny/api-website-builder/features/permissions/abstractions.js";
 
 /**

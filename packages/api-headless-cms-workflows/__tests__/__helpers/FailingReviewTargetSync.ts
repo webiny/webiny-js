@@ -1,6 +1,6 @@
 import type { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
-import { ReviewTargetSync } from "@webiny/api-workflows/features/review/ReviewTargetSync/index.js";
+import { ReviewTargetSync } from "@webiny/workflows/api/features/review/ReviewTargetSync/index.js";
 
 export const TARGET_SYNC_FAILURE = "The target revision is locked.";
 

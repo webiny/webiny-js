@@ -8,7 +8,7 @@ import type { WbPage } from "@webiny/api-website-builder/domain/page/abstraction
 import { MovePageUseCase } from "@webiny/api-website-builder/features/pages/MovePage/index.js";
 import { PageAfterUpdateEvent } from "@webiny/api-website-builder/features/pages/UpdatePage/events.js";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import { ReviewRepository } from "@webiny/api-workflows/domain/review/abstractions/ReviewRepository.js";
+import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
 import { createPage } from "~tests/__helpers/pages.js";
 import { expectOk } from "~tests/__helpers/pages.js";

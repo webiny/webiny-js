@@ -14,14 +14,14 @@ import { ContentEntryListConfig } from "@webiny/app-headless-cms/exports/admin/c
 import { ModelContext } from "@webiny/app-headless-cms/admin/components/ModelProvider/index.js";
 import { EntryProvider } from "@webiny/app-headless-cms/admin/hooks/useEntry.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import type { ReviewStateValue } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import type { ReviewWorkflow } from "@webiny/app-workflows/review/domain/types.js";
-import { GetBoundWorkflowUseCase } from "@webiny/app-workflows/review/useCases/getBoundWorkflow/abstractions.js";
-import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/boundWorkflow/feature.js";
+import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import type { ReviewStateValue } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import type { ReviewWorkflow } from "@webiny/workflows/admin/review/domain/types.js";
+import { GetBoundWorkflowUseCase } from "@webiny/workflows/admin/review/useCases/getBoundWorkflow/abstractions.js";
+import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
 import { CmsReviewScheduleEntryAction } from "./CmsReviewScheduleEntryAction.js";
 import { MODEL } from "~/testing/models.js";
-import { boundWorkflowResult } from "@webiny/app-workflows/review/testing/boundWorkflowResult.js";
+import { boundWorkflowResult } from "@webiny/workflows/admin/review/testing/boundWorkflowResult.js";
 
 interface FakeActionProps {
     name: string;

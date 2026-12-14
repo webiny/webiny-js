@@ -2,7 +2,7 @@ import { WbPermissions } from "@webiny/api-website-builder/features/permissions/
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { FolderLevelPermissions } from "@webiny/api-aco/features/flp/FolderLevelPermissions/index.js";
 import { ROOT_FOLDER } from "@webiny/api-website-builder/constants.js";
-import type { FolderReadRule } from "@webiny/api-workflows/features/identity/FolderReadRule.js";
+import type { FolderReadRule } from "@webiny/workflows/api/features/identity/FolderReadRule.js";
 import type { WbPageTarget } from "../WbPageTargetReader/abstractions.js";
 import { WbPageAccess as Abstraction } from "./abstractions.js";
 

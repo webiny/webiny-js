@@ -8,7 +8,7 @@ import { TeamFactory } from "@webiny/api-core/features/security/teams/shared/abs
 import { TeamStorageError } from "@webiny/api-core/features/security/teams/shared/errors.js";
 import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListTeams/index.js";
 import type { ListTeamsInput } from "@webiny/api-core/features/security/teams/shared/types.js";
-import type { WorkflowValues } from "@webiny/api-workflows/domain/workflow/types.js";
+import type { WorkflowValues } from "@webiny/workflows/api/domain/workflow/types.js";
 import { createWorkflowValues } from "~tests/__workflows/workflow.js";
 import { storeWorkflow } from "~tests/__workflows/workflow.js";
 import { createAuthorEntry } from "~tests/__helpers/entries.js";

@@ -6,7 +6,7 @@ import { EntryRevisionAfterDeleteEvent } from "@webiny/api-headless-cms/features
 import { EntryRevisionBeforeDeleteEvent } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntryRevision/events.js";
 import { EntryRevisionAfterDeleteEventHandler } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntryRevision/index.js";
 import { EntryRevisionBeforeDeleteEventHandler } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntryRevision/index.js";
-import { GetReviewUseCase } from "@webiny/api-workflows/features/review/GetReview/index.js";
+import { GetReviewUseCase } from "@webiny/workflows/api/features/review/GetReview/index.js";
 import { createAuthorEntry } from "~tests/__helpers/entries.js";
 import { expectOk } from "~tests/__helpers/entries.js";
 import { getAuthorModel } from "~tests/__helpers/entries.js";

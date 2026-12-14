@@ -1,4 +1,4 @@
-import { WorkflowModelParser } from "@webiny/api-workflows/features/model/WorkflowModelParser/index.js";
+import { WorkflowModelParser } from "@webiny/workflows/api/features/model/WorkflowModelParser/index.js";
 
 /** A stand-in for the Website Builder app's parser, so CMS tests can bind `wb.page` (R46). */
 class FakeWbWorkflowModelParserImpl implements WorkflowModelParser.Interface {

@@ -1,5 +1,5 @@
-import { ERROR_FIELDS } from "@webiny/app-workflows/review/gateway/reviewFields.js";
-import { REVIEW_WITH_FLAGS_FIELDS } from "@webiny/app-workflows/review/gateway/reviewFields.js";
+import { ERROR_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
+import { REVIEW_WITH_FLAGS_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 
 export const LIST_CMS_ENTRY_REVIEWS = /* GraphQL */ `
     query ListCmsEntryReviews(

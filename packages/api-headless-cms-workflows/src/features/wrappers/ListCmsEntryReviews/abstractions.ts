@@ -1,17 +1,17 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { ReviewListScope } from "@webiny/api-workflows/domain/review/ReviewListScope.js";
+import type { ReviewListScope } from "@webiny/workflows/api/domain/review/ReviewListScope.js";
 import type {
     ReviewListMeta,
     ReviewListSort,
     ReviewListWhere,
     ReviewWithViewerFlags
-} from "@webiny/api-workflows/domain/review/types.js";
+} from "@webiny/workflows/api/domain/review/types.js";
 import type {
     WorkflowsNotAuthenticatedError,
     WorkflowsNotAuthorizedError
-} from "@webiny/api-workflows/domain/permissions/errors.js";
-import type { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
-import type { ListReviewsUseCase } from "@webiny/api-workflows/features/review/ListReviews/index.js";
+} from "@webiny/workflows/api/domain/permissions/errors.js";
+import type { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+import type { ListReviewsUseCase } from "@webiny/workflows/api/features/review/ListReviews/index.js";
 
 export interface ListCmsEntryReviewsWhere extends ReviewListWhere {
     /** Only the reviews of this model (the model id, without `cms.`, R94). */

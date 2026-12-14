@@ -1,16 +1,16 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { StepCandidate } from "@webiny/api-workflows/domain/routing/types.js";
+import type { StepCandidate } from "@webiny/workflows/api/domain/routing/types.js";
 import type {
     WorkflowsNotAuthenticatedError,
     WorkflowsNotAuthorizedError
-} from "@webiny/api-workflows/domain/permissions/errors.js";
+} from "@webiny/workflows/api/domain/permissions/errors.js";
 import type {
     ReviewPersistenceError,
     ReviewTargetNotFoundError
-} from "@webiny/api-workflows/domain/review/errors.js";
-import type { ListStepCandidatesUseCase } from "@webiny/api-workflows/features/routing/ListStepCandidates/index.js";
-import type { GetWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetWorkflow/index.js";
-import type { WorkflowNotFoundError } from "@webiny/api-workflows/domain/workflow/errors.js";
+} from "@webiny/workflows/api/domain/review/errors.js";
+import type { ListStepCandidatesUseCase } from "@webiny/workflows/api/features/routing/ListStepCandidates/index.js";
+import type { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
+import type { WorkflowNotFoundError } from "@webiny/workflows/api/domain/workflow/errors.js";
 
 export interface ListCmsEntryStepCandidatesInput {
     workflowId: string;

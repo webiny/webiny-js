@@ -1,5 +1,5 @@
 import { ListEntriesGraphQLFieldSelection } from "@webiny/app-headless-cms/exports/admin/cms/entry/list.js";
-import { REVIEW_SYSTEM_WORKFLOW_SELECTION } from "@webiny/app-workflows/review/gateway/reviewFields.js";
+import { REVIEW_SYSTEM_WORKFLOW_SELECTION } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 
 class CmsReviewListEntriesFieldSelectionImpl implements ListEntriesGraphQLFieldSelection.Interface {
     getSelection(): string[] {

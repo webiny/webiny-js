@@ -27,7 +27,7 @@ import { WebsiteBuilderFeature } from "@webiny/api-website-builder";
 import { WebsiteBuilderWorkflowsFeature } from "@webiny/api-website-builder-workflows";
 import { WebsiteBuilderSchedulerFeature } from "@webiny/api-website-builder-scheduler";
 import { WebsocketsFeature } from "@webiny/api-websockets";
-import { WorkflowsFeature } from "@webiny/api-workflows";
+import { WorkflowsFeature } from "@webiny/workflows/api";
 import { SchedulerFeature } from "@webiny/api-scheduler";
 
 /** Installs a hosting-specific transport adapter into the per-request container at its interleave point. */

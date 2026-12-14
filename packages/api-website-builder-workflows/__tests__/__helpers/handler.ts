@@ -6,7 +6,7 @@ import { createMockTaskService } from "@webiny/background-tasks/testing/index.js
 import { WebsiteBuilderFeature } from "@webiny/api-website-builder";
 import { Extension as LanguagesExtension } from "@webiny/languages/api/Extension.js";
 import { NoopFolderLevelPermissions } from "@webiny/api-aco/features/flp/FolderLevelPermissions/index.js";
-import { WorkflowsFeature } from "@webiny/api-workflows";
+import { WorkflowsFeature } from "@webiny/workflows/api";
 import { FakeCmsWorkflowModelParser } from "./FakeCmsWorkflowModelParser.js";
 import { FakeCmsEntryTargetLoader } from "./FakeCmsEntryTargetLoader.js";
 import { WebsiteBuilderWorkflowsFeature } from "~/index.js";

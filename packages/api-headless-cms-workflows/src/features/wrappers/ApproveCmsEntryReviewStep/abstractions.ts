@@ -1,6 +1,6 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
-import type { ApproveReviewStepUseCase } from "@webiny/api-workflows/features/review/ApproveReviewStep/index.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
+import type { ApproveReviewStepUseCase } from "@webiny/workflows/api/features/review/ApproveReviewStep/index.js";
 import type { CmsEntryReviewGuardService } from "../CmsEntryReviewGuardService/index.js";
 
 export interface ApproveCmsEntryReviewStepInput {

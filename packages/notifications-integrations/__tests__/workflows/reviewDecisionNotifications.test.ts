@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/feature/api";
 import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { ReviewRecipientReadFilter } from "@webiny/api-workflows/features/notifications/ReviewRecipientReadFilter/index.js";
+import { ReviewRecipientReadFilter } from "@webiny/workflows/api/features/notifications/ReviewRecipientReadFilter/index.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
-import { WorkflowModelParserService } from "@webiny/api-workflows/features/model/WorkflowModelParserService/index.js";
+import { WorkflowModelParserService } from "@webiny/workflows/api/features/model/WorkflowModelParserService/index.js";
 import {
     ReviewApprovedEventHandler,
     ReviewStepApprovedEventHandler
-} from "@webiny/api-workflows/features/review/ApproveReviewStep/index.js";
-import { ReviewStepRejectedEventHandler } from "@webiny/api-workflows/features/review/RejectReviewStep/index.js";
-import type { Actor, ReviewData } from "@webiny/api-workflows/domain/review/types.js";
+} from "@webiny/workflows/api/features/review/ApproveReviewStep/index.js";
+import { ReviewStepRejectedEventHandler } from "@webiny/workflows/api/features/review/RejectReviewStep/index.js";
+import type { Actor, ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 import { SECRET } from "../__helpers/secret.js";
 import { RecordingLogger } from "../__helpers/RecordingLogger.js";
 import { FakeReadFilter } from "../__helpers/FakeReadFilter.js";

@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/api";
-import { StartReviewStepUseCase } from "@webiny/api-workflows/features/review/StartReviewStep/index.js";
+import { StartReviewStepUseCase } from "@webiny/workflows/api/features/review/StartReviewStep/index.js";
 import { CmsEntryReviewGuardService } from "../CmsEntryReviewGuardService/index.js";
 import { StartCmsEntryReviewStepUseCase as UseCase } from "./abstractions.js";
 

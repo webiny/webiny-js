@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { IEditorReviewSession } from "@webiny/app-workflows/review/editor/abstractions.js";
+import type { IEditorReviewSession } from "@webiny/workflows/admin/review/editor/abstractions.js";
 
 export const CmsEntryReview = createAbstraction<IEditorReviewSession>("Cms/Workflows/EntryReview");
 

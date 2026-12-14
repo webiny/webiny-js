@@ -1,11 +1,11 @@
-import { getAiActor } from "@webiny/api-workflows/domain/ai/getAiActor.js";
+import { getAiActor } from "@webiny/workflows/api/domain/ai/getAiActor.js";
 import type {
     Actor,
     ReviewData,
     ReviewStep,
     StepState
-} from "@webiny/api-workflows/domain/review/types.js";
-import type { StepRunTaskIdentity } from "@webiny/api-workflows/domain/review/getStaleStepRunReason.js";
+} from "@webiny/workflows/api/domain/review/types.js";
+import type { StepRunTaskIdentity } from "@webiny/workflows/api/domain/review/getStaleStepRunReason.js";
 import {
     AI_MODEL,
     AI_STEP_ID,

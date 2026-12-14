@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "@webiny/admin-ui";
-import type { TargetReviewPresenter } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
-import { ReviewTooltip } from "@webiny/app-workflows/review/presentation/targetReview/components/ReviewTooltip.js";
+import type { TargetReviewPresenter } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
+import { ReviewTooltip } from "@webiny/workflows/admin/review/presentation/targetReview/components/ReviewTooltip.js";
 import { ReactComponent as PublishIcon } from "@webiny/icons/publish.svg";
 
 export interface DisabledPublishButtonProps {

@@ -1,5 +1,5 @@
-import { ReviewCacheSyncHandler } from "@webiny/app-workflows/review/cache/ReviewCacheSyncHandler.js";
-import { ReviewChangedHandler } from "@webiny/app-workflows/review/events/ReviewChangedHandler.js";
+import { ReviewCacheSyncHandler } from "@webiny/workflows/admin/review/cache/ReviewCacheSyncHandler.js";
+import { ReviewChangedHandler } from "@webiny/workflows/admin/review/events/ReviewChangedHandler.js";
 import { WbReviewPageCacheWriter } from "./abstractions.js";
 
 /*

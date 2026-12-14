@@ -2,13 +2,13 @@ import { Result } from "@webiny/feature/api";
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { isSingletonModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js";
-import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import {
     WorkflowPersistenceError,
     WorkflowValidationError
-} from "@webiny/api-workflows/domain/workflow/errors.js";
+} from "@webiny/workflows/api/domain/workflow/errors.js";
 import { toCmsNamespace } from "~/utils/appName.js";
 import { isBindableModel } from "~/utils/isBindableModel.js";
 import { ListCmsEntryWorkflowsUseCase } from "../ListCmsEntryWorkflows/index.js";

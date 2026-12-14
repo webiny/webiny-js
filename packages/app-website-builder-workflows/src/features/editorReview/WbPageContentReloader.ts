@@ -2,7 +2,7 @@ import type { Editor } from "@webiny/app-website-builder/editorSdk/Editor.js";
 import type { GetPageUseCase } from "@webiny/app-website-builder/features/pages/getPage/abstractions.js";
 import type { FullPageCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";
 import { pageToEditorDocument } from "@webiny/app-website-builder/presentation/pages/PageEditor/pageDocument.js";
-import type { IReviewContentReloader } from "@webiny/app-workflows/review/content/IReviewContentReloader.js";
+import type { IReviewContentReloader } from "@webiny/workflows/admin/review/content/IReviewContentReloader.js";
 import type { IPageEditorDocument } from "~/Components/PageEditor/pageEditorDocument.js";
 
 /*

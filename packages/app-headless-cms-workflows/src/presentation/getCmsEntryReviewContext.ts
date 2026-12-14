@@ -1,6 +1,6 @@
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
 import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
-import type { TargetReviewContext } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
+import type { TargetReviewContext } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
 
 export function getCmsEntryReviewContext(
     model: CmsModel,

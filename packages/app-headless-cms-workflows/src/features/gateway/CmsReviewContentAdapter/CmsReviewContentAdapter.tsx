@@ -1,7 +1,7 @@
 import React from "react";
 import { ModelsCache } from "@webiny/app-headless-cms/features/model/abstractions.js";
 import { Routes } from "@webiny/app-headless-cms/routes.js";
-import type { ReviewContentRef } from "@webiny/app-workflows/review/content/IReviewContentAdapter.js";
+import type { ReviewContentRef } from "@webiny/workflows/admin/review/content/IReviewContentAdapter.js";
 import { renderModelIconOrFallback } from "~/utils/renderModelIconOrFallback.js";
 import { isCmsAppName } from "~/utils/appName.js";
 import { parseAppName } from "~/utils/appName.js";

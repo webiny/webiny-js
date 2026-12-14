@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/api";
-import { getStaleStepRunReason } from "@webiny/api-workflows/domain/review/getStaleStepRunReason.js";
-import type { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
-import type { StepRunStaleCheckService } from "@webiny/api-workflows/features/stepRun/StepRunStaleCheckService/index.js";
+import { getStaleStepRunReason } from "@webiny/workflows/api/domain/review/getStaleStepRunReason.js";
+import type { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
+import type { StepRunStaleCheckService } from "@webiny/workflows/api/features/stepRun/StepRunStaleCheckService/index.js";
 
 /** The stored review, replaced by the test to cancel or restart it during the model call. */
 export interface StoredReview {

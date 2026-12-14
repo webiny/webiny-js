@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
-import { DeleteTargetReviewsUseCase } from "@webiny/api-workflows/features/review/DeleteTargetReviews/index.js";
-import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
+import { DeleteTargetReviewsUseCase } from "@webiny/workflows/api/features/review/DeleteTargetReviews/index.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 
 class FailingDeleteTargetReviews implements DeleteTargetReviewsUseCase.Interface {
     public constructor(private decoratee: DeleteTargetReviewsUseCase.Interface) {}

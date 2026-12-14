@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
-import { ListWorkflowsUseCase } from "@webiny/api-workflows/features/workflow/ListWorkflows/index.js";
+import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/ListWorkflows/index.js";
 
 const REPEATED_CURSOR = "same-cursor";
 

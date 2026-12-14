@@ -1,13 +1,13 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { ReviewData, ReviewViewer } from "@webiny/api-workflows/domain/review/types.js";
+import type { ReviewData, ReviewViewer } from "@webiny/workflows/api/domain/review/types.js";
 import type {
     WorkflowsNotAuthenticatedError,
     WorkflowsNotAuthorizedError
-} from "@webiny/api-workflows/domain/permissions/errors.js";
+} from "@webiny/workflows/api/domain/permissions/errors.js";
 import type {
     ReviewNotFoundError,
     ReviewPersistenceError
-} from "@webiny/api-workflows/domain/review/errors.js";
+} from "@webiny/workflows/api/domain/review/errors.js";
 
 export interface CmsEntryReviewGuardServiceParams {
     reviewId: string;

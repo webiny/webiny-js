@@ -1,7 +1,7 @@
 import React from "react";
 import { useFeature } from "@webiny/app";
-import { WorkflowEditorMenu } from "@webiny/app-workflows/editor/mounting/components/WorkflowEditorMenu.js";
-import { WorkflowEditorRoute } from "@webiny/app-workflows/editor/mounting/components/WorkflowEditorRoute.js";
+import { WorkflowEditorMenu } from "@webiny/workflows/admin/editor/mounting/components/WorkflowEditorMenu.js";
+import { WorkflowEditorRoute } from "@webiny/workflows/admin/editor/mounting/components/WorkflowEditorRoute.js";
 import { CmsWorkflowEditorMountingFeature } from "~/features/editorMounting/feature.js";
 import { Routes } from "~/routes.js";
 

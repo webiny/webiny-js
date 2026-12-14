@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ReviewTargetEditor } from "@webiny/api-workflows/features/review/ReviewTargetEditor/index.js";
-import { WorkflowBypassService } from "@webiny/api-workflows/features/bypass/WorkflowBypassService/index.js";
+import { ReviewTargetEditor } from "@webiny/workflows/api/features/review/ReviewTargetEditor/index.js";
+import { WorkflowBypassService } from "@webiny/workflows/api/features/bypass/WorkflowBypassService/index.js";
 import type { CmsContext, CmsEntry, CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
 import { createTestContext } from "~tests/__helpers/testContext.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";

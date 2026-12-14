@@ -1,16 +1,16 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 import type {
     ReviewActiveOnTrashAction,
     ReviewPersistenceError,
     ReviewTargetNotFoundError
-} from "@webiny/api-workflows/domain/review/errors.js";
+} from "@webiny/workflows/api/domain/review/errors.js";
 import type {
     WorkflowsNotAuthenticatedError,
     WorkflowsNotAuthorizedError
-} from "@webiny/api-workflows/domain/permissions/errors.js";
-import type { ListTargetReviewsUseCase } from "@webiny/api-workflows/features/review/ListTargetReviews/index.js";
-import type { CancelTargetReviewsUseCase } from "@webiny/api-workflows/features/review/CancelTargetReviews/index.js";
+} from "@webiny/workflows/api/domain/permissions/errors.js";
+import type { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
+import type { CancelTargetReviewsUseCase } from "@webiny/workflows/api/features/review/CancelTargetReviews/index.js";
 
 export interface CancelWebsiteBuilderPageReviewsForDeleteInput {
     /** The page id (all revisions). */

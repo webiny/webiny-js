@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
-import { GetReviewStepRunUseCase } from "@webiny/api-workflows/features/stepRun/GetReviewStepRun/index.js";
-import { canViewStepRunByPermission } from "@webiny/api-workflows/domain/review/canViewStepRunByPermission.js";
-import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
+import { GetReviewStepRunUseCase } from "@webiny/workflows/api/features/stepRun/GetReviewStepRun/index.js";
+import { canViewStepRunByPermission } from "@webiny/workflows/api/domain/review/canViewStepRunByPermission.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import { CmsEntryReviewGuardService } from "../CmsEntryReviewGuardService/index.js";
 import { GetCmsEntryReviewStepRunUseCase as UseCase } from "./abstractions.js";
 

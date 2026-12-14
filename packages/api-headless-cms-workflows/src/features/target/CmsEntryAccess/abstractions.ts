@@ -1,7 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { CmsGroup, CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import type { CmsEntryTarget } from "../CmsEntryTargetReader/abstractions.js";
-import type { FolderReadRule } from "@webiny/api-workflows/features/identity/FolderReadRule.js";
+import type { FolderReadRule } from "@webiny/workflows/api/features/identity/FolderReadRule.js";
 
 export interface CmsEntryFolderReadParams {
     /** Read as the current identity before the check (A19). */

@@ -8,10 +8,10 @@ import type { EditorPage } from "@webiny/website-builder-sdk";
 import { usePublishPage } from "@webiny/app-website-builder/features/pages/index.js";
 import { useSelectFromDocument } from "@webiny/app-website-builder/BaseEditor/hooks/useSelectFromDocument.js";
 import { Routes } from "@webiny/app-website-builder/routes.js";
-import { FORCE_PUBLISH_DIALOG } from "@webiny/app-workflows/review/publishingOverrides/constants.js";
-import type { ForcePublishConfirmParams } from "@webiny/app-workflows/review/publishingOverrides/components/ForcePublishConfirmParams.js";
-import { FORCE_PUBLISH_PAGE_ACTIVE_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
-import { FORCE_PUBLISH_PAGE_NO_REVIEW_TEXT } from "@webiny/app-workflows/review/publishingOverrides/forcePublishCopy.js";
+import { FORCE_PUBLISH_DIALOG } from "@webiny/workflows/admin/review/publishingOverrides/constants.js";
+import type { ForcePublishConfirmParams } from "@webiny/workflows/admin/review/publishingOverrides/components/ForcePublishConfirmParams.js";
+import { FORCE_PUBLISH_PAGE_ACTIVE_REVIEW_TEXT } from "@webiny/workflows/admin/review/publishingOverrides/forcePublishCopy.js";
+import { FORCE_PUBLISH_PAGE_NO_REVIEW_TEXT } from "@webiny/workflows/admin/review/publishingOverrides/forcePublishCopy.js";
 import { WbPageReviewFeature } from "~/features/editorReview/feature.js";
 
 /*

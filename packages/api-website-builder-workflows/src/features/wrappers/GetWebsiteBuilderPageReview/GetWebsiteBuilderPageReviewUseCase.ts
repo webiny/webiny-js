@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/api";
-import { getReviewViewerFlags } from "@webiny/api-workflows/domain/review/getReviewViewerFlags.js";
-import { redactAssignmentRecords } from "@webiny/api-workflows/domain/assignment/redactAssignmentRecords.js";
-import { attachAssignmentRecords } from "@webiny/api-workflows/domain/assignment/attachAssignmentRecords.js";
-import { ListReviewAssignmentsUseCase } from "@webiny/api-workflows/features/assignment/ListReviewAssignments/index.js";
+import { getReviewViewerFlags } from "@webiny/workflows/api/domain/review/getReviewViewerFlags.js";
+import { redactAssignmentRecords } from "@webiny/workflows/api/domain/assignment/redactAssignmentRecords.js";
+import { attachAssignmentRecords } from "@webiny/workflows/api/domain/assignment/attachAssignmentRecords.js";
+import { ListReviewAssignmentsUseCase } from "@webiny/workflows/api/features/assignment/ListReviewAssignments/index.js";
 import { WbPageReviewGuardService } from "../WbPageReviewGuardService/index.js";
 import { GetWebsiteBuilderPageReviewUseCase as UseCase } from "./abstractions.js";
 

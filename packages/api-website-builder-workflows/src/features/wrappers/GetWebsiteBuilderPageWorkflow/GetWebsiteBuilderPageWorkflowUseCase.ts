@@ -1,14 +1,14 @@
 import { Result } from "@webiny/feature/api";
-import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js";
+import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
 import { WbPermissions } from "@webiny/api-website-builder/features/permissions/abstractions.js";
-import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import { canReadWbWorkflows } from "../shared/canReadWbWorkflows.js";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { GetWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetWorkflow/index.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
 import {
     WorkflowNotFoundError,
     WorkflowPersistenceError
-} from "@webiny/api-workflows/domain/workflow/errors.js";
+} from "@webiny/workflows/api/domain/workflow/errors.js";
 import { isWbWorkflow } from "../shared/wbWorkflows.js";
 import { GetWebsiteBuilderPageWorkflowUseCase as UseCase } from "./abstractions.js";
 

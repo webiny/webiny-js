@@ -1,5 +1,5 @@
 import type { Container } from "@webiny/di";
-import { DeleteWorkflowUseCase } from "@webiny/api-workflows/features/workflow/DeleteWorkflow/index.js";
+import { DeleteWorkflowUseCase } from "@webiny/workflows/api/features/workflow/DeleteWorkflow/index.js";
 import { engineCalls } from "./engineCalls.js";
 
 class CountingDeleteWorkflow implements DeleteWorkflowUseCase.Interface {

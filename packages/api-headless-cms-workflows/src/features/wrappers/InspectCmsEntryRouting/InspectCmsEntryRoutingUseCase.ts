@@ -1,13 +1,13 @@
 import { Result } from "@webiny/feature/api";
 import { ROOT_FOLDER } from "@webiny/api-headless-cms/constants.js";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js";
-import { InspectRoutingUseCase } from "@webiny/api-workflows/features/routing/InspectRouting/index.js";
-import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
+import { InspectRoutingUseCase } from "@webiny/workflows/api/features/routing/InspectRouting/index.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import {
     WorkflowPersistenceError,
     WorkflowValidationError
-} from "@webiny/api-workflows/domain/workflow/errors.js";
+} from "@webiny/workflows/api/domain/workflow/errors.js";
 import { getModelIdFromAppName } from "~/utils/appName.js";
 import { toCmsFolderType } from "~/utils/folderType.js";
 import { InspectCmsEntryRoutingUseCase as UseCase } from "./abstractions.js";

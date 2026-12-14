@@ -1,22 +1,22 @@
 import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { UpdatePageUseCase } from "@webiny/api-website-builder/features/pages/UpdatePage/index.js";
-import { ReviewTargetEditor } from "@webiny/api-workflows/features/review/ReviewTargetEditor/index.js";
+import { ReviewTargetEditor } from "@webiny/workflows/api/features/review/ReviewTargetEditor/index.js";
 import type {
     ReviewTargetContent,
     ReviewTargetEditorField,
     ReviewTargetEditorReadParams,
     ReviewTargetEditorUpdateParams,
     ReviewTargetEditorUpdateResult
-} from "@webiny/api-workflows/features/review/ReviewTargetEditor/abstractions.js";
-import { ReviewTargetEditorError } from "@webiny/api-workflows/domain/review/errors.js";
+} from "@webiny/workflows/api/features/review/ReviewTargetEditor/abstractions.js";
+import { ReviewTargetEditorError } from "@webiny/workflows/api/domain/review/errors.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";
 import { WbPageTargetReader } from "./WbPageTargetReader/index.js";
 import { WbPageAccess } from "./WbPageAccess/index.js";
 import { toWbPageEditorFields } from "./toWbPageEditorFields.js";
 import { describeWbPageEditorValue, isWbPageEditorValue } from "./isWbPageEditorValue.js";
 import { toWbPageProperties } from "./toWbPageProperties.js";
-import { PersistenceError } from "@webiny/api-workflows/domain/PersistenceError.js";
+import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 
 /**
  * The `wb.page` editor of the AI step's built-in tools (spec 9.3, R172). `read` returns the whole

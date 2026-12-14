@@ -1,10 +1,10 @@
 import { action } from "mobx";
 import { observable } from "mobx";
-import type { IEditorReviewSession } from "@webiny/app-workflows/review/editor/abstractions.js";
-import type { TargetReviewPresenter } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
-import { createFakePresenter } from "@webiny/app-workflows/review/testing/fakeTargetReviewPresenter.js";
-import { createTargetReviewViewModel } from "@webiny/app-workflows/review/testing/createTargetReviewViewModel.js";
-import type { FakeTargetReviewPresenter } from "@webiny/app-workflows/review/testing/fakeTargetReviewPresenter.js";
+import type { IEditorReviewSession } from "@webiny/workflows/admin/review/editor/abstractions.js";
+import type { TargetReviewPresenter } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
+import { createFakePresenter } from "@webiny/workflows/admin/review/testing/fakeTargetReviewPresenter.js";
+import { createTargetReviewViewModel } from "@webiny/workflows/admin/review/testing/createTargetReviewViewModel.js";
+import type { FakeTargetReviewPresenter } from "@webiny/workflows/admin/review/testing/fakeTargetReviewPresenter.js";
 
 export interface EntrySession {
     session: IEditorReviewSession;

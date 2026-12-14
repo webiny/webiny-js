@@ -1,5 +1,5 @@
 import type { Container } from "@webiny/di";
-import { GetReviewUseCase } from "@webiny/api-workflows/features/review/GetReview/index.js";
+import { GetReviewUseCase } from "@webiny/workflows/api/features/review/GetReview/index.js";
 import { engineCalls } from "./engineCalls.js";
 
 class CountingGetReview implements GetReviewUseCase.Interface {

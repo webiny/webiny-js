@@ -26,8 +26,8 @@ import { failTargetSync } from "~tests/__helpers/FailingReviewTargetSync.js";
 import { registerTestAutomation } from "~tests/__helpers/TestAutomationDefinition.js";
 import { abortedTasks, resetFakeTasks, triggeredTasks } from "~tests/__helpers/FakeTaskService.js";
 import { registerFakeGetTask } from "~tests/__helpers/FakeGetTask.js";
-import { ReviewRepository } from "@webiny/api-workflows/domain/review/abstractions/ReviewRepository.js";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
+import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 import { createExtraModelPlugins } from "~tests/__cms/extraModels.js";
 import { RestartCmsEntryReviewStepUseCase } from "~/features/wrappers/RestartCmsEntryReviewStep/index.js";
 

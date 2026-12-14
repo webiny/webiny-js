@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { GetPageGraphQLFieldSelection } from "@webiny/app-website-builder/features/pages/getPage/abstractions.js";
-import { REVIEW_SYSTEM_WORKFLOW_SELECTION } from "@webiny/app-workflows/review/gateway/reviewFields.js";
+import { REVIEW_SYSTEM_WORKFLOW_SELECTION } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
 import { WbReviewGetPageFieldSelection } from "./WbReviewGetPageFieldSelection.js";
 
 describe("WbReviewGetPageFieldSelection", () => {

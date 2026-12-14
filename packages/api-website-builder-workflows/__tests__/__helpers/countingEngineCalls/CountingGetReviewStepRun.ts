@@ -1,5 +1,5 @@
 import type { Container } from "@webiny/di";
-import { GetReviewStepRunUseCase } from "@webiny/api-workflows/features/stepRun/GetReviewStepRun/index.js";
+import { GetReviewStepRunUseCase } from "@webiny/workflows/api/features/stepRun/GetReviewStepRun/index.js";
 import { engineCalls } from "./engineCalls.js";
 
 class CountingGetReviewStepRun implements GetReviewStepRunUseCase.Interface {

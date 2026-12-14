@@ -4,14 +4,15 @@
   "type": "module",
   "scripts": {},
   "dependencies": {
-    "@webiny/api-composition-aws-ddb": "latest",
-    "@webiny/api-composition-aws-ddb-os": "latest",
     "@webiny/api-aco": "latest",
     "@webiny/api-audit-logs": "latest",
+    "@webiny/api-composition-aws-ddb": "latest",
+    "@webiny/api-composition-aws-ddb-os": "latest",
     "@webiny/api-core": "latest",
     "@webiny/api-file-manager": "latest",
     "@webiny/api-file-manager-aco": "latest",
     "@webiny/api-file-manager-s3": "latest",
+    "@webiny/api-graphql": "latest",
     "@webiny/api-headless-cms": "latest",
     "@webiny/api-headless-cms-aco": "latest",
     "@webiny/api-headless-cms-scheduler": "latest",
@@ -24,10 +25,9 @@
     "@webiny/api-website-builder-scheduler": "latest",
     "@webiny/api-website-builder-workflows": "latest",
     "@webiny/api-websockets": "latest",
-    "@webiny/api-workflows": "latest",
     "@webiny/aws-sdk": "latest",
     "@webiny/build-tools": "latest",
     "@webiny/db-dynamodb": "latest",
-    "@webiny/api-graphql": "latest"
+    "@webiny/workflows": "latest"
   }
 }

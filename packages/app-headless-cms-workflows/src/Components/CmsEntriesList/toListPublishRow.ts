@@ -1,5 +1,5 @@
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import type { ListPublishRow } from "@webiny/app-workflows/review/presentation/listActions/ListPublishRow.js";
+import type { ListPublishRow } from "@webiny/workflows/admin/review/presentation/listActions/ListPublishRow.js";
 import type { ICmsEntryMetaWithReview } from "~/types.js";
 
 // What the shared publish gates need to know about an entry list row. Pure.

@@ -1,6 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import { SyncTargetFolderUseCase } from "@webiny/api-workflows/features/review/SyncTargetFolder/index.js";
-import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
+import { SyncTargetFolderUseCase } from "@webiny/workflows/api/features/review/SyncTargetFolder/index.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 
 export class FailingSyncTargetFolder implements SyncTargetFolderUseCase.Interface {
     public constructor(private decoratee: SyncTargetFolderUseCase.Interface) {}

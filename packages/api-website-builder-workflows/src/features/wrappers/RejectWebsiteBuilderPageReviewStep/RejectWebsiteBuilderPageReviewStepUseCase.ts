@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/api";
-import { RejectReviewStepUseCase } from "@webiny/api-workflows/features/review/RejectReviewStep/index.js";
+import { RejectReviewStepUseCase } from "@webiny/workflows/api/features/review/RejectReviewStep/index.js";
 import { WbPageReviewGuardService } from "../WbPageReviewGuardService/index.js";
 import { RejectWebsiteBuilderPageReviewStepUseCase as UseCase } from "./abstractions.js";
 

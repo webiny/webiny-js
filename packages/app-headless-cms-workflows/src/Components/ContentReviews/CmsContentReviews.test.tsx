@@ -15,10 +15,10 @@ import { DiContainerProvider } from "@webiny/app";
 import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
-import { createWorkflowsIdentityContext } from "@webiny/app-workflows/review/testing/createWorkflowsIdentityContext.js";
-import type { IReviewContentAdapter } from "@webiny/app-workflows/review/content/IReviewContentAdapter.js";
-import type { IReviewContentTypesSource } from "@webiny/app-workflows/review/presentation/reviewList/IReviewContentTypesSource.js";
-import type { IReviewRowProvider } from "@webiny/app-workflows/review/presentation/reviewList/abstractions.js";
+import { createWorkflowsIdentityContext } from "@webiny/workflows/admin/review/testing/createWorkflowsIdentityContext.js";
+import type { IReviewContentAdapter } from "@webiny/workflows/admin/review/content/IReviewContentAdapter.js";
+import type { IReviewContentTypesSource } from "@webiny/workflows/admin/review/presentation/reviewList/IReviewContentTypesSource.js";
+import type { IReviewRowProvider } from "@webiny/workflows/admin/review/presentation/reviewList/abstractions.js";
 import { CmsReviewContentAdapter } from "~/features/gateway/CmsReviewContentAdapter/abstractions.js";
 import { CmsReviewRowProvider } from "~/features/gateway/CmsReviewRowProvider/abstractions.js";
 import { CmsContentReviewsPresenterFeature } from "~/presentation/contentReviews/feature.js";
@@ -60,7 +60,7 @@ const registered = vi.hoisted(() => {
 });
 
 vi.mock(
-    "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsRoute.js",
+    "@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsRoute.js",
     async () => {
         const React = await import("react");
         const { createReactiveComponent } = await import("@webiny/app-admin");
@@ -92,7 +92,7 @@ vi.mock(
 );
 
 vi.mock(
-    "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsMenu.js",
+    "@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsMenu.js",
     async () => {
         const React = await import("react");
         return {

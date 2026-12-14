@@ -4,7 +4,7 @@ import { useFeature } from "@webiny/app";
 import { ContentEntryListConfig } from "@webiny/app-headless-cms/admin/config/contentEntries/index.js";
 import { IsModelPublishable } from "@webiny/app-headless-cms/exports/admin/cms.js";
 import { useModel } from "@webiny/app-headless-cms/admin/components/ModelProvider/index.js";
-import { ReviewContentReviewsOverlaySidebarItem } from "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsOverlaySidebarItem.js";
+import { ReviewContentReviewsOverlaySidebarItem } from "@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsOverlaySidebarItem.js";
 import { CmsReviewFeature } from "~/features/gateway/feature.js";
 import { createAppName } from "~/utils/appName.js";
 

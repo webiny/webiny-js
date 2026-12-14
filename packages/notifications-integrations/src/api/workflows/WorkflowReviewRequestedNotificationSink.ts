@@ -1,8 +1,8 @@
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { ConcurrencySlots } from "@webiny/utils";
-import { ReviewNotificationSink } from "@webiny/api-workflows/features/notifications/ReviewNotificationSink/index.js";
-import { WorkflowModelParserService } from "@webiny/api-workflows/features/model/WorkflowModelParserService/index.js";
-import { getErrorLogFields } from "@webiny/api-workflows/features/notifications/shared/getErrorLogFields.js";
+import { ReviewNotificationSink } from "@webiny/workflows/api/features/notifications/ReviewNotificationSink/index.js";
+import { WorkflowModelParserService } from "@webiny/workflows/api/features/model/WorkflowModelParserService/index.js";
+import { getErrorLogFields } from "@webiny/workflows/api/features/notifications/shared/getErrorLogFields.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
 import { NotificationType } from "@webiny/notifications/api/domain/notification/abstractions.js";
 import { getReviewNotificationLink } from "./getReviewNotificationLink.js";

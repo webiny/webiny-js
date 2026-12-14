@@ -1,5 +1,5 @@
 import { Result } from "@webiny/feature/api";
-import { TakeOverReviewStepUseCase } from "@webiny/api-workflows/features/review/TakeOverReviewStep/index.js";
+import { TakeOverReviewStepUseCase } from "@webiny/workflows/api/features/review/TakeOverReviewStep/index.js";
 import { CmsEntryReviewGuardService } from "../CmsEntryReviewGuardService/index.js";
 import { TakeOverCmsEntryReviewStepUseCase as UseCase } from "./abstractions.js";
 

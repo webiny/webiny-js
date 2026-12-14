@@ -2,7 +2,7 @@ import { Result } from "@webiny/feature/admin";
 import { BulkDeleteEntriesByIdsUseCase } from "@webiny/app-headless-cms/features/contentEntry/bulkDeleteEntriesByIds/abstractions.js";
 import type { DeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntry/abstractions.js";
 import { EntryActionCancelledError } from "@webiny/app-headless-cms/domain/contentEntry/errors.js";
-import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
+import { ActiveReviewGuard } from "@webiny/workflows/admin/review/trash/ActiveReviewGuard/abstractions.js";
 
 type Item = BulkDeleteEntriesByIdsUseCase.Item;
 

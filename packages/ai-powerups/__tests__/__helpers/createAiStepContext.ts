@@ -14,7 +14,7 @@ import {
     WebsocketsListConnectionsUseCase,
     WebsocketsSendToConnectionsUseCase
 } from "@webiny/api-websockets/exports/api.js";
-import { WorkflowsFeature } from "@webiny/api-workflows";
+import { WorkflowsFeature } from "@webiny/workflows/api";
 import { CmsWorkflowsFeature } from "@webiny/api-headless-cms-workflows";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
 import { PROJECT_PACKAGE_FEATURE_NAME } from "@webiny/wcp/types.js";

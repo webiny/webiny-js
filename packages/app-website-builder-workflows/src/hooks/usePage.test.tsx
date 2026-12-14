@@ -6,9 +6,9 @@ import { it } from "vitest";
 import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
 import { PageDtoMapper } from "@webiny/app-website-builder/domain/Page/index.js";
 import { PageProvider } from "@webiny/app-website-builder/presentation/pages/PageList/hooks/usePage.js";
-import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
-import { StepState } from "@webiny/app-workflows/review/domain/StepState.js";
-import type { SystemWorkflowValue } from "@webiny/app-workflows/review/domain/types.js";
+import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
+import { StepState } from "@webiny/workflows/admin/review/domain/StepState.js";
+import type { SystemWorkflowValue } from "@webiny/workflows/admin/review/domain/types.js";
 import "~/types.js";
 import { usePage } from "./usePage.js";
 

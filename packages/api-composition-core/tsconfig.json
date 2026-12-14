@@ -22,10 +22,10 @@
     { "path": "../api-website-builder-scheduler" },
     { "path": "../api-website-builder-workflows" },
     { "path": "../api-websockets" },
-    { "path": "../api-workflows" },
     { "path": "../background-tasks" },
     { "path": "../feature" },
-    { "path": "../handler" }
+    { "path": "../handler" },
+    { "path": "../workflows" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -74,14 +74,14 @@
       "@webiny/api-website-builder-workflows": ["../api-website-builder-workflows/src"],
       "@webiny/api-websockets/*": ["../api-websockets/src/*"],
       "@webiny/api-websockets": ["../api-websockets/src"],
-      "@webiny/api-workflows/*": ["../api-workflows/src/*"],
-      "@webiny/api-workflows": ["../api-workflows/src"],
       "@webiny/background-tasks/*": ["../background-tasks/src/*"],
       "@webiny/background-tasks": ["../background-tasks/src"],
       "@webiny/feature/*": ["../feature/src/*"],
       "@webiny/feature": ["../feature/src"],
       "@webiny/handler/*": ["../handler/src/*"],
-      "@webiny/handler": ["../handler/src"]
+      "@webiny/handler": ["../handler/src"],
+      "@webiny/workflows/*": ["../workflows/src/*"],
+      "@webiny/workflows": ["../workflows/src"]
     }
   }
 }

@@ -5,7 +5,7 @@ import type {
 } from "@webiny/api-headless-cms-tasks/features/DeleteModelTask/types.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
-import { ListWorkflowsUseCase } from "@webiny/api-workflows/features/workflow/ListWorkflows/index.js";
+import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/ListWorkflows/index.js";
 import { ModelBoundToWorkflowError } from "~/domain/errors.js";
 import { toCmsNamespace } from "~/utils/appName.js";
 

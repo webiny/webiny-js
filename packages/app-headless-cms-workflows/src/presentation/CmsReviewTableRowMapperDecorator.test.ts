@@ -5,7 +5,7 @@ import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { TableRowMapper } from "@webiny/app-headless-cms/exports/admin/cms/entry/list.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
+import { ReviewState } from "@webiny/workflows/admin/review/domain/ReviewState.js";
 import { CmsReviewTableRowMapperDecorator } from "~/presentation/CmsReviewTableRowMapperDecorator.js";
 
 interface BaseState {

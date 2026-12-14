@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
-import { GetActiveTargetReviewUseCase } from "@webiny/api-workflows/features/review/GetActiveTargetReview/index.js";
-import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
+import { GetActiveTargetReviewUseCase } from "@webiny/workflows/api/features/review/GetActiveTargetReview/index.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 
 class FailingGetActiveTargetReview implements GetActiveTargetReviewUseCase.Interface {
     public constructor(private decoratee: GetActiveTargetReviewUseCase.Interface) {}

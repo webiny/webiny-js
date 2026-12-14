@@ -2,11 +2,11 @@ import { createAbstraction, type Result } from "@webiny/feature/api";
 import type {
     WorkflowsNotAuthenticatedError,
     WorkflowsNotAuthorizedError
-} from "@webiny/api-workflows/domain/permissions/errors.js";
+} from "@webiny/workflows/api/domain/permissions/errors.js";
 import type {
     WorkflowPersistenceError,
     WorkflowValidationError
-} from "@webiny/api-workflows/domain/workflow/errors.js";
+} from "@webiny/workflows/api/domain/workflow/errors.js";
 import type { ListCmsEntryWorkflowsUseCase } from "../ListCmsEntryWorkflows/index.js";
 
 export interface ListCmsEntryWorkflowModelsInput {

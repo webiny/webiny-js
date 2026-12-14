@@ -1,6 +1,6 @@
 import { TableRowMapper } from "@webiny/app-headless-cms/exports/admin/cms/entry/list.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import { isReviewSelectable } from "@webiny/app-workflows/review/domain/isReviewSelectable.js";
+import { isReviewSelectable } from "@webiny/workflows/admin/review/domain/isReviewSelectable.js";
 import type { ICmsEntryMetaWithReview } from "~/types.js";
 
 class CmsReviewTableRowMapper implements TableRowMapper.Interface {

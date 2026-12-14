@@ -1,5 +1,5 @@
 import { PageBeforeUpdateEventHandler } from "@webiny/api-website-builder/features/pages/UpdatePage/index.js";
-import { ReviewTargetUpdateGuard } from "@webiny/api-workflows/features/review/ReviewTargetUpdateGuard/index.js";
+import { ReviewTargetUpdateGuard } from "@webiny/workflows/api/features/review/ReviewTargetUpdateGuard/index.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";
 
 /**

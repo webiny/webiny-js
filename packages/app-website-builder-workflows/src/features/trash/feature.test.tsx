@@ -17,10 +17,10 @@ import { DeletePageUseCase } from "@webiny/app-website-builder/features/pages/de
 import { DeletePageRevisionUseCase } from "@webiny/app-website-builder/features/pages/deletePageRevision/abstractions.js";
 import { BulkDeletePresenter } from "@webiny/app-website-builder/presentation/pages/bulkActions/abstractions.js";
 import { BulkDeletePagesByIdsUseCase } from "@webiny/app-website-builder/features/pages/bulkDeletePagesByIds/abstractions.js";
-import { ReviewNotificationService } from "@webiny/app-workflows/review/notifications/abstractions.js";
-import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
-import { createTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/createTrashUseCaseFakes.js";
-import { registerTrashUseCaseFakes } from "@webiny/app-workflows/review/testing/registerTrashUseCaseFakes.js";
+import { ReviewNotificationService } from "@webiny/workflows/admin/review/notifications/abstractions.js";
+import { ActiveReviewGuard } from "@webiny/workflows/admin/review/trash/ActiveReviewGuard/abstractions.js";
+import { createTrashUseCaseFakes } from "@webiny/workflows/admin/review/testing/createTrashUseCaseFakes.js";
+import { registerTrashUseCaseFakes } from "@webiny/workflows/admin/review/testing/registerTrashUseCaseFakes.js";
 import { WebsiteBuilderWorkflows } from "~/index.js";
 import { WbReviewTrashFeature } from "./feature.js";
 
@@ -37,7 +37,7 @@ vi.mock("~/Components/index.js", () => {
 });
 
 vi.mock(
-    "@webiny/app-workflows/review/publishingOverrides/components/ForcePublishConfirmConfig.js",
+    "@webiny/workflows/admin/review/publishingOverrides/components/ForcePublishConfirmConfig.js",
     () => {
         return { ForcePublishConfirmConfig: () => null };
     }

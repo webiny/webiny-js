@@ -1,10 +1,10 @@
 import { Result } from "@webiny/feature/api";
 import { ROOT_FOLDER } from "@webiny/api-website-builder/constants.js";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js";
-import { InspectRoutingUseCase } from "@webiny/api-workflows/features/routing/InspectRouting/index.js";
-import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
-import { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
+import { InspectRoutingUseCase } from "@webiny/workflows/api/features/routing/InspectRouting/index.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
+import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { WB_PAGE_FOLDER_TYPE, WB_PAGE_NAMESPACE } from "~/constants.js";
 import { InspectWebsiteBuilderPageRoutingUseCase as UseCase } from "./abstractions.js";
 

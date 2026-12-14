@@ -1,10 +1,10 @@
 import { Result } from "@webiny/feature/api";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
-import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
-import { ListReviewsUseCase } from "@webiny/api-workflows/features/review/ListReviews/index.js";
-import { getReviewViewerFlags } from "@webiny/api-workflows/domain/review/getReviewViewerFlags.js";
-import { canReassignByPermission } from "@webiny/api-workflows/domain/review/canReassignByPermission.js";
-import { ReviewPersistenceError } from "@webiny/api-workflows/domain/review/errors.js";
+import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
+import { ListReviewsUseCase } from "@webiny/workflows/api/features/review/ListReviews/index.js";
+import { getReviewViewerFlags } from "@webiny/workflows/api/domain/review/getReviewViewerFlags.js";
+import { canReassignByPermission } from "@webiny/workflows/api/domain/review/canReassignByPermission.js";
+import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 import { CmsEntryReviewReadFilter } from "~/features/target/CmsEntryReviewReadFilter/index.js";
 import { isBindableModel } from "~/utils/isBindableModel.js";
 import { ListCmsEntryReviewsUseCase as UseCase } from "./abstractions.js";

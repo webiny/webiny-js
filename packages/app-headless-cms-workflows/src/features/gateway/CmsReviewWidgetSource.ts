@@ -1,5 +1,5 @@
 import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
-import { ReviewWidgetSource } from "@webiny/app-workflows/review/widgetSource/abstractions.js";
+import { ReviewWidgetSource } from "@webiny/workflows/admin/review/widgetSource/abstractions.js";
 import { toContentTypes } from "~/presentation/contentReviews/toContentTypes.js";
 import { createAppName } from "~/utils/appName.js";
 import { CmsReviewRowProvider } from "./CmsReviewRowProvider/abstractions.js";

@@ -1,6 +1,6 @@
 import { computed } from "mobx";
 import type { ContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
-import type { IReviewUnsavedChanges } from "@webiny/app-workflows/review/content/IReviewUnsavedChanges.js";
+import type { IReviewUnsavedChanges } from "@webiny/workflows/admin/review/content/IReviewUnsavedChanges.js";
 
 /*
  * Blocks Request review while the entry form has edits that are not saved: the review would read

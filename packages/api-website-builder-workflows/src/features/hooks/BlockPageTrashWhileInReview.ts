@@ -1,8 +1,8 @@
 import { PageBeforeTrashEventHandler } from "@webiny/api-website-builder/features/pages/TrashPage/index.js";
-import { GetBoundWorkflowUseCase } from "@webiny/api-workflows/features/workflow/GetBoundWorkflow/index.js";
-import { ListTargetReviewsUseCase } from "@webiny/api-workflows/features/review/ListTargetReviews/index.js";
-import { ReviewActiveOnTrashError } from "@webiny/api-workflows/domain/review/errors.js";
-import { toBlockingReview } from "@webiny/api-workflows/domain/review/toBlockingReview.js";
+import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetBoundWorkflow/index.js";
+import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
+import { ReviewActiveOnTrashError } from "@webiny/workflows/api/domain/review/errors.js";
+import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";
 
 /**

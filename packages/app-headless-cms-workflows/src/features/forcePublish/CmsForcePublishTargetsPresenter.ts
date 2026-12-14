@@ -1,8 +1,8 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
 import { ModelsCache } from "@webiny/app-headless-cms/features/model/abstractions.js";
-import { ListWorkflowModelsUseCase } from "@webiny/app-workflows/editor/useCases/listWorkflowModels/abstractions.js";
-import type { PickerOption } from "@webiny/app-workflows/components/picker/PickerOption.js";
+import { ListWorkflowModelsUseCase } from "@webiny/workflows/admin/editor/useCases/listWorkflowModels/abstractions.js";
+import type { PickerOption } from "@webiny/workflows/admin/components/picker/PickerOption.js";
 import { CmsForcePublishTargetsPresenter as Abstraction } from "./abstractions.js";
 import { ALL_MODELS } from "./abstractions.js";
 import type { CmsForcePublishTargetsMode } from "./abstractions.js";

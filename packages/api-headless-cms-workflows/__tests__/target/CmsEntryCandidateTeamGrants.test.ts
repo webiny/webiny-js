@@ -5,7 +5,7 @@ import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListT
 import type { ListTeamsInput } from "@webiny/api-core/features/security/teams/shared/types.js";
 import { TeamFactory } from "@webiny/api-core/features/security/teams/shared/abstractions.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import { RoutingEvaluatorService } from "@webiny/api-workflows/features/routing/RoutingEvaluatorService/index.js";
+import { RoutingEvaluatorService } from "@webiny/workflows/api/features/routing/RoutingEvaluatorService/index.js";
 import { createContextHandler } from "~tests/__handler/context.js";
 import { AUTHOR_NAMESPACE, createAuthorEntry } from "~tests/__helpers/entries.js";
 import { ADMIN } from "~tests/__helpers/identities.js";

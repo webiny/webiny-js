@@ -3,13 +3,13 @@ import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import type { AiModel } from "@webiny/api-core/features/ai/index.js";
 import { Encryption } from "@webiny/api-core/features/encryption/index.js";
-import { StepType } from "@webiny/api-workflows/features/stepTypes/StepType/index.js";
-import type { StepRunReachService } from "@webiny/api-workflows/features/stepRun/StepRunReachService/index.js";
-import { ReviewStepNotCurrentError } from "@webiny/api-workflows/domain/review/errors.js";
-import type { Actor } from "@webiny/api-workflows/domain/review/types.js";
-import { REVIEW_STEP_TYPE } from "@webiny/api-workflows/domain/workflow/stepTypes.js";
-import type { WorkflowStep } from "@webiny/api-workflows/domain/workflow/types.js";
-import type { WorkflowAiTool } from "@webiny/api-workflows/features/aiTools/WorkflowAiTool/index.js";
+import { StepType } from "@webiny/workflows/api/features/stepTypes/StepType/index.js";
+import type { StepRunReachService } from "@webiny/workflows/api/features/stepRun/StepRunReachService/index.js";
+import { ReviewStepNotCurrentError } from "@webiny/workflows/api/domain/review/errors.js";
+import type { Actor } from "@webiny/workflows/api/domain/review/types.js";
+import { REVIEW_STEP_TYPE } from "@webiny/workflows/api/domain/workflow/stepTypes.js";
+import type { WorkflowStep } from "@webiny/workflows/api/domain/workflow/types.js";
+import type { WorkflowAiTool } from "@webiny/workflows/api/features/aiTools/WorkflowAiTool/index.js";
 import {
     AiCapabilityDisabledError,
     AiModelNotAvailableError

@@ -5,7 +5,7 @@ import { Heading } from "@webiny/admin-ui";
 import { Text } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app-admin";
 import { FullyDeleteModelError } from "@webiny/app-headless-cms/presentation/contentModels/components/fullDelete/dialog/FullyDeleteModelError.js";
-import { useWorkflowsPermission } from "@webiny/app-workflows/presentation/permissions/useWorkflowsPermission.js";
+import { useWorkflowsPermission } from "@webiny/workflows/admin/presentation/permissions/useWorkflowsPermission.js";
 import { ReactComponent as AccountTreeIcon } from "@webiny/icons/account_tree.svg";
 import { Routes } from "~/routes.js";
 import { getModelDeleteWorkflowCopy } from "./getModelDeleteWorkflowCopy.js";

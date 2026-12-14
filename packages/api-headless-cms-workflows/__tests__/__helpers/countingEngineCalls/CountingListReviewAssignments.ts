@@ -1,5 +1,5 @@
 import type { Container } from "@webiny/di";
-import { ListReviewAssignmentsUseCase } from "@webiny/api-workflows/features/assignment/ListReviewAssignments/index.js";
+import { ListReviewAssignmentsUseCase } from "@webiny/workflows/api/features/assignment/ListReviewAssignments/index.js";
 import { engineCalls } from "./engineCalls.js";
 
 class CountingListReviewAssignments implements ListReviewAssignmentsUseCase.Interface {

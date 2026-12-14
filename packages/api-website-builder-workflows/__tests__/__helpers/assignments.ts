@@ -1,7 +1,7 @@
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
-import type { AssignmentRecord } from "@webiny/api-workflows/domain/assignment/types.js";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
-import { AssignmentRepository } from "@webiny/api-workflows/domain/assignment/abstractions/AssignmentRepository.js";
+import type { AssignmentRecord } from "@webiny/workflows/api/domain/assignment/types.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
+import { AssignmentRepository } from "@webiny/workflows/api/domain/assignment/abstractions/AssignmentRepository.js";
 import { expectOk } from "./pages.js";
 import { STEP_ID } from "./engine.js";
 import { REVIEWER } from "./identities.js";

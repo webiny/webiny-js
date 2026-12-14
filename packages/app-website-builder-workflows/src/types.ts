@@ -1,4 +1,4 @@
-import type { SystemWorkflowValue } from "@webiny/app-workflows/review/domain/types.js";
+import type { SystemWorkflowValue } from "@webiny/workflows/admin/review/domain/types.js";
 
 export type WithWorkflows<T> = T & {
     workflow: SystemWorkflowValue | null;

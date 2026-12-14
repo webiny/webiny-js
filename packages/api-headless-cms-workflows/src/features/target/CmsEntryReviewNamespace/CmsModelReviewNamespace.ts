@@ -1,6 +1,6 @@
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { getCmsNamespace } from "~/utils/appName.js";
-import { CmsEntryReviewNamespace } from "@webiny/api-workflows/features/review/CmsEntryReviewNamespace/index.js";
+import { CmsEntryReviewNamespace } from "@webiny/workflows/api/features/review/CmsEntryReviewNamespace/index.js";
 
 /** Public CMS models review under `cms.<modelId>`; private models are left to their app (R51). */
 class CmsModelReviewNamespaceImpl implements CmsEntryReviewNamespace.Interface {

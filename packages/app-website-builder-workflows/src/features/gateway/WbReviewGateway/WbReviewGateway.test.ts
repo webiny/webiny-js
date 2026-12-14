@@ -5,13 +5,13 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
-import { REVIEW_FIELDS } from "@webiny/app-workflows/review/gateway/reviewFields.js";
-import { STEP_RUN_INFO_FIELDS } from "@webiny/app-workflows/review/gateway/reviewFields.js";
-import { REVIEW_WITH_FLAGS_AND_ASSIGNMENT_FIELDS } from "@webiny/app-workflows/review/gateway/reviewFields.js";
-import { REVIEW_WITH_FLAGS_FIELDS } from "@webiny/app-workflows/review/gateway/reviewFields.js";
-import { STEP_CANDIDATE_FIELDS } from "@webiny/app-workflows/review/gateway/reviewFields.js";
-import { WORKFLOW_FIELDS } from "@webiny/app-workflows/review/gateway/reviewFields.js";
-import { ReviewAppGateway as GatewayAbstraction } from "@webiny/app-workflows/review/appGateway/abstractions.js";
+import { REVIEW_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
+import { STEP_RUN_INFO_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
+import { REVIEW_WITH_FLAGS_AND_ASSIGNMENT_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
+import { REVIEW_WITH_FLAGS_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
+import { STEP_CANDIDATE_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
+import { WORKFLOW_FIELDS } from "@webiny/workflows/admin/review/gateway/reviewFields.js";
+import { ReviewAppGateway as GatewayAbstraction } from "@webiny/workflows/admin/review/appGateway/abstractions.js";
 import { WbReviewGateway } from "./WbReviewGateway.js";
 
 describe("WbReviewGateway", () => {

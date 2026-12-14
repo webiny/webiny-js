@@ -3,13 +3,13 @@ import { Notifications } from "@webiny/app-admin/features/notifications/abstract
 import { CmsModelContext } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import { BulkDeletePresenter } from "@webiny/app-headless-cms/presentation/contentEntries/bulkActions/abstractions.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms/types.js";
-import type { BlockingReview } from "@webiny/app-workflows/review/domain/types.js";
-import { classifyReviewActionError } from "@webiny/app-workflows/review/presentation/actionDialog/classifyReviewActionError.js";
-import { getActionErrorMessage } from "@webiny/app-workflows/review/presentation/actionDialog/getActionErrorMessage.js";
-import { REVIEW_TOAST_DURATION } from "@webiny/app-workflows/review/toasts/constants.js";
-import { REVIEW_TOAST_POSITION } from "@webiny/app-workflows/review/toasts/constants.js";
-import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
-import { ListBlockingReviewsUseCase } from "@webiny/app-workflows/review/useCases/listBlockingReviews/abstractions.js";
+import type { BlockingReview } from "@webiny/workflows/admin/review/domain/types.js";
+import { classifyReviewActionError } from "@webiny/workflows/admin/review/presentation/actionDialog/classifyReviewActionError.js";
+import { getActionErrorMessage } from "@webiny/workflows/admin/review/presentation/actionDialog/getActionErrorMessage.js";
+import { REVIEW_TOAST_DURATION } from "@webiny/workflows/admin/review/toasts/constants.js";
+import { REVIEW_TOAST_POSITION } from "@webiny/workflows/admin/review/toasts/constants.js";
+import { ActiveReviewGuard } from "@webiny/workflows/admin/review/trash/ActiveReviewGuard/abstractions.js";
+import { ListBlockingReviewsUseCase } from "@webiny/workflows/admin/review/useCases/listBlockingReviews/abstractions.js";
 import { createAppName } from "~/utils/appName.js";
 
 // The server refuses more ids per call (BLOCKING_REVIEWS_MAX_IDS, R265).

@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/api";
-import { RestartReviewStepUseCase } from "@webiny/api-workflows/features/review/RestartReviewStep/index.js";
-import { canRestartByPermission } from "@webiny/api-workflows/domain/review/canRestartByPermission.js";
-import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
+import { RestartReviewStepUseCase } from "@webiny/workflows/api/features/review/RestartReviewStep/index.js";
+import { canRestartByPermission } from "@webiny/workflows/api/domain/review/canRestartByPermission.js";
+import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import { CmsEntryReviewGuardService } from "../CmsEntryReviewGuardService/index.js";
 import { RestartCmsEntryReviewStepUseCase as UseCase } from "./abstractions.js";
 

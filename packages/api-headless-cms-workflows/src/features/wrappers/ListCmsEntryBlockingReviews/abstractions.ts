@@ -1,11 +1,11 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { WorkflowBlockingReview } from "@webiny/api-workflows/domain/workflow/types.js";
-import type { WorkflowPersistenceError } from "@webiny/api-workflows/domain/workflow/errors.js";
+import type { WorkflowBlockingReview } from "@webiny/workflows/api/domain/workflow/types.js";
+import type { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import type {
     ReviewPersistenceError,
     ReviewValidationError
-} from "@webiny/api-workflows/domain/review/errors.js";
-import type { WorkflowsNotAuthenticatedError } from "@webiny/api-workflows/domain/permissions/errors.js";
+} from "@webiny/workflows/api/domain/review/errors.js";
+import type { WorkflowsNotAuthenticatedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 
 /** The most entry ids one call checks (R265); the admin sends chunks of this size. */
 export const BLOCKING_REVIEWS_MAX_IDS = 200;

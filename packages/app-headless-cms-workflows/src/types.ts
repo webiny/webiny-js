@@ -1,5 +1,5 @@
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import type { SystemWorkflowValue } from "@webiny/app-workflows/review/domain/types.js";
+import type { SystemWorkflowValue } from "@webiny/workflows/admin/review/domain/types.js";
 
 export interface ICmsEntrySystemWithReview {
     workflow?: SystemWorkflowValue | null;

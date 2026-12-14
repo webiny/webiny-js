@@ -14,17 +14,17 @@ import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/featu
 import { CreateExperimentUseCase } from "@webiny/api-website-builder/features/experiments/CreateExperiment/index.js";
 import { CreateVariantUseCase } from "@webiny/api-website-builder/features/variants/CreateVariant/index.js";
 import { GraduateVariantUseCase } from "@webiny/api-website-builder/features/experiments/GraduateVariant/index.js";
-import { ReviewTargetLoader } from "@webiny/api-workflows/features/review/ReviewTargetLoader/index.js";
-import { ReviewTargetSync } from "@webiny/api-workflows/features/review/ReviewTargetSync/index.js";
-import { GetActiveTargetReviewUseCase } from "@webiny/api-workflows/features/review/GetActiveTargetReview/index.js";
+import { ReviewTargetLoader } from "@webiny/workflows/api/features/review/ReviewTargetLoader/index.js";
+import { ReviewTargetSync } from "@webiny/workflows/api/features/review/ReviewTargetSync/index.js";
+import { GetActiveTargetReviewUseCase } from "@webiny/workflows/api/features/review/GetActiveTargetReview/index.js";
 import { UpdateEntrySystemUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntrySystem/index.js";
 import { WbPageTargetReader } from "~/features/target/WbPageTargetReader/index.js";
-import { ReviewTargetReadAccess } from "@webiny/api-workflows/features/review/ReviewTargetReadAccess/index.js";
-import { ListTargetReviewsUseCase } from "@webiny/api-workflows/features/review/ListTargetReviews/index.js";
+import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
+import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
 import {
     ReviewPersistenceError,
     ReviewTargetLockedError
-} from "@webiny/api-workflows/domain/review/errors.js";
+} from "@webiny/workflows/api/domain/review/errors.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
 import { failGetBoundWorkflow } from "~tests/__helpers/FailingGetBoundWorkflow.js";
 import { createPage, expectOk } from "~tests/__helpers/pages.js";

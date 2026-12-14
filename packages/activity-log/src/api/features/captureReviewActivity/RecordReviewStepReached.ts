@@ -1,4 +1,4 @@
-import { ReviewStepReachedEventHandler } from "@webiny/api-workflows/features/review/ReviewStepReacher/events.js";
+import { ReviewStepReachedEventHandler } from "@webiny/workflows/api/features/review/ReviewStepReacher/events.js";
 import { ReviewActivityRecorder } from "./abstractions.js";
 
 /**

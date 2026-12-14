@@ -2,7 +2,7 @@ import React from "react";
 import { useFeature } from "@webiny/app";
 import { PageListConfig } from "@webiny/app-website-builder";
 import { ReactComponent as ContentReviewsIcon } from "@webiny/icons/flowchart.svg";
-import { ReviewContentReviewsOverlaySidebarItem } from "@webiny/app-workflows/review/mounting/components/ReviewContentReviewsOverlaySidebarItem.js";
+import { ReviewContentReviewsOverlaySidebarItem } from "@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsOverlaySidebarItem.js";
 import { WB_PAGE_APP } from "~/constants.js";
 import { WbReviewFeature } from "~/features/gateway/feature.js";
 

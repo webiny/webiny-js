@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Container } from "@webiny/di";
-import { AutomationDefinition } from "@webiny/api-workflows/features/automation/AutomationDefinition/index.js";
+import { AutomationDefinition } from "@webiny/workflows/api/features/automation/AutomationDefinition/index.js";
 
 /** The only automation the tests register; its id is what the seeded failed step points at. */
 export const TEST_AUTOMATION_ID = "test-automation";

@@ -1,13 +1,13 @@
 import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { StepType } from "@webiny/api-workflows/features/stepTypes/StepType/index.js";
-import { StepRunReachService } from "@webiny/api-workflows/features/stepRun/StepRunReachService/index.js";
-import { WorkflowAiToolRegistryService } from "@webiny/api-workflows/features/aiTools/WorkflowAiToolRegistryService/index.js";
-import { WorkflowValidationError } from "@webiny/api-workflows/domain/workflow/errors.js";
-import { getConfigIssueField } from "@webiny/api-workflows/domain/workflow/getConfigIssueField.js";
-import { AI_STEP_TYPE, REVIEW_STEP_TYPE } from "@webiny/api-workflows/domain/workflow/stepTypes.js";
-import type { WorkflowStep } from "@webiny/api-workflows/domain/workflow/types.js";
-import { getAiActor } from "@webiny/api-workflows/domain/ai/getAiActor.js";
+import { StepType } from "@webiny/workflows/api/features/stepTypes/StepType/index.js";
+import { StepRunReachService } from "@webiny/workflows/api/features/stepRun/StepRunReachService/index.js";
+import { WorkflowAiToolRegistryService } from "@webiny/workflows/api/features/aiTools/WorkflowAiToolRegistryService/index.js";
+import { WorkflowValidationError } from "@webiny/workflows/api/domain/workflow/errors.js";
+import { getConfigIssueField } from "@webiny/workflows/api/domain/workflow/getConfigIssueField.js";
+import { AI_STEP_TYPE, REVIEW_STEP_TYPE } from "@webiny/workflows/api/domain/workflow/stepTypes.js";
+import type { WorkflowStep } from "@webiny/workflows/api/domain/workflow/types.js";
+import { getAiActor } from "@webiny/workflows/api/domain/ai/getAiActor.js";
 import {
     AiCapabilityDisabledError,
     AiModelNotAvailableError,

@@ -1,4 +1,4 @@
-import { ReviewTargetLink } from "@webiny/api-workflows/features/notifications/ReviewTargetLink/index.js";
+import { ReviewTargetLink } from "@webiny/workflows/api/features/notifications/ReviewTargetLink/index.js";
 import { getModelIdFromAppName, isCmsNamespace } from "~/utils/appName.js";
 
 /**

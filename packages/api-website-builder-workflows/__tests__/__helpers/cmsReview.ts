@@ -1,9 +1,9 @@
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
-import type { ReviewData } from "@webiny/api-workflows/domain/review/types.js";
+import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
-import { StoreWorkflowUseCase } from "@webiny/api-workflows/features/workflow/StoreWorkflow/index.js";
-import { RequestReviewUseCase } from "@webiny/api-workflows/features/review/RequestReview/index.js";
+import { StoreWorkflowUseCase } from "@webiny/workflows/api/features/workflow/StoreWorkflow/index.js";
+import { RequestReviewUseCase } from "@webiny/workflows/api/features/review/RequestReview/index.js";
 import { expectOk } from "./pages.js";
 import { createWbWorkflowValues, WB_ADMIN_ACTOR } from "./engine.js";
 import { ARTICLE_NAMESPACE } from "./cmsModel.js";

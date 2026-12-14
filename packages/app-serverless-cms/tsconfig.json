@@ -20,11 +20,11 @@
     { "path": "../app-website-builder-scheduler" },
     { "path": "../app-website-builder-workflows" },
     { "path": "../app-websockets" },
-    { "path": "../app-workflows" },
     { "path": "../background-tasks" },
     { "path": "../lexical-editor-actions" },
     { "path": "../lexical-theme" },
-    { "path": "../plugins" }
+    { "path": "../plugins" },
+    { "path": "../workflows" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -69,8 +69,6 @@
       "@webiny/app-website-builder-workflows": ["../app-website-builder-workflows/src"],
       "@webiny/app-websockets/*": ["../app-websockets/src/*"],
       "@webiny/app-websockets": ["../app-websockets/src"],
-      "@webiny/app-workflows/*": ["../app-workflows/src/*"],
-      "@webiny/app-workflows": ["../app-workflows/src"],
       "@webiny/background-tasks/*": ["../background-tasks/src/*"],
       "@webiny/background-tasks": ["../background-tasks/src"],
       "@webiny/lexical-editor-actions/*": ["../lexical-editor-actions/src/*"],
@@ -78,7 +76,9 @@
       "@webiny/lexical-theme/*": ["../lexical-theme/src/*"],
       "@webiny/lexical-theme": ["../lexical-theme/src"],
       "@webiny/plugins/*": ["../plugins/src/*"],
-      "@webiny/plugins": ["../plugins/src"]
+      "@webiny/plugins": ["../plugins/src"],
+      "@webiny/workflows/*": ["../workflows/src/*"],
+      "@webiny/workflows": ["../workflows/src"]
     }
   }
 }

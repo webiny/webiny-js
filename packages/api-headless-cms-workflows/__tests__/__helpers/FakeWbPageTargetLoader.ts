@@ -1,4 +1,4 @@
-import { ReviewTargetLoader } from "@webiny/api-workflows/features/review/ReviewTargetLoader/index.js";
+import { ReviewTargetLoader } from "@webiny/workflows/api/features/review/ReviewTargetLoader/index.js";
 import { ADMIN } from "./identities.js";
 
 /** A stand-in `wb.page` loader, so CMS tests can create a Website Builder review (R46). */

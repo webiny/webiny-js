@@ -1,6 +1,6 @@
 import React from "react";
 import { Text } from "@webiny/admin-ui";
-import { ForcePublishApp as AppAbstraction } from "@webiny/app-workflows/settings/apps/abstractions.js";
+import { ForcePublishApp as AppAbstraction } from "@webiny/workflows/admin/settings/apps/abstractions.js";
 
 /*
  * The Website Builder has no targets to pick: pages are its only target, so `["*"]` already means

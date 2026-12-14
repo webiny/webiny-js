@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useFeature } from "@webiny/app";
 import { usePage } from "@webiny/app-website-builder/presentation/pages/PageList/hooks/usePage.js";
-import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/boundWorkflow/feature.js";
-import { getRowPublishDisabledReason } from "@webiny/app-workflows/review/presentation/listActions/getRowPublishDisabledReason.js";
+import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
+import { getRowPublishDisabledReason } from "@webiny/workflows/admin/review/presentation/listActions/getRowPublishDisabledReason.js";
 import { WB_PAGE_APP } from "~/constants.js";
 import { toListPublishRow } from "./toListPublishRow.js";
 

@@ -1,12 +1,12 @@
-import { ReviewStepRejectedEventHandler } from "@webiny/api-workflows/features/review/RejectReviewStep/index.js";
+import { ReviewStepRejectedEventHandler } from "@webiny/workflows/api/features/review/RejectReviewStep/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { ReviewRecipientReadFilter } from "@webiny/api-workflows/features/notifications/ReviewRecipientReadFilter/index.js";
-import { getErrorLogFields } from "@webiny/api-workflows/features/notifications/shared/getErrorLogFields.js";
+import { ReviewRecipientReadFilter } from "@webiny/workflows/api/features/notifications/ReviewRecipientReadFilter/index.js";
+import { getErrorLogFields } from "@webiny/workflows/api/features/notifications/shared/getErrorLogFields.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
 import { NotificationType } from "@webiny/notifications/api/domain/notification/abstractions.js";
-import { WorkflowModelParserService } from "@webiny/api-workflows/features/model/WorkflowModelParserService/index.js";
-import { buildRejectedMessage } from "@webiny/api-workflows/domain/notifications/messages/buildRejectedMessage.js";
-import { getActorName } from "@webiny/api-workflows/domain/notifications/getActorName.js";
+import { WorkflowModelParserService } from "@webiny/workflows/api/features/model/WorkflowModelParserService/index.js";
+import { buildRejectedMessage } from "@webiny/workflows/api/domain/notifications/messages/buildRejectedMessage.js";
+import { getActorName } from "@webiny/workflows/api/domain/notifications/getActorName.js";
 import { getReviewNotificationLink } from "./getReviewNotificationLink.js";
 import { toNotificationActor } from "./toNotificationActor.js";
 
