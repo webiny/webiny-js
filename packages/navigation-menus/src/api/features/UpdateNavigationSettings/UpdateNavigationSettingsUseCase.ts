@@ -13,9 +13,9 @@ import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { NavigationSettingsStaleError } from "~/api/domain/errors.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
-import { hashNavigationSettings } from "~/api/domain/NavigationSettings.js";
+import { NavigationSettingsHash } from "~/api/domain/NavigationSettingsHash.js";
 import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
-import { dropNullSettings } from "~/api/domain/settings.js";
+import { SettingsInput } from "~/api/domain/SettingsInput.js";
 import { MAX_SETTINGS_KEYS } from "~/api/domain/settings.js";
 import { MAX_SETTINGS_KEYS_MESSAGE } from "~/api/domain/settings.js";
 import type { NavigationSettingsValues } from "~/api/domain/settings.js";
@@ -49,7 +49,7 @@ class UpdateNavigationSettingsUseCaseImpl implements UseCaseAbstraction.Interfac
         }
         const current = currentResult.value;
 
-        if (hashNavigationSettings(current) !== hash) {
+        if (NavigationSettingsHash.from(current).toString() !== hash) {
             return Result.fail(new NavigationSettingsStaleError());
         }
 
@@ -61,7 +61,7 @@ class UpdateNavigationSettingsUseCaseImpl implements UseCaseAbstraction.Interfac
             if (parsed.data.global === null) {
                 global = {};
             } else {
-                global = dropNullSettings(parsed.data.global);
+                global = SettingsInput.withoutNulls(parsed.data.global);
                 maps.push({
                     ref: "global",
                     level: "global",
@@ -78,7 +78,7 @@ class UpdateNavigationSettingsUseCaseImpl implements UseCaseAbstraction.Interfac
                 delete languages[code];
                 continue;
             }
-            const dropped = dropNullSettings(values);
+            const dropped = SettingsInput.withoutNulls(values);
             languages[code] = dropped;
             maps.push({
                 ref: `languages.${code}`,
@@ -90,7 +90,7 @@ class UpdateNavigationSettingsUseCaseImpl implements UseCaseAbstraction.Interfac
         }
 
         const next: NavigationSettings = { global, languages };
-        if (hashNavigationSettings(next) === hash) {
+        if (NavigationSettingsHash.from(next).toString() === hash) {
             // Nothing changed: no write, no event.
             return Result.ok({ settings: current, hash, warnings: [] });
         }
@@ -154,7 +154,11 @@ class UpdateNavigationSettingsUseCaseImpl implements UseCaseAbstraction.Interfac
             new NavigationSettingsAfterUpdateEvent({ settings, original: current })
         );
 
-        return Result.ok({ settings, hash: hashNavigationSettings(settings), warnings });
+        return Result.ok({
+            settings,
+            hash: NavigationSettingsHash.from(settings).toString(),
+            warnings
+        });
     }
 }
 

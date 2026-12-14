@@ -25,15 +25,3 @@ export interface NavigationMenuWriteResult {
     /** Set when an editor unpublish or rollback switched a copy out of a publishing mode. */
     syncModeChanged?: NavigationMenuSyncMode;
 }
-
-export function createMenuEditToken(
-    latest: NavigationMenu,
-    publishedRevisionId: string | null
-): MenuEditToken {
-    return {
-        systemStamp: latest.systemStamp,
-        savedOn: latest.savedOn,
-        latestRevisionId: latest.id,
-        publishedRevisionId
-    };
-}

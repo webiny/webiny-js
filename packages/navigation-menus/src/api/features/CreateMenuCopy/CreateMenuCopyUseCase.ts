@@ -14,10 +14,10 @@ import { NavigationMenuDuplicatingError } from "~/api/domain/errors.js";
 import { NavigationMenuLanguageTakenError } from "~/api/domain/errors.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
-import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
-import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
-import { collectWatchIds } from "~/api/domain/watchIds.js";
-import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
+import { CopyPublish } from "~/api/domain/CopyPublish.js";
+import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
+import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
+import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 import { DEFAULT_SYNC_MODE } from "~/api/domain/defaultSyncMode.js";
 
@@ -50,7 +50,10 @@ class CreateMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
         const { menuId, language } = parsed.data;
         const syncMode = parsed.data.syncMode ?? DEFAULT_SYNC_MODE;
 
-        if (isPublishingMode(syncMode) && !(await this.permissions.canPublish("menu"))) {
+        if (
+            CopyPublish.isPublishingMode(syncMode) &&
+            !(await this.permissions.canPublish("menu"))
+        ) {
             return Result.fail(new NavigationMenuNotAuthorizedError());
         }
 
@@ -79,9 +82,11 @@ class CreateMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
             groupId,
             source: rootMenuId,
             syncMode,
-            editorWatchIds: collectWatchIds(tree, type => this.nodeTypes.get(type)),
-            clonedSourceHash: menuTreeHash(sourceTree),
-            adoptRequestedAt: isPublishingMode(syncMode) ? new Date().toISOString() : undefined
+            editorWatchIds: MenuWatchIds.collect(tree, type => this.nodeTypes.get(type)),
+            clonedSourceHash: MenuTreeHash.from(sourceTree).toString(),
+            adoptRequestedAt: CopyPublish.isPublishingMode(syncMode)
+                ? new Date().toISOString()
+                : undefined
         });
         if (createdRecord.isFail()) {
             return Result.fail(createdRecord.error);
@@ -100,7 +105,7 @@ class CreateMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
             );
         }
 
-        return Result.ok({ menu, token: createMenuEditToken(menu, null), warnings: [] });
+        return Result.ok({ menu, token: MenuEditTokenFactory.create(menu, null), warnings: [] });
     }
 }
 

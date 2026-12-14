@@ -5,7 +5,7 @@ import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface IMenuRevisionTreesRepository {
     /**
-     * Source trees (`toSourceTree`) of the menu's revisions whose `menuTreeHash` is one of the
+     * Source trees (`toSourceTree`) of the menu's revisions whose `MenuTreeHash` is one of the
      * given hashes, keyed by hash. One read of all revisions; a hash no revision has is absent.
      */
     findByTreeHashes(

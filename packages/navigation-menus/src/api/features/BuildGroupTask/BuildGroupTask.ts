@@ -19,8 +19,8 @@ import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.j
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
 import { NAVIGATION_MENUS_BUILD_RECORD_TYPE } from "~/shared/buildRecordType.js";
-import { buildKeyRecordId } from "~/api/domain/recordIds.js";
-import { collectWatchIds } from "~/api/domain/watchIds.js";
+import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
+import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
@@ -388,7 +388,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
          */
         const publishedIds = new Set(publishedResult.value.map(menu => menu.menuId));
         const publishedKeyRecordIds = publishedResult.value.map(menu =>
-            buildKeyRecordId({ slug: group.slug, language: menu.language })
+            BuildRecordId.from({ slug: group.slug, language: menu.language }).toString()
         );
         const publishedKeyIds = new Set(publishedKeyRecordIds);
         const unpublishedMenuIds = menuIds.filter(menuId => !publishedIds.has(menuId));
@@ -399,7 +399,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         const candidateKeysById = new Map<string, NavigationMenuBuildKey>();
         for (const menu of latestResult.value) {
             const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
-            const id = buildKeyRecordId(key);
+            const id = BuildRecordId.from(key).toString();
             if (!publishedKeyIds.has(id)) {
                 candidateKeysById.set(id, key);
             }
@@ -412,7 +412,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         const groupBuildsById = new Map<string, NavigationMenuBuild>();
         for (const build of [...listedBuilds, ...candidatesResult.value]) {
             if (build.groupId === groupKey) {
-                groupBuildsById.set(buildKeyRecordId(build), build);
+                const buildRecordId = BuildRecordId.from(build).toString();
+                groupBuildsById.set(buildRecordId, build);
             }
         }
         const groupBuilds = Array.from(groupBuildsById.values());
@@ -468,7 +469,10 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         const losers: NavigationMenu[] = [];
         const winnersByKey = new Set<string>();
         for (const menu of ranked) {
-            const keyId = buildKeyRecordId({ slug: group.slug, language: menu.language });
+            const keyId = BuildRecordId.from({
+                slug: group.slug,
+                language: menu.language
+            }).toString();
             if (winnersByKey.has(keyId)) {
                 losers.push(menu);
             } else {
@@ -486,7 +490,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         const keysById = new Map<string, NavigationMenuBuildKey>();
         for (const menu of published) {
             const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
-            keysById.set(buildKeyRecordId(key), key);
+            const keyRecordId = BuildRecordId.from(key).toString();
+            keysById.set(keyRecordId, key);
         }
         const keys = Array.from(keysById.values());
 
@@ -591,11 +596,11 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                      */
                     const copyLatest = params.copyLatestById.get(menu.menuId);
                     const watchIds = [
-                        ...collectWatchIds(menu.tree, type => this.nodeTypes.get(type)),
+                        ...MenuWatchIds.collect(menu.tree, type => this.nodeTypes.get(type)),
                         ...output.generatedWatchIds
                     ];
                     if (copyLatest) {
-                        const copyWatchIds = collectWatchIds(copyLatest.tree, type =>
+                        const copyWatchIds = MenuWatchIds.collect(copyLatest.tree, type =>
                             this.nodeTypes.get(type)
                         );
                         watchIds.push(...copyWatchIds);
@@ -644,11 +649,12 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
     private async cleanUp(params: ICleanUpParams): Promise<IPassOutcome> {
         const { groupKey, ownerToken, request, owner, statesById } = params;
 
-        const passKeyIds = params.keys.map(key => buildKeyRecordId(key));
+        const passKeyIds = params.keys.map(key => BuildRecordId.from(key).toString());
         const passKeys = new Set(passKeyIds);
-        const staleBuilds = params.groupBuilds.filter(
-            build => !passKeys.has(buildKeyRecordId(build))
-        );
+        const staleBuilds = params.groupBuilds.filter(build => {
+            const buildRecordId = BuildRecordId.from(build).toString();
+            return !passKeys.has(buildRecordId);
+        });
         const pending = pendingDeletions(request, owner);
 
         // A deleted menu loses its sync state before its builds.

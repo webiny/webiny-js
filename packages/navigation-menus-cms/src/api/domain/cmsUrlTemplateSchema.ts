@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { validateUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 
 const MAX_LENGTH = 500;
 
@@ -20,7 +20,7 @@ export const cmsUrlTemplateSchema: z.ZodType<string> = z
         message: "Start with / (not // or /\\) or with http:// or https://."
     })
     .superRefine((value, ctx) => {
-        for (const message of validateUrlTemplate(value).errors) {
+        for (const message of UrlTemplate.validate(value).errors) {
             ctx.addIssue({ code: "custom", message });
         }
     });

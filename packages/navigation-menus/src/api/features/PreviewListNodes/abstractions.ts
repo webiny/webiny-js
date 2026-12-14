@@ -19,7 +19,7 @@ export interface PreviewListNodesInput {
     nodes: NavigationMenuNode[];
 }
 
-/** "noUrl": the type gave no URL; "unsafeUrl": the URL failed `resolveNodeUrl`. */
+/** "noUrl": the type gave no URL; "unsafeUrl": the URL failed `NodeUrl.resolve`. */
 export type ListPreviewUrlReason = "noUrl" | "unsafeUrl";
 
 export interface ListPreviewNode {

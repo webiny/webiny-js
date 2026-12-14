@@ -16,7 +16,7 @@ import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_GROUP_MODEL_ID } from "~/api/domain/constants.js";
 import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
-import { groupRecordId } from "~/api/domain/recordIds.js";
+import { GroupRecordId } from "~/api/domain/GroupRecordId.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 import type { NavigationMenuGroupCreateInput } from "~/api/domain/NavigationMenuGroup.js";
 import type { NavigationMenuGroupPatch } from "~/api/domain/NavigationMenuGroup.js";
@@ -52,7 +52,7 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuGroupValues>(
                     modelResult.value,
-                    { id: groupRecordId(groupId) }
+                    { id: GroupRecordId.from(groupId).toString() }
                 );
             if (entryResult.isFail()) {
                 if (entryResult.error.code === ENTRY_NOT_FOUND_CODE) {
@@ -155,7 +155,7 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
-            const recordIds = groupIds.map(groupId => groupRecordId(groupId));
+            const recordIds = groupIds.map(groupId => GroupRecordId.from(groupId).toString());
             const entriesResult =
                 await this.getLatestEntriesByIdsRepository.execute<NavigationMenuGroupValues>(
                     modelResult.value,
@@ -224,7 +224,7 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
             const values = storageValues as NavigationMenuGroupValues;
             const { entry } = await this.createEntryDataFactory.create<NavigationMenuGroupValues>(
                 modelResult.value,
-                { id: groupRecordId(group.groupId), values }
+                { id: GroupRecordId.from(group.groupId).toString(), values }
             );
 
             const createResult = await this.createEntryRepository.execute(modelResult.value, entry);
@@ -253,7 +253,7 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuGroupValues>(
                     modelResult.value,
-                    { id: groupRecordId(groupId) }
+                    { id: GroupRecordId.from(groupId).toString() }
                 );
             if (entryResult.isFail()) {
                 if (entryResult.error.code === ENTRY_NOT_FOUND_CODE) {
@@ -298,7 +298,7 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuGroupValues>(
                     modelResult.value,
-                    { id: groupRecordId(groupId) }
+                    { id: GroupRecordId.from(groupId).toString() }
                 );
             if (entryResult.isFail()) {
                 if (entryResult.error.code === ENTRY_NOT_FOUND_CODE) {
@@ -340,7 +340,7 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuGroupValues>(
                     modelResult.value,
-                    { id: groupRecordId(groupId) }
+                    { id: GroupRecordId.from(groupId).toString() }
                 );
             if (entryResult.isFail()) {
                 // Already deleted: deleting is idempotent so a half-done menu delete can be retried.

@@ -16,7 +16,7 @@ import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
 import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
-import { settingsRecordId } from "~/api/domain/recordIds.js";
+import { SettingsRecordId } from "~/api/domain/SettingsRecordId.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuSettingsValues } from "~/api/domain/NavigationMenuSettingsRecord.js";
@@ -54,7 +54,7 @@ class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interfac
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuSettingsValues>(
                     modelResult.value,
-                    { id: settingsRecordId(menuId) }
+                    { id: SettingsRecordId.from(menuId).toString() }
                 );
             if (entryResult.isFail()) {
                 if (entryResult.error.code === ENTRY_NOT_FOUND_CODE) {
@@ -84,7 +84,7 @@ class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interfac
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
-            const recordIds = menuIds.map(menuId => settingsRecordId(menuId));
+            const recordIds = menuIds.map(menuId => SettingsRecordId.from(menuId).toString());
             const entriesResult =
                 await this.getLatestEntriesByIdsRepository.execute<NavigationMenuSettingsValues>(
                     modelResult.value,
@@ -243,7 +243,7 @@ class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interfac
             const { entry } =
                 await this.createEntryDataFactory.create<NavigationMenuSettingsValues>(
                     modelResult.value,
-                    { id: settingsRecordId(record.menuId), values }
+                    { id: SettingsRecordId.from(record.menuId).toString(), values }
                 );
 
             const createResult = await this.createEntryRepository.execute(modelResult.value, entry);
@@ -272,7 +272,7 @@ class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interfac
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuSettingsValues>(
                     modelResult.value,
-                    { id: settingsRecordId(menuId) }
+                    { id: SettingsRecordId.from(menuId).toString() }
                 );
             if (entryResult.isFail()) {
                 if (entryResult.error.code === ENTRY_NOT_FOUND_CODE) {
@@ -315,7 +315,7 @@ class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interfac
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuSettingsValues>(
                     modelResult.value,
-                    { id: settingsRecordId(menuId) }
+                    { id: SettingsRecordId.from(menuId).toString() }
                 );
             if (entryResult.isFail()) {
                 if (entryResult.error.code === ENTRY_NOT_FOUND_CODE) {

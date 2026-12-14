@@ -13,11 +13,12 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { MAX_MENU_SUMMARIES } from "~/api/domain/constants.js";
-import { buildKeyRecordId } from "~/api/domain/recordIds.js";
-import { isOwnerHeartbeatFresh } from "~/api/domain/isOwnerHeartbeatFresh.js";
-import { countNodeIssues } from "~/api/domain/countNodeIssues.js";
-import { menuNeedsAttention } from "~/api/domain/menuNeedsAttention.js";
-import { countTranslationFlags } from "~/api/domain/translationFlags.js";
+import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
+import { GroupOwnerLiveness } from "~/api/domain/GroupOwnerLiveness.js";
+import { NodeIssueCounts } from "~/api/domain/NodeIssueCounts.js";
+import { MenuAttention } from "~/api/domain/MenuAttention.js";
+import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
+import { MenuGroupRoot } from "~/api/domain/MenuGroupRoot.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuBuildKey } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuBuildError } from "~/api/domain/NavigationMenuGroupOwner.js";
@@ -109,7 +110,7 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
             const group = record ? groupsById.get(record.groupId) : undefined;
             if (group) {
                 const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
-                const recordId = buildKeyRecordId(key);
+                const recordId = BuildRecordId.from(key).toString();
                 buildKeys.set(recordId, key);
             }
         }
@@ -118,7 +119,7 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(buildsResult.error);
         }
         const buildEntries = buildsResult.value.map((build): [string, NavigationMenuBuild] => [
-            buildKeyRecordId(build),
+            BuildRecordId.from(build).toString(),
             build
         ]);
         const buildsByRecordId = new Map(buildEntries);
@@ -129,7 +130,7 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
             const group = record ? groupsById.get(record.groupId) : undefined;
             const owner = group ? ownersByGroupId.get(group.groupId) : undefined;
             const members = group ? (membersByGroupId.get(group.groupId) ?? []) : [];
-            const isRoot = !!group && group.rootMenuId === menu.menuId;
+            const isRoot = MenuGroupRoot.isRoot(group, menu.menuId);
 
             let storedBuild: NavigationMenuBuild | undefined;
             if (group) {
@@ -137,7 +138,7 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
                     slug: group.slug,
                     language: menu.language
                 };
-                const groupBuildRecordId = buildKeyRecordId(groupBuildKey);
+                const groupBuildRecordId = BuildRecordId.from(groupBuildKey).toString();
                 storedBuild = buildsByRecordId.get(groupBuildRecordId);
             }
             const ownBuild = storedBuild && storedBuild.menuId === menu.menuId ? storedBuild : null;
@@ -149,7 +150,7 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
                 ).length;
             }
             const build: MenuSummaryBuild = {
-                building: isOwnerHeartbeatFresh(owner, now),
+                building: GroupOwnerLiveness.isHeartbeatFresh(owner, now),
                 failedLanguages,
                 languages: members.length
             };
@@ -168,8 +169,8 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
                 syncError = owner.syncErrors[menu.menuId];
             }
 
-            const issues = countNodeIssues(ownBuild ? ownBuild.nodeIssues : {});
-            const translation = record?.source ? countTranslationFlags(menu.tree) : undefined;
+            const issues = NodeIssueCounts.count(ownBuild ? ownBuild.nodeIssues : {});
+            const translation = record?.source ? TranslationFlags.count(menu.tree) : undefined;
             const slugConflict = owner?.slugConflict ?? false;
             const systemSavedOn = statesByMenuId.get(menu.menuId)?.systemSavedOn;
 
@@ -192,7 +193,7 @@ class ListMenuSummariesUseCaseImpl implements UseCaseAbstraction.Interface {
                 duplicating: group?.duplicating ?? false,
                 build,
                 issues,
-                needsAttention: menuNeedsAttention({
+                needsAttention: MenuAttention.isNeeded({
                     slugConflict,
                     buildError: !!buildError,
                     syncError: !!syncError,

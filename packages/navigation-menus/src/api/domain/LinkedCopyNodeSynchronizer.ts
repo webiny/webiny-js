@@ -2,7 +2,7 @@ import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { MappedNodeData } from "./MappedNodeData.js";
 import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 import { MenuValue } from "./MenuValue.js";
-import { nodeTextHash } from "./nodeTextHash.js";
+import { NodeTextHash } from "./NodeTextHash.js";
 
 export interface SyncLinkedCopyNodeInput {
     mapped: MappedNodeData;
@@ -48,7 +48,7 @@ export class LinkedCopyNodeSynchronizer {
             missingTranslation: missingTranslation || undefined
         };
 
-        const textHash = nodeTextHash(sourceNode, translatableFieldIds);
+        const textHash = NodeTextHash.from(sourceNode, translatableFieldIds).toString();
         if (textHash !== copyNode.sourceTextHash) {
             node.sourceTextHash = textHash;
             node.needsTranslation = true;

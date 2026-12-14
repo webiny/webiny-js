@@ -37,8 +37,8 @@ import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
 import { UnpublishMenuRepository } from "~/api/features/UnpublishMenu/abstractions.js";
 import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions.js";
 import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/abstractions.js";
-import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
-import { nodeTextHash } from "~/api/domain/nodeTextHash.js";
+import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
+import { NodeTextHash } from "~/api/domain/NodeTextHash.js";
 import { GetMenuCopiesUseCase } from "~/api/features/GetMenuCopies/abstractions.js";
 import { GetMenuSourceChangesUseCase } from "~/api/features/GetMenuSourceChanges/abstractions.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
@@ -424,7 +424,7 @@ const publishRootChange = async (ctx: Context) => {
 };
 
 const rootSourceHash = async (ctx: Context): Promise<string> =>
-    menuTreeHash(MenuTree.toSourceTree((await publishedOf(ctx, ctx.root.menuId))!.tree));
+    MenuTreeHash.from(MenuTree.toSourceTree((await publishedOf(ctx, ctx.root.menuId))!.tree)).toString();
 
 const stateOf = async (ctx: Context, menuId: string) =>
     (await ctx.syncStates.getMany([menuId])).value![0];
@@ -827,7 +827,7 @@ describe("SyncGroupCopies: sync and forced sync", () => {
             needsTranslation: true,
             sourceTitleBefore: "About",
             changedBySync: true,
-            sourceTextHash: nodeTextHash(changedRootTree[0], [])
+            sourceTextHash: NodeTextHash.from(changedRootTree[0], []).toString()
         });
 
         const copies = await ctx.container.resolve(GetMenuCopiesUseCase).execute(ctx.root.menuId);

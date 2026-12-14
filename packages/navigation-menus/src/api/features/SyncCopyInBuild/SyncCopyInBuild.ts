@@ -14,43 +14,22 @@ import { NavigationMenuChangedError } from "~/api/domain/errors.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { generateNodeId } from "~/api/domain/generateNodeId.js";
 import { DEFAULT_SYNC_MODE } from "~/api/domain/defaultSyncMode.js";
-import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
-import { isPublishPending } from "~/api/domain/isPublishPending.js";
+import { CopyPublish } from "~/api/domain/CopyPublish.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
 import type { CopyTreeChange } from "~/api/domain/CopyTreeChange.js";
 import { CopyTreeUpdater } from "~/api/domain/CopyTreeUpdater.js";
 import type { CopyTreeRemap } from "~/api/domain/CopyTreeUpdater.js";
 import type { CopyTreeSync } from "~/api/domain/CopyTreeUpdater.js";
-import { syncErrorMessage } from "~/api/domain/syncErrorMessage.js";
-import { countTranslationFlags } from "~/api/domain/translationFlags.js";
-import { collectWatchIds } from "~/api/domain/watchIds.js";
+import { SyncErrorMessage } from "~/api/domain/SyncErrorMessage.js";
+import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
-import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
-import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuSyncStatePatch } from "~/api/domain/NavigationMenuSyncState.js";
 
 const now = (): string => new Date().toISOString();
 
 const unique = (values: string[]): string[] => Array.from(new Set(values));
-
-/** A pending publish the copy's mode allows; `latest` is the revision to publish. */
-const shouldPublish = (
-    mode: NavigationMenuSyncMode | undefined,
-    latest: NavigationMenu,
-    published: NavigationMenu | null,
-    state: NavigationMenuSyncState | null
-): boolean => {
-    if (!isPublishingMode(mode) || !isPublishPending(latest, published, state)) {
-        return false;
-    }
-    if (mode === "publish") {
-        return true;
-    }
-    const flags = countTranslationFlags(latest.tree);
-    return flags.needsTranslation + flags.missingTranslation === 0;
-};
 
 interface ISystemWriteInput {
     latest: NavigationMenu;
@@ -147,17 +126,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
 
         // A copy the task sees for the first time gets its sync state.
         if (!turn.state) {
-            const ownerBeforeState = await this.owners.get(groupKey);
-            if (ownerBeforeState.isFail()) {
-                if (input.wroteBefore) {
-                    return Result.ok({ ...turn, status: "continue" });
-                }
-                return Result.fail(ownerBeforeState.error);
+            const lostBeforeState = await this.reReadOwner(input, turn);
+            if (lostBeforeState) {
+                return lostBeforeState;
             }
-            if (ownerBeforeState.value?.ownerToken !== ownerToken) {
-                return Result.ok({ ...turn, status: "released" });
-            }
-            turn.owner = ownerBeforeState.value;
             const createdResult = await this.syncStates.update(menuId, {
                 lastSyncedSourceHash: record.clonedSourceHash
             });
@@ -207,7 +179,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         }
 
         const syncMode = record.syncMode ?? DEFAULT_SYNC_MODE;
-        const publishing = isPublishingMode(syncMode);
+        const publishing = CopyPublish.isPublishingMode(syncMode);
         const adoptRequestedAt = record.adoptRequestedAt;
         const adoptPending =
             publishing &&
@@ -227,7 +199,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             let systemWatchIds: string[] = [];
             if (tree) {
                 const builtWatchIds = input.hasBuild ? turn.state.systemWatchIds : [];
-                const treeWatchIds = collectWatchIds(tree, type => this.nodeTypes.get(type));
+                const treeWatchIds = MenuWatchIds.collect(tree, type => this.nodeTypes.get(type));
                 systemWatchIds = unique([...builtWatchIds, ...treeWatchIds]);
             }
             const { write, done } = systemWrite({
@@ -242,17 +214,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
 
             // The next stamp.
             if (publishing) {
-                const ownerBeforeStamp = await this.owners.get(groupKey);
-                if (ownerBeforeStamp.isFail()) {
-                    if (input.wroteBefore || turn.wrote) {
-                        return Result.ok({ ...turn, status: "continue" });
-                    }
-                    return Result.fail(ownerBeforeStamp.error);
+                const lostBeforeStamp = await this.reReadOwner(input, turn);
+                if (lostBeforeStamp) {
+                    return lostBeforeStamp;
                 }
-                if (ownerBeforeStamp.value?.ownerToken !== ownerToken) {
-                    return Result.ok({ ...turn, status: "released" });
-                }
-                turn.owner = ownerBeforeStamp.value;
                 changed = true;
                 turn.wrote = true;
                 const nextResult = await this.syncStates.update(menuId, {
@@ -267,24 +232,17 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
 
             // The revision with that stamp.
             if (failure === null) {
-                const ownerBeforeWrite = await this.owners.get(groupKey);
-                if (ownerBeforeWrite.isFail()) {
-                    if (input.wroteBefore || turn.wrote) {
-                        return Result.ok({ ...turn, status: "continue" });
-                    }
-                    return Result.fail(ownerBeforeWrite.error);
+                const lostBeforeWrite = await this.reReadOwner(input, turn);
+                if (lostBeforeWrite) {
+                    return lostBeforeWrite;
                 }
-                if (ownerBeforeWrite.value?.ownerToken !== ownerToken) {
-                    return Result.ok({ ...turn, status: "released" });
-                }
-                turn.owner = ownerBeforeWrite.value;
                 turn.wrote = true;
                 const writeResult = await this.writeMenu.execute(write);
                 if (writeResult.isFail()) {
                     if (writeResult.error instanceof NavigationMenuChangedError) {
                         editorChanged = true;
                     } else {
-                        failure = syncErrorMessage(writeResult.error);
+                        failure = SyncErrorMessage.describe(writeResult.error);
                     }
                 } else {
                     changed = true;
@@ -310,17 +268,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         } else if (turn.state && failure === null && plan && change) {
             // A sync that changed nothing records the source it saw.
             if (plan.source.hash !== turn.state.lastSyncedSourceHash) {
-                const ownerBeforeHash = await this.owners.get(groupKey);
-                if (ownerBeforeHash.isFail()) {
-                    if (input.wroteBefore || turn.wrote) {
-                        return Result.ok({ ...turn, status: "continue" });
-                    }
-                    return Result.fail(ownerBeforeHash.error);
+                const lostBeforeHash = await this.reReadOwner(input, turn);
+                if (lostBeforeHash) {
+                    return lostBeforeHash;
                 }
-                if (ownerBeforeHash.value?.ownerToken !== ownerToken) {
-                    return Result.ok({ ...turn, status: "released" });
-                }
-                turn.owner = ownerBeforeHash.value;
                 changed = true;
                 turn.wrote = true;
                 const hashResult = await this.syncStates.update(menuId, {
@@ -352,17 +303,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             latest.systemStamp &&
             latest.systemStamp === turn.state.nextStamp
         ) {
-            const ownerBeforeHeal = await this.owners.get(groupKey);
-            if (ownerBeforeHeal.isFail()) {
-                if (input.wroteBefore || turn.wrote) {
-                    return Result.ok({ ...turn, status: "continue" });
-                }
-                return Result.fail(ownerBeforeHeal.error);
+            const lostBeforeHeal = await this.reReadOwner(input, turn);
+            if (lostBeforeHeal) {
+                return lostBeforeHeal;
             }
-            if (ownerBeforeHeal.value?.ownerToken !== ownerToken) {
-                return Result.ok({ ...turn, status: "released" });
-            }
-            turn.owner = ownerBeforeHeal.value;
             changed = true;
             turn.wrote = true;
             const healResult = await this.syncStates.update(menuId, {
@@ -386,19 +330,12 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         if (
             failure === null &&
             !editorChanged &&
-            shouldPublish(syncMode, written ?? latest, published, turn.state)
+            CopyPublish.shouldPublish(syncMode, written ?? latest, published, turn.state)
         ) {
-            const ownerBeforePublish = await this.owners.get(groupKey);
-            if (ownerBeforePublish.isFail()) {
-                if (input.wroteBefore || turn.wrote) {
-                    return Result.ok({ ...turn, status: "continue" });
-                }
-                return Result.fail(ownerBeforePublish.error);
+            const lostBeforePublish = await this.reReadOwner(input, turn);
+            if (lostBeforePublish) {
+                return lostBeforePublish;
             }
-            if (ownerBeforePublish.value?.ownerToken !== ownerToken) {
-                return Result.ok({ ...turn, status: "released" });
-            }
-            turn.owner = ownerBeforePublish.value;
 
             const freshResult = await this.settingsRecords.get(menuId);
             if (freshResult.isFail()) {
@@ -423,7 +360,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 if (
                     stillCopy &&
                     target &&
-                    shouldPublish(freshMode, target, published, turn.state)
+                    CopyPublish.shouldPublish(freshMode, target, published, turn.state)
                 ) {
                     changed = true;
                     turn.wrote = true;
@@ -455,6 +392,27 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         }
 
         return Result.ok({ ...turn, status: editorChanged ? "changed" : "done" });
+    }
+    /**
+     * Re-reads the group owner before a write. Returns the turn's result when the task lost the
+     * group (or could not read the owner); `null` when it still owns it.
+     */
+    private async reReadOwner(
+        input: SyncCopyInBuildAbstraction.Input,
+        turn: SyncCopyInBuildAbstraction.Output
+    ): Promise<Result<SyncCopyInBuildAbstraction.Output, NavigationMenuPersistenceError> | null> {
+        const ownerResult = await this.owners.get(input.groupKey);
+        if (ownerResult.isFail()) {
+            if (input.wroteBefore || turn.wrote) {
+                return Result.ok({ ...turn, status: "continue" });
+            }
+            return Result.fail(ownerResult.error);
+        }
+        if (ownerResult.value?.ownerToken !== input.ownerToken) {
+            return Result.ok({ ...turn, status: "released" });
+        }
+        turn.owner = ownerResult.value;
+        return null;
     }
 }
 

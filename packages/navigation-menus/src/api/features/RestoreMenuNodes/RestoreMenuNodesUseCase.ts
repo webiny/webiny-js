@@ -16,8 +16,8 @@ import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
-import { collectWatchIds } from "~/api/domain/watchIds.js";
-import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
+import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
+import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
 class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -101,7 +101,7 @@ class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
         if (restoring.size === 0) {
             return Result.ok({
                 menu: original,
-                token: createMenuEditToken(original, publishedRevisionId),
+                token: MenuEditTokenFactory.create(original, publishedRevisionId),
                 warnings: []
             });
         }
@@ -124,7 +124,7 @@ class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const menu = menuResult.value;
 
-        const editorWatchIds = collectWatchIds(tree, type => this.nodeTypes.get(type));
+        const editorWatchIds = MenuWatchIds.collect(tree, type => this.nodeTypes.get(type));
         const updated = await this.settingsRecords.update(menuId, { editorWatchIds });
         if (updated.isFail()) {
             return Result.fail(updated.error);
@@ -144,7 +144,7 @@ class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
 
         return Result.ok({
             menu,
-            token: createMenuEditToken(menu, publishedRevisionId),
+            token: MenuEditTokenFactory.create(menu, publishedRevisionId),
             warnings: []
         });
     }

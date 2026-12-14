@@ -1,5 +1,5 @@
 import { NavigationSettingsField } from "@webiny/navigation-menus/api/contracts/index.js";
-import { validateUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { UrlTemplateValidationOptions } from "@webiny/navigation-menus/api/contracts/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
@@ -79,7 +79,7 @@ class EntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
                 requireUniqueKey: true
             };
         }
-        const validation = validateUrlTemplate(value, options);
+        const validation = UrlTemplate.validate(value, options);
         if (validation.errors.length > 0) {
             return {
                 reason: "invalidTemplate",

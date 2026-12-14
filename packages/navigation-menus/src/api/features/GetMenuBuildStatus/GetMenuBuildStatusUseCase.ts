@@ -12,8 +12,8 @@ import { GroupRequestRepository } from "~/api/features/GroupRequests/abstraction
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.js";
-import { buildKeyRecordId } from "~/api/domain/recordIds.js";
-import { isOwnerAlive } from "~/api/domain/isOwnerAlive.js";
+import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
+import { GroupOwnerLiveness } from "~/api/domain/GroupOwnerLiveness.js";
 import type { FingerprintChange } from "~/api/features/BuildFingerprint/abstractions.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 
@@ -75,12 +75,12 @@ class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(buildsResult.error);
         }
         const buildEntries = buildsResult.value.map((build): [string, NavigationMenuBuild] => [
-            buildKeyRecordId(build),
+            BuildRecordId.from(build).toString(),
             build
         ]);
         const buildsByRecordId = new Map(buildEntries);
 
-        const building = await isOwnerAlive(owner, this.buildTaskStatus, new Date());
+        const building = await GroupOwnerLiveness.isAlive(owner, this.buildTaskStatus, new Date());
         const outdated = !building && !!request && request.requestId !== owner?.handledRequestId;
         let stopReason: MenuBuildStopReason | null = null;
         if (outdated) {
@@ -90,7 +90,8 @@ class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const languages: MenuBuildLanguageStatus[] = latestResult.value.map(item => {
             const buildKey = { slug: group.slug, language: item.language };
-            const build = buildsByRecordId.get(buildKeyRecordId(buildKey));
+            const buildRecordId = BuildRecordId.from(buildKey).toString();
+            const build = buildsByRecordId.get(buildRecordId);
             const error = owner?.buildErrors[item.menuId];
             const status: MenuBuildLanguageStatus = { menuId: item.menuId };
             if (item.language) {
@@ -106,7 +107,8 @@ class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {
         });
 
         const requestedBuildKey = { slug: group.slug, language: menu.language };
-        const requestedBuild = buildsByRecordId.get(buildKeyRecordId(requestedBuildKey));
+        const requestedBuildRecordId = BuildRecordId.from(requestedBuildKey).toString();
+        const requestedBuild = buildsByRecordId.get(requestedBuildRecordId);
         let ownBuild: NavigationMenuBuild | null = null;
         if (requestedBuild && requestedBuild.menuId === menu.menuId) {
             ownBuild = requestedBuild;

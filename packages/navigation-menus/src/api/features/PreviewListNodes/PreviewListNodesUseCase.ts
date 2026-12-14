@@ -1,17 +1,16 @@
 import { Result } from "@webiny/feature/api";
-import type { INavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationNodeExpansion } from "~/api/contracts/index.js";
-import type { NavigationNodeTypeContext } from "~/api/contracts/index.js";
-import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
-import { resolveNodeUrl } from "~/api/domain/nodeUrl.js";
+import { NodeUrl } from "~/api/domain/NodeUrl.js";
 import { GeneratedNodes } from "~/api/domain/GeneratedNodes.js";
+import { NodeSettings } from "~/api/domain/NodeSettings.js";
+import { NodeTypeGroups } from "~/api/domain/NodeTypeGroups.js";
 import type { NavigationSettingsValues } from "~/api/domain/settings.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
@@ -21,11 +20,6 @@ import { PreviewListNodesInputSchema } from "./schema.js";
 import { PreviewListNodesUseCase as UseCaseAbstraction } from "./abstractions.js";
 import type { ListNodePreview } from "./abstractions.js";
 import type { ListPreviewNode } from "./abstractions.js";
-
-interface NodesOfType {
-    nodeType: INavigationNodeType;
-    nodes: NavigationMenuNode[];
-}
 
 class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -78,7 +72,7 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
             issuesByNode.set(nodeId, [...(issuesByNode.get(nodeId) ?? []), issue]);
         }
 
-        const byType = new Map<string, NodesOfType>();
+        const groups = NodeTypeGroups.create();
         for (const node of nodes) {
             const issues = issuesByNode.get(node.id) ?? [];
             // The build never expands a tombstone, and the validator does not check its data.
@@ -112,9 +106,7 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
             if (!nodeType || issues.length > 0) {
                 continue;
             }
-            const group = byType.get(node.type) ?? { nodeType, nodes: [] };
-            group.nodes.push(node);
-            byType.set(node.type, group);
+            groups.add(nodeType, node);
         }
 
         const settingsResult = await this.settingsRepository.execute();
@@ -128,27 +120,16 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
             menuSettings,
             language
         });
-        const nodeSettings = new Map<string, NavigationResolvedSettings>();
-        for (const { nodes: typeNodes } of byType.values()) {
-            for (const node of typeNodes) {
-                nodeSettings.set(node.id, this.cascade.forNode(resolvedMenuSettings, node));
-            }
-        }
-        const context: NavigationNodeTypeContext = {
-            language,
-            settings: nodeId => nodeSettings.get(nodeId) ?? resolvedMenuSettings
-        };
+        const groupedNodes = groups.nodes();
+        const nodeSettings = NodeSettings.resolve(this.cascade, resolvedMenuSettings, groupedNodes);
+        const context = nodeSettings.context(language);
 
-        let expanded: NavigationNodeExpansion[][];
+        let expansions: Map<string, NavigationNodeExpansion>;
         try {
-            const pending = Array.from(byType.values()).map(({ nodeType, nodes: typeNodes }) =>
-                nodeType.expand!(typeNodes, context)
-            );
-            expanded = await Promise.all(pending);
+            expansions = await groups.expand(context);
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));
         }
-        const expansions = new Map(expanded.flat().map(expansion => [expansion.nodeId, expansion]));
 
         const previews: ListNodePreview[] = nodes.map(node => {
             const issues = issuesByNode.get(node.id) ?? [];
@@ -165,7 +146,7 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
                     issues
                 };
             }
-            const settings = nodeSettings.get(node.id) ?? resolvedMenuSettings;
+            const settings = nodeSettings.get(node.id);
             const generatedNodes: ListPreviewNode[] = GeneratedNodes.unique(expansion.nodes).map(
                 generated => {
                     const title = String(generated.title ?? "");
@@ -178,7 +159,7 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
                             reason: "noUrl"
                         };
                     }
-                    const url = resolveNodeUrl(generated.url, settings);
+                    const url = NodeUrl.resolve(generated.url, settings);
                     if (!url) {
                         return {
                             key: generated.key,

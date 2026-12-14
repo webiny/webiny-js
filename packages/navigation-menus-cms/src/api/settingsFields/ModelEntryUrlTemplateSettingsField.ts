@@ -1,5 +1,5 @@
 import { NavigationSettingsField } from "@webiny/navigation-menus/api/contracts/index.js";
-import { validateUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { cmsUrlTemplateIssues } from "~/api/domain/cmsUrlTemplateIssues.js";
@@ -64,7 +64,7 @@ class ModelEntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.
         }
         const model = modelResult.value;
 
-        const validation = validateUrlTemplate(value, {
+        const validation = UrlTemplate.validate(value, {
             keys: cmsEntryUrlTemplateKeys(model),
             requireUniqueKey: true
         });

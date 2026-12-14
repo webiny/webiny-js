@@ -7,7 +7,7 @@ import { NavigationMenuRevisionAfterDeleteEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
-import { collectWatchIds } from "~/api/domain/watchIds.js";
+import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPublishedRevisionDeleteError } from "~/api/domain/errors.js";
@@ -78,7 +78,7 @@ class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
         // The settings record describes the latest revision, so it follows the one taking over.
         const newLatest = revisions.find(item => item.id === latestRevisionId);
         if (newLatest) {
-            const editorWatchIds = collectWatchIds(newLatest.tree, type =>
+            const editorWatchIds = MenuWatchIds.collect(newLatest.tree, type =>
                 this.nodeTypes.get(type)
             );
             const settingsResult = await this.settingsRecords.update(menuId, { editorWatchIds });

@@ -9,7 +9,7 @@ import { NavigationMenuNotACopyError } from "~/api/domain/errors.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
-import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
+import { CopyPublish } from "~/api/domain/CopyPublish.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
@@ -33,7 +33,7 @@ class ChangeMenuSyncModeUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuValidationError(parsed.error));
         }
         const { menuId, syncMode } = parsed.data;
-        const intoPublishingMode = isPublishingMode(syncMode);
+        const intoPublishingMode = CopyPublish.isPublishingMode(syncMode);
 
         if (intoPublishingMode && !(await this.permissions.canPublish("menu"))) {
             return Result.fail(new NavigationMenuNotAuthorizedError());

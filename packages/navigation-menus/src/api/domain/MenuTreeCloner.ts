@@ -3,7 +3,7 @@ import type { MappedNodeData } from "./MappedNodeData.js";
 import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 import { MenuNodeSyncFields } from "./MenuNodeSyncFields.js";
 import { MenuTree } from "./MenuTree.js";
-import { nodeTextHash } from "./nodeTextHash.js";
+import { NodeTextHash } from "./NodeTextHash.js";
 
 export interface CloneMenuTreeInput {
     sourceTree: NavigationMenuNode[];
@@ -24,7 +24,7 @@ export class MenuTreeCloner {
             ...MenuNodeSyncFields.strip(node),
             children: [],
             sourceNodeId: node.id,
-            sourceTextHash: nodeTextHash(node, input.translatableFieldIds)
+            sourceTextHash: NodeTextHash.from(node, input.translatableFieldIds).toString()
         };
 
         if (input.mapped.has(node.id)) {

@@ -30,7 +30,7 @@ import { GroupRequestRepository } from "~/api/features/GroupRequests/abstraction
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
 import { tokenOf } from "~tests/helpers/menus.js";
-import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
+import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
@@ -190,7 +190,9 @@ describe("CreateMenuCopyUseCase", () => {
         expect(record.groupId).toBe(root.menuId);
         expect(record.source).toBe(root.menuId);
         expect(record.syncMode).toBe("publishWhenTranslated");
-        expect(record.clonedSourceHash).toBe(menuTreeHash(MenuTree.toSourceTree(tree)));
+        expect(record.clonedSourceHash).toBe(
+            MenuTreeHash.from(MenuTree.toSourceTree(tree)).toString()
+        );
         expect(record.adoptRequestedAt).toBeTruthy();
         expect(record.editorWatchIds).toEqual(["testPage:page-1-de", "testLink:r1"]);
 

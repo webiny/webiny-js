@@ -6,7 +6,7 @@ import { TriggerGroupBuild as TriggerGroupBuildAbstraction } from "./abstraction
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
-import { isOwnerAlive } from "~/api/domain/isOwnerAlive.js";
+import { GroupOwnerLiveness } from "~/api/domain/GroupOwnerLiveness.js";
 import { forEachWithConcurrency } from "@webiny/utils";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenuGroupRequest } from "~/api/domain/NavigationMenuGroupRequest.js";
@@ -145,7 +145,7 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
 
         await forEachWithConcurrency(groupKeys, CONCURRENCY, async groupKey => {
             const owner = ownersByKey.get(groupKey);
-            if (await isOwnerAlive(owner, this.buildTaskStatus, new Date())) {
+            if (await GroupOwnerLiveness.isAlive(owner, this.buildTaskStatus, new Date())) {
                 return;
             }
 

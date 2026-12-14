@@ -10,7 +10,7 @@ import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords
 import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NAVIGATION_MENUS_DUPLICATE_GROUP_TASK } from "~/api/domain/constants.js";
-import { duplicateMenuId } from "~/api/domain/duplicateMenuId.js";
+import { DuplicateMenuId } from "~/api/domain/DuplicateMenuId.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
@@ -70,7 +70,9 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
         }
         // The old root is the new group's root, written by the request.
         const oldCopies = members.filter(record => !!record.source);
-        const newIds = oldCopies.map(record => duplicateMenuId(record.menuId, groupId));
+        const newIds = oldCopies.map(record =>
+            DuplicateMenuId.from(record.menuId, groupId).toString()
+        );
 
         // One read of the old copies and their derived copies, one read of the derived records.
         let menus: NavigationMenu[] = [];
@@ -105,7 +107,7 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
                 // Deleted since the members were read.
                 continue;
             }
-            const menuId = duplicateMenuId(oldRecord.menuId, groupId);
+            const menuId = DuplicateMenuId.from(oldRecord.menuId, groupId).toString();
             copyIds.push(menuId);
             const createMenu = !menusById.has(menuId);
             const createRecord = !recordedIds.has(menuId);

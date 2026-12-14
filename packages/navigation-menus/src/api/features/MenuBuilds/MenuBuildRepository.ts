@@ -15,7 +15,7 @@ import { MenuBuildRepository as RepositoryAbstraction } from "./abstractions.js"
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_BUILD_MODEL_ID } from "~/api/domain/constants.js";
 import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
-import { buildKeyRecordId } from "~/api/domain/recordIds.js";
+import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuBuildKey } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuBuildValues } from "~/api/domain/NavigationMenuBuild.js";
@@ -52,7 +52,7 @@ class MenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuBuildValues>(
                     modelResult.value,
-                    { id: buildKeyRecordId(key) }
+                    { id: BuildRecordId.from(key).toString() }
                 );
             if (entryResult.isFail()) {
                 if (entryResult.error.code === ENTRY_NOT_FOUND_CODE) {
@@ -82,7 +82,7 @@ class MenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
-            const recordIds = keys.map(key => buildKeyRecordId(key));
+            const recordIds = keys.map(key => BuildRecordId.from(key).toString());
             const entriesResult =
                 await this.getLatestEntriesByIdsRepository.execute<NavigationMenuBuildValues>(
                     modelResult.value,
@@ -239,7 +239,7 @@ class MenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
-            const id = buildKeyRecordId(build);
+            const id = BuildRecordId.from(build).toString();
             const values = this.transformer.toStorage(build);
 
             const entryResult =
@@ -305,7 +305,7 @@ class MenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
-            const recordIds = keys.map(key => buildKeyRecordId(key));
+            const recordIds = keys.map(key => BuildRecordId.from(key).toString());
             const deleteResult = await this.deleteMultipleEntriesRepository.execute(
                 modelResult.value,
                 recordIds

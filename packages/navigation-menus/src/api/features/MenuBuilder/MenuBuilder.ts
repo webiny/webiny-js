@@ -2,26 +2,22 @@ import type { INavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationNodeExpansion } from "~/api/contracts/index.js";
 import type { NavigationNodeResolution } from "~/api/contracts/index.js";
-import type { NavigationNodeTypeContext } from "~/api/contracts/index.js";
 import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
-import { resolveNodeUrl } from "~/api/domain/nodeUrl.js";
-import type { ResolvedNodeUrl } from "~/api/domain/nodeUrl.js";
+import { NodeUrl } from "~/api/domain/NodeUrl.js";
+import type { ResolvedNodeUrl } from "~/api/domain/NodeUrl.js";
 import { GeneratedNodes } from "~/api/domain/GeneratedNodes.js";
+import { NodeSettings } from "~/api/domain/NodeSettings.js";
+import { NodeTypeGroups } from "~/api/domain/NodeTypeGroups.js";
 import type { NavigationNodeIssue } from "~/api/domain/resolvedMenu.js";
 import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 import { MenuBuilder as BuilderAbstraction } from "./abstractions.js";
 
-interface NodesOfType {
-    nodeType: INavigationNodeType;
-    nodes: NavigationMenuNode[];
-}
-
 interface BuildState {
     resolutions: Map<string, NavigationNodeResolution>;
     expansions: Map<string, NavigationNodeExpansion>;
-    nodeSettings: Map<string, NavigationResolvedSettings>;
+    nodeSettings: NodeSettings;
     /** A map, so a node id never reaches an object prototype. */
     nodeIssues: Map<string, NavigationNodeIssue[]>;
     generatedWatchIds: Set<string>;
@@ -37,7 +33,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
         const { menu, settings } = input;
         const nodeIssues = new Map<string, NavigationNodeIssue[]>();
 
-        const byType = new Map<string, NodesOfType>();
+        const groups = NodeTypeGroups.create();
         const collect = (nodes: NavigationMenuNode[]): NavigationMenuNode[] => {
             const kept: NavigationMenuNode[] = [];
             for (const node of nodes) {
@@ -49,9 +45,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
                     this.addIssue(nodeIssues, node.id, { code: "unknownType" });
                     continue;
                 }
-                const group = byType.get(node.type) ?? { nodeType, nodes: [] };
-                group.nodes.push(node);
-                byType.set(node.type, group);
+                groups.add(nodeType, node);
                 kept.push({ ...node, children: collect(node.children) });
             }
             return kept;
@@ -63,33 +57,18 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
             menuSettings: menu.settings,
             language: menu.language
         });
-        const nodeSettings = new Map<string, NavigationResolvedSettings>();
-        for (const { nodes } of byType.values()) {
-            for (const node of nodes) {
-                nodeSettings.set(node.id, this.cascade.forNode(menuSettings, node));
-            }
-        }
-        const context: NavigationNodeTypeContext = {
-            language: menu.language,
-            settings: nodeId => nodeSettings.get(nodeId) ?? menuSettings
-        };
+        const groupedNodes = groups.nodes();
+        const nodeSettings = NodeSettings.resolve(this.cascade, menuSettings, groupedNodes);
+        const context = nodeSettings.context(menu.language);
 
-        const groups = Array.from(byType.values());
-        const [resolved, expanded] = await Promise.all([
-            Promise.all(groups.map(({ nodeType, nodes }) => nodeType.resolve(nodes, context))),
-            Promise.all(
-                groups.map(async ({ nodeType, nodes }) => {
-                    if (nodeType.expands && nodeType.expand) {
-                        return nodeType.expand(nodes, context);
-                    }
-                    return [];
-                })
-            )
+        const [resolutions, expansions] = await Promise.all([
+            groups.resolve(context),
+            groups.expand(context)
         ]);
 
         const state: BuildState = {
-            resolutions: new Map(resolved.flat().map(r => [r.nodeId, r])),
-            expansions: new Map(expanded.flat().map(e => [e.nodeId, e])),
+            resolutions,
+            expansions,
             nodeSettings,
             nodeIssues,
             generatedWatchIds: new Set()
@@ -113,7 +92,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
             return [];
         }
         const nodeType = this.nodeTypes.get(node.type) as INavigationNodeType;
-        const settings = state.nodeSettings.get(node.id) as NavigationResolvedSettings;
+        const settings = state.nodeSettings.get(node.id);
         const children = this.buildNodes(node.children, state);
 
         if (nodeType.expands) {
@@ -135,7 +114,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
             return [this.toResolved(node, resolution, null, children)];
         }
 
-        const url = resolveNodeUrl(resolution.url, settings);
+        const url = NodeUrl.resolve(resolution.url, settings);
         if (!url) {
             this.addIssue(state.nodeIssues, node.id, { code: "urlNotBuilt" });
             if (children.length === 0) {
@@ -173,7 +152,7 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
             for (const watchId of generated.watchIds) {
                 state.generatedWatchIds.add(watchId);
             }
-            const url = resolveNodeUrl(generated.url, settings);
+            const url = NodeUrl.resolve(generated.url, settings);
             if (!url) {
                 notBuilt++;
                 continue;

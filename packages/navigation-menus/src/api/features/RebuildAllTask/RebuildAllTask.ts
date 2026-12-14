@@ -10,7 +10,7 @@ import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { NAVIGATION_MENUS_REBUILD_ALL_TASK } from "~/api/domain/constants.js";
-import { buildKeyRecordId } from "~/api/domain/recordIds.js";
+import { BuildRecordId } from "~/api/domain/BuildRecordId.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { RebuildAllOrphanBuild } from "./types.js";
@@ -315,11 +315,11 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
         }
         const orphanGroupByKey = new Map<string, string>();
         for (const orphan of state.orphanBuilds) {
-            const orphanRecordId = buildKeyRecordId(orphan);
+            const orphanRecordId = BuildRecordId.from(orphan).toString();
             orphanGroupByKey.set(orphanRecordId, orphan.groupId);
         }
         const stillOrphaned = currentResult.value.filter(build => {
-            const buildRecordId = buildKeyRecordId(build);
+            const buildRecordId = BuildRecordId.from(build).toString();
             return orphanGroupByKey.get(buildRecordId) === build.groupId;
         });
 

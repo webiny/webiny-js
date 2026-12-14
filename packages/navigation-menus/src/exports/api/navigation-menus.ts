@@ -11,8 +11,7 @@ export {
     NavigationNodeType,
     isSafeMenuUrl,
     NavigationSettingsField,
-    validateUrlTemplate,
-    renderUrlTemplate,
+    UrlTemplate,
     NavigationMenuWatchTrigger
 } from "~/api/contracts/index.js";
 export type {

@@ -2,8 +2,8 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
-import { resolveNodeUrl } from "~/api/domain/nodeUrl.js";
-import type { ResolvedNodeUrl } from "~/api/domain/nodeUrl.js";
+import { NodeUrl } from "~/api/domain/NodeUrl.js";
+import type { ResolvedNodeUrl } from "~/api/domain/NodeUrl.js";
 
 const createSettings = (values: Record<string, unknown>): NavigationResolvedSettings => ({
     levels: [],
@@ -30,9 +30,9 @@ const rows: Row[] = [
     [undefined, undefined, undefined, undefined]
 ];
 
-describe("resolveNodeUrl", () => {
+describe("NodeUrl.resolve", () => {
     it.each(rows)("value %j, baseUrl %j, trailingSlash %j", (value, baseUrl, slash, expected) => {
         const settings = createSettings({ baseUrl, trailingSlash: slash });
-        expect(resolveNodeUrl(value, settings)).toEqual(expected);
+        expect(NodeUrl.resolve(value, settings)).toEqual(expected);
     });
 });

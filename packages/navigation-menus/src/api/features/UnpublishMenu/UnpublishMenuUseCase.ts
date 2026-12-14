@@ -10,7 +10,7 @@ import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
-import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
+import { CopyPublish } from "~/api/domain/CopyPublish.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
 class UnpublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -60,7 +60,7 @@ class UnpublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(recordResult.error);
         }
         const record = recordResult.value;
-        const switchToDraft = !!record?.source && isPublishingMode(record.syncMode);
+        const switchToDraft = !!record?.source && CopyPublish.isPublishingMode(record.syncMode);
         if (switchToDraft) {
             const switched = await this.settingsRecords.update(menuId, { syncMode: "draft" });
             if (switched.isFail()) {

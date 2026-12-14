@@ -1,6 +1,6 @@
 import { ListQueryErrorKey } from "@webiny/navigation-menus/api/contracts/index.js";
 import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index.js";
-import { renderUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 import { type NavigationGeneratedNode } from "@webiny/navigation-menus/api/contracts/index.js";
 import { type NavigationNodeDataIssue } from "@webiny/navigation-menus/api/contracts/index.js";
 import { type NavigationNodeExpansion } from "@webiny/navigation-menus/api/contracts/index.js";
@@ -201,7 +201,7 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
                 };
                 if (safeTemplate) {
                     const values = cmsEntryUrlTemplateValues(model, entry, context.language);
-                    const rendered = renderUrlTemplate(safeTemplate, values);
+                    const rendered = UrlTemplate.render(safeTemplate, values);
                     if (rendered.url) {
                         generatedNode.url = rendered.url;
                     }

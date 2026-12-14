@@ -11,7 +11,7 @@ import { GroupOwnerRepository as RepositoryAbstraction } from "./abstractions.js
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_GROUP_OWNER_MODEL_ID } from "~/api/domain/constants.js";
 import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
-import { groupOwnerRecordId } from "~/api/domain/recordIds.js";
+import { GroupOwnerRecordId } from "~/api/domain/GroupOwnerRecordId.js";
 import type { NavigationMenuBuildError } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
@@ -43,7 +43,7 @@ class GroupOwnerRepositoryImpl implements RepositoryAbstraction.Interface {
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuGroupOwnerValues>(
                     modelResult.value,
-                    { id: groupOwnerRecordId(groupKey) }
+                    { id: GroupOwnerRecordId.from(groupKey).toString() }
                 );
             if (entryResult.isFail()) {
                 if (entryResult.error.code === ENTRY_NOT_FOUND_CODE) {
@@ -73,7 +73,7 @@ class GroupOwnerRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
-            const recordIds = groupKeys.map(key => groupOwnerRecordId(key));
+            const recordIds = groupKeys.map(key => GroupOwnerRecordId.from(key).toString());
             const entriesResult =
                 await this.getLatestEntriesByIdsRepository.execute<NavigationMenuGroupOwnerValues>(
                     modelResult.value,
@@ -102,7 +102,7 @@ class GroupOwnerRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
-            const id = groupOwnerRecordId(groupKey);
+            const id = GroupOwnerRecordId.from(groupKey).toString();
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuGroupOwnerValues>(
                     modelResult.value,

@@ -11,8 +11,7 @@ export {
     NavigationNodeType,
     isSafeMenuUrl,
     NavigationSettingsField,
-    validateUrlTemplate,
-    renderUrlTemplate,
+    UrlTemplate,
     NavigationMenuWatchTrigger
 } from "@webiny/navigation-menus/api/contracts/index.js";
 export type {

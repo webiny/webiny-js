@@ -10,7 +10,7 @@ import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
-import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
+import { MenuEditTokenFactory } from "~/api/domain/MenuEditTokenFactory.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
 class GetMenuRepositoryImpl implements RepositoryAbstraction.Interface {
@@ -92,7 +92,7 @@ class GetMenuRepositoryImpl implements RepositoryAbstraction.Interface {
             return Result.ok({
                 menu: this.transformer.fromStorage(entry),
                 publishedRevisionId,
-                token: createMenuEditToken(latestMenu, publishedRevisionId),
+                token: MenuEditTokenFactory.create(latestMenu, publishedRevisionId),
                 latestSavedBy: latestMenu.savedBy
             });
         } catch (error) {

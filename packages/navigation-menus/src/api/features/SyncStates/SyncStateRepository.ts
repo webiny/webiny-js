@@ -15,11 +15,10 @@ import { SyncStateRepository as RepositoryAbstraction } from "./abstractions.js"
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_SYNC_STATE_MODEL_ID } from "~/api/domain/constants.js";
 import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
-import { MAX_SYSTEM_WRITES } from "~/api/domain/constants.js";
-import { syncStateRecordId } from "~/api/domain/recordIds.js";
+import { SyncStateRecordId } from "~/api/domain/SyncStateRecordId.js";
+import { SyncStatePatchMerger } from "~/api/domain/SyncStatePatchMerger.js";
 import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuSyncStatePatch } from "~/api/domain/NavigationMenuSyncState.js";
-import type { NavigationMenuSyncStateStorageInput } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuSyncStateValues } from "~/api/domain/NavigationMenuSyncState.js";
 
 const PAGE_SIZE = 1000;
@@ -55,7 +54,7 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
-            const recordIds = menuIds.map(menuId => syncStateRecordId(menuId));
+            const recordIds = menuIds.map(menuId => SyncStateRecordId.from(menuId).toString());
             const entriesResult =
                 await this.getLatestEntriesByIdsRepository.execute<NavigationMenuSyncStateValues>(
                     modelResult.value,
@@ -136,7 +135,7 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
-            const id = syncStateRecordId(menuId);
+            const id = SyncStateRecordId.from(menuId).toString();
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuSyncStateValues>(
                     modelResult.value,
@@ -151,39 +150,7 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
                 stored = this.transformer.fromStorage(entryResult.value);
             }
 
-            const systemWrites: Record<string, string> = { ...stored?.systemWrites };
-            if (patch.systemWrite) {
-                systemWrites[patch.systemWrite.revisionId] = patch.systemWrite.savedOn;
-            }
-            const newestWrites = Object.entries(systemWrites)
-                .sort(([, a], [, b]) => b.localeCompare(a))
-                .slice(0, MAX_SYSTEM_WRITES);
-
-            const merged: NavigationMenuSyncStateStorageInput = {
-                menuId,
-                systemWatchIds: patch.systemWatchIds ?? stored?.systemWatchIds ?? [],
-                lastSyncedSourceHash: stored?.lastSyncedSourceHash,
-                pendingStamp: stored?.pendingStamp,
-                nextStamp: stored?.nextStamp,
-                adoptHandledAt: stored?.adoptHandledAt,
-                systemSavedOn: stored?.systemSavedOn,
-                systemWrites: Object.fromEntries(newestWrites)
-            };
-            if (patch.lastSyncedSourceHash !== undefined) {
-                merged.lastSyncedSourceHash = patch.lastSyncedSourceHash;
-            }
-            if (patch.pendingStamp !== undefined) {
-                merged.pendingStamp = patch.pendingStamp;
-            }
-            if (patch.nextStamp !== undefined) {
-                merged.nextStamp = patch.nextStamp;
-            }
-            if (patch.adoptHandledAt !== undefined) {
-                merged.adoptHandledAt = patch.adoptHandledAt;
-            }
-            if (patch.systemSavedOn !== undefined) {
-                merged.systemSavedOn = patch.systemSavedOn;
-            }
+            const merged = SyncStatePatchMerger.merge(menuId, stored, patch);
             const values = this.transformer.toStorage(merged);
 
             if (!entryResult.isOk()) {
@@ -237,7 +204,7 @@ class SyncStateRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
-            const recordIds = menuIds.map(menuId => syncStateRecordId(menuId));
+            const recordIds = menuIds.map(menuId => SyncStateRecordId.from(menuId).toString());
             const deleteResult = await this.deleteMultipleEntriesRepository.execute(
                 modelResult.value,
                 recordIds

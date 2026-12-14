@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import { beforeEach } from "vitest";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { SettingsValidator } from "~/api/features/SettingsValidator/abstractions.js";
-import { dropNullSettings } from "~/api/domain/settings.js";
+import { SettingsInput } from "~/api/domain/SettingsInput.js";
 import { TestCheckedSettingsField } from "~tests/helpers/settings.js";
 import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
 import { templateValidateCalls } from "~tests/helpers/settings.js";
@@ -62,14 +62,14 @@ describe("SettingsValidator", () => {
     });
 
     it("drops null settings", () => {
-        expect(dropNullSettings({ trailingSlash: "add", baseUrl: null })).toEqual({
+        expect(SettingsInput.withoutNulls({ trailingSlash: "add", baseUrl: null })).toEqual({
             trailingSlash: "add"
         });
     });
 
     it("keeps a __proto__ key as an own key", () => {
         const values: Record<string, unknown> = JSON.parse('{"__proto__": 1, "a": 2}');
-        const result = dropNullSettings(values);
+        const result = SettingsInput.withoutNulls(values);
         expect(Object.hasOwn(result, "__proto__")).toBe(true);
         expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
         expect(Object.keys(result)).toEqual(["__proto__", "a"]);
