@@ -822,7 +822,7 @@ describe("NodeFormPanel", () => {
         expect(form().queryByRole("button", { name: "Node actions" })).toBeNull();
     });
 
-    describe("focus after a rejected save (answer 137)", () => {
+    describe("focus after a rejected save", () => {
         it("focuses the first field in error in DOM order: the URL before Title", async () => {
             const { presenter, updateMenu } = await renderPanels();
 
@@ -1365,7 +1365,7 @@ describe("NodeFormPanel", () => {
             expect(form().queryByRole("button", { name: "Node actions" })).toBeNull();
         });
 
-        it("walks the flagged nodes of an original, without marks (A93)", async () => {
+        it("walks the flagged nodes of an original, without marks", async () => {
             const { presenter } = await renderPanels({
                 buildNodeIssues: { plc: [{ code: "notLive" }] }
             });

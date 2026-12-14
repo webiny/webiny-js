@@ -206,7 +206,7 @@ describe("useEditorHotkeys: J", () => {
         expect(selectFlagged).not.toHaveBeenCalled();
     });
 
-    it("walks in an original too (A93)", () => {
+    it("walks in an original too", () => {
         const { selectFlagged, target } = setup({ active: false });
 
         press(target("plain"), "j");
