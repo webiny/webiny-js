@@ -1,7 +1,7 @@
-import { WB_PAGE_APP } from "~/admin/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
 export const assertWbPageNamespace = (namespace: string): void => {
-    if (namespace !== WB_PAGE_APP) {
+    if (namespace !== WB_PAGE_NAMESPACE) {
         throw new Error(`Invalid app name: "${namespace}".`);
     }
 };

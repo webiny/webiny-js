@@ -2,7 +2,7 @@ import { GetRevisionByIdUseCase } from "@webiny/api-headless-cms/features/conten
 import { GetEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntriesByIds/index.js";
 import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import { EntryToPageMapper } from "@webiny/api-website-builder/domain/page/EntryToPageMapper.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbPageTargetReader as Abstraction } from "./abstractions.js";
 
 const ENTRY_NOT_FOUND = "Cms/Entry/NotFound";

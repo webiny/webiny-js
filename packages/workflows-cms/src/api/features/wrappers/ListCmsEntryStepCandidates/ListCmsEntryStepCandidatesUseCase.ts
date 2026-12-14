@@ -11,7 +11,7 @@ import {
 } from "@webiny/workflows/api/domain/review/errors.js";
 import { CmsEntryTargetReader } from "~/api/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
-import { isCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { isCmsWorkflow } from "../shared/cmsWorkflows.js";
 import { ListCmsEntryStepCandidatesUseCase as UseCase } from "./abstractions.js";
 
@@ -43,7 +43,7 @@ class ListCmsEntryStepCandidatesUseCaseImpl implements UseCase.Interface {
         }
 
         let target: CmsEntryTargetReader.Target | null = null;
-        if (isCmsNamespace(input.model)) {
+        if (CmsNamespace.parse(input.model) !== null) {
             try {
                 target = await this.targets.read({
                     model: input.model,

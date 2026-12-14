@@ -4,7 +4,7 @@ import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { SyncTargetFolderUseCase } from "@webiny/workflows/api/features/review/SyncTargetFolder/index.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 import { WB_PAGE_FOLDER_TYPE } from "~/api/constants.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
 /**
  * A page update can carry a new `location`, which relocates the page without `MovePage`. When it

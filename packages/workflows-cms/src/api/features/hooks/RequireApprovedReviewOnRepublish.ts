@@ -2,7 +2,7 @@ import { EntryBeforeRepublishEventHandler } from "@webiny/api-headless-cms/featu
 import { GetRevisionByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionById/index.js";
 import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetBoundWorkflow/index.js";
 import { ApprovedReviewPublishRule } from "@webiny/workflows/api/features/publishRule/ApprovedReviewPublishRule/index.js";
-import { getCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /**
  * Publish rule for `republish<Model>(revision)` (D79, R53). `RepublishEntryUseCase` takes any
@@ -23,7 +23,7 @@ class RequireApprovedReviewOnRepublishImpl implements EntryBeforeRepublishEventH
 
     public async handle(event: EntryBeforeRepublishEventHandler.Event): Promise<void> {
         const { model, entry } = event.payload;
-        const namespace = getCmsNamespace(model);
+        const namespace = CmsNamespace.forModel(model)?.toString();
         if (!namespace) {
             return;
         }

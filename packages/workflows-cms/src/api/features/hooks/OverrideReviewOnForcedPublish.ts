@@ -4,7 +4,7 @@ import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/Cur
 import { OverrideReviewUseCase } from "@webiny/workflows/api/features/review/OverrideReview/index.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
-import { getCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /**
  * After a publish. Marks the review of a force published revision `overridden` (force publish spec, section 4).
@@ -21,7 +21,7 @@ class OverrideReviewOnForcedPublishImpl implements EntryAfterPublishEventHandler
 
     public async handle(event: EntryAfterPublishEventHandler.Event): Promise<void> {
         const { model, entry } = event.payload;
-        const namespace = getCmsNamespace(model);
+        const namespace = CmsNamespace.forModel(model)?.toString();
         if (!namespace || !this.markers.has({ namespace, revisionId: entry.id })) {
             return;
         }

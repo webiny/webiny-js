@@ -7,7 +7,7 @@ import { extractModelIdFromNamespace } from "@webiny/api-website-builder-schedul
 import { SCHEDULED_ACTION_TYPE_PAGE } from "@webiny/api-website-builder-scheduler/constants.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 import { ApprovedReviewPublishRule } from "@webiny/workflows/api/features/publishRule/ApprovedReviewPublishRule/index.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
 /**
  * A scheduled page publish runs the page publish rule when it is due; a refused one publishes

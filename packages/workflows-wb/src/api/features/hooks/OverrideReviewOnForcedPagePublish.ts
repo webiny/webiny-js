@@ -4,7 +4,7 @@ import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/Cur
 import { OverrideReviewUseCase } from "@webiny/workflows/api/features/review/OverrideReview/index.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
 /**
  * After a page publish. Marks the review of a force published page revision `overridden` (force

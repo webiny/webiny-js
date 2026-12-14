@@ -11,7 +11,7 @@ import type {
     ReviewTargetEditorUpdateResult
 } from "@webiny/workflows/api/features/review/ReviewTargetEditor/abstractions.js";
 import { ReviewTargetEditorError } from "@webiny/workflows/api/domain/review/errors.js";
-import { isCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
 import { toEditorFields } from "./toEditorFields.js";
 import { describeEditorFieldValue, isEditorFieldValue } from "./isEditorFieldValue.js";
@@ -38,7 +38,7 @@ class CmsEntryReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
     ) {}
 
     public canEdit(model: string): boolean {
-        return isCmsNamespace(model);
+        return CmsNamespace.parse(model) !== null;
     }
 
     public async read(

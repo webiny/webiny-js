@@ -3,13 +3,13 @@ import { Icon } from "@webiny/admin-ui";
 import { Routes } from "@webiny/app-website-builder/routes.js";
 import type { ReviewContentRef } from "@webiny/workflows/admin/review/content/IReviewContentAdapter.js";
 import { ReactComponent as PagesIcon } from "@webiny/icons/web.svg";
-import { WB_PAGE_APP } from "~/admin/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbReviewContentAdapter as AdapterAbstraction } from "./abstractions.js";
 import { assertWbPageNamespace } from "../assertWbPageNamespace.js";
 
 class WbReviewContentAdapterImpl implements AdapterAbstraction.Interface {
     canHandle(namespace: string): boolean {
-        return namespace === WB_PAGE_APP;
+        return namespace === WB_PAGE_NAMESPACE;
     }
 
     getContentUrl(ref: ReviewContentRef): string {

@@ -8,7 +8,7 @@ import {
     WorkflowPersistenceError,
     WorkflowValidationError
 } from "@webiny/workflows/api/domain/workflow/errors.js";
-import { getModelIdFromAppName } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { toCmsFolderType } from "~/api/utils/folderType.js";
 import { InspectCmsEntryRoutingUseCase as UseCase } from "./abstractions.js";
 
@@ -38,7 +38,7 @@ class InspectCmsEntryRoutingUseCaseImpl implements UseCase.Interface {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: "inspect routing" }));
         }
 
-        const modelId = getModelIdFromAppName(input.model);
+        const modelId = CmsNamespace.parse(input.model)?.modelId ?? null;
         if (!modelId) {
             return Result.fail(
                 new WorkflowValidationError("Routing can only be inspected for a CMS model.")

@@ -1,7 +1,7 @@
 import { EntryBeforeCreateEventHandler } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { ApprovedReviewPublishRule } from "@webiny/workflows/api/features/publishRule/ApprovedReviewPublishRule/index.js";
 import { ForcePublishMarkers } from "@webiny/workflows/api/features/publishRule/ForcePublishMarkers/index.js";
-import { getCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /*
  * Creating an entry as published is a publish on a model bound to a workflow (replaces D134 point
@@ -22,7 +22,7 @@ class RequireApprovedReviewOnCreatePublishedImpl
             return;
         }
 
-        const namespace = getCmsNamespace(model);
+        const namespace = CmsNamespace.forModel(model)?.toString();
         if (!namespace) {
             return;
         }

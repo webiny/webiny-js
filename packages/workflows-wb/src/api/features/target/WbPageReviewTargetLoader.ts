@@ -1,5 +1,5 @@
 import { ReviewTargetLoader } from "@webiny/workflows/api/features/review/ReviewTargetLoader/index.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbPageTargetReader } from "./WbPageTargetReader/index.js";
 import { toWbPageReviewTarget } from "./toWbPageReviewTarget.js";
 

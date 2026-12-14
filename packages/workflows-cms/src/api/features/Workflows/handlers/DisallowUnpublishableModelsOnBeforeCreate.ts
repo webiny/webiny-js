@@ -1,7 +1,7 @@
 import { WorkflowBeforeCreateEventHandler } from "@webiny/workflows/api/features/workflow/StoreWorkflow/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { WorkflowValidationError } from "@webiny/workflows/api/domain/workflow/errors.js";
-import { getModelIdFromAppName } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import {
     CMS_MODEL_PUBLISHING_DISABLED_TAG,
     isSingletonModel
@@ -29,7 +29,7 @@ class DisallowUnpublishableModelsOnBeforeCreateImpl
 
     public async handle(event: WorkflowBeforeCreateEventHandler.Event): Promise<void> {
         for (const namespaceId of event.payload.workflow.models) {
-            const modelId = getModelIdFromAppName(namespaceId);
+            const modelId = CmsNamespace.parse(namespaceId)?.modelId ?? null;
             if (!modelId) {
                 continue;
             }

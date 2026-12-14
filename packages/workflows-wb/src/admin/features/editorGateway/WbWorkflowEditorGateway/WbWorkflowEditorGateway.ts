@@ -9,7 +9,7 @@ import type { FolderExistsParams } from "@webiny/workflows/admin/editor/appGatew
 import type { InspectRoutingParams } from "@webiny/workflows/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
 import type { StoreWorkflowParams } from "@webiny/workflows/admin/editor/appGateway/IWorkflowEditorAppGateway.js";
 import type { WorkflowAppKind } from "@webiny/workflows/admin/domain/WorkflowAppKind.js";
-import { WB_PAGE_APP } from "~/admin/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import type { WbOperationResponse } from "~/admin/features/gateway/graphql/WbOperationResponse.js";
 import { WorkflowEditorAppGateway as GatewayAbstraction } from "@webiny/workflows/admin/editor/appGateway/abstractions.js";
 import { DELETE_WEBSITE_BUILDER_PAGE_WORKFLOW } from "../graphql/deleteWebsiteBuilderPageWorkflow.js";
@@ -64,9 +64,9 @@ class WbWorkflowEditorGatewayImpl implements GatewayAbstraction.Interface {
         if (!envelope.data) {
             return { data: null, error: null };
         }
-        const bound = envelope.data.find(workflow => workflow.models.includes(WB_PAGE_APP));
+        const bound = envelope.data.find(workflow => workflow.models.includes(WB_PAGE_NAMESPACE));
         const row: WorkflowModelRowDto = {
-            model: WB_PAGE_APP,
+            model: WB_PAGE_NAMESPACE,
             modelId: WB_PAGES_MODEL_ID,
             name: WB_PAGES_MODEL_NAME,
             workflow: null

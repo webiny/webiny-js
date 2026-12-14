@@ -4,7 +4,7 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import type { ReviewListReadFilter } from "@webiny/workflows/api/domain/review/types.js";
 import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 import { ListReviewedModelsUseCase } from "@webiny/workflows/api/features/review/ListReviewedModels/index.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbPageDeniedFolders } from "../WbPageDeniedFolders/index.js";
 import { WbPageReviewReadFilter as Abstraction } from "./abstractions.js";
 

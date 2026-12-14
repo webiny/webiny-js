@@ -1,7 +1,8 @@
 import { ReviewTargetFolderChain } from "@webiny/workflows/api/features/review/ReviewTargetFolderChain/index.js";
 import { GetFolderRepository } from "@webiny/api-aco/features/folder/GetFolder/abstractions.js";
 import { GetAncestorsUseCase } from "@webiny/api-aco/features/folder/GetAncestors/index.js";
-import { WB_PAGE_FOLDER_TYPE, WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
+import { WB_PAGE_FOLDER_TYPE } from "~/api/constants.js";
 
 /**
  * The folder of a `wb.page` target and its ancestors, nearest first, for the routing rules'

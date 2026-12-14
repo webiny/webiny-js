@@ -1,15 +1,7 @@
 import { BaseError } from "@webiny/feature/api";
+import type { ModelBoundToWorkflowErrorData } from "~/shared/ModelBoundToWorkflowError.js";
+import { MODEL_BOUND_TO_WORKFLOW_ERROR_CODE } from "~/shared/ModelBoundToWorkflowError.js";
 import type { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
-
-export interface BoundWorkflow {
-    id: string;
-    name: string;
-}
-
-export interface ModelBoundToWorkflowErrorData {
-    modelId: string;
-    workflows: BoundWorkflow[];
-}
 
 /**
  * A model bound to a workflow cannot be deleted, neither through `DeleteModelUseCase` nor the
@@ -17,7 +9,7 @@ export interface ModelBoundToWorkflowErrorData {
  * from it first.
  */
 export class ModelBoundToWorkflowError extends BaseError<ModelBoundToWorkflowErrorData> {
-    override readonly code = "Workflows/Model/BoundToWorkflow" as const;
+    override readonly code = MODEL_BOUND_TO_WORKFLOW_ERROR_CODE;
 
     constructor(data: ModelBoundToWorkflowErrorData) {
         const names = data.workflows.map(workflow => `"${workflow.name}"`).join(", ");

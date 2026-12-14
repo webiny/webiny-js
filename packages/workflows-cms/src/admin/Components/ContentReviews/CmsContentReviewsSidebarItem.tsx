@@ -6,7 +6,7 @@ import { IsModelPublishable } from "@webiny/app-headless-cms/exports/admin/cms.j
 import { useModel } from "@webiny/app-headless-cms/admin/components/ModelProvider/index.js";
 import { ReviewContentReviewsOverlaySidebarItem } from "@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsOverlaySidebarItem.js";
 import { CmsReviewFeature } from "~/admin/features/gateway/feature.js";
-import { createAppName } from "~/admin/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 const { Browser } = ContentEntryListConfig;
 
@@ -14,7 +14,7 @@ const { Browser } = ContentEntryListConfig;
 const ContentReviewsSidebarOverlay = () => {
     const { model } = useModel();
     const { rowProvider } = useFeature(CmsReviewFeature);
-    const namespaces = [createAppName(model)];
+    const namespaces = [CmsNamespace.fromModelId(model.modelId).toString()];
 
     return (
         <IsModelPublishable>

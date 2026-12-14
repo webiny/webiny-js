@@ -3,7 +3,7 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { ROOT_FOLDER } from "@webiny/api-headless-cms/constants.js";
 import { ReviewTargetReadAccess } from "@webiny/workflows/api/features/review/ReviewTargetReadAccess/index.js";
 import { CandidateReadAccess } from "@webiny/workflows/api/features/identity/CandidateReadAccess/index.js";
-import { getModelIdFromAppName, isCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "./CmsEntryAccess/index.js";
 import { CmsModelGroupService } from "./CmsModelGroupService/index.js";
@@ -43,7 +43,7 @@ class CmsEntryReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Inter
     ) {}
 
     public canHandle(model: string): boolean {
-        return isCmsNamespace(model);
+        return CmsNamespace.parse(model) !== null;
     }
 
     public async filterReadableUsers(
@@ -107,7 +107,7 @@ class CmsEntryReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Inter
 
         // Without an entry (the routing inspector): the model and folder only, so a user shown as
         // readable can still lack access to one entry (own-only permissions, A47).
-        const modelId = getModelIdFromAppName(params.model);
+        const modelId = CmsNamespace.parse(params.model)?.modelId ?? null;
         if (!modelId) {
             return null;
         }

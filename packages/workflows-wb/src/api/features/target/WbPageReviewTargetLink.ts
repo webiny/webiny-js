@@ -1,5 +1,5 @@
 import { ReviewTargetLink } from "@webiny/workflows/api/features/notifications/ReviewTargetLink/index.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
 /**
  * The `wb.page` admin link of a review's content (R195, D133). It mirrors the admin route

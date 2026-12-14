@@ -6,7 +6,7 @@ import { useModel } from "@webiny/app-headless-cms/admin/components/ModelProvide
 import { usePermission } from "@webiny/app-headless-cms/admin/hooks/usePermission.js";
 import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
 import { getSelectionPublishDisabledReason } from "@webiny/workflows/admin/review/presentation/listActions/getSelectionPublishDisabledReason.js";
-import { createAppName } from "~/admin/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { isReviewableModel } from "~/admin/utils/isReviewableModel.js";
 import { BulkPublishBlocked } from "./BulkPublishBlocked.js";
 import { toListPublishRow } from "./toListPublishRow.js";
@@ -24,7 +24,7 @@ export const BulkPublishGate = createReactiveComponent((props: BulkPublishGatePr
     const { canPublish } = usePermission();
     const listPresenter = useContentEntriesPresenter();
     const { presenter } = useFeature(BoundWorkflowFeature);
-    const namespace = createAppName(model);
+    const namespace = CmsNamespace.fromModelId(model.modelId).toString();
 
     useEffect(() => {
         void presenter.load(namespace);

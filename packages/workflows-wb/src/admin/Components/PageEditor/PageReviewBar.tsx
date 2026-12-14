@@ -7,7 +7,7 @@ import { useSelectFromDocument } from "@webiny/app-website-builder/BaseEditor/ho
 import { WbPageStatus } from "@webiny/app-website-builder/constants.js";
 import { useDocumentEditor } from "@webiny/app-website-builder/DocumentEditor/index.js";
 import { EditorReviewBar } from "@webiny/workflows/admin/review/editor/components/EditorReviewBar.js";
-import { WB_PAGE_APP } from "~/admin/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbPageReviewFeature } from "~/admin/features/editorReview/feature.js";
 import { GetPageFeature } from "@webiny/app-website-builder/features/pages/getPage/index.js";
 import { SharedPageInfrastructureFeature } from "@webiny/app-website-builder/features/pages/shared/feature.js";
@@ -46,7 +46,7 @@ export const PageReviewBar = createReactiveComponent(() => {
         const contentReloader = new WbPageContentReloader(editor, fullPageCache, getPage);
         const unsavedChanges = new WbPageUnsavedChanges(editor);
         void session.presenter.init({
-            target: { namespace: WB_PAGE_APP, targetRevisionId: page.id },
+            target: { namespace: WB_PAGE_NAMESPACE, targetRevisionId: page.id },
             contentReloader,
             unsavedChanges,
             ...context

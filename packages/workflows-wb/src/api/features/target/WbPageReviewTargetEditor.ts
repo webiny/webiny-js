@@ -10,7 +10,7 @@ import type {
     ReviewTargetEditorUpdateResult
 } from "@webiny/workflows/api/features/review/ReviewTargetEditor/abstractions.js";
 import { ReviewTargetEditorError } from "@webiny/workflows/api/domain/review/errors.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbPageTargetReader } from "./WbPageTargetReader/index.js";
 import { WbPageAccess } from "./WbPageAccess/index.js";
 import { toWbPageEditorFields } from "./toWbPageEditorFields.js";

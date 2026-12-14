@@ -8,7 +8,7 @@ import {
 } from "@webiny/workflows/api/domain/review/errors.js";
 import { WbPageTargetReader } from "~/api/features/target/WbPageTargetReader/index.js";
 import { WbPageAccess } from "~/api/features/target/WbPageAccess/index.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { RequestWebsiteBuilderPageReviewUseCase as UseCase } from "./abstractions.js";
 
 /**

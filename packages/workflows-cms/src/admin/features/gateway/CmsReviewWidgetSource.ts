@@ -1,7 +1,7 @@
 import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
 import { ReviewWidgetSource } from "@webiny/workflows/admin/review/widgetSource/abstractions.js";
 import { toContentTypes } from "~/admin/presentation/contentReviews/toContentTypes.js";
-import { createAppName } from "~/admin/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsReviewRowProvider } from "./CmsReviewRowProvider/abstractions.js";
 
 /*
@@ -22,7 +22,7 @@ class CmsReviewWidgetSourceImpl implements ReviewWidgetSource.Interface {
             return [];
         }
         return toContentTypes(result.value).map(contentType => {
-            return createAppName(contentType);
+            return CmsNamespace.fromModelId(contentType.modelId).toString();
         });
     }
 }

@@ -3,7 +3,7 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { UpdateEntrySystemUseCase } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntrySystem/index.js";
 import { ReviewTargetSync } from "@webiny/workflows/api/features/review/ReviewTargetSync/index.js";
-import { getModelIdFromAppName, isCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /**
  * Writes `system.workflow` on the CMS revision (spec 4.5, D52, R63). The model is read as the
@@ -20,11 +20,11 @@ class CmsEntryReviewTargetSyncImpl implements ReviewTargetSync.Interface {
     ) {}
 
     public canSync(model: string): boolean {
-        return isCmsNamespace(model);
+        return CmsNamespace.parse(model) !== null;
     }
 
     public async sync(params: ReviewTargetSync.Params): ReviewTargetSync.Return {
-        const modelId = getModelIdFromAppName(params.review.model);
+        const modelId = CmsNamespace.parse(params.review.model)?.modelId ?? null;
         if (!modelId) {
             return Result.fail(
                 new Error(`"${params.review.model}" is not a CMS review namespace.`)

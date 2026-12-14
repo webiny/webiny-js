@@ -2,7 +2,7 @@ import { makeAutoObservable } from "mobx";
 import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
-import { createAppName } from "~/admin/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsContentReviewsPresenter as Abstraction } from "./abstractions.js";
 import type { CmsContentTypeOption } from "./abstractions.js";
 import type { ContentType } from "./abstractions.js";
@@ -34,7 +34,7 @@ class CmsContentReviewsPresenterImpl implements Abstraction.Interface {
 
     get vm(): Abstraction.ViewModel {
         const namespaces = this._contentTypes.map(contentType => {
-            return createAppName(contentType);
+            return CmsNamespace.fromModelId(contentType.modelId).toString();
         });
         const options: CmsContentTypeOption[] = this._contentTypes.map(contentType => {
             return {

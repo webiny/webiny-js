@@ -3,7 +3,7 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { GetRevisionByIdUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetRevisionById/index.js";
 import { GetEntriesByIdsUseCase } from "@webiny/api-headless-cms/features/contentEntry/GetEntriesByIds/index.js";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
-import { getModelIdFromAppName } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsEntryTargetReader as Abstraction } from "./abstractions.js";
 import { CmsModelGroupService } from "../CmsModelGroupService/index.js";
 
@@ -81,7 +81,7 @@ class CmsEntryTargetReaderImpl implements Abstraction.Interface {
 
     /** The model and its group as the current identity; `null` when they are no target. */
     private async readModel(namespace: string): Promise<TargetModel | null> {
-        const modelId = getModelIdFromAppName(namespace);
+        const modelId = CmsNamespace.parse(namespace)?.modelId ?? null;
         if (!modelId) {
             return null;
         }

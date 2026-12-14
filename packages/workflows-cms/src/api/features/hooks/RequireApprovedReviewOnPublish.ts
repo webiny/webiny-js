@@ -1,6 +1,6 @@
 import { EntryBeforePublishEventHandler } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
 import { ApprovedReviewPublishRule } from "@webiny/workflows/api/features/publishRule/ApprovedReviewPublishRule/index.js";
-import { getCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /**
  * Publish rule of the `cms.*` adapter (spec 5.1, D79, D121, R53). On a model bound to a workflow a
@@ -18,7 +18,7 @@ class RequireApprovedReviewOnPublishImpl implements EntryBeforePublishEventHandl
 
     public async handle(event: EntryBeforePublishEventHandler.Event): Promise<void> {
         const { model, original } = event.payload;
-        const namespace = getCmsNamespace(model);
+        const namespace = CmsNamespace.forModel(model)?.toString();
         if (!namespace) {
             return;
         }

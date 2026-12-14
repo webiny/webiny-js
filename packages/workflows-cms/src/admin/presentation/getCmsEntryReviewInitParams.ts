@@ -4,7 +4,7 @@ import type { IReviewContentReloader } from "@webiny/workflows/admin/review/cont
 import type { IReviewUnsavedChanges } from "@webiny/workflows/admin/review/content/IReviewUnsavedChanges.js";
 import type { TargetReviewInitParams } from "@webiny/workflows/admin/review/presentation/targetReview/abstractions.js";
 import type { ICmsEntryMetaWithReview } from "~/admin/types.js";
-import { createAppName } from "~/admin/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { getCmsEntryReviewContext } from "./getCmsEntryReviewContext.js";
 
 export interface CmsEntryReviewInitInput {
@@ -23,7 +23,10 @@ export function getCmsEntryReviewInitParams(
 
     const params: TargetReviewInitParams = {
         ...context,
-        target: { namespace: createAppName(model), targetRevisionId: entry.id },
+        target: {
+            namespace: CmsNamespace.fromModelId(model.modelId).toString(),
+            targetRevisionId: entry.id
+        },
         contentReloader,
         unsavedChanges
     };

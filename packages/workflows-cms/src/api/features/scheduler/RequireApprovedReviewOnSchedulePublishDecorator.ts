@@ -7,7 +7,7 @@ import { extractModelIdFromNamespace } from "@webiny/api-headless-cms-scheduler/
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import type { GenericRecord } from "@webiny/api/types.js";
 import { ApprovedReviewPublishRule } from "@webiny/workflows/api/features/publishRule/ApprovedReviewPublishRule/index.js";
-import { getCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /**
  * A scheduled publish runs the publish rule when it is due; a refused one publishes nothing and
@@ -38,7 +38,7 @@ class RequireApprovedReviewOnSchedulePublishDecoratorImpl
         if (model.isFail()) {
             return this.decoratee.execute<T>(params);
         }
-        const namespace = getCmsNamespace(model.value);
+        const namespace = CmsNamespace.forModel(model.value)?.toString();
         if (!namespace) {
             return this.decoratee.execute<T>(params);
         }

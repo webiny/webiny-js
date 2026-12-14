@@ -1,6 +1,6 @@
 import { PageBeforeUpdateEventHandler } from "@webiny/api-website-builder/features/pages/UpdatePage/index.js";
 import { ReviewTargetFolderChangeGuard } from "@webiny/workflows/api/features/review/ReviewTargetFolderChangeGuard/index.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
 /**
  * Move rule of the `wb.page` adapter applied to updates (D84, R55, A24). A page update can carry a

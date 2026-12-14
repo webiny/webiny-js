@@ -10,7 +10,7 @@ import {
     WorkflowPersistenceError
 } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { ReadableBlockingReviewsService } from "@webiny/workflows/api/features/workflow/ReadableBlockingReviews/index.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbPageTargetReader } from "~/api/features/target/WbPageTargetReader/index.js";
 import { WbPageDeniedFolders } from "~/api/features/target/WbPageDeniedFolders/index.js";
 import { WbPageAccess } from "~/api/features/target/WbPageAccess/index.js";

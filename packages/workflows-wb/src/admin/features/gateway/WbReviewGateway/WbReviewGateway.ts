@@ -18,7 +18,7 @@ import type { RequestReviewParams } from "@webiny/workflows/admin/review/appGate
 import type { ReviewStepRef } from "@webiny/workflows/admin/review/appGateway/IReviewAppGateway.js";
 import type { TakeOverReviewParams } from "@webiny/workflows/admin/review/appGateway/IReviewAppGateway.js";
 import type { WorkflowAppKind } from "@webiny/workflows/admin/domain/WorkflowAppKind.js";
-import { WB_PAGE_APP } from "~/admin/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { ReviewAppGateway as GatewayAbstraction } from "@webiny/workflows/admin/review/appGateway/abstractions.js";
 import { assertWbPageNamespace } from "../assertWbPageNamespace.js";
 import type { WbOperationResponse } from "../graphql/WbOperationResponse.js";
@@ -49,7 +49,7 @@ class WbReviewGatewayImpl implements GatewayAbstraction.Interface {
 
     // Only the page namespace (R347).
     canHandle(namespace: string): boolean {
-        return namespace === WB_PAGE_APP;
+        return namespace === WB_PAGE_NAMESPACE;
     }
 
     async listWorkflows(): Promise<ReviewEnvelope<WorkflowDto[]>> {

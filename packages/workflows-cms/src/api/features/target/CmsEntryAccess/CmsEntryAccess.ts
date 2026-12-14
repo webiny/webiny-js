@@ -2,7 +2,7 @@ import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstract
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { FolderLevelPermissions } from "@webiny/api-aco/features/flp/FolderLevelPermissions/index.js";
 import { ROOT_FOLDER } from "@webiny/api-headless-cms/constants.js";
-import { getModelIdFromAppName } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import type { CmsEntryTarget } from "../CmsEntryTargetReader/abstractions.js";
 import type { FolderReadRule } from "@webiny/workflows/api/features/identity/FolderReadRule.js";
 import { CmsEntryAccess as Abstraction } from "./abstractions.js";
@@ -144,7 +144,7 @@ class CmsEntryAccessImpl implements Abstraction.Interface {
     }
 
     public async canDeleteAnyEntry(namespace: string): Promise<boolean> {
-        const modelId = getModelIdFromAppName(namespace);
+        const modelId = CmsNamespace.parse(namespace)?.modelId ?? null;
         if (!modelId) {
             return false;
         }

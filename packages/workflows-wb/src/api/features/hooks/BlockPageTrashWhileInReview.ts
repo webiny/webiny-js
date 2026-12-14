@@ -3,7 +3,7 @@ import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow
 import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
 import { ReviewActiveOnTrashError } from "@webiny/workflows/api/domain/review/errors.js";
 import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
 /**
  * Trashing a page is refused while any of its revisions has an in-progress review (D134, R73).

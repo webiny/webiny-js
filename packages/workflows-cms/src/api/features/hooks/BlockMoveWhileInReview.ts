@@ -2,7 +2,7 @@ import { EntryBeforeMoveEventHandler } from "@webiny/api-headless-cms/features/c
 import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetBoundWorkflow/index.js";
 import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
 import { ReviewTargetLockedError } from "@webiny/workflows/api/domain/review/errors.js";
-import { getCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /**
  * Move rule of the `cms.*` adapter (spec 9.3, D84, R55): on a bound model, no folder move while
@@ -18,7 +18,7 @@ class BlockMoveWhileInReviewImpl implements EntryBeforeMoveEventHandler.Interfac
 
     public async handle(event: EntryBeforeMoveEventHandler.Event): Promise<void> {
         const { model, entry } = event.payload;
-        const namespace = getCmsNamespace(model);
+        const namespace = CmsNamespace.forModel(model)?.toString();
         if (!namespace) {
             return;
         }

@@ -5,7 +5,7 @@ import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
 import { FullPageCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";
 import { PageListCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";
 import type { WbPageSystem } from "@webiny/app-website-builder/types.js";
-import { WB_PAGE_APP } from "~/admin/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import "~/admin/types.js";
 import { WbReviewPageCacheWriter as Abstraction } from "./abstractions.js";
 
@@ -16,7 +16,7 @@ class WbReviewPageCacheWriterImpl implements Abstraction.Interface {
     ) {}
 
     canHandle(namespace: string): boolean {
-        return namespace === WB_PAGE_APP;
+        return namespace === WB_PAGE_NAMESPACE;
     }
 
     write(ref: ReviewCacheRef, workflow: SystemWorkflowValue | null): void {

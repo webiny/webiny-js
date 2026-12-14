@@ -1,7 +1,7 @@
 import { ReviewTargetFolderChain } from "@webiny/workflows/api/features/review/ReviewTargetFolderChain/index.js";
 import { GetFolderRepository } from "@webiny/api-aco/features/folder/GetFolder/abstractions.js";
 import { GetAncestorsUseCase } from "@webiny/api-aco/features/folder/GetAncestors/index.js";
-import { getModelIdFromAppName, isCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { toCmsFolderType } from "~/api/utils/folderType.js";
 
 /**
@@ -19,11 +19,11 @@ class CmsEntryReviewTargetFolderChainImpl implements ReviewTargetFolderChain.Int
     ) {}
 
     public canHandle(model: string): boolean {
-        return isCmsNamespace(model);
+        return CmsNamespace.parse(model) !== null;
     }
 
     public async listFolderChainIds(params: ReviewTargetFolderChain.Params): Promise<string[]> {
-        const modelId = getModelIdFromAppName(params.model);
+        const modelId = CmsNamespace.parse(params.model)?.modelId ?? null;
         if (!modelId) {
             throw new Error(`"${params.model}" is not a CMS namespace.`);
         }

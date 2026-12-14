@@ -3,7 +3,7 @@ import { ROOT_FOLDER } from "@webiny/api-headless-cms/constants.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { SyncTargetFolderUseCase } from "@webiny/workflows/api/features/review/SyncTargetFolder/index.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
-import { getCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { toCmsFolderType } from "~/api/utils/folderType.js";
 
 /**
@@ -25,7 +25,7 @@ class SyncReviewFolderOnEntryMoveImpl implements EntryAfterMoveEventHandler.Inte
 
     public async handle(event: EntryAfterMoveEventHandler.Event): Promise<void> {
         const { model, entry, folderId } = event.payload;
-        const namespace = getCmsNamespace(model);
+        const namespace = CmsNamespace.forModel(model)?.toString();
         if (!namespace) {
             return;
         }

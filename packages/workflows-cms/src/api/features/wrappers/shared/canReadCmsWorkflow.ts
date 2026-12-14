@@ -2,7 +2,7 @@ import type { GetModelUseCase } from "@webiny/api-headless-cms/features/contentM
 import type { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import type { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
 import type { WorkflowValues } from "@webiny/workflows/api/domain/workflow/types.js";
-import { getModelIdFromAppName } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 export interface ICanReadCmsWorkflowParams {
     permissions: WorkflowsPermissions.Interface;
@@ -40,7 +40,7 @@ export const createCmsWorkflowReadCheck = (params: ICanReadCmsWorkflowParams) =>
             return true;
         }
         const modelIds = workflow.models
-            .map(namespace => getModelIdFromAppName(namespace))
+            .map(namespace => CmsNamespace.parse(namespace)?.modelId ?? null)
             .filter((modelId): modelId is string => !!modelId);
         const access = await Promise.all(modelIds.map(canReadModelEntries));
         return access.some(Boolean);

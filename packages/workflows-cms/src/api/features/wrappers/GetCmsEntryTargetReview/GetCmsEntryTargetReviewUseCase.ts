@@ -12,7 +12,7 @@ import {
 } from "@webiny/workflows/api/domain/review/errors.js";
 import { CmsEntryTargetReader } from "~/api/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
-import { isCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { GetCmsEntryTargetReviewUseCase as UseCase } from "./abstractions.js";
 
 class GetCmsEntryTargetReviewUseCaseImpl implements UseCase.Interface {
@@ -37,7 +37,7 @@ class GetCmsEntryTargetReviewUseCaseImpl implements UseCase.Interface {
         }
 
         // Another app's namespace is not found (R46, R108).
-        if (!isCmsNamespace(input.model)) {
+        if (CmsNamespace.parse(input.model) === null) {
             return Result.fail(
                 new ReviewTargetNotFoundError({
                     model: input.model,

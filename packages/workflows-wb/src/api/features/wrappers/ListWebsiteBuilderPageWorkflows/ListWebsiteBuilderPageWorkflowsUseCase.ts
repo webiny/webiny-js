@@ -6,7 +6,7 @@ import { canReadWbWorkflows } from "../shared/canReadWbWorkflows.js";
 import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/ListWorkflows/index.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { isWbWorkflow } from "../shared/wbWorkflows.js";
 import { ListWebsiteBuilderPageWorkflowsUseCase as UseCase } from "./abstractions.js";
 

@@ -18,8 +18,7 @@ import type { RequestReviewParams } from "@webiny/workflows/admin/review/appGate
 import type { ReviewStepRef } from "@webiny/workflows/admin/review/appGateway/IReviewAppGateway.js";
 import type { TakeOverReviewParams } from "@webiny/workflows/admin/review/appGateway/IReviewAppGateway.js";
 import type { WorkflowAppKind } from "@webiny/workflows/admin/domain/WorkflowAppKind.js";
-import { isCmsAppName } from "~/admin/utils/appName.js";
-import { parseAppName } from "~/admin/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { ReviewAppGateway as GatewayAbstraction } from "@webiny/workflows/admin/review/appGateway/abstractions.js";
 import type { CmsOperationResponse } from "../graphql/CmsOperationResponse.js";
 import type { BlockingReviewDto } from "@webiny/workflows/admin/review/gateway/dto.js";
@@ -51,7 +50,7 @@ class CmsReviewGatewayImpl implements GatewayAbstraction.Interface {
 
     // Every `cms.<modelId>` namespace (R347).
     canHandle(namespace: string): boolean {
-        return isCmsAppName(namespace);
+        return CmsNamespace.parse(namespace) !== null;
     }
 
     async listWorkflows(): Promise<ReviewEnvelope<WorkflowDto[]>> {
@@ -67,7 +66,11 @@ class CmsReviewGatewayImpl implements GatewayAbstraction.Interface {
     async getTargetReview(
         target: ReviewTarget
     ): Promise<ReviewEnvelope<ReviewWithFlagsDto | null>> {
-        const modelId = parseAppName(target.namespace);
+        const namespace = CmsNamespace.parse(target.namespace);
+        if (!namespace) {
+            throw new Error(`Invalid app name: "${target.namespace}".`);
+        }
+        const modelId = namespace.modelId;
 
         const response = await this.client.execute<
             CmsOperationResponse<
@@ -96,7 +99,11 @@ class CmsReviewGatewayImpl implements GatewayAbstraction.Interface {
     async listStepCandidates(
         params: ListStepCandidatesParams
     ): Promise<ReviewEnvelope<StepCandidateDto[]>> {
-        const modelId = parseAppName(params.target.namespace);
+        const namespace = CmsNamespace.parse(params.target.namespace);
+        if (!namespace) {
+            throw new Error(`Invalid app name: "${params.target.namespace}".`);
+        }
+        const modelId = namespace.modelId;
 
         const response = await this.client.execute<
             CmsOperationResponse<"listCmsEntryStepCandidates", ReviewEnvelope<StepCandidateDto[]>>
@@ -147,7 +154,11 @@ class CmsReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async requestReview(params: RequestReviewParams): Promise<ReviewEnvelope<ReviewDto>> {
-        const modelId = parseAppName(params.target.namespace);
+        const namespace = CmsNamespace.parse(params.target.namespace);
+        if (!namespace) {
+            throw new Error(`Invalid app name: "${params.target.namespace}".`);
+        }
+        const modelId = namespace.modelId;
 
         const response = await this.client.execute<
             CmsOperationResponse<"requestCmsEntryReview", ReviewEnvelope<ReviewDto>>
@@ -279,7 +290,11 @@ class CmsReviewGatewayImpl implements GatewayAbstraction.Interface {
     async listBlockingReviews(
         params: ListBlockingReviewsParams
     ): Promise<ReviewEnvelope<BlockingReviewDto[]>> {
-        const modelId = parseAppName(params.namespace);
+        const namespace = CmsNamespace.parse(params.namespace);
+        if (!namespace) {
+            throw new Error(`Invalid app name: "${params.namespace}".`);
+        }
+        const modelId = namespace.modelId;
 
         const response = await this.client.execute<
             CmsOperationResponse<"listCmsEntryBlockingReviews", ReviewEnvelope<BlockingReviewDto[]>>
@@ -292,7 +307,11 @@ class CmsReviewGatewayImpl implements GatewayAbstraction.Interface {
     }
 
     async cancelForDelete(params: CancelForDeleteParams): Promise<ReviewEnvelope<ReviewDto[]>> {
-        const modelId = parseAppName(params.namespace);
+        const namespace = CmsNamespace.parse(params.namespace);
+        if (!namespace) {
+            throw new Error(`Invalid app name: "${params.namespace}".`);
+        }
+        const modelId = namespace.modelId;
 
         const response = await this.client.execute<
             CmsOperationResponse<"cancelCmsEntryReviewsForDelete", ReviewEnvelope<ReviewDto[]>>

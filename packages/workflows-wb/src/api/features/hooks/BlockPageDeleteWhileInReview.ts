@@ -3,7 +3,7 @@ import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow
 import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
 import { ReviewActiveOnTrashError } from "@webiny/workflows/api/domain/review/errors.js";
 import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
 /**
  * Deleting a page from the trash is refused while a review is in progress (D134, R73). A page

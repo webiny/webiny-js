@@ -2,7 +2,7 @@ import { PageBeforeMoveEventHandler } from "@webiny/api-website-builder/features
 import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetBoundWorkflow/index.js";
 import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
 import { ReviewTargetLockedError } from "@webiny/workflows/api/domain/review/errors.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
 /**
  * Move rule of the `wb.page` adapter (spec 9.3, D84, R55). WB `MovePage` writes through

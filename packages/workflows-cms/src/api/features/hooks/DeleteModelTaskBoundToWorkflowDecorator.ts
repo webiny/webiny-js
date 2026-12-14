@@ -3,7 +3,7 @@ import { DELETE_MODEL_TASK } from "@webiny/api-headless-cms-tasks/constants.js";
 import type { IDeleteModelTaskInput } from "@webiny/api-headless-cms-tasks/features/DeleteModelTask/types.js";
 import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/ListWorkflows/index.js";
 import { ModelBoundToWorkflowError } from "~/api/domain/errors.js";
-import { toCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /** v1 binds one workflow per model (D15); a few extra cover the accepted save race (D41). */
 const BOUND_WORKFLOWS_LIMIT = 10;
@@ -29,7 +29,7 @@ class DeleteModelTaskBoundToWorkflowDecoratorImpl implements TaskHandler.Interfa
                 const input: Partial<IDeleteModelTaskInput> = params.input;
                 const modelId = String(input.modelId);
                 const workflows = await this.listWorkflows.execute({
-                    where: { models_in: [toCmsNamespace(modelId)] },
+                    where: { models_in: [CmsNamespace.fromModelId(modelId).toString()] },
                     limit: BOUND_WORKFLOWS_LIMIT
                 });
                 if (workflows.isFail()) {

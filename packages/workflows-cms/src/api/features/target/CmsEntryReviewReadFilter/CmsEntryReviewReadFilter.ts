@@ -6,7 +6,7 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import type { ReviewListReadFilter } from "@webiny/workflows/api/domain/review/types.js";
 import { ReviewPersistenceError } from "@webiny/workflows/api/domain/review/errors.js";
 import { ListReviewedModelsUseCase } from "@webiny/workflows/api/features/review/ListReviewedModels/index.js";
-import { toCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { UNREADABLE_CODES } from "../CmsEntryAccess/index.js";
 import { CmsEntryDeniedFolders } from "../CmsEntryDeniedFolders/index.js";
 import { CmsEntryReviewReadFilter as Abstraction } from "./abstractions.js";
@@ -58,7 +58,7 @@ class CmsEntryReviewReadFilterImpl implements Abstraction.Interface {
             if (!(await this.accessControl.canAccessEntry({ model, rwd: "r" }))) {
                 continue;
             }
-            const namespace = toCmsNamespace(model.modelId);
+            const namespace = CmsNamespace.fromModelId(model.modelId).toString();
             // oxlint-disable-next-line no-await-in-loop -- in memory: the access control loads the permissions once per request.
             if (await this.accessControl.canAccessOnlyOwnedEntries({ model })) {
                 filter.ownOnlyModels.push(namespace);
@@ -79,7 +79,7 @@ class CmsEntryReviewReadFilterImpl implements Abstraction.Interface {
         }
         const reviewedModelIds = readable
             .filter(model => {
-                const namespace = toCmsNamespace(model.modelId);
+                const namespace = CmsNamespace.fromModelId(model.modelId).toString();
                 return reviewedModels.value.includes(namespace);
             })
             .map(model => model.modelId);

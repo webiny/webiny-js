@@ -3,7 +3,7 @@ import {
     belongsToApp,
     isAppWorkflow
 } from "@webiny/workflows/api/domain/workflow/isAppWorkflow.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 
 export const WB_PAGES_ONLY = 'A Website Builder workflow can only be bound to pages ("wb.page").';
 

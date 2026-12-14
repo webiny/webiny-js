@@ -7,7 +7,7 @@ import { parseIdentifier } from "@webiny/utils";
 import type { ReviewPick } from "@webiny/workflows/api/domain/review/types.js";
 import { ReviewValidationError } from "@webiny/workflows/api/domain/review/errors.js";
 import type { WorkflowValues } from "@webiny/workflows/api/domain/workflow/types.js";
-import { toCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { isValidRevisionId } from "./isValidRevisionId.js";
 import { ListCmsEntryWorkflowsUseCase } from "~/api/features/wrappers/ListCmsEntryWorkflows/index.js";
 import { GetCmsEntryWorkflowUseCase } from "~/api/features/wrappers/GetCmsEntryWorkflow/index.js";
@@ -424,7 +424,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         );
                     }
                     const result = await getTargetReview.execute({
-                        model: toCmsNamespace(args.modelId),
+                        model: CmsNamespace.fromModelId(args.modelId).toString(),
                         targetRevisionId: args.revisionId
                     });
                     if (result.isFail()) {
@@ -504,7 +504,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         );
                     }
                     const result = await requestReview.execute({
-                        model: toCmsNamespace(args.modelId),
+                        model: CmsNamespace.fromModelId(args.modelId).toString(),
                         targetId: parseIdentifier(args.revisionId).id,
                         targetRevisionId: args.revisionId,
                         picks: args.picks ?? undefined
@@ -701,7 +701,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         );
                     }
                     const result = await cancelForDelete.execute({
-                        model: toCmsNamespace(args.modelId),
+                        model: CmsNamespace.fromModelId(args.modelId).toString(),
                         targetId: args.entryId,
                         targetRevisionId: args.revisionId,
                         action: args.action
@@ -735,7 +735,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                     const result = await listCandidates.execute({
                         workflowId: args.workflowId,
                         stepId: args.stepId,
-                        model: toCmsNamespace(args.modelId),
+                        model: CmsNamespace.fromModelId(args.modelId).toString(),
                         targetId: parseIdentifier(args.revisionId).id,
                         targetRevisionId: args.revisionId
                     });
@@ -783,7 +783,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 return async ({ args }) => {
                     const result = await inspectRouting.execute({
                         stepConfig: args.stepConfig,
-                        model: toCmsNamespace(args.modelId),
+                        model: CmsNamespace.fromModelId(args.modelId).toString(),
                         requesterId: args.requesterId,
                         folderId: args.folderId
                     });

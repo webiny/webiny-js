@@ -7,7 +7,7 @@ import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/
 import { AccessControl } from "@webiny/api-headless-cms/features/shared/abstractions.js";
 import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/ListWorkflows/index.js";
 import { ModelBoundToWorkflowError } from "~/api/domain/errors.js";
-import { toCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /** v1 binds one workflow per model (D15); a few extra cover the accepted save race (D41). */
 const BOUND_WORKFLOWS_LIMIT = 10;
@@ -47,7 +47,7 @@ class FullyDeleteModelBoundToWorkflowDecoratorImpl implements DeleteModelOperati
         }
 
         const workflows = await this.listWorkflows.execute({
-            where: { models_in: [toCmsNamespace(modelId)] },
+            where: { models_in: [CmsNamespace.fromModelId(modelId).toString()] },
             limit: BOUND_WORKFLOWS_LIMIT
         });
         if (workflows.isFail()) {

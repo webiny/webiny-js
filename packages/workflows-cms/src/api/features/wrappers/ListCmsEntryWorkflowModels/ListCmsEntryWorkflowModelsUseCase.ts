@@ -9,7 +9,7 @@ import {
     WorkflowPersistenceError,
     WorkflowValidationError
 } from "@webiny/workflows/api/domain/workflow/errors.js";
-import { toCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { isBindableModel } from "~/api/utils/isBindableModel.js";
 import { ListCmsEntryWorkflowsUseCase } from "../ListCmsEntryWorkflows/index.js";
 import type { CmsEntryWorkflowModelWorkflow } from "./abstractions.js";
@@ -99,7 +99,9 @@ class ListCmsEntryWorkflowModelsUseCaseImpl implements UseCase.Interface {
                 if (hasWorkflow === null) {
                     return true;
                 }
-                return bound.has(toCmsNamespace(model.modelId)) === hasWorkflow;
+                return (
+                    bound.has(CmsNamespace.fromModelId(model.modelId).toString()) === hasWorkflow
+                );
             })
             .sort(compareModels);
         const requested =
@@ -116,7 +118,7 @@ class ListCmsEntryWorkflowModelsUseCaseImpl implements UseCase.Interface {
 
         return Result.ok({
             items: page.map(model => {
-                const namespace = toCmsNamespace(model.modelId);
+                const namespace = CmsNamespace.fromModelId(model.modelId).toString();
                 return {
                     model: namespace,
                     modelId: model.modelId,

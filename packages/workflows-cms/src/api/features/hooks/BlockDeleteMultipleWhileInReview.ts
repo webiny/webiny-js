@@ -5,7 +5,7 @@ import { ListReviewsByTargetsUseCase } from "@webiny/workflows/api/features/revi
 import { ReviewActiveOnTrashError } from "@webiny/workflows/api/domain/review/errors.js";
 import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
 import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
-import { getCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
 /**
@@ -26,7 +26,7 @@ class BlockDeleteMultipleWhileInReviewImpl
 
     public async handle(event: EntryBeforeDeleteMultipleEventHandler.Event): Promise<void> {
         const { model, entries } = event.payload;
-        const namespace = getCmsNamespace(model);
+        const namespace = CmsNamespace.forModel(model)?.toString();
         if (!namespace) {
             return;
         }

@@ -8,7 +8,7 @@ import {
 } from "@webiny/workflows/api/domain/review/errors.js";
 import { CmsEntryTargetReader } from "~/api/features/target/CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
-import { isCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsEntryReviewGuardService as Abstraction } from "./abstractions.js";
 
 class CmsEntryReviewGuardServiceImpl implements Abstraction.Interface {
@@ -35,7 +35,7 @@ class CmsEntryReviewGuardServiceImpl implements Abstraction.Interface {
         if (review.isFail()) {
             return Result.fail(review.error);
         }
-        if (!isCmsNamespace(review.value.model)) {
+        if (CmsNamespace.parse(review.value.model) === null) {
             return Result.fail(new ReviewNotFoundError({ id: params.reviewId }));
         }
 

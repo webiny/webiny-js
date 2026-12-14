@@ -11,7 +11,7 @@ import {
 import { getDeleteCancelReason } from "@webiny/workflows/api/domain/review/getDeleteCancelReason.js";
 import { WbPageTargetReader } from "~/api/features/target/WbPageTargetReader/index.js";
 import { WbPageAccess } from "~/api/features/target/WbPageAccess/index.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { CancelWebsiteBuilderPageReviewsForDeleteUseCase as UseCase } from "./abstractions.js";
 
 class CancelWebsiteBuilderPageReviewsForDeleteUseCaseImpl implements UseCase.Interface {

@@ -9,7 +9,7 @@ import { REVIEW_TOAST_DURATION } from "@webiny/workflows/admin/review/toasts/con
 import { REVIEW_TOAST_POSITION } from "@webiny/workflows/admin/review/toasts/constants.js";
 import { ActiveReviewGuard } from "@webiny/workflows/admin/review/trash/ActiveReviewGuard/abstractions.js";
 import { ListBlockingReviewsUseCase } from "@webiny/workflows/admin/review/useCases/listBlockingReviews/abstractions.js";
-import { createAppName } from "~/admin/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import type { WorkflowBlockingReview } from "@webiny/workflows/shared/workflow/WorkflowBlockingReview.js";
 
 // The server refuses more ids per call (BLOCKING_REVIEWS_MAX_IDS, R265).
@@ -49,7 +49,7 @@ class BulkDeletePresenterReviewDecoratorImpl implements BulkDeletePresenter.Inte
         // so the reviews in progress are asked for first, by entry id, in chunks of 200.
         const entryIds = Array.from(new Set(items.map(item => item.entryId)));
         const model = this.modelAccessor.getModel();
-        const namespace = createAppName(model);
+        const namespace = CmsNamespace.fromModelId(model.modelId).toString();
         const reviews: WorkflowBlockingReview[] = [];
 
         for (let start = 0; start < entryIds.length; start += PRECHECK_CHUNK_SIZE) {

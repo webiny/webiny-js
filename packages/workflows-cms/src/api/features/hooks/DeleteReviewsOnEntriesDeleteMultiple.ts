@@ -1,7 +1,7 @@
 import { EntryAfterDeleteMultipleEventHandler } from "@webiny/api-headless-cms/features/contentEntry/DeleteMultipleEntries/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { DeleteTargetReviewsUseCase } from "@webiny/workflows/api/features/review/DeleteTargetReviews/index.js";
-import { getCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { PersistenceError } from "@webiny/workflows/api/domain/PersistenceError.js";
 
 /**
@@ -20,7 +20,7 @@ class DeleteReviewsOnEntriesDeleteMultipleImpl
 
     public async handle(event: EntryAfterDeleteMultipleEventHandler.Event): Promise<void> {
         const { model, entries } = event.payload;
-        const namespace = getCmsNamespace(model);
+        const namespace = CmsNamespace.forModel(model)?.toString();
         if (!namespace) {
             return;
         }

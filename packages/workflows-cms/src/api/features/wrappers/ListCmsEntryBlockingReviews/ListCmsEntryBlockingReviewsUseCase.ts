@@ -14,7 +14,7 @@ import { CmsEntryAccess } from "~/api/features/target/CmsEntryAccess/index.js";
 import { UNREADABLE_CODES } from "~/api/features/target/CmsEntryAccess/index.js";
 import { CmsModelGroupService } from "~/api/features/target/CmsModelGroupService/index.js";
 import { CmsEntryDeniedFolders } from "~/api/features/target/CmsEntryDeniedFolders/index.js";
-import { getCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import {
     BLOCKING_REVIEWS_MAX_IDS,
     ListCmsEntryBlockingReviewsUseCase as UseCase
@@ -63,7 +63,7 @@ class ListCmsEntryBlockingReviewsUseCaseImpl implements UseCase.Interface {
                 return Result.fail(new ReviewPersistenceError(model.error));
             }
             // `null` for a private model.
-            const namespace = getCmsNamespace(model.value);
+            const namespace = CmsNamespace.forModel(model.value)?.toString();
             if (!namespace) {
                 return Result.ok([]);
             }

@@ -3,19 +3,22 @@ import { ModelsCache } from "@webiny/app-headless-cms/features/model/abstraction
 import { Routes } from "@webiny/app-headless-cms/routes.js";
 import type { ReviewContentRef } from "@webiny/workflows/admin/review/content/IReviewContentAdapter.js";
 import { renderModelIconOrFallback } from "~/admin/utils/renderModelIconOrFallback.js";
-import { isCmsAppName } from "~/admin/utils/appName.js";
-import { parseAppName } from "~/admin/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsReviewContentAdapter as AdapterAbstraction } from "./abstractions.js";
 
 class CmsReviewContentAdapterImpl implements AdapterAbstraction.Interface {
     constructor(private modelsCache: ModelsCache.Interface) {}
 
     canHandle(namespace: string): boolean {
-        return isCmsAppName(namespace);
+        return CmsNamespace.parse(namespace) !== null;
     }
 
     getContentUrl(ref: ReviewContentRef): string {
-        const modelId = parseAppName(ref.namespace);
+        const namespace = CmsNamespace.parse(ref.namespace);
+        if (!namespace) {
+            throw new Error(`Invalid app name: "${ref.namespace}".`);
+        }
+        const modelId = namespace.modelId;
         const encodedModelId = encodeURIComponent(modelId);
         const encodedRevisionId = encodeURIComponent(ref.targetRevisionId);
         const path = Routes.ContentEntries.List.path.replace(":modelId", encodedModelId);

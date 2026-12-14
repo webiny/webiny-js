@@ -1,5 +1,5 @@
 import { ReviewTargetLoader } from "@webiny/workflows/api/features/review/ReviewTargetLoader/index.js";
-import { isCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 import { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
 import { toCmsReviewTarget } from "./toCmsReviewTarget.js";
 
@@ -11,7 +11,7 @@ class CmsEntryReviewTargetLoaderImpl implements ReviewTargetLoader.Interface {
     public constructor(private targets: CmsEntryTargetReader.Interface) {}
 
     public canLoad(model: string): boolean {
-        return isCmsNamespace(model);
+        return CmsNamespace.parse(model) !== null;
     }
 
     public async load(

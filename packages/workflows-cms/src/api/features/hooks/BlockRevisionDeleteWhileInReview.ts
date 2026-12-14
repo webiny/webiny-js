@@ -3,7 +3,7 @@ import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow
 import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
 import { ReviewActiveOnTrashError } from "@webiny/workflows/api/domain/review/errors.js";
 import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
-import { getCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /**
  * Deleting one revision is refused while that revision's review is in progress (D134, R73).
@@ -19,7 +19,7 @@ class BlockRevisionDeleteWhileInReviewImpl
 
     public async handle(event: EntryRevisionBeforeDeleteEventHandler.Event): Promise<void> {
         const { model, entry } = event.payload;
-        const namespace = getCmsNamespace(model);
+        const namespace = CmsNamespace.forModel(model)?.toString();
         if (!namespace) {
             return;
         }

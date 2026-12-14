@@ -3,7 +3,7 @@ import { useFeature } from "@webiny/app";
 import { usePage } from "@webiny/app-website-builder/presentation/pages/PageList/hooks/usePage.js";
 import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
 import { getRowPublishDisabledReason } from "@webiny/workflows/admin/review/presentation/listActions/getRowPublishDisabledReason.js";
-import { WB_PAGE_APP } from "~/admin/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { toListPublishRow } from "./toListPublishRow.js";
 
 /*
@@ -16,7 +16,7 @@ export const usePageRowPublishDisabledReason = (): string | null => {
     const { presenter } = useFeature(BoundWorkflowFeature);
 
     useEffect(() => {
-        void presenter.load(WB_PAGE_APP);
+        void presenter.load(WB_PAGE_NAMESPACE);
     }, [presenter]);
 
     const row = toListPublishRow(page);

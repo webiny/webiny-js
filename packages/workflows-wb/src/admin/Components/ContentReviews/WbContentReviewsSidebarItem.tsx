@@ -3,12 +3,12 @@ import { useFeature } from "@webiny/app";
 import { PageListConfig } from "@webiny/app-website-builder";
 import { ReactComponent as ContentReviewsIcon } from "@webiny/icons/flowchart.svg";
 import { ReviewContentReviewsOverlaySidebarItem } from "@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsOverlaySidebarItem.js";
-import { WB_PAGE_APP } from "~/admin/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbReviewFeature } from "~/admin/features/gateway/feature.js";
 
 const { Browser } = PageListConfig;
 
-const NAMESPACES = [WB_PAGE_APP];
+const NAMESPACES = [WB_PAGE_NAMESPACE];
 
 // Opens the page reviews in an overlay over the pages list, as the trash bin does.
 const ContentReviewsSidebarOverlay = () => {

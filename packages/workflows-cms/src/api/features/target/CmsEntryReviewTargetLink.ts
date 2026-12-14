@@ -1,5 +1,5 @@
 import { ReviewTargetLink } from "@webiny/workflows/api/features/notifications/ReviewTargetLink/index.js";
-import { getModelIdFromAppName, isCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /**
  * The `cms.<modelId>` admin link of a review's content (R195, D133). It mirrors the admin route
@@ -11,12 +11,12 @@ import { getModelIdFromAppName, isCmsNamespace } from "~/api/utils/appName.js";
  */
 class CmsEntryReviewTargetLinkImpl implements ReviewTargetLink.Interface {
     public canLink(model: string): boolean {
-        return isCmsNamespace(model);
+        return CmsNamespace.parse(model) !== null;
     }
 
     public getPath(params: ReviewTargetLink.Params): string {
         // `canLink` guarantees a `cms.<modelId>` namespace; the fallback only keeps this a string.
-        const modelId = getModelIdFromAppName(params.model) ?? params.model;
+        const modelId = CmsNamespace.parse(params.model)?.modelId ?? params.model;
         return `/cms/content-entries/${encodeURIComponent(modelId)}?id=${encodeURIComponent(params.targetRevisionId)}`;
     }
 }

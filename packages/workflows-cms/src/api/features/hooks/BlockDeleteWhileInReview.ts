@@ -3,7 +3,7 @@ import { GetBoundWorkflowUseCase } from "@webiny/workflows/api/features/workflow
 import { ListTargetReviewsUseCase } from "@webiny/workflows/api/features/review/ListTargetReviews/index.js";
 import { ReviewActiveOnTrashError } from "@webiny/workflows/api/domain/review/errors.js";
 import { toBlockingReview } from "@webiny/workflows/api/domain/review/toBlockingReview.js";
-import { getCmsNamespace } from "~/api/utils/appName.js";
+import { CmsNamespace } from "~/shared/CmsNamespace.js";
 
 /**
  * Trash and permanent delete of a CMS entry are refused while any revision has an in-progress
@@ -18,7 +18,7 @@ class BlockDeleteWhileInReviewImpl implements EntryBeforeDeleteEventHandler.Inte
 
     public async handle(event: EntryBeforeDeleteEventHandler.Event): Promise<void> {
         const { model, entry, permanent } = event.payload;
-        const namespace = getCmsNamespace(model);
+        const namespace = CmsNamespace.forModel(model)?.toString();
         if (!namespace) {
             return;
         }

@@ -3,11 +3,11 @@ import { useFeature } from "@webiny/app";
 import type { IReviewContentTypesSource } from "@webiny/workflows/admin/review/presentation/reviewList/IReviewContentTypesSource.js";
 import { ReviewContentReviewsMenu } from "@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsMenu.js";
 import { ReviewContentReviewsRoute } from "@webiny/workflows/admin/review/mounting/components/ReviewContentReviewsRoute.js";
-import { WB_PAGE_APP } from "~/admin/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { WbReviewFeature } from "~/admin/features/gateway/feature.js";
 import { Routes } from "~/admin/routes.js";
 
-const NAMESPACES = [WB_PAGE_APP];
+const NAMESPACES = [WB_PAGE_NAMESPACE];
 
 // Pages need nothing loaded: one fixed namespace, no content types and nothing to load.
 const CONTENT_TYPES: IReviewContentTypesSource = {

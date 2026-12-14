@@ -9,7 +9,7 @@ import { GetTargetReviewUseCase } from "@webiny/workflows/api/features/review/Ge
 import { ListReviewAssignmentsUseCase } from "@webiny/workflows/api/features/assignment/ListReviewAssignments/index.js";
 import { WbPageTargetReader } from "~/api/features/target/WbPageTargetReader/index.js";
 import { WbPageAccess } from "~/api/features/target/WbPageAccess/index.js";
-import { WB_PAGE_NAMESPACE } from "~/api/constants.js";
+import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
 import { GetWebsiteBuilderPageTargetReviewUseCase as UseCase } from "./abstractions.js";
 
 class GetWebsiteBuilderPageTargetReviewUseCaseImpl implements UseCase.Interface {
