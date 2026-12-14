@@ -273,6 +273,29 @@ describe("NavigationSettingsPresenter", () => {
         });
     });
 
+    describe("trailing slash of the preview", () => {
+        it("is null when no level has one", () => {
+            expect(findRow(presenter, ARTICLE_ENTRY).trailingSlash).toBeNull();
+        });
+
+        it("is the site-wide draft value on the site-wide scope", () => {
+            presenter.setValue("trailingSlash", "remove");
+            expect(findRow(presenter, ARTICLE_ENTRY).trailingSlash).toBe("remove");
+        });
+
+        it("is the site-wide value on a language without its own", () => {
+            presenter.setValue("trailingSlash", "remove");
+            presenter.selectScope("language:it");
+            expect(findRow(presenter, ARTICLE_ENTRY).trailingSlash).toBe("remove");
+        });
+
+        it("is the language's own value over the site-wide one", () => {
+            presenter.setValue("trailingSlash", "remove");
+            presenter.selectScope("language:de");
+            expect(findRow(presenter, ARTICLE_ENTRY).trailingSlash).toBe("add");
+        });
+    });
+
     describe("base URL of the preview", () => {
         it("is the site-wide draft value on the site-wide scope", () => {
             expect(findRow(presenter, ARTICLE_ENTRY).baseUrl).toBe("https://example.com");

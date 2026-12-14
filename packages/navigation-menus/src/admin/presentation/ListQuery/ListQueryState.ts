@@ -308,7 +308,7 @@ export class ListQueryState {
         this.mode = "raw";
     }
 
-    /** Every keystroke lands here; the parse error shows once typing pauses. */
+    /** Every keystroke lands here; once typing pauses, valid text is applied and a parse error shows. */
     public setRawText(text: string): void {
         this.rawText = text;
         this.clearRawTimer();
@@ -323,10 +323,7 @@ export class ListQueryState {
             this.rawError = result.error;
             return;
         }
-        this.rawError = null;
-        this.inputErrors = {};
-        this.apply(result.where);
-        this.remember();
+        this.applyParsed(result.where);
         this.options.onRawCommit?.();
     }
 
@@ -350,9 +347,13 @@ export class ListQueryState {
             this.rawError = result.error;
             return;
         }
+        this.applyParsed(result.where);
+    }
+
+    private applyParsed(where: unknown): void {
         this.rawError = null;
         this.inputErrors = {};
-        this.apply(result.where);
+        this.apply(where);
         this.remember();
     }
 
