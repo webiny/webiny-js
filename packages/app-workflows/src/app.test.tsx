@@ -410,6 +410,27 @@ describe("WorkflowsAdminApp lazy screens", () => {
         expect(() => container.resolve(ExclusionsPagePresenter)).toThrow();
         expect(() => container.resolve(ExclusionDialogPresenter)).toThrow();
         expect(() => container.resolve(RemoveExclusionDialogPresenter)).toThrow();
+    });
+});
+
+describe("WorkflowsAdminApp editor config", () => {
+    beforeEach(() => {
+        flags.isEnabled.mockReset();
+    });
+
+    afterEach(() => {
+        cleanup();
+    });
+
+    it("mounts the editor config (field renderers) at the root when the flag is on", () => {
+        mount(true);
+
+        expect(screen.getByTestId("workflow-editor-config")).toBeDefined();
+    });
+
+    it("mounts nothing of it when the flag is off (R211)", () => {
+        mount(false);
+
         expect(screen.queryByTestId("workflow-editor-config")).toBeNull();
     });
 });

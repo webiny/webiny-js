@@ -17,6 +17,7 @@ import { ReviewServicesFeature } from "~/review/feature.js";
 import { WorkflowConfigServicesFeature } from "~/config/feature.js";
 import { WorkflowEditorServicesFeature } from "~/editor/feature.js";
 import { WorkflowSettingsServicesFeature } from "~/settings/feature.js";
+import { WorkflowEditorConfig } from "~/editor/WorkflowEditorConfig.js";
 import { ExclusionsSettings } from "~/settings/mounting/ExclusionsSettings.js";
 
 export const WorkflowsAdminApp = () => {
@@ -43,6 +44,8 @@ export const WorkflowsAdminApp = () => {
             <RegisterFeature feature={ActiveReviewTrashFeature} />
             <ActiveReviewWarningConfig />
             <ReviewDashboardWidgets />
+            {/* At the root: an `AdminConfig` mounted later, inside the lazy screen, reaches the config only after a re-render. */}
+            <WorkflowEditorConfig />
             <ExclusionsSettings />
             <SecurityPermissions />
         </>

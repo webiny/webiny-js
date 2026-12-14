@@ -49,11 +49,6 @@ vi.mock("~/presentation/permissions/useWorkflowsPermission.js", () => {
     };
 });
 
-// The config is not under test here; the screen renders it next to the view.
-vi.mock("~/editor/WorkflowEditorConfig.js", () => {
-    return { WorkflowEditorConfig: () => null };
-});
-
 // The view is not under test here; the test looks at the props the route gives it.
 vi.mock("./WorkflowEditorRouteView.js", () => {
     return { WorkflowEditorRouteView: () => null };
