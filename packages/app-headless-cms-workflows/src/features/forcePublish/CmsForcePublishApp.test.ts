@@ -80,6 +80,23 @@ describe("CmsForcePublishApp", () => {
         expect(presenter.vm.selected.map(option => option.label)).toEqual(["Article", "Product"]);
     });
 
+    it("loads the model list only in pick mode, once", async () => {
+        const { presenter, listWorkflowModels } = createSetup();
+
+        presenter.init(["*"]);
+        await flush();
+        expect(listWorkflowModels.execute).toHaveBeenCalledTimes(0);
+
+        presenter.choosePick();
+        await flush();
+        expect(listWorkflowModels.execute).toHaveBeenCalledTimes(1);
+
+        presenter.chooseAll();
+        presenter.choosePick();
+        await flush();
+        expect(listWorkflowModels.execute).toHaveBeenCalledTimes(1);
+    });
+
     it("reads an existing ['*'] as 'All models' and a model list as picked models", () => {
         const { presenter } = createSetup();
 
