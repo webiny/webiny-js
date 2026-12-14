@@ -217,10 +217,33 @@ describe("RevisionsPresenter", () => {
     });
 
     describe("publish disabled reasons", () => {
-        it("takes the editor's reason on the latest revision", async () => {
-            await setup({ publishDisabledReason: "Open the latest revision to publish." });
+        it("frees the latest revision while another one is open", async () => {
+            await setup({
+                viewingRevision: { id: "main#0001", version: 1, status: "unpublished" },
+                publishDisabledReason: "Open the latest revision to publish."
+            });
 
-            expect(row(3).publishDisabledReason).toBe("Open the latest revision to publish.");
+            expect(row(3).publishVisible).toBe(true);
+            expect(row(3).publishDisabledReason).toBeNull();
+        });
+
+        it("is disabled on the latest revision while building in a revision view", async () => {
+            await setup({
+                viewingRevision: { id: "main#0001", version: 1, status: "unpublished" },
+                building: true
+            });
+
+            expect(row(3).publishDisabledReason).toBe(
+                "A build is running. Publish when it finishes."
+            );
+        });
+
+        it("keeps the latest revision's publish to the editor header when it is open", async () => {
+            await setup({
+                publishDisabledReason: "Nothing to publish: the latest revision is live."
+            });
+
+            expect(row(3).publishVisible).toBe(false);
             expect(row(1).publishDisabledReason).toBeNull();
         });
 

@@ -121,9 +121,7 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
             isCurrent,
             isDraft: !isPublished,
             publishVisible: !isPublished && !isCurrent,
-            publishDisabledReason: isLatest
-                ? editor.publishDisabledReason
-                : this.rollbackDisabledReason(editor),
+            publishDisabledReason: this.rollbackDisabledReason(editor),
             unpublishVisible: isPublished,
             unpublishDisabledReason: this.unpublishDisabledReason(editor),
             deleteDisabledReason: this.deleteDisabledReason(isPublished, isCurrent, editor)

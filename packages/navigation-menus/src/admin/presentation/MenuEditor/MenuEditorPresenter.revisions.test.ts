@@ -671,8 +671,8 @@ describe("MenuEditorPresenter revisions", () => {
                     writeResult(
                         "main",
                         [node("x")],
-                        { publishedRevisionId: "main#0004" },
-                        { id: "main#0004", version: 4, status: "published" }
+                        { publishedRevisionId: "main#0005" },
+                        { id: "main#0005", version: 5, status: "published" }
                     )
                 )
             );
@@ -817,7 +817,7 @@ describe("MenuEditorPresenter revisions", () => {
             );
         });
 
-        it("keeps the viewed tree in a revision view and shows the viewed revision's new status", async () => {
+        it("keeps the viewed tree and status in a revision view when another revision is written", async () => {
             await setup({ revision: "main#0005", publishedRevisionId: "main#0006" });
             publishMenu.mockResolvedValue(
                 Result.ok(
@@ -835,7 +835,7 @@ describe("MenuEditorPresenter revisions", () => {
                         "main",
                         [node("y")],
                         { publishedRevisionId: null },
-                        { status: "unpublished" }
+                        { id: "main#0004", version: 4, status: "unpublished" }
                     )
                 )
             );
@@ -844,15 +844,162 @@ describe("MenuEditorPresenter revisions", () => {
             await presenter.publishRevision("main#0004", 4);
             await presenter.confirmRevisionWrite();
 
-            expect(presenter.vm.status).toBe("published");
-            expect(presenter.vm.viewingRevision?.status).toBe("published");
+            expect(presenter.vm.viewingRevision?.status).toBe("draft");
+            expect(presenter.vm.publishedRevisionId).toBe("main#0004");
 
             await presenter.unpublish();
             await presenter.confirmRevisionWrite();
 
             expect(presenter.vm.tree).toBe(viewed);
             expect(presenter.vm.dirty).toBe(false);
+            expect(presenter.vm.viewingRevision?.status).toBe("draft");
             expect(presenter.vm.publishedRevisionId).toBeNull();
+        });
+
+        it("shows the viewed revision's new status after its unpublish", async () => {
+            await setup({ revision: "main#0005", publishedRevisionId: "main#0005" });
+            unpublishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main",
+                        [node("y")],
+                        { publishedRevisionId: null },
+                        { id: "main#0005", version: 5, status: "unpublished" }
+                    )
+                )
+            );
+            const viewed = presenter.vm.tree;
+
+            await presenter.unpublish();
+            await presenter.confirmRevisionWrite();
+
+            expect(presenter.vm.viewingRevision?.status).toBe("unpublished");
+            expect(presenter.vm.tree).toBe(viewed);
+            expect(presenter.vm.publishedRevisionId).toBeNull();
+        });
+
+        it("asks before publishing the latest revision from an older one and publishes it in place", async () => {
+            await setup({ revision: "main#0005", publishedRevisionId: "main#0004" });
+            publishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main",
+                        [node("x")],
+                        { publishedRevisionId: "main#0006" },
+                        { status: "published" }
+                    )
+                )
+            );
+            const headerPublish = vi.spyOn(presenter, "publish");
+            const viewed = presenter.vm.tree;
+
+            expect(presenter.vm.publishDisabledReason).toBe("Open the latest revision to publish.");
+
+            await presenter.publishRevision("main#0006", 6);
+
+            const expected: RevisionWriteDialogState = {
+                kind: "revisionWrite",
+                action: "publish",
+                title: "Publish revision 6?",
+                body: "The live menu is replaced with revision 6.",
+                confirmLabel: "Publish",
+                revisionId: "main#0006",
+                version: 6
+            };
+            expect(presenter.vm.dialog).toEqual(expected);
+            expect(headerPublish).not.toHaveBeenCalled();
+            expect(publishMenu).not.toHaveBeenCalled();
+
+            await presenter.confirmRevisionWrite();
+
+            expect(headerPublish).not.toHaveBeenCalled();
+            expect(updateMenu).not.toHaveBeenCalled();
+            expect(publishMenu).toHaveBeenCalledTimes(1);
+            expect(publishMenu).toHaveBeenCalledWith(
+                "main#0006",
+                createToken("main", { publishedRevisionId: "main#0004" })
+            );
+            expect(notifier.success).toHaveBeenCalledWith("Menu published.");
+            expect(notifier.success).not.toHaveBeenCalledWith("Rolled back to revision 6.");
+            expect(presenter.vm.viewingRevision?.id).toBe("main#0005");
+            expect(presenter.vm.tree).toBe(viewed);
+            expect(presenter.vm.publishedRevisionId).toBe("main#0006");
+            expect(presenter.vm.publishDisabledReason).toBe("Open the latest revision to publish.");
+        });
+
+        it("names no Draft switch when a publish copy publishes its latest revision from an older one", async () => {
+            await setup({
+                copy: true,
+                syncMode: "publish",
+                revision: "main-de#0005",
+                publishedRevisionId: "main-de#0004"
+            });
+            publishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main-de",
+                        createTree(),
+                        { publishedRevisionId: "main-de#0006" },
+                        { status: "published" }
+                    )
+                )
+            );
+
+            await presenter.publishRevision("main-de#0006", 6);
+
+            expect(presenter.vm.dialog).toMatchObject({
+                kind: "revisionWrite",
+                action: "publish",
+                body: "The live menu is replaced with revision 6."
+            });
+
+            await presenter.confirmRevisionWrite();
+
+            expect(publishMenu).toHaveBeenCalledWith(
+                "main-de#0006",
+                createToken("main-de", { publishedRevisionId: "main-de#0004" })
+            );
+            expect(notifier.success).toHaveBeenCalledWith("Menu published.");
+            expect(notifier.infoWithAction).not.toHaveBeenCalled();
+            expect(presenter.vm.syncMode).toBe("publish");
+        });
+
+        it("shows only a toast when the latest revision's publish from an older one is rejected", async () => {
+            await setup({ revision: "main#0005", publishedRevisionId: "main#0004" });
+            publishMenu.mockResolvedValue(
+                Result.fail(
+                    new DomainError({
+                        code: "NavigationMenus/Menu/ValidationError",
+                        message: "Validation failed.",
+                        data: {
+                            issues: [
+                                {
+                                    path: "nodes.b.title",
+                                    nodeId: "b",
+                                    code: "required",
+                                    message: "Required."
+                                },
+                                { path: "title", code: "required", message: "Needs a title." }
+                            ]
+                        }
+                    })
+                )
+            );
+            presenter.select("e");
+            const focusBefore = presenter.focusErrorRequest;
+
+            await presenter.publishRevision("main#0006", 6);
+            await presenter.confirmRevisionWrite();
+
+            expect(notifier.error).toHaveBeenCalledWith("Validation failed.");
+            expect(notifier.errorWithAction).not.toHaveBeenCalled();
+            expect(notifier.success).not.toHaveBeenCalled();
+            expect(presenter.vm.nodeIssues).toEqual({});
+            expect(presenter.vm.generalIssues).toEqual([]);
+            expect(presenter.vm.menuIssues.title).toBeNull();
+            expect(presenter.vm.selectedId).toBe("e");
+            expect(presenter.focusErrorRequest).toBe(focusBefore);
+            expect(presenter.vm.saving).toBe(false);
         });
 
         it("takes the Draft mode from the result, so a rollback after an unpublish names no switch", async () => {
