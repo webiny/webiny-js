@@ -6,7 +6,6 @@ import { MenuSettingsGeneralTab } from "./MenuSettingsGeneralTab.js";
 import { MenuSettingsUrlsTab } from "./MenuSettingsUrlsTab.js";
 import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
 
-// Decision 9.
 const DRAWER_TITLE = "Menu settings";
 const GENERAL_TEXT = "General";
 const URLS_TEXT = "URLs";
@@ -19,7 +18,7 @@ export interface MenuSettingsDrawerProps {
 }
 
 /**
- * The menu settings drawer (Decision 9), opened by the toolbar's "Menu settings" button. Edits
+ * The menu settings drawer, opened by the toolbar's "Menu settings" button. Edits
  * apply to the menu draft at once; the editor's Save saves them with the revision.
  */
 export const MenuSettingsDrawer = observer(

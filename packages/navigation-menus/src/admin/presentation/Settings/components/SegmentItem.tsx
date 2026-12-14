@@ -15,7 +15,7 @@ export interface SegmentItemProps {
     note: string | null;
     /** Without edit permission there is no "Use defaults" action. */
     canEdit: boolean;
-    /** `preview` false: the rows' fields show no URL preview; the Defaults item has none (A34). */
+    /** `preview` false: the rows' fields show no URL preview; the Defaults item has none. */
     renderRows(rows: SettingRowVm[], preview: boolean): React.ReactNode;
     onOpen(key: string): void;
     onDone(): void;

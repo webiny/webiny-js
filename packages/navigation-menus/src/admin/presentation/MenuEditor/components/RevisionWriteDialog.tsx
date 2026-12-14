@@ -8,7 +8,7 @@ export interface RevisionWriteDialogProps {
     dialog: RevisionWriteDialogState;
 }
 
-/** Confirms an unpublish or a rollback; Cancel writes nothing (Decision 17). */
+/** Confirms an unpublish or a rollback; Cancel writes nothing. */
 export const RevisionWriteDialog = createReactiveComponent(function RevisionWriteDialog({
     presenter,
     dialog

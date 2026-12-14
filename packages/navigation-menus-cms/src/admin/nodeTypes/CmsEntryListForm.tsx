@@ -22,7 +22,7 @@ const MATCH_OPTIONS: SelectOptionDto[] = [
     { label: "any", value: "any" }
 ];
 
-// Placeholders (Decision 11; A13). Boolean fields are not sortable.
+// Placeholders. Boolean fields are not sortable.
 const DATE_ORDER_OPTIONS: SelectOptionDto[] = [
     { label: "Newest first", value: "DESC" },
     { label: "Oldest first", value: "ASC" }
@@ -99,7 +99,7 @@ export const CmsEntryListForm = observer((props: NodeDataFormProps) => {
 
     return (
         <div className={"flex flex-col gap-lg"}>
-            {/* The Model select is the lead form's (Decision 9). */}
+            {/* The Model select is the lead form's. */}
             {vm.describeError ? (
                 <Alert type={"danger"} variant={"subtle"} size={"sm"}>
                     {vm.describeError}

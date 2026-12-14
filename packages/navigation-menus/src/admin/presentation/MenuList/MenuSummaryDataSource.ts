@@ -28,7 +28,7 @@ export interface MenuSummaryLoadListener {
 /**
  * Every menu of the tenant, loaded once and grouped: copies under their original. Search and sort
  * are answered by `LocalDataSource`; the status and language filters are kept here and applied by
- * `items`, so a filter change does not load (Decision 10).
+ * `items`, so a filter change does not load.
  */
 export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     private _summaries: MenuSummary[] = [];

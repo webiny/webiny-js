@@ -15,7 +15,7 @@ interface GroupFailuresProps {
 const groupFailuresText = (failures: MenuGroupBuildFailures): string =>
     `${failures.failed} of ${failures.total} languages failed`;
 
-/** The original's group summary as a destructive tag (designer answer 7), not repeated on the copies. */
+/** The original's group summary as a destructive tag, not repeated on the copies. */
 const GroupFailures = ({ failures }: GroupFailuresProps) => {
     if (!failures) {
         return null;
@@ -23,7 +23,7 @@ const GroupFailures = ({ failures }: GroupFailuresProps) => {
     return <Tag variant={"destructive-light"} content={groupFailuresText(failures)} />;
 };
 
-/** A root kept as context: the same states as text, muted (designer answer 5). */
+/** A root kept as context: the same states as text, muted. */
 const ContextBuild = ({ row }: MenuBuildCellProps) => {
     const build = row.build;
     let text: React.ReactNode;
@@ -62,7 +62,7 @@ const ContextBuild = ({ row }: MenuBuildCellProps) => {
     );
 };
 
-/** The row's own build status (designer answer 7). */
+/** The row's own build status. */
 export const MenuBuildCell = ({ row }: MenuBuildCellProps) => {
     if (row.context) {
         return <ContextBuild row={row} />;
@@ -70,7 +70,7 @@ export const MenuBuildCell = ({ row }: MenuBuildCellProps) => {
     const build = row.build;
     let state: React.ReactNode;
     switch (build.kind) {
-        // A one-line Tag keeps the row height (Loader stacks its text); placeholder for the designer.
+        // A one-line Tag keeps the row height (Loader stacks its text).
         case "duplicating":
             state = (
                 <Tag

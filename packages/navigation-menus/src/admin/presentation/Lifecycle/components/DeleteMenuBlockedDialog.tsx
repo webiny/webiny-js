@@ -16,8 +16,8 @@ export interface DeleteMenuBlockedDialogProps {
 }
 
 /**
- * An original with copies can't be deleted (Decision 11, Lifecycle artboard): each copy has its
- * language name, Detach and Delete (Decision 12); "Delete menu" stays off until none is
+ * An original with copies can't be deleted: each copy has its
+ * language name, Detach and Delete; "Delete menu" stays off until none is
  * left.
  */
 export const DeleteMenuBlockedDialog = observer(
@@ -37,7 +37,6 @@ export const DeleteMenuBlockedDialog = observer(
             text = `${dialog.title} is the original of 1 language copy. Delete it, or detach it to keep it as its own menu. Then delete ${dialog.title}.`;
         }
         if (dialog.canDeleteMenu) {
-            // Placeholder wording until the designer gives the zero-copies state.
             title = `${dialog.title} has no copies left`;
             text = `Every language copy is deleted or detached. You can delete ${dialog.title} now.`;
         }

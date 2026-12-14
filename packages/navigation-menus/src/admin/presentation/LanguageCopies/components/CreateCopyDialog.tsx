@@ -11,7 +11,7 @@ export interface CreateCopyDialogProps {
     presenter: ILanguageCopiesPresenter;
 }
 
-/** "Create language copy" (Decision 7): language, preflight note, sync mode. */
+/** "Create language copy": language, preflight note, sync mode. */
 export const CreateCopyDialog = observer(({ presenter }: CreateCopyDialogProps) => {
     const toast = useToast();
     const create = presenter.vm.create;

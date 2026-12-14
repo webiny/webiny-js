@@ -34,18 +34,14 @@ import { NodeTreeRow } from "./NodeTreeRow.js";
 import { canDropOnRow, handleTreeDrop, TREE_ROOT_ID } from "./treeDrop.js";
 
 const MUTED = "text-neutral-strong";
-// Placeholders (Decisions 10, 15; brief `Main` artboard).
 const SEARCH_PLACEHOLDER = "Search titles, targets, URLs";
 const ADD_NODE_TEXT = "Add node";
 const EMPTY_TITLE = "No nodes yet";
 const EMPTY_DESCRIPTION = "Add the first node of this menu.";
-// Placeholders (designer list, plan 7c Task 15; Decision 16).
 const PREVIEW_NOTE = "Preview rows show what a list returns now. They can't be dragged or edited.";
 const LIST_NODES_LABEL = "List nodes";
-// Placeholders (7f Decisions 6, 15).
 const EMPTY_FLAGGED_TEXT = "No flagged nodes.";
 const EMPTY_SYNC_CHANGED_TEXT = "No nodes changed by sync.";
-// Placeholder (7g, answer 77).
 const noSearchMatchText = (query: string): string => `No nodes match "${query}".`;
 
 type Row = NodeDto<EditorTreeRowData>;
@@ -90,8 +86,8 @@ const indexNodes = (tree: EditorNode[]): Map<string, EditorNode> => {
 };
 
 /**
- * The content of the editor's left panel (Task 17 owns the panel itself): header, validation
- * issues without a node, and the node tree with drag and drop (Decision 10).
+ * The content of the editor's left panel: header, validation
+ * issues without a node, and the node tree with drag and drop.
  */
 export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
     const focusRef = useRef<HTMLDivElement>(null);
@@ -284,7 +280,7 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                 <DeletedInCopySection presenter={copyEditor} />
             </div>
             {vm.listNodeCount > 0 ? (
-                // Below the tree (Decision 16): the note on preview rows and the list usage.
+                // Below the tree: the note on preview rows and the list usage.
                 <div className={"flex flex-col gap-sm"}>
                     <Alert type={"info"} variant={"subtle"} size={"sm"}>
                         {PREVIEW_NOTE}

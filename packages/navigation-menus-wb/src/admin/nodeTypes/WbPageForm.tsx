@@ -144,7 +144,7 @@ export const WbPageForm = observer((props: NodeDataFormProps) => {
 
     return (
         <div className={"flex flex-col gap-sm"}>
-            {/* `data-node-field`: a rejected save focuses the field in error (answer 137). */}
+            {/* `data-node-field`: a rejected save focuses the field in error. */}
             <div data-node-field={"entryId"}>
                 <AutoComplete
                     label={"Page"}

@@ -1,4 +1,4 @@
-/** The issues of one node, by the field they belong to (Decision 9). */
+/** The issues of one node, by the field they belong to. */
 export interface NodeValidationIssues {
     title: string | null;
     /** By `data` key: the type form's `errors`. */
@@ -19,7 +19,7 @@ export interface GatewayValidationIssue {
     message: string;
 }
 
-/** The issues of the menu itself: its title and its settings by key (Decision 9). */
+/** The issues of the menu itself: its title and its settings by key. */
 export interface MenuIssues {
     title: string | null;
     /** By setting key (`settings.<key>`). */

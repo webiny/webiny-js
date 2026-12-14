@@ -72,7 +72,7 @@ describe("NavigationMenusWbAdmin", () => {
 
     it("registers the page list form's presenter", async () => {
         const container = new Container();
-        // Editor-scoped in the app (Decision 6); instances stand in for them here.
+        // Editor-scoped in the app; instances stand in for them here.
         container.registerInstance(DescribeNodeTypeUseCase, {
             execute: async () => undefined
         } as unknown as DescribeNodeTypeUseCase.Interface);

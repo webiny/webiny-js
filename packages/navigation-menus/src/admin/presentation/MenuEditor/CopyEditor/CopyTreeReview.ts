@@ -20,7 +20,7 @@ import { STATUS_STRONG } from "../../statusTag.js";
 
 export type CopyTreeFilter = "all" | "flagged" | "syncChanged";
 
-/** Which menu is reviewed: a copy counts every kind, an original only the shared ones (A93). */
+/** Which menu is reviewed: a copy counts every kind, an original only the shared ones. */
 export type ReviewScope = "copy" | "original";
 
 const FILTER_MODES: string[] = ["all", "flagged", "syncChanged"];
@@ -32,7 +32,7 @@ export interface CopyTreeReviewInput {
     /** The build issues of the latest revision. */
     issuesOf: (nodeId: string) => MenuNodeIssue[];
     validationIds: ReadonlySet<string>;
-    /** An original counts and walks only the shared kinds (A93). */
+    /** An original counts and walks only the shared kinds. */
     scope: ReviewScope;
 }
 

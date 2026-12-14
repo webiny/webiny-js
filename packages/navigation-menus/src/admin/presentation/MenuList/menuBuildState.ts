@@ -68,7 +68,7 @@ export interface MenuGroupBuildFailures {
     total: number;
 }
 
-/** Originals only (root with copies and failedLanguages > 0), else null: the group summary is not repeated on every row (designer answer 7). */
+/** Originals only (root with copies and failedLanguages > 0), else null: the group summary is not repeated on every row. */
 export const menuGroupBuildFailures = (summary: MenuSummary): MenuGroupBuildFailures | null => {
     if (!summary.isRoot || summary.copyCount === 0 || summary.build.failedLanguages <= 0) {
         return null;

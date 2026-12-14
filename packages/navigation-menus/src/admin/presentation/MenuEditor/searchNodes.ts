@@ -9,7 +9,7 @@ const matches = (node: EditorNode, text: string, typeLabel: (type: string) => st
 /**
  * Ids of the nodes whose title, type label or `data.url` contains the text
  * (case-insensitive), plus their ancestors, in display order. null for empty text.
- * With `only`, a node matches only when its id is in it as well (7f Decision 6).
+ * With `only`, a node matches only when its id is in it as well.
  */
 export const searchNodes = (
     tree: EditorNode[],

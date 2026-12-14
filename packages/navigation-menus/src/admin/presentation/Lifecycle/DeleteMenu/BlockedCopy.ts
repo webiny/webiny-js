@@ -19,7 +19,7 @@ interface BlockedCopyMenu extends MenuActionSubject {
 }
 
 /**
- * One copy line of the blocked delete dialog (Decision 1). The list builds it from a summary, the
+ * One copy line of the blocked delete dialog. The list builds it from a summary, the
  * editor from its copies read; a copy the host did not load has no language or detach.
  */
 export class BlockedCopy {

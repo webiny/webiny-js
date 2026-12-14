@@ -164,7 +164,7 @@ export const CmsEntryForm = observer((props: NodeDataFormProps) => {
                 error={errors.modelId}
                 readOnly={readOnly}
             />
-            {/* `data-node-field`: a rejected save focuses the field in error (answer 137). */}
+            {/* `data-node-field`: a rejected save focuses the field in error. */}
             <div data-node-field={"entryId"}>
                 <AutoComplete
                     label={"Entry"}

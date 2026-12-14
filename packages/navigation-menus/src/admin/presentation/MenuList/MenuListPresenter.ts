@@ -50,7 +50,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
     private disposed = false;
     /** The one-line "Code changed" text; `null` without settings access, a read or a change. */
     private codeChanged: string | null = null;
-    /** The delete dialogs' presenter (Decision 1); `delete` can't be a parameter property. */
+    /** The delete dialogs' presenter; `delete` can't be a parameter property. */
     readonly delete: DeleteMenuPresenter.Interface;
 
     constructor(
@@ -253,14 +253,14 @@ class MenuListPresenterImpl implements IMenuListPresenter {
 
     openLanguageCopies(menuId: string): void {
         const listener: LanguageCopiesListener = {
-            // The list needs nothing from a read; only a change re-reads it (Decision 5, I1).
+            // The list needs nothing from a read; only a change re-reads it.
             copiesRead: () => undefined,
             copiesChanged: () => {
                 if (!this.disposed) {
                     void this.dataSource?.reloadQuietly();
                 }
             },
-            // A copy detached in the drawer leaves the list's group (A63).
+            // A copy detached in the drawer leaves the list's group.
             copyDetached: detachedMenuId => {
                 if (!this.disposed) {
                     void this.detached(detachedMenuId);

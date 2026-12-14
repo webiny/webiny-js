@@ -16,7 +16,7 @@ export interface CopySyncSource {
 /** A sync of the copy in this turn. */
 export interface CopySyncPlan {
     source: CopySyncSource;
-    /** The source tree the copy last synced from, when a revision still has it (Decision 3). */
+    /** The source tree the copy last synced from, when a revision still has it. */
     previousSourceTree?: NavigationMenuNode[];
     /** The `syncRequestedAt` value of a pending forced sync. */
     forcedAt?: string;

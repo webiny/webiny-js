@@ -18,7 +18,7 @@ export interface MenuListFilters {
     language?: string;
 }
 
-/** The "No language" option, last in the language filter (designer answer 6). */
+/** The "No language" option, last in the language filter. */
 export const NO_LANGUAGE_FILTER = "none";
 
 export interface MenuModifiedState {
@@ -39,9 +39,9 @@ export interface MenuListRow {
     build: MenuBuildState;
     groupBuildFailures: MenuGroupBuildFailures | null;
     translation: MenuTranslationState;
-    /** The menu needs attention, or (an original) a language of its group failed to build (designer answer 8). */
+    /** The menu needs attention, or (an original) a language of its group failed to build. */
     needsAttention: boolean;
-    /** A root kept only as context by a filter: muted, no status tag (designer answer 5). */
+    /** A root kept only as context by a filter: muted, no status tag. */
     context: boolean;
     modified: MenuModifiedState;
     canOpen: boolean;
@@ -49,7 +49,7 @@ export interface MenuListRow {
     deleteDisabledReason: string | null;
     canRebuild: boolean;
     rebuildDisabledReason: string | null;
-    /** A duplicate that stopped before it finished; only Retry and Delete apply (Decision 12). */
+    /** A duplicate that stopped before it finished; only Retry and Delete apply. */
     stoppedDuplicate: boolean;
     /** Set on every row of a running duplicate: Menu settings, Language copies, Duplicate, Detach. */
     duplicatingDisabledReason: string | null;
@@ -105,7 +105,7 @@ export interface IMenuListPresenter {
     refresh(): Promise<void>;
     /** Opens the delete dialogs on a row; an original with copies gets the blocked dialog. */
     requestDelete(menuId: string, onDeleted?: DeleteMenuPresenter.DeletedListener): void;
-    /** The delete dialogs' presenter (Decision 1). */
+    /** The delete dialogs' presenter. */
     delete: DeleteMenuPresenter.Interface;
     /**
      * Requests a rebuild and shows the group as building, without a read: the build message reads
@@ -113,9 +113,9 @@ export interface IMenuListPresenter {
      */
     rebuild(menuId: string): Promise<MenuRebuildResult>;
     setExpanded(expanded: MenuListExpanded): void;
-    /** The language copies drawer's presenter; the list is its host (Decision 5). */
+    /** The language copies drawer's presenter; the list is its host. */
     languageCopies: LanguageCopiesPresenter.Interface;
-    /** Opens the drawer on the original's group; no list read (Decision 5). */
+    /** Opens the drawer on the original's group; no list read. */
     openLanguageCopies(menuId: string): void;
     /** The Detach dialog's presenter. */
     detach: DetachCopyPresenter.Interface;

@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "@webiny/app/router.js";
 import { useDialogs } from "@webiny/app-admin/components/Dialogs/useDialogs.js";
 
-// Placeholders (Decision 5).
 const LEAVE_TITLE = "Leave without saving?";
 const LEAVE_CONTENT = "Your changes to this menu will be lost.";
 const LEAVE_ACCEPT = "Leave";

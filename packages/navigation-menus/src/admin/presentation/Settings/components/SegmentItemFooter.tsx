@@ -1,7 +1,6 @@
 import React from "react";
 import { Button } from "@webiny/admin-ui";
 
-// Placeholders (settings CMS URL patterns plan, Decision 7).
 const CANCEL_TEXT = "Cancel";
 const DONE_TEXT = "Done";
 

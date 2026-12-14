@@ -1,4 +1,4 @@
-/** A URL setting with nothing set anywhere for a node (round 2, answer 127). */
+/** A URL setting with nothing set anywhere for a node. */
 export interface MissingSetting {
     /** The label of the field: "Entry URL". */
     field: string;

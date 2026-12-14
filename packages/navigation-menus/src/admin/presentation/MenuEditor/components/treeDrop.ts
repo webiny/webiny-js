@@ -20,7 +20,7 @@ export interface TreeDropTarget {
 }
 
 /**
- * The `Tree`'s `canDrop` (Decision 10, controller ruling P6): generated and show-all rows take no
+ * The `Tree`'s `canDrop`: generated and show-all rows take no
  * drop, the root is the top level, the rest is `canMoveTo` with index 0 (the exact index is
  * checked on drop).
  */
@@ -51,7 +51,7 @@ export class TreeDropRejected extends Error {
 /**
  * The index of the dropped node among its new siblings: the `kind: "node"` rows before it under
  * the parent row in the tree the `Tree` built (generated and show-all rows and the dragged node
- * itself not counted, Decision 10).
+ * itself not counted).
  */
 export const dropIndex = (
     newTree: NodeDto<EditorTreeRowData>[],

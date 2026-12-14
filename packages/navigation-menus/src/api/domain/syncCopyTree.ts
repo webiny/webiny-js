@@ -13,7 +13,7 @@ import { deepEqual, walkNodes } from "./tree.js";
 export interface SyncCopyTreeInput {
     /** Through `toSourceTree`. */
     sourceTree: NavigationMenuNode[];
-    /** The source tree at the copy's last sync, when found (Decision 3). */
+    /** The source tree at the copy's last sync, when found. */
     previousSourceTree?: NavigationMenuNode[];
     copyTree: NavigationMenuNode[];
     /** Source node id → data in the copy's language. */

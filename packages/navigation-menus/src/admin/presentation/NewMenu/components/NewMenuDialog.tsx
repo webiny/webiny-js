@@ -17,7 +17,7 @@ export interface NewMenuDialogProps {
     onCreated: (menuId: string) => void;
 }
 
-/** Create a menu: title, identifier with a live availability check, optional language (designer answer 3). */
+/** Create a menu: title, identifier with a live availability check, optional language. */
 export const NewMenuDialog = observer(({ presenter, onCreated }: NewMenuDialogProps) => {
     const { vm } = presenter;
     const submit = async () => {

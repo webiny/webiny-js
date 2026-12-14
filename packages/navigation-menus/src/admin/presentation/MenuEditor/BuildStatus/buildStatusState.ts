@@ -1,7 +1,7 @@
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { BuildStatusKind } from "./abstractions.js";
 
-/** Decision 14 priority: building, identifier in use, failed, stopped, live, not built. */
+/** Priority: building, identifier in use, failed, stopped, live, not built. */
 export const buildStatusState = (status: MenuBuildStatus, menuId: string): BuildStatusKind => {
     if (status.building) {
         return "building";

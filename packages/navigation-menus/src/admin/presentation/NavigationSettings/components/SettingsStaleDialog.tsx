@@ -3,7 +3,6 @@ import { observer } from "mobx-react-lite";
 import { Button, Dialog } from "@webiny/admin-ui";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 
-// Placeholders (plan 7d Decision 10).
 const TITLE = "These settings changed";
 const DESCRIPTION =
     "Someone saved the navigation settings after you opened them. Reload to see them. Your edits here will be lost.";

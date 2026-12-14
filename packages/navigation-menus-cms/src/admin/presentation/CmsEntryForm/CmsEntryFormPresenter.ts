@@ -11,7 +11,7 @@ import type {
     ICmsEntryFormPresenter
 } from "./abstractions.js";
 
-/** After the last keystroke (Decision 11). */
+/** After the last keystroke. */
 const DEBOUNCE_MS = 300;
 
 const noTitle = (): void => undefined;

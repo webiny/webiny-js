@@ -12,7 +12,7 @@ export interface ListLimitErrorInput {
 }
 
 /**
- * The Limit error: the bridge wording over the described maximum (Decision 10), else the
+ * The Limit error: the bridge wording over the described maximum, else the
  * `limit` prop error.
  */
 export const listLimitError = (input: ListLimitErrorInput): string | null => {

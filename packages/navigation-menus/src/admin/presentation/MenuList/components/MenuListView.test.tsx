@@ -638,7 +638,7 @@ describe("MenuListView", () => {
         expect(dialog.textContent).toContain(
             "Main menu is the original of 2 language copies. Delete each copy, or detach it to keep it as its own menu. Then delete Main menu."
         );
-        // The line's title is the language label; it has no status line (answer 135).
+        // The line's title is the language label; it has no status line.
         expect(within(dialog).getByText("de-DE")).toBeTruthy();
         expect(within(dialog).getByText("fr-FR")).toBeTruthy();
         expect(within(dialog).queryByText("Published")).toBeNull();

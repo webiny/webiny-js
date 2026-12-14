@@ -4,15 +4,15 @@ import type { LanguageCopiesListener } from "../LanguageCopies/abstractions.js";
 import type { EditorCopiesHost } from "./EditorCopiesHost.js";
 
 /**
- * The editor as a host of the language copies drawer (Decision 5): every copies answer, and a
+ * The editor as a host of the language copies drawer: every copies answer, and a
  * create or mode change, replaces the language switcher's copies and original and, when the open
  * menu is a listed copy, its `record.syncMode` (preflight F3); the drawer asks the editor's dirty
- * state for its own menu (Decision 6); a detach of the open copy reloads the editor (A63).
+ * state for its own menu; a detach of the open copy reloads the editor.
  */
 export class EditorCopies implements LanguageCopiesListener {
     constructor(private readonly host: EditorCopiesHost) {}
 
-    /** A duplicating group's drawer stays closed, as the list's row menu keeps it (Decision 12). */
+    /** A duplicating group's drawer stays closed, as the list's row menu keeps it. */
     open(): void {
         const host = this.host;
         const menuId = host.vm.menuId;
@@ -32,7 +32,7 @@ export class EditorCopies implements LanguageCopiesListener {
 
     /**
      * The drawer's read before this already gave the copies (`copiesRead`); a detach of the open
-     * copy loads it again, as an original (A63).
+     * copy loads it again, as an original.
      */
     copyDetached(menuId: string): void {
         const host = this.host;

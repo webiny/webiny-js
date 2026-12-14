@@ -6,7 +6,7 @@ import type { MenuLanguageOption } from "../MenuList/abstractions.js";
 import type { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import type { StatusTag } from "../statusTag.js";
 
-/** What a host of the drawer (the menu list, the editor) hears from it (Decision 5). */
+/** What a host of the drawer (the menu list, the editor) hears from it. */
 export interface LanguageCopiesListener {
     /** After every `getMenuCopies` answer. */
     copiesRead(data: MenuCopiesData): void;
@@ -103,7 +103,7 @@ export interface CopyLineVm {
     syncModeNote: string | null;
     syncModeDisabled: boolean;
     syncNowDisabledReason: string | null;
-    /** The menu list's Detach rules, and the host's unsaved changes (A63). */
+    /** The menu list's Detach rules, and the host's unsaved changes. */
     canDetach: boolean;
     detachDisabledReason: string | null;
     busy: boolean;
@@ -147,7 +147,7 @@ export interface LanguageCopiesVm {
 
 export interface ILanguageCopiesPresenter {
     vm: LanguageCopiesVm;
-    /** The Detach dialog's presenter of the drawer's copy lines (A63). */
+    /** The Detach dialog's presenter of the drawer's copy lines. */
     readonly detach: DetachCopyPresenter.Interface;
     open(input: LanguageCopiesOpenInput): void;
     close(): void;
