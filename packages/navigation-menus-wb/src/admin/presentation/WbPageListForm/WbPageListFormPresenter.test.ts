@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { DomainError, Result } from "@webiny/feature/admin";
@@ -325,6 +325,10 @@ describe("WbPageListFormPresenter", () => {
     });
 
     describe("raw filter", () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
         it("writes valid Raw JSON once typing pauses, before any blur", async () => {
             const { presenter } = setup();
             const form = open(presenter, { where: { title_contains: "a" } });
@@ -337,7 +341,6 @@ describe("WbPageListFormPresenter", () => {
             expect(form.onChange).not.toHaveBeenCalled();
 
             vi.advanceTimersByTime(400);
-            vi.useRealTimers();
             expect(form.data.where).toEqual({ price_gt: 5 });
         });
     });

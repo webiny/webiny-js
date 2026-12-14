@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { DomainError, Result } from "@webiny/feature/admin";
@@ -490,6 +490,10 @@ describe("CmsEntryListFormPresenter", () => {
     });
 
     describe("conditions", () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
         it("writes is empty and is not empty as null on a described field", async () => {
             const { presenter } = setup();
             const form = open(presenter, STORED);
@@ -607,7 +611,6 @@ describe("CmsEntryListFormPresenter", () => {
             expect(form.onChange).not.toHaveBeenCalled();
 
             vi.advanceTimersByTime(400);
-            vi.useRealTimers();
             expect(form.data.where).toEqual({ price_gt: 5 });
         });
 

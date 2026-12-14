@@ -7,7 +7,6 @@ const MODES: unknown[] = ["leave", "add", "remove"];
  * as the API's settings cascade drops invalid values; null when no level has one.
  */
 export class EffectiveTrailingSlash {
-    /** The setting key of the trailing-slash mode. */
     static readonly KEY = "trailingSlash";
 
     private constructor(private readonly mode: TrailingSlashMode | null) {}

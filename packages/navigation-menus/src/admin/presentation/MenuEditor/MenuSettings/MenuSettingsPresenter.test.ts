@@ -112,6 +112,17 @@ const PER_MODEL_FIELD: SettingsFieldConfig = {
     cascadeKeys: (input: SettingContextInput) => [input.settingKey, DEFAULT_KEY]
 };
 
+/** A node-level key for the trailing slash that outranks the menu's own value. */
+const TRAILING_SLASH_FIELD: SettingsFieldConfig = {
+    key: "trailingSlash",
+    cascadeKeys: (input: SettingContextInput) => {
+        if (input.level === "node") {
+            return ["trailingSlash.article", input.settingKey];
+        }
+        return [input.settingKey];
+    }
+};
+
 const entryNode = (id: string, title: string, overridden: boolean): EditorNode => ({
     id,
     type: "entry",
@@ -355,7 +366,7 @@ describe("MenuSettingsPresenter", () => {
         PendingRevisionIssuesFeature.register(container);
         container.register(MenuEditorPresenter);
         editor = container.resolve(EditorAbstraction);
-        editor.setSettingsFieldConfigs([CMS_FIELD, PER_MODEL_FIELD]);
+        editor.setSettingsFieldConfigs([CMS_FIELD, PER_MODEL_FIELD, TRAILING_SLASH_FIELD]);
         presenter = editor.menuSettings;
         await editor.load({ menuId: "main", revision: options.revision ?? null });
     };
@@ -639,6 +650,28 @@ describe("MenuSettingsPresenter", () => {
         presenter.reset("baseUrl");
         expect(rowOf(ARTICLE_KEY).baseUrl).toBe("https://site.io");
         expect(presenter.baseUrlFor(node)).toBe("https://site.io");
+    });
+
+    it("resolves the trailing slash from node, menu, language, then site-wide", async () => {
+        const node = entryNode("e1", "Alpha", true);
+        await setup({
+            tree: [node],
+            settings: { trailingSlash: "leave", "trailingSlash.article": "add" }
+        });
+        await openLoaded();
+
+        expect(presenter.trailingSlashFor(node)).toBe("add");
+        expect(presenter.trailingSlashFor(null)).toBe("leave");
+
+        presenter.reset("trailingSlash");
+        expect(presenter.trailingSlashFor(null)).toBe("remove");
+    });
+
+    it("takes the site-wide trailing slash when no other level has one", async () => {
+        await setup({ settings: {}, levels: [GLOBAL] });
+        await openLoaded();
+
+        expect(presenter.trailingSlashFor(null)).toBe("add");
     });
 
     it("takes the language's base URL over the site-wide one", async () => {

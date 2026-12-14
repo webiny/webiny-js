@@ -377,12 +377,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         if (!this.context) {
             return null;
         }
-        let keys = this.menuCascadeKeys(EffectiveBaseUrl.KEY);
-        if (node) {
-            keys = this.nodeCascadeKeys(node, EffectiveBaseUrl.KEY);
-        }
-        const entries = SettingsLevelChain.from(this.menuLevels()).entries(keys);
-        const values = entries.filter(entry => entry.key !== null).map(entry => entry.value);
+        const values = this.cascadeValues(node, EffectiveBaseUrl.KEY);
         return EffectiveBaseUrl.from(values).value();
     }
 
@@ -390,13 +385,17 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         if (!this.context) {
             return null;
         }
-        let keys = this.menuCascadeKeys(EffectiveTrailingSlash.KEY);
+        const values = this.cascadeValues(node, EffectiveTrailingSlash.KEY);
+        return EffectiveTrailingSlash.from(values).value();
+    }
+
+    private cascadeValues(node: EditorNode | null, key: string): unknown[] {
+        let keys = this.menuCascadeKeys(key);
         if (node) {
-            keys = this.nodeCascadeKeys(node, EffectiveTrailingSlash.KEY);
+            keys = this.nodeCascadeKeys(node, key);
         }
         const entries = SettingsLevelChain.from(this.menuLevels()).entries(keys);
-        const values = entries.filter(entry => entry.key !== null).map(entry => entry.value);
-        return EffectiveTrailingSlash.from(values).value();
+        return entries.filter(entry => entry.key !== null).map(entry => entry.value);
     }
 
     nodeEmptyValue(settingKey: string): unknown {
