@@ -6,9 +6,8 @@ import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 import { dropNullSettings } from "~/api/domain/settings.js";
 import type { NavigationSettingsValues } from "~/api/domain/settings.js";
 import type { NavigationSettingsWarning } from "~/api/domain/settings.js";
-import { changedNodeIds } from "~/api/domain/tree.js";
-import { deepEqual } from "~/api/domain/tree.js";
-import { flattenNodes } from "~/api/domain/tree.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
+import { MenuValue } from "~/api/domain/MenuValue.js";
 
 const MENU_REF = "menu";
 
@@ -48,13 +47,13 @@ class MenuSettingsValidatorImpl implements ValidatorAbstraction.Interface {
         const tree = input.tree ? this.cleanTree(input.tree) : undefined;
         if (tree) {
             const previousNodes = new Map<string, NavigationMenuNode>();
-            for (const node of flattenNodes(input.previousTree)) {
+            for (const node of MenuTree.flatten(input.previousTree)) {
                 previousNodes.set(node.id, node);
             }
-            const changed = changedNodeIds(input.previousTree, tree);
+            const changed = MenuTree.changedNodeIds(input.previousTree, tree);
             const changedIds = new Set(changed);
 
-            for (const node of flattenNodes(tree)) {
+            for (const node of MenuTree.flatten(tree)) {
                 const nodeType = this.nodeTypes.get(node.type);
                 const overrides = ownOverrides(node);
                 if (!nodeType || !overrides) {
@@ -73,7 +72,10 @@ class MenuSettingsValidatorImpl implements ValidatorAbstraction.Interface {
                     const hasPrevious = Object.hasOwn(previousOverrides, overrideKey);
                     const setting = listed.find(item => item.overrideKey === overrideKey);
                     if (!setting) {
-                        if (!hasPrevious || !deepEqual(value, previousOverrides[overrideKey])) {
+                        if (
+                            !hasPrevious ||
+                            !MenuValue.equals(value, previousOverrides[overrideKey])
+                        ) {
                             issues.push({
                                 path: `nodes.${node.id}.overrides.${overrideKey}`,
                                 nodeId: node.id,

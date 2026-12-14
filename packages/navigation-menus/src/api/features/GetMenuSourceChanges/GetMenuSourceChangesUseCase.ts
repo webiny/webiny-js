@@ -10,9 +10,8 @@ import { NavigationMenuNotACopyError } from "~/api/domain/errors.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import { diffSourceChanges } from "~/api/domain/diffSourceChanges.js";
-import { toSourceTree } from "~/api/domain/sourceTree.js";
-import { flattenNodes } from "~/api/domain/tree.js";
+import { MenuSourceChanges } from "~/api/domain/MenuSourceChanges.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
 
 class GetMenuSourceChangesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -78,8 +77,8 @@ class GetMenuSourceChangesUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuNotACopyError(menuId));
         }
 
-        const sourceTree = toSourceTree(sourceResult.value.menu.tree);
-        const sourceNodes = flattenNodes(sourceTree);
+        const sourceTree = MenuTree.toSourceTree(sourceResult.value.menu.tree);
+        const sourceNodes = MenuTree.flatten(sourceTree);
         const mappedResult = await this.mapper.execute(sourceNodes, copy.language);
         if (mappedResult.isFail()) {
             return Result.fail(mappedResult.error);
@@ -89,7 +88,7 @@ class GetMenuSourceChangesUseCaseImpl implements UseCaseAbstraction.Interface {
             .list()
             .filter(field => field.translatable)
             .map(field => field.fieldId);
-        const changes = diffSourceChanges({
+        const changes = MenuSourceChanges.diff({
             sourceTree,
             copyTree: copy.tree,
             mapped: mappedResult.value,

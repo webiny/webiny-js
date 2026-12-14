@@ -4,13 +4,13 @@ import { expect } from "vitest";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationOverridableSetting } from "~/api/contracts/index.js";
-import { syncCopyTree } from "~/api/domain/syncCopyTree.js";
-import type { CopyTreeChange } from "~/api/domain/syncCopyTree.js";
-import { cloneMenuTree } from "~/api/domain/cloneMenuTree.js";
+import { CopyTreeSynchronizer } from "~/api/domain/CopyTreeSynchronizer.js";
+import type { CopyTreeChange } from "~/api/domain/CopyTreeChange.js";
+import { MenuTreeCloner } from "~/api/domain/MenuTreeCloner.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
 import { nodeTextHash } from "~/api/domain/nodeTextHash.js";
 import type { NodeTypeLookup } from "~/api/domain/NodeTypeLookup.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
-import { findNode } from "~/api/domain/tree.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
@@ -73,7 +73,7 @@ const node = (partial: NodeInput): NavigationMenuNode => ({
 
 /** A fresh clone of the source, as the copy holds it right after cloning. */
 const clone = (sourceTree: NavigationMenuNode[]): NavigationMenuNode[] =>
-    cloneMenuTree({ sourceTree, mapped: new Map(), getType, translatableFieldIds });
+    MenuTreeCloner.cloneTree({ sourceTree, mapped: new Map(), getType, translatableFieldIds });
 
 const tombstoneOf = (copyNode: NavigationMenuNode): NavigationMenuNode => ({
     ...copyNode,
@@ -93,7 +93,7 @@ const sync = (
     options: SyncOptions = {}
 ): CopyTreeChange => {
     let counter = 0;
-    return syncCopyTree({
+    return CopyTreeSynchronizer.sync({
         sourceTree,
         previousSourceTree: options.previousSourceTree,
         copyTree,
@@ -107,14 +107,14 @@ const sync = (
 const ids = (tree: NavigationMenuNode[]): string[] => tree.map(item => item.id);
 
 const get = (tree: NavigationMenuNode[], id: string): NavigationMenuNode => {
-    const found = findNode(tree, id);
+    const found = MenuTree.find(tree, id);
     if (!found) {
         throw new Error(`Node ${id} not found.`);
     }
     return found;
 };
 
-describe("syncCopyTree", () => {
+describe("CopyTreeSynchronizer", () => {
     it("keeps a translated title on a source data change and marks the node changed by sync", () => {
         const source = [
             node({
@@ -338,7 +338,7 @@ describe("syncCopyTree", () => {
 
         expect(ids(result.tree)).toEqual(["node-g1"]);
         expect(result.tree[0].excludedFromSync).toBe(true);
-        expect(findNode(result.tree, "node-b1")).toBeUndefined();
+        expect(MenuTree.find(result.tree, "node-b1")).toBeUndefined();
         expect(result.changed).toBe(false);
     });
 

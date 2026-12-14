@@ -14,7 +14,7 @@ import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import { toSourceTree } from "~/api/domain/sourceTree.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
 import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
 import { isPublishPending } from "~/api/domain/isPublishPending.js";
 import { countTranslationFlags } from "~/api/domain/translationFlags.js";
@@ -124,7 +124,7 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
         const rootPublished = publishedById.get(group.rootMenuId);
         let rootSourceHash: string | null = null;
         if (rootPublished) {
-            const rootSourceTree = toSourceTree(rootPublished.tree);
+            const rootSourceTree = MenuTree.toSourceTree(rootPublished.tree);
             rootSourceHash = menuTreeHash(rootSourceTree);
         }
 

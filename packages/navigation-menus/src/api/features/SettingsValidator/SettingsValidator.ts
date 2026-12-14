@@ -4,7 +4,7 @@ import { SettingsValidator as ValidatorAbstraction } from "./abstractions.js";
 import type { SettingsKeyIssue } from "./abstractions.js";
 import type { SettingsKeyWarning } from "./abstractions.js";
 import { SettingsFieldRegistry } from "~/api/features/SettingsFieldRegistry/abstractions.js";
-import { deepEqual } from "~/api/domain/tree.js";
+import { MenuValue } from "~/api/domain/MenuValue.js";
 
 interface FieldGroup {
     field: NavigationSettingsField.Interface;
@@ -23,7 +23,10 @@ class SettingsValidatorImpl implements ValidatorAbstraction.Interface {
         for (const map of maps) {
             for (const key of Object.keys(map.values)) {
                 const value = map.values[key];
-                if (Object.hasOwn(map.previous, key) && deepEqual(value, map.previous[key])) {
+                if (
+                    Object.hasOwn(map.previous, key) &&
+                    MenuValue.equals(value, map.previous[key])
+                ) {
                     continue;
                 }
                 if (!isValidSettingsKey(key)) {

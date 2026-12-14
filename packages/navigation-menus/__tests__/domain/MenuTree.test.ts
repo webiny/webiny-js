@@ -2,10 +2,7 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
-import { walkNodes } from "~/api/domain/tree.js";
-import { flattenNodes } from "~/api/domain/tree.js";
-import { findNode } from "~/api/domain/tree.js";
-import { changedNodeIds } from "~/api/domain/tree.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
 
 const node = (id: string, children: NavigationMenuNode[] = [], data = {}): NavigationMenuNode => ({
     id,
@@ -15,12 +12,12 @@ const node = (id: string, children: NavigationMenuNode[] = [], data = {}): Navig
     children
 });
 
-describe("tree helpers", () => {
-    it("walkNodes reports depths 1,2,3 for a chain", () => {
+describe("MenuTree", () => {
+    it("walk reports depths 1,2,3 for a chain", () => {
         const tree = [node("a", [node("b", [node("c")])])];
         const depths: number[] = [];
         const parents: Array<string | undefined> = [];
-        walkNodes(tree, (n, depth, parent) => {
+        MenuTree.walk(tree, (n, depth, parent) => {
             depths.push(depth);
             parents.push(parent?.id);
         });
@@ -28,26 +25,26 @@ describe("tree helpers", () => {
         expect(parents).toEqual([undefined, "a", "b"]);
     });
 
-    it("flattenNodes returns nodes in document order", () => {
+    it("flatten returns nodes in document order", () => {
         const tree = [node("a", [node("b", [node("c")]), node("d")]), node("e")];
-        expect(flattenNodes(tree).map(n => n.id)).toEqual(["a", "b", "c", "d", "e"]);
+        expect(MenuTree.flatten(tree).map(n => n.id)).toEqual(["a", "b", "c", "d", "e"]);
     });
 
-    it("findNode finds nested nodes", () => {
+    it("find finds nested nodes", () => {
         const tree = [node("a", [node("b")])];
-        expect(findNode(tree, "b")?.id).toBe("b");
-        expect(findNode(tree, "x")).toBeUndefined();
+        expect(MenuTree.find(tree, "b")?.id).toBe("b");
+        expect(MenuTree.find(tree, "x")).toBeUndefined();
     });
 
     it("changedNodeIds returns changed data and added nodes", () => {
         const before = [node("a", [node("b", [], { url: "x" })])];
         const after = [node("a", [node("b", [], { url: "y" }), node("c")])];
-        expect(changedNodeIds(before, after)).toEqual(["b", "c"]);
+        expect(MenuTree.changedNodeIds(before, after)).toEqual(["b", "c"]);
     });
 
     it("changedNodeIds ignores title changes, moves and key order", () => {
         const before = [node("a", [node("b", [], { x: 1, y: { p: 1, q: 2 } })])];
         const after = [{ ...node("b", [], { y: { q: 2, p: 1 }, x: 1 }), title: "New" }, node("a")];
-        expect(changedNodeIds(before, after)).toEqual([]);
+        expect(MenuTree.changedNodeIds(before, after)).toEqual([]);
     });
 });

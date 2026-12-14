@@ -41,7 +41,7 @@ import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
 import { nodeTextHash } from "~/api/domain/nodeTextHash.js";
 import { GetMenuCopiesUseCase } from "~/api/features/GetMenuCopies/abstractions.js";
 import { GetMenuSourceChangesUseCase } from "~/api/features/GetMenuSourceChanges/abstractions.js";
-import { toSourceTree } from "~/api/domain/sourceTree.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
@@ -424,7 +424,7 @@ const publishRootChange = async (ctx: Context) => {
 };
 
 const rootSourceHash = async (ctx: Context): Promise<string> =>
-    menuTreeHash(toSourceTree((await publishedOf(ctx, ctx.root.menuId))!.tree));
+    menuTreeHash(MenuTree.toSourceTree((await publishedOf(ctx, ctx.root.menuId))!.tree));
 
 const stateOf = async (ctx: Context, menuId: string) =>
     (await ctx.syncStates.getMany([menuId])).value![0];

@@ -2,11 +2,10 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
-import { remapCandidates } from "~/api/domain/remapCopyTree.js";
-import { remapCopyTree } from "~/api/domain/remapCopyTree.js";
-import type { RemapCopyTreeInput } from "~/api/domain/remapCopyTree.js";
+import { CopyTreeRemapper } from "~/api/domain/CopyTreeRemapper.js";
+import type { RemapCopyTreeInput } from "~/api/domain/CopyTreeRemapper.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
-import { findNode } from "~/api/domain/tree.js";
 
 const node = (
     id: string,
@@ -29,17 +28,17 @@ const buildInput = (
     deadNodeIds
 });
 
-describe("remapCopyTree", () => {
+describe("CopyTreeRemapper", () => {
     it("re-targets and clears a missingTranslation node", () => {
         const copyTree = [
             node("c1", { page: "en-1" }, { sourceNodeId: "s1", missingTranslation: true })
         ];
         const input = buildInput(copyTree);
-        expect(remapCandidates(input).map(n => n.id)).toEqual(["s1"]);
+        expect(CopyTreeRemapper.candidates(input).map(n => n.id)).toEqual(["s1"]);
 
         const mapped: MappedNodeData = new Map([["s1", { page: "de-1" }]]);
-        const { tree, changed } = remapCopyTree(input, mapped);
-        const result = findNode(tree, "c1")!;
+        const { tree, changed } = CopyTreeRemapper.remap(input, mapped);
+        const result = MenuTree.find(tree, "c1")!;
         expect(changed).toBe(true);
         expect(result.data).toEqual({ page: "de-1" });
         expect(result.missingTranslation).toBeUndefined();
@@ -49,10 +48,10 @@ describe("remapCopyTree", () => {
     it("leaves a dead node whose mapping equals its data unchanged", () => {
         const copyTree = [node("c1", { page: "de-1" }, { sourceNodeId: "s1" })];
         const input = buildInput(copyTree, ["c1"]);
-        expect(remapCandidates(input).map(n => n.id)).toEqual(["s1"]);
+        expect(CopyTreeRemapper.candidates(input).map(n => n.id)).toEqual(["s1"]);
 
         const mapped: MappedNodeData = new Map([["s1", { page: "de-1" }]]);
-        const { tree, changed } = remapCopyTree(input, mapped);
+        const { tree, changed } = CopyTreeRemapper.remap(input, mapped);
         expect(changed).toBe(false);
         expect(tree).toEqual(copyTree);
     });
@@ -62,7 +61,7 @@ describe("remapCopyTree", () => {
         const input = buildInput(copyTree, ["c1"]);
 
         for (const mapped of [new Map([["s1", null]]), new Map()] as MappedNodeData[]) {
-            const { tree, changed } = remapCopyTree(input, mapped);
+            const { tree, changed } = CopyTreeRemapper.remap(input, mapped);
             expect(changed).toBe(false);
             expect(tree).toEqual(copyTree);
         }
@@ -73,10 +72,10 @@ describe("remapCopyTree", () => {
             node("c1", {}, { sourceNodeId: "s1", excludedFromSync: true, missingTranslation: true })
         ];
         const input = buildInput(copyTree, ["c1"]);
-        expect(remapCandidates(input)).toEqual([]);
+        expect(CopyTreeRemapper.candidates(input)).toEqual([]);
 
         const mapped: MappedNodeData = new Map([["s1", { page: "de-1" }]]);
-        const { tree, changed } = remapCopyTree(input, mapped);
+        const { tree, changed } = CopyTreeRemapper.remap(input, mapped);
         expect(changed).toBe(false);
         expect(tree).toEqual(copyTree);
     });
@@ -88,13 +87,13 @@ describe("remapCopyTree", () => {
             node("c3", {}, { missingTranslation: true })
         ];
         const input = buildInput(copyTree);
-        expect(remapCandidates(input)).toEqual([]);
+        expect(CopyTreeRemapper.candidates(input)).toEqual([]);
 
         const mapped: MappedNodeData = new Map([
             ["s2", { page: "de-2" }],
             ["gone", { page: "de-g" }]
         ]);
-        const { tree, changed } = remapCopyTree(input, mapped);
+        const { tree, changed } = CopyTreeRemapper.remap(input, mapped);
         expect(changed).toBe(false);
         expect(tree).toEqual(copyTree);
     });
@@ -107,10 +106,10 @@ describe("remapCopyTree", () => {
             node("c1", { page: "en-9" }, { sourceNodeId: "s9", missingTranslation: true })
         ];
         const input: RemapCopyTreeInput = { copyTree, sourceTree: tombstoned, deadNodeIds: [] };
-        expect(remapCandidates(input)).toEqual([]);
+        expect(CopyTreeRemapper.candidates(input)).toEqual([]);
 
         const mapped: MappedNodeData = new Map([["s9", { page: "de-9" }]]);
-        const { tree, changed } = remapCopyTree(input, mapped);
+        const { tree, changed } = CopyTreeRemapper.remap(input, mapped);
         expect(changed).toBe(false);
         expect(tree).toEqual(copyTree);
     });
@@ -122,7 +121,7 @@ describe("remapCopyTree", () => {
             ])
         ];
         const mapped: MappedNodeData = new Map([["s1", { page: "de-1" }]]);
-        const { tree } = remapCopyTree(buildInput(copyTree), mapped);
-        expect(findNode(tree, "c1")!.data).toEqual({ page: "de-1" });
+        const { tree } = CopyTreeRemapper.remap(buildInput(copyTree), mapped);
+        expect(MenuTree.find(tree, "c1")!.data).toEqual({ page: "de-1" });
     });
 });

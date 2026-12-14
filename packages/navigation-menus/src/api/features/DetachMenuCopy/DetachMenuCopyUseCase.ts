@@ -16,8 +16,8 @@ import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
-import { mergeEditorSyncFields } from "~/api/domain/mergeEditorSyncFields.js";
-import { deepEqual } from "~/api/domain/tree.js";
+import { EditorSyncFieldsMerger } from "~/api/domain/EditorSyncFieldsMerger.js";
+import { MenuValue } from "~/api/domain/MenuValue.js";
 
 class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -122,13 +122,13 @@ class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
             );
         } else {
             const { menu } = latest.value;
-            const tree = mergeEditorSyncFields({
+            const tree = EditorSyncFieldsMerger.merge({
                 tree: menu.tree,
                 previousTree: menu.tree,
                 isCopy: false,
                 translatableFieldIds: []
             });
-            if (!deepEqual(tree, menu.tree)) {
+            if (!MenuValue.equals(tree, menu.tree)) {
                 const written = await this.updateMenu.execute({
                     menuId,
                     tree,

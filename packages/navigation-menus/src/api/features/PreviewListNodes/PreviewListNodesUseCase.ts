@@ -11,7 +11,7 @@ import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
 import { resolveNodeUrl } from "~/api/domain/nodeUrl.js";
-import { uniqueGeneratedNodes } from "~/api/domain/uniqueGeneratedNodes.js";
+import { GeneratedNodes } from "~/api/domain/GeneratedNodes.js";
 import type { NavigationSettingsValues } from "~/api/domain/settings.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
@@ -166,7 +166,7 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
                 };
             }
             const settings = nodeSettings.get(node.id) ?? resolvedMenuSettings;
-            const generatedNodes: ListPreviewNode[] = uniqueGeneratedNodes(expansion.nodes).map(
+            const generatedNodes: ListPreviewNode[] = GeneratedNodes.unique(expansion.nodes).map(
                 generated => {
                     const title = String(generated.title ?? "");
                     if (!generated.url?.trim()) {
