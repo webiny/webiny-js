@@ -4,10 +4,8 @@ import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissi
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/abstractions.js";
 import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { MAX_CODE_CHANGE_SCAN } from "~/api/domain/constants.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
@@ -39,9 +37,8 @@ class GetCodeChangesUseCaseImpl implements UseCaseAbstraction.Interface {
         const { items, cursor } = pageResult.value;
         const truncated = !!cursor;
 
-        const publishedResult = await this.listPublishedMenus.execute(
-            items.map(build => build.menuId)
-        );
+        const builtMenuIds = items.map(build => build.menuId);
+        const publishedResult = await this.listPublishedMenus.execute(builtMenuIds);
         if (publishedResult.isFail()) {
             return Result.fail(publishedResult.error);
         }
@@ -63,7 +60,8 @@ class GetCodeChangesUseCaseImpl implements UseCaseAbstraction.Interface {
         let outdatedMenus = 0;
         const merged = new Map<FingerprintChange["part"], Set<string>>();
         try {
-            const current = await this.fingerprint.computeCurrent(scanned.map(item => item.menu));
+            const scannedMenus = scanned.map(item => item.menu);
+            const current = await this.fingerprint.computeCurrent(scannedMenus);
             for (const { build, menu } of scanned) {
                 const changes = this.fingerprint.diffStored(build.fingerprint, current, menu);
                 if (changes.length === 0) {

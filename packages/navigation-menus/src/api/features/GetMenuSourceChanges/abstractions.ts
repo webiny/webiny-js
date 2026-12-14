@@ -1,11 +1,10 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
 import type { MenuSourceChange } from "~/api/domain/diffSourceChanges.js";
-import type {
-    NavigationMenuNotACopyError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import type { NavigationMenuNotACopyError } from "~/api/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 type IGetMenuSourceChangesError =
     | NavigationMenuNotAuthorizedError

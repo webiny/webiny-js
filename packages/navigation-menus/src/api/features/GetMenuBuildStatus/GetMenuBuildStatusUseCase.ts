@@ -15,6 +15,7 @@ import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.j
 import { buildKeyRecordId } from "~/api/domain/recordIds.js";
 import { isOwnerAlive } from "~/api/domain/isOwnerAlive.js";
 import type { FingerprintChange } from "~/api/features/BuildFingerprint/abstractions.js";
+import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 
 class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -65,15 +66,19 @@ class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {
         const owner = ownerResult.value;
         const request = requestResult.value;
 
-        const buildsResult = await this.builds.getMany(
-            latestResult.value.map(item => ({ slug: group.slug, language: item.language }))
-        );
+        const buildKeys = latestResult.value.map(item => ({
+            slug: group.slug,
+            language: item.language
+        }));
+        const buildsResult = await this.builds.getMany(buildKeys);
         if (buildsResult.isFail()) {
             return Result.fail(buildsResult.error);
         }
-        const buildsByRecordId = new Map(
-            buildsResult.value.map(build => [buildKeyRecordId(build), build])
-        );
+        const buildEntries = buildsResult.value.map((build): [string, NavigationMenuBuild] => [
+            buildKeyRecordId(build),
+            build
+        ]);
+        const buildsByRecordId = new Map(buildEntries);
 
         const building = await isOwnerAlive(owner, this.buildTaskStatus, new Date());
         const outdated = !building && !!request && request.requestId !== owner?.handledRequestId;
@@ -84,9 +89,8 @@ class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         const languages: MenuBuildLanguageStatus[] = latestResult.value.map(item => {
-            const build = buildsByRecordId.get(
-                buildKeyRecordId({ slug: group.slug, language: item.language })
-            );
+            const buildKey = { slug: group.slug, language: item.language };
+            const build = buildsByRecordId.get(buildKeyRecordId(buildKey));
             const error = owner?.buildErrors[item.menuId];
             const status: MenuBuildLanguageStatus = { menuId: item.menuId };
             if (item.language) {
@@ -101,11 +105,12 @@ class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {
             return status;
         });
 
-        const requestedBuild = buildsByRecordId.get(
-            buildKeyRecordId({ slug: group.slug, language: menu.language })
-        );
-        const ownBuild =
-            requestedBuild && requestedBuild.menuId === menu.menuId ? requestedBuild : null;
+        const requestedBuildKey = { slug: group.slug, language: menu.language };
+        const requestedBuild = buildsByRecordId.get(buildKeyRecordId(requestedBuildKey));
+        let ownBuild: NavigationMenuBuild | null = null;
+        if (requestedBuild && requestedBuild.menuId === menu.menuId) {
+            ownBuild = requestedBuild;
+        }
         const published = publishedResult.value[0];
 
         let codeChanges: FingerprintChange[] = [];

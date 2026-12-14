@@ -1,15 +1,15 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuPersistenceError,
-    NavigationMenuSlugTakenError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 export interface CreateMenuInput {
     title: string;

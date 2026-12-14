@@ -1,5 +1,6 @@
 import { Result } from "@webiny/feature/api";
-import { GetTaskUseCase, ListTasksUseCase } from "@webiny/background-tasks/api";
+import { GetTaskUseCase } from "@webiny/background-tasks/api";
+import { ListTasksUseCase } from "@webiny/background-tasks/api";
 import { BuildTaskStatus as BuildTaskStatusAbstraction } from "./abstractions.js";
 
 const TASK_NOT_FOUND_CODE = "BackgroundTasks/Task/NotFoundError";

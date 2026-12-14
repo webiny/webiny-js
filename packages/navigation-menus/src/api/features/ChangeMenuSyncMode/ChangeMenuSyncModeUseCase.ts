@@ -5,14 +5,13 @@ import { ChangeMenuSyncModeInputSchema } from "./schema.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
-import {
-    NavigationMenuNotACopyError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotACopyError } from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 class ChangeMenuSyncModeUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -55,10 +54,11 @@ class ChangeMenuSyncModeUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.ok(record);
         }
 
-        const updated = await this.settingsRecords.update(menuId, {
-            syncMode,
-            ...(intoPublishingMode ? { adoptRequestedAt: new Date().toISOString() } : {})
-        });
+        const patch: NavigationMenuSettingsStorageInput = { syncMode };
+        if (intoPublishingMode) {
+            patch.adoptRequestedAt = new Date().toISOString();
+        }
+        const updated = await this.settingsRecords.update(menuId, patch);
         if (updated.isFail()) {
             return Result.fail(updated.error);
         }

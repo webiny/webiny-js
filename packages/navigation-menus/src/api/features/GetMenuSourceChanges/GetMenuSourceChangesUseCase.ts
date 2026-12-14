@@ -6,12 +6,10 @@ import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
 import { MenuLanguageMapper } from "~/api/features/MenuLanguageMapper/abstractions.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
-import {
-    NavigationMenuNotACopyError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotACopyError } from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { diffSourceChanges } from "~/api/domain/diffSourceChanges.js";
 import { toSourceTree } from "~/api/domain/sourceTree.js";
 import { flattenNodes } from "~/api/domain/tree.js";
@@ -81,22 +79,24 @@ class GetMenuSourceChangesUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         const sourceTree = toSourceTree(sourceResult.value.menu.tree);
-        const mappedResult = await this.mapper.execute(flattenNodes(sourceTree), copy.language);
+        const sourceNodes = flattenNodes(sourceTree);
+        const mappedResult = await this.mapper.execute(sourceNodes, copy.language);
         if (mappedResult.isFail()) {
             return Result.fail(mappedResult.error);
         }
 
-        return Result.ok(
-            diffSourceChanges({
-                sourceTree,
-                copyTree: copy.tree,
-                mapped: mappedResult.value,
-                translatableFieldIds: this.nodeFields
-                    .list()
-                    .filter(field => field.translatable)
-                    .map(field => field.fieldId)
-            })
-        );
+        const translatableFieldIds = this.nodeFields
+            .list()
+            .filter(field => field.translatable)
+            .map(field => field.fieldId);
+        const changes = diffSourceChanges({
+            sourceTree,
+            copyTree: copy.tree,
+            mapped: mappedResult.value,
+            translatableFieldIds
+        });
+
+        return Result.ok(changes);
     }
 }
 

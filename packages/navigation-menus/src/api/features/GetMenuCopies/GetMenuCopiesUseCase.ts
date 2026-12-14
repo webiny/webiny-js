@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { GetMenuCopiesUseCase as UseCaseAbstraction } from "./abstractions.js";
-import type { MenuCopiesRoot, MenuCopyStatus } from "./abstractions.js";
+import type { MenuCopiesRoot } from "./abstractions.js";
+import type { MenuCopyStatus } from "./abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
@@ -10,11 +11,9 @@ import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { toSourceTree } from "~/api/domain/sourceTree.js";
 import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
 import { isPublishPending } from "~/api/domain/isPublishPending.js";
@@ -71,12 +70,13 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
         const records = membersResult.value;
         const copyRecords = records.filter(record => !!record.source);
         const menuIds = records.map(record => record.menuId);
+        const copyMenuIds = copyRecords.map(record => record.menuId);
 
         const [latestResult, publishedResult, statesResult, requestResult, ownerResult] =
             await Promise.all([
                 this.listLatestMenus.execute(menuIds),
                 this.listPublishedMenus.execute(menuIds),
-                this.syncStates.getMany(copyRecords.map(record => record.menuId)),
+                this.syncStates.getMany(copyMenuIds),
                 this.requests.get(group.groupId),
                 this.owners.get(group.groupId)
             ]);
@@ -122,9 +122,11 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         const rootPublished = publishedById.get(group.rootMenuId);
-        const rootSourceHash = rootPublished
-            ? menuTreeHash(toSourceTree(rootPublished.tree))
-            : null;
+        let rootSourceHash: string | null = null;
+        if (rootPublished) {
+            const rootSourceTree = toSourceTree(rootPublished.tree);
+            rootSourceHash = menuTreeHash(rootSourceTree);
+        }
 
         const copies: MenuCopyStatus[] = [];
         for (const record of copyRecords) {
@@ -135,18 +137,18 @@ class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
             const published = publishedById.get(record.menuId) ?? null;
             const state = statesById.get(record.menuId) ?? null;
             const menuId = record.menuId;
-            const handledAt =
-                owner && Object.hasOwn(owner.syncHandledAt, menuId)
-                    ? owner.syncHandledAt[menuId]
-                    : "";
-            const requestedAt =
-                request && Object.hasOwn(request.syncRequestedAt, menuId)
-                    ? request.syncRequestedAt[menuId]
-                    : undefined;
-            const suggestedAt =
-                request && Object.hasOwn(request.syncSuggestedAt, menuId)
-                    ? request.syncSuggestedAt[menuId]
-                    : undefined;
+            let handledAt = "";
+            if (owner && Object.hasOwn(owner.syncHandledAt, menuId)) {
+                handledAt = owner.syncHandledAt[menuId];
+            }
+            let requestedAt: string | undefined;
+            if (request && Object.hasOwn(request.syncRequestedAt, menuId)) {
+                requestedAt = request.syncRequestedAt[menuId];
+            }
+            let suggestedAt: string | undefined;
+            if (request && Object.hasOwn(request.syncSuggestedAt, menuId)) {
+                suggestedAt = request.syncSuggestedAt[menuId];
+            }
             const lastSyncedHash = state?.lastSyncedSourceHash ?? record.clonedSourceHash;
 
             const copy: MenuCopyStatus = {

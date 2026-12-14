@@ -1,13 +1,13 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { NavigationMenu, NavigationMenuIdentity } from "~/api/domain/NavigationMenu.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuIdentity } from "~/api/domain/NavigationMenu.js";
 import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface GetMenuInput {
     menuId: string;

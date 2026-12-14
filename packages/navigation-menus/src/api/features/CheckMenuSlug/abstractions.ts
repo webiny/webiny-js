@@ -1,9 +1,8 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuPersistenceError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 export interface MenuSlugOwner {
     groupId: string;

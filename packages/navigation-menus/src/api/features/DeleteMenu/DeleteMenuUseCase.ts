@@ -1,16 +1,15 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import { DeleteMenuRepository, DeleteMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteMenuRepository } from "./abstractions.js";
+import { DeleteMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { NavigationMenuAfterDeleteEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { GroupMembersRepository } from "~/api/features/GroupMembers/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
-import {
-    NavigationMenuHasCopiesError,
-    NavigationMenuNotAuthorizedError
-} from "~/api/domain/errors.js";
+import { NavigationMenuHasCopiesError } from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 
 class DeleteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -41,8 +40,10 @@ class DeleteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             groupId = record.groupId;
             wasRoot = groupId === menuId;
         } else {
-            // A half-created menu has its entry but no settings record: delete it as a root
-            // without copies. Without the entry the menu does not exist.
+            /*
+             * A half-created menu has its entry but no settings record: delete it as a root
+             * without copies. Without the entry the menu does not exist.
+             */
             const entryResult = await this.getMenu.execute({ menuId });
             if (entryResult.isFail()) {
                 return Result.fail(entryResult.error);
@@ -62,8 +63,10 @@ class DeleteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             }
         }
 
-        // The settings record is the retry anchor, so it is deleted last. Deleting the entry
-        // and the group is idempotent: an earlier half-done attempt can be repeated.
+        /*
+         * The settings record is the retry anchor, so it is deleted last. Deleting the entry
+         * and the group is idempotent: an earlier half-done attempt can be repeated.
+         */
         const deleteMenuResult = await this.repository.execute(menuId);
         if (deleteMenuResult.isFail()) {
             return Result.fail(deleteMenuResult.error);

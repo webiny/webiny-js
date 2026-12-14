@@ -7,14 +7,12 @@ import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissi
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuGroupSlugLock } from "~/api/features/MenuGroupSlugLock/abstractions.js";
 import { MenuSlugOwnerRepository } from "~/api/features/MenuSlugOwner/abstractions.js";
-import {
-    NavigationMenuDuplicatingError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuSlugLockedError,
-    NavigationMenuSlugTakenError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuDuplicatingError } from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuSlugLockedError } from "~/api/domain/errors.js";
+import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 
 class ChangeMenuSlugUseCaseImpl implements UseCaseAbstraction.Interface {

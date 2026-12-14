@@ -1,9 +1,8 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
 import type { FingerprintChange } from "~/api/features/BuildFingerprint/abstractions.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface CodeChangesStatus {
     /** Scanned builds whose menu is published. */

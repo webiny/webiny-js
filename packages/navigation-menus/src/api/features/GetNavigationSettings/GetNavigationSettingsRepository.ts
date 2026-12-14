@@ -5,11 +5,10 @@ import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/f
 import { NavigationSettingsTransformer } from "~/api/features/Transformers/NavigationSettingsTransformer/abstractions.js";
 import { GetNavigationSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import { NAVIGATION_SETTINGS_MODEL_ID, ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
-import type {
-    NavigationSettings,
-    NavigationSettingsStorageValues
-} from "~/api/domain/NavigationSettings.js";
+import { NAVIGATION_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
+import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
+import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
+import type { NavigationSettingsStorageValues } from "~/api/domain/NavigationSettings.js";
 
 class GetNavigationSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

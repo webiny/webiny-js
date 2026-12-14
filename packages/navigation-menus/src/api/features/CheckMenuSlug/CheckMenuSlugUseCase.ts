@@ -4,10 +4,8 @@ import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissi
 import { MenuSlugOwnerRepository } from "~/api/features/MenuSlugOwner/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import { MenuSlugSchema } from "~/api/features/CreateMenu/schema.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 class CheckMenuSlugUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

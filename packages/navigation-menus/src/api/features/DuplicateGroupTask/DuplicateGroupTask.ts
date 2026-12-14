@@ -1,7 +1,7 @@
 import "@webiny/background-tasks/api/types.js";
-import { Result } from "@webiny/feature/api";
 import { forEachWithConcurrency } from "@webiny/utils";
-import { TaskDefinition, TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
+import { TaskDefinition } from "@webiny/api-core/exports/api/tasks.js";
+import { TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { GroupMembersRepository } from "~/api/features/GroupMembers/abstractions.js";
@@ -14,7 +14,8 @@ import { duplicateMenuId } from "~/api/domain/duplicateMenuId.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
-import type { DuplicateGroupTaskInput, DuplicateGroupTaskOutput } from "./types.js";
+import type { DuplicateGroupTaskInput } from "./types.js";
+import type { DuplicateGroupTaskOutput } from "./types.js";
 
 type IRunParams = TaskHandler.RunParams<DuplicateGroupTaskInput, DuplicateGroupTaskOutput>;
 
@@ -59,40 +60,42 @@ class DuplicateGroupTaskHandlerImpl implements TaskHandler.Interface<
             return controller.response.done();
         }
 
-        const membersResult = group.duplicateOf
-            ? await this.groupMembers.execute(group.duplicateOf)
-            : Result.ok<NavigationMenuSettingsRecord[]>([]);
-        if (membersResult.isFail()) {
-            return controller.response.continue({ groupId });
+        let members: NavigationMenuSettingsRecord[] = [];
+        if (group.duplicateOf) {
+            const membersResult = await this.groupMembers.execute(group.duplicateOf);
+            if (membersResult.isFail()) {
+                return controller.response.continue({ groupId });
+            }
+            members = membersResult.value;
         }
         // The old root is the new group's root, written by the request.
-        const oldCopies = membersResult.value.filter(record => !!record.source);
+        const oldCopies = members.filter(record => !!record.source);
         const newIds = oldCopies.map(record => duplicateMenuId(record.menuId, groupId));
 
         // One read of the old copies and their derived copies, one read of the derived records.
-        const menusResult =
-            oldCopies.length > 0
-                ? await this.listLatestMenus.execute([
-                      ...oldCopies.map(record => record.menuId),
-                      ...newIds
-                  ])
-                : Result.ok<NavigationMenu[]>([]);
-        if (menusResult.isFail()) {
-            return controller.response.continue({ groupId });
+        let menus: NavigationMenu[] = [];
+        if (oldCopies.length > 0) {
+            const oldCopyIds = oldCopies.map(record => record.menuId);
+            const menusResult = await this.listLatestMenus.execute([...oldCopyIds, ...newIds]);
+            if (menusResult.isFail()) {
+                return controller.response.continue({ groupId });
+            }
+            menus = menusResult.value;
         }
-        const recordsResult =
-            newIds.length > 0
-                ? await this.settingsRecords.getMany(newIds)
-                : Result.ok<NavigationMenuSettingsRecord[]>([]);
-        if (recordsResult.isFail()) {
-            return controller.response.continue({ groupId });
+        let records: NavigationMenuSettingsRecord[] = [];
+        if (newIds.length > 0) {
+            const recordsResult = await this.settingsRecords.getMany(newIds);
+            if (recordsResult.isFail()) {
+                return controller.response.continue({ groupId });
+            }
+            records = recordsResult.value;
         }
 
         const menusById = new Map<string, NavigationMenu>();
-        for (const menu of menusResult.value) {
+        for (const menu of menus) {
             menusById.set(menu.menuId, menu);
         }
-        const recordedIds = new Set(recordsResult.value.map(record => record.menuId));
+        const recordedIds = new Set(records.map(record => record.menuId));
 
         const copyIds: string[] = [];
         const pending: IPendingCopy[] = [];

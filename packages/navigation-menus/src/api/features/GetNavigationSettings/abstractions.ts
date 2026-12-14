@@ -1,12 +1,9 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type {
-    NavigationSettings,
-    NavigationSettingsState
-} from "~/api/domain/NavigationSettings.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
+import type { NavigationSettingsState } from "~/api/domain/NavigationSettings.js";
+import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface IGetNavigationSettingsRepository {
     /** No permission check: used by the settings cascade callers. Never writes. */

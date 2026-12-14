@@ -9,14 +9,12 @@ import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
 import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
-import {
-    NavigationMenuDuplicatingError,
-    NavigationMenuNotACopyError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuSlugTakenError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuDuplicatingError } from "~/api/domain/errors.js";
+import { NavigationMenuNotACopyError } from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 import { mergeEditorSyncFields } from "~/api/domain/mergeEditorSyncFields.js";
 import { deepEqual } from "~/api/domain/tree.js";
@@ -111,9 +109,11 @@ class DetachMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(updated.error);
         }
 
-        // Best effort, after the record update: a copy that still carried its links would be
-        // duplicated by the next sync. A failure leaves stale flags that the next editor save
-        // strips, since the menu is no longer a copy.
+        /*
+         * Best effort, after the record update: a copy that still carried its links would be
+         * duplicated by the next sync. A failure leaves stale flags that the next editor save
+         * strips, since the menu is no longer a copy.
+         */
         const latest = await this.getMenu.execute({ menuId });
         if (latest.isFail()) {
             this.logger.error(

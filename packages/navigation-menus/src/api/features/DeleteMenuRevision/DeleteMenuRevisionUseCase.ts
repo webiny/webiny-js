@@ -1,21 +1,17 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import { parseIdentifier } from "@webiny/utils";
-import {
-    DeleteMenuRevisionRepository,
-    DeleteMenuRevisionUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { DeleteMenuRevisionRepository } from "./abstractions.js";
+import { DeleteMenuRevisionUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { NavigationMenuRevisionAfterDeleteEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPublishedRevisionDeleteError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuPublishedRevisionDeleteError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -63,8 +59,10 @@ class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuValidationError("Delete the menu instead."));
         }
 
-        // Same rule as the CMS: only when the latest revision is deleted does the highest
-        // remaining version take over.
+        /*
+         * Same rule as the CMS: only when the latest revision is deleted does the highest
+         * remaining version take over.
+         */
         let latestRevisionId: string | null = null;
         const isLatest = revisions.every(item => item.version <= revision.version);
         if (isLatest) {
@@ -78,8 +76,8 @@ class DeleteMenuRevisionUseCaseImpl implements UseCaseAbstraction.Interface {
         }
 
         // The settings record describes the latest revision, so it follows the one taking over.
-        if (latestRevisionId) {
-            const newLatest = revisions.find(item => item.id === latestRevisionId)!;
+        const newLatest = revisions.find(item => item.id === latestRevisionId);
+        if (newLatest) {
             const editorWatchIds = collectWatchIds(newLatest.tree, type =>
                 this.nodeTypes.get(type)
             );
