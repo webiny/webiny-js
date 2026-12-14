@@ -1,9 +1,7 @@
-import type {
-    CmsListField,
-    CmsListFieldOption,
-    CmsListModel,
-    CmsListModelField
-} from "./EntryListQuery.js";
+import type { CmsListField } from "./EntryListQuery.js";
+import type { CmsListFieldOption } from "./EntryListQuery.js";
+import type { CmsListModel } from "./EntryListQuery.js";
+import type { CmsListModelField } from "./EntryListQuery.js";
 
 const TEXT_OPERATORS = [
     "eq",

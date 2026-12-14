@@ -1,4 +1,5 @@
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import { SettingKeySegments as Abstraction } from "@webiny/navigation-menus/admin/features/SettingKeySegments/abstractions.js";
 import { parseModelListDescription } from "~/admin/domain/parseModelListDescription.js";

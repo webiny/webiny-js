@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import React from "react";
-import { describe, it, expect } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { render } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { CompositionProvider } from "@webiny/app";
 import { NavigationMenusWithConfig } from "@webiny/navigation-menus/admin/config/NavigationMenusConfig.js";
 import { useNavigationMenusConfig } from "@webiny/navigation-menus/admin/config/useNavigationMenusConfig.js";

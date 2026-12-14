@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { CmsGraphQLClient } from "@webiny/app-headless-cms/features/graphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -84,7 +87,8 @@ describe("SearchEntriesGateway", () => {
                 respond(null, { code: "SECURITY_NOT_AUTHORIZED", message: "Not authorized!" })
             );
 
-        const error = (await catchError(createGateway(execute))) as GatewayError;
+        const caught = await catchError(createGateway(execute));
+        const error = caught as GatewayError;
 
         expect(error).toBeInstanceOf(GatewayError);
         expect(error.code).toBe("SECURITY_NOT_AUTHORIZED");
@@ -94,7 +98,8 @@ describe("SearchEntriesGateway", () => {
     it("throws when the API answers without entries", async () => {
         const execute = vi.fn().mockResolvedValue(respond(null));
 
-        const error = (await catchError(createGateway(execute))) as GatewayError;
+        const caught = await catchError(createGateway(execute));
+        const error = caught as GatewayError;
 
         expect(error).toBeInstanceOf(GatewayError);
         expect(error.code).toBe(GatewayError.DEFAULT_CODE);
@@ -103,7 +108,8 @@ describe("SearchEntriesGateway", () => {
     it("throws the default code when the request fails", async () => {
         const execute = vi.fn().mockRejectedValue(new Error("Network down"));
 
-        const error = (await catchError(createGateway(execute))) as GatewayError;
+        const caught = await catchError(createGateway(execute));
+        const error = caught as GatewayError;
 
         expect(error).toBeInstanceOf(GatewayError);
         expect(error.code).toBe(GatewayError.DEFAULT_CODE);

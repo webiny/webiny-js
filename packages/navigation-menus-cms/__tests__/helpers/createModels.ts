@@ -1,11 +1,9 @@
 import type { Container } from "@webiny/di";
 import { CreateGroupUseCase } from "@webiny/api-headless-cms/features/contentModelGroup/CreateGroup/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
-import type {
-    CmsModelFieldInput,
-    CmsModelFieldPredefinedValues,
-    CmsModelFieldValidation
-} from "@webiny/api-headless-cms/types/modelField.js";
+import type { CmsModelFieldInput } from "@webiny/api-headless-cms/types/modelField.js";
+import type { CmsModelFieldPredefinedValues } from "@webiny/api-headless-cms/types/modelField.js";
+import type { CmsModelFieldValidation } from "@webiny/api-headless-cms/types/modelField.js";
 import { CreateModelUseCase } from "@webiny/api-headless-cms/features/contentModel/CreateModel/index.js";
 
 interface TestFieldInput {

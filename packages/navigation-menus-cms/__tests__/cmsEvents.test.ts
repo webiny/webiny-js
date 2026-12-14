@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
@@ -7,10 +10,8 @@ import { CreateModelUseCase } from "@webiny/api-headless-cms/features/contentMod
 import { CreateModelFromUseCase } from "@webiny/api-headless-cms/features/contentModel/CreateModelFrom/index.js";
 import { UpdateModelUseCase } from "@webiny/api-headless-cms/features/contentModel/UpdateModel/index.js";
 import { DeleteModelUseCase } from "@webiny/api-headless-cms/features/contentModel/DeleteModel/index.js";
-import {
-    DeleteEntryUseCase,
-    MoveEntryToBinUseCase
-} from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
+import { DeleteEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
+import { MoveEntryToBinUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntry/index.js";
 import { DeleteMultipleEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteMultipleEntries/index.js";
 import { DeleteEntryRevisionUseCase } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntryRevision/index.js";
 import { CreateEntryRevisionFromUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";

@@ -1,15 +1,12 @@
-import {
-    NavigationSettingsField,
-    validateUrlTemplate
-} from "@webiny/navigation-menus/api/contracts/index.js";
+import { NavigationSettingsField } from "@webiny/navigation-menus/api/contracts/index.js";
+import { validateUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { UrlTemplateValidationOptions } from "@webiny/navigation-menus/api/contracts/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { cmsUrlTemplateIssues } from "~/api/domain/cmsUrlTemplateIssues.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
-import {
-    cmsEntryUrlTemplateKeys,
-    cmsGenericEntryUrlTemplateKeys
-} from "~/api/domain/cmsUrlTemplateKeys.js";
+import { cmsEntryUrlTemplateKeys } from "~/api/domain/cmsUrlTemplateKeys.js";
+import { cmsGenericEntryUrlTemplateKeys } from "~/api/domain/cmsUrlTemplateKeys.js";
 import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
 import { CMS_MODEL_NOT_FOUND } from "~/api/domain/cmsErrorCodes.js";
 import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
@@ -72,16 +69,17 @@ class EntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
             model = modelResult.value;
         }
 
-        const validation = validateUrlTemplate(
-            value,
-            model
-                ? { keys: cmsEntryUrlTemplateKeys(model), requireUniqueKey: true }
-                : {
-                      keys: cmsGenericEntryUrlTemplateKeys(),
-                      allowUnknownKeys: true,
-                      requireUniqueKey: true
-                  }
-        );
+        let options: UrlTemplateValidationOptions;
+        if (model) {
+            options = { keys: cmsEntryUrlTemplateKeys(model), requireUniqueKey: true };
+        } else {
+            options = {
+                keys: cmsGenericEntryUrlTemplateKeys(),
+                allowUnknownKeys: true,
+                requireUniqueKey: true
+            };
+        }
+        const validation = validateUrlTemplate(value, options);
         if (validation.errors.length > 0) {
             return {
                 reason: "invalidTemplate",
@@ -109,15 +107,9 @@ class EntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
             return { reason: "noEntry", errors: [], warnings: validation.warnings };
         }
 
-        return renderCmsUrlTemplatePreview(
-            value,
-            cmsEntryUrlTemplateValues(
-                model,
-                entryResult.value,
-                readContextString(context, "language")
-            ),
-            validation.warnings
-        );
+        const language = readContextString(context, "language");
+        const values = cmsEntryUrlTemplateValues(model, entryResult.value, language);
+        return renderCmsUrlTemplatePreview(value, values, validation.warnings);
     }
 
     public async validate(
@@ -134,11 +126,14 @@ class EntryUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
 
         return inputs.flatMap((input, index) => {
             const modelId = input.node?.data.modelId;
-            const model =
-                typeof modelId === "string"
-                    ? models.find(item => item.modelId === modelId)
-                    : undefined;
-            const template = input.value as string;
+            if (typeof input.value !== "string") {
+                return [];
+            }
+            let model: CmsModel | undefined;
+            if (typeof modelId === "string") {
+                model = models.find(item => item.modelId === modelId);
+            }
+            const template = input.value;
             if (model) {
                 return cmsUrlTemplateIssues(index, template, {
                     keys: cmsEntryUrlTemplateKeys(model),

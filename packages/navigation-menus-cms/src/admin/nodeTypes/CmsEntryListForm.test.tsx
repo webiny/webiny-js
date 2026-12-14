@@ -1,9 +1,22 @@
 // @vitest-environment jsdom
-import React, { useCallback, useState } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { useCallback } from "react";
+import { useState } from "react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { DiContainerProvider } from "@webiny/app";
 // Keep after `@webiny/app` (see CmsModelForm.test.tsx).
 import { AdminUiProvider } from "@webiny/admin-ui";
@@ -16,7 +29,7 @@ import { CmsEntryListFormPresenterFeature } from "~/admin/presentation/CmsEntryL
 import { CmsEntryListForm } from "./CmsEntryListForm.js";
 import { CmsEntryListLeadForm } from "./CmsEntryListLeadForm.js";
 
-/* No SVG transform in the test runner. */
+// No SVG transform in the test runner.
 vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
@@ -344,9 +357,10 @@ describe("CmsEntryListForm", () => {
         const where = { AND: [{ OR: [{ title: "a" }, { title: "b" }] }, { title_not: "c" }] };
         setup({ data: { ...STORED, where } });
 
-        const raw = (await screen.findByRole("textbox", {
+        const rawElement = await screen.findByRole("textbox", {
             name: "Raw filter (JSON)"
-        })) as HTMLTextAreaElement;
+        });
+        const raw = rawElement as HTMLTextAreaElement;
         expect(JSON.parse(raw.value)).toEqual(where);
         expect(radio("Conditions").disabled).toBe(true);
         expect(screen.queryByText("Entries matching")).toBeNull();
@@ -442,15 +456,18 @@ describe("CmsEntryListForm", () => {
         expect(radio("Conditions").disabled).toBe(true);
         expect(radio("Raw").disabled).toBe(true);
         expect(limitInput().disabled).toBe(true);
-        expect(
-            (screen.getByRole("button", { name: "Add condition" }) as HTMLButtonElement).disabled
-        ).toBe(true);
-        expect(
-            (screen.getByRole("button", { name: "Remove condition" }) as HTMLButtonElement).disabled
-        ).toBe(true);
+        const addCondition = screen.getByRole("button", {
+            name: "Add condition"
+        }) as HTMLButtonElement;
+        expect(addCondition.disabled).toBe(true);
+        const removeCondition = screen.getByRole("button", {
+            name: "Remove condition"
+        }) as HTMLButtonElement;
+        expect(removeCondition.disabled).toBe(true);
         await waitFor(() => expect(screen.getAllByRole("combobox").length).toBeGreaterThan(4));
         for (const item of screen.getAllByRole("combobox")) {
-            expect((item as HTMLButtonElement).disabled).toBe(true);
+            const trigger = item as HTMLButtonElement;
+            expect(trigger.disabled).toBe(true);
         }
     });
 });

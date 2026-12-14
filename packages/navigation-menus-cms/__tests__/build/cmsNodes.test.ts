@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Result } from "@webiny/feature/api";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
@@ -38,14 +41,19 @@ describe("CMS node types in a menu build", () => {
     const tasks = () => context.container.resolve(TaskService) as unknown as NoopTaskService;
 
     const buildLatestTriggered = async () => {
-        const input = tasks().triggered[tasks().triggered.length - 1].input as BuildGroupTaskInput;
+        const triggered = tasks().triggered;
+        const latest = triggered[triggered.length - 1];
+        const input = latest.input as BuildGroupTaskInput;
         return runBuildTask(context.container, { input });
     };
 
     const triggeredGroups = (since: number) => {
         return tasks()
             .triggered.slice(since)
-            .map(task => (task.input as BuildGroupTaskInput).groupKey);
+            .map(task => {
+                const input = task.input as BuildGroupTaskInput;
+                return input.groupKey;
+            });
     };
 
     const buildTriggeredSince = async (since: number) => {

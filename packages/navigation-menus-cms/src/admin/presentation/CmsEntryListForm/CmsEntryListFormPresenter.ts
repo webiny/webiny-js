@@ -1,4 +1,7 @@
-import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
@@ -19,12 +22,10 @@ import { withWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery
 import { LIST_DEFAULT_SORT_DIRECTION } from "~/admin/domain/listDefaultSort.js";
 import { LIST_DEFAULT_SORT_FIELD } from "~/admin/domain/listDefaultSort.js";
 import { CmsEntryListFormPresenter as Abstraction } from "./abstractions.js";
-import type {
-    CmsEntryListErrors,
-    CmsEntryListFormVm,
-    CmsEntryListSortDirection,
-    ICmsEntryListFormPresenter
-} from "./abstractions.js";
+import type { CmsEntryListErrors } from "./abstractions.js";
+import type { CmsEntryListFormVm } from "./abstractions.js";
+import type { CmsEntryListSortDirection } from "./abstractions.js";
+import type { ICmsEntryListFormPresenter } from "./abstractions.js";
 
 const NODE_TYPE = "cmsEntryList";
 const MODEL_NOT_FOUND = "NavigationMenusCms/Model/NotFound";
@@ -179,8 +180,10 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
 
     update(input: ListFormInput): void {
         this.limitText = followLimitText(this.limitText, input.data.limit);
-        // Load first: it forgets the old model's fields before the rows are read. A model change
-        // (the lead form's `ListModelChange`) starts the query over.
+        /*
+         * Load first: it forgets the old model's fields before the rows are read. A model change
+         * (the lead form's `ListModelChange`) starts the query over.
+         */
         const modelId = storedModelId(input.data);
         if (modelId !== this.modelId) {
             this.query.reset();
@@ -301,9 +304,11 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
         runInAction(() => {
             this.loading = false;
             if (result.isFail()) {
-                this.describeError = result.error.is(MODEL_NOT_FOUND)
-                    ? MODEL_NOT_FOUND_TEXT
-                    : result.error.message;
+                if (result.error.is(MODEL_NOT_FOUND)) {
+                    this.describeError = MODEL_NOT_FOUND_TEXT;
+                } else {
+                    this.describeError = result.error.message;
+                }
                 return;
             }
             this.description = parseListQueryDescription(result.value);

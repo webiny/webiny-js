@@ -1,10 +1,8 @@
-import type {
-    CmsListField,
-    CmsListModel,
-    EntryListQuery,
-    EntryListQueryIssue,
-    EntryListWhere
-} from "./EntryListQuery.js";
+import type { CmsListField } from "./EntryListQuery.js";
+import type { CmsListModel } from "./EntryListQuery.js";
+import type { EntryListQuery } from "./EntryListQuery.js";
+import type { EntryListQueryIssue } from "./EntryListQuery.js";
+import type { EntryListWhere } from "./EntryListQuery.js";
 import { cmsListFields } from "./cmsListFields.js";
 import { DateOnlyCondition } from "./DateOnlyCondition.js";
 import { parseWhereKey } from "./parseWhereKey.js";
@@ -50,7 +48,7 @@ const isValueValid = (field: CmsListField, operator: string, value: unknown): bo
         );
     }
     if (field.valueType === "date" && (operator === "eq" || operator === "not")) {
-        return isScalarOf("date", value) && ISO_DATETIME.test(value as string);
+        return typeof value === "string" && isScalarOf("date", value) && ISO_DATETIME.test(value);
     }
     return isScalarOf(field.valueType, value);
 };
@@ -61,7 +59,8 @@ const checkWhere = (
     fields: Map<string, CmsListField>,
     issues: EntryListQueryIssue[]
 ): void => {
-    const fieldIds = new Set(fields.keys());
+    const fieldKeys = fields.keys();
+    const fieldIds = new Set(fieldKeys);
 
     for (const [key, value] of Object.entries(where)) {
         if (value === undefined) {
@@ -82,7 +81,8 @@ const checkWhere = (
                 });
                 continue;
             }
-            (value as EntryListWhere[]).forEach((child, index) => {
+            const children = value as EntryListWhere[];
+            children.forEach((child, index) => {
                 checkWhere(child, `${keyPath}.${index}`, fields, issues);
             });
             continue;

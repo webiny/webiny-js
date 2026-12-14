@@ -1,7 +1,17 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import { DiContainerProvider } from "@webiny/app";
@@ -12,7 +22,7 @@ import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features
 import { ModelOptionsPresenterFeature } from "~/admin/presentation/ModelOptions/feature.js";
 import { CmsEntryListLeadForm } from "./CmsEntryListLeadForm.js";
 
-/* No SVG transform in the test runner. */
+// No SVG transform in the test runner.
 vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));

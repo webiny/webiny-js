@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { SettingContextInput } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import { CmsPreviewContext } from "./CmsPreviewContext.js";
 

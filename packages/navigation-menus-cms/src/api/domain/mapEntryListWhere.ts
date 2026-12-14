@@ -1,4 +1,5 @@
-import type { CmsListModel, EntryListWhere } from "./EntryListQuery.js";
+import type { CmsListModel } from "./EntryListQuery.js";
+import type { EntryListWhere } from "./EntryListQuery.js";
 import { cmsListFields } from "./cmsListFields.js";
 import { DateOnlyCondition } from "./DateOnlyCondition.js";
 import { parseWhereKey } from "./parseWhereKey.js";
@@ -20,7 +21,8 @@ const mapWhere = (where: EntryListWhere, fieldIds: WhereFieldIds): Record<string
             continue;
         }
         if (key === "AND" || key === "OR") {
-            out[key] = (value as EntryListWhere[]).map(child => mapWhere(child, fieldIds));
+            const children = value as EntryListWhere[];
+            out[key] = children.map(child => mapWhere(child, fieldIds));
             continue;
         }
         const parsed = parseWhereKey(key, fieldIds.all);

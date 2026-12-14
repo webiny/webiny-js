@@ -1,13 +1,11 @@
-import { describe, expect, it } from "vitest";
-import type {
-    CmsListModel,
-    CmsListModelField,
-    EntryListQuery
-} from "~/api/domain/EntryListQuery.js";
-import {
-    CMS_ENTRY_LIST_DEFAULT_LIMIT,
-    entryListQuerySchema
-} from "~/api/domain/entryListQuerySchema.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { CmsListModel } from "~/api/domain/EntryListQuery.js";
+import type { CmsListModelField } from "~/api/domain/EntryListQuery.js";
+import type { EntryListQuery } from "~/api/domain/EntryListQuery.js";
+import { CMS_ENTRY_LIST_DEFAULT_LIMIT } from "~/api/domain/entryListQuerySchema.js";
+import { entryListQuerySchema } from "~/api/domain/entryListQuerySchema.js";
 import { cmsListFields } from "~/api/domain/cmsListFields.js";
 import { checkEntryListQuery } from "~/api/domain/checkEntryListQuery.js";
 import { parseWhereKey } from "~/api/domain/parseWhereKey.js";
@@ -252,7 +250,8 @@ describe("checkEntryListQuery", () => {
         ["price_gte", null],
         ["folderId", null]
     ])("should report a bad value for %s as fieldTypeChanged", (key, value) => {
-        const issues = check({ [key]: value } as EntryListQuery["where"]);
+        const where = { [key]: value } as EntryListQuery["where"];
+        const issues = check(where);
         expect(issues).toHaveLength(1);
         expect(issues[0].error.code).toBe("fieldTypeChanged");
         expect(issues[0].path).toBe(`where.${key}`);
@@ -273,8 +272,9 @@ describe("checkEntryListQuery", () => {
         [{ OR: [{ wbyDeleted: false }] }, "where.OR.0.wbyDeleted", "wbyDeleted"],
         [{ AND: [{ location: { folderId: "x" } }] }, "where.AND.0.location", "location"],
         [{ published: true }, "where.published", "published"]
-    ])("should reject the system key at %s", (where, path, name) => {
-        const issues = check(where as EntryListQuery["where"]);
+    ])("should reject the system key at %s", (stored, path, name) => {
+        const where = stored as EntryListQuery["where"];
+        const issues = check(where);
         expect(issues).toHaveLength(1);
         expect(issues[0].path).toBe(path);
         expect(issues[0].error).toMatchObject({ code: "fieldRemoved", field: name });

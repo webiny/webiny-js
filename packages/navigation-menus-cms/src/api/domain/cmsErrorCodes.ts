@@ -1,5 +1,5 @@
 /**
- * Codes of the Headless CMS errors the bridge reacts to. Compared by `error.code`, because
+ * Codes of the CMS errors the bridge reacts to. Compared by `error.code`, because
  * `instanceof` fails across duplicated module instances.
  */
 export const CMS_MODEL_NOT_FOUND = "Cms/Model/NotFound";

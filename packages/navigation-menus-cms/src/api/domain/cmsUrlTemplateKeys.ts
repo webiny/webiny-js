@@ -1,6 +1,7 @@
 import type { NavigationSettingsFieldPlaceholder } from "@webiny/navigation-menus/api/contracts/index.js";
 import { ENTRY_VALUES_PREFIX } from "./entryValuesPrefix.js";
-import type { CmsUrlTemplateField, CmsUrlTemplateModel } from "./CmsUrlTemplateModel.js";
+import type { CmsUrlTemplateField } from "./CmsUrlTemplateModel.js";
+import type { CmsUrlTemplateModel } from "./CmsUrlTemplateModel.js";
 
 export const CMS_MODEL_URL_TEMPLATE_KEYS: NavigationSettingsFieldPlaceholder[] = [
     { name: "modelId", label: "Model ID", kind: "text" },

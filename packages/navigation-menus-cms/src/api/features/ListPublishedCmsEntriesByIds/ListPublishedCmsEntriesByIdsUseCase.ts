@@ -1,10 +1,8 @@
 import type { Result } from "@webiny/feature/api";
 import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
 import type { CmsNavigationEntriesError } from "~/api/domain/errors.js";
-import {
-    ListPublishedCmsEntriesByIdsRepository,
-    ListPublishedCmsEntriesByIdsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { ListPublishedCmsEntriesByIdsRepository } from "./abstractions.js";
+import { ListPublishedCmsEntriesByIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import type { CmsEntriesByIdsRequest } from "./abstractions.js";
 
 class ListPublishedCmsEntriesByIdsUseCaseImpl implements UseCaseAbstraction.Interface {

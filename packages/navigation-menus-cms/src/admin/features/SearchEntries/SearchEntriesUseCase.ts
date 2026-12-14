@@ -1,7 +1,5 @@
-import {
-    SearchEntriesRepository,
-    SearchEntriesUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { SearchEntriesRepository } from "./abstractions.js";
+import { SearchEntriesUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class SearchEntriesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: SearchEntriesRepository.Interface) {}

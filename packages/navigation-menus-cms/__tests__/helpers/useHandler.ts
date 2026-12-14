@@ -6,7 +6,8 @@ import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { Extension as LanguagesExtension } from "@webiny/languages/api/Extension.js";
 import { Extension as NavigationMenusExtension } from "@webiny/navigation-menus/api/Extension.js";
 import { BuildTaskStatus } from "@webiny/navigation-menus/api/features/BuildTaskStatus/abstractions.js";
-import { NoopTaskService, FakeBuildTaskStatus } from "@webiny/navigation-menus/testing/index.js";
+import { NoopTaskService } from "@webiny/navigation-menus/testing/index.js";
+import { FakeBuildTaskStatus } from "@webiny/navigation-menus/testing/index.js";
 import { CmsNavigationMenusFeature } from "~/api/CmsNavigationMenusFeature.js";
 import { PrivateTestModel } from "./PrivateTestModel.js";
 

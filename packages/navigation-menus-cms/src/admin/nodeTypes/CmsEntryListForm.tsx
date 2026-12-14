@@ -1,6 +1,10 @@
-import React, { useEffect } from "react";
+import React from "react";
+import { useEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Select, Separator, Text } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import type { SelectOptionDto } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
@@ -94,8 +98,10 @@ export const CmsEntryListForm = createReactiveComponent((props: NodeDataFormProp
         presenter.writeQuery();
     };
 
-    // Described models always list the folder and the system dates. The folders come first: a
-    // stored folder condition would read "not available" until they answer.
+    /*
+     * Described models always list the folder and the system dates. The folders come first: a
+     * stored folder condition would read "not available" until they answer.
+     */
     const described = vm.fields.length > 0 && !vm.foldersLoading;
 
     return (

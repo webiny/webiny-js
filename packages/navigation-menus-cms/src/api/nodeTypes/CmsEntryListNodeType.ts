@@ -1,27 +1,24 @@
-import {
-    ListQueryErrorKey,
-    NavigationNodeType,
-    renderUrlTemplate,
-    type NavigationGeneratedNode,
-    type NavigationNodeDataIssue,
-    type NavigationNodeExpansion,
-    type NavigationNodeLanguageMapping
-} from "@webiny/navigation-menus/api/contracts/index.js";
+import { ListQueryErrorKey } from "@webiny/navigation-menus/api/contracts/index.js";
+import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index.js";
+import { renderUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import { type NavigationGeneratedNode } from "@webiny/navigation-menus/api/contracts/index.js";
+import { type NavigationNodeDataIssue } from "@webiny/navigation-menus/api/contracts/index.js";
+import { type NavigationNodeExpansion } from "@webiny/navigation-menus/api/contracts/index.js";
+import { type NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { forEachWithConcurrency } from "@webiny/utils";
 import type { EntryListQuery } from "~/api/domain/EntryListQuery.js";
-import {
-    CMS_ENTRY_LIST_MAX_LIMIT,
-    entryListQuerySchema
-} from "~/api/domain/entryListQuerySchema.js";
+import { CMS_ENTRY_LIST_MAX_LIMIT } from "~/api/domain/entryListQuerySchema.js";
+import { entryListQuerySchema } from "~/api/domain/entryListQuerySchema.js";
 import { checkEntryListQuery } from "~/api/domain/checkEntryListQuery.js";
 import { cmsListFields } from "~/api/domain/cmsListFields.js";
 import { cmsEntryTitle } from "~/api/domain/cmsEntryTitle.js";
 import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
 import { CMS_MODEL_NOT_FOUND } from "~/api/domain/cmsErrorCodes.js";
-import { cmsModelDefWatchId, cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
+import { cmsModelDefWatchId } from "~/api/domain/cmsWatchIds.js";
+import { cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
 import { CmsNavigationModelNotFoundError } from "~/api/domain/errors.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
 import { pickCmsUrlTemplate } from "~/api/domain/pickCmsUrlTemplate.js";
@@ -101,8 +98,10 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
         }
         const modelIds = new Set(modelsResult.value.map(model => model.modelId));
 
-        // Raw `modelId` on purpose: a node whose query no longer parses stays live, so that
-        // `expand` can report the stored-data error.
+        /*
+         * Raw `modelId` on purpose: a node whose query no longer parses stays live, so that
+         * `expand` can report the stored-data error.
+         */
         return nodes.map(node => {
             const modelId = node.data.modelId;
             return { nodeId: node.id, live: typeof modelId === "string" && modelIds.has(modelId) };
@@ -187,24 +186,27 @@ class CmsEntryListNodeTypeImpl implements NavigationNodeType.Interface {
             }
 
             const template = pickCmsUrlTemplate(context.settings(node.id), "entry", model.modelId);
+            let safeTemplate: string | undefined;
             // Defence in depth: a stored template that fails the save-time schema gives no URL.
-            const safeTemplate =
-                template && cmsUrlTemplateSchema.safeParse(template).success ? template : undefined;
+            if (template && cmsUrlTemplateSchema.safeParse(template).success) {
+                safeTemplate = template;
+            }
 
             const generated: NavigationGeneratedNode[] = result.value.entries.map(entry => {
-                const rendered = safeTemplate
-                    ? renderUrlTemplate(
-                          safeTemplate,
-                          cmsEntryUrlTemplateValues(model, entry, context.language)
-                      )
-                    : undefined;
-                return {
+                const generatedNode: NavigationGeneratedNode = {
                     key: entry.entryId,
                     type: "cmsEntry",
                     title: cmsEntryTitle(model, entry),
-                    ...(rendered?.url ? { url: rendered.url } : {}),
                     watchIds: []
                 };
+                if (safeTemplate) {
+                    const values = cmsEntryUrlTemplateValues(model, entry, context.language);
+                    const rendered = renderUrlTemplate(safeTemplate, values);
+                    if (rendered.url) {
+                        generatedNode.url = rendered.url;
+                    }
+                }
+                return generatedNode;
             });
             expansions.set(node.id, {
                 nodeId: node.id,

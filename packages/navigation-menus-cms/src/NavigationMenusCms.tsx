@@ -1,8 +1,9 @@
 import React from "react";
-import { Admin, Api } from "@webiny/project-extensions";
+import { Admin } from "@webiny/project-extensions";
+import { Api } from "@webiny/project-extensions";
 
 /**
- * Headless CMS node types and entry events for navigation menus.
+ * CMS node types and entry events for navigation menus.
  */
 export const NavigationMenusCms = () => {
     return (

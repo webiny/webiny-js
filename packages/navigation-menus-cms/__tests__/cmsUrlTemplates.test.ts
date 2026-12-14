@@ -1,23 +1,18 @@
-import { describe, expect, it } from "vitest";
-import {
-    renderUrlTemplate,
-    validateUrlTemplate
-} from "@webiny/navigation-menus/api/contracts/index.js";
-import type {
-    NavigationResolvedSettings,
-    NavigationSettingsLevel
-} from "@webiny/navigation-menus/api/contracts/index.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { renderUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import { validateUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationResolvedSettings } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationSettingsLevel } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
-import type { CmsUrlTemplateField, CmsUrlTemplateModel } from "~/api/domain/CmsUrlTemplateModel.js";
-import {
-    CMS_MODEL_URL_TEMPLATE_KEYS,
-    cmsEntryUrlTemplateKeys,
-    cmsGenericEntryUrlTemplateKeys
-} from "~/api/domain/cmsUrlTemplateKeys.js";
-import {
-    cmsEntryUrlTemplateValues,
-    cmsModelUrlTemplateValues
-} from "~/api/domain/cmsUrlTemplateValues.js";
+import type { CmsUrlTemplateField } from "~/api/domain/CmsUrlTemplateModel.js";
+import type { CmsUrlTemplateModel } from "~/api/domain/CmsUrlTemplateModel.js";
+import { CMS_MODEL_URL_TEMPLATE_KEYS } from "~/api/domain/cmsUrlTemplateKeys.js";
+import { cmsEntryUrlTemplateKeys } from "~/api/domain/cmsUrlTemplateKeys.js";
+import { cmsGenericEntryUrlTemplateKeys } from "~/api/domain/cmsUrlTemplateKeys.js";
+import { cmsEntryUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
+import { cmsModelUrlTemplateValues } from "~/api/domain/cmsUrlTemplateValues.js";
 import { pickCmsUrlTemplate } from "~/api/domain/pickCmsUrlTemplate.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
 

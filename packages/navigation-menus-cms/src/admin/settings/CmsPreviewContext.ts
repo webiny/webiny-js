@@ -11,9 +11,11 @@ export class CmsPreviewContext {
             return new CmsPreviewContext(null);
         }
         if (key.modelId !== null) {
-            return new CmsPreviewContext(
-                CmsPreviewContext.withLanguage({ modelId: key.modelId }, input.language)
+            const modelContext = CmsPreviewContext.withLanguage(
+                { modelId: key.modelId },
+                input.language
             );
+            return new CmsPreviewContext(modelContext);
         }
         const { node } = input;
         if (input.level !== "node" || !node) {
@@ -27,7 +29,8 @@ export class CmsPreviewContext {
         if (node.type === "cmsEntry" && typeof entryId === "string" && entryId !== "") {
             context.entryId = entryId;
         }
-        return new CmsPreviewContext(CmsPreviewContext.withLanguage(context, input.language));
+        const nodeContext = CmsPreviewContext.withLanguage(context, input.language);
+        return new CmsPreviewContext(nodeContext);
     }
 
     private static withLanguage(

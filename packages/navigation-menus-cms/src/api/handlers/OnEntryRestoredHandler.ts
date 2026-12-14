@@ -1,7 +1,8 @@
 import { EntryAfterRestoreFromBinEventHandler } from "@webiny/api-headless-cms/features/contentEntry/RestoreEntryFromBin/index.js";
 import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
 import { isNavigationModel } from "~/api/domain/isNavigationModel.js";
-import { cmsEntryWatchId, cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
+import { cmsEntryWatchId } from "~/api/domain/cmsWatchIds.js";
+import { cmsModelWatchId } from "~/api/domain/cmsWatchIds.js";
 
 class OnEntryRestoredHandlerClass implements EntryAfterRestoreFromBinEventHandler.Interface {
     constructor(private watchTrigger: NavigationMenuWatchTrigger.Interface) {}

@@ -1,10 +1,10 @@
-import {
-    NavigationNodeType,
-    renderUrlTemplate,
-    type NavigationNodeDataIssue,
-    type NavigationNodeLanguageMapping
-} from "@webiny/navigation-menus/api/contracts/index.js";
-import { cmsEntryWatchId, cmsModelDefWatchId } from "~/api/domain/cmsWatchIds.js";
+import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index.js";
+import { renderUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import { type NavigationNodeDataIssue } from "@webiny/navigation-menus/api/contracts/index.js";
+import { type NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
+import { cmsEntryWatchId } from "~/api/domain/cmsWatchIds.js";
+import { cmsModelDefWatchId } from "~/api/domain/cmsWatchIds.js";
 import { cmsEntryNodeDataSchema } from "~/api/domain/CmsEntryNodeData.js";
 import type { CmsEntryNodeData } from "~/api/domain/CmsEntryNodeData.js";
 import { cmsEntryTitle } from "~/api/domain/cmsEntryTitle.js";
@@ -93,9 +93,11 @@ class CmsEntryNodeTypeImpl implements NavigationNodeType.Interface {
         if (entriesResult.isFail()) {
             throw entriesResult.error;
         }
-        const entries = new Map(
-            entriesResult.value.map(entry => [`${entry.modelId}#${entry.entryId}`, entry])
-        );
+        const entryPairs: [string, NavigationCmsEntry][] = entriesResult.value.map(entry => [
+            `${entry.modelId}#${entry.entryId}`,
+            entry
+        ]);
+        const entries = new Map(entryPairs);
 
         return parsed.map(({ node, data }) => {
             const model = data ? modelsById.get(data.modelId) : undefined;
@@ -110,10 +112,8 @@ class CmsEntryNodeTypeImpl implements NavigationNodeType.Interface {
             if (!template || !cmsUrlTemplateSchema.safeParse(template).success) {
                 return { nodeId: node.id, title, live: true };
             }
-            const rendered = renderUrlTemplate(
-                template,
-                cmsEntryUrlTemplateValues(model, entry, context.language)
-            );
+            const values = cmsEntryUrlTemplateValues(model, entry, context.language);
+            const rendered = renderUrlTemplate(template, values);
             if (!rendered.url) {
                 return { nodeId: node.id, title, live: true };
             }
@@ -146,8 +146,10 @@ class CmsEntryNodeTypeImpl implements NavigationNodeType.Interface {
     }
 
     public async validate(nodes: NavigationNodeType.Node[]): Promise<NavigationNodeDataIssue[]> {
-        // No caller-identity checks: only the model eligibility is verified. Missing or
-        // unpublished entries drop out of the built menu by themselves.
+        /*
+         * No caller-identity checks: only the model eligibility is verified. Missing or
+         * unpublished entries drop out of the built menu by themselves.
+         */
         const modelsResult = await this.listNavigationModels.execute();
         if (modelsResult.isFail()) {
             throw modelsResult.error;
