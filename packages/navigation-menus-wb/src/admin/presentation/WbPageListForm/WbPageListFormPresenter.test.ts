@@ -5,6 +5,7 @@ import { DomainError, Result } from "@webiny/feature/admin";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
+import type { KeptFormState } from "@webiny/navigation-menus/admin/config/KeptFormState.js";
 import { WbPageListFormPresenterFeature } from "./feature.js";
 import type { IWbPageListFormPresenter } from "./abstractions.js";
 
@@ -43,7 +44,7 @@ interface IDescriptionFixture {
 interface IFormHarness {
     data: Record<string, unknown>;
     onChange: Mock<(data: Record<string, unknown>) => void>;
-    onUnfinished: Mock<(keys: string[]) => void>;
+    onKeep: Mock<(state: KeptFormState | null) => void>;
     saveAttempt: number;
     /** A save of the editor: the same props with the next save attempt. */
     save: () => void;
@@ -122,21 +123,25 @@ const flush = async (): Promise<void> => {
 const open = (
     presenter: IWbPageListFormPresenter,
     data: Record<string, unknown>,
-    errors: Record<string, string> = {}
+    errors: Record<string, string> = {},
+    kept: unknown = null,
+    showUnfinished = false
 ): IFormHarness => {
     const follow = (): void => {
         presenter.update({
             data: harness.data,
             errors,
             onChange,
-            onUnfinished: harness.onUnfinished,
+            onKeep: harness.onKeep,
+            kept,
+            showUnfinished,
             saveAttempt: harness.saveAttempt
         });
     };
     const harness: IFormHarness = {
         data,
         onChange: vi.fn<(data: Record<string, unknown>) => void>(),
-        onUnfinished: vi.fn<(keys: string[]) => void>(),
+        onKeep: vi.fn<(state: KeptFormState | null) => void>(),
         saveAttempt: 0,
         save: () => {
             harness.saveAttempt += 1;
@@ -152,7 +157,9 @@ const open = (
         data,
         errors,
         onChange,
-        onUnfinished: harness.onUnfinished,
+        onKeep: harness.onKeep,
+        kept,
+        showUnfinished,
         saveAttempt: harness.saveAttempt
     });
     return harness;
@@ -462,19 +469,23 @@ describe("WbPageListFormPresenter", () => {
         it("follows a limit changed from outside", async () => {
             const { presenter } = setup();
             const onChange = vi.fn();
-            const onUnfinished = vi.fn();
+            const onKeep = vi.fn();
             presenter.init({
                 data: { limit: 10 },
                 errors: {},
                 onChange,
-                onUnfinished,
+                onKeep,
+                kept: null,
+                showUnfinished: false,
                 saveAttempt: 0
             });
             presenter.update({
                 data: { limit: 30 },
                 errors: {},
                 onChange,
-                onUnfinished,
+                onKeep,
+                kept: null,
+                showUnfinished: false,
                 saveAttempt: 0
             });
 
@@ -590,20 +601,128 @@ describe("WbPageListFormPresenter", () => {
         });
     });
 
-    describe("unfinished rows", () => {
-        it("reports where while a row waits for its value, and nothing on dispose", async () => {
+    describe("kept rows", () => {
+        /** The last `onKeep` call's argument. */
+        const lastKept = (form: IFormHarness): KeptFormState | null => {
+            const calls = form.onKeep.mock.calls;
+            return calls[calls.length - 1][0];
+        };
+
+        const keptRow = (index: number) => ({
+            index,
+            row: {
+                key: "kept-row",
+                fieldId: "title",
+                operator: "eq",
+                value: null,
+                filled: false,
+                unavailable: null,
+                untouched: false
+            }
+        });
+
+        it("keeps where with its rows while a row waits for its value, and nothing once it is filled", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, {});
+            await flush();
+            const { query } = presenter.vm;
+            form.onKeep.mockClear();
+            query.addRow();
+            expect(form.onKeep).not.toHaveBeenCalled();
+
+            const key = query.rows[0].key;
+            query.setField(key, "title");
+            expect(lastKept(form)).toEqual({
+                unfinished: ["where"],
+                state: [{ index: 0, row: expect.objectContaining({ key, fieldId: "title" }) }]
+            });
+
+            query.setValue(key, "a");
+            presenter.writeQuery();
+            expect(lastKept(form)).toBeNull();
+        });
+
+        it("keeps nothing before the fields and folders load", async () => {
+            const answer = deferred<FoldersResult>();
+            const { presenter } = setup({ folders: () => answer.promise });
+            const form = open(presenter, {});
+            await flush();
+
+            expect(form.onKeep).not.toHaveBeenCalled();
+
+            answer.resolve(Result.ok(FOLDERS));
+            await flush();
+            expect(form.onKeep).toHaveBeenCalledTimes(1);
+            expect(lastKept(form)).toBeNull();
+        });
+
+        it("keeps nothing new on an unrelated change", async () => {
             const { presenter } = setup();
             const form = open(presenter, {});
             await flush();
             const { query } = presenter.vm;
             query.addRow();
-            expect(form.onUnfinished).not.toHaveBeenCalled();
-
             query.setField(query.rows[0].key, "title");
-            expect(form.onUnfinished).toHaveBeenLastCalledWith(["where"]);
+            const calls = form.onKeep.mock.calls.length;
+
+            presenter.setLimit("20");
+            presenter.setSort("publishedOn_ASC");
+
+            expect(form.onKeep).toHaveBeenCalledTimes(calls);
+        });
+
+        it("does not clear what it kept on dispose", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, {});
+            await flush();
+            presenter.vm.query.addRow();
+            presenter.vm.query.setField(presenter.vm.query.rows[0].key, "title");
+            const calls = form.onKeep.mock.calls.length;
 
             presenter.dispose();
-            expect(form.onUnfinished).toHaveBeenLastCalledWith([]);
+
+            expect(form.onKeep).toHaveBeenCalledTimes(calls);
+        });
+
+        it("brings the kept rows back when mounted again", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, { where: { path: "/a" } }, {}, [keptRow(0)]);
+            await flush();
+
+            const rows = presenter.vm.query.rows;
+            expect(rows.map(row => row.key)[0]).toBe("kept-row");
+            expect(rows[1].fieldId).toBe("path");
+            expect(presenter.vm.query.unfinished).toEqual(["kept-row"]);
+            expect(presenter.vm.errors.conditions.rows).toEqual({});
+            expect(lastKept(form)).toEqual({
+                unfinished: ["where"],
+                state: [{ index: 0, row: expect.objectContaining({ key: "kept-row" }) }]
+            });
+        });
+
+        it("shows the kept rows' errors when mounted for a refused save", async () => {
+            const { presenter } = setup();
+            open(presenter, { where: { path: "/a" } }, {}, [keptRow(9)], true);
+            await flush();
+
+            expect(presenter.vm.query.rows.map(row => row.key)).toEqual([
+                presenter.vm.query.rows[0].key,
+                "kept-row"
+            ]);
+            expect(presenter.vm.errors.conditions.rows).toEqual({ "kept-row": "Enter a value." });
+        });
+
+        it("keeps the rows without unfinished keys when the fields can't be described", async () => {
+            const { presenter } = setup({
+                describe: async () => Result.fail(new DomainError({ message: "No access." }))
+            });
+            const form = open(presenter, {}, {}, [keptRow(0)]);
+            await flush();
+
+            expect(lastKept(form)).toEqual({
+                unfinished: [],
+                state: [{ index: 0, row: expect.objectContaining({ key: "kept-row" }) }]
+            });
         });
 
         it("reveals on a save and keeps the folder with match all", async () => {

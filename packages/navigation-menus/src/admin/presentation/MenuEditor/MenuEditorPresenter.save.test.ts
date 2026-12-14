@@ -617,23 +617,53 @@ describe("MenuEditorPresenter save and publish", () => {
         });
     });
 
-    describe("unfinished data", () => {
-        it("makes the editor dirty while the form reports unfinished keys", async () => {
+    describe("kept forms", () => {
+        const UNFINISHED = { unfinished: ["where"], state: [{ index: 0 }] };
+        const STATE_ONLY = { unfinished: [], state: [{ index: 0 }] };
+
+        it("makes the editor dirty while a node keeps unfinished keys", async () => {
             await setup();
             expect(presenter.vm.dirty).toBe(false);
 
-            presenter.setUnfinished(["where"]);
+            presenter.keepForm("e", UNFINISHED);
             expect(presenter.vm.dirty).toBe(true);
+            expect(presenter.vm.incompleteIds).toEqual(["e"]);
 
-            presenter.setUnfinished([]);
+            presenter.keepForm("e", null);
             expect(presenter.vm.dirty).toBe(false);
+            expect(presenter.vm.incompleteIds).toEqual([]);
+        });
+
+        it("keeps a state without unfinished keys without making the editor dirty", async () => {
+            await setup();
+
+            presenter.keepForm("e", STATE_ONLY);
+
+            expect(presenter.vm.dirty).toBe(false);
+            expect(presenter.vm.incompleteIds).toEqual([]);
+            expect(presenter.keptState("e")).toEqual(STATE_ONLY.state);
+        });
+
+        it("gives the selected node's unfinished keys to the node form", async () => {
+            await setup();
+            presenter.keepForm("e", UNFINISHED);
+            presenter.keepForm("d", STATE_ONLY);
+
+            presenter.select("e");
+            expect(presenter.unfinishedKeys).toEqual(["where"]);
+            presenter.select("d");
+            expect(presenter.unfinishedKeys).toEqual([]);
+            presenter.select("e");
+            expect(presenter.unfinishedKeys).toEqual(["where"]);
+            expect(presenter.keptState("e")).toEqual(UNFINISHED.state);
         });
 
         it("refuses the save without calling the API, shows the toast and requests the focus", async () => {
             await setup();
             echoSave({ savedOn: SAVED_ON });
             presenter.updateNode("e", { title: "Contact" });
-            presenter.setUnfinished(["where"]);
+            presenter.select("e");
+            presenter.keepForm("e", UNFINISHED);
             const focusRequest = presenter.focusErrorRequest;
 
             const saved = await presenter.save();
@@ -645,15 +675,122 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(presenter.vm.dirty).toBe(true);
         });
 
-        it("does not publish while the form reports unfinished keys", async () => {
+        it("selects the first node in tree order and flags every unfinished node on a refused save", async () => {
             await setup();
-            presenter.setUnfinished(["where"]);
+            presenter.select("a");
+            presenter.keepForm("e", UNFINISHED);
+            presenter.keepForm("c", UNFINISHED);
+            presenter.keepForm("d", STATE_ONLY);
+
+            expect(await presenter.save()).toBe(false);
+
+            expect(presenter.vm.selectedId).toBe("c");
+            expect(presenter.vm.fixErrorIds).toEqual(["c", "e"]);
+            expect(presenter.vm.expandedIds).toEqual(expect.arrayContaining(["a", "b"]));
+            expect(updateMenu).not.toHaveBeenCalled();
+        });
+
+        it("drops a node from the flagged ones once its form keeps no unfinished keys", async () => {
+            await setup();
+            presenter.keepForm("e", UNFINISHED);
+            presenter.keepForm("c", UNFINISHED);
+            await presenter.save();
+
+            presenter.keepForm("c", STATE_ONLY);
+
+            expect(presenter.vm.fixErrorIds).toEqual(["e"]);
+            expect(presenter.vm.dirty).toBe(true);
+        });
+
+        it("does not publish while a node that is not selected keeps unfinished keys", async () => {
+            await setup();
+            presenter.select("a");
+            presenter.keepForm("e", UNFINISHED);
 
             await presenter.publish();
 
             expect(updateMenu).not.toHaveBeenCalled();
             expect(publishMenu).not.toHaveBeenCalled();
             expect(notifier.error).toHaveBeenCalledWith("Fix the errors before saving.");
+            expect(presenter.vm.selectedId).toBe("e");
+        });
+
+        it("lists a node with unfinished keys in the unsaved edits", async () => {
+            await setup();
+            presenter.keepForm("e", UNFINISHED);
+            presenter.keepForm("d", STATE_ONLY);
+
+            await presenter.copyUnsavedEdits();
+
+            expect(notifier.copyText).toHaveBeenCalledWith("E — Condition without a value");
+        });
+
+        it("names a node without a title by its type in the unsaved edits", async () => {
+            await setup({ tree: [node("a"), node("e", [], { title: "" })] });
+            presenter.keepForm("e", UNFINISHED);
+
+            await presenter.copyUnsavedEdits();
+
+            expect(notifier.copyText).toHaveBeenCalledWith("Group — Condition without a value");
+        });
+
+        it("forgets the kept forms after a successful save", async () => {
+            await setup();
+            echoSave({ savedOn: SAVED_ON });
+            presenter.keepForm("e", UNFINISHED);
+            await presenter.save();
+            presenter.keepForm("e", STATE_ONLY);
+            presenter.updateNode("a", { title: "Start" });
+
+            expect(await presenter.save()).toBe(true);
+
+            expect(updateMenu).toHaveBeenCalledTimes(1);
+            expect(presenter.keptState("e")).toBeNull();
+            expect(presenter.vm.fixErrorIds).toEqual([]);
+            expect(presenter.vm.dirty).toBe(false);
+        });
+
+        it("forgets what a node kept when its type changes", async () => {
+            await setup();
+            presenter.keepForm("e", UNFINISHED);
+            await presenter.save();
+
+            presenter.changeNodeType("e", "external");
+
+            expect(presenter.keptState("e")).toBeNull();
+            expect(presenter.vm.fixErrorIds).toEqual([]);
+            expect(presenter.vm.dirty).toBe(true);
+            expect(presenter.vm.incompleteIds).toEqual([]);
+        });
+
+        it("forgets what a removed subtree kept", async () => {
+            await setup();
+            presenter.keepForm("c", UNFINISHED);
+            presenter.keepForm("e", UNFINISHED);
+
+            presenter.deleteNode("a");
+            presenter.confirmDeleteNode();
+
+            expect(presenter.keptState("c")).toBeNull();
+            expect(presenter.vm.incompleteIds).toEqual(["e"]);
+        });
+
+        it("refuses a kept form for a node that is not in the tree", async () => {
+            await setup();
+
+            presenter.keepForm("gone", UNFINISHED);
+
+            expect(presenter.keptState("gone")).toBeNull();
+            expect(presenter.vm.dirty).toBe(false);
+        });
+
+        it("refuses a kept form in read-only", async () => {
+            await setup({ revision: "main#0001" });
+
+            presenter.keepForm("e", UNFINISHED);
+
+            expect(presenter.keptState("e")).toBeNull();
+            expect(presenter.vm.dirty).toBe(false);
         });
 
         it("bumps the save attempt on every save, a clean one included", async () => {
@@ -673,11 +810,14 @@ describe("MenuEditorPresenter save and publish", () => {
 
         it("is clean after a reload", async () => {
             await setup();
-            presenter.setUnfinished(["where"]);
+            presenter.keepForm("e", UNFINISHED);
+            await presenter.save();
 
             await presenter.load({ menuId: "main", revision: null });
 
             expect(presenter.vm.dirty).toBe(false);
+            expect(presenter.vm.fixErrorIds).toEqual([]);
+            expect(presenter.keptState("e")).toBeNull();
         });
     });
 

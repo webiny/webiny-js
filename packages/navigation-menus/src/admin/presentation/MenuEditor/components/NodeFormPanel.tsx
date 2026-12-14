@@ -21,11 +21,13 @@ import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { SimpleForm } from "@webiny/app-admin/components/SimpleForm/index.js";
 import { FormView } from "@webiny/app-admin/features/formModel/index.js";
+import type { KeptFormState } from "~/admin/config/KeptFormState.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import type { NodeFormVm, NodeTypeOption } from "../NodeForm/abstractions.js";
 import { BASIC_GROUP } from "../nodeTypeGroups.js";
+import { FieldErrorFocus } from "./FieldErrorFocus.js";
 import { ListPreviewWidget } from "./ListPreviewWidget.js";
 import { NodeActionsMenu } from "./NodeActionsMenu.js";
 import { NodeFlagHeader } from "./NodeFlagHeader.js";
@@ -36,14 +38,13 @@ import { NodeOverridesSection } from "./NodeOverridesSection.js";
 const MUTED = "text-neutral-strong";
 // The fields a picker can take the focus on.
 const PICKER_SELECTOR = "input,textarea,[role=combobox]";
-// The enabled controls a rejected save can focus.
-const ENABLED_FOCUS_SELECTOR =
-    "input:not(:disabled),textarea:not(:disabled),[role=combobox]:not([disabled]):not([aria-disabled=true])";
-// The enabled controls of a condition row in error, tried first inside a field wrapper.
-const ROW_ERROR_FOCUS_SELECTOR =
-    "[data-row-error] input:not(:disabled),[data-row-error] textarea:not(:disabled),[data-row-error] [role=combobox]:not([disabled]):not([aria-disabled=true])";
-// The field wrappers a rejected save looks in, in DOM order; the value is the key.
-const FIELD_SELECTOR = "[data-node-field]";
+// The DOM changes after which a pending focus is tried again: a field rendered or enabled.
+const FOCUS_RETRY_OPTIONS: MutationObserverInit = {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["disabled", "aria-disabled"]
+};
 const EMPTY_TEXT = "Select a node to edit it.";
 const NO_FORM_TEXT = "This node type has no settings.";
 const UNKNOWN_TEXT =
@@ -172,6 +173,12 @@ const TypeSelect = observer(({ presenter, node, vm }: NodeFormProps) => (
 
 type DataFormSlot = "form" | "leadForm";
 
+/** A focus request the form could not take yet, for the node it was made on. */
+interface PendingFocus {
+    nodeId: string;
+    request: number;
+}
+
 interface DataFormProps extends NodeFormProps {
     slot: DataFormSlot;
 }
@@ -196,9 +203,9 @@ const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
         (code: string | null) => presenter.languageLabel(code),
         [presenter]
     );
-    const onUnfinished = useCallback(
-        (keys: string[]) => presenter.setUnfinished(keys),
-        [presenter]
+    const onKeep = useCallback(
+        (state: KeptFormState | null) => presenter.keepForm(nodeId, state),
+        [presenter, nodeId]
     );
     const Form = presenter.vm.nodeTypes.find(item => item.type === node.type)?.config?.[slot];
     if (!Form) {
@@ -215,7 +222,9 @@ const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
             language={presenter.vm.language}
             onTargetTitle={onTargetTitle}
             languageLabel={languageLabel}
-            onUnfinished={onUnfinished}
+            onKeep={onKeep}
+            kept={presenter.keptState(nodeId)}
+            showUnfinished={presenter.vm.fixErrorIds.includes(nodeId)}
             saveAttempt={presenter.saveAttempt}
         />
     );
@@ -484,7 +493,9 @@ const NodeFormFields = observer((props: NodeFormProps) => {
 export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
     const { vm } = presenter.nodeForm;
     const { node } = vm;
+    const nodeId = node?.id ?? null;
     const fields = useRef<HTMLDivElement>(null);
+    const pending = useRef<PendingFocus | null>(null);
     const focusErrorRequest = presenter.focusErrorRequest;
     // The request at mount counts as handled: selecting a node or a remount never moves the focus.
     // A load that applied kept issues leaves its request open, so the first mount focuses them.
@@ -493,33 +504,56 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
         initialRequest = focusErrorRequest - 1;
     }
     const handledRequest = useRef(initialRequest);
+    const focusPending = useCallback(() => {
+        const container = fields.current;
+        if (!pending.current || !container) {
+            return;
+        }
+        if (presenter.vm.readOnly) {
+            pending.current = null;
+            return;
+        }
+        const focus = new FieldErrorFocus(container);
+        if (focus.focus(presenter.nodeForm.vm.issueKeys)) {
+            pending.current = null;
+        }
+    }, [presenter]);
     // After a rejected save selected the first flagged node: its first wrapper with an issue, in
-    // DOM order, takes the focus. No wrapper with an issue, no focus.
+    // DOM order, takes the focus. A form still loading takes it once its control is there.
     useEffect(() => {
         if (handledRequest.current === focusErrorRequest) {
             return;
         }
         handledRequest.current = focusErrorRequest;
         presenter.acknowledgeOpenedIssues();
-        if (presenter.vm.readOnly || !fields.current) {
+        if (presenter.vm.readOnly || nodeId === null) {
             return;
         }
-        const { issueKeys } = presenter.nodeForm.vm;
-        const wrappers = fields.current.querySelectorAll<HTMLElement>(FIELD_SELECTOR);
-        for (const wrapper of wrappers) {
-            const key = wrapper.dataset.nodeField ?? "";
-            if (!issueKeys.includes(key)) {
-                continue;
-            }
-            const rowControl = wrapper.querySelector<HTMLElement>(ROW_ERROR_FOCUS_SELECTOR);
-            const control =
-                rowControl ?? wrapper.querySelector<HTMLElement>(ENABLED_FOCUS_SELECTOR);
-            if (control) {
-                control.focus();
-                return;
-            }
+        pending.current = { nodeId, request: focusErrorRequest };
+        focusPending();
+    }, [presenter, focusErrorRequest, nodeId, focusPending]);
+    // Another node, an interaction inside the form or unmounting ends a pending focus.
+    useEffect(() => {
+        if (pending.current && pending.current.nodeId !== nodeId) {
+            pending.current = null;
         }
-    }, [presenter, focusErrorRequest]);
+        const container = fields.current;
+        if (!container) {
+            return;
+        }
+        const retry = new MutationObserver(() => focusPending());
+        retry.observe(container, FOCUS_RETRY_OPTIONS);
+        const drop = (): void => {
+            pending.current = null;
+        };
+        container.addEventListener("focusin", drop);
+        container.addEventListener("mousedown", drop);
+        return () => {
+            retry.disconnect();
+            container.removeEventListener("focusin", drop);
+            container.removeEventListener("mousedown", drop);
+        };
+    }, [nodeId, focusPending]);
     if (!node) {
         return <EmptyState size={"sm"} title={EMPTY_TEXT} />;
     }

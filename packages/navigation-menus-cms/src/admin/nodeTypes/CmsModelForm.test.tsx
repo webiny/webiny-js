@@ -84,7 +84,9 @@ const Harness = (props: IHarnessProps) => {
         language: null,
         onTargetTitle: props.onTargetTitle,
         languageLabel: (code: string | null) => code ?? "Any language",
-        onUnfinished: () => undefined,
+        onKeep: () => undefined,
+        kept: null,
+        showUnfinished: false,
         saveAttempt: 0
     };
     return <CmsModelForm {...formProps} />;
