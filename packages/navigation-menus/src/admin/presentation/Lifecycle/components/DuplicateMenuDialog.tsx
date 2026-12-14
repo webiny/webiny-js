@@ -14,7 +14,6 @@ export interface DuplicateMenuDialogProps {
     onDuplicated: (group: MenuGroupData, title: string) => void;
 }
 
-/** Duplicate a menu with its language copies as a new menu. */
 export const DuplicateMenuDialog = observer(
     ({ presenter, onDuplicated }: DuplicateMenuDialogProps) => {
         const { vm } = presenter;

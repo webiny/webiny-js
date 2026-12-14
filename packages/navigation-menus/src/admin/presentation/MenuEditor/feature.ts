@@ -30,11 +30,8 @@ export const MenuEditorPresenterFeature = createFeature({
         container.register(MenuSettingsPresenter);
         container.register(CopyEditorPresenter);
         LanguageCopiesPresenterFeature.register(container);
-        // The locked identifier's "Duplicate as new menu".
         DuplicateMenuPresenterFeature.register(container);
-        // The menu actions' "Detach" of a copy.
         DetachCopyPresenterFeature.register(container);
-        // The menu actions' "Delete menu".
         DeleteMenuPresenterFeature.register(container);
         container.register(MenuEditorPresenter);
         container.register(DescribeNodeTypeRepository).inSingletonScope();

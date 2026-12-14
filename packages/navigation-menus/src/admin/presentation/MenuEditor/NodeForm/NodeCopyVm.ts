@@ -24,7 +24,6 @@ export interface NodeProblemVm {
     actionText: string | null;
 }
 
-/** The copy parts of the node form. */
 export interface NodeCopyVm {
     /** The original's title; null for a copy-only node, a missing original and an empty title. */
     originalTitle: string | null;

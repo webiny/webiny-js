@@ -15,7 +15,6 @@ export interface DeletedInCopySectionProps {
     presenter: CopyEditorPresenter.Interface;
 }
 
-/** The nodes deleted in the copy, below the tree, with Restore. */
 export const DeletedInCopySection = observer(({ presenter }: DeletedInCopySectionProps) => {
     const { vm } = presenter;
     if (!vm.active || vm.tombstones.length === 0) {

@@ -17,7 +17,6 @@ import type { RevisionWritesHost } from "./RevisionWritesHost.js";
 const CHANGE_MODE_TEXT = "Change mode";
 const PUBLISHED_STATUS = "published";
 
-/** Rollback, unpublish and revision delete of the editor. */
 export class RevisionWrites {
     constructor(
         private readonly host: RevisionWritesHost,
@@ -223,7 +222,6 @@ export class RevisionWrites {
         if (written.syncModeChanged === "draft") {
             const languageLabel = host.languageLabel(host.menu?.language ?? null);
             const message = syncModeDraftMessage(action, version, languageLabel);
-            // The toast leads to the drawer's mode select.
             const changeMode: EditorNotifierAction = {
                 text: CHANGE_MODE_TEXT,
                 onClick: () => host.openLanguageCopies()

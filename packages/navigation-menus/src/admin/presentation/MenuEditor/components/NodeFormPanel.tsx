@@ -45,7 +45,6 @@ const EMPTY_TEXT = "Select a node to edit it.";
 const NO_FORM_TEXT = "This node type has no settings.";
 const UNKNOWN_TEXT =
     "This node type is not available. The node is hidden on the website with everything under it. You can move or delete it.";
-// The same label as the preview widget's button.
 const LOAD_PREVIEW_TEXT = "Load preview";
 const ADD_CHILD_TEXT = "Add child";
 const CUSTOM_FIELDS_FORM_NAME = "Navigation menu node fields";
@@ -72,13 +71,11 @@ interface NodeFormProps {
     vm: NodeFormVm;
 }
 
-/** "Provided by <group>"; none for "Basic". */
 const providedBy = (options: NodeTypeOption[], type: string): string | undefined => {
     const group = options.find(option => option.value === type)?.group;
     return group && group !== BASIC_GROUP ? `Provided by ${group}` : undefined;
 };
 
-/** The options under one entry per group, in the given order. */
 const groupOptions = (options: NodeTypeOption[]): SelectOptionDto[] => {
     const groups: SelectOptionDto[] = [];
     for (const option of options) {
@@ -97,7 +94,6 @@ const customFieldsText = (count: number): string =>
     count === 1 ? "1 field added by your developers" : `${count} fields added by your developers`;
 
 const HeaderActions = observer(({ presenter, node, vm }: NodeFormProps) => {
-    // The walk shows in any menu, the marks only in a copy.
     const showFlagHeader = vm.copy !== null || vm.flaggedText !== "";
     // A read-only editor keeps only the flagged walk.
     if (presenter.vm.readOnly) {
@@ -171,7 +167,6 @@ const TypeSelect = observer(({ presenter, node, vm }: NodeFormProps) => (
     />
 ));
 
-/** Which registration form `DataForm` renders: the data form or the lead form. */
 type DataFormSlot = "form" | "leadForm";
 
 interface DataFormProps extends NodeFormProps {
@@ -217,7 +212,6 @@ const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
     );
 });
 
-/** The registration's lead form, right after Node type; nothing for a type without one. */
 const LeadFormColumn = observer((props: NodeFormProps) => {
     const { presenter, node } = props;
     const config = presenter.vm.nodeTypes.find(item => item.type === node.type)?.config;
@@ -231,7 +225,6 @@ const LeadFormColumn = observer((props: NodeFormProps) => {
     );
 });
 
-/** The Title, with the inherited title's tag, placeholder and description. */
 const TitleField = observer(({ presenter, node, vm }: NodeFormProps) => {
     let validation: InputProps["validation"];
     if (vm.issues.title) {
@@ -272,7 +265,6 @@ const TitleFields = observer((props: NodeFormProps) => (
     </>
 ));
 
-/** "As children" / "In line" for a type that expands. */
 const PlacementField = observer(({ presenter, vm }: NodeFormProps) => {
     if (!vm.placement) {
         return null;
@@ -295,7 +287,6 @@ const PlacementField = observer(({ presenter, vm }: NodeFormProps) => {
     );
 });
 
-/** The note on a node from the original in a copy. */
 const CopyNote = observer(({ vm }: NodeFormProps) =>
     vm.copyNote ? (
         <Grid.Column span={12}>
@@ -323,8 +314,7 @@ const DataFormColumn = observer(({ wrapper, ...props }: DataFormColumnProps) => 
 });
 
 /**
- * The fields of every node type after Title, as `Grid` columns: the switches side by side (`Main`
- * artboard).
+ * The fields of every node type after Title, as `Grid` columns: the switches side by side.
  */
 const CommonFields = observer(({ presenter, node, vm }: NodeFormProps) => {
     const { nodeForm } = presenter;
@@ -367,7 +357,6 @@ const CommonFields = observer(({ presenter, node, vm }: NodeFormProps) => {
     );
 });
 
-/** The invalid query Alert at the form top. */
 const QueryInvalidAlert = observer(({ presenter, vm }: NodeFormProps) => {
     if (!vm.queryInvalid) {
         return null;
@@ -462,14 +451,12 @@ const NodeFormFields = observer((props: NodeFormProps) => {
                     <DataFormColumn {...props} wrapper={dataFormWrapper} />
                 </>
             ) : (
-                // Other types keep the plain order: the data form, then Title.
                 <>
                     <CopyNote {...props} />
                     <DataFormColumn {...props} wrapper={dataFormWrapper} />
                     <TitleFields {...props} />
                 </>
             )}
-            {/* After the data form, before "Open in new tab". */}
             {vm.overrides ? (
                 <NodeOverridesSection
                     nodeForm={props.presenter.nodeForm}
@@ -522,8 +509,6 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
     const title = node.title || vm.typeLabel;
     const formProps: NodeFormProps = { presenter, node, vm };
 
-    // `Card` takes the header the artboard draws: icon, title and type tag on one line, the
-    // breadcrumb under them, the actions on the right. The node id sits under the card.
     const card = (
         <Card
             icon={<Card.Icon icon={vm.typeIcon ?? <CategoryIcon />} label={vm.typeLabel} />}

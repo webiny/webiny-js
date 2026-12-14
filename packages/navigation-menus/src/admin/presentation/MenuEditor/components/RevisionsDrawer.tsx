@@ -150,7 +150,6 @@ const RevisionItem = ({ presenter, row, onDelete }: ActionsProps) => {
     );
 };
 
-/** The revisions drawer, opened by the toolbar's "Revisions" button. */
 export const RevisionsDrawer = observer(({ presenter }: DrawerProps) => {
     const [pending, setPending] = useState<RevisionRow | null>(null);
     const { vm } = presenter.revisions;

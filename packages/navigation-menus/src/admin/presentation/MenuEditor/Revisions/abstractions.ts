@@ -36,7 +36,6 @@ export interface RevisionsVm {
 
 export interface IRevisionsPresenter {
     vm: RevisionsVm;
-    /** Called by the editor presenter's constructor. */
     attach(host: EditorHost): void;
     /** Opens the drawer and reads the revisions; never rejects. */
     show(): Promise<void>;

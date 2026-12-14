@@ -1,7 +1,6 @@
 import type { ListNodePreviewIssue } from "~/admin/domain/ListNodePreview.js";
 import { mapValidationIssues } from "../mapValidationIssues.js";
 
-/** The preview issues that mark a form field. */
 export interface PreviewFieldErrors {
     title: string | null;
     /** By `data` key, the exact path after `data.` (`where.AND.1.region`, `sort.0`, `limit`). */

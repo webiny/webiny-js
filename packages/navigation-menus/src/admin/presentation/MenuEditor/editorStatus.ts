@@ -1,7 +1,6 @@
 import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { EditorStatus } from "./abstractions.js";
 
-/** The toolbar status of the latest view. */
 export const editorStatus = (token: MenuEditToken, latestStatus: string): EditorStatus => {
     if (token.publishedRevisionId === null) {
         return latestStatus === "unpublished" ? "unpublished" : "draft";
@@ -12,7 +11,6 @@ export const editorStatus = (token: MenuEditToken, latestStatus: string): Editor
     return "changesPending";
 };
 
-/** A viewed older revision shows its own status. */
 export const revisionStatus = (status: string): EditorStatus => {
     if (status === "published" || status === "unpublished") {
         return status;

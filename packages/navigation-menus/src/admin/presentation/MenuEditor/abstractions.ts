@@ -30,7 +30,6 @@ export interface MenuEditorLoadInput {
     revision: string | null;
 }
 
-/** A server node type with its admin registration, when there is one. */
 export interface EditorNodeType {
     type: string;
     label: string;
@@ -63,7 +62,6 @@ export type MoveDirection = "up" | "down" | "indent" | "outdent";
 
 export type SiblingDirection = "previous" | "next";
 
-/** Confirms the delete of a node with children. */
 export interface DeleteNodeDialogState {
     kind: "deleteNode";
     nodeId: string;
@@ -71,7 +69,6 @@ export interface DeleteNodeDialogState {
     descendants: number;
 }
 
-/** Asks before moving a synced node of a copy. */
 export interface MoveInCopyDialogState {
     kind: "moveInCopy";
     nodeId: string;
@@ -80,7 +77,6 @@ export interface MoveInCopyDialogState {
     sourceLanguageLabel: string;
 }
 
-/** "Top level" or "Child of <path joined by ' › '>". */
 export interface AddNodeDialogState {
     kind: "addNode";
     parentId: string | null;
@@ -138,11 +134,8 @@ export interface MenuEditorVm {
     menuId: string;
     /** The menu group's id; empty before the load. */
     groupId: string;
-    /** The draft title, or the loaded title while the draft title is blank. */
     title: string;
-    /** The menu group's identifier (its slug); the menu settings drawer changes it. */
     identifier: string;
-    /** The group was built: its identifier can no longer change. */
     slugLocked: boolean;
     language: string | null;
     languageLabel: string;
@@ -176,11 +169,9 @@ export interface MenuEditorVm {
     dialog: EditorDialog | null;
     /** Null when "Publish" is enabled. */
     publishDisabledReason: string | null;
-    /** Validation issues by node id; editing a node clears its entry. */
     nodeIssues: Record<string, NodeValidationIssues>;
     /** Validation issues without a node or a menu field, shown above the tree. */
     generalIssues: string[];
-    /** The menu title's and settings' issues; their setters clear their own entry. */
     menuIssues: MenuIssues;
     listNodeCount: number;
     listLimitReached: boolean;
@@ -189,13 +180,10 @@ export interface MenuEditorVm {
     canPublish: boolean;
     canUnpublish: boolean;
     canDelete: boolean;
-    /** A copy only: the menu list's Detach rules, plus the editor's unsaved changes. */
     canDetach: boolean;
     detachDisabledReason: string | null;
-    /** The menu actions' "Duplicate as new menu": the list's rules, plus unsaved changes. */
     canDuplicate: boolean;
     duplicateDisabledReason: string | null;
-    /** The menu actions' "Delete menu": the list's rules, plus unsaved changes. */
     canDeleteMenu: boolean;
     deleteMenuDisabledReason: string | null;
     /** `permissions.canRead("settings")`: the overrides alert offers "Open settings". */
@@ -214,19 +202,12 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly revisions: RevisionsPresenter.Interface;
     readonly generated: GeneratedRowsPresenter.Interface;
     readonly nodeForm: NodeFormPresenter.Interface;
-    /** The selected list node's preview, beside its form. */
     readonly listPreview: ListPreviewPresenter.Interface;
-    /** The menu settings drawer. */
     readonly menuSettings: MenuSettingsPresenter.Interface;
-    /** The language copies drawer. */
     readonly languageCopies: LanguageCopiesPresenter.Interface;
-    /** The "Duplicate as new menu" dialog of the locked identifier. */
     readonly duplicate: DuplicateMenuPresenter.Interface;
-    /** The copy toolbar's "Detach" dialog. */
     readonly detach: DetachCopyPresenter.Interface;
-    /** The menu actions' "Delete menu" dialogs. */
     readonly delete: DeleteMenuPresenter.Interface;
-    /** The copy review: flags, filter, marks, sync mode and restore. */
     readonly copyEditor: CopyEditorPresenter.Interface;
     /** Opens the language copies drawer for the open menu. */
     openLanguageCopies(): void;
@@ -242,7 +223,6 @@ export interface IMenuEditorPresenter extends EditorHost {
     openDelete(onMenuDeleted: () => void): void;
     setNotifier(notifier: EditorNotifier): void;
     setNodeTypeConfigs(configs: NodeTypeConfig[]): void;
-    /** The settings field registrations, forwarded to `menuSettings`. */
     setSettingsFieldConfigs(configs: SettingsFieldConfig[]): void;
     load(input: MenuEditorLoadInput): Promise<void>;
     /** Opens the node's ancestors. */
@@ -282,7 +262,6 @@ export interface IMenuEditorPresenter extends EditorHost {
      * first through the revision write dialog.
      */
     publishRevision(revisionId: string, version: number): Promise<void>;
-    /** Opens the confirm of an unpublish of the published revision. */
     unpublish(): Promise<void>;
     /** Runs the unpublish or rollback of the revision write dialog. */
     confirmRevisionWrite(): Promise<void>;

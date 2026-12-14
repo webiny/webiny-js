@@ -13,7 +13,6 @@ import { deepEqual, walkNodes } from "./tree.js";
 export interface SyncCopyTreeInput {
     /** Through `toSourceTree`. */
     sourceTree: NavigationMenuNode[];
-    /** The source tree at the copy's last sync, when found. */
     previousSourceTree?: NavigationMenuNode[];
     copyTree: NavigationMenuNode[];
     /** Source node id → data in the copy's language. */
@@ -269,7 +268,7 @@ const flagMovedNodes = (tree: NavigationMenuNode[], state: SyncState): void => {
 };
 
 /**
- * Syncs a language copy's tree from its source (spec 5.6, 5.9). Pure: the caller maps the source
+ * Syncs a language copy's tree from its source. Pure: the caller maps the source
  * data to the copy's language first.
  */
 export const syncCopyTree = (input: SyncCopyTreeInput): CopyTreeChange => {

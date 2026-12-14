@@ -78,7 +78,6 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
     private loading = false;
     private requested = false;
     private error: string | null = null;
-    /** Checks the edited identifier with the loaded group id. */
     private readonly identifierCheck: IdentifierCheck;
     /** Resets the identifier check after each editor load and identifier change. */
     private identifierReaction: IReactionDisposer | null = null;

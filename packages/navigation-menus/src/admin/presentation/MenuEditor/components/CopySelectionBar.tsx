@@ -11,7 +11,6 @@ export interface CopySelectionBarProps {
     presenter: CopyEditorPresenter.Interface;
 }
 
-/** The bulk marks above the tree while nodes are selected. */
 export const CopySelectionBar = observer(({ presenter }: CopySelectionBarProps) => {
     const { vm } = presenter;
     if (!vm.active || vm.selectedIds.length === 0) {

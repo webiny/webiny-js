@@ -5,7 +5,7 @@ import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
 import type { MenuDeleteBlockedState } from "../DeleteMenu/abstractions.js";
 import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
 
-/** The Lifecycle artboard's footer hint; also the disabled "Delete menu" reason. */
+/** The footer hint; also the disabled "Delete menu" reason. */
 const BLOCKED_HINT = "Delete stays off until no copies are left.";
 
 export interface DeleteMenuBlockedDialogProps {

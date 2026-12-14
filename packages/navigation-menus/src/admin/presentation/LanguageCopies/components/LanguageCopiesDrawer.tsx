@@ -86,7 +86,6 @@ export const LanguageCopiesDrawer = observer(
                     </div>
                 </Drawer>
                 <CreateCopyDialog presenter={presenter} />
-                {/* A copy block's Detach. */}
                 <DetachCopyDialog presenter={presenter.detach} />
             </>
         );

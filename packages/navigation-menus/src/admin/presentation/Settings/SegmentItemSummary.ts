@@ -9,7 +9,6 @@ import { SettingScopeTexts } from "./SettingScopeTexts.js";
 const SEPARATOR = " · ";
 const UNSAVED_TEXT = "Unsaved changes";
 
-/** The one-line summary of a segment item. */
 export class SegmentItemSummary {
     private constructor(private readonly input: SegmentItemSummaryInput) {}
 

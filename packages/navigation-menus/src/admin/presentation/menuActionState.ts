@@ -35,7 +35,6 @@ export interface MenuActionState {
     retryDisabledReason: string | null;
 }
 
-/** What the lifecycle actions of a menu may do; the list, the editor and the drawer. */
 export const menuActionState = (
     summary: MenuActionSubject,
     permissions: MenuActionPermissions

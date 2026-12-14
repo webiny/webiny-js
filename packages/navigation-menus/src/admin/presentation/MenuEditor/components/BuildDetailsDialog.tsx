@@ -60,8 +60,7 @@ const LanguageLineText = ({ line }: LanguageLineTextProps) => {
 };
 
 /**
- * The build status per group language; "Rebuild menu" (tertiary, as in the `States`
- * artboard section 7) closes it and rebuilds.
+ * The build status per group language; "Rebuild menu" (tertiary) closes it and rebuilds.
  */
 export const BuildDetailsDialog = observer(({ presenter }: BuildDetailsDialogProps) => {
     const { build } = presenter;

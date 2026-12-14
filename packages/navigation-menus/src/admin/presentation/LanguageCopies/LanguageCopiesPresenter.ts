@@ -163,7 +163,6 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
     async setSyncMode(menuId: string, syncMode: SyncMode): Promise<void> {
         const line = this.lines().find(item => item.menuId === menuId);
         const option = line?.syncModeSelectOptions.find(item => item.value === syncMode);
-        // A disabled or blocked publishing mode is ignored; the note shows why.
         if (
             !line ||
             !option ||
@@ -369,7 +368,6 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         };
     }
 
-    /** The languages without the original's and every copy's. */
     private createLanguageOptions(): MenuLanguageOption[] {
         const data = this.data;
         if (!data) {
@@ -451,7 +449,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
     }
 
     private buildEnded(groupId: string): void {
-        // The group id is the root's menu id (spec 5.3).
+        // The group id is the root's menu id.
         if (!this.isOpen || this.data?.rootMenuId !== groupId) {
             return;
         }

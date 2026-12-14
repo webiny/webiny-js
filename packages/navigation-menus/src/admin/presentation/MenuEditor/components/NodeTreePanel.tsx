@@ -231,7 +231,6 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
         );
     }
 
-    // The `ListView.Header` layout (`Main` artboard): title, count, then search and actions.
     return (
         <Card
             title={
@@ -280,7 +279,6 @@ export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
                 <DeletedInCopySection presenter={copyEditor} />
             </div>
             {vm.listNodeCount > 0 ? (
-                // Below the tree: the note on preview rows and the list usage.
                 <div className={"flex flex-col gap-sm"}>
                     <Alert type={"info"} variant={"subtle"} size={"sm"}>
                         {PREVIEW_NOTE}

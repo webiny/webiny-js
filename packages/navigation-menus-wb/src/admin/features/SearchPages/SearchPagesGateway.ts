@@ -23,7 +23,6 @@ const SEARCH_PAGES = /* GraphQL */ `
     }
 `;
 
-/** The picker shows the first matches only. */
 const LIMIT = 10;
 
 interface SearchPagesVariables {

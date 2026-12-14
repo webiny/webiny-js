@@ -51,7 +51,6 @@ const matchingText = (vm: ListPreviewVm): string =>
         ? `${vm.shown} matching · read only`
         : `${vm.shown} of ${vm.total} matching · read only`;
 
-/** One state at a time: loading, failed, not ready, issues, query error, rows. */
 const PreviewBody = observer(({ preview, vm }: PreviewBodyProps) => {
     if (vm.loading) {
         return <Loader size={"sm"} aria-label={LOADING_LABEL} />;
@@ -110,7 +109,6 @@ const PreviewBody = observer(({ preview, vm }: PreviewBodyProps) => {
     );
 });
 
-/** The selected list node's preview beside its form. */
 export const ListPreviewWidget = observer(({ preview, hideLoad }: ListPreviewWidgetProps) => {
     const { vm } = preview;
     if (!vm.visible) {

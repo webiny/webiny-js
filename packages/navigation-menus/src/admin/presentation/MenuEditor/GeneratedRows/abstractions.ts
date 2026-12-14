@@ -3,7 +3,6 @@ import type { ListNodePreview, ListNodeQueryError } from "~/admin/domain/ListNod
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { GeneratedRows } from "~/admin/domain/menuTree/toTreeNodes.js";
 
-/** Rows shown under a list node before "Show all (n)". */
 export const PREVIEW_ROWS = 5;
 
 export interface GeneratedRowsLoadInput {

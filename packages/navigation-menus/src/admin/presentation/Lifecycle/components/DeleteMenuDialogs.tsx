@@ -10,7 +10,6 @@ export interface DeleteMenuDialogsProps {
     onDetach(menuId: string): void;
 }
 
-/** The delete dialog that is open: the confirm or the blocked dialog. */
 export const DeleteMenuDialogs = observer(({ presenter, onDetach }: DeleteMenuDialogsProps) => {
     const dialog = presenter.vm.dialog;
     if (!dialog) {

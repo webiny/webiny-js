@@ -23,7 +23,6 @@ const GroupFailures = ({ failures }: GroupFailuresProps) => {
     return <Tag variant={"destructive-light"} content={groupFailuresText(failures)} />;
 };
 
-/** A root kept as context: the same states as text, muted. */
 const ContextBuild = ({ row }: MenuBuildCellProps) => {
     const build = row.build;
     let text: React.ReactNode;
@@ -62,7 +61,6 @@ const ContextBuild = ({ row }: MenuBuildCellProps) => {
     );
 };
 
-/** The row's own build status. */
 export const MenuBuildCell = ({ row }: MenuBuildCellProps) => {
     if (row.context) {
         return <ContextBuild row={row} />;

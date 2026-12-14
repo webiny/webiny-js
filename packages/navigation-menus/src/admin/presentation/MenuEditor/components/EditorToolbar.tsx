@@ -30,7 +30,6 @@ export interface EditorToolbarProps {
     presenter: IMenuEditorPresenter;
 }
 
-/** Disabled with the list's reason while the group is being duplicated. */
 const LanguageCopiesButton = observer(({ presenter }: EditorToolbarProps) => {
     const duplicating = presenter.vm.duplicating;
     const button = (
@@ -66,12 +65,6 @@ const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
     return <DisabledWithReason reason={reason}>{button}</DisabledWithReason>;
 });
 
-/**
- * The editor's toolbar (`Main` artboard): back, title, status, language switcher; build status,
- * Revisions, Menu settings, Language copies, Save, Publish and a copy's ⋯.
- * The title is the draft title, or the loaded one while the draft title is blank (`vm.title`); it is edited in the menu settings drawer, whose button shows the Tag "<n> errors"
- * while the title or a menu setting has a save issue. Read-only has no Save.
- */
 export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     const { goToRoute } = useRouter();
     const { vm } = presenter;
@@ -83,8 +76,6 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     return (
         <HeaderBar
             start={
-                // `Main` artboard: back, title, status, then the language switcher right after
-                // them.
                 <div className={"flex items-center gap-sm min-w-0"}>
                     <IconButton
                         icon={<ChevronLeftIcon />}
@@ -96,7 +87,6 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                     <Heading level={5}>{vm.title}</Heading>
                     <Tag variant={status.variant} content={status.text} />
                     {showLanguages ? <LanguageSwitcher presenter={presenter} /> : null}
-                    {/* The sync mode and "Sync now" of a copy. */}
                     <CopySyncControls presenter={presenter.copyEditor} />
                 </div>
             }
@@ -132,7 +122,6 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                         />
                     )}
                     <PublishButton presenter={presenter} />
-                    {/* Detach (copies), Duplicate as new menu, Delete menu. */}
                     <MenuActionsMenu presenter={presenter} />
                 </ButtonGroup>
             }

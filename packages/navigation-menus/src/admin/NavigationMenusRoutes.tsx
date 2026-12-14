@@ -13,7 +13,6 @@ import { Routes } from "./routes.js";
 
 const { Menu, Route } = AdminConfig;
 
-/** The editor's route params; the view loads again on every change of them. */
 const MenuEditorRoute = () => {
     const { route } = useRoute(Routes.Editor);
     return (

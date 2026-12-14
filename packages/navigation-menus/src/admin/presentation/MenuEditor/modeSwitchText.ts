@@ -11,10 +11,8 @@ const PUBLISHING_MODES = new Set<string>(PUBLISHING_MODE_VALUES);
 export const switchesToDraft = (syncMode: string | null): boolean =>
     syncMode !== null && PUBLISHING_MODES.has(syncMode);
 
-/** Ends the unpublish or rollback confirm of a copy that switches to Draft. */
 export const SYNC_MODE_DRAFT_SENTENCE = "Its sync mode switches to Draft.";
 
-/** The toast after a write result with `syncModeChanged: "draft"`. */
 export const SYNC_MODE_DRAFT_TITLE = "Sync mode is now Draft";
 
 export const syncModeDraftMessage = (

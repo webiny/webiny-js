@@ -10,7 +10,6 @@ export interface ChangeTypeDialogProps {
     dialog: ChangeTypeDialogState;
 }
 
-/** Confirms a type change that clears the node's settings. */
 export const ChangeTypeDialog = observer(({ presenter, dialog }: ChangeTypeDialogProps) => {
     return (
         <Dialog

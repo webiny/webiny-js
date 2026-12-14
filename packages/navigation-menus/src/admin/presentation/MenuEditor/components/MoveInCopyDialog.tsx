@@ -16,7 +16,6 @@ export interface MoveInCopyDialogProps {
     dialog: MoveInCopyDialogState;
 }
 
-/** Asks before moving a synced node of a copy. */
 export const MoveInCopyDialog = observer(({ presenter, dialog }: MoveInCopyDialogProps) => {
     const [dontAskAgain, setDontAskAgain] = useState(false);
 

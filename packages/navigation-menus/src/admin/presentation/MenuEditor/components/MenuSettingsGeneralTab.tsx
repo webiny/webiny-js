@@ -14,7 +14,6 @@ export interface MenuSettingsGeneralTabProps {
     presenter: MenuSettingsPresenter.Interface;
 }
 
-/** The drawer's General tab: the menu title and the identifier by its mode. */
 export const MenuSettingsGeneralTab = observer(({ presenter }: MenuSettingsGeneralTabProps) => {
     const { vm } = presenter;
     const validation = vm.titleError ? { isValid: false, message: vm.titleError } : undefined;
