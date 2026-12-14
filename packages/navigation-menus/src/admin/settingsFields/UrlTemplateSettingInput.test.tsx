@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
@@ -129,6 +138,15 @@ const setup = (props: Partial<SettingInputProps> = {}, options: ISetupOptions = 
         view.rerender(element(overrides));
     };
     return { list, preview, onChange, rerender };
+};
+
+/** The parent element, which the test expects to exist. */
+const parentOf = (element: HTMLElement): HTMLElement => {
+    const parent = element.parentElement;
+    if (!parent) {
+        throw new Error("The element has no parent.");
+    }
+    return parent;
 };
 
 describe("UrlTemplateSettingInput", () => {
@@ -271,7 +289,7 @@ describe("UrlTemplateSettingInput", () => {
         );
         await focusInput();
         await screen.findByRole("button", { name: "{entry.values.slug}" });
-        const row = screen.getByText("Insert").parentElement as HTMLElement;
+        const row = parentOf(screen.getByText("Insert"));
         const names = Array.from(row.querySelectorAll("button")).map(button => button.textContent);
         expect(names).toEqual([
             "{entry.values.slug}",

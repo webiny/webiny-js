@@ -1,4 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
@@ -13,13 +17,12 @@ import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
-import type { MenuCopyFlags, MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
-import type {
-    MenuDetails,
-    MenuEditToken,
-    MenuRecordData,
-    MenuWriteResult
-} from "~/admin/domain/MenuDetails.js";
+import type { MenuCopyFlags } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuRecordData } from "~/admin/domain/MenuDetails.js";
+import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
@@ -104,8 +107,8 @@ interface INotifierMocks extends EditorNotifier {
     success: Mock;
     error: Mock;
     info: Mock;
-    errorWithAction: Mock;
-    infoWithAction: Mock;
+    errorWithAction: Mock<(message: string, action: EditorNotifierAction) => void>;
+    infoWithAction: Mock<(title: string, message: string, action: EditorNotifierAction) => void>;
     copyText: Mock;
 }
 
@@ -272,7 +275,7 @@ describe("MenuEditorPresenter language copies", () => {
     let previewMenuCopy: Mock;
     let getMenuSourceChanges: Mock;
     let unpublishMenu: Mock;
-    let updateMenu: Mock;
+    let updateMenu: Mock<(input: UpdateMenuInput) => Promise<unknown>>;
     let restoreMenuNodes: Mock;
     let listLanguages: Mock;
     let deleteMenu: Mock;
@@ -607,11 +610,7 @@ describe("MenuEditorPresenter language copies", () => {
 
         expect(notifier.info).not.toHaveBeenCalled();
         expect(notifier.infoWithAction).toHaveBeenCalledTimes(1);
-        const [title, message, action] = notifier.infoWithAction.mock.calls[0] as [
-            string,
-            string,
-            EditorNotifierAction
-        ];
+        const [title, message, action] = notifier.infoWithAction.mock.calls[0];
         expect(title).toBe("Sync mode is now Draft");
         expect(message).toBe("Unpublishing stopped automatic publishing for Deutsch.");
         expect(action.text).toBe("Change mode");
@@ -966,7 +965,7 @@ describe("MenuEditorPresenter language copies", () => {
             updateMenu.mockResolvedValueOnce(Result.ok(savedResult(serverTree)));
             await presenter.save();
 
-            const input = updateMenu.mock.calls[0][0] as UpdateMenuInput;
+            const input = updateMenu.mock.calls[0][0];
             const [p1, p2, n4] = input.tree;
             expect(p1.needsTranslation).toBeUndefined();
             expect(p1.children[0].needsTranslation).toBeUndefined();
@@ -1052,7 +1051,7 @@ describe("MenuEditorPresenter language copies", () => {
             updateMenu.mockResolvedValueOnce(Result.ok(saved));
             const result = await presenter.save();
 
-            const input = updateMenu.mock.calls[0][0] as UpdateMenuInput;
+            const input = updateMenu.mock.calls[0][0];
             expect(input.token).toEqual(restored.token);
             expect(result).toBe(true);
         });

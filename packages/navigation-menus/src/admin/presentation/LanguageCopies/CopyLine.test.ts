@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type { CopyLineVm } from "./abstractions.js";
 import { CopyLine } from "./CopyLine.js";

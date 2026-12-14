@@ -1,16 +1,19 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { SettingsFieldConfig } from "~/admin/config/types.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuValidationError,
-    NavigationSettingsStaleError
-} from "~/admin/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import { NavigationMenuValidationError } from "~/admin/domain/errors.js";
+import { NavigationSettingsStaleError } from "~/admin/domain/errors.js";
 import type { NavigationMenuValidationIssue } from "~/admin/domain/errors.js";
 import type { CodeChanges } from "~/admin/domain/settings/CodeChanges.js";
 import type { NavigationSettingsState } from "~/admin/domain/settings/NavigationSettingsState.js";
@@ -24,8 +27,19 @@ import { UpdateNavigationSettingsUseCase } from "~/admin/features/UpdateNavigati
 import type { SettingRowVm } from "../Settings/SettingRowVm.js";
 import type { SettingsSectionVm } from "../Settings/SettingsSectionVm.js";
 import { NavigationSettingsPresenter as Abstraction } from "./abstractions.js";
-import type { INavigationSettingsPresenter, SettingsNotifier } from "./abstractions.js";
+import type { INavigationSettingsPresenter } from "./abstractions.js";
+import type { SettingsNotifier } from "./abstractions.js";
 import { NavigationSettingsPresenter } from "./NavigationSettingsPresenter.js";
+
+interface IModelOption {
+    value: string;
+    label: string;
+}
+
+interface INotifierMocks {
+    success: Mock;
+    error: Mock;
+}
 
 interface ISetupOptions {
     state?: NavigationSettingsState;
@@ -35,7 +49,7 @@ interface ISetupOptions {
     codeChangesFail?: boolean;
     codeChanges?: CodeChanges;
     segmentsFail?: boolean;
-    models?: Array<{ value: string; label: string }>;
+    models?: IModelOption[];
     scope?: string | null;
 }
 
@@ -141,7 +155,7 @@ describe("NavigationSettingsPresenter", () => {
     let listLanguages: Mock;
     let listUsed: Mock;
     let listUnused: Mock;
-    let notifier: { success: Mock; error: Mock };
+    let notifier: INotifierMocks;
 
     const setup = async (options: ISetupOptions = {}): Promise<void> => {
         const container = new Container();
@@ -722,7 +736,7 @@ describe("NavigationSettingsPresenter", () => {
         it("disables with the reason while the request runs and sends no second request", async () => {
             let finish: (value: Result<undefined, DomainError>) => void = () => undefined;
             rebuildAll.mockImplementationOnce(
-                () => new Promise(resolve => (finish = resolve as typeof finish))
+                () => new Promise<Result<undefined, DomainError>>(resolve => (finish = resolve))
             );
             const first = presenter.rebuildAll();
             expect(presenter.vm.rebuildAllDisabledReason).toBeNull();
@@ -739,7 +753,7 @@ describe("NavigationSettingsPresenter", () => {
         it("enables the buttons again when the request fails", async () => {
             let finish: (value: Result<undefined, DomainError>) => void = () => undefined;
             rebuildAll.mockImplementationOnce(
-                () => new Promise(resolve => (finish = resolve as typeof finish))
+                () => new Promise<Result<undefined, DomainError>>(resolve => (finish = resolve))
             );
             const pending = presenter.rebuildAll();
             expect(presenter.vm.codeChanges?.pending).toBe(true);

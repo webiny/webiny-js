@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { NAVIGATION_MENU_PERMISSIONS_SCHEMA as ADMIN_SCHEMA } from "~/admin/permissions.js";
 import { NAVIGATION_MENU_PERMISSIONS_SCHEMA as API_SCHEMA } from "~/api/permissions.js";
 

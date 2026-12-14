@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import type { BreadcrumbProps } from "@webiny/app-admin/config/AdminConfig/Breadcrumbs.js";
 import { NavigationBreadcrumbsRoot } from "./NavigationBreadcrumbsRoot.js";
 import { Routes } from "./routes.js";

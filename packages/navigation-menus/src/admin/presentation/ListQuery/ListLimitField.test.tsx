@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { ListLimitFieldProps } from "./ListLimitField.js";
 import { ListLimitField } from "./ListLimitField.js";
@@ -28,7 +35,7 @@ const renderField = (overrides: Partial<ListLimitFieldProps> = {}): ListLimitFie
 };
 
 const input = (): HTMLInputElement =>
-    screen.getByRole("spinbutton", { name: "Limit" }) as HTMLInputElement;
+    screen.getByRole<HTMLInputElement>("spinbutton", { name: "Limit" });
 
 describe("ListLimitField", () => {
     it("shows the value and the maximum note and reports the typed text", () => {

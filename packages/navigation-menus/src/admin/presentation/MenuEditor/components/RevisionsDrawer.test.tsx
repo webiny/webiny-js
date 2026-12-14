@@ -1,9 +1,19 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { DiContainerProvider } from "@webiny/app";
 import { RouterPresenter } from "@webiny/app/features/router/abstractions.js";
@@ -11,13 +21,15 @@ import { RouteElementRegistry } from "@webiny/app/presentation/router/abstractio
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import { ListMenuRevisionsUseCase } from "~/admin/features/ListMenuRevisions/abstractions.js";
 import { Routes } from "~/admin/routes.js";
-import type { IMenuEditorPresenter, MenuEditorVm, RevisionDeleteOutcome } from "../abstractions.js";
+import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MenuEditorVm } from "../abstractions.js";
+import type { RevisionDeleteOutcome } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import { RevisionsPresenter as Abstraction } from "../Revisions/abstractions.js";
 import { RevisionsPresenter } from "../Revisions/RevisionsPresenter.js";
 import { RevisionsDrawer } from "./RevisionsDrawer.js";
 
-/* No SVG transform in the test runner. */
+// No SVG transform in the test runner.
 vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));

@@ -1,23 +1,33 @@
 // @vitest-environment jsdom
 import React, { useEffect, useState } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { NodeDataFormProps } from "~/admin/config/NodeDataFormProps.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
-import type { MenuBuildStatus, MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type {
-    ListNodePreview,
-    ListNodePreviewIssue,
-    ListPreviewNode
-} from "~/admin/domain/ListNodePreview.js";
+import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
+import type { ListNodePreviewIssue } from "~/admin/domain/ListNodePreview.js";
+import type { ListPreviewNode } from "~/admin/domain/ListNodePreview.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
@@ -60,7 +70,7 @@ import { NodeTreePanel } from "./NodeTreePanel.js";
 import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 import { PendingRevisionIssues } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/abstractions.js";
 
-/* No SVG transform in the test runner. */
+// No SVG transform in the test runner.
 vi.mock("@webiny/icons/category.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/more_horiz.svg", () => ({ ReactComponent: () => null }));
@@ -633,7 +643,7 @@ const formHeading = (): HTMLElement => form().getByRole("heading", { level: 4 })
 const typeSelect = (): HTMLElement => form().getByRole("combobox", { name: /Node type/ });
 
 const textInput = (name: RegExp): HTMLInputElement =>
-    form().getByRole("textbox", { name }) as HTMLInputElement;
+    form().getByRole<HTMLInputElement>("textbox", { name });
 
 /** `a` comes before `b` in the document. */
 const isBefore = (a: HTMLElement, b: HTMLElement): boolean =>
@@ -1448,7 +1458,7 @@ describe("NodeFormPanel", () => {
             });
 
             expect(presenter.nodeForm.vm.node?.data.source).toBe("blog");
-            expect((form().getByRole("textbox", { name: "Lead" }) as HTMLInputElement).value).toBe(
+            expect(form().getByRole<HTMLInputElement>("textbox", { name: "Lead" }).value).toBe(
                 "blog"
             );
             expect(presenter.vm.dirty).toBe(true);
@@ -1530,9 +1540,7 @@ describe("NodeFormPanel", () => {
 
             selectNode(presenter, "products");
 
-            expect((form().getByRole("textbox", { name: "Draft" }) as HTMLInputElement).value).toBe(
-                ""
-            );
+            expect(form().getByRole<HTMLInputElement>("textbox", { name: "Draft" }).value).toBe("");
         });
 
         it("shows the inherited title tag, placeholder and description", async () => {

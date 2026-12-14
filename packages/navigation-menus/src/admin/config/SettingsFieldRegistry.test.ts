@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { SettingsFieldRegistry } from "./SettingsFieldRegistry.js";
 import { TextSettingInput } from "~/admin/settingsFields/TextSettingInput.js";
 import type { SettingContextInput } from "./SettingContextInput.js";

@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import { RevisionRowStatus } from "./RevisionRowStatus.js";
 import type { RevisionRowFlags } from "./RevisionRowStatus.js";

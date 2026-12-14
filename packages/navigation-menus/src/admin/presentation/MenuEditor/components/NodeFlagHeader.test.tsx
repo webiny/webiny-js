@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
@@ -43,8 +50,8 @@ const renderHeader = (copy: Partial<NodeCopyVm>, flaggedText = ""): void => {
 };
 
 const marks = (): HTMLButtonElement[] => [
-    screen.getByRole("button", { name: "Mark as translated" }) as HTMLButtonElement,
-    screen.getByRole("button", { name: "Mark as reviewed" }) as HTMLButtonElement
+    screen.getByRole<HTMLButtonElement>("button", { name: "Mark as translated" }),
+    screen.getByRole<HTMLButtonElement>("button", { name: "Mark as reviewed" })
 ];
 
 describe("NodeFlagHeader", () => {

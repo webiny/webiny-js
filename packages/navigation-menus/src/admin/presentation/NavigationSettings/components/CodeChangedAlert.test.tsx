@@ -1,9 +1,17 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type { INavigationSettingsPresenter, NavigationSettingsVm } from "../abstractions.js";
+import type { INavigationSettingsPresenter } from "../abstractions.js";
+import type { NavigationSettingsVm } from "../abstractions.js";
 import { CodeChangedAlert } from "./CodeChangedAlert.js";
 
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
@@ -78,8 +86,10 @@ describe("CodeChangedAlert", () => {
             rebuildAllDisabledReason: "A rebuild was started."
         });
         renderAlert(presenter);
-        const action = screen.getByRole("button", { name: "Rebuild all 3 menus" });
-        expect((action as HTMLButtonElement).disabled).toBe(true);
+        const action = screen.getByRole<HTMLButtonElement>("button", {
+            name: "Rebuild all 3 menus"
+        });
+        expect(action.disabled).toBe(true);
         expect(describedReason(action)).toBe("A rebuild was started.");
     });
 
@@ -94,8 +104,10 @@ describe("CodeChangedAlert", () => {
             }
         });
         renderAlert(presenter);
-        const action = screen.getByRole("button", { name: "Starting the rebuild…" });
-        expect((action as HTMLButtonElement).disabled).toBe(true);
+        const action = screen.getByRole<HTMLButtonElement>("button", {
+            name: "Starting the rebuild…"
+        });
+        expect(action.disabled).toBe(true);
         fireEvent.click(action);
         expect(rebuildAll).not.toHaveBeenCalled();
     });

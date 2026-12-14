@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { FlaggedWalk } from "./FlaggedWalk.js";
 
 const ORDER = ["a", "b", "c", "d", "e", "f"];

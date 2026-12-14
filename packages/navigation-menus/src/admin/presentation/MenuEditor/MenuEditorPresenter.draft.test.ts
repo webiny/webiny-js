@@ -1,17 +1,21 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
+import { afterEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import type { EditorNotifierAction } from "./EditorNotifier.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
-import type {
-    MenuDetails,
-    MenuEditToken,
-    MenuRevisionData,
-    MenuWriteResult
-} from "~/admin/domain/MenuDetails.js";
+import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuRevisionData } from "~/admin/domain/MenuDetails.js";
+import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
@@ -75,8 +79,8 @@ interface INotifierMocks extends EditorNotifier {
     success: Mock;
     error: Mock;
     info: Mock;
-    errorWithAction: Mock;
-    infoWithAction: Mock;
+    errorWithAction: Mock<(message: string, action: EditorNotifierAction) => void>;
+    infoWithAction: Mock<(title: string, message: string, action: EditorNotifierAction) => void>;
     copyText: Mock;
 }
 
@@ -198,7 +202,7 @@ const ISSUES: GatewayValidationIssue[] = [
 describe("MenuEditorPresenter menu draft", () => {
     let presenter: Abstraction.Interface;
     let getMenu: Mock;
-    let updateMenu: Mock;
+    let updateMenu: Mock<(input: UpdateMenuInput) => Promise<unknown>>;
     let unpublishMenu: Mock;
     let canRead: Mock;
     let buildMessages: MenuBuildMessagesAbstraction.Interface;
@@ -351,7 +355,7 @@ describe("MenuEditorPresenter menu draft", () => {
         expect(presenter.vm.dirty).toBe(true);
         expect(await presenter.save()).toBe(true);
         expect(updateMenu).toHaveBeenCalledTimes(1);
-        const input = updateMenu.mock.calls[0][0] as UpdateMenuInput;
+        const input = updateMenu.mock.calls[0][0];
         expect(input.title).toBe("  Header  ");
         expect(Object.hasOwn(input, "settings")).toBe(false);
         expect(input.tree).toEqual(createTree());
@@ -364,7 +368,7 @@ describe("MenuEditorPresenter menu draft", () => {
         presenter.setMenuSetting("baseUrl", "https://b.io");
         await presenter.save();
 
-        const input = updateMenu.mock.calls[0][0] as UpdateMenuInput;
+        const input = updateMenu.mock.calls[0][0];
         expect(Object.hasOwn(input, "title")).toBe(false);
         expect(input.settings).toEqual({ baseUrl: "https://b.io", trailingSlash: true });
     });
@@ -376,7 +380,7 @@ describe("MenuEditorPresenter menu draft", () => {
         presenter.updateNode("n1", { title: "Start" });
         await presenter.save();
 
-        const input = updateMenu.mock.calls[0][0] as UpdateMenuInput;
+        const input = updateMenu.mock.calls[0][0];
         expect(Object.hasOwn(input, "title")).toBe(false);
         expect(Object.hasOwn(input, "settings")).toBe(false);
     });
@@ -505,10 +509,7 @@ describe("MenuEditorPresenter menu draft", () => {
         expect(presenter.vm.generalIssues).toEqual([]);
         expect(notifier.error).not.toHaveBeenCalled();
         expect(notifier.errorWithAction).toHaveBeenCalledTimes(1);
-        const [message, action] = notifier.errorWithAction.mock.calls[0] as [
-            string,
-            EditorNotifierAction
-        ];
+        const [message, action] = notifier.errorWithAction.mock.calls[0];
         expect(message).toBe("Fix the errors in Menu settings before saving.");
         expect(action.text).toBe("Open");
         expect(presenter.menuSettings.vm.open).toBe(false);

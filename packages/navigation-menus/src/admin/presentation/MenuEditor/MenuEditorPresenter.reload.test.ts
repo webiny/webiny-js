@@ -1,11 +1,19 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
+import { afterEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
-import type { MenuDetails, MenuEditToken, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
@@ -156,10 +164,10 @@ const deferred = <T>(): IDeferred<T> => {
 
 describe("MenuEditorPresenter quiet reload", () => {
     let presenter: Abstraction.Interface;
-    let previewListNodes: Mock;
+    let previewListNodes: Mock<(menuId: string, nodes: EditorNode[]) => Promise<unknown>>;
     let getMenu: Mock;
     let getMenuBuildStatus: Mock;
-    let updateMenu: Mock;
+    let updateMenu: Mock<(input: UpdateMenuInput) => Promise<unknown>>;
     let publishMenu: Mock;
     let buildMessages: MenuBuildMessagesAbstraction.Interface;
 
@@ -436,7 +444,7 @@ describe("MenuEditorPresenter quiet reload", () => {
             await vi.advanceTimersByTimeAsync(0);
             expect(ids()).toEqual(["a", "b"]);
 
-            const sent = updateMenu.mock.calls[0][0] as UpdateMenuInput;
+            const sent = updateMenu.mock.calls[0][0];
             write.resolve(
                 Result.ok({
                     menu: createDetails(sent.tree).menu,
