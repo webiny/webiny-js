@@ -128,7 +128,7 @@ describe("RevisionsPresenter", () => {
                 isLive: false,
                 isCurrent: true,
                 isDraft: true,
-                publishVisible: true,
+                publishVisible: false,
                 publishDisabledReason: null,
                 unpublishVisible: false,
                 unpublishDisabledReason: null,
@@ -203,11 +203,17 @@ describe("RevisionsPresenter", () => {
         expect(row(3).isCurrent).toBe(false);
     });
 
-    it("hides publish on the published revision and shows unpublish only there", async () => {
+    it("hides publish on the published and the current revision and shows unpublish only on the published one", async () => {
         await setup();
 
-        expect(presenter.vm.rows.map(item => item.publishVisible)).toEqual([true, false, true]);
+        expect(presenter.vm.rows.map(item => item.publishVisible)).toEqual([false, false, true]);
         expect(presenter.vm.rows.map(item => item.unpublishVisible)).toEqual([false, true, false]);
+    });
+
+    it("offers publish on the latest revision while another one is open", async () => {
+        await setup({ viewingRevision: { id: "main#0001", version: 1, status: "unpublished" } });
+
+        expect(presenter.vm.rows.map(item => item.publishVisible)).toEqual([true, false, false]);
     });
 
     describe("publish disabled reasons", () => {

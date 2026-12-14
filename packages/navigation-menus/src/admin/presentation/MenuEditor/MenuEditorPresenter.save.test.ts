@@ -772,7 +772,7 @@ describe("MenuEditorPresenter save and publish", () => {
                     savedBy: "Jane Doe",
                     savedOn: SAVED_ON,
                     sourceLanguageLabel: null,
-                    editCount: 2
+                    hasEdits: true
                 }),
                 edits
             };
@@ -1058,40 +1058,40 @@ describe("MenuEditorPresenter save and publish", () => {
 });
 
 describe("staleSaveText", () => {
-    it("describes a sync with 3 edits", () => {
+    it("describes a sync with edits", () => {
         expect(
             staleSaveText({
                 cause: "sync",
                 savedBy: null,
                 savedOn: null,
                 sourceLanguageLabel: "English (US)",
-                editCount: 3
+                hasEdits: true
             })
         ).toEqual({
             title: "Your changes weren't saved",
             description: {
-                before: "Sync updated this menu with changes from English (US). Reload to get them. Your 3 unsaved edits are listed below so you can redo them.",
+                before: "Sync updated this menu with changes from English (US). Reload to see the current version. Your unsaved edits are listed below so you can redo them.",
                 time: null,
                 after: ""
             }
         });
     });
 
-    it("describes an editor save with 3 edits", () => {
+    it("describes an editor save with edits", () => {
         expect(
             staleSaveText({
                 cause: "editor",
                 savedBy: "Jane Doe",
                 savedOn: SAVED_ON,
                 sourceLanguageLabel: null,
-                editCount: 3
+                hasEdits: true
             })
         ).toEqual({
             title: "Your changes weren't saved",
             description: {
                 before: "Jane Doe saved this menu ",
                 time: SAVED_ON,
-                after: ". Reload to get their changes. Your 3 unsaved edits are listed below so you can redo them."
+                after: ". Reload to see the current version. Your unsaved edits are listed below so you can redo them."
             }
         });
     });
@@ -1103,42 +1103,28 @@ describe("staleSaveText", () => {
                 savedBy: null,
                 savedOn: SAVED_ON,
                 sourceLanguageLabel: null,
-                editCount: 3
+                hasEdits: true
             }).description.before
         ).toBe("Someone saved this menu ");
     });
 
-    it("describes a publish with 3 edits", () => {
+    it("describes a publish with edits", () => {
         expect(
             staleSaveText({
                 cause: "publish",
                 savedBy: null,
                 savedOn: null,
                 sourceLanguageLabel: null,
-                editCount: 3
+                hasEdits: true
             })
         ).toEqual({
             title: "Your changes weren't saved",
             description: {
-                before: "This menu was published or unpublished after you opened it. Reload to get its current state. Your unsaved edits are listed below so you can redo them.",
+                before: "This menu was published or unpublished after you opened it. Reload to see the current version. Your unsaved edits are listed below so you can redo them.",
                 time: null,
                 after: ""
             }
         });
-    });
-
-    it("uses the singular sentence for 1 edit", () => {
-        expect(
-            staleSaveText({
-                cause: "sync",
-                savedBy: null,
-                savedOn: null,
-                sourceLanguageLabel: "English (US)",
-                editCount: 1
-            }).description.before
-        ).toBe(
-            "Sync updated this menu with changes from English (US). Reload to get them. Your 1 unsaved edit is listed below so you can redo it."
-        );
     });
 
     it("describes each cause without edits", () => {
@@ -1148,7 +1134,7 @@ describe("staleSaveText", () => {
                 savedBy: null,
                 savedOn: null,
                 sourceLanguageLabel: "English (US)",
-                editCount: 0
+                hasEdits: false
             })
         ).toEqual({
             title: "This menu changed",
@@ -1164,7 +1150,7 @@ describe("staleSaveText", () => {
                 savedBy: "Jane Doe",
                 savedOn: SAVED_ON,
                 sourceLanguageLabel: null,
-                editCount: 0
+                hasEdits: false
             })
         ).toEqual({
             title: "This menu changed",
@@ -1180,7 +1166,7 @@ describe("staleSaveText", () => {
                 savedBy: null,
                 savedOn: null,
                 sourceLanguageLabel: null,
-                editCount: 0
+                hasEdits: false
             })
         ).toEqual({
             title: "This menu changed",

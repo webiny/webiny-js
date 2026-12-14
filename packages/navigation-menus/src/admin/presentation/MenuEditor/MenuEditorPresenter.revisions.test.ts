@@ -9,6 +9,7 @@ import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLangu
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type {
     MenuDetails,
     MenuEditToken,
@@ -65,6 +66,8 @@ interface ISetupOptions {
     /** Opens this older revision instead of the latest. */
     revision?: string;
     revisions?: MenuRevisionItem[];
+    /** The language copies the copies read answers with. */
+    copyItems?: MenuCopyItem[];
 }
 
 interface IMenuOverrides {
@@ -97,6 +100,20 @@ interface INotifierMocks extends EditorNotifier {
 }
 
 const LATEST_VERSION = 6;
+
+const copyItem = (menuId: string): MenuCopyItem => ({
+    menuId,
+    title: "Main menu",
+    language: "de-DE",
+    status: "published",
+    syncMode: "draft",
+    sourceHasChanges: false,
+    syncPending: false,
+    syncRecommended: false,
+    publishPending: false,
+    flags: { nodes: 1, translated: 1, needsTranslation: 0, missingTranslation: 0 },
+    syncError: null
+});
 
 const revisionId = (menuId: string, version: number): string =>
     `${menuId}#${String(version).padStart(4, "0")}`;
@@ -277,7 +294,9 @@ describe("MenuEditorPresenter revisions", () => {
             execute: vi.fn(async () => Result.ok({ fields: [], layout: [] }))
         } as unknown as ListNodeFieldsUseCase.Interface);
         container.registerInstance(GetMenuCopiesUseCase, {
-            execute: vi.fn(async () => Result.ok({ rootMenuId: "main", copies: [] }))
+            execute: vi.fn(async () =>
+                Result.ok({ rootMenuId: "main", copies: options.copyItems ?? [] })
+            )
         } as unknown as GetMenuCopiesUseCase.Interface);
         getMenuBuildStatus = vi.fn(async () => Result.ok(BUILD));
         container.registerInstance(GetMenuBuildStatusUseCase, {
@@ -479,6 +498,44 @@ describe("MenuEditorPresenter revisions", () => {
             expect(unpublishMenu).toHaveBeenCalledTimes(1);
             expect(notifier.success).toHaveBeenCalledWith("Main menu unpublished.");
             expect(notifier.infoWithAction).not.toHaveBeenCalled();
+        });
+
+        it("tells an original with copies that the copies stay published", async () => {
+            await setup({ publishedRevisionId: "main#0006", copyItems: [copyItem("main-de")] });
+
+            await presenter.unpublish();
+
+            const dialog = presenter.vm.dialog;
+            expect(dialog?.kind === "revisionWrite" && dialog.body).toBe(
+                "The menu is removed from the website. Its language copies stay published."
+            );
+        });
+
+        it("says nothing about copies when the original has none", async () => {
+            await setup({ publishedRevisionId: "main#0006" });
+
+            await presenter.unpublish();
+
+            const dialog = presenter.vm.dialog;
+            expect(dialog?.kind === "revisionWrite" && dialog.body).toBe(
+                "The menu is removed from the website."
+            );
+        });
+
+        it("says nothing about copies when a copy is unpublished", async () => {
+            await setup({
+                copy: true,
+                syncMode: "manual",
+                publishedRevisionId: "main-de#0006",
+                copyItems: [copyItem("main-de")]
+            });
+
+            await presenter.unpublish();
+
+            const dialog = presenter.vm.dialog;
+            expect(dialog?.kind === "revisionWrite" && dialog.body).toBe(
+                "The menu is removed from the website."
+            );
         });
 
         it("shows no unpublished toast when the unpublish fails", async () => {
@@ -772,7 +829,7 @@ describe("MenuEditorPresenter revisions", () => {
             );
             const viewed = presenter.vm.tree;
 
-            await presenter.publishRevision("main#0005", 5);
+            await presenter.publishRevision("main#0004", 4);
             await presenter.confirmRevisionWrite();
 
             expect(presenter.vm.status).toBe("published");

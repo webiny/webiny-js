@@ -56,7 +56,11 @@ export class RevisionWrites {
             return;
         }
         const menuTitle = this.host.menu?.title ?? "";
-        const text = RevisionWriteConfirmText.unpublish(menuTitle, this.switchesToDraft());
+        const text = RevisionWriteConfirmText.unpublish(
+            menuTitle,
+            this.switchesToDraft(),
+            this.hasLanguageCopies()
+        );
         this.host.setDialog({
             kind: "revisionWrite",
             action: "unpublish",
@@ -157,6 +161,12 @@ export class RevisionWrites {
         await this.writeRevision("unpublish", null, success, () =>
             this.unpublishMenu.execute(menuId, token)
         );
+    }
+
+    /** An original with at least one copy: its unpublish leaves the copies published. */
+    private hasLanguageCopies(): boolean {
+        const record = this.host.record;
+        return record !== null && record.source === null && this.host.copies.length > 0;
     }
 
     /** A copy in a publishing sync mode switches to Draft mode on unpublish and rollback. */

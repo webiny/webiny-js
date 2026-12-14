@@ -122,7 +122,7 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
             isLive: isPublished,
             isCurrent,
             isDraft: !isPublished,
-            publishVisible: !isPublished,
+            publishVisible: !isPublished && !isCurrent,
             publishDisabledReason: isLatest
                 ? editor.publishDisabledReason
                 : this.rollbackDisabledReason(editor),

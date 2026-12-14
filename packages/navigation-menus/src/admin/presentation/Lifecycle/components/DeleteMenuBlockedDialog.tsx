@@ -17,7 +17,7 @@ export interface DeleteMenuBlockedDialogProps {
 
 /**
  * An original with copies can't be deleted (Decision 11, Lifecycle artboard): each copy has its
- * language, status line, Detach and Delete (Decision 12); "Delete menu" stays off until none is
+ * language name, Detach and Delete (Decision 12); "Delete menu" stays off until none is
  * left.
  */
 export const DeleteMenuBlockedDialog = observer(
@@ -68,7 +68,6 @@ export const DeleteMenuBlockedDialog = observer(
                             key={copy.menuId}
                             // A copy the host didn't load has no language label: its menu id instead.
                             title={copy.languageLabel || copy.title}
-                            description={copy.statusLine}
                             actions={
                                 <>
                                     <OptionalDisabledReason reason={copy.detachDisabledReason}>

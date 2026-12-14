@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { AdminUiProvider } from "@webiny/admin-ui";
+import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
+import type { MenuDeleteBlockedState } from "../DeleteMenu/abstractions.js";
+import { DeleteMenuBlockedDialog } from "./DeleteMenuBlockedDialog.js";
+
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+
+beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+    };
+});
+
+afterEach(() => {
+    cleanup();
+});
+
+const DIALOG: MenuDeleteBlockedState = {
+    kind: "blocked",
+    menuId: "main",
+    title: "Main menu",
+    canDeleteMenu: false,
+    copies: [
+        {
+            menuId: "main-de",
+            title: "Hauptmenü",
+            slug: "main",
+            languageLabel: "German",
+            canDetach: true,
+            detachDisabledReason: null,
+            canDelete: true,
+            deleteDisabledReason: null
+        }
+    ]
+};
+
+describe("DeleteMenuBlockedDialog", () => {
+    it("shows each copy as its language name with Detach and Delete and no status text", async () => {
+        const presenter = {} as unknown as DeleteMenuPresenter.Interface;
+        render(
+            <AdminUiProvider>
+                <DeleteMenuBlockedDialog presenter={presenter} dialog={DIALOG} onDetach={vi.fn()} />
+            </AdminUiProvider>
+        );
+
+        const dialog = within(await screen.findByRole("dialog"));
+        expect(dialog.getByText("German")).toBeTruthy();
+        expect(dialog.getByRole("button", { name: "Detach" })).toBeTruthy();
+        expect(dialog.getByRole("button", { name: "Delete" })).toBeTruthy();
+        expect(dialog.queryByText(/Published|Draft|Unpublished|Changes pending|Manual/)).toBeNull();
+    });
+});
