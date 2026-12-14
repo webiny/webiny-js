@@ -9,6 +9,7 @@ import type { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js"
 import type { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import type { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.js";
 import type { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.js";
+import type { DeletedMenu } from "../Lifecycle/DeleteMenu/DeletedMenu.js";
 
 export type MenuStatusFilter = "all" | "draft" | "published" | "changesPending" | "needsAttention";
 
@@ -104,7 +105,7 @@ export interface IMenuListPresenter {
     dispose(): void;
     refresh(): Promise<void>;
     /** Opens the delete dialogs on a row; an original with copies gets the blocked dialog. */
-    requestDelete(menuId: string): void;
+    requestDelete(menuId: string, onDeleted?: (menu: DeletedMenu) => void): void;
     /** The delete dialogs' presenter (Decision 1). */
     delete: DeleteMenuPresenter.Interface;
     /**

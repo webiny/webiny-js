@@ -11,6 +11,7 @@ import type { MenuDeleteBlockedCopy } from "./abstractions.js";
 import type { MenuDeleteBlockedState } from "./abstractions.js";
 import type { MenuDeleteDialogState } from "./abstractions.js";
 import { BlockedCopy } from "./BlockedCopy.js";
+import { DeletedMenu } from "./DeletedMenu.js";
 
 /**
  * The delete dialogs of a menu (Decision 1): the confirm, and for an original with copies the
@@ -143,7 +144,8 @@ class DeleteMenuPresenterImpl implements IDeleteMenuPresenter {
             const copies = returnTo.copies.filter(copy => copy.menuId !== dialog.menuId);
             this.dialog = this.blockedState(copies);
         });
-        input.onDeleted(dialog.menuId);
+        const deleted = new DeletedMenu(dialog.menuId, dialog.title, dialog.languageLabel);
+        input.onDeleted(deleted);
     }
 
     closeDeleteDialog(): void {
