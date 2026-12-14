@@ -1,5 +1,4 @@
 import { makeAutoObservable } from "mobx";
-import { reaction } from "mobx";
 import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
@@ -10,12 +9,7 @@ import type { ContentType } from "./abstractions.js";
 import type { ListedModel } from "./abstractions.js";
 import { toContentTypes } from "./toContentTypes.js";
 
-type PrivateMembers =
-    | "listModels"
-    | "notifications"
-    | "identityContext"
-    | "pending"
-    | "stopWatching";
+type PrivateMembers = "listModels" | "notifications" | "identityContext" | "pending";
 
 class CmsContentReviewsPresenterImpl implements Abstraction.Interface {
     private _loading = true;
@@ -24,7 +18,6 @@ class CmsContentReviewsPresenterImpl implements Abstraction.Interface {
     private loadedFor: string | null = null;
     private pendingFor: string | null = null;
     private pending: Promise<void> | null = null;
-    private stopWatching: (() => void) | null = null;
 
     constructor(
         private listModels: ListModelsUseCase.Interface,
@@ -35,8 +28,7 @@ class CmsContentReviewsPresenterImpl implements Abstraction.Interface {
             listModels: false,
             notifications: false,
             identityContext: false,
-            pending: false,
-            stopWatching: false
+            pending: false
         });
     }
 
@@ -56,27 +48,9 @@ class CmsContentReviewsPresenterImpl implements Abstraction.Interface {
         return { loading: this._loading, namespaces, options };
     }
 
-    /*
-     * The model list needs a signed-in user: the presenter is mounted at the app root, before
-     * sign-in completes. It loads once there is one and again when a user signs in after a failure.
-     */
+    // Called by the Content Reviews page when it opens; loads the model list once per signed-in user.
     init(): Promise<void> {
-        if (!this.stopWatching) {
-            this.stopWatching = reaction(
-                () => this.signedInUserId(),
-                userId => {
-                    void this.loadFor(userId);
-                }
-            );
-        }
         return this.loadFor(this.signedInUserId());
-    }
-
-    dispose(): void {
-        if (this.stopWatching) {
-            this.stopWatching();
-        }
-        this.stopWatching = null;
     }
 
     private signedInUserId(): string | null {

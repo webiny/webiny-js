@@ -62,13 +62,7 @@ class ListWorkflowTeamsUseCaseImpl implements UseCase.Interface {
 
         // R287, R290: read again on every request. With teams off nothing is queried and the
         // editor gets an empty list.
-        let teamsEnabled: boolean;
-        try {
-            teamsEnabled = this.featureFlags.get().isEnabled(TEAMS_FEATURE_FLAG);
-        } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            return Result.fail(new WorkflowLookupError(cause));
-        }
+        const teamsEnabled = this.featureFlags.get().isEnabled(TEAMS_FEATURE_FLAG);
         if (!teamsEnabled) {
             return Result.ok({ teams: [], missingIds: [] });
         }
@@ -80,8 +74,7 @@ class ListWorkflowTeamsUseCaseImpl implements UseCase.Interface {
                 return this.listTeams.execute(ids ? { where: { id_in: ids } } : {});
             });
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            return Result.fail(new WorkflowLookupError(cause));
+            return Result.fail(new WorkflowLookupError(error));
         }
         if (listedTeams.isFail()) {
             return Result.fail(new WorkflowLookupError(listedTeams.error));
@@ -128,8 +121,7 @@ class ListWorkflowTeamsUseCaseImpl implements UseCase.Interface {
                 return this.listUsers.execute({ where: { teams_in: teamIds } });
             });
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            return Result.fail(new WorkflowLookupError(cause));
+            return Result.fail(new WorkflowLookupError(error));
         }
         if (listedUsers.isFail()) {
             return Result.fail(new WorkflowLookupError(listedUsers.error));

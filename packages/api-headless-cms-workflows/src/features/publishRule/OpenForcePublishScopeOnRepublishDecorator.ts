@@ -1,6 +1,6 @@
 import { RepublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/RepublishEntry/index.js";
 import type { CmsEntryValues, CmsModel } from "@webiny/api-headless-cms/types/index.js";
-import { ForcePublishMarkers } from "~/features/publishRule/ForcePublishMarkers/index.js";
+import { ForcePublishMarkers } from "@webiny/api-workflows/features/publishRule/ForcePublishMarkers/index.js";
 
 /**
  * Opens the forced-publish marker scope around the whole republish (force publish spec, section 3),

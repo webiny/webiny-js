@@ -393,7 +393,7 @@ describe("WorkflowsAdminApp workflow settings services", () => {
     });
 });
 
-describe("WorkflowsAdminApp workflow editor presenter", () => {
+describe("WorkflowsAdminApp lazy screens", () => {
     beforeEach(() => {
         flags.isEnabled.mockReset();
     });
@@ -402,19 +402,14 @@ describe("WorkflowsAdminApp workflow editor presenter", () => {
         cleanup();
     });
 
-    it("registers the editor presenter transient when the flag is on", () => {
+    it("registers none of the editor or exclusions presenters; the lazy screens do", () => {
         const container = mount(true);
 
-        const first = container.resolve(WorkflowEditorPresenter);
-        const second = container.resolve(WorkflowEditorPresenter);
-        expect(first).toBeDefined();
-        expect(first).not.toBe(second);
-    });
-
-    it("registers no editor presenter when the flag is off (R211, Review Focus 10)", () => {
-        const container = mount(false);
-
         expect(() => container.resolve(WorkflowEditorPresenter)).toThrow();
+        expect(() => container.resolve(StepDrawerPresenter)).toThrow();
+        expect(() => container.resolve(ExclusionsPagePresenter)).toThrow();
+        expect(() => container.resolve(ExclusionDialogPresenter)).toThrow();
+        expect(() => container.resolve(RemoveExclusionDialogPresenter)).toThrow();
     });
 });
 
@@ -427,7 +422,7 @@ describe("WorkflowsAdminApp editor config", () => {
         cleanup();
     });
 
-    it("mounts the editor config (field renderers) when the flag is on", () => {
+    it("mounts the editor config (field renderers) at the root when the flag is on", () => {
         mount(true);
 
         expect(screen.getByTestId("workflow-editor-config")).toBeDefined();
@@ -440,104 +435,6 @@ describe("WorkflowsAdminApp editor config", () => {
     });
 });
 
-describe("WorkflowsAdminApp step drawer", () => {
-    beforeEach(() => {
-        flags.isEnabled.mockReset();
-    });
-
-    afterEach(() => {
-        cleanup();
-    });
-
-    it("registers the step drawer presenter as a singleton when the flag is on", () => {
-        const container = mount(true);
-
-        const first = container.resolve(StepDrawerPresenter);
-        expect(first).toBeDefined();
-        expect(first).toBe(container.resolve(StepDrawerPresenter));
-    });
-
-    it("registers nothing of it when the flag is off (R211)", () => {
-        const container = mount(false);
-
-        expect(() => container.resolve(StepDrawerPresenter)).toThrow();
-    });
-});
-
-describe("WorkflowsAdminApp exclusions page presenter", () => {
-    beforeEach(() => {
-        flags.isEnabled.mockReset();
-    });
-
-    afterEach(() => {
-        cleanup();
-    });
-
-    it("registers the exclusions page presenter transient when the flag is on", () => {
-        const container = mount(true);
-
-        const first = container.resolve(ExclusionsPagePresenter);
-        const second = container.resolve(ExclusionsPagePresenter);
-        expect(first).toBeDefined();
-        expect(first).not.toBe(second);
-    });
-
-    it("registers no exclusions page presenter when the flag is off (R211)", () => {
-        const container = mount(false);
-
-        expect(() => container.resolve(ExclusionsPagePresenter)).toThrow();
-    });
-});
-
-describe("WorkflowsAdminApp exclusion dialog presenter", () => {
-    beforeEach(() => {
-        flags.isEnabled.mockReset();
-    });
-
-    afterEach(() => {
-        cleanup();
-    });
-
-    it("registers the exclusion dialog presenter transient when the flag is on", () => {
-        const container = mount(true);
-
-        const first = container.resolve(ExclusionDialogPresenter);
-        const second = container.resolve(ExclusionDialogPresenter);
-        expect(first).toBeDefined();
-        expect(first).not.toBe(second);
-    });
-
-    it("registers no exclusion dialog presenter when the flag is off (R211)", () => {
-        const container = mount(false);
-
-        expect(() => container.resolve(ExclusionDialogPresenter)).toThrow();
-    });
-});
-
-describe("WorkflowsAdminApp remove exclusion dialog presenter", () => {
-    beforeEach(() => {
-        flags.isEnabled.mockReset();
-    });
-
-    afterEach(() => {
-        cleanup();
-    });
-
-    it("registers the remove exclusion dialog presenter transient when the flag is on", () => {
-        const container = mount(true);
-
-        const first = container.resolve(RemoveExclusionDialogPresenter);
-        const second = container.resolve(RemoveExclusionDialogPresenter);
-        expect(first).toBeDefined();
-        expect(first).not.toBe(second);
-    });
-
-    it("registers no remove exclusion dialog presenter when the flag is off (R211)", () => {
-        const container = mount(false);
-
-        expect(() => container.resolve(RemoveExclusionDialogPresenter)).toThrow();
-    });
-});
 describe("WorkflowsAdminApp exclusions settings (R330)", () => {
     beforeEach(() => {
         flags.isEnabled.mockReset();

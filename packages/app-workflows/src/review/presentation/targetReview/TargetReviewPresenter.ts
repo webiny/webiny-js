@@ -39,6 +39,8 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
     private notifying = false;
     // A signal arrived during a load: one more refresh runs when that load settles (R260).
     private refreshQueued = false;
+    // The stored review summary says the revision has none: the next load skips the lookup.
+    private skipReviewLookup = false;
     private unsubscribe: (() => void) | null = null;
 
     constructor(
@@ -60,6 +62,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             | "inFlight"
             | "notifying"
             | "refreshQueued"
+            | "skipReviewLookup"
             | "unsubscribe"
             | "params"
             | "review"
@@ -75,6 +78,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             inFlight: false,
             notifying: false,
             refreshQueued: false,
+            skipReviewLookup: false,
             unsubscribe: false,
             params: observableRef,
             review: observableRef,
@@ -131,6 +135,10 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             return;
         }
 
+        // Only the first load after `init` may skip the lookup; read and reset before any await.
+        const skipReviewLookup = this.skipReviewLookup;
+        this.skipReviewLookup = false;
+
         const generation = this.generation;
         const token = this.startLoad();
         let review: ReviewWithFlags | null = null;
@@ -149,18 +157,20 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             }
         } else {
             hasWorkflow = true;
-            const reviewResult = await this.getTargetReviewUseCase.execute(params.target);
-            if (token !== this.loadToken) {
-                return;
-            }
-            if (reviewResult.isFail()) {
-                // A revision with no review is "none", not a failure.
-                if (!reviewResult.error.is("Workflows/Review/TargetReviewNotFound")) {
-                    this.applyFailure(reviewResult.error);
+            if (!skipReviewLookup) {
+                const reviewResult = await this.getTargetReviewUseCase.execute(params.target);
+                if (token !== this.loadToken) {
                     return;
                 }
-            } else {
-                review = reviewResult.value;
+                if (reviewResult.isFail()) {
+                    // A revision with no review is "none", not a failure.
+                    if (!reviewResult.error.is("Workflows/Review/TargetReviewNotFound")) {
+                        this.applyFailure(reviewResult.error);
+                        return;
+                    }
+                } else {
+                    review = reviewResult.value;
+                }
             }
         }
 
@@ -268,6 +278,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         this.dropSubscription();
         this.inFlight = false;
         this.refreshQueued = false;
+        this.skipReviewLookup = false;
         this.params = null;
         this.status = "loading";
         this.failureKind = null;
@@ -283,6 +294,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         this.dropSubscription();
         this.inFlight = false;
         this.refreshQueued = false;
+        this.skipReviewLookup = params.storedWorkflow === null;
         this.params = params;
         this.status = "loading";
         this.failureKind = null;

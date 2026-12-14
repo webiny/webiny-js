@@ -23,9 +23,7 @@ class CmsEntryReviewListReadFilterProviderImpl implements ReviewListReadFilterPr
         try {
             models = await this.listModels.execute({ includePrivate: false, includePlugins: true });
         } catch (error) {
-            const message = String(error);
-            const cause = error instanceof Error ? error : new Error(message);
-            const persistenceError = new ReviewPersistenceError(cause);
+            const persistenceError = new ReviewPersistenceError(error);
             return Result.fail(persistenceError);
         }
         if (models.isFail() && models.error.code !== MODEL_NOT_AUTHORIZED) {

@@ -1,7 +1,7 @@
 import type { IReviewCacheWriter } from "./IReviewCacheWriter.js";
 import type { ReviewChangedEvent } from "~/review/events/ReviewChangedEvent.js";
 import type { ReviewChangedHandler } from "~/review/events/ReviewChangedHandler.js";
-import { toSystemWorkflow } from "~/review/domain/toSystemWorkflow.js";
+import { SystemWorkflow } from "~/review/domain/SystemWorkflow.js";
 
 /*
  * The one shared handler that keeps an app's content list cache in step with the review (R213).
@@ -16,7 +16,7 @@ export class ReviewCacheSyncHandler implements ReviewChangedHandler.Interface {
         if (!this.writer.canHandle(namespace)) {
             return;
         }
-        const workflow = toSystemWorkflow(review);
+        const workflow = SystemWorkflow.fromReview(review);
         this.writer.write({ namespace, targetId, targetRevisionId }, workflow);
     }
 }

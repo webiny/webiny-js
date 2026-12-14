@@ -40,11 +40,7 @@ class CancelCmsEntryReviewsForDeleteUseCaseImpl implements UseCase.Interface {
         try {
             canDeleteAnyEntry = await this.access.canDeleteAnyEntry(input.model);
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (!canDeleteAnyEntry) {
             return Result.fail(
@@ -74,11 +70,7 @@ class CancelCmsEntryReviewsForDeleteUseCaseImpl implements UseCase.Interface {
         try {
             target = await this.targets.read({ model: input.model, targetRevisionId });
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (!target || target.entry.entryId !== input.targetId) {
             return Result.fail(
@@ -89,11 +81,7 @@ class CancelCmsEntryReviewsForDeleteUseCaseImpl implements UseCase.Interface {
         try {
             canDelete = await this.access.canDelete(target);
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         // A user who may delete some content of the model but not this entry gets the answer of an
         // entry without a review, so the answer never shows a review (R86). Nothing is cancelled:

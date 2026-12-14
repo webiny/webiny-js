@@ -25,7 +25,7 @@ import { RecordingMailer } from "~tests/__helpers/RecordingMailer.js";
 import { FakeWebsocketConnections } from "~tests/__helpers/FakeWebsocketConnections.js";
 import { SplitWebsocketsSend } from "~tests/__helpers/SplitWebsocketsSend.js";
 import { RecordingNotificationTransport } from "~tests/__helpers/RecordingNotificationTransport.js";
-import { FakeWorkflowsAdminUrl } from "~tests/__helpers/FakeWorkflowsAdminUrl.js";
+import { FakePublicUrls } from "~tests/__helpers/FakePublicUrls.js";
 import { FakeReviewTargetLink } from "~tests/__helpers/FakeReviewTargetLink.js";
 import { resetFakeTasks } from "~tests/__helpers/FakeTaskService.js";
 import { createRequestInput } from "~tests/__helpers/reviewContext.js";
@@ -67,7 +67,7 @@ import { TakeOverReviewStepUseCase } from "~/features/review/TakeOverReviewStep/
 import { ReassignReviewStepUseCase } from "~/features/review/ReassignReviewStep/index.js";
 import { RestartReviewStepUseCase } from "~/features/review/RestartReviewStep/index.js";
 import { NotificationTransport } from "~/features/notifications/NotificationTransport/index.js";
-import { WorkflowsAdminUrlService } from "~/features/notifications/WorkflowsAdminUrlService/index.js";
+import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
 import { ReviewTargetLink } from "~/features/notifications/ReviewTargetLink/index.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
@@ -144,7 +144,7 @@ const setup = async (extraUsers: FakeUser[] = []) => {
             container.registerInstance(WebsocketsListConnectionsUseCase, connections);
             container.registerInstance(WebsocketsSendToConnectionsUseCase, sends);
             container.registerInstance(NotificationTransport, chat);
-            container.registerInstance(WorkflowsAdminUrlService, new FakeWorkflowsAdminUrl());
+            container.registerInstance(PublicUrls, new FakePublicUrls());
             container.registerInstance(ReviewTargetLink, new FakeReviewTargetLink());
             container.registerInstance(ListUsersUseCase, directory);
         }

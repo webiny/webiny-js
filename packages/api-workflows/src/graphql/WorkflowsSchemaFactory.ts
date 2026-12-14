@@ -5,7 +5,7 @@ import { ListErrorResponse } from "@webiny/api-graphql";
 import { ListResponse } from "@webiny/api-graphql";
 import { Response } from "@webiny/api-graphql";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import { GetWorkflowSettingsForEditorUseCase } from "~/features/config/GetWorkflowSettingsForEditor/index.js";
 import { SaveWorkflowSettingsForEditorUseCase } from "~/features/config/SaveWorkflowSettingsForEditor/index.js";
 import { ListAutomationDefinitionsUseCase } from "~/features/config/ListAutomationDefinitions/index.js";
@@ -674,28 +674,17 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
         // Never fails the read: a review is readable without the team names (R87, R208).
         builder.addResolver({
             path: "WorkflowsReviewStep.candidateTeams",
-            dependencies: [ListReviewCandidateTeamsUseCase, Logger],
-            resolver: (
-                listTeams: ListReviewCandidateTeamsUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
+            dependencies: [ListReviewCandidateTeamsUseCase],
+            resolver: (listTeams: ListReviewCandidateTeamsUseCase.Interface) => {
                 return async ({ parent }: CandidateTeamsResolverArgs) => {
-                    try {
-                        const result = await listTeams.execute({
-                            teamIds: parent.candidateTeamIds ?? []
-                        });
-                        if (result.isFail()) {
-                            // The use case logged the failure.
-                            return [];
-                        }
-                        return result.value;
-                    } catch (error) {
-                        logger.error(
-                            { err: error },
-                            "Could not resolve the candidate teams of a review step."
-                        );
+                    const result = await listTeams.execute({
+                        teamIds: parent.candidateTeamIds ?? []
+                    });
+                    if (result.isFail()) {
+                        // The use case logged the failure.
                         return [];
                     }
+                    return result.value;
                 };
             }
         });
@@ -704,28 +693,17 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
         // once per request. Names only, in the step's order; a failed lookup never fails the list.
         builder.addResolver({
             path: "WorkflowsStepCandidate.teams",
-            dependencies: [ListReviewCandidateTeamsUseCase, Logger],
-            resolver: (
-                listTeams: ListReviewCandidateTeamsUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
+            dependencies: [ListReviewCandidateTeamsUseCase],
+            resolver: (listTeams: ListReviewCandidateTeamsUseCase.Interface) => {
                 return async ({ parent }: StepCandidateTeamsResolverArgs) => {
                     const teamIds = parent.teamIds ?? [];
-                    try {
-                        const result = await listTeams.execute({ teamIds });
-                        if (result.isFail()) {
-                            // The use case logged the failure.
-                            return [];
-                        }
-                        const names = new Map(result.value.map(team => [team.id, team.name]));
-                        return teamIds.flatMap(teamId => names.get(teamId) ?? []);
-                    } catch (error) {
-                        logger.error(
-                            { err: error },
-                            "Could not resolve the teams of a step candidate."
-                        );
+                    const result = await listTeams.execute({ teamIds });
+                    if (result.isFail()) {
+                        // The use case logged the failure.
                         return [];
                     }
+                    const names = new Map(result.value.map(team => [team.id, team.name]));
+                    return teamIds.flatMap(teamId => names.get(teamId) ?? []);
                 };
             }
         });
@@ -734,26 +712,15 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
         // teams once per request. Sorted by name; a failed lookup never fails the list.
         builder.addResolver({
             path: "WorkflowsListedUser.teams",
-            dependencies: [ListReviewCandidateTeamsUseCase, Logger],
-            resolver: (
-                listTeams: ListReviewCandidateTeamsUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
+            dependencies: [ListReviewCandidateTeamsUseCase],
+            resolver: (listTeams: ListReviewCandidateTeamsUseCase.Interface) => {
                 return async ({ parent }: ListedUserTeamsResolverArgs) => {
-                    try {
-                        const result = await listTeams.execute({ teamIds: parent.teamIds ?? [] });
-                        if (result.isFail()) {
-                            // The use case logged the failure.
-                            return [];
-                        }
-                        return [...result.value].sort((a, b) => a.name.localeCompare(b.name));
-                    } catch (error) {
-                        logger.error(
-                            { err: error },
-                            "Could not resolve the teams of a listed user."
-                        );
+                    const result = await listTeams.execute({ teamIds: parent.teamIds ?? [] });
+                    if (result.isFail()) {
+                        // The use case logged the failure.
                         return [];
                     }
+                    return [...result.value].sort((a, b) => a.name.localeCompare(b.name));
                 };
             }
         });
@@ -762,11 +729,8 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
         // of one workflow resolve in the same tick, so the loader reads their teams once.
         builder.addResolver({
             path: "WorkflowsStep.candidateTeams",
-            dependencies: [ListReviewCandidateTeamsUseCase, Logger],
-            resolver: (
-                listTeams: ListReviewCandidateTeamsUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
+            dependencies: [ListReviewCandidateTeamsUseCase],
+            resolver: (listTeams: ListReviewCandidateTeamsUseCase.Interface) => {
                 return async ({ parent }: WorkflowStepCandidateTeamsResolverArgs) => {
                     if (parent.type !== REVIEW_STEP_TYPE) {
                         return [];
@@ -775,21 +739,13 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                     if (!config) {
                         return [];
                     }
-                    try {
-                        const result = await listTeams.execute({ teamIds: config.teams });
-                        if (result.isFail()) {
-                            // The use case logged the failure.
-                            return [];
-                        }
-                        const teams = new Map(result.value.map(team => [team.id, team]));
-                        return config.teams.flatMap(teamId => teams.get(teamId) ?? []);
-                    } catch (error) {
-                        logger.error(
-                            { err: error },
-                            "Could not resolve the teams of a workflow step."
-                        );
+                    const result = await listTeams.execute({ teamIds: config.teams });
+                    if (result.isFail()) {
+                        // The use case logged the failure.
                         return [];
                     }
+                    const teams = new Map(result.value.map(team => [team.id, team]));
+                    return config.teams.flatMap(teamId => teams.get(teamId) ?? []);
                 };
             }
         });
@@ -818,7 +774,7 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         includeExpired: args.includeExpired === true
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -838,7 +794,7 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 return async () => {
                     const result = await listStepTypes.execute();
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -858,7 +814,7 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 return async () => {
                     const result = await listAutomations.execute();
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -878,7 +834,7 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 return async () => {
                     const result = await listAiTools.execute();
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -898,7 +854,7 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 return async () => {
                     const result = await listTransports.execute();
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -920,7 +876,7 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         teamIds: args.teamIds
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -941,7 +897,7 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         limit: args.limit
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -967,7 +923,7 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         after: args.after
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ListErrorResponse(result.error);
@@ -987,7 +943,7 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 return async ({ args }) => {
                     const result = await saveSettings.execute(toWorkflowSettings(args.data));
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);

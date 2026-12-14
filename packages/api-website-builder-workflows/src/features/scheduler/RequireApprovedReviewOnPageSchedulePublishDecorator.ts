@@ -6,7 +6,7 @@ import {
 import { extractModelIdFromNamespace } from "@webiny/api-website-builder-scheduler/utils/namespace.js";
 import { SCHEDULED_ACTION_TYPE_PAGE } from "@webiny/api-website-builder-scheduler/constants.js";
 import type { GenericRecord } from "@webiny/api/types.js";
-import { ApprovedReviewPublishRule } from "@webiny/api-headless-cms-workflows/features/publishRule/ApprovedReviewPublishRule/index.js";
+import { ApprovedReviewPublishRule } from "@webiny/api-workflows/features/publishRule/ApprovedReviewPublishRule/index.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";
 
 /**

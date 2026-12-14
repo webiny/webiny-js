@@ -34,11 +34,7 @@ class WbPageReviewReadFilterImpl implements Abstraction.Interface {
                 filter.models.push(WB_PAGE_NAMESPACE);
             }
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
 
         // Folder rules only when pages have active reviews: otherwise no row can match.
@@ -52,11 +48,7 @@ class WbPageReviewReadFilterImpl implements Abstraction.Interface {
         try {
             filter.deniedFolderIds = await this.deniedFolders.listDeniedFolderIds();
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         return Result.ok(filter);
     }

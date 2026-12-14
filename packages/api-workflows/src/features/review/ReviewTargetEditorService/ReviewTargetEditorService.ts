@@ -7,9 +7,8 @@ class ReviewTargetEditorServiceImpl implements ReviewTargetEditorServiceAbstract
     public constructor(private editors: ReviewTargetEditor.Interface[]) {}
 
     public async read(params: ReviewTargetEditor.ReadParams) {
-        // Several editors may match (a generic one and a specific one); the last registered wins,
-        // the same rule as `ReviewTargetLoader` in `RequestReviewUseCase`.
-        const editor = [...this.editors].reverse().find(item => item.canEdit(params.model));
+        // Several editors may match; the last registered wins.
+        const editor = this.editors.findLast(item => item.canEdit(params.model));
         if (!editor) {
             return Result.fail(new ReviewTargetEditorError("This target cannot be edited."));
         }
@@ -17,7 +16,7 @@ class ReviewTargetEditorServiceImpl implements ReviewTargetEditorServiceAbstract
     }
 
     public async update(params: ReviewTargetEditor.UpdateParams) {
-        const editor = [...this.editors].reverse().find(item => item.canEdit(params.model));
+        const editor = this.editors.findLast(item => item.canEdit(params.model));
         if (!editor) {
             return Result.fail(new ReviewTargetEditorError("This target cannot be edited."));
         }

@@ -26,11 +26,7 @@ class ListCmsEntryReviewsUseCaseImpl implements UseCase.Interface {
         try {
             viewer = await this.viewer.get();
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (viewer.isFail()) {
             return Result.fail(viewer.error);
@@ -40,11 +36,7 @@ class ListCmsEntryReviewsUseCaseImpl implements UseCase.Interface {
         try {
             models = await this.listModels.execute({ includePrivate: false, includePlugins: true });
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (models.isFail() && models.error.code !== MODEL_NOT_AUTHORIZED) {
             return Result.fail(new ReviewPersistenceError(models.error));

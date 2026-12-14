@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { FailingReviewGet, reviewGetFaults } from "~tests/__helpers/FailingReviewGet.js";
@@ -147,7 +147,7 @@ describe("StepRunStaleCheckService (R175, Review Focus 1)", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(ReviewPersistenceError);
-        expect(hasErrorSource(result.error) && result.error.source.message).toBe(
+        expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "Storage is down."
         );
         expect(loggedErrors).toHaveLength(1);
@@ -176,7 +176,9 @@ describe("StepRunStaleCheckService (R175, Review Focus 1)", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(ReviewPersistenceError);
-        expect(hasErrorSource(result.error) && result.error.source.message).toBe("Storage threw.");
+        expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
+            "Storage threw."
+        );
         expect(loggedErrors).toHaveLength(1);
         expect(loggedErrors[0].message).toBe(
             "Could not read the review to check the step is current."

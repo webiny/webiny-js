@@ -7,8 +7,8 @@ import { getModelIdFromAppName, isCmsNamespace } from "~/utils/appName.js";
 import { CmsEntryTargetReader } from "./CmsEntryTargetReader/index.js";
 import { CmsEntryAccess } from "./CmsEntryAccess/index.js";
 import { CmsModelGroupService } from "./CmsModelGroupService/index.js";
-import { CandidateFolderReadRules } from "./CandidateFolderReadRules/index.js";
-import type { FolderReadRule } from "./FolderReadRule.js";
+import { CandidateFolderReadRules } from "@webiny/api-workflows/features/identity/CandidateFolderReadRules/index.js";
+import type { FolderReadRule } from "@webiny/api-workflows/features/identity/FolderReadRule.js";
 
 /** What every candidate's check needs, read once per call as the current identity. */
 interface CandidateReadSubject {

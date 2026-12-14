@@ -9,7 +9,7 @@ import {
 import { createContextHandler } from "~tests/__helpers/handler.js";
 import { expectOk } from "~tests/__helpers/fixtures.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import {
     registerTestAutomation,
     TEST_AUTOMATION_ID,
@@ -128,7 +128,7 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
 
         expect(result.error.code).toBe("Workflows/Workflow/Persistence");
         expect(result.error.message).toBe(FIXED_MESSAGE);
-        expect(hasErrorSource(result.error)).toBe(true);
+        expect(PersistenceError.hasSource(result.error)).toBe(true);
         expect(loggedErrors).toEqual([]);
     });
 
@@ -254,7 +254,7 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
 
         expect(result.error.code).toBe("Workflows/Workflow/Lookup");
         expect(result.error.message).toBe("A lookup the workflow editor needs failed.");
-        expect(hasErrorSource(result.error) && result.error.source.message).toBe(
+        expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "Permissions are down."
         );
         expect(loggedErrors).toEqual([]);

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -8,6 +8,13 @@ import { vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { render } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import { Container } from "@webiny/di";
+import { DiContainerProvider } from "@webiny/app/shared/di/DiContainerProvider.js";
+import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions.js";
+import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
+import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
+import { FormModelFactory } from "@webiny/app-admin";
 import { RouterWithConfig } from "@webiny/app/config/RouterConfig.js";
 import { useRouterConfig } from "@webiny/app/config/RouterConfig.js";
 import { Route } from "@webiny/app/features/router/Route.js";
@@ -18,9 +25,15 @@ import { AdminWithConfig } from "@webiny/app-admin/config/AdminConfig.js";
 import { CompositionProvider } from "@webiny/react-composition";
 import { createFakeAppAdapter } from "~/editor/testing/fakeEditorAppAdapter.js";
 import { findElements } from "~/editor/testing/findElements.js";
-import { WorkflowEditorRouteView } from "./WorkflowEditorRouteView.js";
+import WorkflowEditorScreen from "./WorkflowEditorScreen.js";
+import { ReviewServicesFeature } from "~/review/feature.js";
+import { WorkflowConfigServicesFeature } from "~/config/feature.js";
+import { WorkflowEditorServicesFeature } from "~/editor/feature.js";
+import { WorkflowEditorPresenter } from "~/editor/presentation/editor/abstractions.js";
+import { StepDrawerPresenter } from "~/editor/presentation/stepDrawer/abstractions.js";
 import { EditorNoPermission } from "~/editor/presentation/editor/components/EditorNoPermission.js";
 import { renderWithAdminUi } from "~/review/testing/renderWithAdminUi.js";
+import type { WorkflowEditorRouteViewProps } from "./WorkflowEditorRouteView.js";
 import type { WorkflowEditorRouteProps } from "./WorkflowEditorRoute.js";
 import { WorkflowEditorRoute } from "./WorkflowEditorRoute.js";
 
@@ -131,7 +144,7 @@ describe("WorkflowEditorRoute", () => {
 
         const items = await mount();
         const element = getEditorElement(items);
-        const views = findElements(element, WorkflowEditorRouteView);
+        const views = findElements(element, Suspense);
         const noAccess = findElements(element, EditorNoPermission);
 
         expect(views).toHaveLength(0);
@@ -168,14 +181,18 @@ describe("WorkflowEditorRoute", () => {
         const items = await mount();
         const element = getEditorElement(items);
 
-        const views = findElements(element, WorkflowEditorRouteView);
+        const suspense = findElements(element, Suspense);
         const noAccess = findElements(element, EditorNoPermission);
 
-        expect(views).toHaveLength(1);
+        expect(suspense).toHaveLength(1);
         expect(noAccess).toHaveLength(0);
-        expect(Object.keys(views[0].props)).toEqual(["route", "app", "breadcrumbName"]);
-        expect(views[0].props.breadcrumbName).toBe("cms.workflows");
-        expect(views[0].props.app).toBe(app);
+        const screenElement = React.Children.only(suspense[0].props.children);
+        if (!React.isValidElement<WorkflowEditorRouteViewProps>(screenElement)) {
+            throw new Error("The suspense holds no screen element.");
+        }
+        expect(Object.keys(screenElement.props)).toEqual(["route", "app", "breadcrumbName"]);
+        expect(screenElement.props.breadcrumbName).toBe("cms.workflows");
+        expect(screenElement.props.app).toBe(app);
     });
 
     it("renders the view inside the admin layout with the title and the two breadcrumbs", async () => {
@@ -193,5 +210,60 @@ describe("WorkflowEditorRoute", () => {
         expect(titles).toHaveLength(1);
         expect(titles[0].props.children).toBe("Workflows");
         expect(breadcrumbTexts).toEqual(["cms:CMS", "cms.workflows:Workflows"]);
+    });
+});
+
+const createContainer = (): Container => {
+    const container = new Container();
+    container.registerInstance(Notifications, {
+        notify: vi.fn(),
+        success: vi.fn(),
+        warning: vi.fn(),
+        error: vi.fn(),
+        getNotifications: vi.fn(),
+        remove: vi.fn()
+    });
+    container.registerInstance(EventPublisher, { publish: vi.fn().mockResolvedValue(undefined) });
+    container.registerInstance(MainGraphQLClient, { execute: vi.fn() });
+    container.registerInstance(IdentityContext, {
+        getIdentity: vi.fn(),
+        setIdentity: vi.fn(),
+        clear: vi.fn()
+    });
+    container.registerInstance(FormModelFactory, { create: vi.fn() });
+    ReviewServicesFeature.register(container);
+    WorkflowConfigServicesFeature.register(container);
+    WorkflowEditorServicesFeature.register(container);
+    return container;
+};
+
+describe("WorkflowEditorScreen", () => {
+    afterEach(() => {
+        cleanup();
+    });
+
+    it("registers the editor presenters once per container, so a remount keeps the same instance", () => {
+        const container = createContainer();
+        const screenProps: WorkflowEditorRouteViewProps = {
+            route: editorRoute,
+            app,
+            breadcrumbName: "cms.workflows"
+        };
+        const tree = (
+            <DiContainerProvider container={container}>
+                <WorkflowEditorScreen {...screenProps} />
+            </DiContainerProvider>
+        );
+
+        expect(() => container.resolve(StepDrawerPresenter)).toThrow();
+
+        const first = render(tree);
+        const before = container.resolve(StepDrawerPresenter);
+        expect(container.resolve(WorkflowEditorPresenter)).toBeDefined();
+        first.unmount();
+
+        render(tree);
+
+        expect(container.resolve(StepDrawerPresenter)).toBe(before);
     });
 });

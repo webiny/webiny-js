@@ -1,7 +1,6 @@
 import { createAbstraction, type Result } from "@webiny/feature/api";
 import type { WorkflowAiToolInfo } from "~/domain/config/types.js";
 import type { WorkflowLookupError } from "~/domain/workflow/errors.js";
-import type { WorkflowPersistenceError } from "~/domain/workflow/errors.js";
 import type {
     WorkflowsNotAuthenticatedError,
     WorkflowsNotAuthorizedError
@@ -10,7 +9,6 @@ import type {
 export interface IListWorkflowAiToolsUseCaseErrors {
     notAuthenticated: WorkflowsNotAuthenticatedError;
     notAuthorized: WorkflowsNotAuthorizedError;
-    persistence: WorkflowPersistenceError;
     lookup: WorkflowLookupError;
 }
 

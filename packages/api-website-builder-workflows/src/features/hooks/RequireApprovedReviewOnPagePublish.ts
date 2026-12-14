@@ -1,5 +1,5 @@
 import { PageBeforePublishEventHandler } from "@webiny/api-website-builder/features/pages/PublishPage/index.js";
-import { ApprovedReviewPublishRule } from "@webiny/api-headless-cms-workflows/features/publishRule/ApprovedReviewPublishRule/index.js";
+import { ApprovedReviewPublishRule } from "@webiny/api-workflows/features/publishRule/ApprovedReviewPublishRule/index.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";
 
 /**

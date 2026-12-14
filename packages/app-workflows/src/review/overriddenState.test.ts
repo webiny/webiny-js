@@ -4,7 +4,7 @@ import type { ReviewStateValue } from "~/review/domain/ReviewState.js";
 import { StepState } from "~/review/domain/StepState.js";
 import { isEmptyReviewListFilter } from "~/review/domain/isEmptyReviewListFilter.js";
 import { isReviewSelectable } from "~/review/domain/isReviewSelectable.js";
-import { toSystemWorkflow } from "~/review/domain/toSystemWorkflow.js";
+import { SystemWorkflow } from "~/review/domain/SystemWorkflow.js";
 import { getDisplayStep } from "~/review/presentation/targetReview/getDisplayStep.js";
 import { getEditorRules } from "~/review/presentation/targetReview/getEditorRules.js";
 import { getReviewKind } from "~/review/presentation/targetReview/getReviewKind.js";
@@ -181,9 +181,9 @@ const OVERRIDDEN_ROWS: OverriddenRow[] = [
         expected: "check_circle"
     },
     {
-        site: "toSystemWorkflow",
+        site: "SystemWorkflow.fromReview",
         actual: () => {
-            const value = toSystemWorkflow(review);
+            const value = SystemWorkflow.fromReview(review);
             return { reviewState: value?.reviewState, stepState: value?.stepState };
         },
         expected: { reviewState: "overridden", stepState: "overridden" }

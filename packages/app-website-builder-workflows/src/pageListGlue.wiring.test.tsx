@@ -21,7 +21,7 @@ import { TableRowMapper as TableRowMapperAbstraction } from "@webiny/app-website
 import { TableRowMapper as BaseTableRowMapper } from "@webiny/app-website-builder/presentation/pages/PageList/components/Table/TableRowMapper.js";
 import { ReviewState } from "@webiny/app-workflows/review/domain/ReviewState.js";
 import { StepState } from "@webiny/app-workflows/review/domain/StepState.js";
-import { toSystemWorkflow } from "@webiny/app-workflows/review/domain/toSystemWorkflow.js";
+import { SystemWorkflow } from "@webiny/app-workflows/review/domain/SystemWorkflow.js";
 import type { IReviewCacheWriter } from "@webiny/app-workflows/review/cache/IReviewCacheWriter.js";
 import { ReviewCacheSyncHandler } from "@webiny/app-workflows/review/cache/ReviewCacheSyncHandler.js";
 import { ReviewChangedEvent } from "@webiny/app-workflows/review/events/ReviewChangedEvent.js";
@@ -146,7 +146,7 @@ describe("Website Builder page list glue from the composition root", () => {
             targetRevisionId: "page-1#0001",
             state: ReviewState.InProgress
         });
-        const expected = toSystemWorkflow(review);
+        const expected = SystemWorkflow.fromReview(review);
         expect(expected).not.toBeNull();
 
         await handlers[0].handle(
@@ -213,7 +213,7 @@ describe("Website Builder page list glue from the composition root", () => {
             );
         }
         const home = listCache.getItems().find(page => page.entryId === "page-1");
-        expect(home?.system?.workflow).toEqual(toSystemWorkflow(pageReview));
+        expect(home?.system?.workflow).toEqual(SystemWorkflow.fromReview(pageReview));
         expect(otherWrite).not.toHaveBeenCalled();
 
         for (const handler of handlers) {
@@ -228,7 +228,7 @@ describe("Website Builder page list glue from the composition root", () => {
         }
         expect(otherWrite).toHaveBeenCalledTimes(1);
         const stillHome = listCache.getItems().find(page => page.entryId === "page-1");
-        expect(stillHome?.system?.workflow).toEqual(toSystemWorkflow(pageReview));
+        expect(stillHome?.system?.workflow).toEqual(SystemWorkflow.fromReview(pageReview));
     });
 
     it("flag on: a review of another namespace is ignored", async () => {

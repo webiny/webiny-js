@@ -29,11 +29,7 @@ class GetWebsiteBuilderPageWorkflowUseCaseImpl implements UseCase.Interface {
         try {
             canRead = await canReadWbWorkflows(this.workflowsPermissions, this.wbPermissions);
         } catch (error) {
-            return Result.fail(
-                new WorkflowPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new WorkflowPersistenceError(error));
         }
         if (!canRead) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: "read workflows" }));

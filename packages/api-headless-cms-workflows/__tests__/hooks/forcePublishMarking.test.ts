@@ -9,7 +9,7 @@ import { ReviewSaver } from "@webiny/api-workflows/features/review/ReviewSaver/a
 import { ReviewOverriddenEventHandler } from "@webiny/api-workflows/features/review/OverrideReview/index.js";
 import { GetActiveTargetReviewUseCase } from "@webiny/api-workflows/features/review/GetActiveTargetReview/index.js";
 import type { Review } from "@webiny/api-workflows/domain/review/Review.js";
-import { ForcePublishMarkers } from "~/features/publishRule/ForcePublishMarkers/index.js";
+import { ForcePublishMarkers } from "@webiny/api-workflows/features/publishRule/ForcePublishMarkers/index.js";
 import { createAuthorEntry, expectOk, getAuthorModel } from "~tests/__helpers/entries.js";
 import { createTestContext } from "~tests/__helpers/testContext.js";
 import { ADMIN } from "~tests/__helpers/identities.js";

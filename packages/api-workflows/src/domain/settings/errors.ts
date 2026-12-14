@@ -1,5 +1,4 @@
 import { BaseError } from "@webiny/feature/api";
-import type { PersistenceErrorSource } from "~/domain/PersistenceErrorSource.js";
 import { PersistenceError } from "~/domain/PersistenceError.js";
 
 export interface WorkflowSettingsValidationErrorData {
@@ -18,7 +17,7 @@ export class WorkflowSettingsValidationError extends BaseError<WorkflowSettingsV
 export class WorkflowSettingsPersistenceError extends PersistenceError {
     override readonly code = "Workflows/Settings/Persistence" as const;
 
-    constructor(error: PersistenceErrorSource) {
+    constructor(error: unknown) {
         super("The workflow settings could not be read or saved.", error);
     }
 }

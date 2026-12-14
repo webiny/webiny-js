@@ -1,8 +1,8 @@
 import { Result } from "@webiny/feature/api";
+import { ConcurrencySlots } from "@webiny/utils";
 import { ReviewRepository } from "~/domain/review/abstractions/ReviewRepository.js";
 import { Review } from "~/domain/review/Review.js";
 import type { ReviewData } from "~/domain/review/types.js";
-import { forEachWithConcurrency } from "~/domain/forEachWithConcurrency.js";
 import { SyncTargetFolderUseCase as SyncTargetFolderUseCaseAbstraction } from "./abstractions.js";
 
 /** How many review updates run at once. */
@@ -44,14 +44,22 @@ class SyncTargetFolderUseCaseImpl implements SyncTargetFolderUseCaseAbstraction.
 
         const updatedReviewIds: string[] = [];
         const failures: SyncTargetFolderUseCaseAbstraction.Error[] = [];
-        await forEachWithConcurrency(changed, UPDATE_CONCURRENCY, async review => {
-            const updated = await this.reviewRepository.update(review);
-            if (updated.isFail()) {
-                failures.push(updated.error);
-                return;
+        // An accepted per-item write: a moved target has at most one active review per revision.
+        const slots = new ConcurrencySlots(UPDATE_CONCURRENCY);
+        const runs = changed.map(async review => {
+            await slots.acquire();
+            try {
+                const updated = await this.reviewRepository.update(review);
+                if (updated.isFail()) {
+                    failures.push(updated.error);
+                    return;
+                }
+                updatedReviewIds.push(review.id);
+            } finally {
+                slots.release();
             }
-            updatedReviewIds.push(review.id);
         });
+        await Promise.all(runs);
         const [failure] = failures;
         if (failure) {
             return Result.fail(failure);

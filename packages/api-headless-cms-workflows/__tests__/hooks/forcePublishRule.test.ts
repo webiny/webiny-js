@@ -7,8 +7,8 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { StepRunScope } from "@webiny/api-workflows/features/stepRun/StepRunScope/index.js";
 import { GetActiveTargetReviewUseCase } from "@webiny/api-workflows/features/review/GetActiveTargetReview/index.js";
 import { OverrideReviewUseCase } from "@webiny/api-workflows/features/review/OverrideReview/index.js";
-import { ApprovedReviewPublishRule } from "~/features/publishRule/ApprovedReviewPublishRule/index.js";
-import { ForcePublishMarkers } from "~/features/publishRule/ForcePublishMarkers/index.js";
+import { ApprovedReviewPublishRule } from "@webiny/api-workflows/features/publishRule/ApprovedReviewPublishRule/index.js";
+import { ForcePublishMarkers } from "@webiny/api-workflows/features/publishRule/ForcePublishMarkers/index.js";
 import { createAuthorEntry, expectOk, getAuthorModel } from "~tests/__helpers/entries.js";
 import { createTestContext } from "~tests/__helpers/testContext.js";
 import { ADMIN, createApiKeyIdentity, toActor } from "~tests/__helpers/identities.js";
