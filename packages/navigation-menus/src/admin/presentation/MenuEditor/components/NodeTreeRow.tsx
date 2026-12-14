@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import {
     Button,
     ButtonGroup,
@@ -52,7 +52,7 @@ interface HandMadeRowProps {
     node: EditorNode;
 }
 
-const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
+const HandMadeRow = createReactiveComponent(({ presenter, node }: HandMadeRowProps) => {
     const { vm, generated, build, copyEditor } = presenter;
     const nodeType = vm.nodeTypes.find(item => item.type === node.type) ?? null;
     const expanded = vm.expandedIds.includes(node.id);
@@ -172,7 +172,7 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
 });
 
 /** One tree row: a hand-made node, a list node's preview info row, a preview row or "Show all (n)". */
-export const NodeTreeRow = observer(({ presenter, row, node }: NodeTreeRowProps) => {
+export const NodeTreeRow = createReactiveComponent(({ presenter, row, node }: NodeTreeRowProps) => {
     if (row.kind === "previewInfo") {
         return (
             <>

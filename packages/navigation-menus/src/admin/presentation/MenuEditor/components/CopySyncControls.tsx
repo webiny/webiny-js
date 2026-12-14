@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Button, Select } from "@webiny/admin-ui";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
@@ -14,7 +14,7 @@ export interface CopySyncControlsProps {
  * language copies drawer's; the read-only reason wins. While saving there is no reason, so
  * `editable` disables the controls on its own.
  */
-export const CopySyncControls = observer(({ presenter }: CopySyncControlsProps) => {
+export const CopySyncControls = createReactiveComponent(({ presenter }: CopySyncControlsProps) => {
     const { vm } = presenter;
     const { syncMode } = vm;
     if (!vm.active || !syncMode) {

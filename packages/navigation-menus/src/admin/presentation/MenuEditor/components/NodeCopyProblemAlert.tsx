@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Grid } from "@webiny/admin-ui";
 import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
 
@@ -10,19 +10,21 @@ export interface NodeCopyProblemAlertProps {
 }
 
 /** The problem of the node's target in a copy: not live, or not translated yet. */
-export const NodeCopyProblemAlert = observer(({ copy, onPick }: NodeCopyProblemAlertProps) => {
-    if (!copy.problem) {
-        return null;
+export const NodeCopyProblemAlert = createReactiveComponent(
+    ({ copy, onPick }: NodeCopyProblemAlertProps) => {
+        if (!copy.problem) {
+            return null;
+        }
+        let action: React.ReactElement | undefined;
+        if (copy.problem.actionText) {
+            action = <Alert.Action text={copy.problem.actionText} onClick={onPick} />;
+        }
+        return (
+            <Grid.Column span={12}>
+                <Alert type={copy.problem.variant} actions={action}>
+                    {copy.problem.text}
+                </Alert>
+            </Grid.Column>
+        );
     }
-    let action: React.ReactElement | undefined;
-    if (copy.problem.actionText) {
-        action = <Alert.Action text={copy.problem.actionText} onClick={onPick} />;
-    }
-    return (
-        <Grid.Column span={12}>
-            <Alert type={copy.problem.variant} actions={action}>
-                {copy.problem.text}
-            </Alert>
-        </Grid.Column>
-    );
-});
+);

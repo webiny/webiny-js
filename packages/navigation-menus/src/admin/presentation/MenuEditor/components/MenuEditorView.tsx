@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Button, EmptyState, OverlayLoader } from "@webiny/admin-ui";
 import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
 import { useRouter } from "@webiny/app/router.js";
@@ -49,7 +49,7 @@ interface EditorProps {
 const revisionText = (version: number): string =>
     `You're viewing revision ${version}. Open the latest revision to edit.`;
 
-const ReadOnlyAlerts = observer(({ presenter }: EditorProps) => {
+const ReadOnlyAlerts = createReactiveComponent(({ presenter }: EditorProps) => {
     const { vm } = presenter;
     return (
         <>
@@ -63,126 +63,128 @@ const ReadOnlyAlerts = observer(({ presenter }: EditorProps) => {
     );
 });
 
-const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorViewProps) => {
-    const { presenter } = useFeature(MenuEditorPresenterFeature);
-    const notifier = useEditorNotifier();
-    const { nodeTypes, settingsFields } = useNavigationMenusConfig();
-    const { goToRoute } = useRouter();
-    const { replaceRouteParams } = useRoute(Routes.Editor);
+const MenuEditorContent = createReactiveComponent(
+    ({ menuId, revision, drawer }: MenuEditorViewProps) => {
+        const { presenter } = useFeature(MenuEditorPresenterFeature);
+        const notifier = useEditorNotifier();
+        const { nodeTypes, settingsFields } = useNavigationMenusConfig();
+        const { goToRoute } = useRouter();
+        const { replaceRouteParams } = useRoute(Routes.Editor);
 
-    useEffect(() => {
-        presenter.setNotifier(notifier);
-    }, [presenter, notifier]);
+        useEffect(() => {
+            presenter.setNotifier(notifier);
+        }, [presenter, notifier]);
 
-    useEffect(() => {
-        presenter.setRevisionOpener(revisionId => {
-            if (revisionId === null) {
-                goToRoute(Routes.Editor, { menuId });
+        useEffect(() => {
+            presenter.setRevisionOpener(revisionId => {
+                if (revisionId === null) {
+                    goToRoute(Routes.Editor, { menuId });
+                    return;
+                }
+                goToRoute(Routes.Editor, { menuId, revision: revisionId });
+            });
+        }, [presenter, goToRoute, menuId]);
+
+        useEffect(() => {
+            presenter.setNodeTypeConfigs(nodeTypes);
+        }, [presenter, nodeTypes]);
+
+        useEffect(() => {
+            presenter.setSettingsFieldConfigs(settingsFields);
+        }, [presenter, settingsFields]);
+
+        // One presenter per route: the scope's key mounts a new one on a new route.
+        useEffect(() => {
+            void presenter.load({ menuId, revision });
+        }, [presenter, menuId, revision]);
+
+        useEffect(() => {
+            return () => presenter.dispose();
+        }, [presenter]);
+
+        // `drawer=settings` opens the drawer once the menu has loaded, then leaves the route; the scope
+        // key has no `drawer`, so nothing remounts and a later load does not open it again.
+        const loaded = !presenter.vm.loading && presenter.vm.latestRevisionId !== null;
+        useEffect(() => {
+            if (drawer !== "settings" || !loaded) {
                 return;
             }
-            goToRoute(Routes.Editor, { menuId, revision: revisionId });
-        });
-    }, [presenter, goToRoute, menuId]);
+            presenter.menuSettings.open();
+            replaceRouteParams((params: EditorRouteParams) => {
+                const next = { ...params };
+                delete next.drawer;
+                return next;
+            });
+        }, [presenter, drawer, loaded]);
 
-    useEffect(() => {
-        presenter.setNodeTypeConfigs(nodeTypes);
-    }, [presenter, nodeTypes]);
+        useEditorHotkeys({ presenter });
+        useEditorLeaveGuard(presenter.vm.dirty);
 
-    useEffect(() => {
-        presenter.setSettingsFieldConfigs(settingsFields);
-    }, [presenter, settingsFields]);
+        const { vm } = presenter;
 
-    // One presenter per route: the scope's key mounts a new one on a new route.
-    useEffect(() => {
-        void presenter.load({ menuId, revision });
-    }, [presenter, menuId, revision]);
-
-    useEffect(() => {
-        return () => presenter.dispose();
-    }, [presenter]);
-
-    // `drawer=settings` opens the drawer once the menu has loaded, then leaves the route; the scope
-    // key has no `drawer`, so nothing remounts and a later load does not open it again.
-    const loaded = !presenter.vm.loading && presenter.vm.latestRevisionId !== null;
-    useEffect(() => {
-        if (drawer !== "settings" || !loaded) {
-            return;
+        if (vm.loading) {
+            return <OverlayLoader />;
         }
-        presenter.menuSettings.open();
-        replaceRouteParams((params: EditorRouteParams) => {
-            const next = { ...params };
-            delete next.drawer;
-            return next;
-        });
-    }, [presenter, drawer, loaded]);
+        if (vm.loadError) {
+            return (
+                <EmptyState
+                    title={LOAD_ERROR_TITLE}
+                    description={vm.loadError}
+                    actions={
+                        <Button
+                            variant={"secondary"}
+                            text={BACK_TEXT}
+                            onClick={() => goToRoute(Routes.List)}
+                        />
+                    }
+                />
+            );
+        }
 
-    useEditorHotkeys({ presenter });
-    useEditorLeaveGuard(presenter.vm.dirty);
+        let openLevel: OpenSettingsLevel = null;
+        if (vm.canReadSettings) {
+            openLevel = scope => goToRoute(Routes.Settings, { scope });
+        }
 
-    const { vm } = presenter;
-
-    if (vm.loading) {
-        return <OverlayLoader />;
-    }
-    if (vm.loadError) {
         return (
-            <EmptyState
-                title={LOAD_ERROR_TITLE}
-                description={vm.loadError}
-                actions={
-                    <Button
-                        variant={"secondary"}
-                        text={BACK_TEXT}
-                        onClick={() => goToRoute(Routes.List)}
+            <>
+                {/* Inert while a write runs; the overlay is outside it. */}
+                <div className={"contents"} inert={vm.savingText !== null}>
+                    {/* `vm.title` falls back to the loaded title while the draft title is blank. */}
+                    <Breadcrumb name="navigation.editor" label={vm.title} />
+                    <EditorToolbar presenter={presenter} />
+                    <ReadOnlyAlerts presenter={presenter} />
+                    <CopyProgressStrip presenter={presenter.copyEditor} />
+                    <SplitView namespace={SPLIT_VIEW_NAMESPACE}>
+                        <LeftPanel span={5}>
+                            <NodeTreePanel presenter={presenter} />
+                        </LeftPanel>
+                        <RightPanel span={7}>
+                            <NodeFormPanel presenter={presenter} />
+                        </RightPanel>
+                    </SplitView>
+                    <EditorDialogs presenter={presenter} />
+                    <RevisionsDrawer presenter={presenter} />
+                    <MenuSettingsDrawer presenter={presenter} onOpenLevel={openLevel} />
+                    {/* "Open" goes through the route, so a dirty editor asks first (leave guard). */}
+                    <LanguageCopiesDrawer
+                        presenter={presenter.languageCopies}
+                        onOpenMenu={copyMenuId => goToRoute(Routes.Editor, { menuId: copyMenuId })}
                     />
-                }
-            />
+                    {/* "Duplicate as new menu" of the locked identifier and the menu actions. */}
+                    <DuplicateMenuDialog
+                        presenter={presenter.duplicate}
+                        onDuplicated={(_group, title) => notifier.success(duplicatedText(title))}
+                    />
+                    <DetachCopyDialog presenter={presenter.detach} />
+                    <DeleteDialogs presenter={presenter} />
+                </div>
+                {/* A write blocks the editor until it returns: no route change or edit meanwhile. */}
+                {vm.savingText ? <OverlayLoader text={vm.savingText} /> : null}
+            </>
         );
     }
-
-    let openLevel: OpenSettingsLevel = null;
-    if (vm.canReadSettings) {
-        openLevel = scope => goToRoute(Routes.Settings, { scope });
-    }
-
-    return (
-        <>
-            {/* Inert while a write runs; the overlay is outside it. */}
-            <div className={"contents"} inert={vm.savingText !== null}>
-                {/* `vm.title` falls back to the loaded title while the draft title is blank. */}
-                <Breadcrumb name="navigation.editor" label={vm.title} />
-                <EditorToolbar presenter={presenter} />
-                <ReadOnlyAlerts presenter={presenter} />
-                <CopyProgressStrip presenter={presenter.copyEditor} />
-                <SplitView namespace={SPLIT_VIEW_NAMESPACE}>
-                    <LeftPanel span={5}>
-                        <NodeTreePanel presenter={presenter} />
-                    </LeftPanel>
-                    <RightPanel span={7}>
-                        <NodeFormPanel presenter={presenter} />
-                    </RightPanel>
-                </SplitView>
-                <EditorDialogs presenter={presenter} />
-                <RevisionsDrawer presenter={presenter} />
-                <MenuSettingsDrawer presenter={presenter} onOpenLevel={openLevel} />
-                {/* "Open" goes through the route, so a dirty editor asks first (leave guard). */}
-                <LanguageCopiesDrawer
-                    presenter={presenter.languageCopies}
-                    onOpenMenu={copyMenuId => goToRoute(Routes.Editor, { menuId: copyMenuId })}
-                />
-                {/* "Duplicate as new menu" of the locked identifier and the menu actions. */}
-                <DuplicateMenuDialog
-                    presenter={presenter.duplicate}
-                    onDuplicated={(_group, title) => notifier.success(duplicatedText(title))}
-                />
-                <DetachCopyDialog presenter={presenter.detach} />
-                <DeleteDialogs presenter={presenter} />
-            </div>
-            {/* A write blocks the editor until it returns: no route change or edit meanwhile. */}
-            {vm.savingText ? <OverlayLoader text={vm.savingText} /> : null}
-        </>
-    );
-});
+);
 
 /** One route's editor: a transient presenter in its own child container. */
 const MenuEditorScope = (props: MenuEditorViewProps) => {

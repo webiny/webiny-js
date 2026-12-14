@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import { Dialog } from "@webiny/admin-ui";
@@ -148,7 +148,7 @@ const RevisionItem = ({ presenter, row, onDelete }: ActionsProps) => {
     );
 };
 
-export const RevisionsDrawer = observer(({ presenter }: DrawerProps) => {
+export const RevisionsDrawer = createReactiveComponent(({ presenter }: DrawerProps) => {
     const [pending, setPending] = useState<RevisionRow | null>(null);
     const { vm } = presenter.revisions;
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Drawer, Tabs } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { MenuSettingsGeneralTab } from "./MenuSettingsGeneralTab.js";
@@ -21,7 +21,7 @@ export interface MenuSettingsDrawerProps {
  * The menu settings drawer, opened by the toolbar's "Menu settings" button. Edits
  * apply to the menu draft at once; the editor's Save saves them with the revision.
  */
-export const MenuSettingsDrawer = observer(
+export const MenuSettingsDrawer = createReactiveComponent(
     ({ presenter, onOpenLevel }: MenuSettingsDrawerProps) => {
         const { menuSettings } = presenter;
         const { vm } = menuSettings;

@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Button, IconButton, Text } from "@webiny/admin-ui";
 import { ReactComponent as PreviousIcon } from "@webiny/icons/arrow_upward.svg";
 import { ReactComponent as NextIcon } from "@webiny/icons/arrow_downward.svg";
@@ -39,7 +39,7 @@ const MarkButton = ({ copy, children }: MarkButtonProps) => {
  * The node form header's walk over the flagged nodes, in any menu, and a copy's marks of the node
  * (an original gets the walk only).
  */
-export const NodeFlagHeader = observer(
+export const NodeFlagHeader = createReactiveComponent(
     ({ copy, flaggedText, nodeId, copyEditor, showMarks = true }: NodeFlagHeaderProps) => {
         let walk: React.ReactNode = null;
         if (flaggedText) {

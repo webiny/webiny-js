@@ -1,5 +1,5 @@
 import React, { useMemo, useRef } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import {
     Alert,
     Button,
@@ -89,7 +89,7 @@ const indexNodes = (tree: EditorNode[]): Map<string, EditorNode> => {
  * The content of the editor's left panel: header, validation
  * issues without a node, and the node tree with drag and drop.
  */
-export const NodeTreePanel = observer(({ presenter }: NodeTreePanelProps) => {
+export const NodeTreePanel = createReactiveComponent(({ presenter }: NodeTreePanelProps) => {
     const focusRef = useRef<HTMLDivElement>(null);
     const { vm, generated, copyEditor } = presenter;
     const kinds = createNodeKinds(vm.nodeTypes);

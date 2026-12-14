@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Select } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as LanguageIcon } from "@webiny/icons/language.svg";
@@ -14,7 +14,7 @@ export interface LanguageSwitcherProps {
  * The original and its copies; picking another opens its editor, through the leave
  * guard. The editor loads it again on the new route params.
  */
-export const LanguageSwitcher = observer(({ presenter }: LanguageSwitcherProps) => {
+export const LanguageSwitcher = createReactiveComponent(({ presenter }: LanguageSwitcherProps) => {
     const { goToRoute } = useRouter();
     const { vm } = presenter;
     const current = vm.languageOptions.find(option => option.current);

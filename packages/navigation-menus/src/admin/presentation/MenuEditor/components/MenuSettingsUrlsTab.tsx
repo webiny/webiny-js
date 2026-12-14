@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Loader } from "@webiny/admin-ui";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 import { SettingsSectionsView } from "../../Settings/components/SettingsSectionsView.js";
@@ -15,7 +15,7 @@ export interface MenuSettingsUrlsTabProps {
 }
 
 /** The drawer's URLs tab: the menu-scope sections, the base URL warning and the load state. */
-export const MenuSettingsUrlsTab = observer(
+export const MenuSettingsUrlsTab = createReactiveComponent(
     ({ presenter, onOpenLevel }: MenuSettingsUrlsTabProps) => {
         const { vm } = presenter;
         if (vm.contextLoading) {
