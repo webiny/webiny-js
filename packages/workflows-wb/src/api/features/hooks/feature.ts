@@ -12,6 +12,7 @@ import { SyncReviewFolderOnPageMove } from "./SyncReviewFolderOnPageMove.js";
 import { SyncReviewFolderOnPageUpdate } from "./SyncReviewFolderOnPageUpdate.js";
 import { NullReviewStateOnPageRevisionCreate } from "./NullReviewStateOnPageRevisionCreate.js";
 import { NullReviewStateOnGraduatedVariantDecorator } from "./NullReviewStateOnGraduatedVariantDecorator.js";
+import { RequireForcePublishOnVariantReadyDecorator } from "./RequireForcePublishOnVariantReadyDecorator.js";
 import { OpenForcePublishScopeOnPagePublishDecorator } from "./OpenForcePublishScopeOnPagePublishDecorator.js";
 import { OverrideReviewOnForcedPagePublish } from "./OverrideReviewOnForcedPagePublish.js";
 import { RequireApprovedReviewOnPageSchedulePublishDecorator } from "~/api/features/scheduler/RequireApprovedReviewOnPageSchedulePublishDecorator.js";
@@ -39,6 +40,8 @@ export const WbHooksFeature = createFeature({
         container.register(NullReviewStateOnPageRevisionCreate);
         // A graduated variant is a new revision created through the CMS directly (D59).
         container.registerDecorator(NullReviewStateOnGraduatedVariantDecorator);
+        // Variants are not review targets; marking one ready needs force publish on a reviewed site.
+        container.registerDecorator(RequireForcePublishOnVariantReadyDecorator);
         // Trash and delete (D134, R73) and review cleanup after a page delete (R56, R81).
         container.register(BlockPageTrashWhileInReview);
         container.register(BlockPageDeleteWhileInReview);

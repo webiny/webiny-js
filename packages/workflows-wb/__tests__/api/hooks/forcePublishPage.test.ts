@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
+import { CreateExperimentUseCase } from "@webiny/api-website-builder/features/experiments/CreateExperiment/index.js";
+import { CreateVariantUseCase } from "@webiny/api-website-builder/features/variants/CreateVariant/index.js";
+import { UpdateVariantUseCase } from "@webiny/api-website-builder/features/variants/UpdateVariant/index.js";
 import { PublishPageUseCase } from "@webiny/api-website-builder/features/pages/PublishPage/index.js";
 import { GetActiveTargetReviewUseCase } from "@webiny/workflows/api/features/review/GetActiveTargetReview/index.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
@@ -80,5 +83,76 @@ describe("force publish of a page", () => {
         expect(result.isOk()).toBe(true);
         expect((await readPage(context, page.id)).status).toBe("published");
         expect(loggedErrors).toHaveLength(1);
+    });
+});
+
+describe("variants on a reviewed site", () => {
+    const createVariant = async (context: CmsContext) => {
+        const page = await createPage(context, { title: "Page A" });
+        const experiment = expectOk(
+            await context.container.resolve(CreateExperimentUseCase).execute({
+                pageEntryId: page.entryId,
+                baselineRevisionId: page.id,
+                name: "Experiment A"
+            })
+        );
+        return expectOk(
+            await context.container
+                .resolve(CreateVariantUseCase)
+                .execute({ experimentId: experiment.id, name: "Variant A" })
+        );
+    };
+
+    const updateVariant = (
+        context: CmsContext,
+        id: string,
+        data: { status?: "ready"; name?: string }
+    ) => {
+        return context.container.resolve(UpdateVariantUseCase).execute({ id, data });
+    };
+
+    it("lets a publisher without force publish draft a variant but not mark it ready", async () => {
+        const setup = await createUserContext();
+        await storeWbWorkflow(setup);
+        const variant = await createVariant(setup);
+        const context = await createUserContext({
+            permissions: WB_PUBLISHER_WITHOUT_FORCE_PUBLISH
+        });
+
+        const drafted = await updateVariant(context, variant.id, { name: "Renamed" });
+        const ready = await updateVariant(context, variant.id, { status: "ready" });
+
+        expect(drafted.isOk()).toBe(true);
+        expect(ready.isFail()).toBe(true);
+        expect(ready.error.code).toBe("Workflows/Variant/NotAuthorized");
+    });
+
+    it("lets a force publisher mark a variant ready and blocks others from changing it", async () => {
+        const setup = await createUserContext();
+        await storeWbWorkflow(setup);
+        const variant = await createVariant(setup);
+        const forcePublisher = await createUserContext({ permissions: WB_FORCE_PUBLISHER });
+        const publisher = await createUserContext({
+            permissions: WB_PUBLISHER_WITHOUT_FORCE_PUBLISH
+        });
+
+        const ready = await updateVariant(forcePublisher, variant.id, { status: "ready" });
+        const changed = await updateVariant(publisher, variant.id, { name: "Renamed" });
+
+        expect(ready.isOk()).toBe(true);
+        expect(changed.isFail()).toBe(true);
+        expect(changed.error.code).toBe("Workflows/Variant/NotAuthorized");
+    });
+
+    it("lets a publisher without force publish mark a variant ready when no workflow is bound", async () => {
+        const setup = await createUserContext();
+        const variant = await createVariant(setup);
+        const context = await createUserContext({
+            permissions: WB_PUBLISHER_WITHOUT_FORCE_PUBLISH
+        });
+
+        const ready = await updateVariant(context, variant.id, { status: "ready" });
+
+        expect(ready.isOk()).toBe(true);
     });
 });
