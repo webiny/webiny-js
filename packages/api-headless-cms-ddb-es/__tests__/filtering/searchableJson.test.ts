@@ -1,11 +1,17 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { CmsEntryListWhere } from "@webiny/api-headless-cms/types";
-import { createQuery, Query } from "./mocks";
-import { createModel, createFields } from "./mocks/fields";
+import { createQuery } from "./mocks";
+import { Query } from "./mocks";
+import { createModel } from "./mocks/fields";
+import { createFields } from "./mocks/fields";
 import { createTestContainer } from "~tests/helpers/createTestContainer";
 import { CmsEntryOpenSearchExecFiltering } from "@webiny/api-headless-cms-utils-os/features/CmsEntryOpenSearchExecFiltering";
 import { OpenSearchQueryBuilderOperator } from "@webiny/api-opensearch/features/OpenSearchQueryBuilderOperator/abstractions/OpenSearchQueryBuilderOperator.js";
-import { createExecFiltering, CreateExecFilteringResponse } from "./mocks/filtering";
+import { createExecFiltering } from "./mocks/filtering";
+import { CreateExecFilteringResponse } from "./mocks/filtering";
 
 describe("searchable-json filter", () => {
     let execFiltering: CreateExecFilteringResponse;

@@ -1,5 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
-import { Webiny, ApiError, ValidationError } from "~/index.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { Webiny } from "~/index.js";
+import { ApiError } from "~/index.js";
+import { ValidationError } from "~/index.js";
 
 interface Call {
     query: string;
@@ -179,11 +184,11 @@ describe("navigationMenus SDK", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error).toBeInstanceOf(ApiError);
-        expect((result.error as ApiError).data?.code).toBe("NavigationMenus/Menu/NotFound");
+        expect(result.error).toMatchObject({ data: { code: "NavigationMenus/Menu/NotFound" } });
 
         const treeResult = await sdk.navigationMenus.getNavigationMenuTree({ slug: "nope" });
         expect(treeResult.error).toBeInstanceOf(ApiError);
-        expect((treeResult.error as ApiError).data?.code).toBe("NavigationMenus/Menu/NotFound");
+        expect(treeResult.error).toMatchObject({ data: { code: "NavigationMenus/Menu/NotFound" } });
     });
 
     it("rejects an invalid extension field name without a request", async () => {

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createSearchableJsonFilterCreateHandler } from "~/handlers/searchableJsonFilterCreateHandler";
 import type { FieldFilterCreateRegistry } from "~/features/fieldFilterCreate/abstractions";
 
@@ -41,7 +43,7 @@ const create = ({
 const summarize = (results: FieldFilterCreateRegistry.Result[]) => {
     return results.map(item => ({
         path: item.path,
-        operation: (item.filter as unknown as { operation: string }).operation,
+        operation: item.filter.operation,
         negate: item.negate,
         compareValue: item.compareValue
     }));

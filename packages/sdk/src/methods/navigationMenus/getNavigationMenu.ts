@@ -8,9 +8,5 @@ export type { GetNavigationMenuParams };
 export const getNavigationMenu = createMethod(
     getNavigationMenuSchema,
     async (config, fetchFn, params) =>
-        fetchNavigationMenu<Record<string, unknown>>(
-            config,
-            fetchFn,
-            params as GetNavigationMenuParams
-        )
+        fetchNavigationMenu<Record<string, unknown>>(config, fetchFn, params)
 );
