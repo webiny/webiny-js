@@ -976,6 +976,26 @@ describe("MenuEditorPresenter language copies", () => {
             expect(presenter.vm.dirty).toBe(false);
         });
 
+        it("counts a node a refused save found unfinished as fix errors, and walks to it", async () => {
+            await setup({ copy: true, tree: createReviewTree() });
+            presenter.keepForm("c1", { unfinished: ["where"], state: [] });
+
+            await presenter.save();
+
+            expect(updateMenu).not.toHaveBeenCalled();
+            expect(presenter.vm.selectedId).toBe("c1");
+            const fixErrors = presenter.copyEditor.vm.flagCounts.find(
+                count => count.text === "Fix errors"
+            );
+            expect(fixErrors?.count).toBe(1);
+            expect(
+                presenter.copyEditor.vm.flagCounts.some(count => count.text === "Incomplete")
+            ).toBe(false);
+            presenter.select("p1");
+            presenter.copyEditor.selectFlagged("next");
+            expect(presenter.vm.selectedId).toBe("c1");
+        });
+
         it("lists a mark in the stale dialog of a Save", async () => {
             await setup({ copy: true, tree: createReviewTree() });
             updateMenu.mockResolvedValueOnce(Result.fail(staleError()));

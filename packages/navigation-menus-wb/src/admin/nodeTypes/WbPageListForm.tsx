@@ -48,20 +48,21 @@ const invalid = (message: string | null) => {
 };
 
 export const WbPageListForm = observer((props: NodeDataFormProps) => {
-    const { data, onChange, errors, readOnly, onUnfinished, saveAttempt } = props;
+    const { data, onChange, errors, readOnly, onKeep, kept, showUnfinished, saveAttempt } = props;
     const { presenter } = useFeature(WbPageListFormPresenterFeature);
     const { vm } = presenter;
     const { query } = vm;
 
     useEffect(() => {
-        presenter.init({ data, errors, onChange, onUnfinished, saveAttempt });
+        presenter.init({ data, errors, onChange, onKeep, kept, showUnfinished, saveAttempt });
         return () => presenter.dispose();
         // Mount only; later props go through `update`.
     }, [presenter]);
 
     useEffect(() => {
-        presenter.update({ data, errors, onChange, onUnfinished, saveAttempt });
-    }, [presenter, data, errors, onChange, onUnfinished, saveAttempt]);
+        presenter.update({ data, errors, onChange, onKeep, kept, showUnfinished, saveAttempt });
+        // `kept` and `showUnfinished` are read on mount only.
+    }, [presenter, data, errors, onChange, onKeep, saveAttempt]);
 
     const onMode = (mode: ListQueryMode) => {
         query.setMode(mode);

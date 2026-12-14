@@ -161,7 +161,9 @@ const Harness = (props: IHarnessProps) => {
         language: null,
         onTargetTitle: () => undefined,
         languageLabel: (code: string | null) => code ?? "Any language",
-        onUnfinished: () => undefined,
+        onKeep: () => undefined,
+        kept: null,
+        showUnfinished: false,
         saveAttempt: 0
     };
     return (

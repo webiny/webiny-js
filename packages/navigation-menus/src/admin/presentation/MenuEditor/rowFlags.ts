@@ -22,6 +22,8 @@ export interface RowFlagsInput {
     /** The preview's query error of a list node; shown only with `expands` and `previewLoaded`. */
     queryError: ListNodeQueryError | null;
     hasValidationIssues: boolean;
+    /** The node's data form keeps a condition without a value; shown without validation issues. */
+    incomplete: boolean;
     /** All descendants of a collapsed node with children; null otherwise. */
     collapsedDescendants: number | null;
     /** The last generated count of a collapsed list node; null when open or never read. */
@@ -40,6 +42,7 @@ export const WARNING: TagProps["variant"] = "warning-light";
 export const ACCENT: TagProps["variant"] = "accent-light";
 export const SUCCESS: TagProps["variant"] = "success-light";
 export const FIX_ERRORS_TEXT = "Fix errors";
+export const INCOMPLETE_TEXT = "Incomplete";
 export const UNKNOWN_TYPE_TEXT = "Unknown type";
 export const BROKEN_TEXT = "Broken";
 export const URL_NOT_BUILT_TEXT = "URL not built";
@@ -115,6 +118,8 @@ export const rowFlags = (input: RowFlagsInput): RowTag[] => {
 
     if (input.hasValidationIssues) {
         add(FIX_ERRORS_TEXT, DESTRUCTIVE);
+    } else if (input.incomplete) {
+        add(INCOMPLETE_TEXT, WARNING);
     }
     if (!input.known) {
         add(UNKNOWN_TYPE_TEXT, DESTRUCTIVE);

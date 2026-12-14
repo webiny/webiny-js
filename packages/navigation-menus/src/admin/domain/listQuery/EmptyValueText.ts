@@ -20,9 +20,13 @@ const TEXT_BY_KIND: Record<ValueInputKind, string | null> = {
 
 /** The error of a condition row saved without a value; none for an operator that takes no value. */
 export class EmptyValueText {
-    private constructor(public readonly text: string | null) {}
+    private constructor(private readonly kind: ValueInputKind) {}
 
     static for(kind: ValueInputKind): EmptyValueText {
-        return new EmptyValueText(TEXT_BY_KIND[kind]);
+        return new EmptyValueText(kind);
+    }
+
+    get text(): string | null {
+        return TEXT_BY_KIND[this.kind];
     }
 }

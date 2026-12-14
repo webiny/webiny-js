@@ -10,6 +10,7 @@ import type { IReactionDisposer } from "mobx";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import type { KeptFormState } from "~/admin/config/KeptFormState.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { SettingsFieldConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus, MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
@@ -162,6 +163,7 @@ const SAVED_TEXT = "Menu saved.";
 const SAVING_TEXT = "Saving…";
 const PUBLISHING_TEXT = "Publishing…";
 const FIX_ERRORS_TEXT = "Fix the errors before saving.";
+const CONDITION_WITHOUT_VALUE_TEXT = "Condition without a value";
 const FIX_SETTINGS_ERRORS_TEXT = "Fix the errors in Menu settings before saving.";
 const OPEN_SETTINGS_TEXT = "Open";
 const EDITS_COPIED_TEXT = "Edits copied.";
@@ -219,8 +221,10 @@ class MenuEditorPresenterImpl
     private focusErrors = 0;
     /** Bumped by every save: the selected node's data form shows its own errors. */
     private saveAttempts = 0;
-    /** The selected node's data keys its form reports as not ready to save. */
-    unfinishedKeys: string[] = [];
+    /** What each node's data form keeps while the node is not selected, by node id. */
+    private keptForms: Record<string, KeptFormState> = {};
+    /** The nodes a refused save found with unfinished keys, until their form reports none. */
+    private fixErrorIds: string[] = [];
     /** The last load applied the issues kept for its revision; the node form focuses them once. */
     private openedWithStoredIssues = false;
     menuIssues: MenuIssues = NO_MENU_ISSUES;
@@ -283,6 +287,8 @@ class MenuEditorPresenterImpl
             | "expandedIds"
             | "nodeIssues"
             | "generalIssues"
+            | "keptForms"
+            | "fixErrorIds"
             | "buildEndReaction"
             | "quietReload"
             | "revisionWrites"
@@ -323,7 +329,8 @@ class MenuEditorPresenterImpl
             dialog: observableRef,
             nodeIssues: observableRef,
             generalIssues: observableRef,
-            unfinishedKeys: observableRef,
+            keptForms: observableRef,
+            fixErrorIds: observableRef,
             menuIssues: observableRef,
             saveWarnings: observableRef,
             draft: false,
@@ -373,8 +380,36 @@ class MenuEditorPresenterImpl
         return this.saveAttempts;
     }
 
-    setUnfinished(keys: string[]): void {
-        this.unfinishedKeys = keys;
+    /** The selected node's entry in `keptForms`. */
+    get unfinishedKeys(): string[] {
+        const selectedId = this.selectedId;
+        if (selectedId === null || !Object.hasOwn(this.keptForms, selectedId)) {
+            return [];
+        }
+        return this.keptForms[selectedId].unfinished;
+    }
+
+    keptState(nodeId: string): unknown {
+        return Object.hasOwn(this.keptForms, nodeId) ? this.keptForms[nodeId].state : null;
+    }
+
+    keepForm(nodeId: string, state: KeptFormState | null): void {
+        if (this.readOnlyReason() !== null || !findNode(this.tree, nodeId)) {
+            return;
+        }
+        const current = Object.hasOwn(this.keptForms, nodeId) ? this.keptForms[nodeId] : null;
+        if (!compareStructural(current, state)) {
+            const keptForms = { ...this.keptForms };
+            if (state) {
+                keptForms[nodeId] = state;
+            } else {
+                delete keptForms[nodeId];
+            }
+            this.keptForms = keptForms;
+        }
+        if (!state || state.unfinished.length === 0) {
+            this.dropFixErrors([nodeId]);
+        }
     }
 
     get openedWithIssues(): boolean {
@@ -429,6 +464,8 @@ class MenuEditorPresenterImpl
             dialog: this.dialog,
             publishDisabledReason: this.publishDisabledReason(),
             nodeIssues: this.nodeIssues,
+            fixErrorIds: this.fixErrorIds,
+            incompleteIds: this.incompleteNodes().map(node => node.id),
             generalIssues: this.generalIssues,
             menuIssues: this.menuIssues,
             listNodeCount,
@@ -944,7 +981,12 @@ class MenuEditorPresenterImpl
             return false;
         }
         this.saveAttempts++;
-        if (this.unfinishedKeys.length > 0) {
+        const incompleteIds = this.incompleteNodes().map(node => node.id);
+        if (incompleteIds.length > 0) {
+            this.fixErrorIds = incompleteIds;
+            const incomplete = new Set(incompleteIds);
+            const firstId = this.firstNodeIn(incomplete);
+            this.select(firstId);
             this.focusErrors++;
             this.notifier?.error(FIX_ERRORS_TEXT);
             return false;
@@ -970,6 +1012,8 @@ class MenuEditorPresenterImpl
             this.saving = false;
             this.adoptSave(saved);
             this.nodeIssues = {};
+            this.keptForms = {};
+            this.fixErrorIds = [];
             this.generalIssues = [];
             this.menuIssues = NO_MENU_ISSUES;
         });
@@ -1317,8 +1361,10 @@ class MenuEditorPresenterImpl
         this.editorCopies.copiesRead(data);
     }
 
+    /** The nodes with save issues and the nodes a refused save found unfinished. */
     validationIds(): ReadonlySet<string> {
-        return new Set(Object.keys(this.nodeIssues));
+        const ids = [...Object.keys(this.nodeIssues), ...this.fixErrorIds];
+        return new Set(ids);
     }
 
     /** The search ∩ the copy filter; reads no view model. */
@@ -1393,7 +1439,8 @@ class MenuEditorPresenterImpl
         this.dialog = null;
         this.nodeIssues = {};
         this.generalIssues = [];
-        this.unfinishedKeys = [];
+        this.keptForms = {};
+        this.fixErrorIds = [];
         this.menuIssues = NO_MENU_ISSUES;
         this.saveWarnings = [];
         this.openedWithStoredIssues = false;
@@ -1406,12 +1453,49 @@ class MenuEditorPresenterImpl
     }
 
     /**
-     * The tree, the menu draft, or a data form's unfinished keys (the quiet reload and the leave
-     * guard).
+     * The tree, the menu draft, or a node's data form with unfinished keys (the quiet reload and
+     * the leave guard).
      */
     private isDirty(): boolean {
         const treeChanged = JSON.stringify(this.tree) !== JSON.stringify(this.loadedTree);
-        return treeChanged || this.draft.dirty || this.unfinishedKeys.length > 0;
+        return treeChanged || this.draft.dirty || this.incompleteNodes().length > 0;
+    }
+
+    /** The nodes whose kept form has unfinished keys, in tree order. */
+    private incompleteNodes(): EditorNode[] {
+        const found: EditorNode[] = [];
+        const walk = (nodes: EditorNode[]): void => {
+            for (const node of nodes) {
+                const kept = Object.hasOwn(this.keptForms, node.id)
+                    ? this.keptForms[node.id]
+                    : null;
+                if (kept && kept.unfinished.length > 0) {
+                    found.push(node);
+                }
+                walk(node.children);
+            }
+        };
+        walk(this.tree);
+        return found;
+    }
+
+    /** Forgets what the forms of these nodes kept. */
+    private dropKeptForms(ids: string[]): void {
+        const dropped = ids.filter(id => Object.hasOwn(this.keptForms, id));
+        if (dropped.length > 0) {
+            const keptForms = { ...this.keptForms };
+            for (const id of dropped) {
+                delete keptForms[id];
+            }
+            this.keptForms = keptForms;
+        }
+        this.dropFixErrors(ids);
+    }
+
+    private dropFixErrors(ids: string[]): void {
+        if (this.fixErrorIds.some(id => ids.includes(id))) {
+            this.fixErrorIds = this.fixErrorIds.filter(id => !ids.includes(id));
+        }
     }
 
     private title(): string {
@@ -1578,7 +1662,8 @@ class MenuEditorPresenterImpl
         this.nodeIssues = mapped.byNode;
         this.generalIssues = mapped.general;
         this.menuIssues = mapped.menu;
-        const firstNode = this.firstNodeWithIssues();
+        const issueIds = new Set(Object.keys(this.nodeIssues));
+        const firstNode = this.firstNodeIn(issueIds);
         if (firstNode !== null) {
             this.select(firstNode);
             this.focusErrors++;
@@ -1588,7 +1673,8 @@ class MenuEditorPresenterImpl
     /** Issues kept from a refused publish or rollback; with issues in settings only, those open. */
     private openWithIssues(issues: NavigationMenuValidationIssue[]): void {
         this.applyIssues(issues);
-        const hasNodeIssues = this.firstNodeWithIssues() !== null;
+        const issueIds = new Set(Object.keys(this.nodeIssues));
+        const hasNodeIssues = this.firstNodeIn(issueIds) !== null;
         this.openedWithStoredIssues = hasNodeIssues;
         if (!this.hasMenuIssues()) {
             return;
@@ -1607,11 +1693,11 @@ class MenuEditorPresenterImpl
         return this.menuIssues.title !== null || Object.keys(this.menuIssues.settings).length > 0;
     }
 
-    /** In tree order. */
-    private firstNodeWithIssues(): string | null {
+    /** The first of the ids in tree order. */
+    private firstNodeIn(ids: ReadonlySet<string>): string | null {
         const walk = (nodes: EditorNode[]): string | null => {
             for (const item of nodes) {
-                if (Object.hasOwn(this.nodeIssues, item.id)) {
+                if (ids.has(item.id)) {
                     return item.id;
                 }
                 const found = walk(item.children);
@@ -1624,7 +1710,10 @@ class MenuEditorPresenterImpl
         return walk(this.tree);
     }
 
-    /** Draft edits first; a setting is named by its field label, else its key. */
+    /**
+     * Draft edits first, then the tree's, then the nodes with a condition without a value; a
+     * setting is named by its field label, else its key.
+     */
     private unsavedEdits(): UnsavedEdit[] {
         const fields = this.nodeFields.fields;
         const draftEdits = this.draft.edits(key => this.menuSettings.fieldFor(key)?.label ?? key);
@@ -1634,7 +1723,12 @@ class MenuEditorPresenterImpl
             typeLabel: type => this.typeLabel(type),
             fieldLabel: fieldId => fields.find(field => field.fieldId === fieldId)?.label ?? fieldId
         });
-        return [...draftEdits, ...treeEdits];
+        const incompleteEdits = this.incompleteNodes().map((node): UnsavedEdit => ({
+            nodeId: node.id,
+            title: this.nodeTitle(node),
+            description: CONDITION_WITHOUT_VALUE_TEXT
+        }));
+        return [...draftEdits, ...treeEdits, ...incompleteEdits];
     }
 
     private searchActive(): boolean {
@@ -1764,6 +1858,7 @@ class MenuEditorPresenterImpl
             overrides: undefined,
             expandPlacement: undefined
         });
+        this.dropKeptForms([id]);
         this.generated.drop(id);
         if (!this.expandedIds.includes(id)) {
             return;
@@ -1793,6 +1888,15 @@ class MenuEditorPresenterImpl
         }
         if (removed) {
             const subtree = [removed];
+            const subtreeIds: string[] = [];
+            const collect = (nodes: EditorNode[]): void => {
+                for (const node of nodes) {
+                    subtreeIds.push(node.id);
+                    collect(node.children);
+                }
+            };
+            collect(subtree);
+            this.dropKeptForms(subtreeIds);
             this.applyExpanded(this.expandedIds.filter(item => findNode(subtree, item) === null));
             const counted = Object.keys(this.generated.vm.lastCounts);
             const removedCounts = counted.filter(item => findNode(subtree, item) !== null);
