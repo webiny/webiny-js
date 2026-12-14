@@ -24,19 +24,21 @@
 
 ## Task 1: R2 in navigation-menus MenuEditor components
 
-Files: every non-test `.tsx` under `packages/navigation-menus/src/admin/presentation/MenuEditor/` importing `observer` (~33). Check no helper or variable is named `observer` before replacing. Tests: every test file next to a changed component, plus MenuEditorView, NodeFormPanel, NodeTreePanel, EditorDialogs. Build `-p @webiny/navigation-menus --no-cache`.
+Files: the 33 non-test `.tsx` under `packages/navigation-menus/src/admin/presentation/MenuEditor/components/` importing `observer` (each has exactly `import { observer } from "mobx-react-lite";`; NodeFormPanel has ~12 wrappers — replace every call in each file). Import `createReactiveComponent` from `"@webiny/app-admin"` (root). Check no helper or variable is named `observer` before replacing. Tests: every test file next to a changed component, plus MenuEditorView, NodeFormPanel, NodeTreePanel, EditorDialogs. Build `-p @webiny/navigation-menus --no-cache`.
 
 Commit: `refactor(navigation-menus): createReactiveComponent in the menu editor`.
 
 ## Task 2: R2 in the rest, R3
 
-Files: the remaining non-test `observer` files in `navigation-menus` (Lifecycle, LanguageCopies, NavigationSettings, MenuList, NewMenu, Settings, config, settingsFields), `navigation-menus-cms` (ModelSelect, CmsEntryForm, CmsEntryListForm), `navigation-menus-wb` (WbPageForm, WbPageListForm); the three R3 features. `yarn adio`; drop `mobx-react-lite` where unused. Tests next to every changed file. Builds for all three packages.
+Files (23): `navigation-menus` MenuList (MenuListView, MenuListFilters, MenuListTable), Lifecycle (DuplicateMenuDialog, DeleteMenuDialogs, DetachCopyDialog, DeleteMenuBlockedDialog, DeleteMenuDialog), NavigationSettings (SettingsStaleDialog, SettingsScopeList, NavigationSettingsView, CodeChangedAlert), LanguageCopies (CreateCopyDialog, CopyLineActionsMenu, LanguageCopiesDrawer, CopyLineItem, SourceChangesItem), NewMenu (NewMenuDialog); `navigation-menus-cms` (ModelSelect, nodeTypes/CmsEntryForm, nodeTypes/CmsEntryListForm); `navigation-menus-wb` (WbPageForm, WbPageListForm). Each file has exactly `import { observer } from "mobx-react-lite";`; several have several wrappers: replace every call in the file. Import `createReactiveComponent` from `"@webiny/app-admin"` (root).
+R3: `MenuBuildMessagesFeature` resolve `{ messages: container.resolve(MenuBuildMessages) }` (not the event handler); `PendingRevisionIssuesFeature` resolve `{ issues: container.resolve(PendingRevisionIssues) }`; `CmsModelSegmentsFeature` resolve `{ segments: container.resolve(<its abstraction>) }`.
+Dependencies: `navigation-menus` KEEPS `mobx-react-lite` (two tests import it: `ListQuery/ConditionBuilder.test.tsx`, `ListQuery/RawWhereEditor.test.tsx`); drop it from `navigation-menus-cms` and `navigation-menus-wb` package.json (keep `mobx`); then `yarn > /dev/null 2>&1` and `yarn adio`. Tests next to every changed file. Builds for all three packages.
 
 Commit: `refactor(navigation-menus): createReactiveComponent and feature resolve`.
 
 ## Task 3: R1
 
-Files from Decision 2 (re-grep `&& (\?<` in non-test `.tsx` first). Tests next to every changed file plus the Settings view tests. Builds for touched packages.
+Files (24 lines): `WbPageForm.tsx:46,47`; `config/SettingsField.tsx:23,24,31,38,45,48`; `settingsFields/UrlTemplateSettingInput.tsx:201,208,209,227,252,266`; `Settings/components/SettingSourceChain.tsx:61`, `SettingsSectionsView.tsx:84,94,107,115,124`, `InheritedSettingField.tsx:55,121`, `SegmentItem.tsx:60`, `SegmentItemFooter.tsx:25` (re-grep with `--include="*.tsx"` quoted). `cond && array.map(...)` (SettingsSectionsView:107, InheritedSettingField:121) becomes `cond ? array.map(...) : null`. Tests next to every changed file plus the Settings view tests. Builds for touched packages.
 
 Commit: `refactor(navigation-menus): explicit null rendering`.
 
@@ -47,6 +49,8 @@ My own sweep of touched test files, static chain, builds, deploy admin to dev, a
 ## Review Focus
 
 - No runtime change (same function, same render output).
-- No `observer` import left in non-test admin source of the three packages.
+- No `observer` import left in non-test admin source of the three packages (the two ListQuery tests keep `mobx-react-lite`).
 - No `&&` JSX left.
 - `mobx-react-lite` removed only where nothing uses it.
+
+Review (2026-12-14, architect): Approve with corrections; applied (exact file lists, root import, adio detail, R3 resolve shapes, R1 lines).
