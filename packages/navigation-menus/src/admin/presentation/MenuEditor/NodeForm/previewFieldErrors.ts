@@ -8,7 +8,7 @@ export interface PreviewFieldErrors {
 }
 
 /**
- * The node's preview issues through the save issue rule (`mapValidationIssues`, preflight F6):
+ * The node's preview issues through the save issue rule (`mapValidationIssues`):
  * the `title` and `data.*` tails; the rest is the preview widget's.
  */
 export const previewFieldErrors = (

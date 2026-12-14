@@ -1,6 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, Select } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";

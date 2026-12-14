@@ -1,10 +1,9 @@
-import type { MenuCopyItem, MenuCopyRoot } from "~/admin/domain/MenuCopyItem.js";
-import type {
-    MenuGroupData,
-    MenuRecordData,
-    MenuEditToken,
-    MenuRevisionData
-} from "~/admin/domain/MenuDetails.js";
+import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuCopyRoot } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
+import type { MenuRecordData } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuRevisionData } from "~/admin/domain/MenuDetails.js";
 import type { ViewedRevision } from "./abstractions.js";
 
 /** The raw editor fields the not-built members read (never `vm`: the build status view model reads them). */

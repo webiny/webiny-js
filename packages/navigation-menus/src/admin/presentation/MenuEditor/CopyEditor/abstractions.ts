@@ -2,12 +2,10 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import type { SyncModeSelectOptionVm } from "../../LanguageCopies/abstractions.js";
 import type { CopyEditorHost } from "../CopyEditorHost.js";
-import type {
-    CopyFilterResult,
-    CopyFlagCount,
-    CopyProgress,
-    CopyTreeFilter
-} from "./CopyTreeReview.js";
+import type { CopyFilterResult } from "./CopyTreeReview.js";
+import type { CopyFlagCount } from "./CopyTreeReview.js";
+import type { CopyProgress } from "./CopyTreeReview.js";
+import type { CopyTreeFilter } from "./CopyTreeReview.js";
 import type { OriginalTitles } from "./OriginalTitles.js";
 
 export type FlaggedDirection = "next" | "previous";

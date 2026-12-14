@@ -1,4 +1,6 @@
-import { compareStructural, makeAutoObservable, observableRef } from "mobx";
+import { compareStructural } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import type { MenuRevisionData } from "~/admin/domain/MenuDetails.js";
 import type { UnsavedEdit } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
 import type { MenuDraftSaveFields } from "./MenuDraftSaveFields.js";

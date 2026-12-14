@@ -1,20 +1,19 @@
 import type { TagProps } from "@webiny/admin-ui";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
-import type { EditorNode, NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
-import {
-    ACCENT,
-    BROKEN_TEXT,
-    CHANGED_BY_SYNC_TEXT,
-    DESTRUCTIVE,
-    FIX_ERRORS_TEXT,
-    MISSING_TRANSLATION_TEXT,
-    MOVED_BY_SYNC_TEXT,
-    NEEDS_TRANSLATION_TEXT,
-    RULE_INVALID_TEXT,
-    UNKNOWN_TYPE_TEXT,
-    URL_NOT_BUILT_TEXT,
-    WARNING
-} from "../rowFlags.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
+import { ACCENT } from "../rowFlags.js";
+import { BROKEN_TEXT } from "../rowFlags.js";
+import { CHANGED_BY_SYNC_TEXT } from "../rowFlags.js";
+import { DESTRUCTIVE } from "../rowFlags.js";
+import { FIX_ERRORS_TEXT } from "../rowFlags.js";
+import { MISSING_TRANSLATION_TEXT } from "../rowFlags.js";
+import { MOVED_BY_SYNC_TEXT } from "../rowFlags.js";
+import { NEEDS_TRANSLATION_TEXT } from "../rowFlags.js";
+import { RULE_INVALID_TEXT } from "../rowFlags.js";
+import { UNKNOWN_TYPE_TEXT } from "../rowFlags.js";
+import { URL_NOT_BUILT_TEXT } from "../rowFlags.js";
+import { WARNING } from "../rowFlags.js";
 import { STATUS_LIGHT } from "../../statusTag.js";
 import { STATUS_STRONG } from "../../statusTag.js";
 

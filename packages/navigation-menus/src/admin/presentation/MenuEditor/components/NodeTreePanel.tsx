@@ -1,25 +1,26 @@
-import React, { useMemo, useRef } from "react";
+import React from "react";
+import { useMemo } from "react";
+import { useRef } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import {
-    Alert,
-    Button,
-    Card,
-    EmptyState,
-    Grid,
-    Heading,
-    Icon,
-    Input,
-    ProgressBar,
-    Separator,
-    Text,
-    Tree,
-    type DropOptions,
-    type NodeDto
-} from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Card } from "@webiny/admin-ui";
+import { EmptyState } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { ProgressBar } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tree } from "@webiny/admin-ui";
+import type { DropOptions } from "@webiny/admin-ui";
+import type { NodeDto } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { toTreeNodes, type EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
+import { toTreeNodes } from "~/admin/domain/menuTree/toTreeNodes.js";
+import type { EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
 import { countNodes } from "~/admin/domain/menuTree/treeQueries.js";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
@@ -31,7 +32,9 @@ import { CopyTreeFilterBar } from "./CopyTreeFilterBar.js";
 import { DeletedInCopySection } from "./DeletedInCopySection.js";
 import { NodeTreeFocusArea } from "./NodeTreeFocusArea.js";
 import { NodeTreeRow } from "./NodeTreeRow.js";
-import { canDropOnRow, handleTreeDrop, TREE_ROOT_ID } from "./treeDrop.js";
+import { canDropOnRow } from "./treeDrop.js";
+import { handleTreeDrop } from "./treeDrop.js";
+import { TREE_ROOT_ID } from "./treeDrop.js";
 
 const MUTED = "text-neutral-strong";
 const SEARCH_PLACEHOLDER = "Search titles, targets, URLs";
@@ -105,11 +108,14 @@ export const NodeTreePanel = createReactiveComponent(({ presenter }: NodeTreePan
         filterIds: vm.filterIds ? new Set(vm.filterIds) : null
     });
     const nodesById = indexNodes(vm.tree);
-    const listIds = new Set(
-        vm.canEdit
-            ? [...nodesById.values()].filter(node => kinds.expands(node.type)).map(node => node.id)
-            : []
-    );
+    const listIds = new Set<string>();
+    if (vm.canEdit) {
+        for (const node of nodesById.values()) {
+            if (kinds.expands(node.type)) {
+                listIds.add(node.id);
+            }
+        }
+    }
     const leafKey = leafIds(rows, listIds).join("\n");
     // A stable array while the leaves stay the same: a new one starts the `Tree` over.
     const lockedIds = useMemo(() => (leafKey ? leafKey.split("\n") : []), [leafKey]);

@@ -1,6 +1,7 @@
 import type { NodeDto } from "@webiny/admin-ui";
 import { canMoveTo } from "~/admin/domain/menuTree/canMoveTo.js";
-import type { EditorNode, NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 

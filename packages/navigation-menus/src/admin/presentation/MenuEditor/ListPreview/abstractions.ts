@@ -45,7 +45,7 @@ export interface ListPreviewVm {
     queryError: string | null;
     /** The last request failed. */
     failed: boolean;
-    /** The last answer's signal, kept while a newer request loads (check N10). */
+    /** The last answer's signal, kept while a newer request loads. */
     signal: QueryInvalidPreviewSignal | null;
 }
 

@@ -1,7 +1,12 @@
-import React, { useState } from "react";
+import React from "react";
+import { useState } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, Checkbox, Dialog, Text } from "@webiny/admin-ui";
-import type { IMenuEditorPresenter, MoveInCopyDialogState } from "../abstractions.js";
+import { Button } from "@webiny/admin-ui";
+import { Checkbox } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MoveInCopyDialogState } from "../abstractions.js";
 
 const DONT_ASK_TEXT = "Don't ask again in this menu";
 const MOVE_TEXT = "Move anyway";

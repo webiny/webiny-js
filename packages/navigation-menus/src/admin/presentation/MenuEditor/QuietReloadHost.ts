@@ -1,6 +1,8 @@
-import type { MenuDetails, MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { MenuEditorLoadInput, ViewedRevision } from "./abstractions.js";
+import type { MenuEditorLoadInput } from "./abstractions.js";
+import type { ViewedRevision } from "./abstractions.js";
 
 /** What the quiet reload reads from and writes to the editor presenter. */
 export interface QuietReloadHost {

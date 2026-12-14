@@ -1,6 +1,9 @@
 import React from "react";
-import { List, Tag, Tooltip } from "@webiny/admin-ui";
-import type { ListPreviewRow, ListPreviewRowReason } from "../ListPreview/abstractions.js";
+import { List } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import type { ListPreviewRow } from "../ListPreview/abstractions.js";
+import type { ListPreviewRowReason } from "../ListPreview/abstractions.js";
 
 const REASON_TAG: Record<ListPreviewRowReason, string> = {
     noUrl: "No URL",

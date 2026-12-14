@@ -1,10 +1,13 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { DropdownMenu, IconButton, useToast } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
-import type { IMenuEditorPresenter, MoveDirection } from "../abstractions.js";
+import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { MoveDirection } from "../abstractions.js";
 
 export interface NodeActionsMenuProps {
     presenter: IMenuEditorPresenter;
@@ -30,7 +33,7 @@ interface ItemWithReasonProps {
     children: React.ReactElement;
 }
 
-// Designer answer: the node form footer is gone; the id is copied from the node actions.
+// The id is copied from the node actions.
 const COPY_ID_TEXT = "Copy node id";
 const ID_COPIED_TEXT = "Node id copied";
 const MARK_TRANSLATED_TEXT = "Mark as translated";
