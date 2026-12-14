@@ -65,10 +65,10 @@ class SearchableJsonFilterImpl implements CmsEntryOpenSearchFilter.Interface {
 
             if (leaf.operator === "contains" || leaf.operator === "startsWith") {
                 const keywordPath = [...basePath, ...leaf.path, "keyword"].join(".");
-                const texts =
-                    leaf.operator === "contains"
-                        ? String(leaf.value).trim().split(/\s+/)
-                        : [String(leaf.value)];
+                let texts = [String(leaf.value)];
+                if (leaf.operator === "contains") {
+                    texts = String(leaf.value).trim().split(/\s+/);
+                }
                 for (const text of texts) {
                     const escaped = text.replace(/[\\*?]/g, match => `\\${match}`);
                     const pattern = leaf.operator === "contains" ? `*${escaped}*` : `${escaped}*`;

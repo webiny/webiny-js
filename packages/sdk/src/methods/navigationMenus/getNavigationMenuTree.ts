@@ -2,12 +2,9 @@ import { Result } from "../../Result.js";
 import { createMethod } from "../../utils/createMethod.js";
 import { getNavigationMenuSchema } from "./schemas.js";
 import { fetchNavigationMenu } from "./fetchNavigationMenu.js";
-import type { GetNavigationMenuParams } from "./fetchNavigationMenu.js";
-import type {
-    NavigationMenuNode,
-    NavigationMenuTree,
-    NavigationMenuTreeNode
-} from "./navigationMenusTypes.js";
+import type { NavigationMenuNode } from "./navigationMenusTypes.js";
+import type { NavigationMenuTree } from "./navigationMenusTypes.js";
+import type { NavigationMenuTreeNode } from "./navigationMenusTypes.js";
 
 const nest = <TExtensions>(flat: NavigationMenuNode<TExtensions>[]) => {
     // The server guarantees unique node ids (parent id + key, see MenuBuilder in navigation-menus) and
@@ -34,11 +31,7 @@ const nest = <TExtensions>(flat: NavigationMenuNode<TExtensions>[]) => {
 export const getNavigationMenuTree = createMethod(
     getNavigationMenuSchema,
     async (config, fetchFn, params) => {
-        const result = await fetchNavigationMenu<Record<string, unknown>>(
-            config,
-            fetchFn,
-            params as GetNavigationMenuParams
-        );
+        const result = await fetchNavigationMenu<Record<string, unknown>>(config, fetchFn, params);
         if (result.isFail()) {
             return Result.fail(result.error);
         }

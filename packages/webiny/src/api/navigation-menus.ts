@@ -16,8 +16,6 @@ export {
     NavigationMenuWatchTrigger
 } from "@webiny/navigation-menus/api/contracts/index.js";
 export type {
-    INavigationMenuWatchTrigger,
-    INavigationNodeType,
     NavigationMenuNode,
     NavigationNodeTypeContext,
     NavigationNodeResolution,
@@ -26,7 +24,6 @@ export type {
     NavigationNodeQueryError,
     NavigationNodeDataIssue,
     NavigationNodeLanguageMapping,
-    INavigationSettingsField,
     NavigationSettingsFieldIssue,
     NavigationSettingsFieldValidateInput,
     NavigationSettingsFieldPlaceholder,
