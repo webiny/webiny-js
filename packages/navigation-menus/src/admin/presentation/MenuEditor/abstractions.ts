@@ -211,6 +211,12 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly saveAttempt: number;
     /** A node's data form keeps its state (`NodeDataFormProps.onKeep`); refused in read-only. */
     keepForm(nodeId: string, state: KeptFormState | null): void;
+    /** The node's data form keeps a condition without a value. */
+    isIncomplete(nodeId: string): boolean;
+    /** The node has save issues, or a refused save found its data form unfinished. */
+    hasFixErrors(nodeId: string): boolean;
+    /** A refused save found the node's data form unfinished (`NodeDataFormProps.showUnfinished`). */
+    showsUnfinished(nodeId: string): boolean;
     /** The `state` the node's data form last kept, `null` when none (`NodeDataFormProps.kept`). */
     keptState(nodeId: string): unknown;
     /**

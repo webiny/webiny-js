@@ -380,13 +380,27 @@ class MenuEditorPresenterImpl
         return this.saveAttempts;
     }
 
-    /** The selected node's entry in `keptForms`. */
     get unfinishedKeys(): string[] {
         const selectedId = this.selectedId;
         if (selectedId === null || !Object.hasOwn(this.keptForms, selectedId)) {
             return [];
         }
         return this.keptForms[selectedId].unfinished;
+    }
+
+    isIncomplete(nodeId: string): boolean {
+        if (!Object.hasOwn(this.keptForms, nodeId)) {
+            return false;
+        }
+        return this.keptForms[nodeId].unfinished.length > 0;
+    }
+
+    hasFixErrors(nodeId: string): boolean {
+        return Object.hasOwn(this.nodeIssues, nodeId) || this.fixErrorIds.includes(nodeId);
+    }
+
+    showsUnfinished(nodeId: string): boolean {
+        return this.fixErrorIds.includes(nodeId);
     }
 
     keptState(nodeId: string): unknown {
@@ -1012,7 +1026,6 @@ class MenuEditorPresenterImpl
             this.saving = false;
             this.adoptSave(saved);
             this.nodeIssues = {};
-            this.keptForms = {};
             this.fixErrorIds = [];
             this.generalIssues = [];
             this.menuIssues = NO_MENU_ISSUES;
@@ -1466,10 +1479,7 @@ class MenuEditorPresenterImpl
         const found: EditorNode[] = [];
         const walk = (nodes: EditorNode[]): void => {
             for (const node of nodes) {
-                const kept = Object.hasOwn(this.keptForms, node.id)
-                    ? this.keptForms[node.id]
-                    : null;
-                if (kept && kept.unfinished.length > 0) {
+                if (this.isIncomplete(node.id)) {
                     found.push(node);
                 }
                 walk(node.children);
@@ -1479,7 +1489,6 @@ class MenuEditorPresenterImpl
         return found;
     }
 
-    /** Forgets what the forms of these nodes kept. */
     private dropKeptForms(ids: string[]): void {
         const dropped = ids.filter(id => Object.hasOwn(this.keptForms, id));
         if (dropped.length > 0) {
@@ -1657,24 +1666,25 @@ class MenuEditorPresenterImpl
      * Flags the issues' nodes, the general and the menu issues, and selects the first flagged
      * node for the node form to focus.
      */
-    private applyIssues(issues: NavigationMenuValidationIssue[]): void {
+    private applyIssues(issues: NavigationMenuValidationIssue[]): string | null {
         const mapped = mapValidationIssues(issues);
         this.nodeIssues = mapped.byNode;
         this.generalIssues = mapped.general;
         this.menuIssues = mapped.menu;
-        const issueIds = new Set(Object.keys(this.nodeIssues));
+        const issueNodeIds = Object.keys(mapped.byNode);
+        const issueIds = new Set(issueNodeIds);
         const firstNode = this.firstNodeIn(issueIds);
         if (firstNode !== null) {
             this.select(firstNode);
             this.focusErrors++;
         }
+        return firstNode;
     }
 
     /** Issues kept from a refused publish or rollback; with issues in settings only, those open. */
     private openWithIssues(issues: NavigationMenuValidationIssue[]): void {
-        this.applyIssues(issues);
-        const issueIds = new Set(Object.keys(this.nodeIssues));
-        const hasNodeIssues = this.firstNodeIn(issueIds) !== null;
+        const firstNode = this.applyIssues(issues);
+        const hasNodeIssues = firstNode !== null;
         this.openedWithStoredIssues = hasNodeIssues;
         if (!this.hasMenuIssues()) {
             return;
@@ -1888,15 +1898,9 @@ class MenuEditorPresenterImpl
         }
         if (removed) {
             const subtree = [removed];
-            const subtreeIds: string[] = [];
-            const collect = (nodes: EditorNode[]): void => {
-                for (const node of nodes) {
-                    subtreeIds.push(node.id);
-                    collect(node.children);
-                }
-            };
-            collect(subtree);
-            this.dropKeptForms(subtreeIds);
+            const keptIds = [...Object.keys(this.keptForms), ...this.fixErrorIds];
+            const removedKept = keptIds.filter(item => findNode(subtree, item) !== null);
+            this.dropKeptForms(removedKept);
             this.applyExpanded(this.expandedIds.filter(item => findNode(subtree, item) === null));
             const counted = Object.keys(this.generated.vm.lastCounts);
             const removedCounts = counted.filter(item => findNode(subtree, item) !== null);
