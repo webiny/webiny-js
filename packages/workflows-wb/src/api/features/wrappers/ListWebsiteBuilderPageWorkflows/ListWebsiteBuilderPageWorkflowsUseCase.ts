@@ -4,6 +4,7 @@ import { WbPermissions } from "@webiny/api-website-builder/features/permissions/
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import { canReadWbWorkflows } from "../shared/canReadWbWorkflows.js";
 import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowReaderView } from "@webiny/workflows/api/domain/workflow/WorkflowReaderView.js";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/ListWorkflows/index.js";
 import { WB_PAGE_NAMESPACE } from "~/shared/WB_PAGE_NAMESPACE.js";
@@ -27,7 +28,9 @@ class ListWebsiteBuilderPageWorkflowsUseCaseImpl implements UseCase.Interface {
             return Result.fail(actor.error);
         }
         let canRead: boolean;
+        let canEdit: boolean;
         try {
+            canEdit = await this.workflowsPermissions.canEdit();
             canRead = await canReadWbWorkflows(this.workflowsPermissions, this.wbPermissions);
         } catch (error) {
             return Result.fail(new WorkflowPersistenceError(error));
@@ -43,7 +46,11 @@ class ListWebsiteBuilderPageWorkflowsUseCaseImpl implements UseCase.Interface {
         if (listed.isFail()) {
             return Result.fail(listed.error);
         }
-        return Result.ok(listed.value.items.filter(isWbWorkflow));
+        const workflows = listed.value.items.filter(isWbWorkflow);
+        if (canEdit) {
+            return Result.ok(workflows);
+        }
+        return Result.ok(workflows.map(workflow => WorkflowReaderView.from(workflow).toWorkflow()));
     }
 }
 

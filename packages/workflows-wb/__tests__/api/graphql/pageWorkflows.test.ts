@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
-import { createWbWorkflowValues, storeWbWorkflow } from "~tests/api/__helpers/engine.js";
+import {
+    createWbWorkflowValues,
+    createWbWorkflowValuesWithAssignment,
+    storeWbWorkflow
+} from "~tests/api/__helpers/engine.js";
 import { createCmsReview } from "~tests/api/__helpers/cmsReview.js";
 import { REVIEWER, WB_READER } from "~tests/api/__helpers/identities.js";
+import { registerTestUsers } from "~tests/api/__helpers/FakeListUsers.js";
 import { failListWorkflows } from "~tests/api/__helpers/FailingListWorkflows.js";
 import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
 import {
@@ -61,6 +66,40 @@ describe("WB workflow operations through GraphQL", () => {
             data: { id: "wb-workflow" },
             error: null
         });
+    });
+
+    it("gives a page reader the workflow without routing rules", async () => {
+        const rule = {
+            id: "rule-1",
+            conditions: { requesterUserId: "user-1" },
+            target: { type: "user" as const, id: REVIEWER.id }
+        };
+        const values = createWbWorkflowValuesWithAssignment({
+            strategy: "roundRobin",
+            allowManualPick: true,
+            rules: [rule]
+        });
+        const admin = asGraphQLUser({ legacyPlugins: [registerTestUsers] });
+        const reviewer = asGraphQLUser({ identity: REVIEWER, permissions: WB_READER });
+        const stored = await admin.run(STORE_WORKFLOW, { data: values });
+        expect(stored.data.websiteBuilder.storeWebsiteBuilderPageWorkflow.error).toBeNull();
+
+        const editorRead = await admin.run(GET_WORKFLOW, { id: "wb-workflow" });
+        const readerRead = await reviewer.run(GET_WORKFLOW, { id: "wb-workflow" });
+        const readerList = await reviewer.run(LIST_WORKFLOWS);
+
+        const editorStep =
+            editorRead.data.websiteBuilder.getWebsiteBuilderPageWorkflow.data.steps[0];
+        const readerStep =
+            readerRead.data.websiteBuilder.getWebsiteBuilderPageWorkflow.data.steps[0];
+        const listedStep =
+            readerList.data.websiteBuilder.listWebsiteBuilderPageWorkflows.data[0].steps[0];
+        expect(editorStep.config.assignment.rules).toEqual([rule]);
+        expect(readerStep.config).toEqual({
+            teams: editorStep.config.teams,
+            assignment: { strategy: "roundRobin", allowManualPick: true, rules: [] }
+        });
+        expect(listedStep).toEqual(readerStep);
     });
 
     it("returns the conflict error with its code and data when savedOn is stale (D131)", async () => {

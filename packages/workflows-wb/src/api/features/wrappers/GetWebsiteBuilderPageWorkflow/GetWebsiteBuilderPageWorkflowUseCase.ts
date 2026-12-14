@@ -3,6 +3,7 @@ import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions
 import { WbPermissions } from "@webiny/api-website-builder/features/permissions/abstractions.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import { canReadWbWorkflows } from "../shared/canReadWbWorkflows.js";
+import { WorkflowReaderView } from "@webiny/workflows/api/domain/workflow/WorkflowReaderView.js";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
 import {
@@ -26,7 +27,9 @@ class GetWebsiteBuilderPageWorkflowUseCaseImpl implements UseCase.Interface {
             return Result.fail(actor.error);
         }
         let canRead: boolean;
+        let canEdit: boolean;
         try {
+            canEdit = await this.workflowsPermissions.canEdit();
             canRead = await canReadWbWorkflows(this.workflowsPermissions, this.wbPermissions);
         } catch (error) {
             return Result.fail(new WorkflowPersistenceError(error));
@@ -42,7 +45,10 @@ class GetWebsiteBuilderPageWorkflowUseCaseImpl implements UseCase.Interface {
         if (!isWbWorkflow(workflow.value)) {
             return Result.fail(new WorkflowNotFoundError({ id: input.id }));
         }
-        return Result.ok(workflow.value);
+        if (canEdit) {
+            return Result.ok(workflow.value);
+        }
+        return Result.ok(WorkflowReaderView.from(workflow.value).toWorkflow());
     }
 }
 

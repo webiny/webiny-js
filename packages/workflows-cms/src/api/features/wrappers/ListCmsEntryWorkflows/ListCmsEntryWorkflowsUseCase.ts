@@ -2,6 +2,7 @@ import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/workflows/api/features/identity/CurrentReviewViewer/index.js";
 import { ListWorkflowsUseCase } from "@webiny/workflows/api/features/workflow/ListWorkflows/index.js";
 import type { Workflow } from "@webiny/workflows/api/domain/workflow/types.js";
+import { WorkflowReaderView } from "@webiny/workflows/api/domain/workflow/WorkflowReaderView.js";
 import { WorkflowPersistenceError } from "@webiny/workflows/api/domain/workflow/errors.js";
 import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
@@ -61,7 +62,9 @@ class ListCmsEntryWorkflowsUseCaseImpl implements UseCase.Interface {
             accessControl: this.accessControl
         });
         const readable: Workflow[] = [];
+        let canEdit: boolean;
         try {
+            canEdit = await this.permissions.canEdit();
             for (const workflow of workflows) {
                 // oxlint-disable-next-line no-await-in-loop -- model access is cached per model.
                 if (await canRead(workflow)) {
@@ -72,7 +75,10 @@ class ListCmsEntryWorkflowsUseCaseImpl implements UseCase.Interface {
             return Result.fail(new WorkflowPersistenceError(error));
         }
 
-        return Result.ok(readable);
+        if (canEdit) {
+            return Result.ok(readable);
+        }
+        return Result.ok(readable.map(workflow => WorkflowReaderView.from(workflow).toWorkflow()));
     }
 }
 

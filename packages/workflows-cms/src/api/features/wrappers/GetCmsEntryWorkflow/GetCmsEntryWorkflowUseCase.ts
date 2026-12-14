@@ -5,6 +5,7 @@ import {
     WorkflowNotFoundError,
     WorkflowPersistenceError
 } from "@webiny/workflows/api/domain/workflow/errors.js";
+import { WorkflowReaderView } from "@webiny/workflows/api/domain/workflow/WorkflowReaderView.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/workflows/api/domain/permissions/errors.js";
 import { WorkflowsPermissions } from "@webiny/workflows/api/features/permissions/WorkflowsPermissions/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
@@ -37,7 +38,9 @@ class GetCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
         }
         // Security: workflow editors, or identities that can read entries of a bound model.
         let canRead: boolean;
+        let canEdit: boolean;
         try {
+            canEdit = await this.permissions.canEdit();
             canRead = await createCmsWorkflowReadCheck({
                 permissions: this.permissions,
                 getModel: this.getModel,
@@ -49,7 +52,10 @@ class GetCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
         if (!canRead) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: "read workflows" }));
         }
-        return Result.ok(workflow.value);
+        if (canEdit) {
+            return Result.ok(workflow.value);
+        }
+        return Result.ok(WorkflowReaderView.from(workflow.value).toWorkflow());
     }
 }
 

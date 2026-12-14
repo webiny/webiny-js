@@ -209,6 +209,7 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         description: String
         type: String!
         notifications: [WorkflowsStepNotification!]!
+        "Readers without the workflows editor permission get a review step's teams, strategy and allowManualPick only (no rules), and null for other step types."
         config: JSON
         "The teams of a review step by name, in the step's order; empty for every other step type."
         candidateTeams: [WorkflowsTeam!]!
@@ -331,7 +332,6 @@ const SHARED_TYPE_DEFS = /* GraphQL */ `
         description: String
         type: String!
         notifications: [WorkflowsStepNotification!]!
-        config: JSON
         state: WorkflowsStepState!
         owner: WorkflowsActor
         comment: String

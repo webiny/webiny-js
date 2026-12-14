@@ -144,7 +144,7 @@ export interface WorkflowStepDto {
     color: string;
     description: string | null;
     type: string;
-    // The step config (JSON); only `assignment.allowManualPick` of a review step is read.
+    // The step config (JSON); only `assignment.allowManualPick` and `assignment.strategy` of a review step are read. Readers without the editor permission get only those plus `teams`.
     config: unknown;
     // The teams of a review step by name, in the step's order; empty for every other step.
     candidateTeams?: ReviewCandidateTeamDto[] | null;

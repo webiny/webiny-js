@@ -3,7 +3,8 @@ import type { WbPermissions } from "@webiny/api-website-builder/features/permiss
 
 /**
  * Pages workflows are readable by those who manage workflows or can read pages. A workflow lists its
- * steps and reviewers, which an identity without access to pages has no reason to see.
+ * steps and reviewers, which an identity without access to pages has no reason to see. Readers who
+ * are not editors get the reader view (no routing rules).
  */
 export const canReadWbWorkflows = async (
     workflowsPermissions: WorkflowsPermissions.Interface,

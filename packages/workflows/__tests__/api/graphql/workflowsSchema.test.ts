@@ -1076,7 +1076,7 @@ describe("workflows GraphQL root", () => {
             "lastChangedOn"
         ]);
         expect(memberNames(types, "WorkflowsReviewStep")).toEqual([
-            ...stepFields,
+            ...stepFields.filter(field => field !== "config"),
             "state",
             "owner",
             "comment",

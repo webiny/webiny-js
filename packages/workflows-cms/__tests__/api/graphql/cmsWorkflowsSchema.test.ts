@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Container } from "@webiny/di";
 import { GetWorkflowUseCase } from "@webiny/workflows/api/features/workflow/GetWorkflow/index.js";
-import { createWorkflowValues, storeWorkflow } from "~tests/api/__workflows/workflow.js";
+import {
+    createWorkflowValues,
+    createWorkflowValuesWithAssignment,
+    storeWorkflow
+} from "~tests/api/__workflows/workflow.js";
 import { createAuthorEntry, createModelEntry, expectOk } from "~tests/api/__helpers/entries.js";
 import { requestEntryReview, STEP_ID } from "~tests/api/__helpers/engine.js";
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
@@ -13,9 +17,11 @@ import {
     OTHER_REVIEWER,
     READER,
     REQUESTER,
+    REVIEW_TEAM,
     REVIEWER
 } from "~tests/api/__helpers/identities.js";
 import { CMS_READER, CMS_WRITER, WORKFLOWS_EDITOR } from "~tests/api/__helpers/permissions.js";
+import { registerTestUsers } from "~tests/api/__helpers/FakeListUsers.js";
 import { createGraphQLClient, type GraphQLClient } from "~tests/api/__helpers/graphql.js";
 import { countEngineCalls, engineCalls } from "~tests/api/__helpers/CountingEngineCalls.js";
 import {
@@ -46,6 +52,28 @@ const GET_WORKFLOW = /* GraphQL */ `
         cms {
             getCmsEntryWorkflow(id: $id) {
                 data { ${WORKFLOW} }
+                ${ERROR}
+            }
+        }
+    }
+`;
+
+const GET_WORKFLOW_STEPS = /* GraphQL */ `
+    query GetWorkflowSteps($id: ID!) {
+        cms {
+            getCmsEntryWorkflow(id: $id) {
+                data { id steps { type config candidateTeams { id } } }
+                ${ERROR}
+            }
+        }
+    }
+`;
+
+const LIST_WORKFLOW_STEPS = /* GraphQL */ `
+    query ListWorkflowSteps {
+        cms {
+            listCmsEntryWorkflows {
+                data { id steps { type config candidateTeams { id } } }
                 ${ERROR}
             }
         }
@@ -310,6 +338,47 @@ describe("CMS workflows GraphQL", () => {
         expect(listed.listCmsEntryWorkflows.meta).toEqual({ cursor: null, hasMoreItems: false });
         expect(deleted.deleteCmsEntryWorkflow.data.id).toBe("workflow-1");
         expect(afterDelete.getCmsEntryWorkflow.error.code).toBe("Workflows/Workflow/NotFound");
+    });
+
+    it("gives a content reader the workflow without routing rules", async () => {
+        await createUserContext();
+        const editor = createGraphQLClient({
+            identity: EDITOR,
+            permissions: EDITOR_PERMISSIONS,
+            legacyPlugins: [registerTestUsers]
+        });
+        const reader = createGraphQLClient({ identity: READER, permissions: CMS_READER });
+        const rule = {
+            id: "rule-1",
+            conditions: { requesterUserId: "user-1" },
+            target: { type: "user" as const, id: REVIEWER.id }
+        };
+        const values = createWorkflowValuesWithAssignment({
+            strategy: "roundRobin",
+            allowManualPick: true,
+            rules: [rule]
+        });
+        values.steps[0].config = {
+            teams: [REVIEW_TEAM],
+            assignment: { strategy: "roundRobin", allowManualPick: true, rules: [rule] }
+        };
+        const stored = await run(editor, STORE_WORKFLOW, { data: values });
+
+        expect(stored.storeCmsEntryWorkflow.error).toBeNull();
+
+        const editorRead = await run(editor, GET_WORKFLOW_STEPS, { id: "workflow-1" });
+        const readerRead = await run(reader, GET_WORKFLOW_STEPS, { id: "workflow-1" });
+        const readerList = await run(reader, LIST_WORKFLOW_STEPS);
+
+        const editorStep = editorRead.getCmsEntryWorkflow.data.steps[0];
+        const readerStep = readerRead.getCmsEntryWorkflow.data.steps[0];
+        expect(editorStep.config.assignment.rules).toEqual([rule]);
+        expect(readerStep.config).toEqual({
+            teams: [REVIEW_TEAM],
+            assignment: { strategy: "roundRobin", allowManualPick: true, rules: [] }
+        });
+        expect(readerStep.candidateTeams).toEqual(editorStep.candidateTeams);
+        expect(readerList.listCmsEntryWorkflows.data[0].steps[0]).toEqual(readerStep);
     });
 
     it("returns the workflow errors with code and data", async () => {

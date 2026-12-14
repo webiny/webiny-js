@@ -12,7 +12,8 @@ export interface ICanReadCmsWorkflowParams {
 
 /**
  * Security: a Headless CMS workflow is readable by workflow editors and by those who can read the
- * entries of at least one model it is bound to. Model access is evaluated once per model id.
+ * entries of at least one model it is bound to; readers who are not editors get the reader view
+ * (no routing rules). Model access is evaluated once per model id.
  */
 export const createCmsWorkflowReadCheck = (params: ICanReadCmsWorkflowParams) => {
     const { permissions, getModel, accessControl } = params;
