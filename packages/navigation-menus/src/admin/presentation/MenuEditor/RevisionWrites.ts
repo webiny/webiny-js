@@ -15,6 +15,7 @@ import type { EditorNotifierAction } from "./EditorNotifier.js";
 import type { RevisionWritesHost } from "./RevisionWritesHost.js";
 
 const CHANGE_MODE_TEXT = "Change mode";
+const PUBLISHED_STATUS = "published";
 
 /** Rollback, unpublish and revision delete of the editor (Decisions 5, 11, 12). */
 export class RevisionWrites {
@@ -39,7 +40,8 @@ export class RevisionWrites {
         if (!row || !row.publishVisible || row.publishDisabledReason !== null || host.saving) {
             return;
         }
-        const text = RevisionWriteConfirmText.rollback(version, this.switchesToDraft());
+        const switchesToDraft = this.switchesToDraft();
+        const text = RevisionWriteConfirmText.rollback(version, switchesToDraft);
         host.setDialog({
             kind: "revisionWrite",
             action: "rollback",
@@ -56,10 +58,12 @@ export class RevisionWrites {
             return;
         }
         const menuTitle = this.host.menu?.title ?? "";
+        const switchesToDraft = this.switchesToDraft();
+        const hasPublishedCopies = this.hasPublishedLanguageCopies();
         const text = RevisionWriteConfirmText.unpublish(
             menuTitle,
-            this.switchesToDraft(),
-            this.hasLanguageCopies()
+            switchesToDraft,
+            hasPublishedCopies
         );
         this.host.setDialog({
             kind: "revisionWrite",
@@ -163,10 +167,13 @@ export class RevisionWrites {
         );
     }
 
-    /** An original with at least one copy: its unpublish leaves the copies published. */
-    private hasLanguageCopies(): boolean {
+    /** An original with at least one published copy: its unpublish leaves that copy published. */
+    private hasPublishedLanguageCopies(): boolean {
         const record = this.host.record;
-        return record !== null && record.source === null && this.host.copies.length > 0;
+        if (record === null || record.source !== null) {
+            return false;
+        }
+        return this.host.copies.some(copy => copy.status === PUBLISHED_STATUS);
     }
 
     /** A copy in a publishing sync mode switches to Draft mode on unpublish and rollback. */

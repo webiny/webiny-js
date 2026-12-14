@@ -35,6 +35,7 @@ import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/DuplicateMenu
 import { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/DeleteMenuPresenter.js";
 import { MenuListPresenter as Abstraction, NO_LANGUAGE_FILTER } from "./abstractions.js";
 import type { MenuListRow } from "./abstractions.js";
+import type { DeletedMenu } from "../Lifecycle/DeleteMenu/DeletedMenu.js";
 import type { MenuDeleteBlockedCopy } from "../Lifecycle/DeleteMenu/abstractions.js";
 import { MenuListPresenter } from "./MenuListPresenter.js";
 
@@ -841,7 +842,7 @@ describe("MenuListPresenter", () => {
     describe("delete", () => {
         it("confirms, deletes, closes, and keeps the row hidden after the refresh", async () => {
             await setup();
-            const onDeleted = vi.fn();
+            const onDeleted = vi.fn<(menu: DeletedMenu) => void>();
             presenter.requestDelete("footer", onDeleted);
             expect(presenter.delete.vm.dialog).toEqual({
                 kind: "confirm",

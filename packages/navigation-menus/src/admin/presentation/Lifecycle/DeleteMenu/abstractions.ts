@@ -1,6 +1,9 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { DeletedMenu } from "./DeletedMenu.js";
 
+/** A host's reaction to a delete; gets the deleted menu. */
+export type MenuDeletedListener = (menu: DeletedMenu) => void;
+
 export interface MenuDeleteBlockedCopy {
     menuId: string;
     /** The copy's menu title; the dialog line shows its language label as the title. */
@@ -87,4 +90,5 @@ export namespace DeleteMenuPresenter {
     export type OpenInput = DeleteMenuOpenInput;
     export type BlockedCopy = MenuDeleteBlockedCopy;
     export type DialogState = MenuDeleteDialogState;
+    export type DeletedListener = MenuDeletedListener;
 }

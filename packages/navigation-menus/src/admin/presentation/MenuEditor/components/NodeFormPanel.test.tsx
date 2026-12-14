@@ -38,7 +38,6 @@ import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstraction
 import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import type { GatewayValidationIssue } from "../mapValidationIssues.js";
-import type { RevisionWritesHost } from "../RevisionWritesHost.js";
 import { ExternalNodeForm } from "~/admin/nodeTypes/ExternalNodeForm.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
@@ -109,10 +108,14 @@ interface ISetupOptions {
     extraNodes?: EditorNode[];
 }
 
+/** A mocked use case `execute`. */
+type UseCaseMock = ReturnType<typeof vi.fn>;
+
 interface ISetupResult {
     presenter: Abstraction.Interface;
-    updateMenu: ReturnType<typeof vi.fn>;
-    previewListNodes: ReturnType<typeof vi.fn>;
+    updateMenu: UseCaseMock;
+    unpublishMenu: UseCaseMock;
+    previewListNodes: UseCaseMock;
 }
 
 const node = (
@@ -234,7 +237,7 @@ const TestListLeadForm = (props: NodeDataFormProps) => {
                 {"Lead"}
                 <input
                     value={source}
-                    disabled={props.readOnly}
+                    disabled={props.readOnly || props.data.locked === true}
                     onChange={event =>
                         props.onChange({ ...props.data, source: event.target.value })
                     }
@@ -406,8 +409,9 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
     container.registerInstance(PublishMenuUseCase, {
         execute: vi.fn()
     } as unknown as PublishMenuUseCase.Interface);
+    const unpublishMenu = vi.fn();
     container.registerInstance(UnpublishMenuUseCase, {
-        execute: vi.fn()
+        execute: unpublishMenu
     } as unknown as UnpublishMenuUseCase.Interface);
     container.registerInstance(DeleteMenuRevisionUseCase, {
         execute: vi.fn()
@@ -476,7 +480,7 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
     const presenter = container.resolve(Abstraction);
     presenter.setNodeTypeConfigs(CONFIGS);
     await presenter.load({ menuId: "main", revision: null });
-    return { presenter, updateMenu, previewListNodes };
+    return { presenter, updateMenu, unpublishMenu, previewListNodes };
 };
 
 const renderPanels = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
@@ -529,7 +533,7 @@ const validationError = (issues: GatewayValidationIssue[]) =>
 /** Edits Legacy, so there is something to save, and saves into a rejection with these issues. */
 const saveRejected = async (
     presenter: Abstraction.Interface,
-    updateMenu: ReturnType<typeof vi.fn>,
+    updateMenu: UseCaseMock,
     issues: GatewayValidationIssue[]
 ): Promise<void> => {
     const error = validationError(issues);
@@ -852,6 +856,30 @@ describe("NodeFormPanel", () => {
             expect(document.activeElement).toBe(form().getByRole("textbox", { name: "Lead" }));
         });
 
+        it("skips a field in error without an enabled control and focuses the next one", async () => {
+            const { presenter, updateMenu } = await renderPanels({
+                news: { data: { locked: true } }
+            });
+
+            await saveRejected(presenter, updateMenu, [
+                {
+                    path: "nodes.news.title",
+                    nodeId: "news",
+                    code: "required",
+                    message: "Enter a title."
+                },
+                {
+                    path: "nodes.news.data.source",
+                    nodeId: "news",
+                    code: "required",
+                    message: "Choose a model."
+                }
+            ]);
+
+            expect(formHeading().textContent).toBe("News");
+            expect(document.activeElement).toBe(textInput(/Title/));
+        });
+
         it("leaves the focus where it is when nodes are selected without a request", async () => {
             const { presenter, updateMenu } = await renderPanels();
             await saveRejected(presenter, updateMenu, CONTACT_URL_AND_TITLE);
@@ -903,12 +931,20 @@ describe("NodeFormPanel", () => {
         });
 
         it("moves no focus in a read-only editor", async () => {
-            const { presenter } = await renderPanels({ canEdit: false });
-            const host: RevisionWritesHost = presenter as unknown as RevisionWritesHost;
-            const error = validationError(CONTACT_URL_AND_TITLE);
+            // A read-only editor still unpublishes; its rejection carries the validation issues.
+            const { presenter, unpublishMenu } = await renderPanels({
+                canEdit: false,
+                published: true
+            });
+            unpublishMenu.mockResolvedValueOnce(
+                Result.fail(validationError(CONTACT_URL_AND_TITLE))
+            );
 
-            act(() => {
-                host.showWriteError(error);
+            await act(async () => {
+                await presenter.unpublish();
+            });
+            await act(async () => {
+                await presenter.confirmRevisionWrite();
             });
 
             expect(formHeading().textContent).toBe("Contact");

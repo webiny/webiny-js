@@ -144,7 +144,7 @@ class DeleteMenuPresenterImpl implements IDeleteMenuPresenter {
             const copies = returnTo.copies.filter(copy => copy.menuId !== dialog.menuId);
             this.dialog = this.blockedState(copies);
         });
-        const deleted = new DeletedMenu(dialog.menuId, dialog.title, dialog.languageLabel);
+        const deleted = DeletedMenu.from(dialog.menuId, dialog.title, dialog.languageLabel);
         input.onDeleted(deleted);
     }
 
