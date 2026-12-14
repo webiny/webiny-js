@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Code, DataTable, Text } from "@webiny/admin-ui";
 import type { DataTableColumns, OnDataTableExpandedChange } from "@webiny/admin-ui";
 import { useListViewTableProps } from "@webiny/app-admin/components/ListView/index.js";
@@ -35,7 +35,7 @@ export interface MenuListTableProps {
 }
 
 /** Roots with their copies as sub-rows (`getSubRows`), expanded state held by the presenter. */
-export const MenuListTable = observer(({ presenter }: MenuListTableProps) => {
+export const MenuListTable = createReactiveComponent(({ presenter }: MenuListTableProps) => {
     const { vm } = presenter;
     const { loading, sorting, onSortingChange } = useListViewTableProps({ namespace: NAMESPACE });
 

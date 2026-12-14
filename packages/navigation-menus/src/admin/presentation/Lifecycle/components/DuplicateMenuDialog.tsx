@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Button, Dialog, Input } from "@webiny/admin-ui";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
@@ -14,7 +14,7 @@ export interface DuplicateMenuDialogProps {
     onDuplicated: (group: MenuGroupData, title: string) => void;
 }
 
-export const DuplicateMenuDialog = observer(
+export const DuplicateMenuDialog = createReactiveComponent(
     ({ presenter, onDuplicated }: DuplicateMenuDialogProps) => {
         const { vm } = presenter;
         const alert =

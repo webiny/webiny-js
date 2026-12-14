@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Heading, List, Tag, Text } from "@webiny/admin-ui";
 import { ReactComponent as SiteWideIcon } from "@webiny/icons/table_chart.svg";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
@@ -15,54 +15,61 @@ export interface SettingsScopeListProps {
 }
 
 /** Site-wide and the languages, each with "<n> set", and the note on which value wins. */
-export const SettingsScopeList = observer(({ presenter }: SettingsScopeListProps) => {
-    const { vm } = presenter;
-    return (
-        <div className={"flex flex-col gap-md"}>
-            <div className={"flex flex-col gap-xxs px-lg py-sm-plus"}>
-                <Heading level={6}>{HEADER_TITLE}</Heading>
-                <Text size={"sm"} className={"text-neutral-strong"}>
-                    {HEADER_DESCRIPTION}
-                </Text>
-            </div>
-            <List>
-                {vm.scopes.map(scope => {
-                    const texts = SettingsScopeItemTexts.from(scope.setCount, scope.errorCount);
-                    const isSiteWide = scope.isSiteWide;
-                    const tag = isSiteWide ? null : texts.tag;
-                    return (
-                        <List.Item
-                            key={scope.id}
-                            sidePadding={"lg"}
-                            icon={
-                                isSiteWide ? (
-                                    <List.Item.Icon icon={<SiteWideIcon />} label={scope.label} />
-                                ) : undefined
-                            }
-                            title={scope.label}
-                            description={isSiteWide ? SITE_WIDE_DESCRIPTION : texts.description}
-                            selected={scope.id === vm.selectedScopeId}
-                            onClick={() => presenter.selectScope(scope.id)}
-                            actions={
-                                <>
-                                    {texts.errorTag ? (
-                                        <Tag
-                                            variant={"destructive-light"}
-                                            content={texts.errorTag}
+export const SettingsScopeList = createReactiveComponent(
+    ({ presenter }: SettingsScopeListProps) => {
+        const { vm } = presenter;
+        return (
+            <div className={"flex flex-col gap-md"}>
+                <div className={"flex flex-col gap-xxs px-lg py-sm-plus"}>
+                    <Heading level={6}>{HEADER_TITLE}</Heading>
+                    <Text size={"sm"} className={"text-neutral-strong"}>
+                        {HEADER_DESCRIPTION}
+                    </Text>
+                </div>
+                <List>
+                    {vm.scopes.map(scope => {
+                        const texts = SettingsScopeItemTexts.from(scope.setCount, scope.errorCount);
+                        const isSiteWide = scope.isSiteWide;
+                        const tag = isSiteWide ? null : texts.tag;
+                        return (
+                            <List.Item
+                                key={scope.id}
+                                sidePadding={"lg"}
+                                icon={
+                                    isSiteWide ? (
+                                        <List.Item.Icon
+                                            icon={<SiteWideIcon />}
+                                            label={scope.label}
                                         />
-                                    ) : null}
-                                    {tag ? <Tag variant={"accent-light"} content={tag} /> : null}
-                                </>
-                            }
-                        />
-                    );
-                })}
-            </List>
-            <div className={"p-md"}>
-                <Alert type={"info"} variant={"subtle"} size={"sm"}>
-                    {PRIORITY_TEXT}
-                </Alert>
+                                    ) : undefined
+                                }
+                                title={scope.label}
+                                description={isSiteWide ? SITE_WIDE_DESCRIPTION : texts.description}
+                                selected={scope.id === vm.selectedScopeId}
+                                onClick={() => presenter.selectScope(scope.id)}
+                                actions={
+                                    <>
+                                        {texts.errorTag ? (
+                                            <Tag
+                                                variant={"destructive-light"}
+                                                content={texts.errorTag}
+                                            />
+                                        ) : null}
+                                        {tag ? (
+                                            <Tag variant={"accent-light"} content={tag} />
+                                        ) : null}
+                                    </>
+                                }
+                            />
+                        );
+                    })}
+                </List>
+                <div className={"p-md"}>
+                    <Alert type={"info"} variant={"subtle"} size={"sm"}>
+                        {PRIORITY_TEXT}
+                    </Alert>
+                </div>
             </div>
-        </div>
-    );
-});
+        );
+    }
+);

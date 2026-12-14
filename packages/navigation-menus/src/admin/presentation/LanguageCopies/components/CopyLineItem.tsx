@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Button, ProgressBar, Select, Tag, Text } from "@webiny/admin-ui";
 import type { CopyLineVm, ILanguageCopiesPresenter } from "../abstractions.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
@@ -16,69 +16,73 @@ export interface CopyLineItemProps {
 }
 
 /** A copy's section: status, tags, progress, sync mode, Sync now, Open, ⋯ (Detach), errors, changes. */
-export const CopyLineItem = observer(({ presenter, line, onOpenMenu }: CopyLineItemProps) => {
-    const syncNowText = line.syncing ? "Syncing…" : "Sync now";
-    const syncNow = (
-        <Button
-            variant={"secondary"}
-            size={"sm"}
-            text={syncNowText}
-            disabled={line.syncNowDisabledReason !== null || line.busy}
-            onClick={() => void presenter.syncNow(line.menuId)}
-        />
-    );
+export const CopyLineItem = createReactiveComponent(
+    ({ presenter, line, onOpenMenu }: CopyLineItemProps) => {
+        const syncNowText = line.syncing ? "Syncing…" : "Sync now";
+        const syncNow = (
+            <Button
+                variant={"secondary"}
+                size={"sm"}
+                text={syncNowText}
+                disabled={line.syncNowDisabledReason !== null || line.busy}
+                onClick={() => void presenter.syncNow(line.menuId)}
+            />
+        );
 
-    return (
-        <div className={"border-sm border-neutral-dimmed rounded-lg-plus p-md"}>
-            <div className={"flex flex-col gap-sm-extra"}>
-                <div className={"flex items-center gap-sm"}>
-                    <Text as={"div"} size={"md"} className={"font-semibold"}>
-                        {line.languageLabel}
-                    </Text>
-                    <Tag content={line.status.text} variant={line.status.variant} />
-                    {line.tags.map(tag => (
-                        <CopyTag key={tag.text} tag={tag} />
-                    ))}
-                    <div className={"ml-auto flex items-center gap-sm"}>
-                        {line.syncNowDisabledReason ? (
-                            <DisabledWithReason reason={line.syncNowDisabledReason}>
-                                {syncNow}
-                            </DisabledWithReason>
-                        ) : (
-                            syncNow
-                        )}
-                        <Button
-                            variant={"tertiary"}
-                            size={"sm"}
-                            text={"Open"}
-                            onClick={() => onOpenMenu(line.menuId)}
-                        />
-                        <CopyLineActionsMenu presenter={presenter} line={line} />
+        return (
+            <div className={"border-sm border-neutral-dimmed rounded-lg-plus p-md"}>
+                <div className={"flex flex-col gap-sm-extra"}>
+                    <div className={"flex items-center gap-sm"}>
+                        <Text as={"div"} size={"md"} className={"font-semibold"}>
+                            {line.languageLabel}
+                        </Text>
+                        <Tag content={line.status.text} variant={line.status.variant} />
+                        {line.tags.map(tag => (
+                            <CopyTag key={tag.text} tag={tag} />
+                        ))}
+                        <div className={"ml-auto flex items-center gap-sm"}>
+                            {line.syncNowDisabledReason ? (
+                                <DisabledWithReason reason={line.syncNowDisabledReason}>
+                                    {syncNow}
+                                </DisabledWithReason>
+                            ) : (
+                                syncNow
+                            )}
+                            <Button
+                                variant={"tertiary"}
+                                size={"sm"}
+                                text={"Open"}
+                                onClick={() => onOpenMenu(line.menuId)}
+                            />
+                            <CopyLineActionsMenu presenter={presenter} line={line} />
+                        </div>
                     </div>
+                    {line.progress ? (
+                        <>
+                            <ProgressBar value={line.progress.percent} />
+                            <Text as={"div"}>{line.progress.text}</Text>
+                        </>
+                    ) : null}
+                    <Select
+                        label={"Sync mode"}
+                        value={line.syncMode}
+                        options={line.syncModeSelectOptions}
+                        onChange={value =>
+                            void presenter.setSyncMode(line.menuId, value as SyncMode)
+                        }
+                        description={line.syncModeDescription ?? undefined}
+                        note={line.syncModeNote ?? undefined}
+                        disabled={line.syncModeDisabled || line.busy}
+                    />
+                    <SourceChangesItem presenter={presenter} line={line} />
+                    {line.actionError ? (
+                        <Alert type={"danger"} variant={"subtle"}>
+                            {line.actionError}
+                        </Alert>
+                    ) : null}
+                    <CopySyncError presenter={presenter} line={line} />
                 </div>
-                {line.progress ? (
-                    <>
-                        <ProgressBar value={line.progress.percent} />
-                        <Text as={"div"}>{line.progress.text}</Text>
-                    </>
-                ) : null}
-                <Select
-                    label={"Sync mode"}
-                    value={line.syncMode}
-                    options={line.syncModeSelectOptions}
-                    onChange={value => void presenter.setSyncMode(line.menuId, value as SyncMode)}
-                    description={line.syncModeDescription ?? undefined}
-                    note={line.syncModeNote ?? undefined}
-                    disabled={line.syncModeDisabled || line.busy}
-                />
-                <SourceChangesItem presenter={presenter} line={line} />
-                {line.actionError ? (
-                    <Alert type={"danger"} variant={"subtle"}>
-                        {line.actionError}
-                    </Alert>
-                ) : null}
-                <CopySyncError presenter={presenter} line={line} />
             </div>
-        </div>
-    );
-});
+        );
+    }
+);

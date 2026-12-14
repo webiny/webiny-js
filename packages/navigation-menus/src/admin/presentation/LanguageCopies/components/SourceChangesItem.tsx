@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Accordion } from "@webiny/admin-ui";
 import { Alert } from "@webiny/admin-ui";
 import { List } from "@webiny/admin-ui";
@@ -16,36 +16,38 @@ export interface SourceChangesItemProps {
     line: CopyLineVm;
 }
 
-export const SourceChangesItem = observer(({ presenter, line }: SourceChangesItemProps) => {
-    const changes = line.changes;
-    if (!changes) {
-        return null;
+export const SourceChangesItem = createReactiveComponent(
+    ({ presenter, line }: SourceChangesItemProps) => {
+        const changes = line.changes;
+        if (!changes) {
+            return null;
+        }
+        const noChanges = changes.loaded && !changes.error && changes.items.length === 0;
+        return (
+            <Accordion>
+                <Accordion.Item
+                    title={changes.title}
+                    open={changes.open}
+                    onOpenChange={open => presenter.toggleChanges(line.menuId, open)}
+                >
+                    {changes.loading ? <Loader /> : null}
+                    {changes.error ? (
+                        <Alert type={"danger"} variant={"subtle"}>
+                            {changes.error}
+                        </Alert>
+                    ) : null}
+                    {noChanges ? <Text as={"div"}>{NO_CHANGES_TEXT}</Text> : null}
+                    <List>
+                        {changes.items.map((item, index) => (
+                            <List.Item
+                                key={`${index}-${item.title}`}
+                                title={item.title}
+                                actions={<Tag content={item.kindText} variant={item.variant} />}
+                            />
+                        ))}
+                    </List>
+                </Accordion.Item>
+            </Accordion>
+        );
     }
-    const noChanges = changes.loaded && !changes.error && changes.items.length === 0;
-    return (
-        <Accordion>
-            <Accordion.Item
-                title={changes.title}
-                open={changes.open}
-                onOpenChange={open => presenter.toggleChanges(line.menuId, open)}
-            >
-                {changes.loading ? <Loader /> : null}
-                {changes.error ? (
-                    <Alert type={"danger"} variant={"subtle"}>
-                        {changes.error}
-                    </Alert>
-                ) : null}
-                {noChanges ? <Text as={"div"}>{NO_CHANGES_TEXT}</Text> : null}
-                <List>
-                    {changes.items.map((item, index) => (
-                        <List.Item
-                            key={`${index}-${item.title}`}
-                            title={item.title}
-                            actions={<Tag content={item.kindText} variant={item.variant} />}
-                        />
-                    ))}
-                </List>
-            </Accordion.Item>
-        </Accordion>
-    );
-});
+);

@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
 import { DeleteMenuDialog } from "./DeleteMenuDialog.js";
 import { DeleteMenuBlockedDialog } from "./DeleteMenuBlockedDialog.js";
@@ -10,15 +10,21 @@ export interface DeleteMenuDialogsProps {
     onDetach(menuId: string): void;
 }
 
-export const DeleteMenuDialogs = observer(({ presenter, onDetach }: DeleteMenuDialogsProps) => {
-    const dialog = presenter.vm.dialog;
-    if (!dialog) {
-        return null;
+export const DeleteMenuDialogs = createReactiveComponent(
+    ({ presenter, onDetach }: DeleteMenuDialogsProps) => {
+        const dialog = presenter.vm.dialog;
+        if (!dialog) {
+            return null;
+        }
+        if (dialog.kind === "blocked") {
+            return (
+                <DeleteMenuBlockedDialog
+                    presenter={presenter}
+                    dialog={dialog}
+                    onDetach={onDetach}
+                />
+            );
+        }
+        return <DeleteMenuDialog presenter={presenter} dialog={dialog} />;
     }
-    if (dialog.kind === "blocked") {
-        return (
-            <DeleteMenuBlockedDialog presenter={presenter} dialog={dialog} onDetach={onDetach} />
-        );
-    }
-    return <DeleteMenuDialog presenter={presenter} dialog={dialog} />;
-});
+);

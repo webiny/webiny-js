@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, AutoComplete, Tag, Text } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
@@ -82,7 +82,7 @@ const storedString = (value: unknown): string | null => {
     return typeof value === "string" && value !== "" ? value : null;
 };
 
-export const CmsEntryForm = observer((props: NodeDataFormProps) => {
+export const CmsEntryForm = createReactiveComponent((props: NodeDataFormProps) => {
     const { data, onChange, errors, readOnly, onTargetTitle } = props;
     const { presenter } = useFeature(CmsEntryFormPresenterFeature);
     const { vm } = presenter;
