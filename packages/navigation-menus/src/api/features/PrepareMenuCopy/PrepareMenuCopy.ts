@@ -10,9 +10,8 @@ import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
-import { cloneMenuTree } from "~/api/domain/cloneMenuTree.js";
-import { toSourceTree } from "~/api/domain/sourceTree.js";
-import { flattenNodes } from "~/api/domain/tree.js";
+import { MenuTreeCloner } from "~/api/domain/MenuTreeCloner.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
 
 /** Reads the group's source menu and builds the clone tree for a language. Writes nothing, checks no permission. */
 class PrepareMenuCopyImpl implements Abstraction.Interface {
@@ -71,14 +70,14 @@ class PrepareMenuCopyImpl implements Abstraction.Interface {
         }
         const holder = [source, ...latestResult.value].find(item => item.language === language);
 
-        const sourceTree = toSourceTree(source.tree);
-        const sourceNodes = flattenNodes(sourceTree);
+        const sourceTree = MenuTree.toSourceTree(source.tree);
+        const sourceNodes = MenuTree.flatten(sourceTree);
         const mappedResult = await this.mapper.execute(sourceNodes, language);
         if (mappedResult.isFail()) {
             return Result.fail(mappedResult.error);
         }
 
-        const tree = cloneMenuTree({
+        const tree = MenuTreeCloner.cloneTree({
             sourceTree,
             mapped: mappedResult.value,
             getType: type => this.nodeTypes.get(type),

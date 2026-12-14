@@ -1,0 +1,71 @@
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { MappedNodeData } from "./MappedNodeData.js";
+import type { NodeTypeLookup } from "./NodeTypeLookup.js";
+import { MenuNodeSyncFields } from "./MenuNodeSyncFields.js";
+import { MenuTree } from "./MenuTree.js";
+import { nodeTextHash } from "./nodeTextHash.js";
+
+export interface CloneMenuTreeInput {
+    sourceTree: NavigationMenuNode[];
+    mapped: MappedNodeData;
+    getType: NodeTypeLookup;
+    translatableFieldIds: string[];
+}
+
+/** Clones a source menu tree, or one of its nodes, into a language copy. */
+export class MenuTreeCloner {
+    static cloneTree(input: CloneMenuTreeInput): NavigationMenuNode[] {
+        const sourceNodes = MenuTree.toSourceTree(input.sourceTree);
+        return MenuTreeCloner.cloneNodes(sourceNodes, input);
+    }
+
+    static cloneNode(node: NavigationMenuNode, input: CloneMenuTreeInput): NavigationMenuNode {
+        const clone: NavigationMenuNode = {
+            ...MenuNodeSyncFields.strip(node),
+            children: [],
+            sourceNodeId: node.id,
+            sourceTextHash: nodeTextHash(node, input.translatableFieldIds)
+        };
+
+        if (input.mapped.has(node.id)) {
+            const data = input.mapped.get(node.id);
+            if (data === null) {
+                clone.missingTranslation = true;
+            } else if (data) {
+                clone.data = data;
+            }
+        }
+        if (MenuTreeCloner.needsTranslation(node, input)) {
+            clone.needsTranslation = true;
+        }
+        return clone;
+    }
+
+    private static cloneNodes(
+        nodes: NavigationMenuNode[],
+        input: CloneMenuTreeInput
+    ): NavigationMenuNode[] {
+        return nodes.map(node => ({
+            ...MenuTreeCloner.cloneNode(node, input),
+            children: MenuTreeCloner.cloneNodes(node.children, input)
+        }));
+    }
+
+    private static needsTranslation(node: NavigationMenuNode, input: CloneMenuTreeInput): boolean {
+        if (node.title) {
+            return true;
+        }
+        const hasTranslatableField = input.translatableFieldIds.some(fieldId => {
+            const value = node.extensions[fieldId];
+            return value !== undefined && value !== null && value !== "";
+        });
+        if (hasTranslatableField) {
+            return true;
+        }
+        if (node.overrides && Object.keys(node.overrides).length > 0) {
+            return true;
+        }
+        const type = input.getType(node.type);
+        return !!type && !type.languageAware && node.expandPlacement !== "inline";
+    }
+}

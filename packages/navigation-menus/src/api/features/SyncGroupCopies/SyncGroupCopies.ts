@@ -5,7 +5,7 @@ import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstra
 import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/abstractions.js";
 import { SyncCopyInBuild } from "~/api/features/SyncCopyInBuild/abstractions.js";
 import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
-import { toSourceTree } from "~/api/domain/sourceTree.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
@@ -103,7 +103,7 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
         for (const record of copies) {
             const sourceMenu = progress.publishedById.get(record.source ?? "");
             if (sourceMenu && !sourcesById.has(sourceMenu.menuId)) {
-                const tree = toSourceTree(sourceMenu.tree);
+                const tree = MenuTree.toSourceTree(sourceMenu.tree);
                 sourcesById.set(sourceMenu.menuId, {
                     menuId: sourceMenu.menuId,
                     tree,

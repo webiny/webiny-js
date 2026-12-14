@@ -8,7 +8,7 @@ import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.j
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { countTranslationFlags } from "~/api/domain/translationFlags.js";
-import { flattenNodes } from "~/api/domain/tree.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
 
 /** A dry run of CreateMenuCopyUseCase: the same read, map and clone steps, nothing is written. */
 class PreviewMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -39,7 +39,7 @@ class PreviewMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const { sourceTree, takenBy, mapped: mappedData, tree } = preparedResult.value;
 
-        const mapped = flattenNodes(sourceTree).filter(
+        const mapped = MenuTree.flatten(sourceTree).filter(
             node =>
                 this.nodeTypes.get(node.type)?.languageAware &&
                 mappedData.get(node.id) !== null &&

@@ -16,7 +16,7 @@ import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
-import { mergeEditorSyncFields } from "~/api/domain/mergeEditorSyncFields.js";
+import { EditorSyncFieldsMerger } from "~/api/domain/EditorSyncFieldsMerger.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
 import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
@@ -55,7 +55,7 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuValidationError(structureIssues));
         }
 
-        const inputTree = mergeEditorSyncFields({
+        const inputTree = EditorSyncFieldsMerger.merge({
             tree: rawTree,
             previousTree: [],
             isCopy: false,

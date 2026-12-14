@@ -4,9 +4,9 @@ import { expect } from "vitest";
 import { beforeEach } from "vitest";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationNodeType } from "~/api/contracts/index.js";
-import { diffSourceChanges } from "~/api/domain/diffSourceChanges.js";
-import type { MenuSourceChange } from "~/api/domain/diffSourceChanges.js";
-import { cloneMenuTree } from "~/api/domain/cloneMenuTree.js";
+import { MenuSourceChanges } from "~/api/domain/MenuSourceChanges.js";
+import type { MenuSourceChange } from "~/api/domain/MenuSourceChanges.js";
+import { MenuTreeCloner } from "~/api/domain/MenuTreeCloner.js";
 import type { NodeTypeLookup } from "~/api/domain/NodeTypeLookup.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
@@ -61,7 +61,7 @@ const node = (partial: NodeInput): NavigationMenuNode => ({
 });
 
 const clone = (sourceTree: NavigationMenuNode[]): NavigationMenuNode[] =>
-    cloneMenuTree({ sourceTree, mapped: new Map(), getType, translatableFieldIds });
+    MenuTreeCloner.cloneTree({ sourceTree, mapped: new Map(), getType, translatableFieldIds });
 
 const tombstoneOf = (copyNode: NavigationMenuNode): NavigationMenuNode => ({
     ...copyNode,
@@ -73,7 +73,8 @@ const diff = (
     sourceTree: NavigationMenuNode[],
     copyTree: NavigationMenuNode[],
     mapped: MappedNodeData = new Map()
-): MenuSourceChange[] => diffSourceChanges({ sourceTree, copyTree, mapped, translatableFieldIds });
+): MenuSourceChange[] =>
+    MenuSourceChanges.diff({ sourceTree, copyTree, mapped, translatableFieldIds });
 
 const source: NavigationMenuNode[] = [
     node({ id: "node-a", title: "About", data: { pageId: "p-a" } }),
@@ -87,7 +88,7 @@ const source: NavigationMenuNode[] = [
     node({ id: "node-d", title: "Docs", data: { pageId: "p-d" } })
 ];
 
-describe("diffSourceChanges", () => {
+describe("MenuSourceChanges", () => {
     it("reports nothing for an unchanged copy", () => {
         expect(diff(source, clone(source))).toEqual([]);
     });

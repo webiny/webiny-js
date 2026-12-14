@@ -9,7 +9,7 @@ import { MAX_LIST_NODES } from "~/api/domain/constants.js";
 import { MAX_NODE_DEPTH } from "~/api/domain/constants.js";
 import { MAX_TOTAL_NODES } from "~/api/domain/constants.js";
 import { NODE_ID_PATTERN } from "~/api/domain/constants.js";
-import { changedNodeIds } from "~/api/domain/tree.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
 
 const MAX_TITLE_LENGTH = 200;
 
@@ -211,7 +211,7 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
             return issues;
         }
 
-        const changed = changedNodeIds(previousTree ?? [], tree);
+        const changed = MenuTree.changedNodeIds(previousTree ?? [], tree);
         const changedIds = new Set(changed);
         for (const [typeName, nodes] of typedNodes) {
             const nodeType = this.nodeTypes.get(typeName);
