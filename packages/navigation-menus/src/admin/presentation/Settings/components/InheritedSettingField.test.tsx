@@ -30,7 +30,7 @@ const FakeInput = ({
 }: SettingInputProps) => (
     <div>
         <span>{label}</span>
-        {error && <span>{error}</span>}
+        {error ? <span>{error}</span> : null}
         <input
             aria-label={`input ${settingKey}`}
             value={String(value)}

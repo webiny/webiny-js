@@ -41,12 +41,19 @@ const pageDescription = (
 const PageTags = ({ page, languageLabel }: PageTagsProps) => {
     const mismatchedLanguage = page.languageMismatch ? languageLabel(page.language) : null;
 
+    let draftTag: React.ReactNode = null;
+    if (page.isDraft) {
+        draftTag = <Tag content={"Draft"} variant={"neutral-muted"} />;
+    }
+    let languageTag: React.ReactNode = null;
+    if (mismatchedLanguage) {
+        languageTag = <Tag content={mismatchedLanguage} variant={"warning-light"} />;
+    }
+
     return (
         <>
-            {page.isDraft ? <Tag content={"Draft"} variant={"neutral-muted"} /> : null}
-            {mismatchedLanguage ? (
-                <Tag content={mismatchedLanguage} variant={"warning-light"} />
-            ) : null}
+            {draftTag}
+            {languageTag}
         </>
     );
 };
