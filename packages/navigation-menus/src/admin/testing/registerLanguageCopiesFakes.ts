@@ -1,5 +1,6 @@
 import type { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
 import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";

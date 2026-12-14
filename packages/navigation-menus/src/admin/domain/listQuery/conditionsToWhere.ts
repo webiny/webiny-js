@@ -1,4 +1,6 @@
-import type { ConditionMatch, ConditionValue, QueryRow } from "./QueryRow.js";
+import type { ConditionMatch } from "./QueryRow.js";
+import type { ConditionValue } from "./QueryRow.js";
+import type { QueryRow } from "./QueryRow.js";
 import { conditionKey } from "./conditionKey.js";
 
 /** One written object: the flat `where` or one `AND` / `OR` entry. */

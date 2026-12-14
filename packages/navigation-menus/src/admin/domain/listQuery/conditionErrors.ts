@@ -1,4 +1,5 @@
-import type { WhereLayout, WhereLayoutEntry } from "./conditionsToWhere.js";
+import type { WhereLayout } from "./conditionsToWhere.js";
+import type { WhereLayoutEntry } from "./conditionsToWhere.js";
 
 export interface ConditionErrors {
     /** By row key. */

@@ -1,4 +1,7 @@
-import React, { useEffect, useLayoutEffect, useRef } from "react";
+import React from "react";
+import { useEffect } from "react";
+import { useLayoutEffect } from "react";
+import { useRef } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { useFeature } from "@webiny/app";
 import { Alert } from "@webiny/admin-ui";

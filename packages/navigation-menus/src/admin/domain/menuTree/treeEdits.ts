@@ -1,4 +1,5 @@
-import type { EditorNode, NodePosition } from "./EditorNode.js";
+import type { EditorNode } from "./EditorNode.js";
+import type { NodePosition } from "./EditorNode.js";
 import { findNode } from "./treeQueries.js";
 import { findPosition } from "./treeQueries.js";
 

@@ -1,4 +1,6 @@
-import type { QueryField, QueryFieldOption, QueryFieldValueType } from "./QueryField.js";
+import type { QueryField } from "./QueryField.js";
+import type { QueryFieldOption } from "./QueryField.js";
+import type { QueryFieldValueType } from "./QueryField.js";
 
 export interface ListQueryDescription {
     fields: QueryField[];

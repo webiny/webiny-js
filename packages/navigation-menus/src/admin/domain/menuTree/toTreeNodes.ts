@@ -1,14 +1,17 @@
 import type { NodeDto } from "@webiny/admin-ui";
-import type { EditorNode, NodeKindResolver } from "./EditorNode.js";
+import type { EditorNode } from "./EditorNode.js";
+import type { NodeKindResolver } from "./EditorNode.js";
 import { canHaveChildren } from "./canMoveTo.js";
 
 const ROOT_ID = "0";
 const PREVIEW_FAILED_TEXT = "Couldn't load the preview.";
 
-const previewReadText = (readLabel: string | null): string =>
-    readLabel === null
-        ? "Preview · may differ from the live menu"
-        : `Preview from ${readLabel} · may differ from the live menu`;
+const previewReadText = (readLabel: string | null): string => {
+    if (readLabel === null) {
+        return "Preview · may differ from the live menu";
+    }
+    return `Preview from ${readLabel} · may differ from the live menu`;
+};
 
 export interface EditorTreeRowData {
     kind: "node" | "generated" | "showAll" | "previewInfo";
@@ -66,10 +69,13 @@ export const toTreeNodes = (input: ToTreeNodesInput): NodeDto<EditorTreeRowData>
         if (state.status === "loading") {
             return;
         }
+        let label = PREVIEW_FAILED_TEXT;
+        if (state.status !== "failed") {
+            label = previewReadText(state.readLabel);
+        }
         result.push({
             id: `info:${node.id}`,
-            label:
-                state.status === "failed" ? PREVIEW_FAILED_TEXT : previewReadText(state.readLabel),
+            label,
             parentId: node.id,
             droppable: false,
             data: { kind: "previewInfo", nodeId: node.id }

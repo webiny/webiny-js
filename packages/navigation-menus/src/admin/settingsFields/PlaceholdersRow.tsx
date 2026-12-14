@@ -1,5 +1,9 @@
 import React from "react";
-import { Button, DropdownMenu, Loader, Text, Tooltip } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import type { UrlTemplateInputVm } from "~/admin/presentation/UrlTemplateInput/abstractions.js";
 import { PlaceholderToken } from "~/admin/presentation/UrlTemplateInput/PlaceholderToken.js";
 

@@ -1,6 +1,10 @@
 import { MAX_NODE_DEPTH } from "~/shared/menuTree.js";
-import type { EditorNode, NodeKindResolver, NodePosition } from "./EditorNode.js";
-import { depthOf, findNode, subtreeHeight } from "./treeQueries.js";
+import type { EditorNode } from "./EditorNode.js";
+import type { NodeKindResolver } from "./EditorNode.js";
+import type { NodePosition } from "./EditorNode.js";
+import { depthOf } from "./treeQueries.js";
+import { findNode } from "./treeQueries.js";
+import { subtreeHeight } from "./treeQueries.js";
 
 export type MoveRefusal = "self" | "descendant" | "notAContainer" | "tooDeep";
 
