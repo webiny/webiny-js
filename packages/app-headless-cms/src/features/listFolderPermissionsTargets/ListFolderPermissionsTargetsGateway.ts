@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import type { FolderLevelPermissionsTarget } from "@webiny/app-aco";
 import type { CmsErrorResponse } from "~/types.js";
@@ -36,18 +37,16 @@ const LIST_FOLDER_LEVEL_PERMISSIONS_TARGETS = /* GraphQL */ `
 class ListFolderPermissionsTargetsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(): Promise<FolderLevelPermissionsTarget[]> {
-        const response = await this.client.execute<ListFolderPermissionsTargetsResponse>({
-            query: LIST_FOLDER_LEVEL_PERMISSIONS_TARGETS
+    async execute(): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListFolderPermissionsTargetsResponse>({
+                query: LIST_FOLDER_LEVEL_PERMISSIONS_TARGETS
+            });
+
+            return response.aco.listFolderLevelPermissionsTargets;
         });
 
-        const { data, error } = response.aco.listFolderLevelPermissionsTargets;
-
-        if (!data) {
-            throw new Error(error?.message || "Could not fetch folder permissions targets");
-        }
-
-        return data;
+        return data ?? [];
     }
 }
 

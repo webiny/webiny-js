@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
 import { FormModelFeature } from "@webiny/app-admin/features/formModel/feature.js";
 import { IdentityContextFeature } from "@webiny/app-admin/features/security/IdentityContext/feature.js";
@@ -14,11 +15,11 @@ import type { CreatePageParams } from "~/features/pages/createPage/abstractions.
 
 function createLanguageMocks(languages: LanguageDto[]) {
     const repository = {
-        execute: async () => languages,
+        execute: async () => Result.ok(languages),
         getLanguages: () => languages
     };
     const useCase = {
-        execute: async () => languages
+        execute: async () => Result.ok(languages)
     };
     return { useCase, repository };
 }

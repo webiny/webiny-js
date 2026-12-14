@@ -19,7 +19,8 @@ A bulk action is a class implementing `EntriesBulkAction.Interface` with two met
 For every registered bulk action, Webiny **automatically generates** a list background
 task, a process background task, and a GraphQL mutation. On the Admin side, add a
 `ContentEntryListConfig.Browser.BulkAction` button that calls `BulkActionFeature`'s
-`useCase.execute({ model, action, where, data })`.
+`useCase.execute({ model, action, where, data })`. It returns a `Result`: check
+`result.isFail()` (the error is in `result.error`); `result.value.id` is the started task.
 
 Available from **Webiny 6.5.0** (`webiny/api/cms/entry`).
 
@@ -177,7 +178,16 @@ export const MyActionButton = observer(() => {
       execute: async () => {
         // System-field scope (id_in) is valid GraphQL; custom-field filters go under `values`.
         const where = selection.allSelected ? undefined : { id_in: rows.map(r => r.id) };
-        await bulkAction.execute({ model, action: "ApplyDiscount", where, data: { percent: 10 } });
+        const result = await bulkAction.execute({
+          model,
+          action: "ApplyDiscount",
+          where,
+          data: { percent: 10 }
+        });
+        // `execute` returns a `Result`: throw its error so the dialog shows it.
+        if (result.isFail()) {
+          throw result.error;
+        }
         presenter.list.actions.selection.deselectAll();
       }
     });

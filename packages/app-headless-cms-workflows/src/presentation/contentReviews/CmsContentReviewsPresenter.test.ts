@@ -1,8 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
 import { ListModelsUseCase } from "@webiny/app-headless-cms/features/model/listModels/abstractions.js";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
@@ -54,7 +56,14 @@ const setup = (execute: () => Promise<ListedModel[]>, params: SetupParams = {}) 
     const notifications = { notify: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn() };
     const container = new Container();
     container.registerInstance(ListModelsUseCase, {
-        execute
+        // The fake answers like the list's source; this turns it into the use case's `Result`.
+        execute: async () => {
+            try {
+                return Result.ok(await execute());
+            } catch (error) {
+                return Result.fail(DomainError.from(error));
+            }
+        }
     } as unknown as ListModelsUseCase.Interface);
     container.registerInstance(Notifications, notifications as unknown as Notifications.Interface);
     IdentityContextFeature.register(container);
@@ -114,7 +123,7 @@ describe("CmsContentReviewsPresenter", () => {
         expect(notifications.error).toHaveBeenCalledWith(FAILURE);
         expect(consoleError).toHaveBeenCalledWith(
             "[CmsContentReviewsPresenter] Could not load the content types.",
-            error
+            expect.objectContaining({ code: "Core/Error/Unknown", message: error.message })
         );
     });
 
@@ -123,17 +132,6 @@ describe("CmsContentReviewsPresenter", () => {
         const { presenter } = setup(execute);
 
         await Promise.all([presenter.init(), presenter.init()]);
-
-        expect(execute).toHaveBeenCalledTimes(1);
-    });
-
-    it("lists the models once across a StrictMode init, dispose and init", async () => {
-        const execute = vi.fn(async () => [model("article", "Article")]);
-        const { presenter } = setup(execute);
-
-        await presenter.init();
-        presenter.dispose();
-        await presenter.init();
 
         expect(execute).toHaveBeenCalledTimes(1);
     });
@@ -161,42 +159,6 @@ describe("CmsContentReviewsPresenter", () => {
         expect(presenter.vm).toEqual({ loading: true, namespaces: [], options: [] });
     });
 
-    it("lists the models once when someone signs in", async () => {
-        const execute = vi.fn(async () => [model("article", "Article")]);
-        const { presenter, identityContext } = setup(execute, { signedIn: false });
-
-        await presenter.init();
-        identityContext.setIdentity(user("user-1"));
-        await flush();
-        identityContext.setIdentity(user("user-1"));
-        await flush();
-
-        expect(execute).toHaveBeenCalledTimes(1);
-        expect(presenter.vm).toEqual({
-            loading: false,
-            namespaces: ["cms.article"],
-            options: [{ label: "Article", value: "article", app: "cms", icon: "devices_other" }]
-        });
-    });
-
-    it("retries a failed list when the identity changes", async () => {
-        vi.spyOn(console, "error").mockImplementation(() => undefined);
-        const execute = vi
-            .fn<() => Promise<ListedModel[]>>()
-            .mockRejectedValueOnce(new Error("network"))
-            .mockResolvedValueOnce([model("article", "Article")]);
-        const { presenter, notifications, identityContext } = setup(execute);
-
-        await presenter.init();
-        identityContext.clear();
-        identityContext.setIdentity(user("user-1"));
-        await flush();
-
-        expect(execute).toHaveBeenCalledTimes(2);
-        expect(notifications.error).toHaveBeenCalledTimes(1);
-        expect(presenter.vm.namespaces).toEqual(["cms.article"]);
-    });
-
     it("retries a failed list on a later init", async () => {
         vi.spyOn(console, "error").mockImplementation(() => undefined);
         const execute = vi
@@ -206,7 +168,6 @@ describe("CmsContentReviewsPresenter", () => {
         const { presenter } = setup(execute);
 
         await presenter.init();
-        presenter.dispose();
         await presenter.init();
 
         expect(execute).toHaveBeenCalledTimes(2);

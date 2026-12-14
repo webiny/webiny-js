@@ -1,14 +1,20 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import {
     ListLockRecordsUseCase as UseCaseAbstraction,
-    ListLockRecordsGateway,
-    type IListLockRecordsParams
+    ListLockRecordsGateway
 } from "./abstractions.js";
 
 class ListLockRecordsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private gateway: ListLockRecordsGateway.Interface) {}
 
-    async execute(params: IListLockRecordsParams) {
-        return this.gateway.execute(params);
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        try {
+            const lockRecords = await this.gateway.execute(params);
+            return Result.ok(lockRecords);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
     }
 }
 

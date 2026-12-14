@@ -101,6 +101,9 @@ export interface ReviewEntryValues {
     requester: ActorEntryValues | null;
     // Absent on entries stored before the field existed (R252).
     cancelledBy?: ActorEntryValues | null;
+    // Absent on entries stored before the fields existed.
+    overriddenBy?: ActorEntryValues | null;
+    overriddenOn?: string | Date | null;
     lastChangedOn: string | Date | null;
 }
 
@@ -135,6 +138,10 @@ export class ReviewEntryMapper {
             steps: review.steps.map(step => ReviewEntryMapper.stepToEntry(step)),
             requester: ActorEntryMapper.toEntry(review.createdBy),
             cancelledBy: review.cancelledBy ? ActorEntryMapper.toEntry(review.cancelledBy) : null,
+            overriddenBy: review.overriddenBy
+                ? ActorEntryMapper.toEntry(review.overriddenBy)
+                : null,
+            overriddenOn: review.overriddenOn ?? null,
             lastChangedOn: review.lastChangedOn
         };
     }
@@ -181,6 +188,9 @@ export class ReviewEntryMapper {
             },
             // Reviews stored before the field existed, and reviews that are not cancelled, read `null`.
             cancelledBy: ActorEntryMapper.fromEntry(values.cancelledBy),
+            // Reviews stored before the fields existed, and reviews that are not overridden, read `null`.
+            overriddenBy: ActorEntryMapper.fromEntry(values.overriddenBy),
+            overriddenOn: toIsoString(values.overriddenOn),
             createdOn: entry.createdOn,
             savedOn: entry.savedOn,
             lastChangedOn: toIsoString(values.lastChangedOn) ?? entry.savedOn

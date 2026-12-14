@@ -5,6 +5,7 @@ import { WbPageAccess } from "./WbPageAccess/WbPageAccess.js";
 import { WbPageFolderExistsService } from "./WbPageFolderExistsService/WbPageFolderExistsService.js";
 import { WbPageDeniedFolders } from "./WbPageDeniedFolders/WbPageDeniedFolders.js";
 import { WbPageReviewReadFilter } from "./WbPageReviewReadFilter/WbPageReviewReadFilter.js";
+import { WbPageReviewListReadFilterProvider } from "./WbPageReviewListReadFilterProvider.js";
 import { WbPageReviewTargetLoader } from "./WbPageReviewTargetLoader.js";
 import { WbPageReviewTargetSync } from "./WbPageReviewTargetSync.js";
 import { WbPageReviewTargetReadAccess } from "./WbPageReviewTargetReadAccess.js";
@@ -27,6 +28,8 @@ export const WbTargetFeature = createFeature({
         container.register(WbPageDeniedFolders).inContainerScope();
         // The page review lists' read filter (Q77).
         container.register(WbPageReviewReadFilter);
+        // The page part of the review list across apps (D1).
+        container.register(WbPageReviewListReadFilterProvider);
 
         // Engine ports, one per namespace (R28, R50, R114).
         container.register(WbPageReviewTargetLoader);

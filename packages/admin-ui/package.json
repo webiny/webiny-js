@@ -30,7 +30,7 @@
     "date-fns": "^4.4.0",
     "lodash": "^4.18.1",
     "minimatch": "^11.0.9",
-    "mobx": "^7.1.7",
+    "mobx": "^7.1.8",
     "monaco-editor": "0.53.0",
     "radix-ui": "^1.8.1",
     "react": "19.3.1",
@@ -47,11 +47,10 @@
   },
   "devDependencies": {
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
-    "@rsbuild/core": "^2.3.3",
-    "@rsbuild/plugin-svgr": "^2.0.5",
-    "@storybook/addon-a11y": "^10.6.8",
-    "@storybook/addon-docs": "^10.6.8",
-    "@storybook/react": "^10.6.8",
+    "@rsbuild/core": "^2.3.5",
+    "@storybook/addon-a11y": "^10.6.9",
+    "@storybook/addon-docs": "^10.6.9",
+    "@storybook/react": "^10.6.9",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/react": "^16.3.3",
     "@types/react": "19.3.0",
@@ -60,13 +59,13 @@
     "@webiny/build-tools": "0.0.0",
     "@webiny/project": "0.0.0",
     "chalk": "^6.0.1",
-    "oxfmt": "^0.79.0",
+    "oxfmt": "^0.80.0",
     "rimraf": "^6.1.4",
     "sass": "^1.108.2",
-    "storybook": "^10.6.8",
+    "storybook": "^10.6.9",
     "storybook-react-rsbuild": "^3.6.4",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

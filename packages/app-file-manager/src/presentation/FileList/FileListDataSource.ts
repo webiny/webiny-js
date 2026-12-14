@@ -41,13 +41,20 @@ export class FileListDataSource extends FolderAwareDataSource<FmFile> {
     }
 
     async fetch(params: FetchParams): Promise<FetchResult<FmFile>> {
-        return this.listFilesUseCase.execute({
+        const result = await this.listFilesUseCase.execute({
             search: params.search,
             where: params.where,
             sort: params.sort,
             limit: params.limit,
             after: params.after
         });
+
+        // The data source contract rejects on failure; the list presenter handles it.
+        if (result.isFail()) {
+            throw result.error;
+        }
+
+        return result.value;
     }
 
     protected override shouldExpandFolders(filters: Record<string, unknown>): boolean {

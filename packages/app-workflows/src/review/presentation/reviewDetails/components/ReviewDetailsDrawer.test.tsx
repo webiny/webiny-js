@@ -1,4 +1,7 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
+import { ReviewStepRunGoneError } from "~/domain/review/errors.js";
+import { Result } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -8,8 +11,6 @@ import { within } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
@@ -34,6 +35,7 @@ import type { ReviewStepRunInfo } from "~/review/domain/types.js";
 import { createStepRunInfo } from "~/review/testing/reviewFixtures.js";
 import { createWorkflowsIdentityContext } from "~/review/testing/createWorkflowsIdentityContext.js";
 import { at } from "~/review/testing/at.js";
+import { TaskPermissionsFeature } from "@webiny/background-tasks/admin/features/permissions/index.js";
 import { createRunningAiStep } from "~/review/testing/createAutomatedStep.js";
 
 const createContainer = (fakes: ReviewUseCaseFakes, permissions: IPermission[] = []) => {
@@ -44,6 +46,7 @@ const createContainer = (fakes: ReviewUseCaseFakes, permissions: IPermission[] =
     container.registerInstance(ReviewToasts, { show: vi.fn() });
     ReviewDetailsPresenterFeature.register(container);
     ReviewActionDialogPresenterFeature.register(container);
+    TaskPermissionsFeature.register(container);
     return container;
 };
 
@@ -73,7 +76,7 @@ const createUseCases = (): ReviewUseCaseFakes => {
         ]
     });
     fakes.getReview.execute.mockResolvedValue(
-        createReviewWithFlags(review, createFlags({ canStart: true }))
+        Result.ok(createReviewWithFlags(review, createFlags({ canStart: true })))
     );
     return fakes;
 };
@@ -149,10 +152,12 @@ describe("ReviewDetailsDrawer", () => {
 
     it("never renders a task id as text", async () => {
         const fakes = createUseCases();
-        const loaded = await fakes.getReview.execute({
-            namespace: "cms.article",
-            reviewId: "review-1"
-        });
+        const loaded = (
+            await fakes.getReview.execute({
+                namespace: "cms.article",
+                reviewId: "review-1"
+            })
+        ).value;
         const step = loaded.review.steps[0];
         step.type = "ai";
         step.owner = createActor({ type: "ai", displayName: "model" });
@@ -168,7 +173,7 @@ describe("ReviewDetailsDrawer", () => {
                 reason: "Webhook returned 503"
             }
         ];
-        fakes.getReview.execute.mockResolvedValue(loaded);
+        fakes.getReview.execute.mockResolvedValue(Result.ok(loaded));
         renderDrawer(fakes);
 
         await screen.findByText("Spring campaign review");
@@ -189,7 +194,9 @@ describe("ReviewDetailsDrawer", () => {
 
     it("shows the failed state with Try again that reloads", async () => {
         const fakes = createUseCases();
-        fakes.getReview.execute.mockRejectedValueOnce(new Error("Network."));
+        fakes.getReview.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network." }))
+        );
         renderDrawer(fakes);
 
         expect(await screen.findByText("Could not load review details")).toBeTruthy();
@@ -210,11 +217,14 @@ describe("ReviewDetailsDrawer", () => {
 
     it("puts Cancel review and Reassign into the More review actions menu of the footer", async () => {
         const fakes = createUseCases();
-        const base = await fakes.getReview.execute({ namespace: "cms.article", reviewId: "r" });
-        fakes.getReview.execute.mockResolvedValue({
-            ...base,
-            flags: createFlags({ canStart: true, canCancel: true, canReassign: true })
-        });
+        const base = (await fakes.getReview.execute({ namespace: "cms.article", reviewId: "r" }))
+            .value;
+        fakes.getReview.execute.mockResolvedValue(
+            Result.ok({
+                ...base,
+                flags: createFlags({ canStart: true, canCancel: true, canReassign: true })
+            })
+        );
         renderDrawer(fakes);
         await screen.findByText("Spring campaign review");
 
@@ -262,11 +272,13 @@ describe("ReviewDetailsDrawer", () => {
 
     it("refreshes itself and tells the host after a conflict (F1)", async () => {
         const fakes = createUseCases();
-        fakes.startReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Conflict.",
-                code: ReviewErrorCode.StepNotCurrent
-            })
+        fakes.startReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({
+                    message: "Conflict.",
+                    code: "Workflows/Review/StepNotCurrent"
+                })
+            )
         );
         const onChanged = vi.fn();
         renderWithContainer(
@@ -336,7 +348,9 @@ const createAiUseCases = (stepOverrides = {}): ReviewUseCaseFakes => {
             })
         ]
     });
-    fakes.getReview.execute.mockResolvedValue(createReviewWithFlags(review, createFlags()));
+    fakes.getReview.execute.mockResolvedValue(
+        Result.ok(createReviewWithFlags(review, createFlags()))
+    );
     return fakes;
 };
 
@@ -422,7 +436,8 @@ describe("ReviewDetailsDrawer, AI and automation steps (R261, R264)", () => {
 });
 
 describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => {
-    const OPERATOR: IPermission[] = [{ name: "workflows", editor: true }];
+    const TASK_ACCESS: IPermission = { name: "backgroundTasks.*" };
+    const OPERATOR: IPermission[] = [{ name: "workflows", editor: true }, TASK_ACCESS];
 
     // A failed run on top of Task 8's builder defaults.
     const FAILED_RUN: Partial<ReviewStepRunInfo> = {
@@ -450,7 +465,10 @@ describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => 
     });
 
     it("shows the link to a viewer with only the reassign permission", async () => {
-        renderDrawer(createAiUseCases(), vi.fn(), [{ name: "workflows", reassign: true }]);
+        renderDrawer(createAiUseCases(), vi.fn(), [
+            { name: "workflows", reassign: true },
+            TASK_ACCESS
+        ]);
 
         await screen.findByText("Attempts");
 
@@ -465,6 +483,26 @@ describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => 
         expect(screen.queryByText("Background task")).toBeNull();
     });
 
+    it("hides the link from an operator without the background tasks permission", async () => {
+        renderDrawer(createAiUseCases(), vi.fn(), [{ name: "workflows", editor: true }]);
+
+        await screen.findByText("Attempts");
+
+        expect(screen.queryByText("Background task")).toBeNull();
+        expect(screen.getAllByText("Failed").length).toBeGreaterThan(0);
+    });
+
+    it("shows the link with only the background task entity permission", async () => {
+        renderDrawer(createAiUseCases(), vi.fn(), [
+            { name: "workflows", editor: true },
+            { name: "backgroundTasks.task" }
+        ]);
+
+        await screen.findByText("Attempts");
+
+        expect(screen.getAllByText("Background task")).toHaveLength(2);
+    });
+
     it("shows no link for an attempt without a task id", async () => {
         renderDrawer(createAiUseCases({ taskId: null }), vi.fn(), OPERATOR);
 
@@ -475,7 +513,7 @@ describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => 
 
     it("opens the panel with the task of the attempt that was clicked", async () => {
         const fakes = createAiUseCases();
-        fakes.getStepRun.execute.mockResolvedValue(createStepRunInfo(FAILED_RUN));
+        fakes.getStepRun.execute.mockResolvedValue(Result.ok(createStepRunInfo(FAILED_RUN)));
         renderDrawer(fakes, vi.fn(), OPERATOR);
         await screen.findByText("Attempts");
 
@@ -502,7 +540,7 @@ describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => 
     it("opens the current attempt's task from the last row", async () => {
         const fakes = createAiUseCases();
         fakes.getStepRun.execute.mockResolvedValue(
-            createStepRunInfo({ ...FAILED_RUN, taskId: "task-2", status: "done" })
+            Result.ok(createStepRunInfo({ ...FAILED_RUN, taskId: "task-2", status: "done" }))
         );
         renderDrawer(fakes, vi.fn(), OPERATOR);
         await screen.findByText("Attempts");
@@ -520,7 +558,11 @@ describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => 
 
     it("says the task is no longer available when it is gone", async () => {
         const fakes = createAiUseCases();
-        fakes.getStepRun.execute.mockResolvedValue(null);
+        fakes.getStepRun.execute.mockResolvedValue(
+            Result.fail(
+                new ReviewStepRunGoneError({ reviewId: "review-1", stepId: "s1", taskId: "t" })
+            )
+        );
         renderDrawer(fakes, vi.fn(), OPERATOR);
         await screen.findByText("Attempts");
 
@@ -531,7 +573,9 @@ describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => 
 
     it("shows the error text when the load fails", async () => {
         const fakes = createAiUseCases();
-        fakes.getStepRun.execute.mockRejectedValue(new Error("Network."));
+        fakes.getStepRun.execute.mockResolvedValue(
+            Result.fail(new DomainError({ message: "Network." }))
+        );
         renderDrawer(fakes, vi.fn(), OPERATOR);
         await screen.findByText("Attempts");
 
@@ -545,7 +589,7 @@ describe("ReviewDetailsDrawer, background task panel (R257, R258, R264)", () => 
 
     it("closes the panel with Escape and keeps the drawer open", async () => {
         const fakes = createAiUseCases();
-        fakes.getStepRun.execute.mockResolvedValue(createStepRunInfo(FAILED_RUN));
+        fakes.getStepRun.execute.mockResolvedValue(Result.ok(createStepRunInfo(FAILED_RUN)));
         renderDrawer(fakes, vi.fn(), OPERATOR);
         await screen.findByText("Attempts");
         fireEvent.click(screen.getAllByText("Background task")[0]);
@@ -584,7 +628,9 @@ describe("ReviewDetailsDrawer, header, timeline and cancelled state (RD1, RD3, P
 
     it("titles the loading drawer Loading review… and the failed one Review details", async () => {
         const fakes = createUseCases();
-        fakes.getReview.execute.mockRejectedValueOnce(new Error("Network."));
+        fakes.getReview.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network." }))
+        );
         renderDrawer(fakes);
 
         expect(screen.getAllByText("Loading review…").length).toBeGreaterThan(0);
@@ -679,23 +725,27 @@ describe("ReviewDetailsDrawer, header, timeline and cancelled state (RD1, RD3, P
             const fakes = createUseCases();
             renderDrawer(fakes);
             await screen.findByText("Spring campaign review");
-            const moved = await fakes.getReview.execute({
-                namespace: "cms.article",
-                reviewId: "review-1"
-            });
+            const moved = (
+                await fakes.getReview.execute({
+                    namespace: "cms.article",
+                    reviewId: "review-1"
+                })
+            ).value;
             moved.review.steps[1].state = StepState.Approved;
             moved.review.steps[2].state = StepState.InReview;
             moved.review.currentStepId = "s3";
-            fakes.getReview.execute.mockResolvedValue(moved);
+            fakes.getReview.execute.mockResolvedValue(Result.ok(moved));
 
             fireEvent.click(screen.getByText("Editorial check"));
             fireEvent.click(screen.getByText("Legal sign-off"));
             // A conflict makes the drawer refresh itself.
-            fakes.startReviewStep.execute.mockRejectedValue(
-                new GraphQLOperationError({
-                    message: "Conflict.",
-                    code: ReviewErrorCode.StepNotCurrent
-                })
+            fakes.startReviewStep.execute.mockResolvedValue(
+                Result.fail(
+                    new DomainError({
+                        message: "Conflict.",
+                        code: "Workflows/Review/StepNotCurrent"
+                    })
+                )
             );
             fireEvent.click(screen.getByText("Start", { selector: "button *, button" }));
             await screen.findByText("Start “Legal sign-off”?");
@@ -720,7 +770,10 @@ describe("ReviewDetailsDrawer, header, timeline and cancelled state (RD1, RD3, P
     });
 
     it("renders Background task as a plain link button without an icon", async () => {
-        renderDrawer(createAiUseCases(), vi.fn(), [{ name: "workflows", editor: true }]);
+        renderDrawer(createAiUseCases(), vi.fn(), [
+            { name: "workflows", editor: true },
+            { name: "backgroundTasks.*" }
+        ]);
         await screen.findByText("Attempts");
 
         const button = screen.getAllByText("Background task")[0].closest("button")!;
@@ -732,12 +785,14 @@ describe("ReviewDetailsDrawer, header, timeline and cancelled state (RD1, RD3, P
         const createCancelledUseCases = () => {
             const fakes = createUseCases();
             fakes.getReview.execute.mockImplementation(async () => {
-                const loaded = await createUseCases().getReview.execute({
-                    namespace: "cms.article",
-                    reviewId: "review-1"
-                });
+                const loaded = (
+                    await createUseCases().getReview.execute({
+                        namespace: "cms.article",
+                        reviewId: "review-1"
+                    })
+                ).value;
                 loaded.review.state = ReviewState.Cancelled;
-                return loaded;
+                return Result.ok(loaded);
             });
             return fakes;
         };

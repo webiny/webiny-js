@@ -111,7 +111,6 @@ describe("PageEditorTopBar", () => {
             target: { namespace: "wb.page", targetRevisionId: "page-1#0001" },
             contentReloader: expect.any(WbPageContentReloader),
             unsavedChanges: expect.any(WbPageUnsavedChanges),
-            targetTitle: "Home",
             canRequest: true,
             isPublished: false,
             isUnpublished: false
@@ -125,7 +124,6 @@ describe("PageEditorTopBar", () => {
             target: { namespace: "wb.page", targetRevisionId: "page-1#0001" },
             contentReloader: expect.any(WbPageContentReloader),
             unsavedChanges: expect.any(WbPageUnsavedChanges),
-            targetTitle: "Home",
             canRequest: false,
             isPublished: true,
             isUnpublished: false
@@ -152,7 +150,6 @@ describe("PageEditorTopBar", () => {
 
         await waitFor(() => {
             expect(presenter.setContext).toHaveBeenLastCalledWith({
-                targetTitle: "Home",
                 canRequest: true,
                 isPublished: true,
                 isUnpublished: false
@@ -160,26 +157,6 @@ describe("PageEditorTopBar", () => {
         });
         expect(presenter.init).toHaveBeenCalledTimes(1);
         expect(presenter.dispose).not.toHaveBeenCalled();
-    });
-
-    it("updates the context with the new title when the page is renamed", async () => {
-        const { presenter, editor } = mountTopBar("draft", "none");
-
-        act(() => {
-            editor.updateDocument(state => {
-                state.properties.title = "Renamed home";
-            });
-        });
-
-        await waitFor(() => {
-            expect(presenter.setContext).toHaveBeenLastCalledWith({
-                targetTitle: "Renamed home",
-                canRequest: true,
-                isPublished: false,
-                isUnpublished: false
-            });
-        });
-        expect(presenter.init).toHaveBeenCalledTimes(1);
     });
 
     it("updates the context without a reload when the page is unpublished (Q19)", async () => {
@@ -193,7 +170,6 @@ describe("PageEditorTopBar", () => {
 
         await waitFor(() => {
             expect(presenter.setContext).toHaveBeenLastCalledWith({
-                targetTitle: "Home",
                 canRequest: false,
                 isPublished: false,
                 isUnpublished: true

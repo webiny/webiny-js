@@ -53,3 +53,16 @@ export const CMS_OWN_DELETER: SecurityPermission[] = [
 
 export const WORKFLOWS_EDITOR: SecurityPermission = { name: "workflows", editor: true };
 export const WORKFLOWS_REASSIGN: SecurityPermission = { name: "workflows", reassign: true };
+
+/** Reads, writes, publishes and deletes every CMS entry. */
+export const CMS_PUBLISHER: SecurityPermission[] = [
+    GROUP_READ,
+    MODEL_READ,
+    { name: "cms.contentEntry", rwd: "rwd", pw: "p" }
+];
+
+/** Publishes every CMS entry, and may force publish "author" entries past a review. */
+export const CMS_FORCE_PUBLISHER: SecurityPermission[] = [
+    ...CMS_PUBLISHER,
+    { name: "workflows", forcePublish: [{ app: "cms", targets: ["author"] }] }
+];

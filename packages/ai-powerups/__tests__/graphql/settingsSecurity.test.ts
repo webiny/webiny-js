@@ -15,7 +15,7 @@ const CONNECTIONS_INPUT = {
     }
 };
 
-const NOT_AUTHORIZED = { code: "NOT_AUTHORIZED", message: "Not authorized!" };
+const NOT_AUTHORIZED = { code: "Security/Identity/NotAuthorized", message: "Not authorized!" };
 
 const WITHOUT_SETTINGS_PERMISSION: Array<[string, SecurityPermission[]]> = [
     ["no permissions", []],
@@ -261,7 +261,7 @@ describe("AI Power-Ups settings security", () => {
             const context = await useContext({ identity: null, permissions: [] });
             const result = await context.container.resolve(GetDecryptedSettingsUseCase).execute();
             expect(result.isFail()).toBe(true);
-            expect(result.error.code).toBe("NOT_AUTHORIZED");
+            expect(result.error.code).toBe("Security/Identity/NotAuthorized");
         });
     });
 });

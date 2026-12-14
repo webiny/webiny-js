@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import type { Abstraction } from "@webiny/di";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
+import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { createFakeNotifications } from "~/review/testing/createFakeNotifications.js";
 import { ReviewServicesFeature } from "./feature.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
@@ -18,6 +19,7 @@ import { GetStepRunUseCase } from "~/review/useCases/getStepRun/abstractions.js"
 import { GetTargetReviewUseCase } from "~/review/useCases/getTargetReview/abstractions.js";
 import { ListReviewStepCandidatesUseCase } from "~/review/useCases/listReviewStepCandidates/abstractions.js";
 import { ListReviewsUseCase } from "~/review/useCases/listReviews/abstractions.js";
+import { ListReviewsAcrossAppsUseCase } from "~/review/useCases/listReviewsAcrossApps/abstractions.js";
 import { ListStepCandidatesUseCase } from "~/review/useCases/listStepCandidates/abstractions.js";
 import { ApproveReviewStepUseCase } from "~/review/useCases/approveReviewStep/abstractions.js";
 import { CancelReviewUseCase } from "~/review/useCases/cancelReview/abstractions.js";
@@ -33,6 +35,7 @@ import { TakeOverReviewStepUseCase } from "~/review/useCases/takeOverReviewStep/
 const createContainer = (): Container => {
     const container = new Container();
     container.registerInstance(Notifications, createFakeNotifications());
+    container.registerInstance(MainGraphQLClient, { execute: vi.fn() });
     return container;
 };
 
@@ -43,7 +46,8 @@ const READ_USE_CASES: Abstraction<unknown>[] = [
     ListStepCandidatesUseCase,
     ListReviewStepCandidatesUseCase,
     GetStepRunUseCase,
-    ListReviewsUseCase
+    ListReviewsUseCase,
+    ListReviewsAcrossAppsUseCase
 ];
 
 const WRITE_USE_CASES: Abstraction<unknown>[] = [

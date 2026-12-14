@@ -77,6 +77,34 @@ describe("task runner trigger and end successfully", () => {
         expect(meta.totalCount).toBe(1);
     });
 
+    it("keeps every log line a run adds, not only the last one saved", async () => {
+        const context = await contextFactory();
+        const runner = new TaskRunner(context, timerFactory(), new TaskEventValidation());
+        const task = (
+            await context.container.resolve(CreateTaskUseCase).execute({
+                definitionId: TASK_ID,
+                input: { logLines: ["First line", "Second line"] },
+                name: "Logging task"
+            })
+        ).value;
+
+        await runner.run(
+            createMockEvent({ webinyTaskId: task.id, webinyTaskDefinitionId: TASK_ID })
+        );
+
+        const { items } = (
+            await context.container.resolve(TaskLogsRepository).list({
+                where: { task: task.id }
+            })
+        ).value;
+        expect(items).toHaveLength(1);
+        expect(items[0].items.map(item => item.message)).toEqual([
+            "First line",
+            "Second line",
+            "Task is done!"
+        ]);
+    });
+
     it("should trigger a task run and end it successfully in two iterations", async () => {
         const context = await contextFactory();
 

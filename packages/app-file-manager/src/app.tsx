@@ -14,6 +14,8 @@ import { ResolveImageToolFeature } from "~/features/resolveImageTool/feature.js"
 import { ListFilesFeature } from "~/features/listFiles/index.js";
 import { UpdateFileFeature } from "~/features/updateFile/index.js";
 import { DeleteFileFeature } from "~/features/deleteFile/index.js";
+import { BulkDeleteFilesByIdsFeature } from "~/features/bulkDeleteFilesByIds/index.js";
+import { BulkMoveFilesByIdsFeature } from "~/features/bulkMoveFilesByIds/index.js";
 import { FileUploaderFeature } from "~/features/fileUploader/index.js";
 import { ListTagsFeature } from "~/features/tags/index.js";
 import { GetSettingsFeature } from "~/features/settings/index.js";
@@ -38,6 +40,8 @@ export const FileManager = () => {
             <RegisterFeature feature={GetFileFeature} />
             <RegisterFeature feature={UpdateFileFeature} />
             <RegisterFeature feature={DeleteFileFeature} />
+            <RegisterFeature feature={BulkDeleteFilesByIdsFeature} />
+            <RegisterFeature feature={BulkMoveFilesByIdsFeature} />
             <RegisterFeature feature={FileUploaderFeature} />
             <RegisterFeature feature={ListTagsFeature} />
             <RegisterFeature feature={GetSettingsFeature} />

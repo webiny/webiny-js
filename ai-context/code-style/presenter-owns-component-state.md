@@ -7,6 +7,15 @@ One `useState` for something purely visual (a hover flag, an uncontrolled input)
 pieces of state that change together, anything a non-trivial `useEffect` coordinates, or anything a
 network call drives — that is a presenter.
 
+Count the state of the whole UI piece, not of one component. Splitting it doesn't make it trivial:
+a parent with a `query` in `useState` that it passes to a child, where the child keeps `collapsed`
+and `selected` in its own `useState`, is three pieces of state that change together, so it is one
+presenter. Both components read its `vm` and call its commands.
+
+"Purely visual" means nothing else reads it. A search query that decides which data is shown, a
+selection, an expanded/collapsed set, a filter: those are view state with logic attached, and they
+go in the presenter, together with the derived data (the filtered list, the "no results" message).
+
 ```tsx
 // Bad — five useState calls, a ref, and branching over the response all inside the component.
 export const ReenrichWithAi = () => {
@@ -110,6 +119,16 @@ Mirror `AiPowerUpsSettings` in `@webiny/ai-powerups`, which has the full shape:
 Mutating state after an `await` escapes the action the method started in. Put each mutation in a
 named private method — `makeAutoObservable` makes those actions, so calling them after an `await` is
 correct and reads better than a chain of assignments.
+
+The repo is on MobX 7: the reference-only annotation is `observableRef` imported from `mobx`, not
+`observable.ref` (that is `undefined` and fails with "Invalid annotation"). Use it for a field that
+holds another presenter's `vm`. A `vm` is usually a plain object, which `makeAutoObservable` would
+otherwise deep-copy. It is also a new object every time its source changes, so don't treat a new
+`vm` identity as "a different thing" and reset state on it.
+
+```ts
+makeAutoObservable<XPresenterImpl, "form">(this, { form: observableRef });
+```
 
 Keep non-rendered machinery out of the observable map, e.g. an `AbortController`. A private field can
 only appear in that map if you name it in the second type parameter:

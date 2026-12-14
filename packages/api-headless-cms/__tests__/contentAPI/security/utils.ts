@@ -80,7 +80,7 @@ export const expectNotAuthorized = (
     expect(testData).toEqual({
         data: null,
         error: {
-            code: errorData?.code ?? "NOT_AUTHORIZED",
+            code: errorData?.code ?? "Security/Identity/NotAuthorized",
             message: errorData?.message ?? "Not authorized!",
             data: null
         }

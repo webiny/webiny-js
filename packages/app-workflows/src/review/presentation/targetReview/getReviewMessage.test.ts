@@ -16,6 +16,8 @@ import { createRunningAutomationStep } from "~/review/testing/createAutomatedSte
 
 const LOCK_IN_REVIEW =
     "Editing, publishing and moving are locked while this revision is in review.";
+const LOCK_IN_REVIEW_FORCE_PUBLISH =
+    "Editing and moving are locked while this revision is in review.";
 const LOCK_APPROVED =
     "Editing is locked. To make changes, create a new revision; it needs a new review.";
 const LOCK_REJECTED =
@@ -29,6 +31,7 @@ const params = (overrides: Partial<ReviewMessageParams> = {}): ReviewMessagePara
         flags: null,
         isPublished: false,
         isUnpublished: false,
+        isForcePublish: false,
         viewerTeamIds: [],
         ...overrides
     };
@@ -88,11 +91,25 @@ describe("getReviewMessage", () => {
         });
     });
 
-    it("explains a revision published before the workflow existed", () => {
+    it("tells a user who can force publish that no approved review is needed", () => {
+        expect(getReviewMessage(params({ status: "none", isForcePublish: true }))).toEqual({
+            message: "This content needs a review before it can be published.",
+            lockText: "You can force publish without an approved review."
+        });
+    });
+
+    it("drops publishing from the in-review lock text of a user who can force publish", () => {
+        const review = inReview();
+        expect(getReviewMessage(params({ review, isForcePublish: true })).lockText).toBe(
+            LOCK_IN_REVIEW_FORCE_PUBLISH
+        );
+        expect(getReviewMessage(params({ review })).lockText).toBe(LOCK_IN_REVIEW);
+    });
+
+    it("explains a revision published without a review", () => {
         expect(getReviewMessage(params({ status: "none", isPublished: true }))).toEqual({
-            message: "This content needs review before publishing (applies to new revisions)",
-            lockText:
-                "This revision was published before the workflow existed. Create a new revision to change it."
+            message: "This revision was published without a review.",
+            lockText: "Create a new revision to change it."
         });
     });
 

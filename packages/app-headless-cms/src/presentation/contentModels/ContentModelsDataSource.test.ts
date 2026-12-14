@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
 import type { CmsModel } from "~/types.js";
 import { ContentModelsDataSource } from "./ContentModelsDataSource.js";
@@ -17,7 +18,7 @@ describe("ContentModelsDataSource", () => {
             {
                 execute: async () => {
                     cache.setItems(models);
-                    return models;
+                    return Result.ok(models);
                 }
             },
             cache
@@ -34,7 +35,7 @@ describe("ContentModelsDataSource", () => {
         const cache = new ListCache<CmsModel>();
         const execute = vi.fn(async () => {
             cache.setItems(models);
-            return models;
+            return Result.ok(models);
         });
         const dataSource = new ContentModelsDataSource({ execute }, cache);
 

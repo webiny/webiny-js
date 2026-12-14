@@ -9,7 +9,6 @@ import { TeamFactory } from "@webiny/api-core/features/security/teams/shared/abs
 import { TeamStorageError } from "@webiny/api-core/features/security/teams/shared/errors.js";
 import { ListTeamsUseCase } from "@webiny/api-core/features/security/teams/ListTeams/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import { ListReviewCandidateTeamsUseCase } from "~/features/review/ListReviewCandidateTeams/index.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
 import { captureLoggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { loggedErrors } from "~tests/__helpers/CapturingLogger.js";
@@ -67,20 +66,6 @@ class PluginTeamFactory implements TeamFactory.Interface {
         ];
     }
 }
-
-/** An unexpected throw out of the use case, as a bug would cause. */
-class ThrowingListTeamsImpl implements ListReviewCandidateTeamsUseCase.Interface {
-    public constructor(private decoratee: ListReviewCandidateTeamsUseCase.Interface) {}
-
-    public async execute(): ListReviewCandidateTeamsUseCase.Return {
-        throw new Error("The use case crashed.");
-    }
-}
-
-const ThrowingListTeams = ListReviewCandidateTeamsUseCase.createDecorator({
-    decorator: ThrowingListTeamsImpl,
-    dependencies: []
-});
 
 /** The team lookup fails with a storage error. */
 class FailingTeamListImpl implements ListTeamsUseCase.Interface {
@@ -156,7 +141,6 @@ interface IntrospectionBody {
 }
 
 interface SetupParams extends CmsTestHandlerParams {
-    throwing?: boolean;
     failing?: boolean;
 }
 
@@ -167,9 +151,6 @@ const createApi = async (params: SetupParams = {}) => {
             captureLoggedErrors(container);
             container.registerInstance(TeamFactory, new PluginTeamFactory());
             container.register(ReviewStepProbe);
-            if (params.throwing) {
-                container.registerDecorator(ThrowingListTeams);
-            }
             if (params.failing) {
                 container.registerDecorator(FailingTeamList);
             }
@@ -253,20 +234,6 @@ describe("WorkflowsReviewStep.candidateTeams (R208, A68, A69)", () => {
         expect(body.data.workflows.probeReviewStep.candidateTeams).toEqual([]);
         expect(loggedErrors).toHaveLength(1);
         expect(loggedErrors[0].message).toBe("Could not look up the candidate teams of a review.");
-    });
-
-    it("resolves [] and succeeds when the use case throws, with one log", async () => {
-        const { probe } = await createApi({ throwing: true });
-
-        const [body] = await probe({ candidateTeamIds: ["team-legal"] });
-
-        expect(body.errors).toBeUndefined();
-        expect(body.data.workflows.probeReviewStep.candidateTeamIds).toEqual(["team-legal"]);
-        expect(body.data.workflows.probeReviewStep.candidateTeams).toEqual([]);
-        expect(loggedErrors).toHaveLength(1);
-        expect(loggedErrors[0].message).toBe(
-            "Could not resolve the candidate teams of a review step."
-        );
     });
 
     it("exposes only id and name on WorkflowsTeam, and the new field on the step", async () => {

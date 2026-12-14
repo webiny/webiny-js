@@ -7,6 +7,9 @@ import { StepType } from "@webiny/api-workflows/features/stepTypes/StepType/inde
 import type { StepRunReachService } from "@webiny/api-workflows/features/stepRun/StepRunReachService/index.js";
 import { ReviewStepNotCurrentError } from "@webiny/api-workflows/domain/review/errors.js";
 import type { Actor } from "@webiny/api-workflows/domain/review/types.js";
+import { REVIEW_STEP_TYPE } from "@webiny/api-workflows/domain/workflow/stepTypes.js";
+import type { WorkflowStep } from "@webiny/api-workflows/domain/workflow/types.js";
+import type { WorkflowAiTool } from "@webiny/api-workflows/features/aiTools/WorkflowAiTool/index.js";
 import {
     AiCapabilityDisabledError,
     AiModelNotAvailableError
@@ -21,6 +24,7 @@ import {
     AI_CAPABILITY_NOT_AVAILABLE_REASON,
     AI_REVIEW_FAILED_REASON,
     AI_REVIEW_NOT_STARTED_REASON,
+    AI_STEP_CHANGES_REVIEWED_CONTENT_REASON,
     AI_STEP_INVALID_CONFIGURATION_REASON,
     aiModelNotAvailableReason,
     aiToolNotAvailableReason
@@ -33,7 +37,11 @@ import {
 } from "~tests/__helpers/FakeAiPowerUpsSettings.js";
 import { createAiModel, registerFakeAi } from "~tests/__helpers/FakeAi.js";
 import { registerRecordingLogger } from "~tests/__helpers/RecordingLogger.js";
-import { registerFakeWorkflowAiToolRegistry } from "~tests/__helpers/FakeWorkflowAiToolRegistry.js";
+import {
+    createFakeAiTool,
+    registerFakeWorkflowAiToolRegistry,
+    registerFakeWorkflowAiTools
+} from "~tests/__helpers/FakeWorkflowAiToolRegistry.js";
 import {
     registerFakeResolveAiCapability,
     type ResolveCall,
@@ -46,6 +54,7 @@ import {
     createAiReview,
     createAiStep,
     createAiStepConfig,
+    createAiWorkflowValues,
     NOW,
     paramsFor,
     requester
@@ -69,6 +78,20 @@ const SETTINGS: AiPowerUpsSettingsOptions = {
 /** The tools the registry knows; everything else is "not defined" or "not available". */
 const KNOWN_TOOLS = ["readTarget", "updateTargetFields", "customTool"];
 
+const REVIEW_STEP: WorkflowStep = {
+    id: "review-step",
+    title: "Editor",
+    color: "",
+    type: REVIEW_STEP_TYPE,
+    notifications: [],
+    config: {}
+};
+
+const CHANGES_CONTENT_TOOLS: WorkflowAiTool.Interface[] = [
+    createFakeAiTool("readTarget"),
+    { ...createFakeAiTool("write"), changesContent: true }
+];
+
 const REACH_ACTOR: Actor = {
     type: "user",
     id: "user-other",
@@ -80,6 +103,8 @@ interface SetupOptions {
     models?: AiModel[] | Error;
     settings?: AiPowerUpsSettingsOptions | Error;
     tools?: string[];
+    /** Registers these tool objects instead of do-nothing tools named by `tools`. */
+    aiTools?: WorkflowAiTool.Interface[];
     resolve?: ResolveOutcome;
     /**
      * Wires the real `ResolveAiCapabilityUseCase` (with the workflow review capability) over the
@@ -106,7 +131,11 @@ const setup = (options: SetupOptions = {}) => {
     if (options.service) {
         container.registerInstance(ConfiguredAiModelsService, options.service);
     }
-    registerFakeWorkflowAiToolRegistry(container, options.tools ?? KNOWN_TOOLS);
+    if (options.aiTools) {
+        registerFakeWorkflowAiTools(container, options.aiTools);
+    } else {
+        registerFakeWorkflowAiToolRegistry(container, options.tools ?? KNOWN_TOOLS);
+    }
     let resolveCalls: ResolveCall[] = [];
     if (options.realResolver) {
         container.register(WorkflowsReviewCapability);
@@ -195,6 +224,48 @@ describe("AiStepType (R164, R165, R166)", () => {
                     tools: []
                 });
             }
+        });
+
+        it("fails a content-changing tool after the last review step", () => {
+            const { stepType } = setup({ aiTools: CHANGES_CONTENT_TOOLS });
+            const step = createAiStep({ config: createAiStepConfig({ tools: ["write"] }) });
+            const steps = [REVIEW_STEP, step];
+
+            const result = stepType.validate({
+                step,
+                workflow: { ...createAiWorkflowValues(step), steps }
+            });
+
+            expect(result.isFail()).toBe(true);
+            expect(result.error).toMatchObject({
+                data: { stepId: AI_STEP_ID, field: "config.tools" }
+            });
+        });
+
+        it("passes a content-changing tool when a review step comes after it", () => {
+            const { stepType } = setup({ aiTools: CHANGES_CONTENT_TOOLS });
+            const step = createAiStep({ config: createAiStepConfig({ tools: ["write"] }) });
+            const steps = [REVIEW_STEP, step, { ...REVIEW_STEP, id: "review-step-2" }];
+
+            const result = stepType.validate({
+                step,
+                workflow: { ...createAiWorkflowValues(step), steps }
+            });
+
+            expect(result.isOk()).toBe(true);
+        });
+
+        it("passes a tool that does not change content after a review step", () => {
+            const { stepType } = setup({ aiTools: CHANGES_CONTENT_TOOLS });
+            const step = createAiStep({ config: createAiStepConfig({ tools: ["readTarget"] }) });
+            const steps = [REVIEW_STEP, step];
+
+            const result = stepType.validate({
+                step,
+                workflow: { ...createAiWorkflowValues(step), steps }
+            });
+
+            expect(result.isOk()).toBe(true);
         });
 
         it("drops keys the config does not define", () => {
@@ -483,6 +554,24 @@ describe("AiStepType (R164, R165, R166)", () => {
                 failure: null,
                 startFailure: AI_REVIEW_NOT_STARTED_REASON
             });
+            expect(logged.errors).toHaveLength(0);
+        });
+
+        it("fails the step without resolving the capability when it changes content after the last review", async () => {
+            const { stepType, reachCalls, resolveCalls, logged } = setup({
+                aiTools: CHANGES_CONTENT_TOOLS
+            });
+            const review = createAiReview({
+                config: createAiStepConfig({ tools: ["write"] }),
+                stepsBefore: [REVIEW_STEP]
+            });
+            const step = review.toData().steps.find(item => item.id === AI_STEP_ID)!;
+
+            await stepType.reach({ review, step, actor: REACH_ACTOR, now: NOW });
+
+            expect(resolveCalls).toHaveLength(0);
+            expect(reachCalls).toHaveLength(1);
+            expect(reachCalls[0].failure).toBe(AI_STEP_CHANGES_REVIEWED_CONTENT_REASON);
             expect(logged.errors).toHaveLength(0);
         });
 

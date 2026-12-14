@@ -1,9 +1,10 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
 import {
     DeleteEntryRevisionRepository as RepositoryAbstraction,
     DeleteEntryRevisionGateway
 } from "./abstractions.js";
-import { ContentEntriesCacheProvider } from "~/features/contentEntry/abstractions.js";
-import type { IDeleteEntryRevisionParams } from "./abstractions.js";
 
 class DeleteEntryRevisionRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -11,13 +12,17 @@ class DeleteEntryRevisionRepositoryImpl implements RepositoryAbstraction.Interfa
         private gateway: DeleteEntryRevisionGateway.Interface
     ) {}
 
-    async execute(params: IDeleteEntryRevisionParams) {
-        const result = await this.gateway.execute(params);
+    async execute(params: RepositoryAbstraction.Params): RepositoryAbstraction.Return {
+        try {
+            await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
 
         const cache = this.cacheProvider.get(params.model.modelId);
         cache.removeItems(item => item.id === params.revisionId);
 
-        return result;
+        return Result.ok();
     }
 }
 

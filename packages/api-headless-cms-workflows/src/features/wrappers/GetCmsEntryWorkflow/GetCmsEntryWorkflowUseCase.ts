@@ -44,11 +44,7 @@ class GetCmsEntryWorkflowUseCaseImpl implements UseCase.Interface {
                 accessControl: this.accessControl
             })(workflow.value);
         } catch (error) {
-            return Result.fail(
-                new WorkflowPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new WorkflowPersistenceError(error));
         }
         if (!canRead) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: "read workflows" }));

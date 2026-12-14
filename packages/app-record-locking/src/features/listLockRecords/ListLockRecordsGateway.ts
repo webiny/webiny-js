@@ -1,4 +1,5 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { LOCK_RECORD_FIELDS, ERROR_FIELDS } from "~/features/graphqlFields.js";
 import {
     ListLockRecordsGateway as GatewayAbstraction,
@@ -38,20 +39,18 @@ const LIST_LOCK_RECORDS_QUERY = /* GraphQL */ `
 class ListLockRecordsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(params: IListLockRecordsParams) {
-        const response = await this.client.execute<ListLockRecordsResponse>({
-            query: LIST_LOCK_RECORDS_QUERY,
-            variables: {
-                where: params.where,
-                limit: params.limit ?? 100
-            }
+    async execute(params: IListLockRecordsParams): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListLockRecordsResponse>({
+                query: LIST_LOCK_RECORDS_QUERY,
+                variables: {
+                    where: params.where,
+                    limit: params.limit ?? 100
+                }
+            });
+
+            return response.recordLocking.listLockRecords;
         });
-
-        const { data, error } = response.recordLocking.listLockRecords;
-
-        if (error) {
-            throw new Error(error.message);
-        }
 
         return data || [];
     }

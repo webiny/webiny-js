@@ -393,7 +393,7 @@ const notAuthorized = (action: string): SettingsEnvelope => {
     return {
         data: null,
         error: {
-            code: "Workflows/NotAuthorized",
+            code: "Workflows/Workflow/NotAuthorized",
             message: `You are not allowed to ${action}.`,
             data: { action }
         }
@@ -464,7 +464,9 @@ describe("workflows GraphQL root", () => {
 
         const editor = await createApi({ permissions: EDITOR });
         const [stored] = await editor.getSettings({ includeExpired: true });
-        expect(stored.data.workflows.getSettings.data).toEqual({ exclusions: [] });
+        expect(stored.data.workflows.getSettings.data).toEqual({
+            exclusions: []
+        });
     });
 
     it("returns the settings validation error with code and data", async () => {
@@ -564,7 +566,7 @@ describe("workflows GraphQL root", () => {
         expect(response.data.workflows.listStepTypes).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to list the step types.",
                 data: { action: "list the step types" }
             }
@@ -632,7 +634,7 @@ describe("workflows GraphQL root", () => {
         expect(response.data.workflows.listAutomationDefinitions).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to list automations.",
                 data: { action: "list automations" }
             }
@@ -699,7 +701,7 @@ describe("workflows GraphQL root", () => {
         expect(response.data.workflows.listAiTools).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to list AI tools.",
                 data: { action: "list AI tools" }
             }
@@ -747,7 +749,7 @@ describe("workflows GraphQL root", () => {
         expect(response.data.workflows.listNotificationTransports).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to list notification transports.",
                 data: { action: "list notification transports" }
             }
@@ -831,7 +833,7 @@ describe("workflows GraphQL root", () => {
         expect(response.data.workflows.listUsers).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to list users.",
                 data: { action: "list users" }
             }
@@ -888,7 +890,7 @@ describe("workflows GraphQL root", () => {
         expect(response.data.workflows.listTeams).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to list teams.",
                 data: { action: "list teams" }
             }
@@ -926,7 +928,8 @@ describe("workflows GraphQL root", () => {
             "listAiTools",
             "listNotificationTransports",
             "listUsers",
-            "listTeams"
+            "listTeams",
+            "listReviewsAcrossApps"
         ]);
         expect(memberNames(types, "WorkflowsAutomationDefinition")).toEqual([
             "id",
@@ -1066,6 +1069,8 @@ describe("workflows GraphQL root", () => {
             "steps",
             "createdBy",
             "cancelledBy",
+            "overriddenBy",
+            "overriddenOn",
             "createdOn",
             "savedOn",
             "lastChangedOn"
@@ -1155,7 +1160,8 @@ describe("workflows GraphQL root", () => {
             "inReview",
             "failed",
             "approved",
-            "rejected"
+            "rejected",
+            "overridden"
         ]);
         expect(memberNames(types, "WorkflowsReviewListSort")).toEqual([
             "lastChangedOn_ASC",
@@ -1171,7 +1177,8 @@ describe("workflows GraphQL root", () => {
             "inProgress",
             "approved",
             "rejected",
-            "cancelled"
+            "cancelled",
+            "overridden"
         ]);
         expect(memberNames(types, "WorkflowsStepState")).toEqual([
             "pending",
@@ -1179,7 +1186,8 @@ describe("workflows GraphQL root", () => {
             "inReview",
             "approved",
             "rejected",
-            "failed"
+            "failed",
+            "overridden"
         ]);
     });
 });

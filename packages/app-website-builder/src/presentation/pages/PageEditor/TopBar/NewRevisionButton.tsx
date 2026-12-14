@@ -8,7 +8,7 @@ import { Routes } from "~/routes.js";
 
 export const NewRevisionButton = () => {
     const { goToRoute } = useRouter();
-    const { showSuccessToast } = useToast();
+    const { showSuccessToast, showWarningToast } = useToast();
     const { createPageRevisionFrom } = useCreatePageRevisionFrom();
     const { showDialog } = useDialogs();
 
@@ -24,13 +24,20 @@ export const NewRevisionButton = () => {
             cancelLabel: "Cancel",
             onAccept: async () => {
                 const result = await createPageRevisionFrom({ id });
+                if (result.isFail()) {
+                    showWarningToast({
+                        title: "Could not create a new revision.",
+                        description: result.error.message
+                    });
+                    return;
+                }
 
                 showSuccessToast({
                     title: "New revision was created successfully!"
                 });
 
                 goToRoute(Routes.Pages.Editor, {
-                    id: result.id
+                    id: result.value.id
                 });
             }
         });

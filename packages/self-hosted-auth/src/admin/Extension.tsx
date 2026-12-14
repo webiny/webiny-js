@@ -3,6 +3,7 @@ import { AdminUsers } from "@webiny/app-admin";
 import { RegisterFeature } from "@webiny/app-admin";
 import { resolveGraphqlUrl } from "@webiny/app-admin/base/resolveApiUrl.js";
 import { SelfHostedAuthGatewayFeature } from "./gateways/SelfHostedAuthGateway.js";
+import { SelfHostedAuthUseCasesFeature } from "./features/feature.js";
 import { SelfHostedAuthFeature } from "./presentation/feature.js";
 import { SelfHostedLogin } from "./SelfHostedLogin.js";
 
@@ -28,6 +29,7 @@ export const Extension = () => {
                 feature={SelfHostedAuthGatewayFeature}
                 options={{ graphqlUrl: resolveGraphqlUrl() }}
             />
+            <RegisterFeature feature={SelfHostedAuthUseCasesFeature} />
             <RegisterFeature feature={SelfHostedAuthFeature} />
             <SelfHostedLogin passwordResetEnabled={passwordResetEnabled} />
             <AdminUsers />

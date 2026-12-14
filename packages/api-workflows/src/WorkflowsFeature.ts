@@ -4,7 +4,6 @@ import { WorkflowModel } from "~/domain/workflow/workflow.model.js";
 import { ReviewModel } from "~/domain/review/review.model.js";
 import { AssignmentModel } from "~/domain/assignment/assignment.model.js";
 import { WorkflowSettingsModel } from "~/domain/settings/settings.model.js";
-import { ListNotificationTransportsFeature } from "~/features/notifications/ListNotificationTransports/feature.js";
 import { NotificationTransportFeature } from "~/features/notifications/NotificationTransport/feature.js";
 import { ReviewNotificationsFeature } from "~/features/notifications/feature.js";
 import { WorkflowSharedFeature } from "~/features/workflow/shared/feature.js";
@@ -24,6 +23,7 @@ import { RestartReviewStepFeature } from "~/features/review/RestartReviewStep/fe
 import { ApproveReviewStepFeature } from "~/features/review/ApproveReviewStep/feature.js";
 import { RejectReviewStepFeature } from "~/features/review/RejectReviewStep/feature.js";
 import { CancelReviewFeature } from "~/features/review/CancelReview/feature.js";
+import { OverrideReviewFeature } from "~/features/review/OverrideReview/feature.js";
 import { GetTargetReviewFeature } from "~/features/review/GetTargetReview/feature.js";
 import { GetActiveTargetReviewFeature } from "~/features/review/GetActiveTargetReview/feature.js";
 import { ListTargetReviewsFeature } from "~/features/review/ListTargetReviews/feature.js";
@@ -31,8 +31,10 @@ import { ListReviewsByTargetsFeature } from "~/features/review/ListReviewsByTarg
 import { ListReviewCandidateTeamsFeature } from "~/features/review/ListReviewCandidateTeams/feature.js";
 import { ListReviewsFeature } from "~/features/review/ListReviews/feature.js";
 import { ListReviewedModelsFeature } from "~/features/review/ListReviewedModels/feature.js";
+import { ListReviewsAcrossAppsFeature } from "~/features/review/ListReviewsAcrossApps/feature.js";
 import { CancelTargetReviewsFeature } from "~/features/review/CancelTargetReviews/feature.js";
 import { DeleteTargetReviewsFeature } from "~/features/review/DeleteTargetReviews/feature.js";
+import { SyncTargetFolderFeature } from "~/features/review/SyncTargetFolder/feature.js";
 import { GetBoundWorkflowFeature } from "~/features/workflow/GetBoundWorkflow/feature.js";
 import { ReadableBlockingReviewsFeature } from "~/features/workflow/ReadableBlockingReviews/feature.js";
 import { ListReviewAssignmentsFeature } from "~/features/assignment/ListReviewAssignments/feature.js";
@@ -55,6 +57,7 @@ import { ListWorkflowTeamsFeature } from "~/features/config/ListWorkflowTeams/fe
 import { CurrentUserTeamsFeature } from "~/features/identity/CurrentUserTeams/feature.js";
 import { CurrentReviewViewerFeature } from "~/features/identity/CurrentReviewViewer/feature.js";
 import { CandidateReadAccessFeature } from "~/features/identity/CandidateReadAccess/feature.js";
+import { CandidateFolderReadRulesFeature } from "~/features/identity/CandidateFolderReadRules/feature.js";
 import { ReviewTeamLoaderFeature } from "~/features/identity/ReviewTeamLoader/feature.js";
 import { WorkflowBypassServiceFeature } from "~/features/bypass/WorkflowBypassService/feature.js";
 import { ReviewTaskAbortServiceFeature } from "~/features/stepRun/ReviewTaskAbortService/feature.js";
@@ -63,6 +66,8 @@ import { GetReviewStepRunFeature } from "~/features/stepRun/GetReviewStepRun/fea
 import { StepRunnerRegistryFeature } from "~/features/stepRun/StepRunnerRegistryService/feature.js";
 import { StepRunStaleCheckFeature } from "~/features/stepRun/StepRunStaleCheckService/feature.js";
 import { AutomationStepRunnerFeature } from "~/features/stepRun/AutomationStepRunner/feature.js";
+import { StepRunScopeFeature } from "~/features/stepRun/StepRunScope/feature.js";
+import { PublishRuleFeature } from "~/features/publishRule/feature.js";
 import { WorkflowStepRunTaskFeature } from "~/features/stepRun/WorkflowStepRunTask/feature.js";
 import { WorkflowsPermissionsFeature } from "~/features/permissions/WorkflowsPermissions/feature.js";
 import { WorkflowEditorAccessFeature } from "~/features/permissions/WorkflowEditorAccess/feature.js";
@@ -90,7 +95,6 @@ export const WorkflowsFeature = createFeature({
         container.register(WorkflowSettingsModel);
 
         // Notifications (internal, no permission check, D133)
-        ListNotificationTransportsFeature.register(container);
         NotificationTransportFeature.register(container);
         // Who is told about review events, and how (R182, R199)
         ReviewNotificationsFeature.register(container);
@@ -126,6 +130,7 @@ export const WorkflowsFeature = createFeature({
         ApproveReviewStepFeature.register(container);
         RejectReviewStepFeature.register(container);
         CancelReviewFeature.register(container);
+        OverrideReviewFeature.register(container);
         // Stuck detection on single reads (R152)
         StuckStepFeature.register(container);
 
@@ -139,7 +144,11 @@ export const WorkflowsFeature = createFeature({
         // Review lists for the app wrappers (spec 11)
         ListReviewsFeature.register(container);
         ListReviewedModelsFeature.register(container);
+        // The dashboard lists across apps (D1); the apps register their read filter providers.
+        ListReviewsAcrossAppsFeature.register(container);
         DeleteTargetReviewsFeature.register(container);
+        // Keeps the review's stored folder in sync when the target changes folder.
+        SyncTargetFolderFeature.register(container);
         CancelTargetReviewsFeature.register(container);
         GetBoundWorkflowFeature.register(container);
         ReadableBlockingReviewsFeature.register(container);
@@ -176,6 +185,7 @@ export const WorkflowsFeature = createFeature({
         CurrentUserTeamsFeature.register(container);
         CurrentReviewViewerFeature.register(container);
         CandidateReadAccessFeature.register(container);
+        CandidateFolderReadRulesFeature.register(container);
         ReviewTeamLoaderFeature.register(container);
 
         // Bypass context for the automation run (D36, D62, R150); only the save block reads it
@@ -190,6 +200,9 @@ export const WorkflowsFeature = createFeature({
         // The stored-review stale check for runners whose call outlives the run start (R175)
         StepRunStaleCheckFeature.register(container);
         // The private task that runs a workflow step (R142)
+        StepRunScopeFeature.register(container);
+        // The publish rule and its call-chain state, shared by the publish hooks of every app
+        PublishRuleFeature.register(container);
         WorkflowStepRunTaskFeature.register(container);
         // Reading the kept task of one step attempt for the app wrappers (R257, D161)
         GetReviewStepRunFeature.register(container);

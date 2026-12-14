@@ -9,7 +9,7 @@ export class NotAuthorizedAssetReply extends AssetReply {
                 "cache-control": "no-store",
                 "content-type": "application/json; charset=utf-8"
             }),
-            body: () => ({ error: "Not authorized!", code: "NOT_AUTHORIZED" })
+            body: () => ({ error: "Not authorized!", code: "Security/Identity/NotAuthorized" })
         });
     }
 }

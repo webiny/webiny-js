@@ -3,7 +3,7 @@ import { StepState } from "~/review/domain/StepState.js";
 
 /*
  * The step the drawer opens by default: the one in review or awaiting its owner, else the step
- * that stopped the review (rejected or failed), else the last approved one. `null` before any
+ * that stopped the review (rejected, failed or force published), else the last approved one. `null` before any
  * step was reached. A problem is never collapsed away: the stopping step is always the open one.
  */
 export const getExpandedStepId = (steps: ReviewStep[]): string | null => {
@@ -14,7 +14,10 @@ export const getExpandedStepId = (steps: ReviewStep[]): string | null => {
         return active.id;
     }
     const stopped = steps.find(
-        step => step.state === StepState.Rejected || step.state === StepState.Failed
+        step =>
+            step.state === StepState.Rejected ||
+            step.state === StepState.Failed ||
+            step.state === StepState.Overridden
     );
     if (stopped) {
         return stopped.id;

@@ -126,7 +126,11 @@ class RolesPresenterImpl implements IRolesPresenter {
         });
 
         try {
-            const role = await this.getRoleUseCase.execute(id);
+            const roleResult = await this.getRoleUseCase.execute(id);
+            if (roleResult.isFail()) {
+                throw roleResult.error;
+            }
+            const role = roleResult.value;
             if (run !== this._selectRun) {
                 return;
             }
@@ -182,22 +186,30 @@ class RolesPresenterImpl implements IRolesPresenter {
             const isUpdate = this._selectedRole !== null && this._selectedRole.createdOn;
 
             if (isUpdate) {
-                const role = await this.updateRoleUseCase.execute(this._selectedRole!.id, {
+                const roleResult = await this.updateRoleUseCase.execute(this._selectedRole!.id, {
                     name: data.name as string,
                     description: data.description as string,
                     permissions: data.permissions
                 });
+                if (roleResult.isFail()) {
+                    throw roleResult.error;
+                }
+                const role = roleResult.value;
                 runInAction(() => {
                     this._selectedRole = role;
                 });
                 return role;
             } else {
-                const role = await this.createRoleUseCase.execute({
+                const roleResult = await this.createRoleUseCase.execute({
                     name: data.name as string,
                     slug: data.slug as string,
                     description: data.description as string,
                     permissions: data.permissions
                 });
+                if (roleResult.isFail()) {
+                    throw roleResult.error;
+                }
+                const role = roleResult.value;
                 runInAction(() => {
                     this._selectedRole = role;
                     this._form = this.buildForm(false, true, role.id);
@@ -222,7 +234,10 @@ class RolesPresenterImpl implements IRolesPresenter {
     }
 
     async deleteRole(id: string): Promise<void> {
-        await this.deleteRoleUseCase.execute(id);
+        const result = await this.deleteRoleUseCase.execute(id);
+        if (result.isFail()) {
+            throw result.error;
+        }
 
         runInAction(() => {
             if (this._selectedRole !== null && this._selectedRole.id === id) {

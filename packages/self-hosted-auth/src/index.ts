@@ -2,6 +2,7 @@
 export { SelfHostedAuth } from "./SelfHostedAuth.js";
 
 export { SelfHostedAuthApiFeature } from "./api/SelfHostedAuthApiFeature.js";
+export { SelfHostedAuthExtension } from "./api/SelfHostedAuthExtension.js";
 export { SelfHostedAuthConfig } from "./api/domain/SelfHostedAuthConfig.js";
 export { SIGNING_SECRET_ENV_VAR } from "./shared/envVars.js";
 

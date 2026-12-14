@@ -2,6 +2,7 @@ import { Result } from "@webiny/feature/api";
 import { CurrentReviewViewer } from "@webiny/api-workflows/features/identity/CurrentReviewViewer/index.js";
 import { ListTargetReviewsUseCase } from "@webiny/api-workflows/features/review/ListTargetReviews/index.js";
 import { CancelTargetReviewsUseCase } from "@webiny/api-workflows/features/review/CancelTargetReviews/index.js";
+import { canCancelByPermission } from "@webiny/api-workflows/domain/review/canCancelByPermission.js";
 import { WorkflowsNotAuthorizedError } from "@webiny/api-workflows/domain/permissions/errors.js";
 import {
     ReviewPersistenceError,
@@ -23,9 +24,9 @@ class CancelWebsiteBuilderPageReviewsForDeleteUseCaseImpl implements UseCase.Int
     ) {}
 
     public async execute(input: UseCase.Input): UseCase.Return {
-        const actor = this.viewer.getActor();
-        if (actor.isFail()) {
-            return Result.fail(actor.error);
+        const viewer = await this.viewer.get();
+        if (viewer.isFail()) {
+            return Result.fail(viewer.error);
         }
 
         // Entity-level check first: the answer must not reveal whether a page has a review in
@@ -34,11 +35,7 @@ class CancelWebsiteBuilderPageReviewsForDeleteUseCaseImpl implements UseCase.Int
         try {
             canDeleteAnyPage = await this.access.canDeleteAnyPage();
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (!canDeleteAnyPage) {
             return Result.fail(
@@ -68,11 +65,7 @@ class CancelWebsiteBuilderPageReviewsForDeleteUseCaseImpl implements UseCase.Int
         try {
             target = await this.targets.read({ model: WB_PAGE_NAMESPACE, targetRevisionId });
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (!target || target.page.entryId !== input.targetId) {
             return Result.fail(
@@ -86,11 +79,7 @@ class CancelWebsiteBuilderPageReviewsForDeleteUseCaseImpl implements UseCase.Int
         try {
             canDelete = await this.access.canDelete(target);
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         // A user who may delete some pages but not this one gets the answer of a page without a
         // review, so the answer never shows a review (R86). Nothing is cancelled: the delete that
@@ -99,10 +88,24 @@ class CancelWebsiteBuilderPageReviewsForDeleteUseCaseImpl implements UseCase.Int
             return Result.ok([]);
         }
 
+        /*
+         * Deleting does not grant cancelling: every review must be one the viewer may cancel
+         * (the requester, or a viewer with reassign), otherwise nothing is cancelled.
+         */
+        for (const review of inProgress) {
+            if (!canCancelByPermission(review, viewer.value)) {
+                return Result.fail(
+                    new WorkflowsNotAuthorizedError({
+                        action: "cancel the review to delete this content"
+                    })
+                );
+            }
+        }
+
         // The reviews listed above; the engine does not list them again.
         return this.cancelTargetReviews.execute({
             reviews: inProgress,
-            actor: actor.value,
+            actor: viewer.value.actor,
             reason: getDeleteCancelReason(input.action)
         });
     }

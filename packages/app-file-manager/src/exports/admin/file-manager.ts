@@ -16,3 +16,11 @@ export type {
     FileUploaderViewModel
 } from "~/features/fileUploader/abstractions.js";
 export type { FmFile, FmTag } from "~/features/shared/types.js";
+// Bulk file actions by ids: one `Result` per file, at most 10 in flight. They don't go through the
+// single-file use cases, so those use cases' decorators never run.
+export { BulkDeleteFilesByIdsUseCase } from "~/features/bulkDeleteFilesByIds/abstractions.js";
+export type { IBulkDeleteFilesByIdsErrors } from "~/features/bulkDeleteFilesByIds/abstractions.js";
+export { BulkDeleteFilesByIdsFeature } from "~/features/bulkDeleteFilesByIds/feature.js";
+export { BulkMoveFilesByIdsUseCase } from "~/features/bulkMoveFilesByIds/abstractions.js";
+export type { IBulkMoveFilesByIdsErrors } from "~/features/bulkMoveFilesByIds/abstractions.js";
+export { BulkMoveFilesByIdsFeature } from "~/features/bulkMoveFilesByIds/feature.js";

@@ -6,9 +6,8 @@ import {
 class ListAuditLogsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: ListAuditLogsRepository.Interface) {}
 
-    async execute(params: UseCaseAbstraction.Params): Promise<UseCaseAbstraction.Result> {
-        const result = await this.repository.execute(params);
-        return result;
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        return this.repository.execute(params);
     }
 }
 

@@ -6,7 +6,12 @@ export interface WorkflowExclusionDto {
     endsOn: string | null;
 }
 
-// `WorkflowsSettings` as selected, and `WorkflowsSettingsInput` as sent.
+// `WorkflowsSettings` as selected.
 export interface WorkflowSettingsDto {
     exclusions: WorkflowExclusionDto[];
+}
+
+// `WorkflowsSettingsInput` as sent: only the fields the save carries.
+export interface WorkflowSettingsInputDto {
+    exclusions?: WorkflowExclusionDto[];
 }

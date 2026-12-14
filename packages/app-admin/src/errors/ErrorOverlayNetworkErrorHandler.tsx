@@ -31,7 +31,7 @@ class ErrorOverlayNetworkErrorHandlerImpl implements NetworkErrorEventHandler.In
             return;
         }
 
-        if (code === "Tenancy/TenantDisabled") {
+        if (code === "Tenancy/Tenant/Disabled") {
             createErrorOverlay({
                 element: <TenantIsDisabled />,
                 closeable: false

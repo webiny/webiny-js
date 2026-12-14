@@ -1,3 +1,4 @@
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import gql from "graphql-tag";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse } from "~/types.js";
@@ -44,18 +45,18 @@ const GET_CONTENT_MODEL_GROUP = gql`
 class GetModelGroupGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute(id: string) {
-        const response = await this.client.execute<GetModelGroupResponse, GetModelGroupVariables>({
-            query: GET_CONTENT_MODEL_GROUP,
-            variables: { id }
+    async execute(id: string): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<
+                GetModelGroupResponse,
+                GetModelGroupVariables
+            >({
+                query: GET_CONTENT_MODEL_GROUP,
+                variables: { id }
+            });
+
+            return response.contentModelGroup;
         });
-
-        const { data, error } = response.contentModelGroup;
-
-        if (!data) {
-            throw new Error(error?.message || `Could not fetch model group with id: ${id}`);
-        }
-
         return data;
     }
 }

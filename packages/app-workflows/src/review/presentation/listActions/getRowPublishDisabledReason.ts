@@ -21,6 +21,9 @@ const toReviewKind = (reviewState: ReviewStateValue | null): TargetReviewKind =>
     if (reviewState === ReviewState.Approved) {
         return "approved";
     }
+    if (reviewState === ReviewState.Overridden) {
+        return "overridden";
+    }
     if (reviewState === ReviewState.Rejected) {
         return "rejected";
     }
@@ -55,7 +58,9 @@ export const getRowPublishDisabledReason = (
     const rules = getEditorRules({
         status: toStatus(params),
         reviewKind: toReviewKind(params.reviewState),
-        isUnpublished: params.isUnpublished
+        isUnpublished: params.isUnpublished,
+        // Lists get no override (decision 8).
+        canForcePublish: false
     });
 
     return rules.publishDisabledReason;

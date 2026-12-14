@@ -1,7 +1,6 @@
 import React from "react";
 
 import { ButtonsProvider } from "./useButtons.js";
-import { ButtonContainer } from "./Buttons.styles.js";
 import {
     Button,
     type ButtonProps as BaseButtonProps,
@@ -44,8 +43,6 @@ export const Buttons = (props: ButtonsProps) => {
         </div>
     );
 };
-
-export { ButtonContainer };
 
 export const ButtonDefault = ({ onAction, children, ...other }: ButtonProps) => {
     return <Button variant={"ghost"} {...other} onClick={onAction} text={children} />;

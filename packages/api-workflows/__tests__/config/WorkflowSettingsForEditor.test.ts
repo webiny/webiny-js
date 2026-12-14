@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import {
@@ -119,7 +119,9 @@ describe("Workflow settings for editors (D133, R97)", () => {
             await saveForEditor.execute({ exclusions: [{ userId: "user-c", reason: "Leave" }] })
         );
 
-        expect(saved).toEqual({ exclusions: [{ userId: "user-c", reason: "Leave" }] });
+        expect(saved).toEqual({
+            exclusions: [{ userId: "user-c", reason: "Leave" }]
+        });
         const read = expectOk(
             await container.resolve(GetWorkflowSettingsUseCase).execute({ includeExpired: true })
         );
@@ -146,9 +148,9 @@ describe("Workflow settings for editors (D133, R97)", () => {
         const read = await getForEditor.execute();
         const saved = await saveForEditor.execute({ exclusions: [] });
 
-        expect(read.error.code).toBe("Workflows/NotAuthorized");
+        expect(read.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(read.error.data).toEqual({ action: "view the workflow settings" });
-        expect(saved.error.code).toBe("Workflows/NotAuthorized");
+        expect(saved.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(saved.error.data).toEqual({ action: "change the workflow settings" });
         expect(engineCalls).toEqual({ get: 0, save: 0 });
     });
@@ -165,8 +167,8 @@ describe("Workflow settings for editors (D133, R97)", () => {
             saveForEditor.execute({ exclusions: [] })
         );
 
-        expect(read.error.code).toBe("Workflows/NotAuthenticated");
-        expect(saved.error.code).toBe("Workflows/NotAuthenticated");
+        expect(read.error.code).toBe("Security/Identity/NotAuthenticated");
+        expect(saved.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).toEqual({ get: 0, save: 0 });
     });
 
@@ -177,6 +179,7 @@ describe("Workflow settings for editors (D133, R97)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }
@@ -186,7 +189,7 @@ describe("Workflow settings for editors (D133, R97)", () => {
         const saved = await saveForEditor.execute({ exclusions: [] });
 
         expect(read.error.code).toBe("Workflows/Workflow/Lookup");
-        expect(hasErrorSource(read.error) && read.error.source.message).toBe(
+        expect(PersistenceError.hasSource(read.error) && read.error.source.message).toBe(
             "Permissions are down."
         );
         expect(saved.error.code).toBe("Workflows/Workflow/Lookup");

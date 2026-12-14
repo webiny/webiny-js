@@ -24,19 +24,14 @@ class TaskDefinitionsPresenterImpl implements ITaskDefinitionsPresenter {
 
     init(): void {
         this._loading = true;
-        void this.listDefinitionsUseCase
-            .execute()
-            .then(definitions => {
-                runInAction(() => {
-                    this._definitions = definitions;
-                    this._loading = false;
-                });
-            })
-            .catch(() => {
-                runInAction(() => {
-                    this._loading = false;
-                });
+        void this.listDefinitionsUseCase.execute().then(result => {
+            runInAction(() => {
+                if (result.isOk()) {
+                    this._definitions = result.value;
+                }
+                this._loading = false;
             });
+        });
     }
 }
 

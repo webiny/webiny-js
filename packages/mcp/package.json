@@ -25,7 +25,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/lodash": "^4.17.27",
+    "@types/lodash": "^4.17.28",
     "@types/ncp": "^2.0.8",
     "@webiny/build-tools": "0.0.0",
     "execa": "^10.2.1",

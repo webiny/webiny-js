@@ -2,6 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { ListCache } from "@webiny/app-admin/features/listCache/index.js";
@@ -27,7 +28,9 @@ const createContainer = () => {
     container.registerInstance(MainGraphQLClient, client);
     container.registerInstance(FolderModelProvider, folderModelProvider);
     container.registerInstance(ModelsCache, new ListCache<CmsModel>("modelId"));
-    container.registerInstance(ListModelsUseCase, { execute: vi.fn().mockResolvedValue([]) });
+    container.registerInstance(ListModelsUseCase, {
+        execute: vi.fn().mockResolvedValue(Result.ok([]))
+    });
     container.registerInstance(CmsReviewContentAdapter, contentAdapter);
     CmsWorkflowEditorMountingFeature.register(container);
 

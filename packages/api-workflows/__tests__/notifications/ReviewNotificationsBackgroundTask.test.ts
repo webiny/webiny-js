@@ -21,6 +21,7 @@ import {
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { FakeListUsers, type FakeUser } from "~tests/__helpers/FakeListUsers.js";
 import { readableUsers } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
+import { readAccessCalls } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
 import {
     RecordingEventPublisher,
     recordedEvents,
@@ -29,7 +30,7 @@ import {
 import { RecordingMailer } from "~tests/__helpers/RecordingMailer.js";
 import { FakeWebsocketConnections } from "~tests/__helpers/FakeWebsocketConnections.js";
 import { RecordingWebsocketsSend } from "~tests/__helpers/RecordingWebsocketsSend.js";
-import { FakeWorkflowsAdminUrl } from "~tests/__helpers/FakeWorkflowsAdminUrl.js";
+import { FakePublicUrls } from "~tests/__helpers/FakePublicUrls.js";
 import { FakeReviewTargetLink } from "~tests/__helpers/FakeReviewTargetLink.js";
 import { createFakeTaskController } from "~tests/__helpers/FakeTaskController.js";
 import { resetFakeTasks } from "~tests/__helpers/FakeTaskService.js";
@@ -63,7 +64,7 @@ import {
 } from "~/features/stepRun/constants.js";
 import { WorkflowStepRunTaskHandler } from "~/features/stepRun/WorkflowStepRunTask/index.js";
 import type { StepRunTaskInput } from "~/features/stepRun/types.js";
-import { WorkflowsAdminUrlService } from "~/features/notifications/WorkflowsAdminUrlService/index.js";
+import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
 import { ReviewTargetLink } from "~/features/notifications/ReviewTargetLink/index.js";
 
 /** A tenant that is not the root tenant of the test context. */
@@ -152,7 +153,7 @@ const setup = async () => {
             container.registerInstance(MailerService, mailer);
             container.registerInstance(WebsocketsListConnectionsUseCase, connections);
             container.registerInstance(WebsocketsSendToConnectionsUseCase, sends);
-            container.registerInstance(WorkflowsAdminUrlService, new FakeWorkflowsAdminUrl());
+            container.registerInstance(PublicUrls, new FakePublicUrls());
             container.registerInstance(ReviewTargetLink, new FakeReviewTargetLink());
             container.registerInstance(ListUsersUseCase, directory);
         }
@@ -229,6 +230,59 @@ describe("review notifications inside the background-task step run (R188, R195, 
         resetFakeTasks();
         recordedEvents.length = 0;
         loggedErrors.length = 0;
+        /*
+         * Only recipients who can read the content are told: the requester can, unless a test
+         * takes it away.
+         */
+        readableUsers.add(requester.id);
+    });
+
+    it("tells a requester who can read that the step failed, checking the target revision inside the run", async () => {
+        const { inTenant, seed, run, read, connections, sends, mailer } = await setup();
+        connections.connect(requester.id, TENANT_ID, "conn-tenant-a");
+
+        const stored = await inTenant(async () => {
+            await seed(createNotifyingAutomationReview({ mode: "throw" }));
+            readAccessCalls.length = 0;
+            await run();
+            return read();
+        });
+
+        expect(stored.steps[0].state).toBe("failed");
+        expect(sends.sent.map(frame => frame.message.data)).toEqual([
+            expect.objectContaining({ event: "failed", stepId: AUTOMATION_STEP_ID })
+        ]);
+        expect(mailer.sent.map(mail => mail.bcc)).toEqual([["user-requester@webiny.test"]]);
+        expect(readAccessCalls).toEqual([
+            {
+                model: ARTICLE_MODEL,
+                read: {
+                    type: "target",
+                    targetId: "article-1",
+                    targetRevisionId: "article-1#0001"
+                },
+                userIds: [requester.id]
+            }
+        ]);
+        // The run logs the automation's own failure; the notification logs nothing.
+        expect(loggedErrors.map(item => item.message)).toEqual(["The automation threw."]);
+    });
+
+    it("does not tell a requester who cannot read that the step failed, and the run still finishes", async () => {
+        const { inTenant, seed, run, read, connections, sends, mailer } = await setup();
+        connections.connect(requester.id, TENANT_ID, "conn-tenant-a");
+        readableUsers.delete(requester.id);
+
+        const stored = await inTenant(async () => {
+            await seed(createNotifyingAutomationReview({ mode: "throw" }));
+            await run();
+            return read();
+        });
+
+        expect(stored.steps[0].state).toBe("failed");
+        expect(workflowEventTypes()).toContain("Workflows/Review/StepFailed");
+        expect(sends.sent).toEqual([]);
+        expect(mailer.sent).toEqual([]);
     });
 
     it("notifies the requester once, with the step title as decider, in the tenant of the run (reject)", async () => {

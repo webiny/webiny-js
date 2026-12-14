@@ -86,6 +86,8 @@ export interface ReviewTargetAuthorDto {
 export interface ReviewTargetContextDto {
     folder: ReviewTargetFolderDto | null;
     modelId: string;
+    // The content type's display name when the review was requested; null on older reviews.
+    contentTypeName: string | null;
     title: string;
     author: ReviewTargetAuthorDto;
 }
@@ -114,6 +116,8 @@ export interface ReviewDto {
     steps: ReviewStepDto[];
     createdBy: ReviewActorDto;
     cancelledBy: ReviewActorDto | null;
+    overriddenBy: ReviewActorDto | null;
+    overriddenOn: string | null;
     createdOn: string;
     savedOn: string;
     lastChangedOn: string;

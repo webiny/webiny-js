@@ -1,7 +1,6 @@
 import React, { useCallback, useRef } from "react";
 import { observer } from "mobx-react-lite";
 import { useDrop } from "react-dnd";
-import styled from "@emotion/styled";
 
 import { usePreviewData } from "~/BaseEditor/hooks/usePreviewData.js";
 import { useSelectFromEditor } from "~/BaseEditor/hooks/useSelectFromEditor.js";
@@ -17,12 +16,6 @@ import { mergeRefs } from "../mergeRefs.js";
 import { EditorConfig } from "~/BaseEditor/index.js";
 import { dropElement } from "./dropElement.js";
 import { ElementOverlayProvider } from "~/BaseEditor/defaultConfig/Content/Preview/Overlays/ElementOverlayProvider.js";
-
-const OverlayContainer = styled("div")({
-    overflow: "hidden",
-    position: "absolute",
-    zIndex: 20
-});
 
 const filterElements = (box: Box) => {
     return box.type === "element" && box.id !== "root";
@@ -76,7 +69,11 @@ export const ElementOverlays = observer(() => {
     const slots = boxes.preview.filter(filterSlots);
 
     return (
-        <OverlayContainer ref={mergeRefs(dropRef)} style={viewportContainer}>
+        <div
+            ref={mergeRefs(dropRef)}
+            className={"overflow-hidden absolute z-20"}
+            style={viewportContainer}
+        >
             {boxes.preview.filter(filterElements).map(box => (
                 <ElementOverlayProvider
                     key={box.id}
@@ -97,6 +94,6 @@ export const ElementOverlays = observer(() => {
             {slots.map(slot => (
                 <DropBox key={slot.id} box={slot} onDrop={onDrop} />
             ))}
-        </OverlayContainer>
+        </div>
     );
 });

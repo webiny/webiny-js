@@ -1,4 +1,5 @@
 import React from "react";
+import { Result } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -36,8 +37,8 @@ const createUseCases = (candidates: StepCandidate[]): ReviewUseCaseFakes => {
     const step = createStep({ title: "Legal sign-off", state: StepState.InReview, owner });
     const review = createReview({ steps: [step] });
     const flags = createFlags({ canReassign: true });
-    fakes.getReview.execute.mockResolvedValue(createReviewWithFlags(review, flags));
-    fakes.listReviewStepCandidates.execute.mockResolvedValue(candidates);
+    fakes.getReview.execute.mockResolvedValue(Result.ok(createReviewWithFlags(review, flags)));
+    fakes.listReviewStepCandidates.execute.mockResolvedValue(Result.ok(candidates));
     return fakes;
 };
 

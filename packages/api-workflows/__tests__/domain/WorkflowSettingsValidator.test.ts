@@ -32,7 +32,9 @@ describe("WorkflowSettingsValidator", () => {
     });
 
     it("rejects an entry without a user or with an invalid end date", () => {
-        const noUser = WorkflowSettingsValidator.validate({ exclusions: [{ userId: " " }] });
+        const noUser = WorkflowSettingsValidator.validate({
+            exclusions: [{ userId: " " }]
+        });
         const badDate = WorkflowSettingsValidator.validate({
             exclusions: [{ userId: "user-a", endsOn: "next week" }]
         });

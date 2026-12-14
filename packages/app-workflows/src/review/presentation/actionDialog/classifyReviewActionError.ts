@@ -1,5 +1,4 @@
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
+import type { BaseError } from "@webiny/feature/admin";
 
 export type ReviewActionErrorKind =
     | "conflict"
@@ -10,35 +9,35 @@ export type ReviewActionErrorKind =
     | "generic";
 
 const CONFLICT_CODES: string[] = [
-    ReviewErrorCode.StepNotCurrent,
-    ReviewErrorCode.InvalidState,
-    ReviewErrorCode.NotOwner,
-    ReviewErrorCode.AlreadyOwner,
-    ReviewErrorCode.StepNotTakeable,
-    ReviewErrorCode.StepNotReassignable,
-    ReviewErrorCode.ReassignTargetInvalid,
-    ReviewErrorCode.AlreadyActive
+    "Workflows/Review/StepNotCurrent",
+    "Workflows/Review/InvalidState",
+    "Workflows/Review/NotOwner",
+    "Workflows/Review/AlreadyOwner",
+    "Workflows/Review/StepNotTakeable",
+    "Workflows/Review/StepNotReassignable",
+    "Workflows/Review/ReassignTargetInvalid",
+    "Workflows/Review/AlreadyActive"
 ];
 
-// R220: how a failed review action maps to dialog behaviour, by error code. Pure.
-export const classifyReviewActionError = (error: unknown): ReviewActionErrorKind => {
-    if (!(error instanceof GraphQLOperationError) || error.code === null) {
-        return "generic";
-    }
+/*
+ * R220: how a failed review action maps to dialog behaviour, by the code of the failed `Result`'s
+ * error. A failure with no code of its own (`DomainError.DEFAULT_CODE`) is "generic". Pure.
+ */
+export const classifyReviewActionError = (error: BaseError<any>): ReviewActionErrorKind => {
     if (CONFLICT_CODES.includes(error.code)) {
         return "conflict";
     }
-    if (error.code === ReviewErrorCode.Validation) {
+    if (error.is("Workflows/Review/Validation")) {
         return "validation";
     }
-    if (error.code === ReviewErrorCode.NotAuthorized) {
+    if (error.is("Workflows/Workflow/NotAuthorized")) {
         return "notAuthorized";
     }
-    if (error.code === ReviewErrorCode.NotFound) {
+    if (error.is("Workflows/Review/NotFound")) {
         return "notFound";
     }
     // R266: the review was saved, only the content sync failed.
-    if (error.code === ReviewErrorCode.TargetSync) {
+    if (error.is("Workflows/Review/TargetSync")) {
         return "targetSync";
     }
     return "generic";

@@ -20,7 +20,10 @@ export const PreviewElementSlot = ({ parentId, slot, elements = [] }: ElementSlo
     if (!elements.length) {
         return (
             <div
-                style={{ height: 100, width: "100% !important" }}
+                // The full width of the slot, also in a flex parent that doesn't stretch its children
+                // (`align-items: center`). Inline styles can't carry `!important`: the browser drops
+                // such a value, and the drop area collapsed to 0px.
+                style={{ height: 100, width: "100%", alignSelf: "stretch" }}
                 data-role={"element-slot"}
                 data-parent-id={parentId}
                 data-parent-slot={slot}

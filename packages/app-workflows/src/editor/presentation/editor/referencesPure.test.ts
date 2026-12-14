@@ -1,6 +1,8 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { createAiStep } from "~/editor/testing/draftFixtures.js";
 import { createAutomationStep } from "~/editor/testing/draftFixtures.js";
 import { createWebhookAutomation } from "~/editor/testing/draftFixtures.js";
@@ -13,7 +15,7 @@ import { addFoundUsers } from "./addFoundUsers.js";
 import { chunkIds } from "./chunkIds.js";
 import { collectRuleReferenceIds } from "./collectRuleReferenceIds.js";
 import { findUnresolvedReferenceIds } from "./findUnresolvedReferenceIds.js";
-import { partitionSettled } from "./partitionSettled.js";
+import { partitionResults } from "./partitionResults.js";
 import { pruneRuleReferences } from "./pruneRuleReferences.js";
 import { resolveRuleReferences } from "./resolveRuleReferences.js";
 
@@ -142,16 +144,16 @@ describe("chunkIds", () => {
     });
 });
 
-describe("partitionSettled", () => {
-    it("keeps the fulfilled values and reports a failure", () => {
-        const results: PromiseSettledResult<number>[] = [
-            { status: "fulfilled", value: 1 },
-            { status: "rejected", reason: new Error("down") },
-            { status: "fulfilled", value: 3 }
+describe("partitionResults", () => {
+    it("keeps the successful values and reports a failure", () => {
+        const results: Result<number, DomainError>[] = [
+            Result.ok(1),
+            Result.fail(new DomainError({ message: "down" })),
+            Result.ok(3)
         ];
 
-        expect(partitionSettled(results)).toEqual({ values: [1, 3], failed: true });
-        expect(partitionSettled<number>([])).toEqual({ values: [], failed: false });
+        expect(partitionResults(results)).toEqual({ values: [1, 3], failed: true });
+        expect(partitionResults<number>([])).toEqual({ values: [], failed: false });
     });
 });
 

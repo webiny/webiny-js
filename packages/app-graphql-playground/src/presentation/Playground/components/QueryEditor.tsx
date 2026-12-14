@@ -14,7 +14,7 @@ export const QueryEditor = observer((props: QueryEditorProps) => {
     const activeTab = vm.activeTab;
 
     const { handleBeforeMount, handleEditorDidMount } = useMonacoGraphQL({
-        onExecute: () => props.presenter.executeQuery(),
+        onExecute: operationName => props.presenter.executeQuery(operationName),
         schema: vm.schema
     });
 

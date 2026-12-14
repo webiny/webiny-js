@@ -15,6 +15,7 @@ class GetWorkflowSettingsUseCaseImpl implements UseCase.Interface {
             return Result.ok(result.value);
         }
         return Result.ok({
+            ...result.value,
             exclusions: filterActiveExclusions(result.value.exclusions, new Date())
         });
     }

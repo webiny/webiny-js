@@ -46,6 +46,7 @@ export class PlaygroundClient implements PlaygroundClientAbstraction.Interface {
                 headers,
                 body: JSON.stringify({
                     query: params.query,
+                    operationName: params.operationName,
                     variables: params.variables
                 })
             });

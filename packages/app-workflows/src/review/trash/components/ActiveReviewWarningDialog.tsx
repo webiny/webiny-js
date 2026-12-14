@@ -16,7 +16,7 @@ export const ActiveReviewWarningDialog = createReactiveComponent(
         const { params, onConfirm, onCancel, closeDialog } =
             useNamedConfirmationDialog<ActiveReviewWarningDialogParams>();
         const { presenter } = useFeature(ActiveReviewTrashFeature);
-        const { reviews, action } = params;
+        const { reviews, action, run } = params;
 
         useEffect(() => {
             const texts = buildActiveReviewWarning({ reviews, action });
@@ -34,8 +34,9 @@ export const ActiveReviewWarningDialog = createReactiveComponent(
         }
 
         const handleConfirm = async () => {
-            const finished = await presenter.confirm(onConfirm);
+            const finished = await presenter.confirm(run);
             if (finished) {
+                await onConfirm();
                 closeDialog();
             }
         };

@@ -13,3 +13,9 @@ export const CONTENT_TYPE_CMS_ENTRY = "cms.entry";
  */
 export const MAX_MENTIONS = 20;
 export const MAX_MENTION_ID_LENGTH = 128;
+
+/**
+ * Model tag that turns comments off for the model's entries, the same way `$publishing:false`
+ * turns off publishing. Internal models (Tenant, Language, Webhook...) carry it.
+ */
+export const COLLABORATION_DISABLED_TAG = "$collaboration:false";

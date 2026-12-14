@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
@@ -11,6 +12,8 @@ import { screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { DiContainerProvider } from "@webiny/app";
+import { Result } from "@webiny/feature/admin";
+import type { BaseError } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { DialogParamsContext } from "@webiny/app-admin/components/Dialogs/DialogParamsContext.js";
 import type { BlockingReview } from "~/review/domain/types.js";
@@ -50,13 +53,14 @@ const reviews: BlockingReview[] = [
 
 interface RenderOptions {
     action?: "trash" | "delete";
-    onConfirm?: () => Promise<void>;
+    run?: () => Promise<Result<unknown, BaseError<any>>>;
 }
 
 function renderDialog(options: RenderOptions = {}) {
     const container = new Container();
     ActiveReviewTrashFeature.register(container);
-    const onConfirm = vi.fn(options.onConfirm ?? (async () => undefined));
+    const run = vi.fn(options.run ?? (async () => Result.ok()));
+    const onConfirm = vi.fn(async () => undefined);
     const onCancel = vi.fn();
     const closeDialog = vi.fn();
 
@@ -68,6 +72,7 @@ function renderDialog(options: RenderOptions = {}) {
                         params: {
                             reviews,
                             action: options.action ?? "trash",
+                            run,
                             onConfirm,
                             onCancel
                         },
@@ -80,7 +85,7 @@ function renderDialog(options: RenderOptions = {}) {
         </AdminUiProvider>
     );
 
-    return { onConfirm, onCancel, closeDialog };
+    return { run, onConfirm, onCancel, closeDialog };
 }
 
 describe("ActiveReviewWarningDialog", () => {
@@ -111,33 +116,37 @@ describe("ActiveReviewWarningDialog", () => {
         ).toBeTruthy();
     });
 
-    it("Confirm calls the dialog's confirm once and then closes the dialog", async () => {
-        const { onConfirm, onCancel, closeDialog } = renderDialog();
+    it("Confirm runs the work once, confirms and then closes the dialog", async () => {
+        const { run, onConfirm, onCancel, closeDialog } = renderDialog();
 
         fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
 
         await waitFor(() => expect(closeDialog).toHaveBeenCalledTimes(1));
+        expect(run).toHaveBeenCalledTimes(1);
         expect(onConfirm).toHaveBeenCalledTimes(1);
         expect(onCancel).not.toHaveBeenCalled();
     });
 
     it("Cancel dismisses and closes without confirming", async () => {
-        const { onConfirm, onCancel, closeDialog } = renderDialog();
+        const { run, onConfirm, onCancel, closeDialog } = renderDialog();
 
         fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
 
         expect(onCancel).toHaveBeenCalledTimes(1);
         expect(closeDialog).toHaveBeenCalledTimes(1);
+        expect(run).not.toHaveBeenCalled();
         expect(onConfirm).not.toHaveBeenCalled();
     });
 
     it("shows the busy label and ignores Cancel while confirming", async () => {
         let release: () => void = () => undefined;
         const { onCancel, closeDialog } = renderDialog({
-            onConfirm: () =>
-                new Promise<void>(resolve => {
+            run: async () => {
+                await new Promise<void>(resolve => {
                     release = resolve;
-                })
+                });
+                return Result.ok();
+            }
         });
 
         fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
@@ -150,14 +159,15 @@ describe("ActiveReviewWarningDialog", () => {
         await waitFor(() => expect(closeDialog).toHaveBeenCalledTimes(1));
     });
 
-    it("keeps the dialog open with an error when the confirm throws, and Confirm can be retried", async () => {
-        const failures = [new Error("boom")];
-        const { onConfirm, closeDialog } = renderDialog({
-            onConfirm: async () => {
+    it("keeps the dialog open with an error when the work fails, and Confirm can be retried", async () => {
+        const failures = [new DomainError({ message: "boom" })];
+        const { run, onConfirm, closeDialog } = renderDialog({
+            run: async () => {
                 const failure = failures.shift();
                 if (failure) {
-                    throw failure;
+                    return Result.fail(failure);
                 }
+                return Result.ok();
             }
         });
 
@@ -173,6 +183,7 @@ describe("ActiveReviewWarningDialog", () => {
         fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
         await waitFor(() => expect(closeDialog).toHaveBeenCalledTimes(1));
-        expect(onConfirm).toHaveBeenCalledTimes(2);
+        expect(run).toHaveBeenCalledTimes(2);
+        expect(onConfirm).toHaveBeenCalledTimes(1);
     });
 });

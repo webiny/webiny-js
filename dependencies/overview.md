@@ -42,6 +42,6 @@ See `common.md`, `react.md`, `node.md` for full details per package.
 - `dotenv` → Node 22+ `--env-file` flag
 - `dayjs` → redundant with `date-fns` (already in deps)
 - `object-merge-advanced` → `deepmerge` (already in deps)
-- `@emotion/*` → overlaps with Tailwind CSS long-term
+- ~~`@emotion/*` → overlaps with Tailwind CSS long-term~~ ✅ done (replaced with Tailwind, `@swc/plugin-emotion` removed)
 - `reset-css` → Tailwind preflight already resets
 - `cross-env` → Node 22+ `--env-file` or inline env

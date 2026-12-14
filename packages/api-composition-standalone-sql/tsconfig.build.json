@@ -8,8 +8,6 @@
     { "path": "../api-core-sql/tsconfig.build.json" },
     { "path": "../api-mailer/tsconfig.build.json" },
     { "path": "../handler/tsconfig.build.json" },
-    { "path": "../self-hosted-auth/tsconfig.build.json" },
-    { "path": "../self-hosted-auth-sql/tsconfig.build.json" },
     { "path": "../api-aco/tsconfig.build.json" },
     { "path": "../api-aco-pg/tsconfig.build.json" },
     { "path": "../api-audit-logs/tsconfig.build.json" },
@@ -22,6 +20,8 @@
     { "path": "../api-storage-pg/tsconfig.build.json" },
     { "path": "../api-storage-sqlite/tsconfig.build.json" },
     { "path": "../api-websockets/tsconfig.build.json" },
+    { "path": "../self-hosted-auth/tsconfig.build.json" },
+    { "path": "../self-hosted-auth-sql/tsconfig.build.json" },
     { "path": "../tenant-manager/tsconfig.build.json" }
   ],
   "compilerOptions": {
@@ -43,10 +43,6 @@
       "@webiny/api-mailer": ["../api-mailer/src"],
       "@webiny/handler/*": ["../handler/src/*"],
       "@webiny/handler": ["../handler/src"],
-      "@webiny/self-hosted-auth/*": ["../self-hosted-auth/src/*"],
-      "@webiny/self-hosted-auth": ["../self-hosted-auth/src"],
-      "@webiny/self-hosted-auth-sql/*": ["../self-hosted-auth-sql/src/*"],
-      "@webiny/self-hosted-auth-sql": ["../self-hosted-auth-sql/src"],
       "@webiny/api-aco/*": ["../api-aco/src/*"],
       "@webiny/api-aco": ["../api-aco/src"],
       "@webiny/api-aco-pg/*": ["../api-aco-pg/src/*"],
@@ -71,6 +67,10 @@
       "@webiny/api-storage-sqlite": ["../api-storage-sqlite/src"],
       "@webiny/api-websockets/*": ["../api-websockets/src/*"],
       "@webiny/api-websockets": ["../api-websockets/src"],
+      "@webiny/self-hosted-auth/*": ["../self-hosted-auth/src/*"],
+      "@webiny/self-hosted-auth": ["../self-hosted-auth/src"],
+      "@webiny/self-hosted-auth-sql/*": ["../self-hosted-auth-sql/src/*"],
+      "@webiny/self-hosted-auth-sql": ["../self-hosted-auth-sql/src"],
       "@webiny/tenant-manager/*": ["../tenant-manager/src/*"],
       "@webiny/tenant-manager": ["../tenant-manager/src"]
     }

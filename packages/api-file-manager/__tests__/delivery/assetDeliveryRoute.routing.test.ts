@@ -19,6 +19,7 @@ import { AssetProcessor } from "~/features/assetDelivery/abstractions.js";
 import { AssetResolver } from "~/features/assetDelivery/abstractions.js";
 import { FilesAssetRequestResolverImpl } from "~/features/assetDelivery/FilesAssetRequestResolver.js";
 import { PrivateFileAssetRequestResolverDecorator } from "~/features/assetDelivery/privateFiles/PrivateFileAssetRequestResolver.js";
+import { TemporaryUploadsAssetRequestResolverDecorator } from "~/features/assetDelivery/TemporaryUploadsAssetRequestResolver.js";
 
 const FILE_KEY = "6abf7a4ba0bdfd0002220a72/image.png";
 
@@ -83,6 +84,7 @@ describe("AssetDeliveryRoute - routing", () => {
         // The real request resolvers, as AssetDeliveryFeature registers them.
         container.register(FilesAssetRequestResolverImpl);
         container.registerDecorator(PrivateFileAssetRequestResolverDecorator);
+        container.registerDecorator(TemporaryUploadsAssetRequestResolverDecorator);
 
         resolvedRequests = [];
         container.registerInstance(AssetResolver, {
@@ -148,5 +150,27 @@ describe("AssetDeliveryRoute - routing", () => {
         const options = resolvedRequests[0].getOptions();
 
         expect(options.original).toBe(true);
+    });
+
+    // Temporary user uploads are read by the server only, never by URL.
+    it.each([
+        "/files/tmp/2026-12-09/0123456789abcdef/6abf7a4ba0bdfd0002220a72/notes.txt",
+        "/private/tmp/2026-12-09/0123456789abcdef/6abf7a4ba0bdfd0002220a72/notes.txt",
+        "/files//tmp/2026-12-09/0123456789abcdef/6abf7a4ba0bdfd0002220a72/notes.txt",
+        "/files/%74mp/2026-12-09/0123456789abcdef/6abf7a4ba0bdfd0002220a72/notes.txt"
+    ])("does not deliver a temporary upload: %s", async path => {
+        const response = await router.route(get(path));
+
+        expect(response.statusCode).toBe(404);
+        expect(resolvedRequests).toEqual([]);
+    });
+
+    it("delivers a permanent user upload", async () => {
+        const key = "uploads/0123456789abcdef/avatar/6abf7a4ba0bdfd0002220a72/me.png";
+        const response = await router.route(get(`/files/${key}`));
+        const keys = resolvedRequests.map(r => r.getKey());
+
+        expect(response.statusCode).toBe(200);
+        expect(keys).toEqual([key]);
     });
 });

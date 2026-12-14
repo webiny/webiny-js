@@ -87,7 +87,7 @@ describe("WorkflowsQuery.listAiModels (R176)", () => {
 
         expect(response.data).toBeNull();
         expect(response.error).toMatchObject({
-            code: "Workflows/NotAuthorized",
+            code: "Workflows/Workflow/NotAuthorized",
             message: "You are not allowed to list AI models."
         });
     });

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -18,7 +18,21 @@ import { AdminWithConfig } from "@webiny/app-admin/config/AdminConfig.js";
 import { useAdminConfig } from "@webiny/app-admin/config/AdminConfig.js";
 import { CompositionProvider } from "@webiny/react-composition";
 import { findElements } from "~/editor/testing/findElements.js";
-import { ExclusionsPage } from "~/settings/presentation/exclusionsPage/components/ExclusionsPage.js";
+import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions.js";
+import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
+import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
+import { FormModelFactory } from "@webiny/app-admin";
+import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
+import { Container } from "@webiny/di";
+import { DiContainerProvider } from "@webiny/app/shared/di/DiContainerProvider.js";
+import { ExclusionsPagePresenter } from "~/settings/presentation/exclusionsPage/abstractions.js";
+import { ExclusionDialogPresenter } from "~/settings/presentation/exclusionDialog/abstractions.js";
+import { RemoveExclusionDialogPresenter } from "~/settings/presentation/removeDialog/abstractions.js";
+import { ReviewServicesFeature } from "~/review/feature.js";
+import { WorkflowConfigServicesFeature } from "~/config/feature.js";
+import { WorkflowEditorServicesFeature } from "~/editor/feature.js";
+import { WorkflowSettingsServicesFeature } from "~/settings/feature.js";
+import ExclusionsScreen from "./ExclusionsScreen.js";
 import { ExclusionsRoute } from "~/settings/routes.js";
 import { ExclusionsSettings } from "./ExclusionsSettings.js";
 
@@ -189,7 +203,7 @@ describe("ExclusionsSettings (R329, R330)", () => {
 
         const layouts = findElements(element, AdminLayout);
         const titles = findElements(element, "title");
-        const pages = findElements(element, ExclusionsPage);
+        const pages = findElements(element, Suspense);
         const breadcrumbs = findElements(element, AdminConfig.Breadcrumb);
         const breadcrumbTexts = breadcrumbs.map(breadcrumb => {
             return `${breadcrumb.props.name}:${breadcrumb.props.label}`;
@@ -211,7 +225,7 @@ describe("ExclusionsSettings (R329, R330)", () => {
 
         const result = await mount();
         const element = getRouteElement(result);
-        const pages = findElements(element, ExclusionsPage);
+        const pages = findElements(element, Suspense);
 
         expect(pages).toHaveLength(1);
     });
@@ -234,5 +248,54 @@ describe("ExclusionsSettings (R329, R330)", () => {
         expect(item.element?.props.text).toBe("Reviewer exclusions");
         expect(item.element?.props.to).toBe("/settings/workflows/exclusions");
         expect(item.element?.props.pinnable).toBe(true);
+    });
+});
+
+describe("ExclusionsScreen", () => {
+    afterEach(() => {
+        cleanup();
+    });
+
+    it("registers the exclusions presenters once per container, so a remount keeps the registrations", () => {
+        const container = new Container();
+        container.registerInstance(Notifications, {
+            notify: vi.fn(),
+            success: vi.fn(),
+            warning: vi.fn(),
+            error: vi.fn(),
+            getNotifications: vi.fn(),
+            remove: vi.fn()
+        });
+        container.registerInstance(EventPublisher, {
+            publish: vi.fn().mockResolvedValue(undefined)
+        });
+        container.registerInstance(MainGraphQLClient, { execute: vi.fn() });
+        container.registerInstance(IdentityContext, {
+            getIdentity: vi.fn(),
+            setIdentity: vi.fn(),
+            clear: vi.fn()
+        });
+        container.registerInstance(FormModelFactory, { create: vi.fn() });
+        ReviewServicesFeature.register(container);
+        WorkflowConfigServicesFeature.register(container);
+        WorkflowEditorServicesFeature.register(container);
+        WorkflowSettingsServicesFeature.register(container);
+        const tree = (
+            <DiContainerProvider container={container}>
+                <ExclusionsScreen />
+            </DiContainerProvider>
+        );
+
+        expect(() => container.resolve(ExclusionsPagePresenter)).toThrow();
+
+        const first = render(tree);
+        const before = container.resolveAll(ExclusionsPagePresenter).length;
+        expect(container.resolve(ExclusionDialogPresenter)).toBeDefined();
+        expect(container.resolve(RemoveExclusionDialogPresenter)).toBeDefined();
+        first.unmount();
+
+        render(tree);
+
+        expect(container.resolveAll(ExclusionsPagePresenter)).toHaveLength(before);
     });
 });

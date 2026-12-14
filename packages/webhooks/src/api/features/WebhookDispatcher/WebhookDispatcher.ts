@@ -11,6 +11,7 @@ import { GetWebhookSettingsRepository } from "~/api/features/GetWebhookSettings/
 import { SEND_WEBHOOK_TASK, WEBHOOK_DELIVERY_MAX_RETENTION_DAYS } from "~/api/domain/constants.js";
 import type { IWebhookDispatcherData } from "@webiny/api-core/features/webhooks/WebhookDispatcher/abstractions.js";
 import type { ISendWebhookTaskInput } from "~/api/features/SendWebhookTask/types.js";
+import type { Webhook } from "~/api/domain/Webhook.js";
 
 class WebhookDispatcherImpl implements WebhookDispatcherAbstraction.Interface {
     constructor(
@@ -35,14 +36,8 @@ class WebhookDispatcherImpl implements WebhookDispatcherAbstraction.Interface {
             return;
         }
 
-        const result = await this.listWebhooksRepository.execute({
-            where: {
-                enabled: true,
-                events_contains: eventName
-            }
-        });
-
-        if (result.isFail()) {
+        const webhooks = await this.listSubscribedWebhooks(eventName);
+        if (webhooks.length === 0) {
             return;
         }
 
@@ -53,7 +48,7 @@ class WebhookDispatcherImpl implements WebhookDispatcherAbstraction.Interface {
 
         const expiresAt = new Date(Date.now() + retentionDays * 24 * 60 * 60 * 1000);
 
-        for (const webhook of result.value.items) {
+        for (const webhook of webhooks) {
             const deliveryResult = await this.createDeliveryRepository.execute({
                 webhookId: webhook.id,
                 eventType: event.eventName,
@@ -98,6 +93,30 @@ class WebhookDispatcherImpl implements WebhookDispatcherAbstraction.Interface {
                 }
             }
         }
+    }
+
+    /*
+     * `events: eventName` (an `eq` on a list field) matches a webhook that has the event as one of
+     * its elements. `events_contains` would be a word search over the list, which is not the same
+     * question.
+     */
+    private async listSubscribedWebhooks(eventName: string): Promise<Webhook[]> {
+        const subscribed: Webhook[] = [];
+        let after: string | undefined;
+        do {
+            const result = await this.listWebhooksRepository.execute({
+                where: { enabled: true, events: eventName },
+                after
+            });
+            if (result.isFail()) {
+                return [];
+            }
+            const { items, meta } = result.value;
+            subscribed.push(...items);
+            after = meta.hasMoreItems && meta.cursor ? meta.cursor : undefined;
+        } while (after);
+
+        return subscribed;
     }
 }
 

@@ -2,12 +2,11 @@ import {
     RestoreFromTrashUseCase as UseCaseAbstraction,
     RestoreFromTrashRepository
 } from "./abstractions.js";
-import type { IRestoreFromTrashParams } from "./abstractions.js";
 
 class RestoreFromTrashUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: RestoreFromTrashRepository.Interface) {}
 
-    async execute(params: IRestoreFromTrashParams) {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

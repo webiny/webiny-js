@@ -39,10 +39,10 @@ describe("RequestTenantLoader (LOAD)", () => {
         await expect(loader.establish()).resolves.toEqual({ id: "root", name: "root" });
     });
 
-    it("fails with Tenancy/TenantNotFound when a non-root id can't be resolved", async () => {
+    it("fails with Tenancy/Tenant/NotFound when a non-root id can't be resolved", async () => {
         const loader = setup("ghost", ["root"]);
         await expect(loader.establish()).rejects.toMatchObject({
-            code: "Tenancy/TenantNotFound",
+            code: "Tenancy/Tenant/NotFound",
             data: { tenantId: "ghost" }
         });
     });

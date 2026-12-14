@@ -76,6 +76,7 @@ export const createReviewDto = (overrides: Partial<ReviewDto> = {}): ReviewDto =
         targetContext: {
             folder: { id: "folder-1", type: "FmCmsEntry" },
             modelId: "article",
+            contentTypeName: "Article",
             title: "Launch article",
             author: { id: "user-2", displayName: "Grace Hopper" }
         },
@@ -100,6 +101,8 @@ export const createReviewDto = (overrides: Partial<ReviewDto> = {}): ReviewDto =
         ],
         createdBy: createActorDto({ id: "user-2", displayName: "Grace Hopper" }),
         cancelledBy: null,
+        overriddenBy: null,
+        overriddenOn: null,
         createdOn: T0,
         savedOn: T3,
         lastChangedOn: T3,
@@ -152,6 +155,7 @@ export const createReview = (overrides: Partial<Review> = {}): Review => {
         targetContext: {
             folder: null,
             modelId: "article",
+            contentTypeName: "Article",
             title: "Spring campaign",
             author: { id: "user-1", displayName: "Maja Kos" }
         },
@@ -182,6 +186,8 @@ export const createReview = (overrides: Partial<Review> = {}): Review => {
         ],
         createdBy: { type: "user", id: "user-1", displayName: "Maja Kos", identityType: null },
         cancelledBy: null,
+        overriddenBy: null,
+        overriddenOn: null,
         createdOn: T0,
         savedOn: T1,
         lastChangedOn: T1,

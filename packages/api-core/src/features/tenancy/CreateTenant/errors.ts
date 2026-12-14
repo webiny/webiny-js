@@ -1,7 +1,7 @@
 import { BaseError } from "@webiny/feature/api";
 
 export class CreateTenantError extends BaseError {
-    override readonly code = "CREATE_TENANT" as const;
+    override readonly code = "Tenancy/Tenant/CreateFailed" as const;
 
     constructor(data: any) {
         super({
@@ -12,7 +12,7 @@ export class CreateTenantError extends BaseError {
 }
 
 export class TenantAlreadyExistsError extends BaseError<{ id: string }> {
-    override readonly code = "TENANT_ALREADY_EXISTS" as const;
+    override readonly code = "Tenancy/Tenant/AlreadyExists" as const;
 
     constructor(id: string) {
         super({
@@ -23,7 +23,7 @@ export class TenantAlreadyExistsError extends BaseError<{ id: string }> {
 }
 
 export class InvalidTenantIdError extends BaseError<{ id: string; character: string }> {
-    override readonly code = "INVALID_TENANT_ID" as const;
+    override readonly code = "Tenancy/Tenant/InvalidId" as const;
 
     constructor(id: string, character: string) {
         super({
@@ -34,7 +34,7 @@ export class InvalidTenantIdError extends BaseError<{ id: string; character: str
 }
 
 export class ParentTenantNotFoundError extends BaseError<{ id: string; parent: string }> {
-    override readonly code = "PARENT_TENANT_NOT_FOUND" as const;
+    override readonly code = "Tenancy/Tenant/ParentNotFound" as const;
 
     constructor(id: string, parent: string) {
         super({

@@ -9,6 +9,7 @@ export type {
 } from "@webiny/app-admin/features/formModel/abstractions.js";
 export { FieldType } from "@webiny/app-admin/features/formModel/abstractions.js";
 export { FormModelFactory } from "@webiny/app-admin/features/formModel/abstractions.js";
+export { AccessControlRuleMatcher } from "@webiny/app-admin/features/formModel/abstractions.js";
 export { FieldBuilder } from "@webiny/app-admin/features/formModel/FieldBuilder.js";
 export {
     createFieldRenderer,

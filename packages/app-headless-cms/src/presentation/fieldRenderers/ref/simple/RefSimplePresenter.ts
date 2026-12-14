@@ -27,23 +27,24 @@ class RefSimplePresenterImpl implements Abstraction.Interface {
 
     async init(config: IRefSimplePresenterInitConfig): Promise<void> {
         this.loading = true;
-        try {
-            const result = await this.searchContentEntriesUseCase.execute({
-                modelIds: config.modelIds
-            });
+        const result = await this.searchContentEntriesUseCase.execute({
+            modelIds: config.modelIds
+        });
 
-            runInAction(() => {
-                this.entries = result.data.map(entry => ({
+        runInAction(() => {
+            this.loading = false;
+            if (result.isOk()) {
+                this.entries = result.value.data.map(entry => ({
                     id: entry.id,
                     entryId: entry.entryId,
                     title: entry.title,
                     modelId: entry.model.modelId
                 }));
-            });
-        } finally {
-            runInAction(() => {
-                this.loading = false;
-            });
+            }
+        });
+
+        if (result.isFail()) {
+            throw result.error;
         }
     }
 

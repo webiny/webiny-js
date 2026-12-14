@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
+import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/exports/api/security.js";
 import * as Tenancy from "@webiny/api-core/exports/api/tenancy.js";
 import { FeatureFlags } from "@webiny/api-core/features/featureFlags/abstractions.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/abstractions.js";
@@ -74,6 +75,9 @@ describe("Tenant manager: installing a tenant", () => {
                 installCalls.push(identityContext.isAuthorizationEnabled());
                 return Result.ok();
             }
+        } as any);
+        container.registerInstance(ResolveIdentityTenantsUseCase, {
+            execute: async () => Result.ok([{ id: "root", name: "Root" }])
         } as any);
         // The deploy's default storage only, and the storage picker off.
         container.registerInstance(Tenancy.TenantStorages, {

@@ -1,3 +1,4 @@
+import { Result } from "@webiny/feature/admin";
 import { Notifications } from "@webiny/app-admin/features/notifications/abstractions.js";
 import { CmsModelContext } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import { BulkDeletePresenter } from "@webiny/app-headless-cms/presentation/contentEntries/bulkActions/abstractions.js";
@@ -51,25 +52,24 @@ class BulkDeletePresenterReviewDecoratorImpl implements BulkDeletePresenter.Inte
         const namespace = createAppName(model);
         const reviews: BlockingReview[] = [];
 
-        try {
-            for (let start = 0; start < entryIds.length; start += PRECHECK_CHUNK_SIZE) {
-                const targetIds = entryIds.slice(start, start + PRECHECK_CHUNK_SIZE);
-                const found = await this.listBlockingReviewsUseCase.execute({
-                    namespace,
-                    targetIds
-                });
-                reviews.push(...found);
-            }
-        } catch (error) {
-            const errorKind = classifyReviewActionError(error);
-            const title = getActionErrorMessage(errorKind, error);
-            this.notifications.error({
-                title,
-                position: REVIEW_TOAST_POSITION,
-                duration: REVIEW_TOAST_DURATION,
-                dismissible: true
+        for (let start = 0; start < entryIds.length; start += PRECHECK_CHUNK_SIZE) {
+            const targetIds = entryIds.slice(start, start + PRECHECK_CHUNK_SIZE);
+            const result = await this.listBlockingReviewsUseCase.execute({
+                namespace,
+                targetIds
             });
-            return false;
+            if (result.isFail()) {
+                const errorKind = classifyReviewActionError(result.error);
+                const title = getActionErrorMessage(errorKind, result.error);
+                this.notifications.error({
+                    title,
+                    position: REVIEW_TOAST_POSITION,
+                    duration: REVIEW_TOAST_DURATION,
+                    dismissible: true
+                });
+                return false;
+            }
+            reviews.push(...result.value);
         }
 
         if (reviews.length === 0) {
@@ -82,6 +82,7 @@ class BulkDeletePresenterReviewDecoratorImpl implements BulkDeletePresenter.Inte
             action: "trash",
             afterCancel: async () => {
                 started = await this.decoratee.execute(items, true);
+                return Result.ok();
             }
         });
 

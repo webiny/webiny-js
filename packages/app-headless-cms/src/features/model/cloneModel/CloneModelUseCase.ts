@@ -1,10 +1,9 @@
 import { CloneModelUseCase as UseCaseAbstraction, CloneModelRepository } from "./abstractions.js";
-import type { CloneModelParams } from "./abstractions.js";
 
 class CloneModelUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: CloneModelRepository.Interface) {}
 
-    async execute(params: CloneModelParams) {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

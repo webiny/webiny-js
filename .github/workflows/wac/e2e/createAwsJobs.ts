@@ -109,8 +109,6 @@ export const createAwsJobs = (
     const apiUrl = `\${{ needs.${jobKeys.deploy}.outputs.api-url }}`;
 
     const env: Record<string, string> = {
-        PULUMI_CONFIG_PASSPHRASE: "${{ secrets.PULUMI_CONFIG_PASSPHRASE }}",
-        PULUMI_SECRETS_PROVIDER: "${{ secrets.PULUMI_SECRETS_PROVIDER }}",
         WEBINY_INFRA_API_MAX_BUNDLE_SIZE: "${{ vars.WEBINY_INFRA_API_MAX_BUNDLE_SIZE }}",
         /*
          * Read by `<Project.BugReporter>` while `webiny deploy api` builds, so it has to be on the
@@ -180,7 +178,6 @@ export const createAwsJobs = (
             "admin-url": "${{ steps.admin-url.outputs.admin-url }}",
             "api-url": "${{ steps.api-url.outputs.api-url }}"
         },
-        environment: "next",
         env,
         awsAuth: true,
         checkout: { path: workingDirectory },

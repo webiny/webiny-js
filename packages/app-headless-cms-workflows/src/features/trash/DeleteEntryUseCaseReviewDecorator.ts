@@ -1,6 +1,6 @@
 import { DeleteEntryUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntry/abstractions.js";
-import type { IDeleteEntryParams } from "@webiny/app-headless-cms/features/contentEntry/deleteEntry/abstractions.js";
 import { ActiveReviewGuard } from "@webiny/app-workflows/review/trash/ActiveReviewGuard/abstractions.js";
+import { EntryActionCancelledError } from "@webiny/app-headless-cms/domain/contentEntry/errors.js";
 
 class DeleteEntryUseCaseReviewDecoratorImpl implements DeleteEntryUseCase.Interface {
     constructor(
@@ -8,10 +8,11 @@ class DeleteEntryUseCaseReviewDecoratorImpl implements DeleteEntryUseCase.Interf
         private decoratee: DeleteEntryUseCase.Interface
     ) {}
 
-    async execute(params: IDeleteEntryParams): Promise<boolean> {
-        return this.guard.run({
+    async execute(params: DeleteEntryUseCase.Params): DeleteEntryUseCase.Return {
+        return this.guard.runResult({
+            revisionId: null,
             action: () => this.decoratee.execute(params),
-            revisionId: null
+            cancelled: () => new EntryActionCancelledError()
         });
     }
 }

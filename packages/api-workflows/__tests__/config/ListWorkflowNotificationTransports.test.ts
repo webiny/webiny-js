@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/feature/api";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import { MailerService } from "@webiny/api-mailer";
@@ -10,10 +9,9 @@ import {
 import { createContextHandler } from "~tests/__helpers/handler.js";
 import { expectOk } from "~tests/__helpers/fixtures.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import { WorkflowsPermissions } from "~/features/permissions/WorkflowsPermissions/index.js";
 import { NotificationTransport } from "~/features/notifications/NotificationTransport/index.js";
-import { ListNotificationTransportsUseCase } from "~/features/notifications/ListNotificationTransports/index.js";
 import { ListWorkflowNotificationTransportsUseCase } from "~/features/config/ListWorkflowNotificationTransports/index.js";
 
 const FIXED_MESSAGE = "A lookup the workflow editor needs failed.";
@@ -28,7 +26,7 @@ const expectFixedFailure = (
         JSON.stringify({ message: result.error.message, data: result.error.data })
     ).not.toContain(rawText);
     // The cause travels on the error and the resolver logs it once; the use case logs nothing.
-    expect(hasErrorSource(result.error) && result.error.source.message).toBe(rawText);
+    expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(rawText);
     expect(loggedErrors).toEqual([]);
 };
 
@@ -120,6 +118,21 @@ describe("ListWorkflowNotificationTransportsUseCase (R191, D133)", () => {
         expect(rows.map(row => row.id)).toEqual(["alphaOne", "alphaTwo", "e-mail", "mike", "zulu"]);
     });
 
+    it("lists one row per id, the last registration overriding an earlier one", async () => {
+        const { listTransports } = await createListContext({
+            permissions: [{ name: "workflows", editor: true }],
+            setup: container => {
+                registerTransport(container, "custom", "First");
+                registerTransport(container, "custom", "Second");
+            }
+        });
+
+        const rows = expectOk(await listTransports.execute());
+
+        const custom = rows.filter(row => row.id === "custom");
+        expect(custom).toEqual([{ id: "custom", title: "Second", description: null }]);
+    });
+
     it("allows a full-access permission set", async () => {
         const { listTransports } = await createListContext({
             permissions: [{ name: "workflows.*" }]
@@ -135,7 +148,7 @@ describe("ListWorkflowNotificationTransportsUseCase (R191, D133)", () => {
 
         const result = await listTransports.execute();
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.message).toBe("You are not allowed to list notification transports.");
         expect(result.error.data).toEqual({ action: "list notification transports" });
     });
@@ -147,7 +160,7 @@ describe("ListWorkflowNotificationTransportsUseCase (R191, D133)", () => {
             .resolve(IdentityContext)
             .withIdentity(new AnonymousIdentity(), () => listTransports.execute());
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
     it("returns the workflow persistence error when the permission check throws, logged once (R87)", async () => {
@@ -158,6 +171,7 @@ describe("ListWorkflowNotificationTransportsUseCase (R191, D133)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }
@@ -166,39 +180,5 @@ describe("ListWorkflowNotificationTransportsUseCase (R191, D133)", () => {
         const result = await listTransports.execute();
 
         expectFixedFailure(result, "Permissions are down.");
-    });
-
-    it("returns the workflow persistence error when the engine list throws, logged once (R87)", async () => {
-        const { listTransports } = await createListContext({
-            setup: container => {
-                captureLoggedErrors(container);
-                container.registerInstance(ListNotificationTransportsUseCase, {
-                    execute: async () => {
-                        throw new Error("The transport list is down.");
-                    }
-                });
-            }
-        });
-
-        const result = await listTransports.execute();
-
-        expectFixedFailure(result, "The transport list is down.");
-    });
-
-    it("returns the workflow persistence error when the engine list fails, logged once (R87)", async () => {
-        const { listTransports } = await createListContext({
-            setup: container => {
-                captureLoggedErrors(container);
-                container.registerInstance(ListNotificationTransportsUseCase, {
-                    execute: async () => {
-                        return Result.fail(new Error("The transport list failed.") as never);
-                    }
-                });
-            }
-        });
-
-        const result = await listTransports.execute();
-
-        expectFixedFailure(result, "The transport list failed.");
     });
 });

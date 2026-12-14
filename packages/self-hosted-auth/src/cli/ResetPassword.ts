@@ -133,7 +133,7 @@ function explainError(error: { code: string; message: string }, endpoint: string
     // The token is signed with whatever secret resolved on THIS machine, and verified against
     // whatever the API runs with. Those differ more often than anything else that
     // produces this code, and the bare message gives no hint of it.
-    if (error.code === "INVALID_RESET_TOKEN") {
+    if (error.code === "SelfHostedAuth/PasswordReset/InvalidToken") {
         return (
             `${base} The usual cause is a signing secret mismatch: the secret this command ` +
             `signed with is not the one ${endpoint} runs with. Pass the right one with ` +

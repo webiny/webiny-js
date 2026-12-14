@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import type { IFullyDeleteModelState } from "../types.js";
+import type { FullyDeleteModelDialogError, IFullyDeleteModelState } from "../types.js";
 import { FullyDeleteModelStateStatus } from "../types.js";
-import type { CmsErrorResponse, CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
+import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import type { IDeleteCmsModelTask } from "~/admin/viewsGraphql.js";
 
 const getDefaultState = (model: CmsModel): IFullyDeleteModelState => {
@@ -69,7 +69,7 @@ export const useDialogState = (input: CmsModel) => {
     );
 
     const setStatusError = useCallback(
-        (error: CmsErrorResponse) => {
+        (error: FullyDeleteModelDialogError) => {
             setState(prev => {
                 return {
                     ...prev,
@@ -82,7 +82,7 @@ export const useDialogState = (input: CmsModel) => {
     );
 
     const setError = useCallback(
-        (error: CmsErrorResponse) => {
+        (error: FullyDeleteModelDialogError) => {
             setState(prev => {
                 return {
                     ...prev,

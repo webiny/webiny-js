@@ -1,4 +1,6 @@
 import { makeAutoObservable, runInAction } from "mobx";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import type { FmTag } from "../shared/types.js";
 import {
     ListTagsRepository as RepositoryAbstraction,
@@ -14,14 +16,19 @@ class ListTagsRepositoryImpl implements RepositoryAbstraction.Interface {
         makeAutoObservable(this);
     }
 
-    async execute(params: ListTagsGatewayParams): Promise<ListTagsGatewayResult> {
-        const result = await this.gateway.execute(params);
+    async execute(params: ListTagsGatewayParams): RepositoryAbstraction.Return {
+        let tags: ListTagsGatewayResult;
+        try {
+            tags = await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
 
         runInAction(() => {
-            this.tags = result;
+            this.tags = tags;
         });
 
-        return result;
+        return Result.ok(tags);
     }
 }
 

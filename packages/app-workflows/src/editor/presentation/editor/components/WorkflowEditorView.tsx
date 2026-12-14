@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 import { useFeature } from "@webiny/app";
 import { AdminConfig } from "@webiny/app-admin";
 import { createReactiveComponent } from "@webiny/app-admin";
+import type { Route } from "@webiny/app/features/router/Route.js";
+import { WorkflowEditorModelRouteSync } from "~/editor/mounting/components/WorkflowEditorModelRouteSync.js";
 import type { WorkflowEditorAppAdapter } from "~/editor/WorkflowEditorAppAdapter.js";
 import { WorkflowEditorPresenterFeature } from "~/editor/presentation/editor/feature.js";
 import { StepDrawer } from "~/editor/presentation/stepDrawer/StepDrawer.js";
@@ -12,6 +14,8 @@ export interface WorkflowEditorViewProps {
     app: WorkflowEditorAppAdapter;
     // The route's breadcrumb name; the open model's crumb is registered under `<name>.model`.
     breadcrumbName: string;
+    // The route whose `?modelId=` follows the open model; without it the URL is left alone.
+    route?: Route<any>;
     // The model to open on the first load; later changes of it do not re-run `init`.
     initialModelId?: string;
 }
@@ -47,8 +51,14 @@ export const WorkflowEditorView = createReactiveComponent(function WorkflowEdito
         );
     }
 
+    let modelRouteSync: React.ReactNode = null;
+    if (props.route) {
+        modelRouteSync = <WorkflowEditorModelRouteSync route={props.route} presenter={presenter} />;
+    }
+
     return (
         <>
+            {modelRouteSync}
             {modelBreadcrumb}
             <WorkflowEditorLayout
                 presenter={presenter}

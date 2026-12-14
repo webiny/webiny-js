@@ -1,18 +1,22 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
+import type { DomainErrorData } from "@webiny/feature/admin";
 import { mapSaveError } from "./mapSaveError.js";
 
-const operationError = (code: string, data: unknown = null, message = "Failed."): Error => {
-    return new GraphQLOperationError({ message, code, data });
+const operationError = (
+    code: string,
+    data: DomainErrorData | null = null,
+    message = "Failed."
+): DomainError => {
+    return new DomainError({ message, code, data });
 };
 
 describe("mapSaveError (R267, R276)", () => {
     it("reads the validation data", () => {
         const error = operationError(
-            WorkflowErrorCode.Validation,
+            "Workflows/Workflow/Validation",
             { stepId: "step-1", field: "config.teams", workflowId: null },
             "Step needs a team."
         );
@@ -28,7 +32,7 @@ describe("mapSaveError (R267, R276)", () => {
     });
 
     it("reads the other workflow's id of a duplicate-model error", () => {
-        const error = operationError(WorkflowErrorCode.Validation, {
+        const error = operationError("Workflows/Workflow/Validation", {
             stepId: null,
             field: "models",
             workflowId: "workflow-9"
@@ -43,13 +47,13 @@ describe("mapSaveError (R267, R276)", () => {
     });
 
     it("treats missing or malformed validation data as nulls", () => {
-        expect(mapSaveError(operationError(WorkflowErrorCode.Validation))).toMatchObject({
+        expect(mapSaveError(operationError("Workflows/Workflow/Validation"))).toMatchObject({
             kind: "validation",
             stepId: null,
             field: null,
             workflowId: null
         });
-        const malformed = operationError(WorkflowErrorCode.Validation, {
+        const malformed = operationError("Workflows/Workflow/Validation", {
             stepId: 5,
             field: {},
             workflowId: ""
@@ -62,12 +66,14 @@ describe("mapSaveError (R267, R276)", () => {
     });
 
     it("names who saved the newer version of a conflict, else Someone (Q43)", () => {
-        const named = operationError(WorkflowErrorCode.Conflict, {
+        const named = operationError("Workflows/Workflow/Conflict", {
             savedOn: "2026-10-18T10:00:00.000Z",
             savedBy: { id: "user-2", displayName: "Grace Hopper" }
         });
-        const anonymous = operationError(WorkflowErrorCode.Conflict, { savedOn: "x" });
-        const empty = operationError(WorkflowErrorCode.Conflict, { savedBy: { displayName: "" } });
+        const anonymous = operationError("Workflows/Workflow/Conflict", { savedOn: "x" });
+        const empty = operationError("Workflows/Workflow/Conflict", {
+            savedBy: { displayName: "" }
+        });
 
         expect(mapSaveError(named)).toEqual({ kind: "conflict", savedByName: "Grace Hopper" });
         expect(mapSaveError(anonymous)).toEqual({ kind: "conflict", savedByName: "Someone" });
@@ -75,28 +81,30 @@ describe("mapSaveError (R267, R276)", () => {
     });
 
     it("maps NotFound", () => {
-        expect(mapSaveError(operationError(WorkflowErrorCode.NotFound, { id: "w" }))).toEqual({
+        expect(mapSaveError(operationError("Workflows/Workflow/NotFound", { id: "w" }))).toEqual({
             kind: "notFound"
         });
     });
 
     it("maps every other server error to its message", () => {
-        const persistence = operationError(WorkflowErrorCode.Persistence, null, "Disk full.");
+        const persistence = operationError("Workflows/Workflow/Persistence", null, "Disk full.");
         const unknown = operationError("Something/Else", null, "Odd.");
 
         expect(mapSaveError(persistence)).toEqual({ kind: "server", message: "Disk full." });
         expect(mapSaveError(unknown)).toEqual({ kind: "server", message: "Odd." });
     });
 
-    it("maps a plain error and anything else to a transport failure", () => {
-        expect(mapSaveError(new Error("Failed to fetch"))).toEqual({ kind: "transport" });
-        expect(mapSaveError("boom")).toEqual({ kind: "transport" });
+    it("maps a failure without a code of the API to a transport failure", () => {
+        expect(mapSaveError(new DomainError({ message: "Failed to fetch" }))).toEqual({
+            kind: "transport"
+        });
+        expect(mapSaveError(DomainError.from("boom"))).toEqual({ kind: "transport" });
     });
 
     it("reads the rule id of a validation error, null when the server sends none (R288)", () => {
         const withRule = mapSaveError(
             operationError(
-                WorkflowErrorCode.Validation,
+                "Workflows/Workflow/Validation",
                 {
                     stepId: "step-1",
                     field: "config.assignment.rules.target",
@@ -108,7 +116,7 @@ describe("mapSaveError (R267, R276)", () => {
         );
         const withoutRule = mapSaveError(
             operationError(
-                WorkflowErrorCode.Validation,
+                "Workflows/Workflow/Validation",
                 { stepId: "step-1", field: "title", workflowId: null },
                 "Step needs a title."
             )

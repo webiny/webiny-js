@@ -3,8 +3,9 @@ import { usePermission } from "@webiny/app-headless-cms/admin/hooks/usePermissio
 import { CmsContentReviewsMount } from "./CmsContentReviewsMount.js";
 
 /*
- * Content Reviews need the content type list, which the API refuses to a user who cannot read
- * CMS models: such a user gets no route, menu or widgets, and no failed model list.
+ * The Content Reviews route and menu need the content type list, which the API refuses to a user
+ * who cannot read CMS models: such a user gets no route or menu, and no failed model list. The
+ * dashboard widgets are mounted by `WorkflowsAdminApp` for everyone, not here.
  */
 export const CmsContentReviews = () => {
     const { canAccessManageEndpoint, canReadContentModels } = usePermission();

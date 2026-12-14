@@ -63,18 +63,17 @@ class CloneContentModelPresenterImpl implements ICloneContentModelPresenter {
     async init(sourceModel: CmsModel): Promise<void> {
         this.sourceModel = sourceModel;
 
-        try {
-            await this.listModelGroupsUseCase.execute();
-        } finally {
-            runInAction(() => {
-                this.loading = false;
-                this.form = this.buildForm();
-                this.form.setData({
-                    name: sourceModel.name,
-                    group: sourceModel.group
-                });
+        // The group select reads the groups cache; a failed load leaves it empty.
+        await this.listModelGroupsUseCase.execute();
+
+        runInAction(() => {
+            this.loading = false;
+            this.form = this.buildForm();
+            this.form.setData({
+                name: sourceModel.name,
+                group: sourceModel.group
             });
-        }
+        });
     }
 
     async save(): Promise<CmsModel | null> {
@@ -91,27 +90,24 @@ class CloneContentModelPresenterImpl implements ICloneContentModelPresenter {
             this.saving = true;
         });
 
-        try {
-            const model = await this.cloneModelUseCase.execute({
-                modelId: this.sourceModel.modelId,
-                data: {
-                    name: data.name as string,
-                    singularApiName: data.singularApiName as string | undefined,
-                    pluralApiName: data.pluralApiName as string | undefined,
-                    group: data.group as string | undefined,
-                    icon: data.icon as string | undefined,
-                    description: data.description as string | undefined
-                }
-            });
+        const result = await this.cloneModelUseCase.execute({
+            modelId: this.sourceModel.modelId,
+            data: {
+                name: data.name as string,
+                singularApiName: data.singularApiName as string | undefined,
+                pluralApiName: data.pluralApiName as string | undefined,
+                group: data.group as string | undefined,
+                icon: data.icon as string | undefined,
+                description: data.description as string | undefined
+            }
+        });
 
-            return model;
-        } catch {
-            return null;
-        } finally {
-            runInAction(() => {
-                this.saving = false;
-            });
-        }
+        runInAction(() => {
+            this.saving = false;
+        });
+
+        // The dialog stays open on a failed clone.
+        return result.isFail() ? null : result.value;
     }
 
     reset(): void {

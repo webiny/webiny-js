@@ -1,4 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { BaseError } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
 import type { ActiveReviewOnTrashData } from "~/review/domain/types.js";
 import type { BlockingReview } from "~/review/domain/types.js";
 import type { ReviewForDeleteAction } from "~/review/domain/types.js";
@@ -11,15 +13,32 @@ import type { ReviewForDeleteAction } from "~/review/domain/types.js";
 export type ActiveReviewWarningDialogParams = {
     reviews: BlockingReview[];
     action: ActiveReviewOnTrashData["action"];
+    /*
+     * The confirm's work (cancel the reviews, then repeat the action). The dialog closes and
+     * confirms only when it succeeds; a failed `Result` shows its error in the open dialog.
+     */
+    run: () => Promise<Result<unknown, BaseError<any>>>;
 };
 
 // The guard cancels through its injected use case, routed by each review's namespace (R352, R353).
-export interface ActiveReviewGuardParams<TResult> {
-    action: () => Promise<TResult>;
+export interface ActiveReviewGuardResultParams<
+    TValue,
+    TError extends BaseError<any>,
+    TCancelled extends BaseError<any>
+> {
+    /*
+     * A use case that reports the server refusal as its failed `Result`.
+     */
+    action: () => Promise<Result<TValue, TError>>;
     /*
      * The revision id of a single-revision delete, `null` for a trash or a whole-entry delete.
      */
     revisionId: string | null;
+    /*
+     * The error the `Result` fails with when the warning is dismissed or an active bulk run owns
+     * the refused target.
+     */
+    cancelled: () => TCancelled;
 }
 
 export interface ActiveReviewBulkParams<TItem> {
@@ -38,20 +57,23 @@ export interface ActiveReviewConfirmBlockingParams {
     reviews: BlockingReview[];
     action: ReviewForDeleteAction;
     /*
-     * Runs inside the dialog's confirm, after every distinct target was cancelled.
+     * Runs inside the dialog's confirm, after every distinct target was cancelled. A failed
+     * `Result` shows its error in the open dialog.
      */
-    afterCancel: () => Promise<void>;
+    afterCancel: () => Promise<Result<void, BaseError<any>>>;
 }
 
 export interface IActiveReviewGuard {
     /*
-     * Runs the action; on the server refusal opens the warning, cancels on confirm and repeats
-     * the action once. Resolves `false` when the warning is dismissed, and also when an active
-     * bulk run owns the refused target (the refusal is then recorded for `runBulk`). A failed
-     * cancel or repeat shows its error in the open warning, which stays open for a retry or a
-     * dismiss.
+     * Runs a use case that returns a `Result`. On the server refusal (its failed `Result` with
+     * `Workflows/Review/ActiveReviewOnTrash`) it opens the warning, cancels on confirm and repeats
+     * the action once; any other failure is returned unchanged. A dismissed warning, or a refusal
+     * an active bulk run owns (recorded for `runBulk`), fails with `cancelled()`. A failed cancel
+     * or repeat shows its error in the open warning, which stays open for a retry or a dismiss.
      */
-    run<TResult>(params: ActiveReviewGuardParams<TResult>): Promise<TResult | false>;
+    runResult<TValue, TError extends BaseError<any>, TCancelled extends BaseError<any>>(
+        params: ActiveReviewGuardResultParams<TValue, TError, TCancelled>
+    ): Promise<Result<TValue, TError | TCancelled>>;
     /*
      * Runs a bulk series, collects the refusals of its own targets, warns once and retries only
      * the blocked items. Resolves after the warning flow has ended.
@@ -60,8 +82,8 @@ export interface IActiveReviewGuard {
     /*
      * Opens the warning for reviews that are already known to block (a pre-check). On confirm it
      * cancels each distinct target (no revision) and runs `afterCancel`; it resolves `true` when
-     * confirmed and done, `false` when the dialog is dismissed. An error of the cancel loop or of
-     * `afterCancel` shows in the open dialog, which stays open for a retry or a dismiss.
+     * confirmed and done, `false` when the dialog is dismissed. A failed cancel or `afterCancel`
+     * shows its error in the open dialog, which stays open for a retry or a dismiss.
      */
     confirmBlocking(params: ActiveReviewConfirmBlockingParams): Promise<boolean>;
 }
@@ -72,7 +94,11 @@ export const ActiveReviewGuard = createAbstraction<IActiveReviewGuard>(
 
 export namespace ActiveReviewGuard {
     export type Interface = IActiveReviewGuard;
-    export type Params<TResult> = ActiveReviewGuardParams<TResult>;
+    export type ResultParams<
+        TValue,
+        TError extends BaseError<any>,
+        TCancelled extends BaseError<any>
+    > = ActiveReviewGuardResultParams<TValue, TError, TCancelled>;
     export type BulkParams<TItem> = ActiveReviewBulkParams<TItem>;
     export type ConfirmBlockingParams = ActiveReviewConfirmBlockingParams;
     export type DialogParams = ActiveReviewWarningDialogParams;

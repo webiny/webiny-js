@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import type { Mock } from "vitest";
 import type { ListStepTypesUseCase } from "~/config/useCases/listStepTypes/abstractions.js";
 import type { EditorStepType } from "~/editor/domain/types.js";
@@ -14,5 +15,5 @@ export const createFakeListStepTypesUseCase = (): FakeListStepTypesUseCase => {
     const automation = createEditorStepType({ type: "automation", title: "Automation" });
     const ai = createEditorStepType({ type: "ai", title: "AI" });
     const stepTypes: EditorStepType[] = [review, automation, ai];
-    return { execute: vi.fn().mockResolvedValue(stepTypes) };
+    return { execute: vi.fn().mockResolvedValue(Result.ok(stepTypes)) };
 };

@@ -43,7 +43,7 @@ class AiChatsRepositoryImpl implements RepositoryAbstraction.Interface {
         });
 
         if (result.isFail()) {
-            if (result.error.code === "KeyValueStore/InvalidCursor") {
+            if (result.error.code === "Core/KeyValueStore/InvalidCursor") {
                 return Result.fail(new AiChatValidationError("The list cursor is not valid."));
             }
             return Result.fail(new AiChatPersistenceError(result.error));
@@ -60,7 +60,7 @@ class AiChatsRepositoryImpl implements RepositoryAbstraction.Interface {
         const summaryKey = aiChatKeys.summary(ownerId, chatId);
         const summary = await this.keyValueStore.get<AiChatSummary>(summaryKey);
         if (summary.isFail()) {
-            if (summary.error.code === "KeyValueStore/KeyNotFound") {
+            if (summary.error.code === "Core/KeyValueStore/KeyNotFound") {
                 return Result.ok(null);
             }
             return Result.fail(new AiChatPersistenceError(summary.error));
@@ -70,7 +70,7 @@ class AiChatsRepositoryImpl implements RepositoryAbstraction.Interface {
         const stored = await this.keyValueStore.get<StoredMessages>(messagesKey);
         if (stored.isFail()) {
             // A summary without messages is a save that failed half way; treat it as not saved.
-            if (stored.error.code === "KeyValueStore/KeyNotFound") {
+            if (stored.error.code === "Core/KeyValueStore/KeyNotFound") {
                 return Result.ok(null);
             }
             return Result.fail(new AiChatPersistenceError(stored.error));

@@ -1,3 +1,4 @@
+import { Result } from "@webiny/feature/admin";
 import React from "react";
 import { afterEach } from "vitest";
 import { describe } from "vitest";
@@ -156,7 +157,7 @@ const createSetup = () => {
     source.setFolders({ items: [PARTNERS], loading: false, failed: false });
     source.folderType = "cms:article";
     source.modelId = "article";
-    source.inspectRouting.mockResolvedValue(INSPECTION);
+    source.inspectRouting.mockResolvedValue(Result.ok(INSPECTION));
 
     const wrap = (stepId: string | null) => {
         return (

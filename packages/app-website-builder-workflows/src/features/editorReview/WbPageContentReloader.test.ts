@@ -1,3 +1,5 @@
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { describe } from "vitest";
@@ -89,14 +91,16 @@ describe("WbPageContentReloader", () => {
         getPage = {
             execute: vi.fn(async (_params: GetPageUseCase.Params) => {
                 cachedWhenRead = cache.getItem(page => page.id === PAGE_ID);
-                return createPage({
-                    savedOn: SAVED_LATER,
-                    elements: NEW_ELEMENTS,
-                    properties: NEW_PROPERTIES,
-                    bindings: NEW_BINDINGS,
-                    metadata: NEW_METADATA,
-                    extensions: NEW_EXTENSIONS
-                });
+                return Result.ok(
+                    createPage({
+                        savedOn: SAVED_LATER,
+                        elements: NEW_ELEMENTS,
+                        properties: NEW_PROPERTIES,
+                        bindings: NEW_BINDINGS,
+                        metadata: NEW_METADATA,
+                        extensions: NEW_EXTENSIONS
+                    })
+                );
             })
         };
         reloader = new WbPageContentReloader(
@@ -152,7 +156,7 @@ describe("WbPageContentReloader", () => {
 
     it("returns true when only modifiedOn changed", async () => {
         getPage.execute.mockImplementation(async () => {
-            return createPage({ modifiedOn: MODIFIED_LATER, elements: NEW_ELEMENTS });
+            return Result.ok(createPage({ modifiedOn: MODIFIED_LATER, elements: NEW_ELEMENTS }));
         });
 
         const changed = await reloader.reload();
@@ -163,7 +167,7 @@ describe("WbPageContentReloader", () => {
 
     it("returns false and leaves the editor alone when the timestamps are the same", async () => {
         getPage.execute.mockImplementation(async () => {
-            return createPage({ elements: NEW_ELEMENTS });
+            return Result.ok(createPage({ elements: NEW_ELEMENTS }));
         });
 
         const changed = await reloader.reload();
@@ -176,7 +180,7 @@ describe("WbPageContentReloader", () => {
         cache.removeItems(page => page.id === PAGE_ID);
         cache.addItems([createPage({ savedOn: SAVED_LATER })]);
         getPage.execute.mockImplementation(async () => {
-            return createPage({ savedOn: SAVED_LATER, elements: NEW_ELEMENTS });
+            return Result.ok(createPage({ savedOn: SAVED_LATER, elements: NEW_ELEMENTS }));
         });
 
         const changed = await reloader.reload();
@@ -202,7 +206,7 @@ describe("WbPageContentReloader", () => {
             getPage as unknown as GetPageUseCase.Interface
         );
         getPage.execute.mockImplementation(async () => {
-            return createPage({ modifiedOn: "" });
+            return Result.ok(createPage({ modifiedOn: "" }));
         });
 
         const changed = await reloader.reload();
@@ -211,8 +215,8 @@ describe("WbPageContentReloader", () => {
     });
 
     it("lets a failed read reject and leaves the editor alone", async () => {
-        const failure = new Error("Network down");
-        getPage.execute.mockRejectedValue(failure);
+        const failure = new DomainError({ message: "Network down" });
+        getPage.execute.mockResolvedValue(Result.fail(failure));
 
         const error = await reloader.reload().catch(e => e);
 

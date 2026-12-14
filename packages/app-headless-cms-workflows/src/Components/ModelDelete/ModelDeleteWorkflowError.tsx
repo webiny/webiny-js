@@ -9,9 +9,7 @@ import { useWorkflowsPermission } from "@webiny/app-workflows/presentation/permi
 import { ReactComponent as AccountTreeIcon } from "@webiny/icons/account_tree.svg";
 import { Routes } from "~/routes.js";
 import { getModelDeleteWorkflowCopy } from "./getModelDeleteWorkflowCopy.js";
-import type { ModelBoundToWorkflowErrorData } from "./ModelBoundToWorkflowErrorData.js";
-
-const BOUND_TO_WORKFLOW = "Workflows/Model/BoundToWorkflow";
+import "./ModelBoundToWorkflowError.js";
 
 /*
  * A model delete the server refused because a workflow uses the model (UI-18, QBZ-38): names the
@@ -22,10 +20,12 @@ export const ModelDeleteWorkflowError = FullyDeleteModelError.createDecorator(Or
     return function ModelDeleteWorkflowErrorDecorator(props) {
         const router = useRouter();
         const permission = useWorkflowsPermission();
-        const data = props.error.data as ModelBoundToWorkflowErrorData | null;
-        const workflow = data && data.workflows ? data.workflows[0] : undefined;
+        const error = props.error;
+        const workflow = error.is("Workflows/Model/BoundToWorkflow")
+            ? error.data?.workflows?.[0]
+            : undefined;
 
-        if (props.error.code !== BOUND_TO_WORKFLOW || !workflow) {
+        if (!workflow) {
             return <Original {...props} />;
         }
 

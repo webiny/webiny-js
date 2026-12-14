@@ -237,7 +237,7 @@ describe("CMS routing GraphQL", () => {
         expect(refused.reassignCmsEntryReviewStep).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to reassign this step.",
                 data: { action: "reassign this step" }
             }
@@ -449,7 +449,7 @@ describe("CMS routing GraphQL", () => {
         expect(refused.inspectCmsEntryRouting).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to inspect routing.",
                 data: { action: "inspect routing" }
             }
@@ -493,7 +493,7 @@ describe("CMS routing GraphQL", () => {
         expect(refused.cmsEntryFolderExists).toEqual({
             data: null,
             error: {
-                code: "Workflows/NotAuthorized",
+                code: "Workflows/Workflow/NotAuthorized",
                 message: "You are not allowed to check folders.",
                 data: { action: "check folders" }
             }
@@ -517,9 +517,11 @@ describe("CMS routing GraphQL", () => {
         const read = await run(admin, GET_REVIEW, { id: review.id });
 
         expect(candidates.listCmsEntryReviewStepCandidates.error.code).toBe(
-            "Workflows/NotAuthenticated"
+            "Security/Identity/NotAuthenticated"
         );
-        expect(reassign.reassignCmsEntryReviewStep.error.code).toBe("Workflows/NotAuthenticated");
+        expect(reassign.reassignCmsEntryReviewStep.error.code).toBe(
+            "Security/Identity/NotAuthenticated"
+        );
         expect(read.getCmsEntryReview.data.review).toMatchObject({
             currentStepState: "awaiting",
             currentOwnerId: null

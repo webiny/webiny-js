@@ -10,7 +10,7 @@ const { Browser } = ContentEntryListConfig;
 
 /**
  * Root's Tenant Manager, with `perTenantStorage` on: the Storage column. Root's own storage is in the
- * header's tenant tooltip (`TenantSelector`). With the flag off, neither. The Tenant form's Storage
+ * sidebar's tenant menu (`ManageTenantsItem`). With the flag off, neither. The Tenant form's Storage
  * field is a plain select the API adds to the Tenant model (which only root has) with the flag on;
  * tenants keep running on their storage either way.
  */

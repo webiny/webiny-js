@@ -4,7 +4,7 @@
  * `EnrichmentNoProviderError`, which is a real misconfiguration and should stay loud.
  */
 export class EnrichmentCapabilityDisabledError extends Error {
-    readonly code = "ENRICHMENT_CAPABILITY_DISABLED" as const;
+    readonly code = "AiPowerUps/ImageEnrichment/CapabilityDisabled" as const;
 
     constructor(reason: string) {
         super(reason);

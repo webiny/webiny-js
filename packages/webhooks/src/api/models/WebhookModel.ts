@@ -5,7 +5,7 @@ class WebhookModelFactory implements ModelFactory.Interface {
     async execute(builder: ModelFactory.Builder) {
         const model = builder
             .private({ modelId: WEBHOOK_MODEL_ID, name: "Webhook", lifecycleEvents: false })
-            .tags(["$publishing:false", "$hidden:true"]);
+            .tags(["$publishing:false", "$hidden:true", "$collaboration:false"]);
 
         model.fields(fields => ({
             name: fields.text().label("Name").required(),

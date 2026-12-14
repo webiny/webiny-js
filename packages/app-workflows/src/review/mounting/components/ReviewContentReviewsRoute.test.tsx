@@ -1,3 +1,4 @@
+import { Result } from "@webiny/feature/admin";
 import React from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -27,6 +28,7 @@ interface CapturingRouteProps {
 
 interface ContentTypesState {
     vm: ReviewContentTypesVm;
+    init: () => Promise<void>;
 }
 
 interface PassthroughProps {
@@ -96,10 +98,12 @@ describe("ReviewContentReviewsRoute registered before the content types load", (
         container.register(ReviewActivity).inSingletonScope();
         container.registerInstance(IdentityContext, createWorkflowsIdentityContext());
         const listReviews = { execute: vi.fn<ListReviewsUseCase.Interface["execute"]>() };
-        listReviews.execute.mockResolvedValue({
-            items: [],
-            meta: { cursor: null, hasMoreItems: false }
-        });
+        listReviews.execute.mockResolvedValue(
+            Result.ok({
+                items: [],
+                meta: { cursor: null, hasMoreItems: false }
+            })
+        );
         container.registerInstance(ListReviewsUseCase, listReviews);
         ReviewListPresenterFeature.register(container);
 
@@ -110,8 +114,10 @@ describe("ReviewContentReviewsRoute registered before the content types load", (
                 </AdminUiProvider>
             );
         };
+        const init = vi.fn(() => Promise.resolve());
         const contentTypes = observable<ContentTypesState>({
-            vm: { loading: true, namespaces: [], options: [] }
+            vm: { loading: true, namespaces: [], options: [] },
+            init
         });
         render(
             <ReviewContentReviewsRoute
@@ -126,6 +132,7 @@ describe("ReviewContentReviewsRoute registered before the content types load", (
         );
         expect(screen.queryByRole("radiogroup", { name: "Whose reviews" })).toBeNull();
         expect(listReviews.execute).not.toHaveBeenCalled();
+        expect(init).toHaveBeenCalledTimes(1);
 
         runInAction(() => {
             contentTypes.vm = {

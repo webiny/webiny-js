@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useDialog } from "@webiny/app-admin";
-import { Dialog, Grid } from "@webiny/admin-ui";
+import { Dialog, Grid, useToast } from "@webiny/admin-ui";
 import { useLanguages } from "@webiny/languages/exports/admin/languages.js";
 import { Bind, Form } from "@webiny/form";
 import { validation } from "@webiny/validation";
@@ -18,6 +18,7 @@ export const TranslatePageDialog = () => {
     const { goToPageEditor } = useEditPageUrl();
     const { languages, loading } = useLanguages();
     const [translating, setTranslating] = useState(false);
+    const { showWarningToast } = useToast();
 
     const handleSubmit = async (data: Record<string, unknown>) => {
         const { languageCode, folderId } = data as {
@@ -27,18 +28,24 @@ export const TranslatePageDialog = () => {
 
         setTranslating(true);
 
-        try {
-            const newPage = await translatePage({
-                id: params.pageId,
-                languageCode,
-                folderId
-            });
+        const result = await translatePage({
+            id: params.pageId,
+            languageCode,
+            folderId
+        });
 
-            closeDialog();
-            goToPageEditor(newPage.id);
-        } finally {
-            setTranslating(false);
+        setTranslating(false);
+
+        if (result.isFail()) {
+            showWarningToast({
+                title: "Could not translate the page.",
+                description: result.error.message
+            });
+            return;
         }
+
+        closeDialog();
+        goToPageEditor(result.value.id);
     };
 
     return (

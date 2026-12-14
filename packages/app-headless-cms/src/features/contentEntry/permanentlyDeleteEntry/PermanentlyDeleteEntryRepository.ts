@@ -1,14 +1,21 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import {
     PermanentlyDeleteEntryRepository as RepositoryAbstraction,
     PermanentlyDeleteEntryGateway
 } from "./abstractions.js";
-import type { IPermanentlyDeleteEntryParams } from "./abstractions.js";
 
 class PermanentlyDeleteEntryRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private gateway: PermanentlyDeleteEntryGateway.Interface) {}
 
-    async execute(params: IPermanentlyDeleteEntryParams) {
-        return this.gateway.execute(params);
+    async execute(params: RepositoryAbstraction.Params): RepositoryAbstraction.Return {
+        try {
+            await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
+        return Result.ok();
     }
 }
 

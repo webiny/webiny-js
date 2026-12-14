@@ -17,5 +17,7 @@ export const matchesReviewListState = (review: ReviewData, state: ReviewListStat
             return review.state === "approved";
         case "rejected":
             return review.state === "rejected";
+        case "overridden":
+            return review.state === "overridden";
     }
 };

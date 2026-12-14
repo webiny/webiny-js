@@ -41,12 +41,12 @@ export function useCmsImageEditor() {
                 return;
             }
             const result = await getFileUseCase.execute({ id });
-            if (result.success) {
-                setFile(result.file);
-                setOpen(true);
-            } else {
+            if (result.isFail()) {
                 showSnackbar(result.error.message);
+                return;
             }
+            setFile(result.value);
+            setOpen(true);
         },
         [getFileUseCase, showSnackbar]
     );
@@ -69,12 +69,12 @@ export function useCmsImageEditor() {
             metadata.image = image;
 
             const result = await updateFileUseCase.execute({ id: file.id, data: { metadata } });
-            if (result.success) {
-                showSnackbar("Image settings saved.");
-                setFile(result.file);
-            } else {
+            if (result.isFail()) {
                 showSnackbar(result.error.message);
+                return;
             }
+            showSnackbar("Image settings saved.");
+            setFile(result.value);
         },
         [file, updateFileUseCase, showSnackbar]
     );

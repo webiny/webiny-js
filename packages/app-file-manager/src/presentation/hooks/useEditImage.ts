@@ -47,12 +47,13 @@ export function useEditImage(file: FileItem, options: UseEditImageOptions = {}) 
 
             const result = await updateFileUseCase.execute({ id: file.id, data: { metadata } });
 
-            if (result.success) {
-                showSnackbar(`Image settings saved.`);
-                onSaved?.(result.file);
-            } else {
+            if (result.isFail()) {
                 showSnackbar(result.error.message);
+                return;
             }
+
+            showSnackbar(`Image settings saved.`);
+            onSaved?.(result.value);
         },
         [file.id, file.metadata, updateFileUseCase, showSnackbar, onSaved]
     );

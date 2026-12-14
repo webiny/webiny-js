@@ -7,7 +7,7 @@ import { TenantContext } from "@webiny/api-core/features/tenancy/TenantContext/i
 import { S3 } from "@webiny/aws-sdk/client-s3/index.js";
 import { ErrorResponse, Response } from "@webiny/api-graphql/responses.js";
 import { GetSettingsUseCase } from "@webiny/api-file-manager/features/settings/GetSettings/abstractions.js";
-import { getPresignedPostPayload } from "~/utils/getPresignedPostPayload.js";
+import { GetUploadPayloadUseCase } from "@webiny/api-file-manager/features/upload/GetUploadPayload/index.js";
 import { createFileNormalizerFromContext } from "~/utils/createFileNormalizerFromContext.js";
 import { checkPermissions } from "./checkPermissions.js";
 import type { PresignedPostPayloadData } from "~/types.js";
@@ -110,11 +110,11 @@ class S3GraphQLSchemaImpl implements CoreGraphQLSchemaFactory.Interface {
 
         builder.addResolver<{ data: PresignedPostPayloadData }>({
             path: "FmQuery.getPreSignedPostPayload",
-            dependencies: [IdentityContext, GetSettingsUseCase, TenantContext],
+            dependencies: [IdentityContext, GetSettingsUseCase, GetUploadPayloadUseCase],
             resolver(
                 identityContext: IdentityContext.Interface,
                 getSettings: GetSettingsUseCase.Interface,
-                tenantContext: TenantContext.Interface
+                getUploadPayload: GetUploadPayloadUseCase.Interface
             ) {
                 return async ({ args, context }) => {
                     try {
@@ -127,12 +127,10 @@ class S3GraphQLSchemaImpl implements CoreGraphQLSchemaFactory.Interface {
                         const settings = settingsResult.value;
 
                         const normalizer = createFileNormalizerFromContext(context);
-                        const presignedPayload = await getPresignedPostPayload(
-                            await normalizer.normalizeFile(args.data),
-                            settings,
-                            tenantContext,
-                            { clientId: args.data?.id }
-                        );
+                        const file = await normalizer.normalizeFile(args.data);
+                        const presignedPayload = await getUploadPayload.execute(file, settings, {
+                            clientId: args.data?.id
+                        });
 
                         return new Response(presignedPayload);
                     } catch (e) {
@@ -148,11 +146,11 @@ class S3GraphQLSchemaImpl implements CoreGraphQLSchemaFactory.Interface {
 
         builder.addResolver<{ data: PresignedPostPayloadData[] }>({
             path: "FmQuery.getPreSignedPostPayloads",
-            dependencies: [IdentityContext, GetSettingsUseCase, TenantContext],
+            dependencies: [IdentityContext, GetSettingsUseCase, GetUploadPayloadUseCase],
             resolver(
                 identityContext: IdentityContext.Interface,
                 getSettings: GetSettingsUseCase.Interface,
-                tenantContext: TenantContext.Interface
+                getUploadPayload: GetUploadPayloadUseCase.Interface
             ) {
                 return async ({ args, context }) => {
                     await checkPermissions(identityContext, { rwd: "w" });
@@ -167,12 +165,10 @@ class S3GraphQLSchemaImpl implements CoreGraphQLSchemaFactory.Interface {
                         const normalizer = createFileNormalizerFromContext(context);
 
                         const presignedPayloads = await pMap(args.data, async data => {
-                            return getPresignedPostPayload(
-                                await normalizer.normalizeFile(data),
-                                settings,
-                                tenantContext,
-                                { clientId: data?.id }
-                            );
+                            const file = await normalizer.normalizeFile(data);
+                            return getUploadPayload.execute(file, settings, {
+                                clientId: data?.id
+                            });
                         });
 
                         return new Response(presignedPayloads);

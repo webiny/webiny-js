@@ -12,6 +12,7 @@ export * from "./base/ui/Tags.js";
 export * from "./base/ui/Layout.js";
 export * from "./base/ui/AiChatsPanel.js";
 export * from "./base/ui/TenantSelector.js";
+export * from "./base/ui/TenantSwitcherManageItem.js";
 export * from "./base/ui/AssumedPermissionsSelector.js";
 export * from "./base/ui/DebuggerIndicator.js";
 export type { LayoutProps } from "./base/ui/Layout.js";
@@ -66,6 +67,11 @@ export type { ITool, IToolRegistry, IToolPipelineRunner } from "./features/tools
 
 export { Banners } from "./features/banners/abstractions.js";
 export { BannersFeature } from "./features/banners/feature.js";
+export { TenantSwitcherSource } from "./features/tenantSwitcher/index.js";
+export { TenantSwitcherFeature } from "./features/tenantSwitcher/index.js";
+export { ROOT_TENANT_ID } from "./features/tenancy/rootTenant.js";
+export { TenantSwitcherPresenter } from "./presentation/tenantSwitcher/index.js";
+export { TenantSwitcherPresenterFeature } from "./presentation/tenantSwitcher/index.js";
 export { Banner } from "./presentation/banners/components/Banner.js";
 export type { BannerProps } from "./presentation/banners/components/Banner.js";
 export { BannerBar } from "./presentation/banners/components/BannerBar.js";
@@ -146,6 +152,10 @@ export {
  * aiPowerUps GraphQL operations, so they exist only where the admin assistant does.
  */
 export { AiChatsFeature, AiChatsRepository, AiChatsGateway } from "./features/aiChats/index.js";
+export { UploadUserFileFeature } from "./features/userUpload/index.js";
+export { UploadUserFileUseCase } from "./features/userUpload/index.js";
+export type { UserUpload } from "./features/userUpload/index.js";
+export type { UserUploadProgress } from "./features/userUpload/index.js";
 export type {
     AiChat,
     AiChatSummary,
@@ -194,6 +204,7 @@ import "./features/formModel/fieldTypes/FileUrlFieldType.js";
 import "./features/formModel/fieldTypes/ObjectFieldType.js";
 import "./features/formModel/fieldTypes/LexicalFieldType.js";
 export { FormModelFactory } from "./features/formModel/abstractions.js";
+export { AccessControlRuleMatcher } from "./features/formModel/abstractions.js";
 export type { FormModel } from "./features/formModel/abstractions.js";
 export type {
     IFieldRendererRegistry,
@@ -239,6 +250,10 @@ export {
     useFormViewRenderers
 } from "./features/formModel/FormView.js";
 export { FormErrors } from "./features/formModel/FormErrors.js";
+export { FormLayoutTree } from "./features/formModel/layoutTree/FormLayoutTree.js";
+export { LayoutTreeFeature } from "./features/formModel/layoutTree/feature.js";
+export { LayoutTree } from "./features/formModel/layoutTree/LayoutTree.js";
+export type { ILayoutTreeNode } from "./features/formModel/layoutTree/LayoutTree.js";
 export { PresenterErrors } from "./features/formModel/PresenterErrors.js";
 
 export { useFieldRenderers } from "./features/formModel/useFieldRenderers.js";

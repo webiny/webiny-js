@@ -25,6 +25,7 @@ import { MODEL } from "~/testing/models.js";
 import { SINGLETON_MODEL } from "~/testing/models.js";
 import { IN_REVIEW_REASON } from "~/testing/reviewStates.js";
 import { NEEDS_REVIEW } from "~/testing/reviewStates.js";
+import { boundWorkflowResult } from "@webiny/app-workflows/review/testing/boundWorkflowResult.js";
 
 interface FakeActionProps {
     name: string;
@@ -109,7 +110,7 @@ interface RenderParams {
 function renderActions(params: RenderParams) {
     const container = new Container();
     const execute = vi.fn<GetBoundWorkflowUseCase.Interface["execute"]>();
-    execute.mockResolvedValue(params.workflow);
+    execute.mockResolvedValue(boundWorkflowResult(params.workflow));
     container.registerInstance(GetBoundWorkflowUseCase, { execute });
     BoundWorkflowFeature.register(container);
 

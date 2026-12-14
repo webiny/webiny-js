@@ -9,7 +9,7 @@ class WebhookDeliveryModelFactory implements ModelFactory.Interface {
                 name: "Webhook Delivery",
                 lifecycleEvents: false
             })
-            .tags(["$publishing:false", "$hidden:true"]);
+            .tags(["$publishing:false", "$hidden:true", "$collaboration:false"]);
 
         model.fields(fields => ({
             webhookId: fields.text().label("Webhook ID").required(),

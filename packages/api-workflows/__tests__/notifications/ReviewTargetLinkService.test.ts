@@ -5,7 +5,8 @@ import type { Tenant } from "@webiny/api-core/types/tenancy.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { registerFaultyTenantContext, tenantFault } from "~tests/__helpers/FaultyTenantContext.js";
-import { WorkflowsAdminUrlService } from "~/features/notifications/WorkflowsAdminUrlService/index.js";
+import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
+import { PublicUrl } from "@webiny/api-core/features/publicUrls/index.js";
 import { ReviewTargetLink } from "~/features/notifications/ReviewTargetLink/index.js";
 import { ReviewTargetLinkService } from "~/features/notifications/ReviewTargetLinkService/index.js";
 import { ReviewTargetLinkServiceFeature } from "~/features/notifications/ReviewTargetLinkService/feature.js";
@@ -24,16 +25,20 @@ const PAGE_PARAMS: ReviewTargetLink.Params = {
     targetRevisionId: "page-1#0002"
 };
 
-/** The admin URL the fake `WorkflowsAdminUrlService` answers; `null` for no host. */
+/* The admin URL the fake `PublicUrls` answers; `null` for no URL. */
 interface AdminUrlState {
     url: string | null;
 }
 
 const admin: AdminUrlState = { url: ADMIN_URL };
 
-class FakeAdminUrl implements WorkflowsAdminUrlService.Interface {
-    public async get(): Promise<string | null> {
-        return admin.url;
+class FakeAdminUrl implements PublicUrls.Interface {
+    public async getApiUrl(): Promise<PublicUrl> {
+        return PublicUrl.unknown();
+    }
+
+    public async getAdminUrl(): Promise<PublicUrl> {
+        return PublicUrl.from(admin.url);
     }
 }
 
@@ -101,7 +106,7 @@ const setup = async (ports: Array<typeof CmsLike> = [CmsLike, PageLike]) => {
         setup: container => {
             captureLoggedErrors(container);
             registerFaultyTenantContext(container);
-            container.registerInstance(WorkflowsAdminUrlService, new FakeAdminUrl());
+            container.registerInstance(PublicUrls, new FakeAdminUrl());
             for (const port of ports) {
                 container.register(port);
             }

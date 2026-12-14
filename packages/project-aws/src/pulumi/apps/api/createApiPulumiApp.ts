@@ -466,6 +466,33 @@ function createApiGateway(app: PulumiApp, graphql: ApiGraphql, fileManager: ApiF
             method: "OPTIONS",
             function: graphql.functions.graphql.output.arn
         },
+        // The OAuth authorization server (`@webiny/oauth`). The router matches the method.
+        "oauth-any": {
+            path: "/oauth/{path+}",
+            method: "ANY",
+            function: graphql.functions.graphql.output.arn
+        },
+        "oauth-metadata-get": {
+            path: "/.well-known/oauth-authorization-server",
+            method: "GET",
+            function: graphql.functions.graphql.output.arn
+        },
+        "oauth-metadata-path-get": {
+            path: "/.well-known/oauth-authorization-server/{path+}",
+            method: "GET",
+            function: graphql.functions.graphql.output.arn
+        },
+        // The MCP endpoint (`@webiny/mcp-server`) and its protected resource metadata (RFC 9728).
+        "mcp-any": {
+            path: "/mcp",
+            method: "ANY",
+            function: graphql.functions.graphql.output.arn
+        },
+        "mcp-protected-resource-get": {
+            path: "/.well-known/oauth-protected-resource/{path+}",
+            method: "GET",
+            function: graphql.functions.graphql.output.arn
+        },
         "files-catch-all": {
             path: "/{path+}",
             method: "ANY",

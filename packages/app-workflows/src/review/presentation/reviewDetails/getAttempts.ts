@@ -51,6 +51,8 @@ const getOutcomeLabel = (outcome: string | null): string => {
             return "Rejected";
         case "failed":
             return "Failed";
+        case "overridden":
+            return "Force published";
         default:
             return outcome;
     }
@@ -64,6 +66,8 @@ const getOutcomeTone = (outcome: string | null): AttemptOutcomeTone => {
             return "approved";
         case "rejected":
             return "rejected";
+        case "overridden":
+            return "overridden";
         default:
             return "failed";
     }
@@ -95,6 +99,8 @@ const getCurrentOutcome = (step: ReviewStep): string | null => {
             return "rejected";
         case StepState.Failed:
             return "failed";
+        case StepState.Overridden:
+            return "overridden";
         default:
             return null;
     }

@@ -1,9 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { Result } from "@webiny/feature/admin";
 import { ActiveReviewWarningPresenter as Abstraction } from "./abstractions.js";
 import { ActiveReviewWarningPresenter } from "./ActiveReviewWarningPresenter.js";
 
@@ -49,12 +50,14 @@ describe("ActiveReviewWarningPresenter", () => {
     it("confirm is busy while the dialog's confirm runs and resolves true when it finishes", async () => {
         presenter.init(INIT);
         let release: () => void = () => undefined;
-        const onConfirm = () =>
-            new Promise<void>(resolve => {
+        const run = async () => {
+            await new Promise<void>(resolve => {
                 release = resolve;
             });
+            return Result.ok();
+        };
 
-        const pending = presenter.confirm(onConfirm);
+        const pending = presenter.confirm(run);
 
         expect(presenter.vm.busy).toBe(true);
         release();
@@ -67,15 +70,16 @@ describe("ActiveReviewWarningPresenter", () => {
         presenter.init(INIT);
         let calls = 0;
         let release: () => void = () => undefined;
-        const onConfirm = () => {
+        const run = async () => {
             calls += 1;
-            return new Promise<void>(resolve => {
+            await new Promise<void>(resolve => {
                 release = resolve;
             });
+            return Result.ok();
         };
 
-        const first = presenter.confirm(onConfirm);
-        const second = await presenter.confirm(onConfirm);
+        const first = presenter.confirm(run);
+        const second = await presenter.confirm(run);
 
         expect(second).toBe(false);
         expect(calls).toBe(1);
@@ -83,32 +87,34 @@ describe("ActiveReviewWarningPresenter", () => {
         await first;
     });
 
-    it("confirm shows the server message of a rejection that is not classified", async () => {
+    it("confirm shows the server message of a failure that is not classified", async () => {
         presenter.init(INIT);
 
         const failed = await presenter.confirm(async () => {
-            throw new GraphQLOperationError({
-                message: "This content is locked by another review.",
-                code: "Workflows/Review/TargetLocked"
-            });
+            return Result.fail(
+                new DomainError({
+                    message: "This content is locked by another review.",
+                    code: "Workflows/Review/TargetLocked"
+                })
+            );
         });
 
         expect(failed).toBe(false);
         expect(presenter.vm.error).toBe("This content is locked by another review.");
     });
 
-    it("confirm shows an error and resolves false when the dialog's confirm throws, and can be retried", async () => {
+    it("confirm shows an error and resolves false when the dialog's confirm fails, and can be retried", async () => {
         presenter.init(INIT);
 
         const failed = await presenter.confirm(async () => {
-            throw new Error("boom");
+            return Result.fail(new DomainError({ message: "boom" }));
         });
 
         expect(failed).toBe(false);
         expect(presenter.vm.busy).toBe(false);
         expect(presenter.vm.error).toBe(FAILED);
 
-        const retried = await presenter.confirm(async () => undefined);
+        const retried = await presenter.confirm(async () => Result.ok());
 
         expect(retried).toBe(true);
         expect(presenter.vm.error).toBeNull();
@@ -119,12 +125,12 @@ describe("ActiveReviewWarningPresenter", () => {
         expect(presenter.dismiss()).toBe(true);
 
         let release: () => void = () => undefined;
-        const pending = presenter.confirm(
-            () =>
-                new Promise<void>(resolve => {
-                    release = resolve;
-                })
-        );
+        const pending = presenter.confirm(async () => {
+            await new Promise<void>(resolve => {
+                release = resolve;
+            });
+            return Result.ok();
+        });
 
         expect(presenter.dismiss()).toBe(false);
         release();
@@ -134,9 +140,7 @@ describe("ActiveReviewWarningPresenter", () => {
 
     it("dispose resets all state", async () => {
         presenter.init(INIT);
-        await presenter.confirm(async () => {
-            throw new Error("boom");
-        });
+        await presenter.confirm(async () => Result.fail(new DomainError({ message: "boom" })));
 
         presenter.dispose();
 

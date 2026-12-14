@@ -471,6 +471,28 @@ describe("PlaygroundPresenter", () => {
     });
 
     describe("executeQuery()", () => {
+        it("should send the given operation name and expose operation names", async () => {
+            mockClient = createMockClient({ data: {} });
+            mockRegistry = createMockRegistry(mockClient);
+
+            const presenter = createPresenter({
+                registry: mockRegistry,
+                repository: mockRepository
+            });
+            presenter.init();
+            const query = "query First { a } query Second { b }";
+            presenter.updateQuery(query);
+
+            expect(presenter.vm.operationNames).toEqual(["First", "Second"]);
+
+            presenter.executeQuery("Second");
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(mockClient.execute).toHaveBeenCalledWith(
+                expect.objectContaining({ query, operationName: "Second" })
+            );
+        });
+
         it("should call client.execute with correct params and set response", async () => {
             const responseData = { data: { listItems: [{ id: "1" }] } };
             mockClient = createMockClient(responseData);

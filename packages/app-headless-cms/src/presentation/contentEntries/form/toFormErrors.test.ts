@@ -1,6 +1,6 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe, it, expect } from "vitest";
 import { toFormErrors } from "./toFormErrors.js";
-import { CmsEntryError } from "~/features/contentEntry/CmsEntryError.js";
 
 const field = (fieldId: string, type: string, extra: Record<string, unknown> = {}) => ({
     id: fieldId,
@@ -47,10 +47,11 @@ const model = {
 } as any;
 
 const validationError = (data: unknown[]) =>
-    new CmsEntryError(
-        { message: "Validation failed.", code: "Cms/Entry/ValidationError", data: data as any },
-        "Could not update entry"
-    );
+    new DomainError({
+        message: "Validation failed.",
+        code: "Cms/Entry/ValidationError",
+        data: data as any
+    });
 
 describe("toFormErrors", () => {
     it("maps a top-level field error to its field", () => {
@@ -92,20 +93,28 @@ describe("toFormErrors", () => {
     });
 
     it("falls back to the error message when there are no field errors", () => {
-        const error = new CmsEntryError(
-            { message: "Entry is locked.", code: "Cms/Entry/Locked", data: null },
-            "Could not update entry"
-        );
+        const error = new DomainError({ message: "Entry is locked.", code: "Cms/Entry/Locked" });
 
         expect(toFormErrors(error, model)).toEqual([{ path: "", message: "Entry is locked." }]);
     });
 
     it("uses the message of any other error", () => {
-        expect(toFormErrors(new Error("Network error: Failed to fetch"), model)).toEqual([
+        const error = new DomainError({ message: "Network error: Failed to fetch" });
+
+        expect(toFormErrors(error, model)).toEqual([
             { path: "", message: "Network error: Failed to fetch" }
         ]);
-        expect(toFormErrors("boom", model)).toEqual([
-            { path: "", message: "Could not save the entry." }
+    });
+
+    it("uses the message of a validation error that names no field", () => {
+        const error = new DomainError({
+            message: "Model does not support publishing.",
+            code: "Cms/Entry/ValidationError",
+            data: [] as any
+        });
+
+        expect(toFormErrors(error, model)).toEqual([
+            { path: "", message: "Model does not support publishing." }
         ]);
     });
 });

@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { ReviewTarget } from "~/review/domain/types.js";
+import type { SystemWorkflowValue } from "~/review/domain/types.js";
 import type { IReviewUnsavedChanges } from "~/review/content/IReviewUnsavedChanges.js";
 import type { IReviewContentReloader } from "~/review/content/IReviewContentReloader.js";
 
@@ -8,7 +9,7 @@ export type TargetReviewStatus = "loading" | "failed" | "noWorkflow" | "none" | 
 export type TargetReviewFailureKind = "noAccess" | "error";
 
 // What the review is, once the status is `active` or `none` (cancelled reads as none, D75).
-export type TargetReviewKind = "none" | "inProgress" | "approved" | "rejected";
+export type TargetReviewKind = "none" | "inProgress" | "approved" | "rejected" | "overridden";
 
 export type TargetReviewActionKind =
     | "request"
@@ -104,7 +105,6 @@ export interface ITargetReviewViewModel {
     status: TargetReviewStatus;
     failureKind: TargetReviewFailureKind | null;
     reviewKind: TargetReviewKind;
-    targetTitle: string;
     namespace: string;
     targetRevisionId: string;
     message: string;
@@ -122,6 +122,10 @@ export interface ITargetReviewViewModel {
     actions: TargetReviewActionVm[];
     allowsEditing: boolean;
     allowsPublishing: boolean;
+    // Publishing is allowed only because the user may force publish a blocked review.
+    isForcePublish: boolean;
+    // `allowsPublishing` without a force publish: a listed user never schedules a blocked entry.
+    allowsScheduling: boolean;
     publishDisabledReason: string | null;
     moveDisabledReason: string | null;
     reviewId: string | null;
@@ -133,7 +137,6 @@ export interface ITargetReviewViewModel {
 
 // What the editor knows about the content and may change while the editor is open.
 export interface TargetReviewContext {
-    targetTitle: string;
     canRequest: boolean;
     isPublished: boolean;
     // The revision was published before and is unpublished now (R226, R-h).
@@ -147,6 +150,11 @@ export interface TargetReviewInitParams extends TargetReviewContext {
     contentReloader: IReviewContentReloader | null;
     // Why Request review is blocked (unsaved edits, an auto-save in flight); `null` for none.
     unsavedChanges: IReviewUnsavedChanges | null;
+    /*
+     * The review summary stored on the loaded revision: `null` says it has no review, so the first
+     * load skips the review lookup. `undefined` when the caller doesn't know.
+     */
+    storedWorkflow?: SystemWorkflowValue | null;
 }
 
 export interface ITargetReviewPresenter {

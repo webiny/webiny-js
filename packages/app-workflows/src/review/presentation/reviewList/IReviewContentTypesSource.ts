@@ -13,4 +13,6 @@ export interface ReviewContentTypesVm {
  */
 export interface IReviewContentTypesSource {
     readonly vm: ReviewContentTypesVm;
+    // Loads what the page needs; called by the page on mount, safe to call again.
+    init(): Promise<void>;
 }

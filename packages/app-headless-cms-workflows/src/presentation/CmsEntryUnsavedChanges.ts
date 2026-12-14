@@ -1,3 +1,4 @@
+import { computed } from "mobx";
 import type { ContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
 import type { IReviewUnsavedChanges } from "@webiny/app-workflows/review/content/IReviewUnsavedChanges.js";
 
@@ -9,8 +10,11 @@ import type { IReviewUnsavedChanges } from "@webiny/app-workflows/review/content
 export class CmsEntryUnsavedChanges implements IReviewUnsavedChanges {
     constructor(private readonly form: ContentEntryFormPresenter.Interface) {}
 
+    // Boxed: the form's vm changes on every keystroke, "dirty" rarely does.
+    private readonly dirty = computed(() => this.form.vm.isDirty);
+
     getRequestBlockReason(): string | null {
-        if (this.form.vm.isDirty) {
+        if (this.dirty.get()) {
             return "Save your changes before requesting a review.";
         }
         return null;

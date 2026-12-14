@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -5,10 +6,10 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { Result } from "@webiny/feature/admin";
+import { ReviewWorkflowNotFoundError } from "~/domain/review/errors.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
 import { NO_ACCESS_MESSAGE } from "../noAccessMessage.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import type { ReviewWorkflow } from "~/review/domain/types.js";
 import type { StepCandidate } from "~/review/domain/types.js";
 import { ReviewerPickerPresenterFeature } from "../reviewerPicker/feature.js";
@@ -94,19 +95,30 @@ interface Setup {
     params: (overrides?: Partial<RequestReviewInitParams>) => RequestReviewInitParams;
 }
 
+// No workflow binds the namespace: the use case's NotFound failure.
+const noWorkflow = (): Awaited<GetBoundWorkflowUseCase.Return> => {
+    return Result.fail(new ReviewWorkflowNotFoundError({ model: TARGET.namespace }));
+};
+
 // One fake per injected use case (R355).
 const createSetup = (): Setup => {
     const container = new Container();
     const toasts = { show: vi.fn() };
     const review = createReview();
     const getBoundWorkflow = {
-        execute: vi.fn<GetBoundWorkflowUseCase.Interface["execute"]>().mockResolvedValue(WORKFLOW)
+        execute: vi
+            .fn<GetBoundWorkflowUseCase.Interface["execute"]>()
+            .mockResolvedValue(Result.ok(WORKFLOW))
     };
     const listStepCandidates = {
-        execute: vi.fn<ListStepCandidatesUseCase.Interface["execute"]>().mockResolvedValue(PEOPLE)
+        execute: vi
+            .fn<ListStepCandidatesUseCase.Interface["execute"]>()
+            .mockResolvedValue(Result.ok(PEOPLE))
     };
     const requestReview = {
-        execute: vi.fn<RequestReviewUseCase.Interface["execute"]>().mockResolvedValue(review)
+        execute: vi
+            .fn<RequestReviewUseCase.Interface["execute"]>()
+            .mockResolvedValue(Result.ok(review))
     };
     container.registerInstance(GetBoundWorkflowUseCase, getBoundWorkflow);
     container.registerInstance(ListStepCandidatesUseCase, listStepCandidates);
@@ -127,7 +139,6 @@ const createSetup = (): Setup => {
         onClose,
         params: (overrides = {}) => ({
             target: TARGET,
-            targetTitle: "Spring campaign",
             reviewsUrl: "/cms/content-reviews",
             onDone,
             onClose,
@@ -157,11 +168,46 @@ describe("RequestReviewPresenter", () => {
         expect(setup.presenter.vm.canSubmit).toBe(true);
     });
 
+    it("explains who gets a people step without a manual pick", async () => {
+        const people = {
+            type: "review",
+            color: "#000000",
+            description: null,
+            allowManualPick: false,
+            candidateTeamNames: []
+        };
+        setup.getBoundWorkflow.execute.mockResolvedValue(
+            Result.ok(
+                createWorkflow({
+                    steps: [
+                        { ...people, id: "pool", title: "Pool", assignedAutomatically: false },
+                        { ...people, id: "auto", title: "Auto", assignedAutomatically: true }
+                    ]
+                })
+            )
+        );
+
+        await setup.presenter.init(setup.params());
+
+        const notes = setup.presenter.vm.steps.map(step => step.assignmentNote);
+        expect(notes).toEqual([
+            "Goes to the team pool. Anyone in the team can take it over.",
+            "Assigned automatically to someone in the team."
+        ]);
+    });
+
+    it("shows no assignment line on manual pick, AI and automation steps", async () => {
+        await setup.presenter.init(setup.params());
+
+        const notes = setup.presenter.vm.steps.map(step => step.assignmentNote);
+        expect(notes).toEqual([null, null, null, null]);
+    });
+
     it("keeps the steps hidden and ignores setMode until the candidates are loaded", async () => {
         let release: (people: StepCandidate[]) => void = () => undefined;
         setup.listStepCandidates.execute.mockReturnValue(
-            new Promise<StepCandidate[]>(resolve => {
-                release = resolve;
+            new Promise(resolve => {
+                release = people => resolve(Result.ok(people));
             })
         );
 
@@ -193,32 +239,29 @@ describe("RequestReviewPresenter", () => {
     it("names the step's teams in the nobody-eligible note", async () => {
         const [editorial, ...rest] = WORKFLOW.steps;
         setup.getBoundWorkflow.execute.mockResolvedValue(
-            createWorkflow({
-                steps: [{ ...editorial, candidateTeamNames: ["Editors", "Legal"] }, ...rest]
-            })
+            Result.ok(
+                createWorkflow({
+                    steps: [{ ...editorial, candidateTeamNames: ["Editors", "Legal"] }, ...rest]
+                })
+            )
         );
-        setup.listStepCandidates.execute.mockResolvedValue([
-            {
-                id: "u1",
-                displayName: "Ivan Horvat",
-                teamNames: [],
-                excluded: true,
-                excludedReason: null
-            }
-        ]);
+        setup.listStepCandidates.execute.mockResolvedValue(
+            Result.ok([
+                {
+                    id: "u1",
+                    displayName: "Ivan Horvat",
+                    teamNames: [],
+                    excluded: true,
+                    excludedReason: null
+                }
+            ])
+        );
 
         await setup.presenter.init(setup.params());
 
         expect(setup.presenter.vm.steps[0].noCandidatesNote).toBe(
             "Nobody in Editors and Legal other than you can review this step. Ask a workflow manager to add reviewers."
         );
-    });
-
-    it("prefills the title with the content title", async () => {
-        await setup.presenter.init(setup.params());
-
-        expect(setup.presenter.vm.title).toBe("Spring campaign");
-        expect(setup.presenter.vm.titleError).toBeNull();
     });
 
     it("describes each step with number, colour, type and label tags (R218)", async () => {
@@ -274,7 +317,9 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("fails the steps with a retry (QBZ-6)", async () => {
-        setup.getBoundWorkflow.execute.mockRejectedValueOnce(new Error("Network."));
+        setup.getBoundWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network." }))
+        );
 
         await setup.presenter.init(setup.params());
 
@@ -286,18 +331,8 @@ describe("RequestReviewPresenter", () => {
         expect(setup.presenter.vm.status).toBe("ready");
     });
 
-    it("keeps an edited title across a steps retry", async () => {
-        setup.getBoundWorkflow.execute.mockRejectedValueOnce(new Error("Network."));
-        await setup.presenter.init(setup.params());
-        setup.presenter.setTitle("My own title");
-
-        await setup.presenter.retrySteps();
-
-        expect(setup.presenter.vm.title).toBe("My own title");
-    });
-
     it("treats a workflow without steps as a steps failure", async () => {
-        setup.getBoundWorkflow.execute.mockResolvedValue(createWorkflow({ steps: [] }));
+        setup.getBoundWorkflow.execute.mockResolvedValue(Result.ok(createWorkflow({ steps: [] })));
 
         await setup.presenter.init(setup.params());
 
@@ -308,7 +343,7 @@ describe("RequestReviewPresenter", () => {
         let release: () => void = () => undefined;
         setup.requestReview.execute.mockReturnValue(
             new Promise(resolve => {
-                release = () => resolve({} as never);
+                release = () => resolve(Result.ok(createReview()));
             })
         );
         await setup.presenter.init(setup.params());
@@ -323,8 +358,10 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("shows the shared no-access message for NotAuthorized", async () => {
-        setup.requestReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "No.", code: ReviewErrorCode.NotAuthorized })
+        setup.requestReview.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await setup.presenter.init(setup.params());
 
@@ -334,25 +371,11 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("treats a workflow that vanished as a steps failure", async () => {
-        setup.getBoundWorkflow.execute.mockResolvedValue(null);
+        setup.getBoundWorkflow.execute.mockResolvedValue(noWorkflow());
 
         await setup.presenter.init(setup.params());
 
         expect(setup.presenter.vm.status).toBe("stepsFailed");
-    });
-
-    it("requires at least 5 characters after trim (R215, D100)", async () => {
-        await setup.presenter.init(setup.params());
-
-        setup.presenter.setTitle("  ab  ");
-        expect(setup.presenter.vm.titleError).toBe("Use at least 5 characters.");
-        expect(setup.presenter.vm.canSubmit).toBe(false);
-        await setup.presenter.submit();
-        expect(setup.requestReview.execute).not.toHaveBeenCalled();
-
-        setup.presenter.setTitle("  abcde  ");
-        expect(setup.presenter.vm.titleError).toBeNull();
-        expect(setup.presenter.vm.canSubmit).toBe(true);
     });
 
     it("needs a person for every pick step that is set to Choose a person (QBZ-49)", async () => {
@@ -374,13 +397,11 @@ describe("RequestReviewPresenter", () => {
         setup.presenter.setMode("editorial", "pick");
         setup.presenter.getPickerPresenter("editorial")?.select("u1");
         setup.presenter.getPickerPresenter("legal")?.select("u2");
-        setup.presenter.setTitle("  Spring campaign v2  ");
 
         await setup.presenter.submit();
 
         expect(setup.requestReview.execute).toHaveBeenCalledWith({
             target: TARGET,
-            title: "Spring campaign v2",
             picks: [{ stepId: "editorial", userId: "u1" }]
         });
     });
@@ -392,7 +413,6 @@ describe("RequestReviewPresenter", () => {
 
         expect(setup.requestReview.execute).toHaveBeenCalledWith({
             target: TARGET,
-            title: "Spring campaign",
             picks: []
         });
     });
@@ -409,15 +429,17 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("disables Choose a person when nobody can be picked and keeps the step on Automatic (QBZ-48)", async () => {
-        setup.listStepCandidates.execute.mockResolvedValue([
-            {
-                id: "u1",
-                displayName: "Ivan Horvat",
-                teamNames: [],
-                excluded: true,
-                excludedReason: null
-            }
-        ]);
+        setup.listStepCandidates.execute.mockResolvedValue(
+            Result.ok([
+                {
+                    id: "u1",
+                    displayName: "Ivan Horvat",
+                    teamNames: [],
+                    excluded: true,
+                    excludedReason: null
+                }
+            ])
+        );
 
         await setup.presenter.init(setup.params());
 
@@ -451,12 +473,14 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("treats TargetSync as a success: the toast with the warning and onDone, no error (R266)", async () => {
-        setup.requestReview.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "The review was saved, but updating its content failed.",
-                code: ReviewErrorCode.TargetSync,
-                data: { review: {}, cause: "Sync failed." }
-            })
+        setup.requestReview.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({
+                    message: "The review was saved, but updating its content failed.",
+                    code: "Workflows/Review/TargetSync",
+                    data: { review: {}, cause: "Sync failed." }
+                })
+            )
         );
         await setup.presenter.init(setup.params());
 
@@ -479,7 +503,7 @@ describe("RequestReviewPresenter", () => {
         let release: () => void = () => undefined;
         setup.requestReview.execute.mockReturnValue(
             new Promise(resolve => {
-                release = () => resolve({} as never);
+                release = () => resolve(Result.ok(createReview()));
             })
         );
         await setup.presenter.init(setup.params());
@@ -495,8 +519,10 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("shows 'Someone else acted first' and collapses on AlreadyActive", async () => {
-        setup.requestReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "Active.", code: ReviewErrorCode.AlreadyActive })
+        setup.requestReview.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({ message: "Active.", code: "Workflows/Review/AlreadyActive" })
+            )
         );
         await setup.presenter.init(setup.params());
 
@@ -514,16 +540,20 @@ describe("RequestReviewPresenter", () => {
 
     it("calls onConflict once on AlreadyActive, and not on success or other errors (F1)", async () => {
         const onConflict = vi.fn();
-        setup.requestReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "Active.", code: ReviewErrorCode.AlreadyActive })
+        setup.requestReview.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({ message: "Active.", code: "Workflows/Review/AlreadyActive" })
+            )
         );
         await setup.presenter.init(setup.params({ onConflict }));
         await setup.presenter.submit();
         expect(onConflict).toHaveBeenCalledTimes(1);
 
         const other = createSetup();
-        other.requestReview.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "No.", code: ReviewErrorCode.NotAuthorized })
+        other.requestReview.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({ message: "No.", code: "Workflows/Workflow/NotAuthorized" })
+            )
         );
         await other.presenter.init(other.params({ onConflict }));
         await other.presenter.submit();
@@ -534,29 +564,31 @@ describe("RequestReviewPresenter", () => {
         expect(onConflict).toHaveBeenCalledTimes(1);
     });
 
-    it("shows a Validation error under the title and clears it on edit", async () => {
-        setup.requestReview.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Use 120 characters or fewer.",
-                code: ReviewErrorCode.Validation
-            })
+    it("shows a Validation error as the dialog error", async () => {
+        setup.requestReview.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({
+                    message: "The revision id is not valid.",
+                    code: "Workflows/Review/Validation"
+                })
+            )
         );
         await setup.presenter.init(setup.params());
 
         await setup.presenter.submit();
-        expect(setup.presenter.vm.titleError).toBe("Use 120 characters or fewer.");
-        expect(setup.presenter.vm.status).toBe("ready");
 
-        setup.presenter.setTitle("Spring campaign 2");
-        expect(setup.presenter.vm.titleError).toBeNull();
+        expect(setup.presenter.vm.dialogError).toBe("The revision id is not valid.");
+        expect(setup.presenter.vm.status).toBe("ready");
     });
 
     it("shows the server message of a rejection that is not classified", async () => {
-        setup.requestReview.execute.mockRejectedValueOnce(
-            new GraphQLOperationError({
-                message: "This content is locked by another review.",
-                code: "Workflows/Review/TargetLocked"
-            })
+        setup.requestReview.execute.mockResolvedValueOnce(
+            Result.fail(
+                new DomainError({
+                    message: "This content is locked by another review.",
+                    code: "Workflows/Review/TargetLocked"
+                })
+            )
         );
         await setup.presenter.init(setup.params());
 
@@ -567,7 +599,9 @@ describe("RequestReviewPresenter", () => {
     });
 
     it("shows the server-error alert and allows a retry", async () => {
-        setup.requestReview.execute.mockRejectedValueOnce(new Error("Network."));
+        setup.requestReview.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network." }))
+        );
         await setup.presenter.init(setup.params());
 
         await setup.presenter.submit();

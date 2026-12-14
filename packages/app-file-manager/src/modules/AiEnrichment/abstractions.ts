@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 
 /**
  * Mirrors the server-sent event payloads emitted by the api-side `AiImageEnrichmentStreamRoute`
@@ -44,7 +45,9 @@ export interface IReenrichFileGateway {
      * Re-runs AI enrichment for a file, yielding progress events as they arrive.
      *
      * Failures the server detects before streaming starts (unknown file, non-image, no provider,
-     * license) reject instead of yielding an `error` event — they come back as HTTP status codes.
+     * license) reject with a `GatewayError` instead of yielding an `error` event — they come back as
+     * HTTP status codes, kept in the error's `data.statusCode`. An abort through `options.signal`
+     * rejects with the `AbortError` itself.
      */
     execute(fileId: string, options?: IReenrichFileOptions): AsyncGenerator<EnrichmentStreamEvent>;
 }
@@ -54,6 +57,8 @@ export const ReenrichFileGateway = createAbstraction<IReenrichFileGateway>("Reen
 export namespace ReenrichFileGateway {
     export type Interface = IReenrichFileGateway;
     export type Event = EnrichmentStreamEvent;
+    // Thrown, never returned.
+    export type Error = GatewayError;
 }
 
 export interface IReenrichWithAiViewModel {

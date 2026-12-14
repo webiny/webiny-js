@@ -1,7 +1,7 @@
 import { GraphQLSchemaFactory } from "@webiny/api-graphql/graphql/abstractions.js";
 import { staticSchemaKey } from "@webiny/api-graphql/graphql/staticSchemaKey.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { hasErrorSource } from "@webiny/api-workflows/domain/hasErrorSource.js";
+import { PersistenceError } from "@webiny/api-workflows/domain/PersistenceError.js";
 import { ErrorResponse, ListErrorResponse, ListResponse, Response } from "@webiny/api-graphql";
 import { parseIdentifier } from "@webiny/utils";
 import type { ReviewPick } from "@webiny/api-workflows/domain/review/types.js";
@@ -50,7 +50,6 @@ interface GetCmsEntryTargetReviewArgs {
 interface RequestCmsEntryReviewArgs {
     modelId: string;
     revisionId: string;
-    title?: string | null;
     picks?: ReviewPick[] | null;
 }
 
@@ -219,7 +218,6 @@ const CMS_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
         requestCmsEntryReview(
             modelId: ID!
             revisionId: ID!
-            title: String
             picks: [WorkflowsReviewPickInput!]
         ): CmsEntryReviewResponse!
         startCmsEntryReviewStep(reviewId: ID!, stepId: ID!): CmsEntryReviewResponse!
@@ -274,7 +272,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 return async () => {
                     const result = await listWorkflows.execute();
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ListErrorResponse(result.error);
@@ -295,7 +293,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 return async ({ args }) => {
                     const result = await getWorkflow.execute({ id: args.id });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -318,7 +316,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         savedOn: args.savedOn
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -338,7 +336,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 return async ({ args }) => {
                     const result = await deleteWorkflow.execute({ id: args.id });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -363,7 +361,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         after: args.after
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ListErrorResponse(result.error);
@@ -381,7 +379,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 return async ({ args }) => {
                     const result = await getReview.execute({ id: args.id });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -405,7 +403,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         taskId: args.taskId
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -434,7 +432,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         targetRevisionId: args.revisionId
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -460,7 +458,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         after: args.after
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ListErrorResponse(result.error);
@@ -483,7 +481,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         entryIds: args.entryIds
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -513,11 +511,10 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         model: toCmsNamespace(args.modelId),
                         targetId: parseIdentifier(args.revisionId).id,
                         targetRevisionId: args.revisionId,
-                        title: args.title,
                         picks: args.picks ?? undefined
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -540,7 +537,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         stepId: args.stepId
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -564,7 +561,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         notifyPreviousOwner: args.notifyPreviousOwner
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -588,7 +585,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         userId: args.userId
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -611,7 +608,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         stepId: args.stepId
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -635,7 +632,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         comment: args.comment
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -659,7 +656,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         comment: args.comment
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -679,7 +676,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 return async ({ args }) => {
                     const result = await cancelReview.execute({ reviewId: args.reviewId });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -714,7 +711,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         action: args.action
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -747,7 +744,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         targetRevisionId: args.revisionId
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -770,7 +767,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         stepId: args.stepId
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -795,7 +792,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         folderId: args.folderId
                     });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);
@@ -815,7 +812,7 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                 return async ({ args }) => {
                     const result = await folderExists.execute({ id: args.id, type: args.type });
                     if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
+                        if (PersistenceError.hasSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);
                         }
                         return new ErrorResponse(result.error);

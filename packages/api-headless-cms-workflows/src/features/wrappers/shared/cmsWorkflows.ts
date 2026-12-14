@@ -5,8 +5,7 @@ import {
 } from "@webiny/api-workflows/domain/workflow/isAppWorkflow.js";
 import { isCmsNamespace } from "~/utils/appName.js";
 
-export const CMS_MODELS_ONLY =
-    'A Headless CMS workflow can only be bound to Headless CMS models ("cms.<modelId>").';
+export const CMS_MODELS_ONLY = 'A CMS workflow can only be bound to CMS models ("cms.<modelId>").';
 
 /** Every model is a `cms.<modelId>` namespace; an empty list is left to the engine's validation. */
 export const belongsToCms = (models: string[]): boolean => {

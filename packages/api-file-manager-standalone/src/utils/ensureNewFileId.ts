@@ -4,7 +4,7 @@ import type { FileData } from "@webiny/api-file-manager/features/upload/types.js
 import { toTenantFileKey } from "./toTenantFileKey.js";
 
 class FileAlreadyExistsError extends BaseError<{ id: string }> {
-    override readonly code = "FILE_ALREADY_EXISTS" as const;
+    override readonly code = "FileManager/File/AlreadyExistsError" as const;
 
     constructor(id: string) {
         super({ message: `A file with id "${id}" already exists.`, data: { id } });

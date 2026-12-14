@@ -3,9 +3,10 @@ import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { vi } from "vitest";
 import type { WorkflowExclusion } from "~/settings/domain/types.js";
-import type { ExclusionUserName } from "~/settings/presentation/exclusionsPage/ExclusionsSource.js";
+import type { SettingsUserName } from "~/settings/presentation/userNames/SettingsUserName.js";
 import { createAnaExclusion } from "~/settings/testing/exclusionFixtures.js";
 import { createBenExclusion } from "~/settings/testing/exclusionFixtures.js";
 import { createCidExclusion } from "~/settings/testing/exclusionFixtures.js";
@@ -18,21 +19,21 @@ import { createFakeExclusionsSource } from "~/settings/testing/fakeExclusionsSou
 import type { FakeExclusionsSource } from "~/settings/testing/fakeExclusionsSource.js";
 import { createExclusion } from "~/settings/testing/settingsFixtures.js";
 
-const ANA_NAME: ExclusionUserName = {
+const ANA_NAME: SettingsUserName = {
     userId: "user-ana",
     label: "Ana Kovač",
     state: "found",
     teamNames: []
 };
 
-const deletedName = (userId: string): ExclusionUserName => {
+const deletedName = (userId: string): SettingsUserName => {
     return { userId, label: "Deleted user", state: "deleted", teamNames: [] };
 };
 
 interface OpenEditParams {
     exclusions: WorkflowExclusion[];
     userId: string;
-    names?: ExclusionUserName[];
+    names?: SettingsUserName[];
     timeZone?: string;
 }
 
@@ -48,7 +49,7 @@ const openEdit = (setup: ExclusionDialogSetup, params: OpenEditParams): FakeExcl
 
 const sentList = (setup: ExclusionDialogSetup): WorkflowExclusion[] => {
     const [data] = setup.updateWorkflowSettings.execute.mock.calls[0];
-    return data.exclusions;
+    return data.exclusions ?? [];
 };
 
 describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
@@ -272,7 +273,7 @@ describe("ExclusionDialogPresenter: Edit (R318, R319, R324, D124)", () => {
     it("hands the saved record to the page without a user, toasts and closes (R327)", async () => {
         const source = openEdit(setup, { exclusions: [createAnaExclusion()], userId: "user-ana" });
         const saved = { exclusions: [createAnaExclusion()] };
-        setup.updateWorkflowSettings.execute.mockResolvedValueOnce(saved);
+        setup.updateWorkflowSettings.execute.mockResolvedValueOnce(Result.ok(saved));
 
         await setup.presenter.submit();
 

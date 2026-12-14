@@ -1,27 +1,17 @@
 import { makeAutoObservable, toJS } from "mobx";
 import { CommentsPresenter as PresenterAbstraction } from "./abstractions.js";
 import type { ICreateThreadParams } from "./abstractions.js";
-import { CollaborationApi } from "~/admin/features/api/abstractions.js";
+import { ListThreadsUseCase } from "~/admin/features/listThreads/abstractions.js";
+import { CreateThreadUseCase } from "~/admin/features/createThread/abstractions.js";
+import { ReplyToThreadUseCase } from "~/admin/features/replyToThread/abstractions.js";
+import { ResolveThreadUseCase } from "~/admin/features/resolveThread/abstractions.js";
+import { ReopenThreadUseCase } from "~/admin/features/reopenThread/abstractions.js";
+import { DeleteThreadUseCase } from "~/admin/features/deleteThread/abstractions.js";
+import { UpdateMessageUseCase } from "~/admin/features/updateMessage/abstractions.js";
+import { DeleteMessageUseCase } from "~/admin/features/deleteMessage/abstractions.js";
+import { ListMentionableUsersUseCase } from "~/admin/features/listMentionableUsers/abstractions.js";
 import { CONTENT_TYPE_CMS_ENTRY } from "~/admin/constants.js";
 import type { CollabThread, CollabUser } from "~/admin/types.js";
-
-/**
- * Extracts a human-readable message from an Apollo-style error (which otherwise surfaces the
- * generic "GraphQL errors").
- */
-const readableError = (err: unknown): string => {
-    const error = err as {
-        message?: string;
-        graphQLErrors?: Array<{ message?: string }>;
-        networkError?: { message?: string };
-    };
-    return (
-        error?.graphQLErrors?.[0]?.message ||
-        error?.networkError?.message ||
-        error?.message ||
-        "Failed to load comments."
-    );
-};
 
 class CommentsPresenterImpl implements PresenterAbstraction.Interface {
     private contentId: string | null = null;
@@ -39,8 +29,39 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
     private composerMentions: string[] = [];
     private composerSubmitting = false;
 
-    constructor(private api: CollaborationApi.Interface) {
-        makeAutoObservable<CommentsPresenterImpl, "api">(this, { api: false });
+    constructor(
+        private listThreads: ListThreadsUseCase.Interface,
+        private createThreadUseCase: CreateThreadUseCase.Interface,
+        private replyToThread: ReplyToThreadUseCase.Interface,
+        private resolveThread: ResolveThreadUseCase.Interface,
+        private reopenThread: ReopenThreadUseCase.Interface,
+        private deleteThread: DeleteThreadUseCase.Interface,
+        private updateMessage: UpdateMessageUseCase.Interface,
+        private deleteMessageUseCase: DeleteMessageUseCase.Interface,
+        private listMentionableUsers: ListMentionableUsersUseCase.Interface
+    ) {
+        makeAutoObservable<
+            CommentsPresenterImpl,
+            | "listThreads"
+            | "createThreadUseCase"
+            | "replyToThread"
+            | "resolveThread"
+            | "reopenThread"
+            | "deleteThread"
+            | "updateMessage"
+            | "deleteMessageUseCase"
+            | "listMentionableUsers"
+        >(this, {
+            listThreads: false,
+            createThreadUseCase: false,
+            replyToThread: false,
+            resolveThread: false,
+            reopenThread: false,
+            deleteThread: false,
+            updateMessage: false,
+            deleteMessageUseCase: false,
+            listMentionableUsers: false
+        });
     }
 
     openPanel(locator?: string) {
@@ -65,6 +86,14 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
         this.isOpen = true;
         this.filterLocator = locator;
         this.activeLocator = locator;
+    }
+
+    toggleField(locator: string) {
+        if (this.isOpen && this.filterLocator === locator) {
+            this.closePanel();
+            return;
+        }
+        this.openForField(locator);
     }
 
     clearFieldFilter() {
@@ -92,6 +121,10 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
         const resolved = active.filter(thread => thread.resolved);
         // Only field-anchored threads count toward "across N fields".
         const fields = new Set(open.filter(thread => thread.locator).map(thread => thread.locator));
+        const threadCountByLocator: Record<string, number> = {};
+        for (const thread of open) {
+            threadCountByLocator[thread.locator] = (threadCountByLocator[thread.locator] ?? 0) + 1;
+        }
 
         return {
             loading: this.loading,
@@ -106,6 +139,8 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
             resolvedThreads: toJS(resolved),
             unresolvedCount: open.length + outdated.length,
             fieldCount: fields.size,
+            threadCountByLocator,
+            openFieldLocator: this.isOpen ? this.filterLocator : null,
             mentionableUsers: toJS(this.users),
             composer: {
                 body: this.composerBody,
@@ -161,11 +196,10 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
         if (this.users.length > 0) {
             return;
         }
-        try {
-            const users = await this.api.listMentionableUsers();
-            this.setUsers(users);
-        } catch {
-            // Best-effort — mentions simply won't autocomplete.
+        const result = await this.listMentionableUsers.execute();
+        // Best-effort: on failure, mentions simply won't autocomplete.
+        if (result.isOk()) {
+            this.setUsers(result.value);
         }
     }
 
@@ -174,23 +208,25 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
             return;
         }
         this.startLoading();
-        try {
-            const result = await this.api.listThreads({
+        const result = await this.listThreads.execute({
+            where: {
                 contentType: CONTENT_TYPE_CMS_ENTRY,
                 contentId: this.contentId
-            });
-            this.finishLoading(result.items);
-        } catch (err) {
-            console.error("[collaboration] failed to load comment threads", err);
-            this.failLoading(readableError(err));
+            }
+        });
+        if (result.isFail()) {
+            console.error("[collaboration] failed to load comment threads", result.error);
+            this.failLoading(result.error.message || "Failed to load comments.");
+            return;
         }
+        this.finishLoading(result.value.items);
     }
 
     async createThread(params: ICreateThreadParams) {
         if (!this.contentId) {
             return;
         }
-        const thread = await this.api.createThread({
+        const result = await this.createThreadUseCase.execute({
             contentType: CONTENT_TYPE_CMS_ENTRY,
             contentId: this.contentId,
             locator: params.locator,
@@ -198,11 +234,17 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
             body: params.body,
             mentions: params.mentions
         });
-        this.prependThread(thread);
+        if (result.isFail()) {
+            throw result.error;
+        }
+        this.prependThread(result.value);
     }
 
     async reply(threadId: string, body: string, mentions?: string[]) {
-        await this.api.replyToThread(threadId, body, mentions);
+        const result = await this.replyToThread.execute({ threadId, body, mentions });
+        if (result.isFail()) {
+            throw result.error;
+        }
         await this.reload();
     }
 
@@ -218,22 +260,34 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
     }
 
     async resolve(threadId: string) {
-        const updated = await this.api.resolveThread(threadId);
-        this.replaceThread(updated);
+        const result = await this.resolveThread.execute({ id: threadId });
+        if (result.isFail()) {
+            throw result.error;
+        }
+        this.replaceThread(result.value);
     }
 
     async reopen(threadId: string) {
-        const updated = await this.api.reopenThread(threadId);
-        this.replaceThread(updated);
+        const result = await this.reopenThread.execute({ id: threadId });
+        if (result.isFail()) {
+            throw result.error;
+        }
+        this.replaceThread(result.value);
     }
 
     async remove(threadId: string) {
-        await this.api.deleteThread(threadId);
+        const result = await this.deleteThread.execute({ id: threadId });
+        if (result.isFail()) {
+            throw result.error;
+        }
         this.removeThread(threadId);
     }
 
     async editMessage(threadId: string, messageId: string, body: string) {
-        await this.api.updateMessage(threadId, messageId, body);
+        const result = await this.updateMessage.execute({ threadId, messageId, body });
+        if (result.isFail()) {
+            throw result.error;
+        }
         await this.reload();
     }
 
@@ -249,7 +303,10 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
     }
 
     async deleteMessage(threadId: string, messageId: string) {
-        await this.api.deleteMessage(threadId, messageId);
+        const result = await this.deleteMessageUseCase.execute({ threadId, messageId });
+        if (result.isFail()) {
+            throw result.error;
+        }
         await this.reload();
     }
 
@@ -301,5 +358,15 @@ class CommentsPresenterImpl implements PresenterAbstraction.Interface {
 
 export const CommentsPresenter = PresenterAbstraction.createImplementation({
     implementation: CommentsPresenterImpl,
-    dependencies: [CollaborationApi]
+    dependencies: [
+        ListThreadsUseCase,
+        CreateThreadUseCase,
+        ReplyToThreadUseCase,
+        ResolveThreadUseCase,
+        ReopenThreadUseCase,
+        DeleteThreadUseCase,
+        UpdateMessageUseCase,
+        DeleteMessageUseCase,
+        ListMentionableUsersUseCase
+    ]
 });

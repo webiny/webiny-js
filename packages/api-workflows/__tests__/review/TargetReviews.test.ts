@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createContextHandler } from "~tests/__helpers/handler.js";
 import {
     ARTICLE_MODEL,
@@ -14,6 +14,9 @@ import { GetTargetReviewUseCase } from "~/features/review/GetTargetReview/index.
 import { ListTargetReviewsUseCase } from "~/features/review/ListTargetReviews/index.js";
 import { ListReviewsByTargetsUseCase } from "~/features/review/ListReviewsByTargets/index.js";
 import { StoreWorkflowUseCase } from "~/features/workflow/StoreWorkflow/index.js";
+import { ListLatestEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
+import { DeleteWorkflowUseCase } from "~/features/workflow/DeleteWorkflow/index.js";
+import { WORKFLOW_MODEL_ID } from "~/constants.js";
 import { GetBoundWorkflowUseCase } from "~/features/workflow/GetBoundWorkflow/index.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
@@ -191,5 +194,61 @@ describe("Bound workflow query", () => {
 
         expect(bound?.id).toBe(stored.id);
         expect(unbound).toBeNull();
+    });
+
+    it("reads the workflows once per request, and again after a write or after 5 seconds", async () => {
+        let workflowListCalls = 0;
+        const { context } = await createContextHandler({
+            setup: container => {
+                container.registerDecorator(
+                    ListLatestEntriesUseCase.createDecorator({
+                        decorator: class {
+                            constructor(private decoratee: ListLatestEntriesUseCase.Interface) {}
+                            async execute(
+                                ...args: Parameters<ListLatestEntriesUseCase.Interface["execute"]>
+                            ) {
+                                if (args[0].modelId === WORKFLOW_MODEL_ID) {
+                                    workflowListCalls++;
+                                }
+                                return this.decoratee.execute(...args);
+                            }
+                        },
+                        dependencies: []
+                    })
+                );
+            }
+        });
+        const storeWorkflow = context.container.resolve(StoreWorkflowUseCase);
+        const deleteWorkflow = context.container.resolve(DeleteWorkflowUseCase);
+        const getBoundWorkflow = context.container.resolve(GetBoundWorkflowUseCase);
+        expectOk(await storeWorkflow.execute({ workflow: createWorkflowValues(), actor: editor }));
+        workflowListCalls = 0;
+
+        await getBoundWorkflow.execute({ model: ARTICLE_MODEL });
+        await getBoundWorkflow.execute({ model: "wb.page" });
+        await getBoundWorkflow.execute({ model: ARTICLE_MODEL });
+        expect(workflowListCalls).toBe(1);
+
+        const pageWorkflow = expectOk(
+            await storeWorkflow.execute({
+                workflow: createWorkflowValues({ id: "workflow-2", models: ["wb.page"] }),
+                actor: editor
+            })
+        );
+        workflowListCalls = 0;
+        const afterStore = expectOk(await getBoundWorkflow.execute({ model: "wb.page" }));
+        expect(workflowListCalls).toBe(1);
+        expect(afterStore?.id).toBe(pageWorkflow.id);
+
+        expectOk(await deleteWorkflow.execute({ id: pageWorkflow.id, actor: editor }));
+        const afterDelete = expectOk(await getBoundWorkflow.execute({ model: "wb.page" }));
+        expect(afterDelete).toBeNull();
+
+        workflowListCalls = 0;
+        const now = Date.now();
+        const clock = vi.spyOn(Date, "now").mockReturnValue(now + 6_000);
+        await getBoundWorkflow.execute({ model: ARTICLE_MODEL });
+        clock.mockRestore();
+        expect(workflowListCalls).toBe(1);
     });
 });

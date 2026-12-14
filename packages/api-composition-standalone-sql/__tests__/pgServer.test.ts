@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acoPg, createPgServer, signingSecret } from "./createPgServer.js";
+import { acoPg, createPgServer } from "./createPgServer.js";
 import { installAndLogIn } from "./installAndLogIn.js";
 
 const CREATE_FOLDER = /* GraphQL */ `
@@ -232,7 +232,7 @@ describe("api-composition-standalone-sql — full server on Postgres", () => {
     });
 
     it("refuses to start without the CMS module, naming <HeadlessCmsPg />", async () => {
-        await expect(createPgServer({ extensions: [signingSecret, acoPg] })).rejects.toThrow(
+        await expect(createPgServer({ extensions: [acoPg] })).rejects.toThrow(
             "add <HeadlessCmsPg /> (from @webiny/api-headless-cms-pg/project) to webiny.config.tsx"
         );
     });

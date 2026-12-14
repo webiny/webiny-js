@@ -11,7 +11,7 @@ import type {
 
 export interface CmsEntryReviewGuardServiceParams {
     reviewId: string;
-    /** What the caller tries to do, e.g. "start this step"; named in `Workflows/NotAuthorized`. */
+    /** What the caller tries to do, e.g. "start this step"; named in `Workflows/Workflow/NotAuthorized`. */
     action: string;
 }
 

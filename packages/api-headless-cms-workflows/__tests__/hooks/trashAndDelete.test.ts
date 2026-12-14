@@ -246,7 +246,7 @@ describe("CMS delete with a review in progress (D134)", () => {
         const context = await createTestContext();
         const model = await getAuthorModel(context);
         const first = await createAuthorEntry(context, { name: "Ann" });
-        // OpenSearch deleteMultiple needs a published record; created as published (R83).
+        // OpenSearch deleteMultiple needs a published record; created as published by a force publisher.
         const latest = expectOk(
             await context.container
                 .resolve(CreateEntryRevisionFromUseCase)
@@ -272,10 +272,13 @@ describe("CMS delete with a review in progress (D134)", () => {
         const writer = await createTestContext({
             withWorkflow: false,
             identity: WRITER,
-            permissions: CMS_OWN_DELETER
+            permissions: [
+                ...CMS_OWN_DELETER,
+                { name: "workflows", forcePublish: [{ app: "cms", targets: ["author"] }] }
+            ]
         });
         const model = await getAuthorModel(writer);
-        // OpenSearch deleteMultiple needs a published record; created as published (R83).
+        // OpenSearch deleteMultiple needs a published record; created as published by a force publisher.
         const own = expectOk(
             await writer.container.resolve(CreateEntryUseCase).execute(model, {
                 values: { name: "Own" },
@@ -413,7 +416,7 @@ describe("CMS review cleanup after a permanent delete (R56, R81)", () => {
         const single = await createAuthorEntry(context, { name: "Single" });
         const revised = await createAuthorEntry(context, { name: "Revised" });
         const revision = await createSecondRevision(context, revised);
-        // OpenSearch deleteMultiple needs a published record; created as published (R83).
+        // OpenSearch deleteMultiple needs a published record; created as published by a force publisher.
         const bulk = expectOk(
             await context.container.resolve(CreateEntryUseCase).execute(model, {
                 values: { name: "Bulk" },

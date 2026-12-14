@@ -6,8 +6,8 @@ import {
 class DeleteModelGroupUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: DeleteModelGroupRepository.Interface) {}
 
-    async execute(id: string) {
-        await this.repository.execute(id);
+    async execute(id: string): UseCaseAbstraction.Return {
+        return this.repository.execute(id);
     }
 }
 

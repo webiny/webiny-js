@@ -38,6 +38,6 @@ describe("readResetPasswordTarget", () => {
     it("names every route to an API URL when there is none", () => {
         expect(() =>
             readResetPasswordTarget({}, { WEBINY_SELF_HOSTED_AUTH_SECRET: "s3cret" })
-        ).toThrow(/No API URL configured\. Set \$WEBINY_API_URL.*<Infra\.ApiUrl.*--api-url/);
+        ).toThrow(/No API URL configured\. Set \$WEBINY_API_URL or pass --api-url/);
     });
 });

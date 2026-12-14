@@ -1,9 +1,11 @@
-import type { UpdateModelGroupParams } from "./abstractions.js";
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
+import type { ModelGroupDto } from "../listModelGroups/abstractions.js";
 import {
     UpdateModelGroupRepository as RepositoryAbstraction,
     UpdateModelGroupGateway
 } from "./abstractions.js";
-import { ModelGroupsCache } from "~/features/modelGroup/abstractions.js";
 
 class UpdateModelGroupRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -11,18 +13,19 @@ class UpdateModelGroupRepositoryImpl implements RepositoryAbstraction.Interface 
         private gateway: UpdateModelGroupGateway.Interface
     ) {}
 
-    async execute(params: UpdateModelGroupParams) {
+    async execute(params: RepositoryAbstraction.Params): RepositoryAbstraction.Return {
         const { id, ...data } = params;
-        const result = await this.gateway.execute(id, data);
 
-        this.cache.updateItems(group => {
-            if (group.id === id) {
-                return { ...group, ...result };
-            }
-            return group;
-        });
+        let result: ModelGroupDto;
+        try {
+            result = await this.gateway.execute(id, data);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
 
-        return result;
+        this.cache.updateItems(group => (group.id === id ? { ...group, ...result } : group));
+
+        return Result.ok(result);
     }
 }
 

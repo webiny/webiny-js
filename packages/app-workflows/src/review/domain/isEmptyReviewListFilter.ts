@@ -12,7 +12,12 @@ export const isEmptyReviewListFilter = (
 ): boolean => {
     switch (scope) {
         case "pool":
-            return state === "failed" || state === "approved" || state === "rejected";
+            return (
+                state === "failed" ||
+                state === "approved" ||
+                state === "rejected" ||
+                state === "overridden"
+            );
         case "assignedToMe":
         case "teamInReview":
             return state === "failed";

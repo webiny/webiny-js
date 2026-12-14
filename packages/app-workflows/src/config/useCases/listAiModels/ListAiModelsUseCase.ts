@@ -1,11 +1,10 @@
 import { WorkflowConfigRepository } from "~/config/repository/abstractions.js";
-import type { AiModel } from "~/editor/domain/types.js";
 import { ListAiModelsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class ListAiModelsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: WorkflowConfigRepository.Interface) {}
 
-    public execute(): Promise<AiModel[]> {
+    public execute(): UseCaseAbstraction.Return {
         return this.repository.listAiModels();
     }
 }

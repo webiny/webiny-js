@@ -1,10 +1,11 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
+import { Result } from "@webiny/feature/admin";
+import type { DomainErrorData } from "@webiny/feature/admin";
 import type { EditorWorkflow } from "~/editor/domain/types.js";
-import { createDeferred } from "~/editor/testing/createDeferred.js";
+import { createResultDeferred } from "~/editor/testing/createResultDeferred.js";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
 import { createEditorWorkflow } from "~/editor/testing/editorFixtures.js";
 import { createWorkflowModelPage } from "~/editor/testing/editorFixtures.js";
@@ -12,24 +13,26 @@ import { createWorkflowModelRow } from "~/editor/testing/editorFixtures.js";
 
 const NEW_SAVED_ON = "2026-10-19T11:00:00.456Z";
 
-const failure = (code: string, data: unknown, message: string): GraphQLOperationError => {
-    return new GraphQLOperationError({ code, data, message });
+const failure = (code: string, data: DomainErrorData | null, message: string): DomainError => {
+    return new DomainError({ code, data, message });
 };
 
 const dirtySetup = async (appKind: "cms" | "wb" = "cms") => {
     const setup = createEditorPresenterSetup({ appKind });
     if (appKind === "wb") {
         setup.listWorkflowModels.execute.mockResolvedValue(
-            createWorkflowModelPage({
-                rows: [
-                    createWorkflowModelRow({
-                        model: "wb.page",
-                        modelId: "page",
-                        name: "Pages",
-                        workflow: { id: "workflow-1", name: "Pages review", stepCount: 1 }
-                    })
-                ]
-            })
+            Result.ok(
+                createWorkflowModelPage({
+                    rows: [
+                        createWorkflowModelRow({
+                            model: "wb.page",
+                            modelId: "page",
+                            name: "Pages",
+                            workflow: { id: "workflow-1", name: "Pages review", stepCount: 1 }
+                        })
+                    ]
+                })
+            )
         );
     }
     await setup.presenter.init(setup.params);
@@ -40,11 +43,13 @@ const dirtySetup = async (appKind: "cms" | "wb" = "cms") => {
 describe("WorkflowEditorPresenter: server validation (R267, R276, Q41)", () => {
     it("marks the step and the field the server names, scrolls to it and toasts", async () => {
         const { presenter, storeWorkflow, toasts } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(
-            failure(
-                WorkflowErrorCode.Validation,
-                { stepId: "step-1", field: "config.teams", workflowId: null },
-                "Step needs a team."
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(
+                failure(
+                    "Workflows/Workflow/Validation",
+                    { stepId: "step-1", field: "config.teams", workflowId: null },
+                    "Step needs a team."
+                )
             )
         );
 
@@ -65,11 +70,13 @@ describe("WorkflowEditorPresenter: server validation (R267, R276, Q41)", () => {
 
     it("keeps a field-less step error under an empty field so the drawer shows it at the top", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(
-            failure(
-                WorkflowErrorCode.Validation,
-                { stepId: "step-1", field: null, workflowId: null },
-                "Step is odd."
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(
+                failure(
+                    "Workflows/Workflow/Validation",
+                    { stepId: "step-1", field: null, workflowId: null },
+                    "Step is odd."
+                )
             )
         );
 
@@ -82,11 +89,13 @@ describe("WorkflowEditorPresenter: server validation (R267, R276, Q41)", () => {
 
     it("treats a step id that is not in the draft as a plain message", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(
-            failure(
-                WorkflowErrorCode.Validation,
-                { stepId: "gone", field: "title", workflowId: null },
-                "Step gone needs a title."
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(
+                failure(
+                    "Workflows/Workflow/Validation",
+                    { stepId: "gone", field: "title", workflowId: null },
+                    "Step gone needs a title."
+                )
             )
         );
 
@@ -105,11 +114,13 @@ describe("WorkflowEditorPresenter: server validation (R267, R276, Q41)", () => {
 
     it("marks the name input and shows the banner for a workflow-level name error", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(
-            failure(
-                WorkflowErrorCode.Validation,
-                { stepId: null, field: "name", workflowId: null },
-                "Workflow name is required."
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(
+                failure(
+                    "Workflows/Workflow/Validation",
+                    { stepId: null, field: "name", workflowId: null },
+                    "Workflow name is required."
+                )
             )
         );
 
@@ -123,11 +134,13 @@ describe("WorkflowEditorPresenter: server validation (R267, R276, Q41)", () => {
 
     it("marks the steps box for a workflow-level steps error", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(
-            failure(
-                WorkflowErrorCode.Validation,
-                { stepId: null, field: "steps", workflowId: null },
-                "Add at least one step."
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(
+                failure(
+                    "Workflows/Workflow/Validation",
+                    { stepId: null, field: "steps", workflowId: null },
+                    "Add at least one step."
+                )
             )
         );
 
@@ -138,8 +151,8 @@ describe("WorkflowEditorPresenter: server validation (R267, R276, Q41)", () => {
 
     it("shows the server message for any other validation or server error (Q43)", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValueOnce(
-            failure(WorkflowErrorCode.Validation, null, "The model does not exist.")
+        storeWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(failure("Workflows/Workflow/Validation", null, "The model does not exist."))
         );
 
         await presenter.save();
@@ -147,8 +160,8 @@ describe("WorkflowEditorPresenter: server validation (R267, R276, Q41)", () => {
             "Could not save the workflow — The model does not exist."
         );
 
-        storeWorkflow.execute.mockRejectedValueOnce(
-            failure(WorkflowErrorCode.Persistence, null, "Disk full.")
+        storeWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(failure("Workflows/Workflow/Persistence", null, "Disk full."))
         );
         await presenter.save();
         expect(presenter.vm.saveBanner?.message).toBe("Could not save the workflow — Disk full.");
@@ -158,7 +171,7 @@ describe("WorkflowEditorPresenter: server validation (R267, R276, Q41)", () => {
 describe("WorkflowEditorPresenter: the model already has a workflow (QBZ-18, QBZ-44)", () => {
     const duplicate = (message = "The model already has a workflow.") => {
         return failure(
-            WorkflowErrorCode.Validation,
+            "Workflows/Workflow/Validation",
             { stepId: null, field: "models", workflowId: "workflow-9" },
             message
         );
@@ -166,9 +179,9 @@ describe("WorkflowEditorPresenter: the model already has a workflow (QBZ-18, QBZ
 
     it("names the other workflow in the CMS banner", async () => {
         const { presenter, getWorkflow, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(duplicate());
+        storeWorkflow.execute.mockResolvedValue(Result.fail(duplicate()));
         getWorkflow.execute.mockResolvedValueOnce(
-            createEditorWorkflow({ id: "workflow-9", name: "Article approval" })
+            Result.ok(createEditorWorkflow({ id: "workflow-9", name: "Article approval" }))
         );
 
         await presenter.save();
@@ -187,9 +200,9 @@ describe("WorkflowEditorPresenter: the model already has a workflow (QBZ-18, QBZ
 
     it("words the banner for pages in the Website Builder", async () => {
         const { presenter, getWorkflow, storeWorkflow } = await dirtySetup("wb");
-        storeWorkflow.execute.mockRejectedValue(duplicate());
+        storeWorkflow.execute.mockResolvedValue(Result.fail(duplicate()));
         getWorkflow.execute.mockResolvedValueOnce(
-            createEditorWorkflow({ id: "workflow-9", name: "Pages approval" })
+            Result.ok(createEditorWorkflow({ id: "workflow-9", name: "Pages approval" }))
         );
 
         await presenter.save();
@@ -202,8 +215,10 @@ describe("WorkflowEditorPresenter: the model already has a workflow (QBZ-18, QBZ
 
     it("falls back to the row's bound workflow name when the other one cannot be read", async () => {
         const { presenter, getWorkflow, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(duplicate());
-        getWorkflow.execute.mockRejectedValueOnce(new Error("down"));
+        storeWorkflow.execute.mockResolvedValue(Result.fail(duplicate()));
+        getWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "down" }))
+        );
 
         await presenter.save();
 
@@ -216,12 +231,18 @@ describe("WorkflowEditorPresenter: the model already has a workflow (QBZ-18, QBZ
     it("falls back to the server message, without Reload, when no name is known", async () => {
         const setup = createEditorPresenterSetup();
         setup.listWorkflowModels.execute.mockResolvedValue(
-            createWorkflowModelPage({ rows: [createWorkflowModelRow({ workflow: null })] })
+            Result.ok(
+                createWorkflowModelPage({ rows: [createWorkflowModelRow({ workflow: null })] })
+            )
         );
         await setup.presenter.init(setup.params);
         setup.presenter.createWorkflow();
-        setup.storeWorkflow.execute.mockRejectedValue(duplicate("Article already has one."));
-        setup.getWorkflow.execute.mockRejectedValueOnce(new Error("down"));
+        setup.storeWorkflow.execute.mockResolvedValue(
+            Result.fail(duplicate("Article already has one."))
+        );
+        setup.getWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "down" }))
+        );
         const stepId = setup.presenter.addStep(0, "review") ?? "";
         setup.presenter.updateStep(stepId, {
             title: "Legal",
@@ -239,13 +260,13 @@ describe("WorkflowEditorPresenter: the model already has a workflow (QBZ-18, QBZ
 
     it("Reload asks first, keeps the draft on Keep editing and loads the other workflow on Reload", async () => {
         const { presenter, getWorkflow, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(duplicate());
+        storeWorkflow.execute.mockResolvedValue(Result.fail(duplicate()));
         const other = createEditorWorkflow({
             id: "workflow-9",
             name: "Article approval",
             savedOn: NEW_SAVED_ON
         });
-        getWorkflow.execute.mockResolvedValue(other);
+        getWorkflow.execute.mockResolvedValue(Result.ok(other));
         await presenter.save();
 
         presenter.reloadDuplicate();
@@ -282,7 +303,7 @@ describe("WorkflowEditorPresenter: the model already has a workflow (QBZ-18, QBZ
 describe("WorkflowEditorPresenter: conflict (D131, Review Focus 1)", () => {
     const conflict = (savedBy: unknown) => {
         return failure(
-            WorkflowErrorCode.Conflict,
+            "Workflows/Workflow/Conflict",
             { savedOn: NEW_SAVED_ON, savedBy },
             "The workflow was changed."
         );
@@ -290,8 +311,8 @@ describe("WorkflowEditorPresenter: conflict (D131, Review Focus 1)", () => {
 
     it("asks and keeps the draft until the admin reloads", async () => {
         const { presenter, storeWorkflow, toasts } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(
-            conflict({ id: "user-2", displayName: "Grace Hopper" })
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(conflict({ id: "user-2", displayName: "Grace Hopper" }))
         );
 
         await presenter.save();
@@ -319,7 +340,7 @@ describe("WorkflowEditorPresenter: conflict (D131, Review Focus 1)", () => {
 
     it("says Someone when the server names nobody", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(conflict(null));
+        storeWorkflow.execute.mockResolvedValue(Result.fail(conflict(null)));
 
         await presenter.save();
 
@@ -328,10 +349,10 @@ describe("WorkflowEditorPresenter: conflict (D131, Review Focus 1)", () => {
 
     it("reloads the latest version only after the dialog is confirmed", async () => {
         const { presenter, getWorkflow, storeWorkflow, toasts } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(conflict(null));
+        storeWorkflow.execute.mockResolvedValue(Result.fail(conflict(null)));
         await presenter.save();
         getWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({ name: "Their version", savedOn: NEW_SAVED_ON })
+            Result.ok(createEditorWorkflow({ name: "Their version", savedOn: NEW_SAVED_ON }))
         );
 
         expect(presenter.vm.header?.name).toBe("Changed");
@@ -345,9 +366,11 @@ describe("WorkflowEditorPresenter: conflict (D131, Review Focus 1)", () => {
 
     it("keeps the dialog open, ready again, when the reload fails", async () => {
         const { presenter, getWorkflow, storeWorkflow, toasts } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(conflict(null));
+        storeWorkflow.execute.mockResolvedValue(Result.fail(conflict(null)));
         await presenter.save();
-        getWorkflow.execute.mockRejectedValueOnce(new Error("down"));
+        getWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "down" }))
+        );
 
         await presenter.confirmDialog();
 
@@ -360,12 +383,12 @@ describe("WorkflowEditorPresenter: conflict (D131, Review Focus 1)", () => {
 
 describe("WorkflowEditorPresenter: deleted while editing (D123, QBZ-94)", () => {
     const notFound = () => {
-        return failure(WorkflowErrorCode.NotFound, { id: "workflow-1" }, "Workflow not found.");
+        return failure("Workflows/Workflow/NotFound", { id: "workflow-1" }, "Workflow not found.");
     };
 
     it("offers to save as new or discard", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(notFound());
+        storeWorkflow.execute.mockResolvedValue(Result.fail(notFound()));
 
         await presenter.save();
 
@@ -383,7 +406,7 @@ describe("WorkflowEditorPresenter: deleted while editing (D123, QBZ-94)", () => 
 
     it("discards: the draft closes and the model shows its empty state", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(notFound());
+        storeWorkflow.execute.mockResolvedValue(Result.fail(notFound()));
         await presenter.save();
 
         presenter.cancelDialog();
@@ -400,10 +423,10 @@ describe("WorkflowEditorPresenter: deleted while editing (D123, QBZ-94)", () => 
 
     it("saves as new: the same id, a null savedOn, then the success toast", async () => {
         const { presenter, storeWorkflow, toasts } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValueOnce(notFound());
+        storeWorkflow.execute.mockResolvedValueOnce(Result.fail(notFound()));
         await presenter.save();
         storeWorkflow.execute.mockResolvedValueOnce(
-            createEditorWorkflow({ name: "Changed", savedOn: NEW_SAVED_ON })
+            Result.ok(createEditorWorkflow({ name: "Changed", savedOn: NEW_SAVED_ON }))
         );
 
         await presenter.confirmDialog();
@@ -421,7 +444,9 @@ describe("WorkflowEditorPresenter: deleted while editing (D123, QBZ-94)", () => 
 describe("WorkflowEditorPresenter: the server did not respond (QBZ-10)", () => {
     it("shows the banner and keeps the draft dirty", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(new Error("Failed to fetch"));
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(new DomainError({ message: "Failed to fetch" }))
+        );
 
         await presenter.save();
 
@@ -438,7 +463,9 @@ describe("WorkflowEditorPresenter: the server did not respond (QBZ-10)", () => {
 
     it("dismisses the banner", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(new Error("Failed to fetch"));
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(new DomainError({ message: "Failed to fetch" }))
+        );
         await presenter.save();
 
         presenter.dismissBanner();
@@ -448,10 +475,12 @@ describe("WorkflowEditorPresenter: the server did not respond (QBZ-10)", () => {
 
     it("Try again toasts Retrying… and saves again", async () => {
         const { presenter, storeWorkflow, toasts } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValueOnce(new Error("Failed to fetch"));
+        storeWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Failed to fetch" }))
+        );
         await presenter.save();
         storeWorkflow.execute.mockResolvedValueOnce(
-            createEditorWorkflow({ name: "Changed", savedOn: NEW_SAVED_ON })
+            Result.ok(createEditorWorkflow({ name: "Changed", savedOn: NEW_SAVED_ON }))
         );
 
         await presenter.retrySave();
@@ -464,10 +493,12 @@ describe("WorkflowEditorPresenter: the server did not respond (QBZ-10)", () => {
 
     it("clears a banner when the next save starts", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValueOnce(new Error("Failed to fetch"));
+        storeWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Failed to fetch" }))
+        );
         await presenter.save();
         storeWorkflow.execute.mockResolvedValueOnce(
-            createEditorWorkflow({ name: "Changed", savedOn: NEW_SAVED_ON })
+            Result.ok(createEditorWorkflow({ name: "Changed", savedOn: NEW_SAVED_ON }))
         );
 
         await presenter.save();
@@ -477,33 +508,33 @@ describe("WorkflowEditorPresenter: the server did not respond (QBZ-10)", () => {
 });
 
 describe("WorkflowEditorPresenter: after every kind of failure (M10.3)", () => {
-    const failures: Array<[string, () => Error]> = [
-        ["a conflict", () => failure(WorkflowErrorCode.Conflict, null, "Changed.")],
-        ["not found", () => failure(WorkflowErrorCode.NotFound, null, "Gone.")],
+    const failures: Array<[string, () => DomainError]> = [
+        ["a conflict", () => failure("Workflows/Workflow/Conflict", null, "Changed.")],
+        ["not found", () => failure("Workflows/Workflow/NotFound", null, "Gone.")],
         [
             "a step error",
             () =>
                 failure(
-                    WorkflowErrorCode.Validation,
+                    "Workflows/Workflow/Validation",
                     { stepId: "step-1", field: "title", workflowId: null },
                     "Bad."
                 )
         ],
-        ["a transport error", () => new Error("Failed to fetch")],
-        ["a server error", () => failure(WorkflowErrorCode.Persistence, null, "Disk full.")]
+        ["a transport error", () => new DomainError({ message: "Failed to fetch" })],
+        ["a server error", () => failure("Workflows/Workflow/Persistence", null, "Disk full.")]
     ];
 
     it.each(failures)(
         "is not saving any more after %s, and can save again",
         async (_name, create) => {
             const { presenter, storeWorkflow } = await dirtySetup();
-            storeWorkflow.execute.mockRejectedValue(create());
+            storeWorkflow.execute.mockResolvedValue(Result.fail(create()));
 
             await presenter.save();
 
             expect(presenter.vm.header).toMatchObject({ saving: false, dirty: true });
             storeWorkflow.execute.mockResolvedValueOnce(
-                createEditorWorkflow({ name: "Changed", savedOn: NEW_SAVED_ON })
+                Result.ok(createEditorWorkflow({ name: "Changed", savedOn: NEW_SAVED_ON }))
             );
 
             await presenter.save();
@@ -517,11 +548,13 @@ describe("WorkflowEditorPresenter: after every kind of failure (M10.3)", () => {
 describe("WorkflowEditorPresenter: Save as new that fails (QBZ-94)", () => {
     it("keeps the draft new and unsaved, and the retry still sends a null savedOn", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValueOnce(
-            failure(WorkflowErrorCode.NotFound, { id: "workflow-1" }, "Gone.")
+        storeWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(failure("Workflows/Workflow/NotFound", { id: "workflow-1" }, "Gone."))
         );
         await presenter.save();
-        storeWorkflow.execute.mockRejectedValueOnce(new Error("Failed to fetch"));
+        storeWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Failed to fetch" }))
+        );
 
         await presenter.confirmDialog();
 
@@ -529,7 +562,7 @@ describe("WorkflowEditorPresenter: Save as new that fails (QBZ-94)", () => {
         expect(presenter.vm.header).toMatchObject({ dirty: true, canDelete: false });
 
         storeWorkflow.execute.mockResolvedValueOnce(
-            createEditorWorkflow({ name: "Changed", savedOn: NEW_SAVED_ON })
+            Result.ok(createEditorWorkflow({ name: "Changed", savedOn: NEW_SAVED_ON }))
         );
         await presenter.retrySave();
 
@@ -541,19 +574,23 @@ describe("WorkflowEditorPresenter: Save as new that fails (QBZ-94)", () => {
 describe("WorkflowEditorPresenter: a Reload that fails (QBZ-18)", () => {
     it("keeps the banner and the dialog, ready again", async () => {
         const { presenter, getWorkflow, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(
-            failure(
-                WorkflowErrorCode.Validation,
-                { stepId: null, field: "models", workflowId: "workflow-9" },
-                "Taken."
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(
+                failure(
+                    "Workflows/Workflow/Validation",
+                    { stepId: null, field: "models", workflowId: "workflow-9" },
+                    "Taken."
+                )
             )
         );
         getWorkflow.execute.mockResolvedValueOnce(
-            createEditorWorkflow({ id: "workflow-9", name: "Article approval" })
+            Result.ok(createEditorWorkflow({ id: "workflow-9", name: "Article approval" }))
         );
         await presenter.save();
         presenter.reloadDuplicate();
-        getWorkflow.execute.mockRejectedValueOnce(new Error("down"));
+        getWorkflow.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "down" }))
+        );
 
         await presenter.confirmDialog();
 
@@ -567,16 +604,20 @@ describe("WorkflowEditorPresenter: a reload or a discard closes the drawer (R284
     it("closes the open step and clears the scroll request on the conflict Reload", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
         presenter.openStep("step-1");
-        storeWorkflow.execute.mockRejectedValue(
-            failure(
-                WorkflowErrorCode.Validation,
-                { stepId: "step-1", field: "title", workflowId: null },
-                "Bad."
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(
+                failure(
+                    "Workflows/Workflow/Validation",
+                    { stepId: "step-1", field: "title", workflowId: null },
+                    "Bad."
+                )
             )
         );
         await presenter.save();
         expect(presenter.vm.scrollRequest).not.toBeNull();
-        storeWorkflow.execute.mockRejectedValue(failure(WorkflowErrorCode.Conflict, null, "x"));
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(failure("Workflows/Workflow/Conflict", null, "x"))
+        );
         await presenter.save();
 
         await presenter.confirmDialog();
@@ -589,8 +630,8 @@ describe("WorkflowEditorPresenter: a reload or a discard closes the drawer (R284
     it("closes the open step when the deleted dialog's Discard closes the draft", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
         presenter.openStep("step-1");
-        storeWorkflow.execute.mockRejectedValue(
-            failure(WorkflowErrorCode.NotFound, { id: "workflow-1" }, "Gone.")
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(failure("Workflows/Workflow/NotFound", { id: "workflow-1" }, "Gone."))
         );
         await presenter.save();
 
@@ -603,9 +644,11 @@ describe("WorkflowEditorPresenter: a reload or a discard closes the drawer (R284
 describe("WorkflowEditorPresenter: a busy dialog (Review Focus 1)", () => {
     it("runs the conflict Reload once for two clicks and ignores Keep editing meanwhile", async () => {
         const { presenter, getWorkflow, storeWorkflow } = await dirtySetup();
-        storeWorkflow.execute.mockRejectedValue(failure(WorkflowErrorCode.Conflict, null, "x"));
+        storeWorkflow.execute.mockResolvedValue(
+            Result.fail(failure("Workflows/Workflow/Conflict", null, "x"))
+        );
         await presenter.save();
-        const pending = createDeferred<EditorWorkflow>();
+        const pending = createResultDeferred<EditorWorkflow>();
         getWorkflow.execute.mockClear();
         getWorkflow.execute.mockReturnValue(pending.promise);
 
@@ -640,7 +683,7 @@ describe("WorkflowEditorPresenter: saving never stays stuck", () => {
                 return models;
             }
         });
-        storeWorkflow.execute.mockResolvedValue(malformed);
+        storeWorkflow.execute.mockResolvedValue(Result.ok(malformed));
 
         await presenter.save().catch(() => undefined);
 
@@ -649,13 +692,13 @@ describe("WorkflowEditorPresenter: saving never stays stuck", () => {
 
     it("resets saving when mapping the save error throws", async () => {
         const { presenter, storeWorkflow } = await dirtySetup();
-        const broken = failure(WorkflowErrorCode.Conflict, null, "x");
+        const broken = failure("Workflows/Workflow/Conflict", null, "x");
         Object.defineProperty(broken, "code", {
             get() {
                 throw new Error("unreadable code");
             }
         });
-        storeWorkflow.execute.mockRejectedValue(broken);
+        storeWorkflow.execute.mockResolvedValue(Result.fail(broken));
 
         await presenter.save().catch(() => undefined);
 

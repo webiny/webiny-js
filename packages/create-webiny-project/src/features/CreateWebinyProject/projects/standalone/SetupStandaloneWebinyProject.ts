@@ -7,6 +7,7 @@ import { StandaloneProjectParams } from "./types.js";
 import { GetTemplatesFolderPath } from "../../../../services/GetTemplatesFolderPath.js";
 import { addProjectDependencies } from "../addProjectDependencies.js";
 import { addProjectScripts } from "../addProjectScripts.js";
+import { writeLocalSecrets } from "./writeLocalSecrets.js";
 
 export class SetupStandaloneWebinyProject {
     async execute(cliArgs: CliParams): Promise<StandaloneProjectParams> {
@@ -24,19 +25,32 @@ export class SetupStandaloneWebinyProject {
         const getProjectRoot = new GetProjectRootPath();
         const projectRootFolderPath = getProjectRoot.execute(cliArgs);
 
-        // Copies the storage-specific template files into the project — `webiny.config.tsx` and a
-        // `.env.example` (all vars commented; the project runs on config defaults with no `.env`).
+        // Copies the storage-specific template files into the project: `webiny.config.tsx`, a
+        // `.env.example` (all vars commented) and, where the storage can run in Docker, `compose.yml`.
         fs.copySync(storageTemplatePath, projectRootFolderPath);
+
+        // The Dockerfile and its nginx config, which `compose.yml` builds. A storage template without
+        // a `compose.yml` gets neither: PGlite, for one, runs only next to `webiny watch`.
+        const composeFilePath = path.join(storageTemplatePath, "compose.yml");
+        if (fs.existsSync(composeFilePath)) {
+            const dockerTemplatePath = path.join(templatesFolderPath, "standalone", "docker");
+            fs.copySync(dockerTemplatePath, projectRootFolderPath);
+        }
+
+        // The secrets go into `.env` with random values, because webiny.config holds none.
+        writeLocalSecrets(projectRootFolderPath);
 
         // Standalone hosting-type dependencies. The `webiny` CLI (server bin) sets
         // WEBINY_HOSTING_TYPE=standalone; `@webiny/project-standalone` registers the standalone hosting type
         // and resolves `@webiny/project-standalone-template` (the workspace base config) at build time;
-        // `@webiny/self-hosted-auth` is the built-in JWT identity provider (replaces Cognito).
+        // `@webiny/self-hosted-auth` is the built-in JWT identity provider (replaces Cognito), and
+        // `@webiny/self-hosted-auth-sql` keeps its logins in the SQL storage.
         addProjectDependencies(projectRootFolderPath, {
             "@webiny/cli-standalone": "latest",
             "@webiny/project-standalone": "latest",
             "@webiny/project-standalone-template": "latest",
-            "@webiny/self-hosted-auth": "latest"
+            "@webiny/self-hosted-auth": "latest",
+            "@webiny/self-hosted-auth-sql": "latest"
         });
 
         // On Postgres, the CMS storage and the folder catalog are modules `webiny.config.tsx` adds

@@ -5,7 +5,7 @@ import { toStepAssignmentResolution } from "~/domain/routing/toStepAssignmentRes
 import { ROUTING_FAILED_REASON } from "~/domain/routing/reasons.js";
 import { RoutingEvaluatorService } from "~/features/routing/RoutingEvaluatorService/abstractions.js";
 import { StepAssignmentResolver } from "./abstractions.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 
 /**
  * Step reach routing (spec 6, R110): pick, rules, strategy, pool, through
@@ -67,9 +67,7 @@ class RoutingStepAssignmentResolverImpl implements StepAssignmentResolver.Interf
             if (evaluated.isFail()) {
                 this.logger.error(
                     {
-                        err: hasErrorSource(evaluated.error)
-                            ? evaluated.error.source
-                            : evaluated.error,
+                        err: PersistenceError.sourceOf(evaluated.error),
                         reviewId: params.review.id,
                         stepId: params.step.id
                     },

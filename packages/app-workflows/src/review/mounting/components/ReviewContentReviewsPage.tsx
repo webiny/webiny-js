@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import Helmet from "react-helmet";
 import { OverlayLoader } from "@webiny/admin-ui";
 import { AdminConfig } from "@webiny/app-admin";
@@ -29,6 +29,10 @@ export const ReviewContentReviewsPage = createReactiveComponent(
                 return { ...current, scope: params.scope, state: params.state };
             });
         };
+
+        useEffect(() => {
+            void contentTypes.init();
+        }, [contentTypes]);
 
         const vm = contentTypes.vm;
         let view: React.ReactNode = <OverlayLoader />;

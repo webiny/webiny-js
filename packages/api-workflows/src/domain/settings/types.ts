@@ -9,3 +9,8 @@ export interface WorkflowExclusion {
 export interface WorkflowSettings {
     exclusions: WorkflowExclusion[];
 }
+
+/** A save names the lists it changes; a list left out keeps its stored value. */
+export interface WorkflowSettingsInput {
+    exclusions?: WorkflowExclusion[];
+}

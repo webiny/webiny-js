@@ -147,7 +147,7 @@ describe("CMS restart wrapper", () => {
 
         const result = await restart(reviewer, review.id);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "restart a review step" });
         expect(engineCalls).not.toContain("RestartReviewStep");
         expect(triggeredTasks).toEqual([]);
@@ -160,7 +160,7 @@ describe("CMS restart wrapper", () => {
 
         const result = await restart(requester, lockedReview.id);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "restart a review step" });
         expect(engineCalls).not.toContain("RestartReviewStep");
     });
@@ -226,7 +226,7 @@ describe("CMS restart wrapper", () => {
         engineCalls.length = 0;
         const failed = await restart(requester, review.id);
 
-        expect(refused.error.code).toBe("Workflows/NotAuthenticated");
+        expect(refused.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(failed.error.code).toBe("Workflows/Review/Persistence");
         expect(engineCalls).toEqual(["GetReview"]);
     });

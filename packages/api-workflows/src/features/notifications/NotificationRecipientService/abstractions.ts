@@ -16,6 +16,12 @@ export interface NotificationPoolRecipient extends NotificationRecipient {
     teamIds: string[];
 }
 
+/** An admin user a notification may go to: the e-mail data and the teams read checks need. */
+export interface NotificationUser extends NotificationTransport.User {
+    /** The user's team ids, as stored on the admin user. */
+    teams: string[];
+}
+
 export interface NotificationPoolParams {
     review: ReviewData;
     /** The step that reached the pool. */
@@ -37,21 +43,18 @@ export interface INotificationRecipientService {
         Result<NotificationPoolRecipient[], WorkflowPersistenceError | ReviewValidationError>
     >;
     /**
-     * The e-mail data of users by id (R194). Ids with no user (an api-key requester, A67) are
-     * omitted. Runs the lookup without authorization, and only that. Users are returned as
-     * stored: no address filtering here, a transport decides what it can use (the e-mail
+     * The e-mail data and teams of users by id (R194). Ids with no user (an api-key requester,
+     * A67) are omitted. Runs the lookup without authorization, and only that. Users are returned
+     * as stored: no address filtering here, a transport decides what it can use (the e-mail
      * transport filters addresses). A failed Result's message can embed addresses, so callers
      * must not log `error.message`: only `error.code` and `error.name` (R196).
      */
-    listUsers(
-        ids: string[]
-    ): Promise<Result<NotificationTransport.User[], WorkflowPersistenceError>>;
+    listUsers(ids: string[]): Promise<Result<NotificationUser[], WorkflowPersistenceError>>;
 }
 
 /**
  * Finds the people a notification goes to. Internal (D132): no permission check. A failed or
- * throwing dependency is a failed Result; the caller logs it (R196) and still sends the
- * websocket message.
+ * throwing dependency is a failed Result; the caller logs it (R196).
  */
 export const NotificationRecipientService = createAbstraction<INotificationRecipientService>(
     "NotificationRecipientService"
@@ -62,11 +65,10 @@ export namespace NotificationRecipientService {
     export type Recipient = NotificationRecipient;
     export type PoolRecipient = NotificationPoolRecipient;
     export type PoolParams = NotificationPoolParams;
+    export type User = NotificationUser;
     export type Error = WorkflowPersistenceError;
     export type PoolReturn = Promise<
         Result<NotificationPoolRecipient[], WorkflowPersistenceError | ReviewValidationError>
     >;
-    export type UsersReturn = Promise<
-        Result<NotificationTransport.User[], WorkflowPersistenceError>
-    >;
+    export type UsersReturn = Promise<Result<NotificationUser[], WorkflowPersistenceError>>;
 }

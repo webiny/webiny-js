@@ -56,7 +56,7 @@ export abstract class AuthenticationError extends BaseError {
  * Thrown when a JWT token has expired
  */
 export class TokenExpiredError extends AuthenticationError {
-    override readonly code = "Authentication/TokenExpired" as const;
+    override readonly code = "Security/Authentication/TokenExpired" as const;
 
     constructor(message: string = "Token has expired") {
         super(message);
@@ -67,7 +67,7 @@ export class TokenExpiredError extends AuthenticationError {
  * Thrown when a JWT token is not yet valid (nbf claim)
  */
 export class TokenNotYetValidError extends AuthenticationError {
-    override readonly code = "Authentication/TokenNotYetValid" as const;
+    override readonly code = "Security/Authentication/TokenNotYetValid" as const;
 
     constructor(message: string = "Token is not yet valid") {
         super(message);
@@ -78,7 +78,7 @@ export class TokenNotYetValidError extends AuthenticationError {
  * Thrown when a JWT token has an invalid signature
  */
 export class InvalidTokenSignatureError extends AuthenticationError {
-    override readonly code = "Authentication/InvalidSignature" as const;
+    override readonly code = "Security/Authentication/InvalidSignature" as const;
 
     constructor(message: string = "Invalid token signature") {
         super(message);
@@ -89,7 +89,7 @@ export class InvalidTokenSignatureError extends AuthenticationError {
  * Thrown when a JWT token is malformed or invalid
  */
 export class InvalidTokenError extends AuthenticationError {
-    override readonly code = "Authentication/InvalidToken" as const;
+    override readonly code = "Security/Authentication/InvalidToken" as const;
 
     constructor(message: string = "Invalid token") {
         super(message);
@@ -100,7 +100,7 @@ export class InvalidTokenError extends AuthenticationError {
  * Thrown when the JWT audience claim doesn't match expected value
  */
 export class InvalidAudienceError extends AuthenticationError {
-    override readonly code = "Authentication/InvalidAudience" as const;
+    override readonly code = "Security/Authentication/InvalidAudience" as const;
 
     constructor(message: string = "Invalid audience") {
         super(message);
@@ -111,7 +111,7 @@ export class InvalidAudienceError extends AuthenticationError {
  * Thrown when the JWT issuer claim doesn't match expected value
  */
 export class InvalidIssuerError extends AuthenticationError {
-    override readonly code = "Authentication/InvalidIssuer" as const;
+    override readonly code = "Security/Authentication/InvalidIssuer" as const;
 
     constructor(message: string = "Invalid issuer") {
         super(message);
@@ -122,7 +122,7 @@ export class InvalidIssuerError extends AuthenticationError {
  * Thrown when a required JWT claim is missing
  */
 export class MissingClaimError extends AuthenticationError {
-    override readonly code = "Authentication/MissingClaim" as const;
+    override readonly code = "Security/Authentication/MissingClaim" as const;
 
     constructor(claim: string) {
         super(`Missing required claim: ${claim}`);
@@ -133,7 +133,7 @@ export class MissingClaimError extends AuthenticationError {
  * Generic authentication failure error
  */
 export class AuthenticationFailedError extends AuthenticationError {
-    override readonly code = "Authentication/Failed" as const;
+    override readonly code = "Security/Authentication/Failed" as const;
 
     constructor(message: string = "Authentication failed") {
         super(message);

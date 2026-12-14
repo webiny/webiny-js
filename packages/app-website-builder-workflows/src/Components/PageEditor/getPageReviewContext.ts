@@ -22,7 +22,6 @@ export function getPageReviewContext(
     const options = editor.getEditorOptions();
 
     return {
-        targetTitle: page.title,
         canRequest: canEdit && options.isReadOnly !== true,
         isPublished: page.status === WbPageStatus.Published,
         isUnpublished: page.status === WbPageStatus.Unpublished

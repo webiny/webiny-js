@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { EditorWorkflowDto } from "./dto.js";
 import type { RoutingInspectionDto } from "./dto.js";
 import type { WorkflowModelPageDto } from "./dto.js";
@@ -11,10 +12,9 @@ import type { StoreWorkflowUseCase } from "~/editor/useCases/storeWorkflow/abstr
 
 /*
  * The editor's area gateway (R343, R347): it hands each operation to the app gateway registered
- * for `params.app`, unwraps the envelope and returns the DTO. It throws a `GraphQLOperationError`
- * for an error envelope or a missing answer (R346) and lets the transport `Error`, and a plain
- * `Error` of the app gateway or of an app nobody registered, pass as they are. `folderExists`
- * resolves `false` as an answer.
+ * for `params.app`, unwraps the envelope and returns the DTO. It throws only `GatewayError`: for
+ * an error envelope or a missing answer (R346), a failure of the app gateway, and an app nobody
+ * registered. `folderExists` resolves `false` as an answer.
  */
 export interface IWorkflowEditorGateway {
     listModels(params: ListWorkflowModelsUseCase.Params): Promise<WorkflowModelPageDto>;
@@ -31,4 +31,6 @@ export const WorkflowEditorGateway = createAbstraction<IWorkflowEditorGateway>(
 
 export namespace WorkflowEditorGateway {
     export type Interface = IWorkflowEditorGateway;
+    // Thrown, never returned: the repository turns it into a failed `Result`.
+    export type Error = GatewayError;
 }

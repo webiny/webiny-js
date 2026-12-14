@@ -58,7 +58,7 @@ describe("Webhook settings deliveryRetentionDays", () => {
             deliveryRetentionDays: WEBHOOK_DELIVERY_MAX_RETENTION_DAYS + 1
         });
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_VALIDATION_ERROR");
+        expect(result.error.code).toBe("Webhooks/Webhook/ValidationError");
     });
 
     it("should reject negative values", async () => {
@@ -67,7 +67,7 @@ describe("Webhook settings deliveryRetentionDays", () => {
 
         const result = await updateSettings.execute({ deliveryRetentionDays: -1 });
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("WEBHOOK_VALIDATION_ERROR");
+        expect(result.error.code).toBe("Webhooks/Webhook/ValidationError");
     });
 
     it("should preserve deliveryRetentionDays when updating only signingSecret", async () => {

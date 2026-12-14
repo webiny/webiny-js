@@ -8,6 +8,8 @@ import {
 } from "./abstractions.js";
 import { MovePageUseCase } from "./MovePageUseCase.js";
 import { MovePageRepository } from "./MovePageRepository.js";
+import { MovePageGateway } from "./MovePageGateway.js";
+import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
 import { PageListCache } from "~/features/pages/shared/abstractions.js";
 
 describe("MovePage", () => {
@@ -56,10 +58,12 @@ describe("MovePage", () => {
         const item = pagesCache.getItem(page => page.id === "page-1#0001");
         expect(item?.id).toEqual("page-1#0001");
 
-        await movePage.execute({
+        const result = await movePage.execute({
             id: "page-1#0001",
             folderId: "folder-2"
         });
+
+        expect(result.isOk()).toBeTrue();
 
         expect(gateway.execute).toHaveBeenCalledTimes(1);
         expect(gateway.execute).toHaveBeenLastCalledWith("page-1#0001", "folder-2");
@@ -69,5 +73,39 @@ describe("MovePage", () => {
 
         expect(movedItem?.id).toEqual("page-1#0001");
         expect(movedItem?.location?.folderId).toEqual("folder-2");
+    });
+
+    it("fails with the API's error and leaves the page in its folder", async () => {
+        const container = new Container();
+        container.registerInstance(PageListCache, pagesCache);
+        container.registerInstance(MainGraphQLClient, {
+            execute: vi.fn().mockResolvedValue({
+                websiteBuilder: {
+                    movePage: {
+                        data: null,
+                        error: {
+                            code: "Aco/Folder/NotFound",
+                            message: "Folder not found.",
+                            data: { folder: { id: "folder-2" } }
+                        }
+                    }
+                }
+            })
+        });
+        container.register(MovePageGateway).inSingletonScope();
+        container.register(MovePageRepository).inSingletonScope();
+        container.register(MovePageUseCase);
+
+        const result = await container
+            .resolve(UseCaseAbstraction)
+            .execute({ id: "page-1#0001", folderId: "folder-2" });
+
+        expect(result.isFail()).toBeTrue();
+        const error = result.error!;
+        expect(error.is("Aco/Folder/NotFound")).toBeTrue();
+        expect(error.message).toBe("Folder not found.");
+        expect(error.data).toEqual({ folder: { id: "folder-2" } });
+        const item = pagesCache.getItem(page => page.id === "page-1#0001");
+        expect(item?.location?.folderId).toEqual("folder-1");
     });
 });

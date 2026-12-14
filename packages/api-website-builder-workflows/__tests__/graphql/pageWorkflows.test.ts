@@ -81,7 +81,7 @@ describe("WB workflow operations through GraphQL", () => {
         });
     });
 
-    it("returns Workflows/NotAuthorized with data to a user without editor", async () => {
+    it("returns Workflows/Workflow/NotAuthorized with data to a user without editor", async () => {
         await storeWbWorkflow(await createUserContext());
         const reviewer = asGraphQLUser({ identity: REVIEWER, permissions: WB_READER });
 
@@ -93,7 +93,7 @@ describe("WB workflow operations through GraphQL", () => {
             deleted.data.websiteBuilder.deleteWebsiteBuilderPageWorkflow
         ]) {
             expect(result.data).toBeNull();
-            expect(result.error.code).toBe("Workflows/NotAuthorized");
+            expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
             expect(result.error.data).toEqual({ action: "manage workflows" });
         }
     });

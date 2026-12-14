@@ -1,8 +1,9 @@
+import { Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
 import {
     ListPagesRepository as RepositoryAbstraction,
     ListPagesGateway,
-    type IListPagesRepositoryParams,
-    type IListPagesRepositoryResult
+    type IListPagesGatewayResult
 } from "./abstractions.js";
 import { PageListCache } from "~/features/pages/shared/abstractions.js";
 
@@ -12,10 +13,16 @@ class ListPagesRepositoryImpl implements RepositoryAbstraction.Interface {
         private cache: PageListCache.Interface
     ) {}
 
-    async execute(params: IListPagesRepositoryParams): Promise<IListPagesRepositoryResult> {
-        const result = await this.gateway.execute(params);
+    async execute(params: RepositoryAbstraction.Params): RepositoryAbstraction.Return {
+        let result: IListPagesGatewayResult;
+        try {
+            result = await this.gateway.execute(params);
+        } catch (error) {
+            return Result.fail(DomainError.from(error));
+        }
+
         this.cache.addItems(result.data);
-        return result;
+        return Result.ok(result);
     }
 }
 

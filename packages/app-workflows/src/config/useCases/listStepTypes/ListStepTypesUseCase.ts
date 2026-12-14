@@ -1,11 +1,10 @@
 import { WorkflowConfigRepository } from "~/config/repository/abstractions.js";
-import type { EditorStepType } from "~/editor/domain/types.js";
 import { ListStepTypesUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class ListStepTypesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: WorkflowConfigRepository.Interface) {}
 
-    public execute(): Promise<EditorStepType[]> {
+    public execute(): UseCaseAbstraction.Return {
         return this.repository.listStepTypes();
     }
 }

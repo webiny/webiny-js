@@ -1,10 +1,11 @@
-import { ListFoldersUseCase as UseCaseAbstraction, ListFoldersRepository } from "./abstractions.js";
+import { ListFoldersUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { ListFoldersRepository } from "./abstractions.js";
 
 class ListFoldersUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ListFoldersRepository.Interface) {}
 
-    async execute() {
-        await this.repository.execute();
+    async execute(): UseCaseAbstraction.Return {
+        return this.repository.execute();
     }
 }
 

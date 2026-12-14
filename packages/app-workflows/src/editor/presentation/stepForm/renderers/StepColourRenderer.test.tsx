@@ -1,28 +1,18 @@
 import React from "react";
 import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { vi } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { renderStepFormField } from "~/editor/testing/renderStepFormField.js";
 import { createTestFormModelFactory } from "~/editor/testing/createTestFormModelFactory.js";
 import { buildCommonFields } from "../buildCommonFields.js";
 import { StepColourRenderer } from "./StepColourRenderer.js";
-
-const LABELS = [
-    "Orange",
-    "Rust",
-    "Amber",
-    "Olive",
-    "Teal",
-    "Green",
-    "Red",
-    "Maroon",
-    "Gray",
-    "Ink"
-];
 
 const createColourForm = (colour: string, readOnly = false) => {
     const form = createTestFormModelFactory().create({
@@ -41,69 +31,111 @@ const renderColour = (colour: string, readOnly = false) => {
     return form;
 };
 
-const renderColourWithContainer = (colour: string) => {
-    const form = createColourForm(colour);
-    return renderStepFormField({ form, name: "color", Renderer: StepColourRenderer });
-};
+/* No SVG transform in the test runner: the icons the select renders become empty components. */
+vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_down.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/keyboard_arrow_up.svg", () => ({ ReactComponent: () => null }));
+
+const LABELS = [
+    "Orange",
+    "Rust",
+    "Amber",
+    "Olive",
+    "Teal",
+    "Green",
+    "Red",
+    "Maroon",
+    "Gray",
+    "Ink"
+];
 
 const hexInput = (): HTMLInputElement => {
-    const input = screen.getByLabelText("Hex colour");
-    return input as HTMLInputElement;
+    return screen.getByLabelText("Hex colour") as HTMLInputElement;
+};
+
+const trigger = (): HTMLElement => screen.getByRole("combobox");
+
+const openSelect = () => {
+    fireEvent.keyDown(trigger(), { key: "Enter" });
+};
+
+const pickOption = (name: string) => {
+    openSelect();
+    fireEvent.click(screen.getByRole("option", { name }));
 };
 
 describe("StepColourRenderer (R273)", () => {
+    beforeAll(() => {
+        globalThis.ResizeObserver ??= class {
+            observe() {}
+            unobserve() {}
+            disconnect() {}
+        } as unknown as typeof ResizeObserver;
+        Element.prototype.scrollIntoView ??= () => {};
+        Element.prototype.hasPointerCapture ??= () => false;
+        Element.prototype.releasePointerCapture ??= () => {};
+    });
+
     afterEach(() => {
         cleanup();
     });
 
-    it("renders the custom colour picker and the hex input outside the preset group", () => {
+    it("lists the ten presets in order, then Custom", () => {
         renderColour("var(--color-primary-500)");
 
-        const presetGroup = screen.getByRole("radiogroup", { name: "Preset colour" });
+        openSelect();
 
-        expect(presetGroup.contains(hexInput())).toBe(false);
+        const names = screen.getAllByRole("option").map(option => option.textContent);
+        expect(names).toEqual([...LABELS, "Custom"]);
+    });
+
+    it("shows the stored preset as selected and hides the custom controls", () => {
+        renderColour("var(--color-warning-600)");
+
+        expect(within(trigger()).getByText("Amber")).toBeDefined();
+        expect(screen.queryByLabelText("Hex colour")).toBeNull();
+        expect(screen.queryByText("Custom colour")).toBeNull();
+    });
+
+    it("stores the preset's token string when a preset is picked", () => {
+        const form = renderColour("var(--color-primary-500)");
+
+        pickOption("Amber");
+
+        expect(form.field("color").getValue()).toBe("var(--color-warning-600)");
+        expect(screen.queryByLabelText("Hex colour")).toBeNull();
+    });
+
+    it("reveals the picker and the empty hex box when Custom is picked", () => {
+        const form = renderColour("var(--color-primary-500)");
+
+        pickOption("Custom");
+
+        expect(screen.getByText("Custom colour")).toBeDefined();
+        expect(hexInput().value).toBe("");
+        expect(form.field("color").getValue()).toBe("");
+    });
+
+    it("shows the custom controls for a stored hex", () => {
+        renderColour("#3B6FD4");
+
+        expect(within(trigger()).getByText("Custom")).toBeDefined();
+        expect(hexInput().value).toBe("#3B6FD4");
         expect(screen.getByText("Custom colour")).toBeDefined();
     });
 
-    it("lists the ten presets in order as radios named by their label", () => {
-        renderColour("var(--color-primary-500)");
-
-        const presets = LABELS.map(label => screen.getByRole("radio", { name: label }));
-
-        expect(presets).toHaveLength(10);
-        expect(screen.getAllByRole("radio")).toEqual(presets);
-    });
-
-    it("marks only the stored preset as checked", () => {
-        renderColour("var(--color-warning-600)");
-
-        expect(screen.getByRole("radio", { name: "Amber" }).getAttribute("aria-checked")).toBe(
-            "true"
-        );
-        expect(screen.getByRole("radio", { name: "Orange" }).getAttribute("aria-checked")).toBe(
-            "false"
-        );
-    });
-
-    it("stores the preset's token string when a swatch is clicked", () => {
-        const form = renderColour("var(--color-primary-500)");
-
-        fireEvent.click(screen.getByRole("radio", { name: "Amber" }));
-
-        expect(form.field("color").getValue()).toBe("var(--color-warning-600)");
-    });
-
     it("types a custom hex, prepending # when it is missing", () => {
-        const form = renderColour("var(--color-primary-500)");
+        const form = renderColour("#3B6FD4");
 
-        fireEvent.change(hexInput(), { target: { value: "3B6FD4" } });
+        fireEvent.change(hexInput(), { target: { value: "3B6FD5" } });
 
-        expect(form.field("color").getValue()).toBe("#3B6FD4");
-        expect(hexInput().value).toBe("#3B6FD4");
+        expect(form.field("color").getValue()).toBe("#3B6FD5");
+        expect(hexInput().value).toBe("#3B6FD5");
     });
 
     it("keeps an unfinished hex in the field and shows the error", async () => {
-        const form = renderColour("var(--color-primary-500)");
+        const form = renderColour("#3B6FD4");
 
         fireEvent.change(hexInput(), { target: { value: "#3B6" } });
 
@@ -112,45 +144,29 @@ describe("StepColourRenderer (R273)", () => {
         expect(await screen.findByText("Enter a hex colour, e.g. #3B6FD4.")).toBeDefined();
     });
 
-    it("shows a stored custom hex in the hex box and presses no preset", () => {
-        renderColour("#3B6FD4");
+    it("goes back to a preset from a custom hex and hides the custom controls", () => {
+        const form = renderColour("#3B6FD4");
 
-        expect(hexInput().value).toBe("#3B6FD4");
-        LABELS.forEach(label => {
-            expect(screen.getByRole("radio", { name: label }).getAttribute("aria-checked")).toBe(
-                "false"
-            );
-        });
+        pickOption("Teal");
+
+        expect(form.field("color").getValue()).toBe("var(--color-success-500)");
+        expect(screen.queryByLabelText("Hex colour")).toBeNull();
     });
 
-    it("shows a loaded colour that is neither as no selection with an empty hex box", () => {
+    it("shows a loaded colour that is neither as no selection", () => {
         renderColour("blue");
 
-        expect(hexInput().value).toBe("");
-        expect(screen.getByRole("radio", { name: "Orange" }).getAttribute("aria-checked")).toBe(
-            "false"
-        );
+        expect(screen.queryByLabelText("Hex colour")).toBeNull();
+        LABELS.forEach(label => {
+            expect(within(trigger()).queryByText(label)).toBeNull();
+        });
+        expect(within(trigger()).queryByText("Custom")).toBeNull();
     });
 
-    it("gives the picker the stored colour, never an unrelated fallback", () => {
-        const { container } = renderColourWithContainer("var(--color-warning-600)");
+    it("disables the select and the inputs when read-only", () => {
+        renderColour("#3B6FD4", true);
 
-        const swatch = container.querySelector("[data-disabled] > div") as HTMLElement;
-        expect(swatch.getAttribute("style")).toContain("var(--color-warning-600)");
-    });
-
-    it("leaves the hex box placeholder empty, so it never shows an unrelated colour", () => {
-        renderColour("var(--color-primary-500)");
-
-        expect(hexInput().getAttribute("placeholder")).toBeNull();
-    });
-
-    it("disables the swatches and the inputs when read-only", () => {
-        renderColour("var(--color-primary-500)", true);
-
-        expect((screen.getByRole("radio", { name: "Orange" }) as HTMLButtonElement).disabled).toBe(
-            true
-        );
+        expect(trigger().hasAttribute("disabled")).toBe(true);
         expect(hexInput().disabled).toBe(true);
     });
 });

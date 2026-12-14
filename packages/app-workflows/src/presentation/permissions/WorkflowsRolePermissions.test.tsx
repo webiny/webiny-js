@@ -5,11 +5,15 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import { Container } from "@webiny/di";
+import { DiContainerProvider } from "@webiny/app";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { PermissionValueProvider } from "@webiny/app-admin";
 import type { Permission } from "@webiny/app-admin";
 import { WORKFLOWS_ACCESS_COPY } from "~/domain/permissions/workflowsAccessCopy.js";
+import { ForcePublishApp } from "~/settings/apps/abstractions.js";
+import { createFakeForcePublishApp } from "~/settings/testing/settingsFixtures.js";
 import { renderWithAdminUi } from "~/review/testing/renderWithAdminUi.js";
 import { WorkflowsRolePermissions } from "./WorkflowsRolePermissions.js";
 
@@ -20,6 +24,26 @@ interface HarnessProps {
     onChange: (value: Permission[]) => void;
 }
 
+// A row editor with one button that narrows the app to the `article` target.
+const NarrowTargets = ({ onChange }: ForcePublishApp.RendererProps) => {
+    return (
+        <button type={"button"} onClick={() => onChange(["article"])}>
+            {"Narrow"}
+        </button>
+    );
+};
+
+const createContainer = (): Container => {
+    const container = new Container();
+    const cms = {
+        ...createFakeForcePublishApp("cms", "Headless CMS"),
+        TargetsRenderer: NarrowTargets
+    };
+    container.registerInstance(ForcePublishApp, cms);
+    container.registerInstance(ForcePublishApp, createFakeForcePublishApp("wb", "Website Builder"));
+    return container;
+};
+
 // The role form keeps the list in its form state; the harness does the same with React state.
 const Harness = ({ initial, onChange }: HarnessProps) => {
     const [value, setValue] = useState<Permission[]>(initial);
@@ -29,9 +53,11 @@ const Harness = ({ initial, onChange }: HarnessProps) => {
     };
 
     return (
-        <PermissionValueProvider value={value} onChange={change}>
-            <WorkflowsRolePermissions />
-        </PermissionValueProvider>
+        <DiContainerProvider container={createContainer()}>
+            <PermissionValueProvider value={value} onChange={change}>
+                <WorkflowsRolePermissions />
+            </PermissionValueProvider>
+        </DiContainerProvider>
     );
 };
 
@@ -296,6 +322,63 @@ describe("WorkflowsRolePermissions (R333)", () => {
 
         expect(getLastValue(onChange)).toEqual([
             { name: "workflows", editor: true, reassign: true }
+        ]);
+    });
+
+    it("writes one all-targets scope per registered app when Force publish is ticked", () => {
+        const onChange = renderGroup([{ name: "workflows", editor: true }]);
+
+        fireEvent.click(screen.getByRole("checkbox", { name: "Force publish" }));
+
+        expect(getLastValue(onChange)).toEqual([
+            {
+                name: "workflows",
+                editor: true,
+                forcePublish: [
+                    { app: "cms", targets: ["*"] },
+                    { app: "wb", targets: ["*"] }
+                ]
+            }
+        ]);
+        expect(isChecked(screen.getByRole("checkbox", { name: "Force publish" }))).toBe(true);
+    });
+
+    it("removes the scopes when Force publish is unticked", () => {
+        const forcePublish = [{ app: "cms", targets: ["*"] }];
+        const onChange = renderGroup([{ name: "workflows", editor: true, forcePublish }]);
+
+        fireEvent.click(screen.getByRole("checkbox", { name: "Force publish" }));
+
+        expect(getLastValue(onChange)).toEqual([{ name: "workflows", editor: true }]);
+    });
+
+    it("clears the scopes when the level changes", () => {
+        const forcePublish = [{ app: "cms", targets: ["*"] }];
+        const onChange = renderGroup([{ name: "workflows", editor: true, forcePublish }]);
+
+        fireEvent.click(screen.getByRole("radio", { name: "Full access" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Custom" }));
+
+        expect(getLastValue(onChange)).toEqual([{ name: "workflows", editor: true }]);
+    });
+
+    it("narrows one app's targets and keeps the other app's scope", () => {
+        const forcePublish = [
+            { app: "cms", targets: ["*"] },
+            { app: "wb", targets: ["*"] }
+        ];
+        const onChange = renderGroup([{ name: "workflows", forcePublish }]);
+
+        fireEvent.click(screen.getByRole("button", { name: "Narrow" }));
+
+        expect(getLastValue(onChange)).toEqual([
+            {
+                name: "workflows",
+                forcePublish: [
+                    { app: "wb", targets: ["*"] },
+                    { app: "cms", targets: ["article"] }
+                ]
+            }
         ]);
     });
 });

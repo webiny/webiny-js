@@ -9,11 +9,11 @@
  * API) with a SINGLE-PROCESS, in-process implementation. Background tasks and the scheduler are
  * ROOT-container singletons (below) — mirroring how the AWS handler registers background tasks at root,
  * and the WebSockets connection manager — rather than per-request transports; the scheduler fires timers
- * in-process (vs AWS's EventBridge). The storage variant (and identity provider) is injected via
- * `registerRootStorage`.
+ * in-process (vs AWS's EventBridge). The storage variant is injected via `registerRootStorage`.
  *
- * The identity provider (e.g. `@webiny/self-hosted-auth`'s JWT IdP) must be registered by the variant
- * in `registerRootStorage`, so the RequestIdentityLoader driven by the identity decorator can resolve it.
+ * The identity provider is a project extension (`<SelfHostedAuth />`, Okta, ...). Extensions register
+ * in every tenant scope, and the identity is loaded in the request's tenant scope, so the
+ * RequestIdentityLoader finds it there.
  */
 import { GraphQLSchemaCacheFeature } from "@webiny/api-graphql";
 import { EncryptionKeyCacheFeature } from "@webiny/api-core/features/encryption/index.js";
@@ -49,15 +49,16 @@ import { ProcessOwner } from "@webiny/api-kernel-core";
 import { BackgroundTasksStandaloneFeature } from "@webiny/background-tasks-standalone";
 import { startTaskRecovery } from "@webiny/background-tasks-standalone";
 import { stopBackgroundTasks } from "@webiny/background-tasks-standalone";
+import { DeleteTemporaryUploadsFeature } from "@webiny/api-file-manager-standalone";
 import { FileManagerStandaloneFeature } from "@webiny/api-file-manager-standalone";
 import { registerSchedulerServer, startSchedulerServer } from "~/scheduler/schedulerServer.js";
 import { startBulkActionsServer } from "~/bulkActions/bulkActionsServer.js";
+import { startFileManagerServer } from "~/fileManager/fileManagerServer.js";
 import { createWebsocketsAuthenticator } from "~/websockets/createWebsocketsAuthenticator.js";
 import { EmptyTrashBinsFeature } from "@webiny/api-headless-cms-bulk-actions-standalone";
 import { ConfigPublicUrlsFeature } from "~/publicUrls/feature.js";
 import { StandaloneConfig } from "~/config/abstractions.js";
 import { EnvStandaloneConfig } from "~/config/EnvStandaloneConfig.js";
-import type { BuildParams } from "@webiny/api-core/features/buildParams/index.js";
 import { assertNoBakedSecrets } from "~/config/bakedSecrets.js";
 import { assertFileStorage } from "~/config/assertFileStorage.js";
 import { StandaloneCryptoConfigFeature } from "~/crypto/feature.js";
@@ -75,16 +76,11 @@ export interface CreateWebinyApiHandlerConfig {
      */
     extensions: () => Parameters<typeof registerExtensions>[1];
     /**
-     * Register the storage for this deployment AND the identity provider in the root container.
-     * Unlike the AWS base, the server base bakes in no DB or IdP assumption — the variant supplies
-     * the complete storage + auth wiring. A storage that registers per request puts only its
-     * connection and a `RequestStorage` in the root (see `registerApiRequestStack`). `buildParams`
-     * are the build params the project was built with (requests register their own copy).
+     * Register the storage for this deployment in the root container. Unlike the AWS base, the
+     * server base bakes in no DB assumption: the variant supplies the storage wiring. A storage that registers per request puts only its
+     * connection and a `RequestStorage` in the root (see `registerApiRequestStack`).
      */
-    registerRootStorage: (
-        container: Container,
-        params: { buildParams: BuildParams.Interface }
-    ) => void | Promise<void>;
+    registerRootStorage: (container: Container) => void | Promise<void>;
 }
 
 /*
@@ -192,8 +188,8 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
                 }
             });
 
-            // ── Storage + identity provider (variant-supplied) ─────────
-            await config.registerRootStorage(rootContainer, { buildParams });
+            // ── Storage (variant-supplied) ─────────────────────────────
+            await config.registerRootStorage(rootContainer);
 
             // ── WebSockets transport (root) ────────────────────────────
             // The live sockets, the connection manager and the adapter live in the root as
@@ -246,6 +242,11 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
             // Registers the EmptyTrashBinsEvent handler that the periodic trigger
             // (startBulkActionsServer, onServer below) dispatches.
             EmptyTrashBinsFeature.register(rootContainer);
+
+            // ── File Manager (root) ───────────────────────────────────
+            // Registers the DeleteTemporaryUploadsEvent handler that the periodic trigger
+            // (startFileManagerServer, onServer below) dispatches.
+            DeleteTemporaryUploadsFeature.register(rootContainer);
 
             // ── CORS allowed headers (root) ────────────────────────────
             // The request headers extensions allow in the CORS preflight: read once, at start, for
@@ -310,6 +311,9 @@ export function createWebinyApiHandler(config: CreateWebinyApiHandlerConfig) {
 
             // Start the periodic empty-trash-bin trigger.
             startBulkActionsServer(rootContainer);
+
+            // Start the periodic trigger that deletes old temporary uploads.
+            startFileManagerServer(rootContainer);
 
             /*
              * Take over tasks a restart or another process left behind, at boot and then every

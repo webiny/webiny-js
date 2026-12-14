@@ -22,11 +22,7 @@ class CmsEntryFolderExistsUseCaseImpl implements UseCase.Interface {
         try {
             canEdit = await this.permissions.canEdit();
         } catch (error) {
-            return Result.fail(
-                new WorkflowPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new WorkflowPersistenceError(error));
         }
         if (!canEdit) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: "check folders" }));
@@ -35,11 +31,7 @@ class CmsEntryFolderExistsUseCaseImpl implements UseCase.Interface {
         try {
             return Result.ok(await this.folders.exists({ id: input.id, type: input.type }));
         } catch (error) {
-            return Result.fail(
-                new WorkflowPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new WorkflowPersistenceError(error));
         }
     }
 }

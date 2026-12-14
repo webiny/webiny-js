@@ -255,7 +255,12 @@ export class TaskManagerStore<
             return;
         }
         if (this.taskLogUpdater.isDirty()) {
-            const changes = this.taskLogUpdater.fetch();
+            /**
+             * The update replaces the stored `items`, so the new lines go in after the ones the
+             * log already has: sending only the new ones would keep just the last save's lines.
+             */
+            const { items = [] } = this.taskLogUpdater.fetch();
+            const changes = { items: [...(this.taskLog.items ?? []), ...items] };
             const result = await this.updateTaskLogUseCase.execute(this.taskLog.id, changes);
             if (result.isFail()) {
                 throw result.error;

@@ -2,7 +2,7 @@ import type { StorybookConfig } from "storybook-react-rsbuild";
 import { dirname, join } from "node:path";
 import path from "path";
 import { fileURLToPath } from "node:url";
-import { pluginSvgr } from "@rsbuild/plugin-svgr";
+import { pluginSvg } from "@webiny/build-tools/bundling/svg/pluginSvg.js";
 import tailwindcss from "@tailwindcss/postcss";
 
 function getAbsolutePath(value: string): any {
@@ -44,12 +44,7 @@ const config: StorybookConfig = {
 
         config.plugins = [
             ...(config.plugins || []),
-            pluginSvgr({
-                svgrOptions: {
-                    exportType: "named",
-                    namedExport: "ReactComponent"
-                },
-                mixedImport: true,
+            pluginSvg({
                 include: /packages\/icons\/.*\.svg$/
             })
         ];

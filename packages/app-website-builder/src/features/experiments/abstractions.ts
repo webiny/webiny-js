@@ -1,6 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 import type {
     CreateExperimentInput,
+    CreateVariantInput,
     ExperimentDto,
     UpdateExperimentInput,
     UpdateVariantInput,
@@ -8,6 +10,10 @@ import type {
     VariantDto
 } from "./types.js";
 
+/**
+ * Throws `GatewayError` on any failure, with the API's own code, message and data. `getExperiment` and
+ * `getVariant` return `null` when the API returns no record and no error.
+ */
 export interface IExperimentsGateway {
     listExperiments(pageEntryId: string): Promise<ExperimentDto[]>;
     getExperiment(id: string): Promise<ExperimentDto | null>;
@@ -22,7 +28,7 @@ export interface IExperimentsGateway {
     pauseExperiment(experimentEntryId: string): Promise<boolean>;
     resumeExperiment(experimentEntryId: string): Promise<boolean>;
     getExperimentPaused(experimentEntryId: string): Promise<boolean>;
-    createVariant(input: { experimentId: string; name: string }): Promise<VariantDto>;
+    createVariant(input: CreateVariantInput): Promise<VariantDto>;
     updateVariant(id: string, input: UpdateVariantInput): Promise<VariantDto>;
     deleteVariant(id: string): Promise<boolean>;
 }
@@ -33,4 +39,6 @@ export const ExperimentsGateway = createAbstraction<IExperimentsGateway>(
 
 export namespace ExperimentsGateway {
     export type Interface = IExperimentsGateway;
+    // Thrown, never returned: the use cases turn it into a failed `Result`.
+    export type Error = GatewayError;
 }

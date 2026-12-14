@@ -33,7 +33,7 @@ export type KeyValueComparable = string | number | boolean;
 /**
  * Makes a write conditional. The store checks the record and writes it as one step, so two callers
  * racing for the same key cannot both succeed. A write whose condition does not hold changes nothing
- * and fails with `KeyValueStore/ConditionFailed`.
+ * and fails with `Core/KeyValueStore/ConditionFailed`.
  *
  * An expired record counts as absent, as for `get`. `equals` matches a live record whose whole value
  * is that same string, number or boolean: DynamoDB cannot compare whole maps in a condition, so

@@ -5,3 +5,5 @@ export type { AiChatSummary } from "./abstractions.js";
 export type { AiChatsPage } from "./abstractions.js";
 export type { AiChatSaveFailure } from "./abstractions.js";
 export { AiChatsFeature } from "./feature.js";
+export type { IAiChatsRepositoryErrors } from "./abstractions.js";
+export { AiChatNotFoundError } from "~/domain/aiChat/errors.js";

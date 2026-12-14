@@ -12,9 +12,8 @@ type JobStep = NonNullable<NormalJob["steps"]>[number];
  * Both values are read at BUILD time, so `BUG_REPORTER_ENV` belongs on whichever step runs
  * `webiny build` / `webiny deploy`, not on the step that edits the config.
  *
- * A repository-level secret and variable on purpose, NOT the `next` environment: the standalone
- * variants run without `environment: next` (see createStandaloneJobs), so an environment secret
- * would reach the AWS jobs only and leave sqlite / postgres silently in compose mode.
+ * A repository-level secret and variable on purpose: no E2E job uses a GitHub environment, so an
+ * environment secret would reach none of them and leave every variant silently in compose mode.
  */
 export const BUG_REPORTER_ENV: Record<string, string> = {
     BUG_REPORT_GITHUB_TOKEN: "${{ secrets.BUG_REPORT_GITHUB_TOKEN }}",

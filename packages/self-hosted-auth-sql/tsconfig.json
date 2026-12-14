@@ -5,6 +5,7 @@
     { "path": "../api-core-sql" },
     { "path": "../error" },
     { "path": "../feature" },
+    { "path": "../project" },
     { "path": "../self-hosted-auth" }
   ],
   "compilerOptions": {
@@ -20,6 +21,8 @@
       "@webiny/error": ["../error/src"],
       "@webiny/feature/*": ["../feature/src/*"],
       "@webiny/feature": ["../feature/src"],
+      "@webiny/project/*": ["../project/src/*"],
+      "@webiny/project": ["../project/src"],
       "@webiny/self-hosted-auth/*": ["../self-hosted-auth/src/*"],
       "@webiny/self-hosted-auth": ["../self-hosted-auth/src"]
     }

@@ -1,4 +1,4 @@
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, observableRef } from "mobx";
 import { CommandOption } from "~/Command/domain/CommandOption.js";
 import type { MultiAutoCompleteOption } from "../../domains/index.js";
 import type { IMultiAutoCompleteInputPresenter } from "./MultiAutoCompleteInputPresenter.js";
@@ -51,7 +51,8 @@ class MultiAutoCompletePresenter implements IMultiAutoCompletePresenter {
         this.inputPresenter = inputPresenter;
         this.selectedOptionsPresenter = selectedOptionsPresenter;
         this.optionsListPresenter = optionsListPresenter;
-        makeAutoObservable(this);
+        // `params` holds React elements (icons, labels); deep-observing them breaks React 19 dev builds.
+        makeAutoObservable<this, "params">(this, { params: observableRef });
     }
 
     init(params: MultiAutoCompletePresenterParams) {

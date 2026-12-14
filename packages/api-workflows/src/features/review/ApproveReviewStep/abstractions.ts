@@ -2,6 +2,7 @@ import { createAbstraction, type Result } from "@webiny/feature/api";
 import type { ReviewData } from "~/domain/review/types.js";
 import type {
     ReviewInvalidStateError,
+    ReviewNotCandidateError,
     ReviewNotFoundError,
     ReviewNotOwnerError,
     ReviewPersistenceError,
@@ -15,6 +16,7 @@ export interface IApproveReviewStepUseCaseErrors {
     invalidState: ReviewInvalidStateError;
     stepNotCurrent: ReviewStepNotCurrentError;
     notOwner: ReviewNotOwnerError;
+    notCandidate: ReviewNotCandidateError;
     persistence: ReviewPersistenceError;
     targetSync: ReviewTargetSyncError;
 }

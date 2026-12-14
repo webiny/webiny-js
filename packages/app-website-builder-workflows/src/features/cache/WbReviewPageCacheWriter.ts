@@ -1,4 +1,5 @@
 import type { ReviewCacheRef } from "@webiny/app-workflows/review/cache/IReviewCacheWriter.js";
+import { SystemWorkflow } from "@webiny/app-workflows/review/domain/SystemWorkflow.js";
 import type { SystemWorkflowValue } from "@webiny/app-workflows/review/domain/types.js";
 import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
 import { FullPageCache } from "@webiny/app-website-builder/features/pages/shared/abstractions.js";
@@ -32,8 +33,20 @@ class WbReviewPageCacheWriterImpl implements Abstraction.Interface {
             return Page.create({ ...page, system });
         };
 
-        this.pageListCache.updateItems(updatePage);
-        this.fullPageCache.updateItems(updatePage);
+        const differs = (cache: PageListCache.Interface | FullPageCache.Interface): boolean => {
+            const cached = cache.getItem(page => page.id === ref.targetRevisionId);
+            if (!cached) {
+                return false;
+            }
+            return !SystemWorkflow.equals(cached.system?.workflow, workflow);
+        };
+
+        if (differs(this.pageListCache)) {
+            this.pageListCache.updateItems(updatePage);
+        }
+        if (differs(this.fullPageCache)) {
+            this.fullPageCache.updateItems(updatePage);
+        }
     }
 }
 

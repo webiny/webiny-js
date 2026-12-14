@@ -71,7 +71,7 @@ describe("WbContentReviews under the real admin and router configs", () => {
         cleanup();
     });
 
-    it("registers the route, the menu item and the two widgets", async () => {
+    it("registers the route and the menu item, and no widget: the dashboard widgets are shared (D1)", async () => {
         const container = new Container();
         container.registerInstance(WbReviewContentAdapter, {} as unknown as IReviewContentAdapter);
         container.registerInstance(WbReviewRowProvider, {
@@ -100,8 +100,6 @@ describe("WbContentReviews under the real admin and router configs", () => {
             );
         });
         expect(probe.getAttribute("data-menus")).toBe("workflows.wb.contentReviews:wb");
-        expect(probe.getAttribute("data-widgets")).toBe(
-            "workflows.wb.review:right,workflows.wb.requested:right"
-        );
+        expect(probe.getAttribute("data-widgets")).toBe("");
     });
 });

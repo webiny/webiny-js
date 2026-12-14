@@ -14,7 +14,12 @@ export interface ISmtpSettingsViewModel {
 
 export interface ISmtpSettingsPresenter {
     vm: ISmtpSettingsViewModel;
+    /** Loads the stored settings. A failure is shown as an error notification. */
     load(): Promise<void>;
+    /**
+     * Resolves `false` when the form is invalid or a test email is sending, and `true` once saved.
+     * Rejects with the save's error when the API refuses it.
+     */
     save(): Promise<boolean>;
 }
 

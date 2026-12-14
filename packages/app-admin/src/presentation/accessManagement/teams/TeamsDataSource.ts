@@ -16,7 +16,10 @@ export class TeamsDataSource extends LocalDataSource<Team> {
     }
 
     protected async load(): Promise<void> {
-        await this.listTeamsUseCase.execute();
+        const result = await this.listTeamsUseCase.execute();
+        if (result.isFail()) {
+            throw result.error;
+        }
     }
 
     protected searchIn(team: Team): Array<string | null | undefined> {

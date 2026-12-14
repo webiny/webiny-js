@@ -9,7 +9,7 @@ import {
 import { createContextHandler } from "~tests/__helpers/handler.js";
 import { expectOk } from "~tests/__helpers/fixtures.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import {
     registerTestAutomation,
     TEST_AUTOMATION_ID,
@@ -128,7 +128,7 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
 
         expect(result.error.code).toBe("Workflows/Workflow/Persistence");
         expect(result.error.message).toBe(FIXED_MESSAGE);
-        expect(hasErrorSource(result.error)).toBe(true);
+        expect(PersistenceError.hasSource(result.error)).toBe(true);
         expect(loggedErrors).toEqual([]);
     });
 
@@ -222,7 +222,7 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
 
         const result = await listAutomations.execute();
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "list automations" });
     });
 
@@ -233,7 +233,7 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
             .resolve(IdentityContext)
             .withIdentity(new AnonymousIdentity(), () => listAutomations.execute());
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
     it("returns the lookup error when the permission check throws (R87)", async () => {
@@ -244,6 +244,7 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }
@@ -253,7 +254,7 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
 
         expect(result.error.code).toBe("Workflows/Workflow/Lookup");
         expect(result.error.message).toBe("A lookup the workflow editor needs failed.");
-        expect(hasErrorSource(result.error) && result.error.source.message).toBe(
+        expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "Permissions are down."
         );
         expect(loggedErrors).toEqual([]);

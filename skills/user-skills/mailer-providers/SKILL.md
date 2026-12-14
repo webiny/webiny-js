@@ -185,8 +185,11 @@ export default createFeature({
 
 The settings are read and saved through `mailer.getTransportSettings` and
 `mailer.saveTransportSettings` in the GraphQL API, with the settings as JSON. In the Admin app,
-`TransportSettingsGateway` from `@webiny/app-mailer` calls them, so the form only decorates
-`MailerTransportSettings`. Optional fields on the definition:
+`GetTransportSettingsUseCase` and `SaveTransportSettingsUseCase` from `@webiny/app-mailer` call
+them, so the form only decorates `MailerTransportSettings`. Both return a `Result`: check
+`result.isFail()` and read `result.error` (for example `result.error.is("Mailer/Settings/Validation")`
+narrows to `MailerSettingsValidationError`, whose `data.errors` lists the invalid fields). Settings
+that were never saved come back with `settings: null`. Optional fields on the definition:
 
 | Field             | Purpose                                                                    |
 | ----------------- | -------------------------------------------------------------------------- |

@@ -8,8 +8,8 @@ class UnpublishPageUseCaseWithLoadingImpl implements UseCaseAbstraction.Interfac
         private decoratee: UseCaseAbstraction.Interface
     ) {}
 
-    async execute(params: UseCaseAbstraction.Params) {
-        await this.loadingRepository.runCallBack(
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        return this.loadingRepository.runCallBack(
             this.decoratee.execute(params),
             loadingActions.unpublish
         );

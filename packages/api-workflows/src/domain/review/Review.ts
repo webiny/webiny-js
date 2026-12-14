@@ -33,9 +33,6 @@ import {
 const REQUESTER_OWNER_REASON =
     "The resolved owner is the requester, who cannot review their own content.";
 
-/** A requested title, trimmed, has at least this many characters (D100, D135). */
-export const REVIEW_TITLE_MIN_LENGTH = 5;
-
 /** A rejection comment, trimmed, has at least this many characters (D100). */
 export const REJECT_COMMENT_MIN_LENGTH = 10;
 
@@ -45,10 +42,8 @@ export interface ReviewRequestParams {
     model: string;
     targetId: string;
     targetRevisionId: string;
-    /** The target's title; the review title when `requestedTitle` is missing or blank. */
+    /** The target's title; the review title. A blank one falls back to the target id. */
     title: string;
-    /** The title the requester typed (D135); trimmed, at least 5 characters when given. */
-    requestedTitle?: string | null;
     targetContext: TargetContext;
     picks: ReviewPick[];
     requester: Actor;
@@ -83,7 +78,7 @@ export interface ReviewTakeOverParams extends ReviewActorParams {
     notifyPreviousOwner?: boolean;
 }
 
-/** `actorTeamIds` is not read by approve or reject: only the owner decides (spec 5.1). */
+/** A user owner must still be in one of the step's candidate teams (`actorTeamIds`); AI and automation owners have none. */
 export interface ReviewDecisionParams extends ReviewActorParams {
     comment: string | null;
     /** The findings of an AI decision, stored on the step (R171); omitted means none. */
@@ -95,6 +90,12 @@ export interface ReviewCancelParams {
     now: string;
     /** Recorded on the cancelled fact (D134); omitted for a normal cancel. */
     reason?: string | null;
+}
+
+export interface ReviewOverrideParams {
+    /** Who force published the target; recorded as `overriddenBy` and on the fact. */
+    actor: Actor;
+    now: string;
 }
 
 export interface ReviewReassignToCheckParams extends ReviewStepParams {
@@ -132,6 +133,13 @@ export interface ReviewRestartParams extends ReviewStepParams {
     now: string;
 }
 
+/** The folder the target is in now; `id: null` is the root folder. */
+export interface ReviewTargetFolderParams {
+    id: string | null;
+    /** The folder type, e.g. "cms:article". */
+    type: string;
+}
+
 /** A human-held `inReview` step and its owner, as the take-over guard found them. */
 interface ReviewHeldStep {
     step: ReviewStep;
@@ -153,7 +161,8 @@ export type ReviewTakeOverError =
 export type ReviewDecisionError =
     | ReviewInvalidStateError
     | ReviewStepNotCurrentError
-    | ReviewNotOwnerError;
+    | ReviewNotOwnerError
+    | ReviewNotCandidateError;
 
 /** Reject adds the comment rule (D100) to the decision rules. */
 export type ReviewRejectError = ReviewDecisionError | ReviewValidationError;
@@ -211,14 +220,6 @@ export class Review {
                 new ReviewValidationError(`The workflow "${params.workflow.name}" has no steps.`)
             );
         }
-        const requestedTitle = params.requestedTitle?.trim() ?? "";
-        if (requestedTitle && requestedTitle.length < REVIEW_TITLE_MIN_LENGTH) {
-            return Result.fail(
-                new ReviewValidationError(
-                    `The review title must have at least ${REVIEW_TITLE_MIN_LENGTH} characters.`
-                )
-            );
-        }
 
         const picks = new Map<string, string>();
         for (const pick of params.picks) {
@@ -269,7 +270,7 @@ export class Review {
             targetId: params.targetId,
             targetRevisionId: params.targetRevisionId,
             // Fixed from here on: no operation changes the title (D135).
-            title: requestedTitle || params.title,
+            title: params.title.trim() || params.targetId,
             isActive: true,
             state: "inProgress",
             currentStepId: null,
@@ -285,6 +286,8 @@ export class Review {
             steps,
             createdBy: { ...params.requester },
             cancelledBy: null,
+            overriddenBy: null,
+            overriddenOn: null,
             createdOn: params.now,
             savedOn: params.now,
             lastChangedOn: params.now
@@ -615,6 +618,39 @@ export class Review {
         return Result.ok();
     }
 
+    public checkOverride(): Result<void, ReviewInvalidStateError> {
+        return Review.toCheck(this.guardOverride());
+    }
+
+    /**
+     * Marks the review force published (spec 4): the target was published while the review was in
+     * progress or rejected. Modelled like a rejection: the interrupted step (the current step)
+     * becomes `overridden` and stays current, so the review stays active and keeps its owner and
+     * candidate teams. A rejected step becomes `overridden` too; its rejection stays in the facts.
+     */
+    public override(params: ReviewOverrideParams): Result<void, ReviewInvalidStateError> {
+        const guard = this.guardOverride();
+        if (guard.isFail()) {
+            return Result.fail(guard.error);
+        }
+        const step = guard.value;
+        const fromStepState = step.state;
+
+        step.state = "overridden";
+        step.finishedOn ??= params.now;
+        this.data.state = "overridden";
+        this.data.overriddenBy = { ...params.actor };
+        this.data.overriddenOn = params.now;
+        this.facts.push({
+            type: "overridden",
+            occurredOn: params.now,
+            actor: { ...params.actor },
+            stepId: step.id,
+            fromStepState
+        });
+        return Result.ok();
+    }
+
     /**
      * Reassign is possible on an `awaiting` or human-owned `inReview` step (D33). Who may reassign
      * (`reassign`) is checked by the app wrapper with `canReassignByPermission` (D132, R41).
@@ -761,6 +797,27 @@ export class Review {
     }
 
     /**
+     * Points `targetContext.folder` at the folder the target is in now (the root clears it), so
+     * the folder-based list read filter follows the target. Records no fact and leaves
+     * `lastChangedOn` alone: no review event happened. Returns whether the folder changed.
+     */
+    public setTargetFolder(folder: ReviewTargetFolderParams): boolean {
+        const current = this.data.targetContext.folder;
+        if (!folder.id) {
+            if (!current) {
+                return false;
+            }
+            this.data.targetContext.folder = null;
+            return true;
+        }
+        if (current?.id === folder.id && current.type === folder.type) {
+            return false;
+        }
+        this.data.targetContext.folder = { id: folder.id, type: folder.type };
+        return true;
+    }
+
+    /**
      * Called by the single save path before persisting (D19). Derives the review-level fields from
      * the steps; `lastChangedOn` moves only when a review event happened (D119), and never
      * backwards: it becomes the later of the stored value and the newest unpulled fact. Cancel
@@ -865,6 +922,16 @@ export class Review {
         const step = this.findCurrentStep();
         if (this.data.state !== "inProgress") {
             return Result.fail(this.createInvalidStateError("cancel", step));
+        }
+        return Result.ok(step);
+    }
+
+    /** The interrupted step of a review that can still be overridden: in progress or rejected. */
+    private guardOverride(): Result<ReviewStep, ReviewInvalidStateError> {
+        const step = this.resolveCurrentStep();
+        const overridable = this.data.state === "inProgress" || this.data.state === "rejected";
+        if (!overridable || !step) {
+            return Result.fail(this.createInvalidStateError("override", step));
         }
         return Result.ok(step);
     }
@@ -1045,6 +1112,17 @@ export class Review {
                 new ReviewNotOwnerError({ reviewId: this.data.id, stepId: step.id })
             );
         }
+        // A user owner who left every candidate team can no longer decide (spec 5.1); AI and automation owners have no teams.
+        if (actor.type === "user") {
+            const isCandidate = params.actorTeamIds.some(teamId =>
+                step.candidateTeamIds.includes(teamId)
+            );
+            if (!isCandidate) {
+                return Result.fail(
+                    new ReviewNotCandidateError({ reviewId: this.data.id, stepId: step.id })
+                );
+            }
+        }
         return Result.ok(step);
     }
 
@@ -1054,6 +1132,9 @@ export class Review {
         }
         if (current.state === "approved") {
             return "approved";
+        }
+        if (current.state === "overridden") {
+            return "overridden";
         }
         return "inProgress";
     }

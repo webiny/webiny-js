@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { CmsContext } from "@webiny/api-headless-cms/types/index.js";
 import {
     ScheduleActionUseCase,
@@ -13,7 +14,7 @@ import {
     requestPageReview,
     storeWbWorkflow
 } from "~tests/__helpers/engine.js";
-import { READER, WB_READER } from "~tests/__helpers/identities.js";
+import { READER, WB_FORCE_PUBLISHER, WB_READER } from "~tests/__helpers/identities.js";
 import {
     recordScheduleAction,
     scheduledRequests
@@ -21,8 +22,9 @@ import {
 
 const PAGE_NAMESPACE = "WebsiteBuilder/Type/page";
 
-const createContext = () => {
+const createContext = (permissions?: SecurityPermission[]) => {
     return createUserContext({
+        permissions,
         permissionsByIdentity: { [READER.id]: WB_READER },
         legacyPlugins: [recordScheduleAction]
     });
@@ -82,7 +84,8 @@ describe("WB schedule page publish rule", () => {
     });
 
     it("refuses to schedule the publish while the review is in progress, rejected or cancelled", async () => {
-        const context = await createContext();
+        const context = await createContext(WB_FORCE_PUBLISHER);
+        // A force publisher can publish now, but still cannot schedule a blocked page.
         await storeWbWorkflow(context);
         const inProgress = await createPage(context, { title: "In progress" });
         await requestPageReview(context, inProgress);

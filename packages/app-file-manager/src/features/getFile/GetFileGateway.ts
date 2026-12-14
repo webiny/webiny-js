@@ -1,5 +1,5 @@
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WebinySdk } from "@webiny/app-admin/features/webinySdk/abstractions.js";
-import type { FmFile } from "../shared/types.js";
 import { FileFieldsProvider } from "../shared/abstractions.js";
 import { GetFileGateway as GatewayAbstraction, type GetFileGatewayParams } from "./abstractions.js";
 
@@ -9,7 +9,7 @@ class GetFileGatewayImpl implements GatewayAbstraction.Interface {
         private fileFieldsProvider: FileFieldsProvider.Interface
     ) {}
 
-    async execute(params: GetFileGatewayParams): Promise<FmFile> {
+    async execute(params: GetFileGatewayParams): GatewayAbstraction.Return {
         const fields = await this.fileFieldsProvider.execute();
         const result = await this.sdk.fileManager.getFile({
             id: params.id,
@@ -17,10 +17,10 @@ class GetFileGatewayImpl implements GatewayAbstraction.Interface {
         });
 
         if (result.isFail()) {
-            throw new Error(result.error.message);
+            throw GatewayError.fromSdkError(result.error);
         }
 
-        return result.value;
+        return result.value ?? null;
     }
 }
 

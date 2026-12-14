@@ -413,46 +413,26 @@ class CognitoPresenterImpl implements CognitoPresenterAbstraction.Interface {
             this.isLoggingIn = true;
         });
 
-        // While the app reloads on another tenant, the loader stays on.
-        let switchingTenant = false;
-
-        try {
-            const result = await this.logInUseCase.execute({
-                idTokenProvider: async () => {
-                    const session = await fetchAuthSession();
-                    const idToken = session.tokens?.idToken;
-                    if (!idToken) {
-                        throw new Error("No ID token available.");
-                    }
-                    return idToken.toString();
-                },
-                logoutCallback: () => {
-                    signOut();
-                    runInAction(() => {
-                        this.authState = "signIn";
-                        this.authData = null;
-                    });
+        const result = await this.logInUseCase.execute({
+            idTokenProvider: async () => {
+                const session = await fetchAuthSession();
+                const idToken = session.tokens?.idToken;
+                if (!idToken) {
+                    throw new Error("No ID token available.");
                 }
-            });
+                return idToken.toString();
+            },
+            logoutCallback: () => {
+                signOut();
+                runInAction(() => {
+                    this.authState = "signIn";
+                    this.authData = null;
+                });
+            }
+        });
 
-            switchingTenant = result.type === "switchingTenant";
-
-            runInAction(() => {
-                switch (result.type) {
-                    case "loggedIn":
-                        this.authState = "signedIn";
-                        break;
-                    case "selectTenant":
-                        this.tenants = result.tenants;
-                        this.authState = "selectTenant";
-                        break;
-                    case "noTenantAccess":
-                        this.authState = "noTenantAccess";
-                        break;
-                }
-            });
-        } catch (error) {
-            console.error("Error during sign in:", error);
+        if (result.isFail()) {
+            console.error("Error during sign in:", result.error);
 
             // Sign out of Cognito, so the user can sign in again (with this or another account).
             try {
@@ -465,17 +445,35 @@ class CognitoPresenterImpl implements CognitoPresenterAbstraction.Interface {
                 this.authState = "signIn";
                 this.message = {
                     title: "Login Failed",
-                    text: error.message,
+                    text: result.error.message,
                     type: "danger"
                 };
+                this.isLoggingIn = false;
             });
-        } finally {
-            if (!switchingTenant) {
-                runInAction(() => {
-                    this.isLoggingIn = false;
-                });
-            }
+            return;
         }
+
+        const outcome = result.value;
+
+        runInAction(() => {
+            switch (outcome.type) {
+                case "loggedIn":
+                    this.authState = "signedIn";
+                    break;
+                case "selectTenant":
+                    this.tenants = outcome.tenants;
+                    this.authState = "selectTenant";
+                    break;
+                case "noTenantAccess":
+                    this.authState = "noTenantAccess";
+                    break;
+            }
+
+            // While the app reloads on another tenant, the loader stays on.
+            if (outcome.type !== "switchingTenant") {
+                this.isLoggingIn = false;
+            }
+        });
     }
 
     private async checkUrl(): Promise<void> {
@@ -494,7 +492,14 @@ class CognitoPresenterImpl implements CognitoPresenterAbstraction.Interface {
                 this.handleSignedIn();
             }
         } catch {
-            // Not authenticated, stay on signIn
+            // Amplify keeps the stored tokens when a token refresh fails for a transient reason.
+            // Sign-in, with credentials or a federated provider, refuses to run while they are
+            // stored, so close the session before the sign-in form shows.
+            try {
+                await signOut();
+            } catch {
+                // The sign-in form shows either way.
+            }
         } finally {
             runInAction(() => {
                 this.checkingSession = false;

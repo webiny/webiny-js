@@ -118,7 +118,7 @@ describe("Granting permissions: only what the caller holds", () => {
             const result = await container.resolve(CreateApiKeyUseCase).execute(input);
 
             expect(result.isFail()).toBe(true);
-            expect(result.error?.code).toBe("ApiKey/NotAuthorized");
+            expect(result.error?.code).toBe("Security/ApiKey/NotAuthorized");
         });
 
         it("refuses to update an API key without full access", async () => {
@@ -131,7 +131,7 @@ describe("Granting permissions: only what the caller holds", () => {
                 .execute(created.value!.id, { permissions: [{ name: "*" }] });
 
             expect(result.isFail()).toBe(true);
-            expect(result.error?.code).toBe("ApiKey/NotAuthorized");
+            expect(result.error?.code).toBe("Security/ApiKey/NotAuthorized");
         });
 
         it("code running without authorization may create an API key", async () => {
@@ -222,7 +222,7 @@ describe("Granting permissions: only what the caller holds", () => {
                 });
 
                 expect(result.isFail()).toBe(true);
-                expect(result.error?.code).toBe("NOT_AUTHORIZED");
+                expect(result.error?.code).toBe("Security/Identity/NotAuthorized");
             }
         });
 
@@ -235,7 +235,7 @@ describe("Granting permissions: only what the caller holds", () => {
                 .execute(role.id, { permissions: [{ name: "*" }] });
 
             expect(result.isFail()).toBe(true);
-            expect(result.error?.code).toBe("NOT_AUTHORIZED");
+            expect(result.error?.code).toBe("Security/Identity/NotAuthorized");
 
             const allowed = await container
                 .resolve(UpdateRoleUseCase)
@@ -252,7 +252,7 @@ describe("Granting permissions: only what the caller holds", () => {
                 .execute(role.id, { permissions: [] });
 
             expect(result.isFail()).toBe(true);
-            expect(result.error?.code).toBe("NOT_AUTHORIZED");
+            expect(result.error?.code).toBe("Security/Identity/NotAuthorized");
         });
 
         it("refuses to update or delete a system role", async () => {
@@ -262,11 +262,11 @@ describe("Granting permissions: only what the caller holds", () => {
                 .resolve(UpdateRoleUseCase)
                 .execute(role.id, { name: "Renamed" });
             expect(updated.isFail()).toBe(true);
-            expect(updated.error?.code).toBe("CANNOT_UPDATE_SYSTEM_ROLES");
+            expect(updated.error?.code).toBe("Security/Role/CannotUpdateSystemRole");
 
             const deleted = await container.resolve(DeleteRoleUseCase).execute(role.id);
             expect(deleted.isFail()).toBe(true);
-            expect(deleted.error?.code).toBe("CANNOT_DELETE_SYSTEM_ROLES");
+            expect(deleted.error?.code).toBe("Security/Role/CannotDeleteSystemRole");
         });
 
         it("code running without authorization may delete a system role (installer rollback)", async () => {
@@ -306,7 +306,7 @@ describe("Granting permissions: only what the caller holds", () => {
             const result = await createTeam([fullAccess.id]);
 
             expect(result.isFail()).toBe(true);
-            expect(result.error?.code).toBe("NOT_AUTHORIZED");
+            expect(result.error?.code).toBe("Security/Identity/NotAuthorized");
         });
 
         it("refuses to add a role that has more than the caller holds to a team", async () => {
@@ -320,7 +320,7 @@ describe("Granting permissions: only what the caller holds", () => {
                 .execute(team.value!.id, { roles: [fullAccess.id] });
 
             expect(result.isFail()).toBe(true);
-            expect(result.error?.code).toBe("NOT_AUTHORIZED");
+            expect(result.error?.code).toBe("Security/Identity/NotAuthorized");
         });
     });
 
@@ -352,7 +352,7 @@ describe("Granting permissions: only what the caller holds", () => {
                 .resolve(CreateUserUseCase)
                 .execute(userInput("admin@example.com", [fullAccess.id]));
             expect(created.isFail()).toBe(true);
-            expect(created.error?.code).toBe("AdminUser/NotAuthorized");
+            expect(created.error?.code).toBe("Security/AdminUser/NotAuthorized");
         });
 
         it("refuses to assign a team whose roles have more than the caller holds", async () => {
@@ -373,7 +373,7 @@ describe("Granting permissions: only what the caller holds", () => {
                 .execute(userInput("admin@example.com", [], [team.value!.id]));
 
             expect(created.isFail()).toBe(true);
-            expect(created.error?.code).toBe("AdminUser/NotAuthorized");
+            expect(created.error?.code).toBe("Security/AdminUser/NotAuthorized");
         });
 
         it("refuses to give an existing user a role with more than the caller holds", async () => {
@@ -389,7 +389,7 @@ describe("Granting permissions: only what the caller holds", () => {
                 .execute(user.value!.id, { roles: [fullAccess.id] });
 
             expect(result.isFail()).toBe(true);
-            expect(result.error?.code).toBe("AdminUser/NotAuthorized");
+            expect(result.error?.code).toBe("Security/AdminUser/NotAuthorized");
         });
 
         it("refuses to manage a user who has more than the caller holds", async () => {
@@ -405,7 +405,7 @@ describe("Granting permissions: only what the caller holds", () => {
                 .execute(admin.value!.id, { firstName: "Renamed", roles: [] });
 
             expect(result.isFail()).toBe(true);
-            expect(result.error?.code).toBe("AdminUser/NotAuthorized");
+            expect(result.error?.code).toBe("Security/AdminUser/NotAuthorized");
         });
 
         it("refuses to delete a user who has more than the caller holds", async () => {
@@ -419,7 +419,7 @@ describe("Granting permissions: only what the caller holds", () => {
             const result = await container.resolve(DeleteUserUseCase).execute(admin.value!.id);
 
             expect(result.isFail()).toBe(true);
-            expect(result.error?.code).toBe("AdminUser/NotAuthorized");
+            expect(result.error?.code).toBe("Security/AdminUser/NotAuthorized");
         });
 
         it("lets the caller delete a user whose roles they could assign", async () => {

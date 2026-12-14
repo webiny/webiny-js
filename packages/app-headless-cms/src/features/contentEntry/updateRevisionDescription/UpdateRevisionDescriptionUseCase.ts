@@ -2,12 +2,11 @@ import {
     UpdateRevisionDescriptionUseCase as UseCaseAbstraction,
     UpdateRevisionDescriptionRepository
 } from "./abstractions.js";
-import type { IUpdateRevisionDescriptionParams } from "./abstractions.js";
 
 class UpdateRevisionDescriptionUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdateRevisionDescriptionRepository.Interface) {}
 
-    async execute(params: IUpdateRevisionDescriptionParams) {
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(params);
     }
 }

@@ -5,9 +5,8 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ERROR_FIELDS } from "~/review/gateway/reviewFields.js";
-import { SettingsErrorCode } from "~/settings/domain/SettingsErrorCode.js";
 import type { WorkflowSettingsDto } from "./dto.js";
 import { WorkflowSettingsGateway as GatewayAbstraction } from "./abstractions.js";
 import { WorkflowSettingsGateway } from "./WorkflowSettingsGateway.js";
@@ -118,7 +117,7 @@ describe("WorkflowSettingsGateway (R317, R346)", () => {
 
         const promise = gateway.updateSettings(SETTINGS);
 
-        await expect(promise).rejects.toBeInstanceOf(GraphQLOperationError);
+        await expect(promise).rejects.toBeInstanceOf(GatewayError);
         await expect(promise).rejects.toMatchObject({
             code: "Workflows/Settings/Validation",
             message: "This user is already in the list. Edit it instead.",
@@ -128,7 +127,7 @@ describe("WorkflowSettingsGateway (R317, R346)", () => {
 
     describe("errors (R346)", () => {
         it.each(operationCases)(
-            "$name throws a GraphQLOperationError with the code, message and data of an error envelope",
+            "$name throws a GatewayError with the code, message and data of an error envelope",
             async operationCase => {
                 const data = { action: "change the workflow settings" };
                 client.execute.mockResolvedValue({
@@ -136,7 +135,7 @@ describe("WorkflowSettingsGateway (R317, R346)", () => {
                         [operationCase.field]: {
                             data: null,
                             error: {
-                                code: SettingsErrorCode.NotAuthorized,
+                                code: "Workflows/Workflow/NotAuthorized",
                                 message: "You are not allowed to change the workflow settings.",
                                 data
                             }
@@ -146,9 +145,9 @@ describe("WorkflowSettingsGateway (R317, R346)", () => {
 
                 const promise = operationCase.run(gateway);
 
-                await expect(promise).rejects.toBeInstanceOf(GraphQLOperationError);
+                await expect(promise).rejects.toBeInstanceOf(GatewayError);
                 await expect(promise).rejects.toMatchObject({
-                    code: SettingsErrorCode.NotAuthorized,
+                    code: "Workflows/Workflow/NotAuthorized",
                     message: "You are not allowed to change the workflow settings.",
                     data
                 });
@@ -173,11 +172,10 @@ describe("WorkflowSettingsGateway (R317, R346)", () => {
 
                 const promise = operationCase.run(gateway);
 
-                await expect(promise).rejects.toBeInstanceOf(GraphQLOperationError);
+                await expect(promise).rejects.toBeInstanceOf(GatewayError);
                 await expect(promise).rejects.toMatchObject({
                     code: "Workflows/Settings/Persistence",
-                    message: "The request failed.",
-                    data: null
+                    message: "The operation failed."
                 });
             }
         );
@@ -191,22 +189,26 @@ describe("WorkflowSettingsGateway (R317, R346)", () => {
 
                 const promise = operationCase.run(gateway);
 
-                await expect(promise).rejects.toBeInstanceOf(GraphQLOperationError);
+                await expect(promise).rejects.toBeInstanceOf(GatewayError);
                 await expect(promise).rejects.toMatchObject({
                     message: "The request failed.",
-                    code: null,
-                    data: null
+                    code: GatewayError.DEFAULT_CODE
                 });
             }
         );
 
         it.each(operationCases)(
-            "$name lets a transport failure pass as it is",
+            "$name throws a failure of the client as a GatewayError with the default code",
             async operationCase => {
-                const failure = new Error("Network down.");
-                client.execute.mockRejectedValue(failure);
+                client.execute.mockRejectedValue(new Error("Network down."));
 
-                await expect(operationCase.run(gateway)).rejects.toBe(failure);
+                const promise = operationCase.run(gateway);
+
+                await expect(promise).rejects.toBeInstanceOf(GatewayError);
+                await expect(promise).rejects.toMatchObject({
+                    message: "Network down.",
+                    code: GatewayError.DEFAULT_CODE
+                });
             }
         );
     });

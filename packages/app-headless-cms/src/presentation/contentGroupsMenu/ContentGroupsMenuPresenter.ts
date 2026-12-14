@@ -32,12 +32,15 @@ class ContentGroupsMenuPresenterImpl implements IContentGroupsMenuPresenter {
     }
 
     async init(): Promise<void> {
-        try {
-            await this.listModelGroupsUseCase.execute();
-        } finally {
-            runInAction(() => {
-                this.loading = false;
-            });
+        const result = await this.listModelGroupsUseCase.execute();
+
+        runInAction(() => {
+            this.loading = false;
+        });
+
+        // The interface rejects on failure, as it did before the use case returned a `Result`.
+        if (result.isFail()) {
+            throw result.error;
         }
     }
 }

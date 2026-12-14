@@ -1,14 +1,34 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { ILinkUserGatewayParams, ILinkUserGatewayResult } from "./LinkUserGateway.js";
+import type {
+    UserEmailTakenError,
+    UserNotAuthorizedError,
+    UserNotFoundError,
+    UserPersistenceError,
+    UserValidationError
+} from "~/domain/adminUser/errors.js";
 
 export type ILinkUserUseCaseParams = ILinkUserGatewayParams;
 export type ILinkUserUseCaseResult = ILinkUserGatewayResult;
+
+export interface ILinkUserErrors {
+    emailTaken: UserEmailTakenError;
+    notFound: UserNotFoundError;
+    validation: UserValidationError;
+    notAuthorized: UserNotAuthorizedError;
+    persistence: UserPersistenceError;
+    domain: DomainError;
+}
+
+type UseCaseError = ILinkUserErrors[keyof ILinkUserErrors];
 
 /**
  * Gives a person whose account exists in another tenant access to the current tenant.
  */
 export interface ILinkUserUseCase {
-    execute(params: ILinkUserUseCaseParams): Promise<ILinkUserUseCaseResult>;
+    execute(params: ILinkUserUseCaseParams): Promise<Result<ILinkUserUseCaseResult, UseCaseError>>;
 }
 
 export const LinkUserUseCase = createAbstraction<ILinkUserUseCase>("LinkUserUseCase");
@@ -16,5 +36,6 @@ export const LinkUserUseCase = createAbstraction<ILinkUserUseCase>("LinkUserUseC
 export namespace LinkUserUseCase {
     export type Interface = ILinkUserUseCase;
     export type Params = ILinkUserUseCaseParams;
-    export type Result = ILinkUserUseCaseResult;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<ILinkUserUseCaseResult, UseCaseError>>;
 }

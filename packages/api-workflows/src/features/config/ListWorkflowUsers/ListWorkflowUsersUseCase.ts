@@ -42,14 +42,7 @@ class ListWorkflowUsersUseCaseImpl implements UseCase.Interface {
         }
 
         // R287: read again on every request, never cached at registration.
-        let teamsEnabled: boolean;
-        try {
-            teamsEnabled = this.featureFlags.get().isEnabled(TEAMS_FEATURE_FLAG);
-        } catch (error) {
-            return Result.fail(
-                new WorkflowLookupError(error instanceof Error ? error : new Error(String(error)))
-            );
-        }
+        const teamsEnabled = this.featureFlags.get().isEnabled(TEAMS_FEATURE_FLAG);
 
         // R286: an ids lookup ignores the team filter. An empty filter, or a filter while teams
         // are off, matches no user, so there is nothing to look up.
@@ -73,9 +66,7 @@ class ListWorkflowUsersUseCaseImpl implements UseCase.Interface {
                 return this.listUsers.execute(listInput);
             });
         } catch (error) {
-            return Result.fail(
-                new WorkflowLookupError(error instanceof Error ? error : new Error(String(error)))
-            );
+            return Result.fail(new WorkflowLookupError(error));
         }
         if (listed.isFail()) {
             return Result.fail(new WorkflowLookupError(listed.error));

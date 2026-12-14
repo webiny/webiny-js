@@ -18,10 +18,10 @@
     "Adrian Smijulj <adrian@webiny.com>"
   ],
   "dependencies": {
-    "@graphql-tools/merge": "^10.0.9",
-    "@graphql-tools/resolvers-composition": "^8.0.9",
-    "@graphql-tools/schema": "^11.0.9",
-    "@graphql-tools/utils": "^13.2.2",
+    "@graphql-tools/merge": "^10.0.10",
+    "@graphql-tools/resolvers-composition": "^8.0.10",
+    "@graphql-tools/schema": "^11.0.10",
+    "@graphql-tools/utils": "^13.2.3",
     "@webiny/api": "0.0.0",
     "@webiny/api-kernel-core": "0.0.0",
     "@webiny/di": "^2.0.0",
@@ -37,7 +37,7 @@
     "@webiny/build-tools": "0.0.0",
     "rimraf": "^6.1.4",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

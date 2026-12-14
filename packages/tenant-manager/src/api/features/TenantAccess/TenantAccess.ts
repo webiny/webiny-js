@@ -3,15 +3,19 @@ import { IdentityContext } from "@webiny/api-core/exports/api/security.js";
 import { TenantContext, TenantPath } from "@webiny/api-core/exports/api/tenancy.js";
 import { NotAuthorizedError } from "@webiny/api-core/features/security/shared/errors.js";
 import { GetTenantByIdUseCase } from "@webiny/api-core/features/tenancy/GetTenantById/index.js";
+import { ResolveIdentityTenantsUseCase } from "@webiny/api-core/features/security/ResolveIdentityTenants/index.js";
 import { TenantAccess as Abstraction } from "./abstractions.js";
 import { TenantNotChildError, TenantNotFoundError } from "../../domain/errors.js";
 import type { Tenant } from "~/shared/Tenant.js";
+
+const ROOT_TENANT_ID = "root";
 
 class TenantAccess implements Abstraction.Interface {
     constructor(
         private identityContext: IdentityContext.Interface,
         private tenantContext: TenantContext.Interface,
-        private getTenantById: GetTenantByIdUseCase.Interface
+        private getTenantById: GetTenantByIdUseCase.Interface,
+        private resolveIdentityTenants: ResolveIdentityTenantsUseCase.Interface
     ) {}
 
     async canCreate() {
@@ -19,6 +23,28 @@ class TenantAccess implements Abstraction.Interface {
             return Result.fail(new NotAuthorizedError());
         }
         return Result.ok();
+    }
+
+    async getListScope(): Promise<Result<Abstraction.ListScope, NotAuthorizedError>> {
+        const identity = this.identityContext.getIdentity();
+        const tenantsResult = await this.resolveIdentityTenants.execute(identity.id);
+        if (tenantsResult.isFail()) {
+            return Result.fail(new NotAuthorizedError());
+        }
+
+        const tenantIds = tenantsResult.value.map(tenant => tenant.id);
+        if (!tenantIds.length) {
+            return Result.fail(new NotAuthorizedError());
+        }
+
+        /* `tm.tenant` alone isn't enough: a user with full access in a sub-tenant has it there too,
+           and must not see the root's other tenants. Only users of the root tenant list them. */
+        const canCreate = await this.canCreate();
+        if (canCreate.isOk() && tenantIds.includes(ROOT_TENANT_ID)) {
+            return Result.ok({ all: true });
+        }
+
+        return Result.ok({ all: false, tenantIds });
     }
 
     async canManage(tenantId: string) {
@@ -69,5 +95,10 @@ class TenantAccess implements Abstraction.Interface {
 
 export default Abstraction.createImplementation({
     implementation: TenantAccess,
-    dependencies: [IdentityContext, TenantContext, GetTenantByIdUseCase]
+    dependencies: [
+        IdentityContext,
+        TenantContext,
+        GetTenantByIdUseCase,
+        ResolveIdentityTenantsUseCase
+    ]
 });

@@ -220,7 +220,7 @@ export const ReviewListView = createReactiveComponent((props: ReviewListViewProp
             </div>
             <Separator />
             {notices}
-            {/* The table runs edge to edge with no frame, the same as the CMS entry list. */}
+            {/* The table has no frame; its content shares the lg left and right edge of the title, filters and notices. */}
             {body}
             <ReviewListDialogs presenter={presenter} rowProvider={rowProvider} />
         </div>

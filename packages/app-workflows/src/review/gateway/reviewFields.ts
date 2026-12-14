@@ -31,6 +31,7 @@ export const REVIEW_FIELDS = /* GraphQL */ `
             type
         }
         modelId
+        contentTypeName
         title
         author {
             id
@@ -91,14 +92,18 @@ export const REVIEW_FIELDS = /* GraphQL */ `
     cancelledBy {
         ${ACTOR_FIELDS}
     }
+    overriddenBy {
+        ${ACTOR_FIELDS}
+    }
+    overriddenOn
     createdOn
     savedOn
     lastChangedOn
 `;
 
 /*
- * The assignment log of each step (D127), single reads only. Add it with
- * `steps { ${REVIEW_ASSIGNMENT_FIELDS} }` next to `REVIEW_FIELDS`: GraphQL merges the two `steps`
+ * The assignment log of each step (D127), single reads only. Add it with `steps {
+ * ${REVIEW_ASSIGNMENT_FIELDS} }` next to `REVIEW_FIELDS`: GraphQL merges the two `steps`
  * selections.
  */
 export const REVIEW_ASSIGNMENT_FIELDS = /* GraphQL */ `

@@ -37,11 +37,7 @@ class RequestCmsEntryReviewUseCaseImpl implements UseCase.Interface {
                     targetRevisionId: input.targetRevisionId
                 });
             } catch (error) {
-                return Result.fail(
-                    new ReviewPersistenceError(
-                        error instanceof Error ? error : new Error(String(error))
-                    )
-                );
+                return Result.fail(new ReviewPersistenceError(error));
             }
         }
         if (!target || target.entry.entryId !== input.targetId) {
@@ -56,11 +52,7 @@ class RequestCmsEntryReviewUseCaseImpl implements UseCase.Interface {
         try {
             canWrite = await this.access.canWrite(target);
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (!canWrite) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: "request a review" }));
@@ -70,7 +62,6 @@ class RequestCmsEntryReviewUseCaseImpl implements UseCase.Interface {
             model: input.model,
             targetId: input.targetId,
             targetRevisionId: input.targetRevisionId,
-            title: input.title,
             picks: input.picks,
             actor: actor.value
         });

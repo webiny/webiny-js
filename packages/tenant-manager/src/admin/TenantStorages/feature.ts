@@ -6,7 +6,7 @@ import { TenantStorageListPresenter } from "./TenantStorageListPresenter.js";
 import { TenantStorageFormModifier } from "./TenantStorageFormModifier.js";
 
 /**
- * `perTenantStorage` on: the Storage column and root's storage (in the header's tenant tooltip),
+ * `perTenantStorage` on: the Storage column and root's storage (in the sidebar's tenant menu),
  * fed by one cached `listStorages` query. The form's Storage field is a plain select whose options
  * and default come with the Tenant model; it's read-only once the tenant is installed.
  */

@@ -3,8 +3,14 @@ import { NullReviewStateOnRevisionCreate } from "./NullReviewStateOnRevisionCrea
 import { BlockUpdateWhileInReview } from "./BlockUpdateWhileInReview.js";
 import { RequireApprovedReviewOnPublish } from "./RequireApprovedReviewOnPublish.js";
 import { RequireApprovedReviewOnRepublish } from "./RequireApprovedReviewOnRepublish.js";
+import { RequireApprovedReviewOnCreatePublished } from "./RequireApprovedReviewOnCreatePublished.js";
+import { RequireApprovedReviewOnRevisionCreatePublished } from "./RequireApprovedReviewOnRevisionCreatePublished.js";
+import { OverrideReviewOnForcedPublish } from "./OverrideReviewOnForcedPublish.js";
+import { OverrideReviewOnForcedRepublish } from "./OverrideReviewOnForcedRepublish.js";
 import { BlockMoveWhileInReview } from "./BlockMoveWhileInReview.js";
 import { BlockFolderChangeWhileInReview } from "./BlockFolderChangeWhileInReview.js";
+import { SyncReviewFolderOnEntryMove } from "./SyncReviewFolderOnEntryMove.js";
+import { SyncReviewFolderOnEntryUpdate } from "./SyncReviewFolderOnEntryUpdate.js";
 import { BlockDeleteWhileInReview } from "./BlockDeleteWhileInReview.js";
 import { BlockRevisionDeleteWhileInReview } from "./BlockRevisionDeleteWhileInReview.js";
 import { BlockDeleteMultipleWhileInReview } from "./BlockDeleteMultipleWhileInReview.js";
@@ -14,7 +20,8 @@ import { DeleteReviewsOnEntriesDeleteMultiple } from "./DeleteReviewsOnEntriesDe
 import { DeleteModelBoundToWorkflowDecorator } from "./DeleteModelBoundToWorkflowDecorator.js";
 import { FullyDeleteModelBoundToWorkflowDecorator } from "./FullyDeleteModelBoundToWorkflowDecorator.js";
 import { DeleteModelTaskBoundToWorkflowDecorator } from "./DeleteModelTaskBoundToWorkflowDecorator.js";
-import { ApprovedReviewPublishRule } from "~/features/publishRule/ApprovedReviewPublishRule/ApprovedReviewPublishRule.js";
+import { OpenForcePublishScopeOnPublishDecorator } from "~/features/publishRule/OpenForcePublishScopeOnPublishDecorator.js";
+import { OpenForcePublishScopeOnRepublishDecorator } from "~/features/publishRule/OpenForcePublishScopeOnRepublishDecorator.js";
 import { RequireApprovedReviewOnSchedulePublishDecorator } from "~/features/scheduler/RequireApprovedReviewOnSchedulePublishDecorator.js";
 
 /**
@@ -29,15 +36,25 @@ export const CmsHooksFeature = createFeature({
         container.register(NullReviewStateOnRevisionCreate);
         container.register(BlockUpdateWhileInReview);
 
-        // The publish rule, shared by the publish hooks and the scheduler guards (also the Website
-        // Builder ones).
-        container.register(ApprovedReviewPublishRule);
+        // The marker scope spans the whole publish, so the after-publish handlers see the marker
+        // the rule writes in the before-publish handler.
+        container.registerDecorator(OpenForcePublishScopeOnPublishDecorator);
+        container.registerDecorator(OpenForcePublishScopeOnRepublishDecorator);
+
+        // After a forced publish the review is marked overridden (the marker comes from the rule).
+        container.register(OverrideReviewOnForcedPublish);
+        container.register(OverrideReviewOnForcedRepublish);
 
         // `cms.*` adapter rules (public CMS models only, R52)
         container.register(RequireApprovedReviewOnPublish);
         container.register(RequireApprovedReviewOnRepublish);
+        container.register(RequireApprovedReviewOnCreatePublished);
+        container.register(RequireApprovedReviewOnRevisionCreatePublished);
         container.register(BlockMoveWhileInReview);
         container.register(BlockFolderChangeWhileInReview);
+        // After a move or a folder-changing update, the reviews follow the entry's folder.
+        container.register(SyncReviewFolderOnEntryMove);
+        container.register(SyncReviewFolderOnEntryUpdate);
 
         // Trash and delete (D134, R73) and review cleanup after a permanent delete (R56, R81)
         container.register(BlockDeleteWhileInReview);

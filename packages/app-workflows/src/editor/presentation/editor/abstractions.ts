@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { InspectRoutingUseCase } from "~/editor/useCases/inspectRouting/abstractions.js";
 import type { AiModel } from "~/editor/domain/types.js";
 import type { AiTool } from "~/editor/domain/types.js";
 import type { EditorDialogIcon } from "./EditorDialogIcon.js";
@@ -338,7 +339,8 @@ export interface IWorkflowEditorPresenter {
     getFolderType(): string;
     // The selected row's bare model id, never derived from the namespace (R292, R300).
     getModelId(): string | null;
-    inspectRouting(params: DrawerInspectParams): Promise<RoutingInspection>;
+    // What routing would do with the drawer's draft step; a failure is the use case's failed `Result`.
+    inspectRouting(params: DrawerInspectParams): InspectRoutingUseCase.Return;
     // The names of an inspection's candidates, skipped people and narrowed team: the maps first, then
     // only the unknown ids; a failed lookup resolves with what is known (R301).
     resolveInspectionNames(inspection: RoutingInspection): Promise<InspectionNames>;

@@ -5,7 +5,7 @@ import {
     IdentityContext
 } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { createContextHandler } from "~tests/__helpers/handler.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import { WorkflowsPermissions } from "~/features/permissions/WorkflowsPermissions/index.js";
 import { WorkflowEditorAccess } from "~/features/permissions/WorkflowEditorAccess/index.js";
 
@@ -39,7 +39,7 @@ describe("WorkflowEditorAccess", () => {
             .resolve(IdentityContext)
             .withIdentity(new AnonymousIdentity(), () => editorAccess.check("list users"));
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
     it("refuses a user without editor, naming the action", async () => {
@@ -49,7 +49,7 @@ describe("WorkflowEditorAccess", () => {
 
         const result = await editorAccess.check("list users");
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.message).toBe("You are not allowed to list users.");
         expect(result.error.data).toEqual({ action: "list users" });
     });
@@ -61,6 +61,7 @@ describe("WorkflowEditorAccess", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }
@@ -70,7 +71,7 @@ describe("WorkflowEditorAccess", () => {
 
         expect(result.error.code).toBe("Workflows/Workflow/Lookup");
         expect(result.error.message).toBe("A lookup the workflow editor needs failed.");
-        expect(hasErrorSource(result.error) && result.error.source.message).toBe(
+        expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "Permissions are down."
         );
     });

@@ -14,7 +14,7 @@ class ListDashboardsRepositoryImpl implements RepositoryAbstraction.Interface {
         const key = createDashboardKey(ownerId);
         const result = await this.keyValueStore.get<DashboardLayout>(key);
         if (result.isFail()) {
-            if (result.error.code === "KeyValueStore/KeyNotFound") {
+            if (result.error.code === "Core/KeyValueStore/KeyNotFound") {
                 return Result.ok(null);
             }
             return Result.fail(new DashboardPersistenceError(result.error));

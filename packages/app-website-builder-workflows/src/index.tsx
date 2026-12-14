@@ -9,8 +9,10 @@ import { WbPageReviewFeature } from "~/features/editorReview/feature.js";
 import { WbReviewFeature } from "~/features/gateway/feature.js";
 import { WbWorkflowEditorMountingFeature } from "~/features/editorMounting/feature.js";
 import { WbWorkflowEditorFeature } from "~/features/editorGateway/feature.js";
+import { WbForcePublishFeature } from "~/features/forcePublish/feature.js";
 import { WbReviewCacheFeature } from "~/features/cache/feature.js";
 import { WbReviewTrashFeature } from "~/features/trash/feature.js";
+import { ForcePublishConfirmConfig } from "@webiny/app-workflows/review/publishingOverrides/components/ForcePublishConfirmConfig.js";
 import { RevisionListWorkflowsFeature } from "~/presentation/page/RevisionList/feature.js";
 
 export const WebsiteBuilderWorkflows = () => {
@@ -24,6 +26,7 @@ export const WebsiteBuilderWorkflows = () => {
         <>
             <RegisterFeature feature={WbReviewFeature} />
             <RegisterFeature feature={WbWorkflowEditorFeature} />
+            <RegisterFeature feature={WbForcePublishFeature} />
             <RegisterFeature feature={WbWorkflowEditorMountingFeature} />
             <WbContentReviews />
             <RegisterFeature feature={PageListWorkflowsFeature} />
@@ -32,6 +35,7 @@ export const WebsiteBuilderWorkflows = () => {
             <RegisterFeature feature={WbReviewCacheFeature} />
             <RegisterFeature feature={WbReviewTrashFeature} />
             <RegisterFeature feature={RevisionListWorkflowsFeature} />
+            <ForcePublishConfirmConfig />
             <WebsiteBuilderWorkflowsMenu />
             <PageEditorConfig />
             <PagesList />

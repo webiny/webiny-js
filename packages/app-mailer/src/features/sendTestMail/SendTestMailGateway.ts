@@ -1,4 +1,6 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import { SendTestMailGateway as GatewayAbstraction } from "./abstractions.js";
 
 const SEND_TEST_MAIL = /* GraphQL */ `
@@ -18,27 +20,21 @@ const SEND_TEST_MAIL = /* GraphQL */ `
 
 interface SendTestMailResponse {
     mailer: {
-        sendTestMail: {
-            data: boolean | null;
-            error: { code: string; message: string; data: unknown } | null;
-        };
+        sendTestMail: GraphQLResponseEnvelope<boolean | null>;
     };
 }
 
 class SendTestMailGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(to: string): Promise<void> {
-        const response = await this.client.execute<SendTestMailResponse>({
-            query: SEND_TEST_MAIL,
-            variables: { to }
+    async execute(to: string): GatewayAbstraction.Return {
+        await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<SendTestMailResponse>({
+                query: SEND_TEST_MAIL,
+                variables: { to }
+            });
+            return response.mailer.sendTestMail;
         });
-
-        const { error } = response.mailer.sendTestMail;
-
-        if (error) {
-            throw new Error(error.message);
-        }
     }
 }
 

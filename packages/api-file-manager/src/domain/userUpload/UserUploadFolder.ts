@@ -1,0 +1,91 @@
+import type { UserUploadOwner } from "./UserUploadOwner.js";
+import { FolderPrefix } from "~/domain/file/FolderPrefix.js";
+
+const PERMANENT_ROOT = "uploads";
+const TEMPORARY_ROOT = "tmp";
+
+// Today and yesterday (UTC) are kept, so a temporary file lives for at least 24 hours.
+const KEPT_DAYS = 2;
+
+/*
+ * How many days before the kept ones count as expired. A cleanup that is missed is made up by the
+ * next one, as long as fewer than this many days pass between them.
+ */
+const EXPIRED_DAYS = 30;
+
+const MS_IN_DAY = 24 * 60 * 60 * 1000;
+
+// `yyyy-mm-dd`, in UTC.
+const toDay = (date: Date): string => date.toISOString().slice(0, 10);
+
+interface UserUploadFolderParams {
+    owner: UserUploadOwner;
+    purpose: { name: string; temporary: boolean };
+    /** When the file is uploaded. A temporary folder is named after its day. */
+    now: Date;
+}
+
+/**
+ * Where a file a user uploads without File Manager is stored, relative to the tenant's files.
+ *
+ * - A permanent file: `uploads/<owner>/<purpose>`.
+ * - A temporary file: `tmp/<yyyy-mm-dd>/<owner>`. The day comes first, so the files of a day that
+ *   has passed are deleted with one prefix, without listing them.
+ *
+ * The owner is always in the folder, so whether a key belongs to the caller is a check on the key.
+ */
+export class UserUploadFolder {
+    private constructor(private readonly value: string) {}
+
+    static for(params: UserUploadFolderParams): UserUploadFolder {
+        const owner = params.owner.toString();
+        if (params.purpose.temporary) {
+            const day = toDay(params.now);
+            return new UserUploadFolder(`${TEMPORARY_ROOT}/${day}/${owner}`);
+        }
+        return new UserUploadFolder(`${PERMANENT_ROOT}/${owner}/${params.purpose.name}`);
+    }
+
+    /**
+     * The folders of the days whose temporary files have expired: from 2 to 31 days before `now`.
+     * Each folder holds every temporary file uploaded on that day (UTC), of every user.
+     */
+    static expiredTemporaryDays(now: Date): FolderPrefix[] {
+        const prefixes: FolderPrefix[] = [];
+        for (let daysAgo = KEPT_DAYS; daysAgo < KEPT_DAYS + EXPIRED_DAYS; daysAgo++) {
+            const day = new Date(now.getTime() - daysAgo * MS_IN_DAY);
+            const prefix = FolderPrefix.from(`${TEMPORARY_ROOT}/${toDay(day)}/`);
+            prefixes.push(prefix);
+        }
+        return prefixes;
+    }
+
+    /**
+     * Temporary files are never delivered by URL: only the server reads them, by key. Leading
+     * slashes and dots are ignored, because storage drops leading slashes from a key.
+     */
+    static isTemporaryKey(key: string): boolean {
+        const trimmed = key.replace(/^[/.]+/, "");
+        return trimmed.startsWith(`${TEMPORARY_ROOT}/`);
+    }
+
+    /** Whether the key is a file this owner uploaded, permanent or temporary. */
+    static isOwnedBy(key: string, owner: UserUploadOwner): boolean {
+        const segments = key.split("/");
+        if (segments.some(segment => segment === "" || segment === "." || segment === "..")) {
+            return false;
+        }
+        const name = owner.toString();
+        if (segments[0] === PERMANENT_ROOT) {
+            return segments.length >= 5 && segments[1] === name;
+        }
+        if (segments[0] === TEMPORARY_ROOT) {
+            return segments.length >= 5 && segments[2] === name;
+        }
+        return false;
+    }
+
+    toString(): string {
+        return this.value;
+    }
+}

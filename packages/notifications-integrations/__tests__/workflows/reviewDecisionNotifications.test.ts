@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Container } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
+import { Logger } from "@webiny/api-core/features/logger/index.js";
+import { ReviewRecipientReadFilter } from "@webiny/api-workflows/features/notifications/ReviewRecipientReadFilter/index.js";
 import { CreateNotificationUseCase } from "@webiny/notifications/api/features/CreateNotification/index.js";
 import { WorkflowModelParserService } from "@webiny/api-workflows/features/model/WorkflowModelParserService/index.js";
 import {
@@ -8,6 +11,9 @@ import {
 } from "@webiny/api-workflows/features/review/ApproveReviewStep/index.js";
 import { ReviewStepRejectedEventHandler } from "@webiny/api-workflows/features/review/RejectReviewStep/index.js";
 import type { Actor, ReviewData } from "@webiny/api-workflows/domain/review/types.js";
+import { SECRET } from "../__helpers/secret.js";
+import { RecordingLogger } from "../__helpers/RecordingLogger.js";
+import { FakeReadFilter } from "../__helpers/FakeReadFilter.js";
 import { WorkflowApprovedNotificationHandler } from "~/api/workflows/WorkflowApprovedNotificationHandler.js";
 import { WorkflowRejectedNotificationHandler } from "~/api/workflows/WorkflowRejectedNotificationHandler.js";
 
@@ -43,17 +49,29 @@ const review = {
     ]
 } as unknown as ReviewData;
 
+const APPROVED_TEXT = "Could not store a workflow approval notification in the inbox.";
+const REJECTED_TEXT = "Could not store a workflow rejection notification in the inbox.";
+
 const setup = () => {
     const created: CreateNotificationUseCase.Input[] = [];
+    const createMode = { throws: false };
+    const readFilter = new FakeReadFilter([REQUESTER.id]);
+    const logger = new RecordingLogger();
     const container = new Container();
     container.registerInstance(CreateNotificationUseCase, {
         execute: async (input: CreateNotificationUseCase.Input) => {
+            if (createMode.throws) {
+                throw new Error(`The storage crashed ${SECRET}.`);
+            }
             created.push(input);
+            return Result.ok({});
         }
     } as unknown as CreateNotificationUseCase.Interface);
     container.registerInstance(WorkflowModelParserService, {
         parse: () => ({ app: "cms", modelId: "article" })
     } as unknown as WorkflowModelParserService.Interface);
+    container.registerInstance(ReviewRecipientReadFilter, readFilter);
+    container.registerInstance(Logger, logger as unknown as Logger.Interface);
     container.register(WorkflowApprovedNotificationHandler);
     container.register(WorkflowRejectedNotificationHandler);
     const [approved] = container.resolveAll(ReviewApprovedEventHandler);
@@ -84,7 +102,7 @@ const setup = () => {
             payload: { review, fact }
         } as ReviewStepRejectedEventHandler.Event);
     };
-    return { container, created, approve, reject };
+    return { container, created, createMode, readFilter, logger, approve, reject };
 };
 
 describe("review decision inbox notifications", () => {
@@ -175,5 +193,69 @@ describe("review decision inbox notifications", () => {
         await reject(REQUESTER);
 
         expect(created).toEqual([]);
+    });
+    it("checks the requester's read access with the review, once per decision", async () => {
+        const { readFilter, approve, reject } = setup();
+
+        await approve(REVIEWER);
+        await reject(REVIEWER);
+
+        expect(readFilter.calls).toEqual([
+            { review, recipientIds: [REQUESTER.id] },
+            { review, recipientIds: [REQUESTER.id] }
+        ]);
+    });
+
+    it("stores nothing for a requester who can no longer read the content", async () => {
+        const { created, readFilter, logger, approve, reject } = setup();
+        readFilter.readable.clear();
+
+        await approve(REVIEWER);
+        await reject(REVIEWER);
+
+        expect(created).toEqual([]);
+        expect(logger.errors).toEqual([]);
+    });
+
+    it("never fails the decision when the read check throws: logs code and name only", async () => {
+        const { created, readFilter, logger, approve, reject } = setup();
+        readFilter.mode = "throw";
+
+        await expect(approve(REVIEWER)).resolves.toBeUndefined();
+        await expect(reject(REVIEWER)).resolves.toBeUndefined();
+
+        expect(created).toEqual([]);
+        expect(logger.errors).toEqual([
+            {
+                message: APPROVED_TEXT,
+                fields: {
+                    errorCode: undefined,
+                    errorName: "Error",
+                    reviewId: "review-1",
+                    recipientId: REQUESTER.id
+                }
+            },
+            {
+                message: REJECTED_TEXT,
+                fields: {
+                    errorCode: undefined,
+                    errorName: "Error",
+                    reviewId: "review-1",
+                    recipientId: REQUESTER.id
+                }
+            }
+        ]);
+        expect(JSON.stringify(logger.errors)).not.toContain(SECRET);
+    });
+
+    it("never fails the decision when storing the notification throws", async () => {
+        const { createMode, logger, approve, reject } = setup();
+        createMode.throws = true;
+
+        await expect(approve(REVIEWER)).resolves.toBeUndefined();
+        await expect(reject(REVIEWER)).resolves.toBeUndefined();
+
+        expect(logger.errors.map(item => item.message)).toEqual([APPROVED_TEXT, REJECTED_TEXT]);
+        expect(JSON.stringify(logger.errors)).not.toContain(SECRET);
     });
 });

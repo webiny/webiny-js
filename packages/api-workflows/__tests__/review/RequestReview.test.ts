@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import { createRequestInput, createReviewContext } from "~tests/__helpers/reviewContext.js";
 import { MISSING_TARGET_ID } from "~tests/__helpers/FakeReviewTargetLoader.js";
 import { recordedSyncs } from "~tests/__helpers/RecordingReviewTargetSync.js";
@@ -212,7 +212,7 @@ describe("RequestReviewUseCase", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.error.code).toBe("Workflows/Review/Persistence");
-        expect(hasErrorSource(result.error) && result.error.source.message).toContain(
+        expect(PersistenceError.hasSource(result.error) && result.error.source.message).toContain(
             TARGET_LOAD_THROW
         );
         const active = expectOk(

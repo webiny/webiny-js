@@ -18,6 +18,7 @@ export interface ReviewListItemOverrides {
     targetRevisionId?: string;
     title?: string;
     modelId?: string;
+    contentTypeName?: string | null;
     state?: ReviewStateValue;
     stepId?: string;
     stepTitle?: string;
@@ -61,6 +62,7 @@ export const createReviewListItem = (overrides: ReviewListItemOverrides = {}): R
         targetContext: {
             folder: null,
             modelId: overrides.modelId ?? "article",
+            contentTypeName: overrides.contentTypeName ?? null,
             title,
             author: { id: "user-author", displayName: "Ana Horvat" }
         },

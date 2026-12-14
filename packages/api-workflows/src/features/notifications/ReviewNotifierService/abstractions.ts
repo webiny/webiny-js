@@ -28,11 +28,13 @@ export interface ReviewNotifyParams {
 
 export interface IReviewNotifierService {
     /**
-     * Tells the recipients of every delivery: one websocket frame each (connections of the
-     * current tenant only, R188) and one call per transport the step lists and per delivery
-     * (R186). One user lookup and at most one URL per link kind for the whole call. Never
-     * rejects and never reports a failure (R196): every failure is logged once and the rest
-     * still goes out.
+     * Tells the recipients of every delivery who can read the review's target revision now
+     * (`ReviewRecipientReadFilter`; the others, and everyone when the check fails, are left
+     * out): one websocket frame each (connections of the current tenant only, R188) and one call
+     * per transport the step lists and per delivery (R186), and the deduplicated deliveries to
+     * every `ReviewNotificationSink` (D6). One user lookup, one read check and at most one URL
+     * per link kind for the whole call. Never rejects and never reports a failure (R196): every
+     * failure is logged once and the rest still goes out.
      */
     notify(params: ReviewNotifyParams): Promise<void>;
 }

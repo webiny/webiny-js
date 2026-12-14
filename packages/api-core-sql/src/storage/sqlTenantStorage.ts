@@ -6,7 +6,6 @@ import {
     SqlConnectionFeature,
     type SqlConnectionConfig
 } from "~/connection/SqlConnectionFeature.js";
-import { SqlScopeStorage } from "~/scopeStorage/abstractions.js";
 
 /** Which storage a SQL storage is: the deploy's default, or an extra one tenants can be placed on. */
 export interface SqlStorageIdentityParams {
@@ -24,16 +23,9 @@ export interface SqlStorageIdentityParams {
 /** A storage's own parts of a tenant scope: core, audit logs, websockets, and so on. */
 export type RegisterSqlStorageParts = (container: Container) => void | Promise<void>;
 
-/** Registers the parts the transport adds to every SQL storage (`SqlScopeStorage`). */
-export const registerSqlScopeStorages = async (container: Container): Promise<void> => {
-    for (const storage of container.resolveAll(SqlScopeStorage)) {
-        await storage.register(container);
-    }
-};
-
 /**
- * The default SQL storage's part of a tenant scope (`RequestStorage`): its own parts, then the
- * transport's. Its connection is in the root.
+ * The default SQL storage's part of a tenant scope (`RequestStorage`): its own parts. Its connection
+ * is in the root.
  */
 export const createSqlRequestStorage = (
     registerParts: RegisterSqlStorageParts
@@ -41,7 +33,6 @@ export const createSqlRequestStorage = (
     return {
         async register(container) {
             await registerParts(container);
-            await registerSqlScopeStorages(container);
         }
     };
 };
@@ -60,7 +51,7 @@ export interface CreateSqlTenantStorageBackendParams {
 /**
  * The backend of an extra SQL storage. A scope on it gets the storage's connection and settings
  * first (`KnexClient`, `SqlSchemaConfig`), over the default storage's in the root, then the storage's
- * parts and the transport's, all on that connection. Its tenant registry and global key-value store
+ * parts, on that connection. Its tenant registry and global key-value store
  * are root's, reached through root's scope (`TenantScopeRegistryFeature`).
  */
 export const createSqlTenantStorageBackend = (
@@ -75,7 +66,6 @@ export const createSqlTenantStorageBackend = (
         async registerScope(container) {
             SqlConnectionFeature.register(container, connection);
             await registerParts(container);
-            await registerSqlScopeStorages(container);
         }
     };
 };

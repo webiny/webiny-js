@@ -17,6 +17,8 @@ export const NO_WORKFLOW: Rules = {
     status: "noWorkflow",
     allowsEditing: true,
     allowsPublishing: true,
+    isForcePublish: false,
+    allowsScheduling: true,
     publishDisabledReason: null,
     moveDisabledReason: null
 };
@@ -26,6 +28,8 @@ export const BOUND_NO_REVIEW: Rules = {
     status: "none",
     allowsEditing: true,
     allowsPublishing: false,
+    isForcePublish: false,
+    allowsScheduling: false,
     publishDisabledReason: NEEDS_REVIEW,
     moveDisabledReason: null
 };
@@ -38,6 +42,8 @@ export const BOUND_UNPUBLISHED: Rules = {
     status: "none",
     allowsEditing: true,
     allowsPublishing: true,
+    isForcePublish: false,
+    allowsScheduling: true,
     publishDisabledReason: null,
     moveDisabledReason: null
 };
@@ -46,6 +52,8 @@ export const LOADING: Rules = {
     status: "loading",
     allowsEditing: false,
     allowsPublishing: false,
+    isForcePublish: false,
+    allowsScheduling: false,
     publishDisabledReason: CHECKING,
     moveDisabledReason: CHECKING
 };
@@ -54,6 +62,8 @@ export const FAILED: Rules = {
     status: "failed",
     allowsEditing: false,
     allowsPublishing: false,
+    isForcePublish: false,
+    allowsScheduling: false,
     publishDisabledReason: FAILED_REASON,
     moveDisabledReason: FAILED_REASON
 };
@@ -62,6 +72,8 @@ export const IN_REVIEW: Rules = {
     status: "active",
     allowsEditing: false,
     allowsPublishing: false,
+    isForcePublish: false,
+    allowsScheduling: false,
     publishDisabledReason: IN_REVIEW_REASON,
     moveDisabledReason: NO_MOVE
 };
@@ -70,6 +82,8 @@ export const REJECTED: Rules = {
     status: "active",
     allowsEditing: false,
     allowsPublishing: false,
+    isForcePublish: false,
+    allowsScheduling: false,
     publishDisabledReason: REJECTED_REASON,
     moveDisabledReason: null
 };
@@ -78,6 +92,8 @@ export const APPROVED: Rules = {
     status: "active",
     allowsEditing: false,
     allowsPublishing: true,
+    isForcePublish: false,
+    allowsScheduling: true,
     publishDisabledReason: null,
     moveDisabledReason: null
 };

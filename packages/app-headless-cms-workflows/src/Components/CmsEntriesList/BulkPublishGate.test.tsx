@@ -19,6 +19,7 @@ import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/
 import { BulkPublishGate } from "./BulkPublishGate.js";
 import { MODEL } from "~/testing/models.js";
 import { NEEDS_REVIEW } from "~/testing/reviewStates.js";
+import { boundWorkflowResult } from "@webiny/app-workflows/review/testing/boundWorkflowResult.js";
 
 interface FakeSelection {
     selectedIds: Set<string>;
@@ -81,7 +82,7 @@ function createEntry(id: string, reviewState: string | null): CmsContentEntry {
 function renderGate(workflow: ReviewWorkflow | null) {
     const container = new Container();
     const execute = vi.fn<GetBoundWorkflowUseCase.Interface["execute"]>();
-    execute.mockResolvedValue(workflow);
+    execute.mockResolvedValue(boundWorkflowResult(workflow));
     container.registerInstance(GetBoundWorkflowUseCase, { execute });
     BoundWorkflowFeature.register(container);
 
@@ -117,6 +118,18 @@ describe("BulkPublishGate", () => {
 
     it("disables the bulk Publish when a selected entry of a bound model has no review", async () => {
         list.selection = { selectedIds: new Set(["a", "b"]), allSelected: false };
+        renderGate(WORKFLOW);
+
+        await waitFor(() => {
+            const blocked = screen.getByTestId("cms.bulk.publish.blocked");
+            expect(getDescription(blocked)).toBe(NEEDS_REVIEW);
+        });
+        expect(screen.queryByTestId("bulk-publish")).toBeNull();
+    });
+
+    it("keeps the bulk Publish blocked for a listed user: lists have no force publish", async () => {
+        // The gate reads the rows' review state only; the editor's force publish never reaches it.
+        list.selection = { selectedIds: new Set(["b"]), allSelected: false };
         renderGate(WORKFLOW);
 
         await waitFor(() => {

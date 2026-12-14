@@ -18,6 +18,8 @@ import { ContentEntryEditorConfig } from "@webiny/app-headless-cms/admin/config/
 import { ContentEntryEditorWithConfig } from "@webiny/app-headless-cms/admin/config/contentEntries/index.js";
 import { useContentEntryEditorConfig } from "@webiny/app-headless-cms/admin/config/contentEntries/index.js";
 import { ContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/abstractions.js";
+import { RevisionsListPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/revisionsList/abstractions.js";
+import { CmsModelContext } from "@webiny/app-headless-cms/features/contentEntry/abstractions.js";
 import { ContentEntryForm } from "@webiny/app-headless-cms/presentation/contentEntries/views/layout/index.js";
 import { ContentEntryFormContent } from "@webiny/app-headless-cms/presentation/contentEntries/views/layout/index.js";
 import { TargetReviewPresenter } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
@@ -29,6 +31,25 @@ import { createEntry } from "~/testing/createEntry.js";
 import { createFormVm } from "~/testing/createFormVm.js";
 import { MODEL } from "~/testing/models.js";
 import { LOADING } from "~/testing/reviewStates.js";
+
+vi.mock("@webiny/app", async importOriginal => {
+    const actual = await importOriginal<typeof import("@webiny/app")>();
+
+    return {
+        ...actual,
+        useRoute: () => {
+            return { setRouteParams: vi.fn() };
+        }
+    };
+});
+
+vi.mock("@webiny/app-headless-cms/admin/hooks/usePermission.js", () => {
+    return {
+        usePermission: () => {
+            return { canEdit: () => true, canPublish: () => true };
+        }
+    };
+});
 
 vi.mock("@webiny/app-workflows/review/editor/components/EditorReviewBar.js", async () => {
     const React = await import("react");
@@ -92,6 +113,21 @@ const BasePresenter = ContentEntryFormPresenter.createImplementation({
     dependencies: []
 });
 
+function createFakeRevisionsPresenter(): RevisionsListPresenter.Interface {
+    return {
+        vm: { loading: false, revisions: [], items: [], visible: false },
+        init: vi.fn(),
+        show: vi.fn(),
+        hide: vi.fn(),
+        createRevision: vi.fn(),
+        publishRevision: vi.fn(),
+        unpublishRevision: vi.fn(),
+        updateRevisionNote: vi.fn(),
+        deleteRevision: vi.fn(),
+        dispose: vi.fn()
+    };
+}
+
 const ActionsProbe = () => {
     const { buttonActions, menuItemActions } = useContentEntryEditorConfig();
     const names = [...buttonActions, ...menuItemActions].map(action => action.name);
@@ -119,6 +155,8 @@ function mountRoot(isEnabled: boolean) {
     const presenter = createFakePresenter(createTargetReviewViewModel(LOADING));
     container.registerInstance(FeatureFlagsService, flagsService);
     container.registerInstance(TargetReviewPresenter, presenter);
+    container.registerInstance(CmsModelContext, { getModel: () => MODEL, setModel: vi.fn() });
+    container.registerInstance(RevisionsListPresenter, createFakeRevisionsPresenter());
     container.register(BasePresenter).inSingletonScope();
 
     render(
@@ -165,6 +203,7 @@ describe("CmsWorkflows editor wiring", () => {
         const names = (await screen.findByTestId("action-names")).textContent ?? "";
         expect(names).toContain("workflowBlockedActions");
         expect(names).toContain("createNewRevision");
+        expect(names).toContain("workflowNewRevision");
         expect(names).not.toContain("workflowStateTooltip");
 
         await waitFor(() => expect(document.querySelector("fieldset[disabled]")).not.toBeNull());
@@ -185,6 +224,7 @@ describe("CmsWorkflows editor wiring", () => {
         const names = (await screen.findByTestId("action-names")).textContent ?? "";
         expect(names).not.toContain("workflowBlockedActions");
         expect(names).not.toContain("createNewRevision");
+        expect(names).not.toContain("workflowNewRevision");
 
         expect(await screen.findByTestId("schedule-item")).toBeTruthy();
         expect(document.querySelector("fieldset")).toBeNull();

@@ -100,26 +100,28 @@ Every feature defines errors extending `BaseError`. Never use generic `Error` fo
 import { BaseError } from "webiny/api";
 
 export class EntityNotFoundError extends BaseError {
-  override readonly code = "Entity/NotFound" as const;
+  override readonly code = "MyExt/Entity/NotFound" as const;
   constructor(id: string) {
     super({ message: `Entity with id "${id}" was not found!` });
   }
 }
 
 export class EntityPersistenceError extends BaseError<{ error: Error }> {
-  override readonly code = "Entity/Persist" as const;
+  override readonly code = "MyExt/Entity/PersistenceError" as const;
   constructor(error: Error) {
     super({ message: error.message, data: { error } });
   }
 }
 
 export class EntityValidationError extends BaseError<{ message: string }> {
-  override readonly code = "Entity/Validation" as const;
+  override readonly code = "MyExt/Entity/ValidationError" as const;
   constructor(message: string) {
     super({ message, data: { message } });
   }
 }
 ```
+
+Error codes are `App/Entity/Error`: your app's namespace, what the error is about, and what went wrong (`MyExt/Entity/NotFound`, `Cms/Entry/ValidationError`). The admin declares its own error classes with the same codes, so a code must not change on its way from the API to the admin.
 
 ### Typed Error Unions in Abstractions
 

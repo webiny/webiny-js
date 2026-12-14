@@ -19,6 +19,11 @@ class TestingRunTaskHandler implements TaskHandler.Interface {
                 continuing: true
             });
         }
+        if (input?.logLines) {
+            for (const message of input.logLines as string[]) {
+                await this.controller.logger.info({ message });
+            }
+        }
         return this.controller.response.done("Task is done!", {
             myCustomOutput: "yes!"
         });

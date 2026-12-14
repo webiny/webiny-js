@@ -1,5 +1,5 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient";
-import { LayoutError } from "../shared/errors.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import {
     type LayoutPreviewPage,
     LayoutPreviewPagesGateway as GatewayAbstraction
@@ -44,12 +44,15 @@ class LayoutPreviewPagesGatewayImpl implements GatewayAbstraction.Interface {
         });
 
         const envelope = response.websiteBuilder.getPageById;
-        if (envelope.error || !envelope.data) {
-            throw new LayoutError({
-                message: envelope.error?.message || `Could not load page "${id}".`,
-                code: envelope.error?.code,
-                data: envelope.error?.data
+        if (envelope.error) {
+            throw new GatewayError({
+                message: envelope.error.message || `Could not load page "${id}".`,
+                code: envelope.error.code,
+                data: envelope.error.data
             });
+        }
+        if (!envelope.data) {
+            return null;
         }
 
         const page = envelope.data;

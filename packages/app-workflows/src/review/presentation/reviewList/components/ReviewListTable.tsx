@@ -120,19 +120,22 @@ export const ReviewListTable = createReactiveComponent((props: ReviewListTablePr
 
     return (
         <>
-            <DataTable
-                columns={columns}
-                data={data}
-                sorting={sorting}
-                onSortingChange={onSortingChange}
-                columnVisibility={columnVisibility}
-                onColumnVisibilityChange={setColumnVisibility}
-                selectedRows={highlightedRows}
-                stickyHeader={true}
-            />
+            {/* The cells pad by md and the CMS entry list starts its content at lg: sm closes the gap. */}
+            <div className="px-sm">
+                <DataTable
+                    columns={columns}
+                    data={data}
+                    sorting={sorting}
+                    onSortingChange={onSortingChange}
+                    columnVisibility={columnVisibility}
+                    onColumnVisibilityChange={setColumnVisibility}
+                    selectedRows={highlightedRows}
+                    stickyHeader={true}
+                />
+            </div>
             <div data-role="review-list-footer">
                 <Separator />
-                <div className="h-xl px-md py-sm flex items-center justify-between">
+                <div className="h-xl px-lg py-sm flex items-center justify-between">
                     <Text size="sm" as="div">
                         {shownText}
                     </Text>

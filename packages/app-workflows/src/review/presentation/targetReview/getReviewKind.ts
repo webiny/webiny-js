@@ -18,6 +18,9 @@ export const getReviewKind = (
     if (review.state === ReviewState.Approved) {
         return "approved";
     }
+    if (review.state === ReviewState.Overridden) {
+        return "overridden";
+    }
     if (review.state === ReviewState.Rejected) {
         return "rejected";
     }

@@ -2,6 +2,7 @@ import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
+import type { BaseError } from "@webiny/feature/admin";
 import { GetReviewUseCase } from "~/review/useCases/getReview/abstractions.js";
 import { GetStepRunUseCase } from "~/review/useCases/getStepRun/abstractions.js";
 import { getWorkflowsPermissionSet } from "~/review/domain/getWorkflowsPermissionSet.js";
@@ -115,27 +116,24 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
         const token = this.nextToken();
         this.inFlight = true;
 
-        try {
-            const loaded = await this.getReviewUseCase.execute({
-                namespace: params.namespace,
-                reviewId: params.reviewId
-            });
-            if (token !== this.token) {
-                return;
-            }
-            this.applyLoaded(loaded);
-            if (this.unsubscribe === null) {
-                // The namespace is only known once the review is loaded.
-                this.unsubscribe = this.activity.subscribe([loaded.review.namespace], signal => {
-                    this.handleSignal(signal);
-                });
-            }
-        } catch (error) {
-            if (token !== this.token) {
-                return;
-            }
-            this.applyFailure(error);
+        const result = await this.getReviewUseCase.execute({
+            namespace: params.namespace,
+            reviewId: params.reviewId
+        });
+        if (token !== this.token) {
             return;
+        }
+        if (result.isFail()) {
+            this.applyFailure(result.error);
+            return;
+        }
+        const loaded = result.value;
+        this.applyLoaded(loaded);
+        if (this.unsubscribe === null) {
+            // The namespace is only known once the review is loaded.
+            this.unsubscribe = this.activity.subscribe([loaded.review.namespace], signal => {
+                this.handleSignal(signal);
+            });
         }
 
         this.inFlight = false;
@@ -162,22 +160,22 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
 
         const token = this.beginStepRun();
 
-        try {
-            const info = await this.getStepRunUseCase.execute({
-                namespace: params.namespace,
-                reviewId: params.reviewId,
-                stepId,
-                taskId
-            });
-            if (token !== this.stepRunToken) {
-                return;
-            }
-            this.applyStepRun(info);
-        } catch (error) {
-            if (token !== this.stepRunToken) {
-                return;
-            }
-            this.applyStepRunFailure(error);
+        const result = await this.getStepRunUseCase.execute({
+            namespace: params.namespace,
+            reviewId: params.reviewId,
+            stepId,
+            taskId
+        });
+        if (token !== this.stepRunToken) {
+            return;
+        }
+        if (result.isOk()) {
+            this.applyStepRun(result.value);
+        } else if (result.error.is("Workflows/Review/StepRunGone")) {
+            // The task record is gone (R257): the panel shows that, not an error.
+            this.applyStepRun(null);
+        } else {
+            this.applyStepRunFailure(result.error);
         }
     }
 
@@ -262,7 +260,7 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
         this.stepRunInfo = info;
     }
 
-    private applyStepRunFailure(error: unknown): void {
+    private applyStepRunFailure(error: BaseError<any>): void {
         this.stepRunLoading = false;
         this.stepRunInfo = null;
         const errorKind = classifyReviewActionError(error);
@@ -313,7 +311,7 @@ class ReviewDetailsPresenterImpl implements Abstraction.Interface {
         this.error = null;
     }
 
-    private applyFailure(error: unknown): void {
+    private applyFailure(error: BaseError<any>): void {
         this.inFlight = false;
         this.refreshQueued = false;
         this.review = null;

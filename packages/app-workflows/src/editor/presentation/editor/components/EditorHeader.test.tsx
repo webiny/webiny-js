@@ -27,16 +27,14 @@ describe("EditorHeader", () => {
 
         expect(screen.getByText("Article review")).toBeTruthy();
         expect(
-            screen.getByText(
-                "Applies to Article (Headless CMS) · Created by Ada Lovelace on 17.10.2026"
-            )
+            screen.getByText("Applies to Article (CMS) · Created by Ada Lovelace on 17.10.2026")
         ).toBeTruthy();
     });
 
     it("gives the applies-to line a title with the full text for hover", () => {
         renderWithAdminUi(<EditorHeader {...createProps()} />);
 
-        const line = "Applies to Article (Headless CMS) · Created by Ada Lovelace on 17.10.2026";
+        const line = "Applies to Article (CMS) · Created by Ada Lovelace on 17.10.2026";
         expect(screen.getByText(line).getAttribute("title")).toBe(line);
     });
 
@@ -47,6 +45,15 @@ describe("EditorHeader", () => {
         const actions = document.querySelector('[data-role="header-actions"]') as HTMLElement;
         expect(actions.querySelector('[aria-label="More actions"]')).toBeNull();
         expect(actions.querySelector('[aria-label="Delete workflow"]')).toBeTruthy();
+    });
+
+    it("indents the applies-to line like the title so both share one left edge", () => {
+        renderWithAdminUi(<EditorHeader {...createProps()} />);
+
+        const line = screen.getByText(
+            "Applies to Article (CMS) · Created by Ada Lovelace on 17.10.2026"
+        );
+        expect(line.className).toContain("px-sm-extra");
     });
 
     it("shows the Unsaved changes tag only while dirty", () => {
@@ -110,7 +117,7 @@ describe("EditorHeader", () => {
         const block = (document.querySelector('[data-role="title-row"]') as HTMLElement)
             .parentElement as HTMLElement;
         const line = screen.getByText(
-            "Applies to Article (Headless CMS) · Created by Ada Lovelace on 17.10.2026"
+            "Applies to Article (CMS) · Created by Ada Lovelace on 17.10.2026"
         );
         expect(actions.className).toContain("shrink-0");
         expect(tag.closest(".shrink-0")).toBeTruthy();

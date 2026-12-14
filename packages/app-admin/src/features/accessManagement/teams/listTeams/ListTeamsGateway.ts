@@ -1,9 +1,8 @@
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
+import type { GraphQLResponseEnvelope } from "@webiny/app/features/graphqlClient/index.js";
 import type { Team } from "../../types.js";
-import {
-    ListTeamsGateway as GatewayAbstraction,
-    type IListTeamsGatewayResult
-} from "./abstractions.js";
+import { ListTeamsGateway as GatewayAbstraction } from "./abstractions.js";
 
 const TEAM_FIELDS = `
     id
@@ -27,6 +26,11 @@ const LIST_TEAMS = /* GraphQL */ `
                 data {
                     ${TEAM_FIELDS}
                 }
+                error {
+                    code
+                    message
+                    data
+                }
             }
         }
     }
@@ -34,21 +38,22 @@ const LIST_TEAMS = /* GraphQL */ `
 
 interface ListTeamsResponse {
     security: {
-        teams: {
-            data: Team[];
-        };
+        teams: GraphQLResponseEnvelope<Team[] | null>;
     };
 }
 
 class ListTeamsGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: MainGraphQLClient.Interface) {}
 
-    async execute(): Promise<IListTeamsGatewayResult> {
-        const response = await this.client.execute<ListTeamsResponse>({
-            query: LIST_TEAMS
+    async execute(): GatewayAbstraction.Return {
+        const { data } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<ListTeamsResponse>({
+                query: LIST_TEAMS
+            });
+            return response.security.teams;
         });
 
-        return { data: response.security.teams.data ?? [] };
+        return { data: data ?? [] };
     }
 }
 

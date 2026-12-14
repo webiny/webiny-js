@@ -22,6 +22,18 @@ export const readChecks: ReadCheckCall[] = [];
 /** Users whose read check throws. Reset per test. */
 export const throwingReadChecks = new Set<string>();
 
+/** Teams whose members may read, like a folder's team grant. Reset per test. */
+export const readableTeams = new Set<string>();
+
+export interface ReadAccessCall {
+    model: string;
+    read: ReviewTargetReadAccess.UsersParams["read"];
+    userIds: string[];
+}
+
+/** Every `filterReadableUsers` call, in order. Reset per test. */
+export const readAccessCalls: ReadAccessCall[] = [];
+
 class FakeReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Interface {
     public constructor(private identityContext: IdentityContext.Interface) {}
 
@@ -33,6 +45,11 @@ class FakeReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Interface
     public async filterReadableUsers(
         params: ReviewTargetReadAccess.UsersParams
     ): Promise<string[]> {
+        readAccessCalls.push({
+            model: params.model,
+            read: structuredClone(params.read),
+            userIds: params.users.map(user => user.id)
+        });
         const readable: string[] = [];
         for (const user of params.users) {
             if (params.limit !== undefined && readable.length >= params.limit) {
@@ -49,7 +66,8 @@ class FakeReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Interface
             if (throwingReadChecks.has(user.id)) {
                 throw new Error("The read check crashed.");
             }
-            if (readableUsers.has(user.id)) {
+            const teamGrant = (user.teams ?? []).some(teamId => readableTeams.has(teamId));
+            if (readableUsers.has(user.id) || teamGrant) {
                 readable.push(user.id);
             }
         }

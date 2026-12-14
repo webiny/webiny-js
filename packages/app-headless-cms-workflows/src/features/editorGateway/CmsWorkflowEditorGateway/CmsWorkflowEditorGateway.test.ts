@@ -155,7 +155,7 @@ describe("CmsWorkflowEditorGateway", () => {
         });
 
         it("answers an error envelope without data and does not throw (R204)", async () => {
-            const error = { code: "Workflows/NotAuthorized", message: "No.", data: null };
+            const error = { code: "Workflows/Workflow/NotAuthorized", message: "No.", data: null };
             client.execute.mockResolvedValue({
                 cms: { listCmsEntryWorkflowModels: { data: null, meta: null, error } }
             });
@@ -407,7 +407,7 @@ describe("CmsWorkflowEditorGateway", () => {
         });
 
         it("returns a server error as an envelope and does not throw (R204)", async () => {
-            const error = { code: "Workflows/NotAuthorized", message: "No.", data: null };
+            const error = { code: "Workflows/Workflow/NotAuthorized", message: "No.", data: null };
             client.execute.mockResolvedValue({
                 cms: { cmsEntryFolderExists: { data: null, error } }
             });

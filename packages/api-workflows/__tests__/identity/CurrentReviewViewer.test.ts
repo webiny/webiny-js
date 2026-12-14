@@ -85,9 +85,9 @@ describe("CurrentReviewViewer", () => {
         );
 
         expect(result.isFail()).toBe(true);
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(actor.isFail()).toBe(true);
-        expect(actor.error.code).toBe("Workflows/NotAuthenticated");
+        expect(actor.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 
     it("lets an API key act as a user actor without teams (D133)", async () => {

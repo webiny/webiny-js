@@ -8,8 +8,8 @@ class CreatePageUseCaseWithLoadingImpl implements UseCaseAbstraction.Interface {
         private decoratee: UseCaseAbstraction.Interface
     ) {}
 
-    async execute(params: UseCaseAbstraction.Params) {
-        return await this.loadingRepository.runCallBack(
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        return this.loadingRepository.runCallBack(
             this.decoratee.execute(params),
             loadingActions.create
         );

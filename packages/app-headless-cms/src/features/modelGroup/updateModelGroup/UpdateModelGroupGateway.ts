@@ -1,3 +1,5 @@
+import { GatewayError } from "@webiny/app/errors/index.js";
+import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import gql from "graphql-tag";
 import { CmsGraphQLClient } from "~/features/graphQLClient/abstractions.js";
 import type { CmsErrorResponse } from "~/types.js";
@@ -46,19 +48,21 @@ const UPDATE_CONTENT_MODEL_GROUP = gql`
 class UpdateModelGroupGatewayImpl implements GatewayAbstraction.Interface {
     constructor(private client: CmsGraphQLClient.Interface) {}
 
-    async execute(id: string, data: Omit<UpdateModelGroupParams, "id">) {
-        const response = await this.client.execute<
-            UpdateModelGroupResponse,
-            UpdateModelGroupVariables
-        >({
-            query: UPDATE_CONTENT_MODEL_GROUP,
-            variables: { id, data }
+    async execute(id: string, data: Omit<UpdateModelGroupParams, "id">): GatewayAbstraction.Return {
+        const { data: result } = await unwrapGraphQLResponse(async () => {
+            const response = await this.client.execute<
+                UpdateModelGroupResponse,
+                UpdateModelGroupVariables
+            >({
+                query: UPDATE_CONTENT_MODEL_GROUP,
+                variables: { id, data }
+            });
+
+            return response.contentModelGroup;
         });
 
-        const { data: result, error } = response.contentModelGroup;
-
         if (!result) {
-            throw new Error(error?.message || "Could not update model group");
+            throw new GatewayError({ message: "Could not update model group." });
         }
 
         return result;

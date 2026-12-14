@@ -2,7 +2,7 @@ import { EntryAfterDeleteMultipleEventHandler } from "@webiny/api-headless-cms/f
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { DeleteTargetReviewsUseCase } from "@webiny/api-workflows/features/review/DeleteTargetReviews/index.js";
 import { getCmsNamespace } from "~/utils/appName.js";
-import { hasErrorSource } from "@webiny/api-workflows/domain/hasErrorSource.js";
+import { PersistenceError } from "@webiny/api-workflows/domain/PersistenceError.js";
 
 /**
  * Deletes the reviews of entries deleted by `deleteMultiple` (spec 9.3, R56), which publishes no
@@ -37,7 +37,7 @@ class DeleteReviewsOnEntriesDeleteMultipleImpl
             if (deleted.isFail()) {
                 this.logger.error(
                     {
-                        err: hasErrorSource(deleted.error) ? deleted.error.source : deleted.error,
+                        err: PersistenceError.sourceOf(deleted.error),
                         model: namespace,
                         targetIds
                     },

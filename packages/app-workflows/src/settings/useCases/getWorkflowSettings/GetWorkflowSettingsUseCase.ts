@@ -1,4 +1,3 @@
-import type { WorkflowSettings } from "~/settings/domain/types.js";
 import type { GetSettingsParams } from "~/settings/domain/GetSettingsParams.js";
 import { WorkflowSettingsRepository } from "~/settings/repository/abstractions.js";
 import { GetWorkflowSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
@@ -6,7 +5,7 @@ import { GetWorkflowSettingsUseCase as UseCaseAbstraction } from "./abstractions
 class GetWorkflowSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: WorkflowSettingsRepository.Interface) {}
 
-    public async execute(): Promise<WorkflowSettings> {
+    public execute(): UseCaseAbstraction.Return {
         const params: GetSettingsParams = { includeExpired: true };
         return this.repository.getSettings(params);
     }

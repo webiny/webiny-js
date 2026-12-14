@@ -182,6 +182,22 @@ class DiskObjectStorageImpl implements ObjectStorage.Interface {
         }
     }
 
+    public async getSize(key: string): Promise<number | null> {
+        const filePath = this.resolveKey(key);
+        try {
+            const stats = await stat(filePath);
+            if (stats.isDirectory()) {
+                return null;
+            }
+            return stats.size;
+        } catch (error) {
+            if (isMissing(error) || errorCode(error) === "ENOTDIR") {
+                return null;
+            }
+            throw error;
+        }
+    }
+
     public async delete(key: string): Promise<void> {
         const filePath = this.resolveKey(key);
         await rm(filePath, { force: true });

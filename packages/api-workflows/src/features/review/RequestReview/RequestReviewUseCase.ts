@@ -54,7 +54,7 @@ class RequestReviewUseCaseImpl implements RequestReviewUseCaseAbstraction.Interf
 
         // Several loaders may match (e.g. a generic "cms.*" one and a specific one); the last
         // registered wins, the same rule as resolving a single registration.
-        const loader = [...this.targetLoaders].reverse().find(item => item.canLoad(input.model));
+        const loader = this.targetLoaders.findLast(item => item.canLoad(input.model));
         let target: ReviewTargetLoader.Target | null = null;
         if (loader) {
             try {
@@ -66,11 +66,7 @@ class RequestReviewUseCaseImpl implements RequestReviewUseCaseAbstraction.Interf
             } catch (error) {
                 // A crashing loader is an infrastructure failure, not a missing target: reporting
                 // it as "not found" would hide the cause.
-                return Result.fail(
-                    new ReviewPersistenceError(
-                        error instanceof Error ? error : new Error(String(error))
-                    )
-                );
+                return Result.fail(new ReviewPersistenceError(error));
             }
         }
         if (!target) {
@@ -90,7 +86,6 @@ class RequestReviewUseCaseImpl implements RequestReviewUseCaseAbstraction.Interf
             targetId: input.targetId,
             targetRevisionId: input.targetRevisionId,
             title: target.title,
-            requestedTitle: input.title,
             targetContext: target.context,
             picks: input.picks ?? [],
             requester: input.actor,

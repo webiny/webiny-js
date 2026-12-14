@@ -32,6 +32,7 @@ import { GetBoundWorkflowUseCase } from "@webiny/app-workflows/review/useCases/g
 import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/boundWorkflow/feature.js";
 import "~/types.js";
 import { WebsiteBuilderWorkflows } from "~/index.js";
+import { boundWorkflowResult } from "@webiny/app-workflows/review/testing/boundWorkflowResult.js";
 
 interface MenuItemStubProps {
     label: string;
@@ -196,7 +197,9 @@ const mountRoot = (
     container.registerInstance(ReviewNotificationService, { handle: vi.fn() });
     // `ReviewServicesFeature` registers these in the app.
     container.registerInstance(GetBoundWorkflowUseCase, {
-        execute: vi.fn<GetBoundWorkflowUseCase.Interface["execute"]>().mockResolvedValue(workflow)
+        execute: vi
+            .fn<GetBoundWorkflowUseCase.Interface["execute"]>()
+            .mockResolvedValue(boundWorkflowResult(workflow, "wb.page"))
     });
     BoundWorkflowFeature.register(container);
 

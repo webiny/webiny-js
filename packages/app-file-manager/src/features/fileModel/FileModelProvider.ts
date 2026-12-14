@@ -6,14 +6,14 @@ class FileModelProviderImpl implements Provider.Interface {
     constructor(private repository: GetFileModelRepository.Interface) {}
 
     async getModel(): Promise<CmsModel> {
-        await this.repository.load();
+        const result = await this.repository.load();
 
-        const model = this.repository.getModel();
-        if (!model) {
-            throw new Error("Unable to load File model!");
+        // A provider, not a use case: its callers expect a model or a rejection.
+        if (result.isFail()) {
+            throw result.error;
         }
 
-        return model;
+        return result.value;
     }
 }
 

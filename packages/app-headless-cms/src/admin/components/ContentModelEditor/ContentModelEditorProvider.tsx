@@ -149,24 +149,24 @@ export const ContentModelEditorProvider = ({
             "icon"
         ]);
 
-        try {
-            const result = await updateModelUseCase.execute({
-                modelId: data.modelId,
-                data: cleanupModelData(modelData)
-            });
+        const result = await updateModelUseCase.execute({
+            modelId: data.modelId,
+            data: cleanupModelData(modelData)
+        });
 
-            setPristine(true);
-
-            return {
-                data: result,
-                error: null
-            };
-        } catch (ex: any) {
+        if (result.isFail()) {
             return {
                 data: null,
-                error: { message: ex.message }
+                error: { message: result.error.message }
             };
         }
+
+        setPristine(true);
+
+        return {
+            data: result.value,
+            error: null
+        };
     };
 
     const setActiveTabIndex = useCallback((activeTabIndex: number) => {
@@ -188,9 +188,15 @@ export const ContentModelEditorProvider = ({
         await saveContentModel(data);
     };
 
+    /**
+     * Rejects with the use case's error when the model can't be loaded (the caller redirects).
+     */
     const getContentModel = async (id: string): Promise<void> => {
-        const data = await getModelUseCase.execute({ modelId: id });
-        data.settings = data.settings || {};
+        const result = await getModelUseCase.execute({ modelId: id });
+        if (result.isFail()) {
+            throw result.error;
+        }
+        const data = { ...result.value, settings: result.value.settings || {} };
         await setData(() => data, false);
         setPristine(true);
     };

@@ -25,11 +25,7 @@ class CmsEntryReviewGuardServiceImpl implements Abstraction.Interface {
         try {
             viewer = await this.viewer.get();
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (viewer.isFail()) {
             return Result.fail(viewer.error);
@@ -54,11 +50,7 @@ class CmsEntryReviewGuardServiceImpl implements Abstraction.Interface {
             const isReviewTarget = target?.entry.entryId === review.value.targetId;
             canRead = !!target && isReviewTarget && (await this.access.canRead(target));
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (!canRead) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: params.action }));

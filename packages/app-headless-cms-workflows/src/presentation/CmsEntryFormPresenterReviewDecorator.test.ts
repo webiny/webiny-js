@@ -123,6 +123,10 @@ describe("CmsEntryFormPresenterReviewDecorator", () => {
     });
 
     it("initialises the shared presenter with the revision that was loaded", async () => {
+        base.loadRevision.mockImplementation(async () => {
+            base.vm = loadedVm({ entry: createEntry({ system: { workflow: null } } as object) });
+        });
+
         await presenter.loadRevision("entry-1#0001");
 
         expect(base.loadRevision).toHaveBeenCalledWith("entry-1#0001");
@@ -131,11 +135,21 @@ describe("CmsEntryFormPresenterReviewDecorator", () => {
             target: { namespace: "cms.article", targetRevisionId: "entry-1#0001" },
             contentReloader: expect.any(CmsEntryContentReloader),
             unsavedChanges: expect.any(CmsEntryUnsavedChanges),
-            targetTitle: "Hello",
             canRequest: true,
             isPublished: false,
-            isUnpublished: false
+            isUnpublished: false,
+            storedWorkflow: null
         });
+    });
+
+    it("reads a selected but empty system as a revision with no stored review", async () => {
+        base.loadRevision.mockImplementation(async () => {
+            base.vm = loadedVm({ entry: createEntry({ system: null } as object) });
+        });
+
+        await presenter.loadRevision("entry-1#0001");
+
+        expect(fake.presenter.init.mock.calls[0][0].storedWorkflow).toBeNull();
     });
 
     it("passes the original canSave as canRequest and the published flag", async () => {
@@ -481,7 +495,6 @@ describe("CmsEntryFormPresenterReviewDecorator", () => {
         expect(base.saveRevision).toHaveBeenCalledWith({ skipValidation: false });
         expect(fake.presenter.init).toHaveBeenCalledTimes(1);
         expect(fake.presenter.setContext).toHaveBeenCalledWith({
-            targetTitle: "Hello",
             canRequest: true,
             isPublished: false,
             isUnpublished: false
@@ -578,11 +591,56 @@ describe("CmsEntryFormPresenterReviewDecorator", () => {
         expect(published).toBe(true);
         expect(fake.presenter.init).toHaveBeenCalledTimes(1);
         expect(fake.presenter.setContext).toHaveBeenCalledWith({
-            targetTitle: "Hello",
             canRequest: true,
             isPublished: true,
             isUnpublished: false
         });
+    });
+
+    it("refreshes the review after a forced publish", async () => {
+        await presenter.loadRevision("entry-1#0001");
+        fake.setVm({ ...IN_REVIEW, allowsPublishing: true, isForcePublish: true });
+        base.publishRevision.mockImplementation(async () => {
+            base.vm = loadedVm({ entry: createEntry({ status: "published" }) });
+            return true;
+        });
+
+        const published = await presenter.publishRevision();
+
+        expect(published).toBe(true);
+        expect(fake.presenter.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not refresh the review after a normal publish", async () => {
+        await presenter.loadRevision("entry-1#0001");
+        fake.setVm(APPROVED);
+
+        await presenter.publishRevision();
+
+        expect(fake.presenter.refresh).not.toHaveBeenCalled();
+    });
+
+    it("does not refresh the review when a forced publish failed", async () => {
+        await presenter.loadRevision("entry-1#0001");
+        fake.setVm({ ...IN_REVIEW, allowsPublishing: true, isForcePublish: true });
+        base.publishRevision.mockResolvedValue(false);
+
+        await presenter.publishRevision();
+
+        expect(fake.presenter.refresh).not.toHaveBeenCalled();
+    });
+
+    it("Save & Publish with unsaved changes stops at the save for a listed user", async () => {
+        base.loadRevision.mockImplementation(async () => {
+            base.vm = loadedVm({ isDirty: true });
+        });
+        await presenter.loadRevision("entry-1#0001");
+        fake.setVm({ ...IN_REVIEW, allowsPublishing: true, isForcePublish: true });
+
+        const saved = await presenter.saveRevision();
+
+        expect(saved).toBe(false);
+        expect(base.publishRevision).not.toHaveBeenCalled();
     });
 
     it("clears the published flag without reloading after an unpublish", async () => {

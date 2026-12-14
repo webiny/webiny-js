@@ -23,8 +23,9 @@ export interface ListUsersParams {
 
 /*
  * The configuration lookups on the shared `workflows` root. One implementation serves every app.
- * Every method returns the envelope's data, throws a `GraphQLOperationError` for an envelope with an
- * error or without data (R346), and lets a transport failure pass as it is.
+ * Every method returns the envelope's data and throws only `GatewayError`: for an envelope with an
+ * error or without data (R346), and for a failure of the client. The repository turns it into a
+ * failed `Result`.
  */
 export interface IWorkflowConfigGateway {
     listStepTypes(): Promise<EditorStepTypeDto[]>;

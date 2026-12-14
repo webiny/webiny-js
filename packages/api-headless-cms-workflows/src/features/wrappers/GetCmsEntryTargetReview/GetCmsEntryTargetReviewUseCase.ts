@@ -30,11 +30,7 @@ class GetCmsEntryTargetReviewUseCaseImpl implements UseCase.Interface {
         try {
             viewer = await this.viewer.get();
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (viewer.isFail()) {
             return Result.fail(viewer.error);
@@ -61,11 +57,7 @@ class GetCmsEntryTargetReviewUseCaseImpl implements UseCase.Interface {
             });
             canRead = !!target && (await this.access.canRead(target));
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (!canRead) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: "view this review" }));

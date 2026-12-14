@@ -1,14 +1,13 @@
 import { makeAutoObservable } from "mobx";
 import { observableRef } from "mobx";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
 import { GetBoundWorkflowUseCase } from "~/review/useCases/getBoundWorkflow/abstractions.js";
 import { GetTargetReviewUseCase } from "~/review/useCases/getTargetReview/abstractions.js";
 import { ReviewChangedEvent } from "~/review/events/ReviewChangedEvent.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import { ReviewState } from "~/review/domain/ReviewState.js";
+import { ForcePublishPermission } from "~/domain/permissions/ForcePublishPermission.js";
 import type { ReviewWithFlags } from "~/review/domain/types.js";
 import { TargetReviewPresenter as Abstraction } from "./abstractions.js";
 import type { ReviewContentNoticeVm } from "./abstractions.js";
@@ -40,6 +39,8 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
     private notifying = false;
     // A signal arrived during a load: one more refresh runs when that load settles (R260).
     private refreshQueued = false;
+    // The stored review summary says the revision has none: the next load skips the lookup.
+    private skipReviewLookup = false;
     private unsubscribe: (() => void) | null = null;
 
     constructor(
@@ -61,6 +62,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             | "inFlight"
             | "notifying"
             | "refreshQueued"
+            | "skipReviewLookup"
             | "unsubscribe"
             | "params"
             | "review"
@@ -76,6 +78,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             inFlight: false,
             notifying: false,
             refreshQueued: false,
+            skipReviewLookup: false,
             unsubscribe: false,
             params: observableRef,
             review: observableRef,
@@ -87,6 +90,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         const params = this.params;
         const identity = this.identityContext.getIdentity();
         const viewerTeamIds = identity.teams.map(team => team.id);
+        const forcePublish = ForcePublishPermission.fromIdentity(identity);
         return buildTargetReviewViewModel({
             status: this.status,
             failureKind: this.failureKind,
@@ -94,8 +98,8 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             canRequest: params ? params.canRequest : false,
             isPublished: params ? params.isPublished : false,
             isUnpublished: params ? params.isUnpublished : false,
+            canForcePublish: params ? forcePublish.allows(params.target.namespace) : false,
             viewerTeamIds,
-            targetTitle: params ? params.targetTitle : "",
             namespace: params ? params.target.namespace : "",
             targetRevisionId: params ? params.target.targetRevisionId : "",
             busy: this.busy,
@@ -119,7 +123,6 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         }
         this.params = {
             ...this.params,
-            targetTitle: context.targetTitle,
             canRequest: context.canRequest,
             isPublished: context.isPublished,
             isUnpublished: context.isUnpublished
@@ -132,31 +135,43 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
             return;
         }
 
+        // Only the first load after `init` may skip the lookup; read and reset before any await.
+        const skipReviewLookup = this.skipReviewLookup;
+        this.skipReviewLookup = false;
+
         const generation = this.generation;
         const token = this.startLoad();
         let review: ReviewWithFlags | null = null;
         let hasWorkflow = false;
 
-        try {
-            const workflow = await this.getBoundWorkflowUseCase.execute({
-                namespace: params.target.namespace
-            });
-            if (token !== this.loadToken) {
+        const workflowResult = await this.getBoundWorkflowUseCase.execute({
+            namespace: params.target.namespace
+        });
+        if (token !== this.loadToken) {
+            return;
+        }
+        if (workflowResult.isFail()) {
+            if (!workflowResult.error.is("Workflows/Review/WorkflowNotFound")) {
+                this.applyFailure(workflowResult.error);
                 return;
             }
-            hasWorkflow = workflow !== null;
-            if (hasWorkflow) {
-                review = await this.getTargetReviewUseCase.execute(params.target);
+        } else {
+            hasWorkflow = true;
+            if (!skipReviewLookup) {
+                const reviewResult = await this.getTargetReviewUseCase.execute(params.target);
                 if (token !== this.loadToken) {
                     return;
                 }
+                if (reviewResult.isFail()) {
+                    // A revision with no review is "none", not a failure.
+                    if (!reviewResult.error.is("Workflows/Review/TargetReviewNotFound")) {
+                        this.applyFailure(reviewResult.error);
+                        return;
+                    }
+                } else {
+                    review = reviewResult.value;
+                }
             }
-        } catch (error) {
-            if (token !== this.loadToken) {
-                return;
-            }
-            this.applyFailure(error);
-            return;
         }
 
         const previous = this.review;
@@ -263,6 +278,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         this.dropSubscription();
         this.inFlight = false;
         this.refreshQueued = false;
+        this.skipReviewLookup = false;
         this.params = null;
         this.status = "loading";
         this.failureKind = null;
@@ -278,6 +294,7 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         this.dropSubscription();
         this.inFlight = false;
         this.refreshQueued = false;
+        this.skipReviewLookup = params.storedWorkflow === null;
         this.params = params;
         this.status = "loading";
         this.failureKind = null;
@@ -296,8 +313,8 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
 
     /*
      * A signal of this presenter's review or revision refreshes it once (R260). Its own signal is
-     * ignored (the own action refreshes itself), and a signal during a load queues one more
-     * refresh instead of starting a parallel one.
+     * ignored (the own action refreshes itself), and a signal during a load queues one more refresh
+     * instead of starting a parallel one.
      */
     private handleSignal(signal: ReviewActivity.Signal): void {
         const params = this.params;
@@ -347,17 +364,16 @@ class TargetReviewPresenterImpl implements Abstraction.Interface {
         this.status = "active";
     }
 
-    private applyFailure(error: unknown): void {
+    private applyFailure(
+        error: GetBoundWorkflowUseCase.Error | GetTargetReviewUseCase.Error
+    ): void {
         this.busy = false;
         this.inFlight = false;
         this.refreshQueued = false;
         this.review = null;
         this.status = "failed";
         this.failureKind = "error";
-        if (
-            error instanceof GraphQLOperationError &&
-            error.code === ReviewErrorCode.NotAuthorized
-        ) {
+        if (error.is("Workflows/Workflow/NotAuthorized")) {
             this.failureKind = "noAccess";
         }
     }

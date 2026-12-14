@@ -204,7 +204,9 @@ describe("api-composition-standalone-sql — root on SQLite, a tenant on an extr
 
         // Without the parent's role, B refuses the same request.
         const anonymous = await server.graphql(LIST_ROLES, {}, { tenant: B });
-        expect(anonymous.body.data?.security?.listRoles?.error?.code).toBe("NOT_AUTHORIZED");
+        expect(anonymous.body.data?.security?.listRoles?.error?.code).toBe(
+            "Security/Identity/NotAuthorized"
+        );
     });
 
     it("visits each tenant on its own storage in withEachTenant and scheduler recovery", async () => {

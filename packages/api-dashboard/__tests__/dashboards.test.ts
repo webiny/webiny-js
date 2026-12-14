@@ -55,7 +55,7 @@ describe("dashboards", () => {
         const response = await updateDashboard({ ...layout, columnCount: 5 });
 
         expect(response.data).toBeNull();
-        expect(response.error).toMatchObject({ code: "Dashboard/Validation" });
+        expect(response.error).toMatchObject({ code: "Dashboard/Layout/Validation" });
         expect(await listDashboards()).toEqual({ data: [], error: null });
     });
 });

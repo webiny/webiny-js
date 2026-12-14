@@ -1,10 +1,12 @@
 import React from "react";
 import { z } from "zod";
 import { defineExtension } from "@webiny/project/defineExtension/index.js";
-import { AdminExtension, EnvVar, BuildParam } from "@webiny/project/extensions/index.js";
+import { AdminExtension } from "@webiny/project/extensions/index.js";
+import { ApiExtension } from "@webiny/project/extensions/index.js";
+import { EnvVar } from "@webiny/project/extensions/index.js";
+import { BuildParam } from "@webiny/project/extensions/index.js";
 import { CliCommand } from "@webiny/cli-core/extensions/index.js";
 import { CLI_PASSWORD_RESET_BUILD_PARAM } from "./shared/buildParams.js";
-import { SIGNING_SECRET_ENV_VAR } from "./shared/envVars.js";
 import { TOKEN_EXPIRES_IN_BUILD_PARAM } from "./shared/buildParams.js";
 import { EMAIL_PASSWORD_RESET_BUILD_PARAM } from "./shared/buildParams.js";
 import { MINIMUM_PASSWORD_LENGTH } from "./shared/passwordRules.js";
@@ -17,23 +19,18 @@ const ADMIN_PASSWORD_POLICY: PasswordPolicy.Rules = { minimumLength: MINIMUM_PAS
 /**
  * Config-time extension rendered in `webiny.config.tsx` (like `Cognito`). It only wires things by
  * path/env/build-param — it does NOT import the admin app code, so `webiny.config.tsx` stays
- * lightweight. The API side (SelfHostedAuthApiFeature) is registered by the standalone hosting type's
- * request handler; it reads the signing secret from the `WEBINY_SELF_HOSTED_AUTH_SECRET` env var.
+ * lightweight. The API side is an API extension (`SelfHostedAuthExtension`), loaded by path like
+ * the admin one. It reads the signing secret from the `WEBINY_SELF_HOSTED_AUTH_SECRET` env var,
+ * which is set in the environment only (`.env` for `webiny watch`), never here.
+ *
+ * The credentials need a storage extension next to this one: `<SelfHostedAuthSql />` from
+ * `@webiny/self-hosted-auth-sql/project` on a SQL storage.
  */
 export const SelfHostedAuth = defineExtension({
     type: "Project/SelfHostedAuth",
-    tags: { runtimeContext: "project", hosting: "all" },
+    tags: { runtimeContext: "project", hosting: "standalone" },
     description: "Enable the self-hosted identity provider (login screen + JWT auth).",
     paramsSchema: z.object({
-        signingSecret: z
-            .string()
-            .min(1)
-            .describe(
-                "JWT signing secret (HS256) used to mint and verify login tokens. Keep it stable and " +
-                    "shared across all API instances; changing it invalidates every outstanding session. " +
-                    "Used by `webiny watch` and `webiny serve` as WEBINY_SELF_HOSTED_AUTH_SECRET. A " +
-                    "deployed API reads WEBINY_SELF_HOSTED_AUTH_SECRET from its own environment."
-            ),
         tokenExpiresIn: z
             .number()
             .int()
@@ -58,15 +55,18 @@ export const SelfHostedAuth = defineExtension({
                     "of any use."
             )
     }),
-    render: ({ signingSecret, tokenExpiresIn, cliPasswordReset, emailPasswordReset }) => {
+    render: ({ tokenExpiresIn, cliPasswordReset, emailPasswordReset }) => {
         const cliPasswordResetEnabled = cliPasswordReset !== false;
         const emailPasswordResetEnabled = emailPasswordReset !== false;
 
         return (
             <>
-                {/* JWT signing secret. Set as an env var for `webiny watch` / `webiny serve`; the API
-                    handler reads it at startup. Nothing secret is baked into the build. */}
-                <EnvVar varName={SIGNING_SECRET_ENV_VAR} value={signingSecret} />
+                {/* The API side: identity provider, login and password use cases, schema. Loaded
+                    by path, so webiny.config.tsx pulls in no API code itself. */}
+                <ApiExtension
+                    src={import.meta.dirname + "/api/SelfHostedAuthExtension.js"}
+                    exportName={"SelfHostedAuthExtension"}
+                />
                 {tokenExpiresIn && (
                     <BuildParam paramName={TOKEN_EXPIRES_IN_BUILD_PARAM} value={tokenExpiresIn} />
                 )}

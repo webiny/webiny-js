@@ -27,7 +27,7 @@ class CmsEntryReviewTargetSyncImpl implements ReviewTargetSync.Interface {
         const modelId = getModelIdFromAppName(params.review.model);
         if (!modelId) {
             return Result.fail(
-                new Error(`"${params.review.model}" is not a Headless CMS review namespace.`)
+                new Error(`"${params.review.model}" is not a CMS review namespace.`)
             );
         }
 

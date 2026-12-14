@@ -1,6 +1,8 @@
 import { ApiStreamClient } from "@webiny/app/features/apiStreamClient";
 import { readServerSentEvents } from "@webiny/app/features/apiStreamClient";
+import { ApiStreamRequestError } from "@webiny/app/features/apiStreamClient";
 import { EnvConfig } from "@webiny/app/features/envConfig";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { AdminAssistantGateway as Abstraction } from "./abstractions.js";
 import type { AdminAssistantRequest } from "./abstractions.js";
 import type { AdminAssistantStreamEvent } from "./abstractions.js";
@@ -64,14 +66,31 @@ class AdminAssistantGatewayImpl implements Abstraction.Interface {
         request: AdminAssistantRequest,
         signal?: AbortSignal
     ): AsyncIterable<AdminAssistantStreamEvent> {
-        const response = await this.streamClient.execute({
-            path: STREAM_PATH,
-            body: toBody(request),
-            signal
-        });
+        try {
+            const response = await this.streamClient.execute({
+                path: STREAM_PATH,
+                body: toBody(request),
+                signal
+            });
 
-        yield* readServerSentEvents<AdminAssistantStreamEvent>(response);
+            yield* readServerSentEvents<AdminAssistantStreamEvent>(response);
+        } catch (error) {
+            throw toGatewayError(error);
+        }
     }
+}
+
+function toGatewayError(error: unknown): GatewayError {
+    if (error instanceof ApiStreamRequestError) {
+        return new GatewayError({
+            code: error.code,
+            message: error.message,
+            data: { statusCode: error.statusCode },
+            stack: error.stack
+        });
+    }
+
+    return GatewayError.from(error);
 }
 
 export const AdminAssistantGateway = Abstraction.createImplementation({

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
@@ -20,7 +20,7 @@ import { Route } from "@webiny/app/features/router/Route.js";
 import { CompositionProvider } from "@webiny/react-composition";
 import { createFakeAppAdapter } from "@webiny/app-workflows/editor/testing/fakeEditorAppAdapter.js";
 import { findElements } from "@webiny/app-workflows/editor/testing/findElements.js";
-import { WorkflowEditorRouteView } from "@webiny/app-workflows/editor/mounting/components/WorkflowEditorRouteView.js";
+import type { WorkflowEditorRouteViewProps } from "@webiny/app-workflows/editor/mounting/components/WorkflowEditorRouteView.js";
 import { Routes } from "~/routes.js";
 import { CmsWorkflowEditorAppAdapter } from "~/features/editorMounting/abstractions.js";
 import { CmsWorkflowEditor } from "./CmsWorkflowEditor.js";
@@ -151,7 +151,7 @@ describe("CmsWorkflowEditor", () => {
         cleanup();
     });
 
-    it("registers the /cms/workflows route and the Headless CMS menu item for an editor", async () => {
+    it("registers the /cms/workflows route and the CMS menu item for an editor", async () => {
         const result = await mount();
         const routeNames = result.routes.map(item => item.name);
         const menuNames = result.menus.map(item => `${item.name}:${item.parent ?? ""}`);
@@ -177,16 +177,20 @@ describe("CmsWorkflowEditor", () => {
         }
 
         // The route view reads the model to open from the route, then renders the editor view.
-        const views = findElements(route.element, WorkflowEditorRouteView);
+        const suspense = findElements(route.element, Suspense);
 
-        expect(views).toHaveLength(1);
-        expect(views[0].props).not.toHaveProperty("useCases");
-        expect(Object.keys(views[0].props)).toEqual(["route", "app", "breadcrumbName"]);
-        expect(views[0].props.route).toBe(Routes.ContentModels.Workflows);
-        expect(views[0].props.app).toBe(app);
+        expect(suspense).toHaveLength(1);
+        const view = React.Children.only(suspense[0].props.children);
+        if (!React.isValidElement<WorkflowEditorRouteViewProps>(view)) {
+            throw new Error("The suspense holds no screen element.");
+        }
+        expect(view.props).not.toHaveProperty("useCases");
+        expect(Object.keys(view.props)).toEqual(["route", "app", "breadcrumbName"]);
+        expect(view.props.route).toBe(Routes.ContentModels.Workflows);
+        expect(view.props.app).toBe(app);
     });
 
-    it("names the breadcrumbs Headless CMS and Workflows", async () => {
+    it("names the breadcrumbs CMS and Workflows", async () => {
         const result = await mount();
         const route = result.routes.find(item => item.name === "Cms/ContentModels/Workflows");
         if (!route) {
@@ -196,7 +200,7 @@ describe("CmsWorkflowEditor", () => {
         const breadcrumbs = findElements(route.element, AdminConfig.Breadcrumb);
         const texts = breadcrumbs.map(item => `${item.props.name}:${item.props.label}`);
 
-        expect(texts).toEqual(["cms:Headless CMS", "cms.workflows:Workflows"]);
+        expect(texts).toEqual(["cms:CMS", "cms.workflows:Workflows"]);
     });
 
     it("registers the route but not the menu item without the editor permission", async () => {

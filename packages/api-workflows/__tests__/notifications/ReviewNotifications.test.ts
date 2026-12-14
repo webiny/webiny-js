@@ -25,7 +25,7 @@ import { RecordingMailer } from "~tests/__helpers/RecordingMailer.js";
 import { FakeWebsocketConnections } from "~tests/__helpers/FakeWebsocketConnections.js";
 import { SplitWebsocketsSend } from "~tests/__helpers/SplitWebsocketsSend.js";
 import { RecordingNotificationTransport } from "~tests/__helpers/RecordingNotificationTransport.js";
-import { FakeWorkflowsAdminUrl } from "~tests/__helpers/FakeWorkflowsAdminUrl.js";
+import { FakePublicUrls } from "~tests/__helpers/FakePublicUrls.js";
 import { FakeReviewTargetLink } from "~tests/__helpers/FakeReviewTargetLink.js";
 import { resetFakeTasks } from "~tests/__helpers/FakeTaskService.js";
 import { createRequestInput } from "~tests/__helpers/reviewContext.js";
@@ -67,7 +67,7 @@ import { TakeOverReviewStepUseCase } from "~/features/review/TakeOverReviewStep/
 import { ReassignReviewStepUseCase } from "~/features/review/ReassignReviewStep/index.js";
 import { RestartReviewStepUseCase } from "~/features/review/RestartReviewStep/index.js";
 import { NotificationTransport } from "~/features/notifications/NotificationTransport/index.js";
-import { WorkflowsAdminUrlService } from "~/features/notifications/WorkflowsAdminUrlService/index.js";
+import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
 import { ReviewTargetLink } from "~/features/notifications/ReviewTargetLink/index.js";
 
 const LATER = "2026-10-09T11:00:00.000Z";
@@ -144,7 +144,7 @@ const setup = async (extraUsers: FakeUser[] = []) => {
             container.registerInstance(WebsocketsListConnectionsUseCase, connections);
             container.registerInstance(WebsocketsSendToConnectionsUseCase, sends);
             container.registerInstance(NotificationTransport, chat);
-            container.registerInstance(WorkflowsAdminUrlService, new FakeWorkflowsAdminUrl());
+            container.registerInstance(PublicUrls, new FakePublicUrls());
             container.registerInstance(ReviewTargetLink, new FakeReviewTargetLink());
             container.registerInstance(ListUsersUseCase, directory);
         }
@@ -323,6 +323,11 @@ describe("review notifications through the real saver (R181-R197)", () => {
         resetFakeTasks();
         recordedEvents.length = 0;
         loggedErrors.length = 0;
+        /*
+         * Only recipients who can read the content are told: the requester can, unless a test
+         * takes it away.
+         */
+        readableUsers.add(requester.id);
     });
 
     describe("request and pool", () => {
@@ -899,6 +904,100 @@ describe("review notifications through the real saver (R181-R197)", () => {
             expect(sends.sent).toEqual([]);
             expect(mailer.sent).toEqual([]);
             expect(chat.sent).toEqual([]);
+        });
+    });
+
+    describe("recipients who can no longer read the content are not told", () => {
+        it("does not tell a requester who cannot read when the last step is approved", async () => {
+            const { request, start, approve, connectAll, clear, sends, mailer, chat } =
+                await setup();
+            allowReaders();
+            connectAll();
+            const picks: ReviewPick[] = [{ stepId: "editorial", userId: "user-bob" }];
+            const review = expectOk(await request.execute(createRequestInput({ picks })));
+            expectOk(await start.execute(actorInput(review.id, "legal", ANNA)));
+            expectOk(await approve.execute(actorInput(review.id, "legal", ANNA)));
+            clear();
+            readableUsers.delete(requester.id);
+
+            const result = await approve.execute(actorInput(review.id, "editorial", BOB));
+
+            expect(result.isOk()).toBe(true);
+            expect(workflowEventTypes()).toContain("Workflows/Review/Approved");
+            expect(sends.sent).toEqual([]);
+            expect(mailer.sent).toEqual([]);
+            expect(chat.sent).toEqual([]);
+            expect(loggedErrors).toEqual([]);
+        });
+
+        it("does not tell a requester who cannot read when a step is rejected", async () => {
+            const { request, start, reject, connectAll, clear, sends, mailer, read } =
+                await setup();
+            allowReaders();
+            connectAll();
+            const review = expectOk(await request.execute(createRequestInput()));
+            expectOk(await start.execute(actorInput(review.id, "legal", ANNA)));
+            clear();
+            readableUsers.delete(requester.id);
+
+            const result = await reject.execute({
+                ...actorInput(review.id, "legal", ANNA),
+                comment: COMMENT
+            });
+
+            expect(result.isOk()).toBe(true);
+            expect((await read(review.id)).state).toBe("rejected");
+            expect(sends.sent).toEqual([]);
+            expect(mailer.sent).toEqual([]);
+        });
+
+        it("does not tell a requester who cannot read when a step fails", async () => {
+            const { repository, saver, connectAll, clear, sends, mailer, chat } = await setup();
+            connectAll();
+            expectOk(await repository.create(toSaveData(createRunningAutomationReview("task-1"))));
+            clear();
+            readableUsers.delete(requester.id);
+
+            const review = Review.fromData(expectOk(await repository.get("review-1")));
+            expectOk(
+                review.fail({ stepId: AUTOMATION_STEP_ID, reason: FAILURE_REASON, now: LATER })
+            );
+            expectOk(await saver.save(review));
+
+            expect(workflowEventTypes()).toEqual(["Workflows/Review/StepFailed"]);
+            expect(sends.sent).toEqual([]);
+            expect(mailer.sent).toEqual([]);
+            expect(chat.sent).toEqual([]);
+        });
+
+        it("does not tell an owner who cannot read when the review is cancelled", async () => {
+            const { request, start, cancel, connectAll, clear, sends, mailer } = await setup();
+            allowReaders();
+            connectAll();
+            const review = expectOk(await request.execute(createRequestInput()));
+            expectOk(await start.execute(actorInput(review.id, "legal", ANNA)));
+            clear();
+            readableUsers.delete("user-anna");
+
+            expectOk(await cancel.execute({ reviewId: review.id, actor: requester, reason: null }));
+
+            expect(sends.sent).toEqual([]);
+            expect(mailer.sent).toEqual([]);
+        });
+
+        it("does not tell a previous owner who cannot read when their step is taken over", async () => {
+            const { request, start, takeOver, connectAll, clear, sends, mailer } = await setup();
+            allowReaders();
+            connectAll();
+            const review = expectOk(await request.execute(createRequestInput()));
+            expectOk(await start.execute(actorInput(review.id, "legal", ANNA)));
+            clear();
+            readableUsers.delete("user-anna");
+
+            expectOk(await takeOver.execute(actorInput(review.id, "legal", BOB)));
+
+            expect(sends.sent).toEqual([]);
+            expect(mailer.sent).toEqual([]);
         });
     });
 

@@ -6,3 +6,4 @@ export { UpdateCurrentUserUseCase } from "./UpdateCurrentUserUseCase.js";
 export type { IUpdateCurrentUserUseCase } from "./UpdateCurrentUserUseCase.js";
 export type { IUpdateCurrentUserUseCaseParams } from "./UpdateCurrentUserUseCase.js";
 export type { IUpdateCurrentUserUseCaseResult } from "./UpdateCurrentUserUseCase.js";
+export type { IUpdateCurrentUserErrors } from "./UpdateCurrentUserUseCase.js";

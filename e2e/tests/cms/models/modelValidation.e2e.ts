@@ -53,8 +53,8 @@ const waitForCreateModelError = async (browser: Browser): Promise<string | null>
 };
 
 /*
- * The New model dialog refuses a model without a name and API name, and the API refuses a model
- * whose API name or model id another model already has.
+ * The New model dialog refuses a model without a name and API name, or with an API name another
+ * model already has. The API refuses a model whose model id another model already has.
  *
  * No licence tag: models are base Headless CMS.
  */
@@ -114,7 +114,7 @@ describe(
             await expect(dialog.getByText("Singular API Name is required.")).toBeVisible();
         });
 
-        test("an API name another model has is refused", async ({ app, screen, browser }) => {
+        test("an API name another model has is refused", async ({ app, screen }) => {
             await app.open("/cms/content-models");
             await openNewModelDialog(screen);
             const dialog = newModelDialog(screen);
@@ -125,18 +125,17 @@ describe(
                 existing!.pluralApiName
             );
 
-            const answered = waitForCreateModelError(browser);
             await dialog.getByRole("button", "+ Create Model").tap();
-            const apiError = await answered;
-            await dialog.getByText("Creating content model...").waitFor({ state: "hidden" });
 
-            // The API refuses it, the dialog stays open with the values typed, and nothing is stored.
-            expect(apiError).toContain(existing!.singularApiName);
+            // The dialog checks the plural API name against the loaded models, so it refuses this
+            // one without asking the API. It stays open with the values typed, and nothing is stored.
+            await expect(
+                dialog.getByText(
+                    `"${existing!.pluralApiName}" API name already exists. Please pick a different value.`
+                )
+            ).toBeVisible();
             await expect(dialog.getByRole("textbox", "Name *")).toHaveValue(sameApiName);
             expect(await findModelByName(session!, sameApiName)).toBeNull();
-            // BUG: the user never sees why. `NewContentModelPresenter.save()` swallows the API error
-            // (`catch { return null; }`), so the dialog only stays open, with no message. The check
-            // that the dialog shows `apiError` is left out until that is fixed.
         });
 
         test("a name whose model id another model has is refused", async ({
@@ -155,12 +154,13 @@ describe(
             const apiError = await answered;
             await dialog.getByText("Creating content model...").waitFor({ state: "hidden" });
 
+            // The API refuses it, and the dialog shows why and keeps the values typed.
             expect(apiError).toContain(existing!.modelId);
+            await expect(dialog.getByText(apiError!)).toBeVisible();
             await expect(dialog.getByRole("textbox", "Singular API Name *")).toHaveValue(
                 `CmsTwin${runId}`
             );
             expect(await findModelByName(session!, sameModelId)).toBeNull();
-            // BUG: as above, the refusal is not shown in the dialog.
         });
     }
 );

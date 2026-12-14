@@ -6,31 +6,53 @@ import type { WorkflowsAccess } from "./WorkflowsAccess.js";
 import { readWorkflowsAccess } from "./readWorkflowsAccess.js";
 import { writeWorkflowsAccess } from "./writeWorkflowsAccess.js";
 
-const NONE: WorkflowsAccess = { level: "none", editor: false, reassign: false, locked: false };
-const FULL: WorkflowsAccess = { level: "full", editor: false, reassign: false, locked: false };
-const LOCKED: WorkflowsAccess = { level: "full", editor: false, reassign: false, locked: true };
+const NONE: WorkflowsAccess = {
+    level: "none",
+    editor: false,
+    reassign: false,
+    forcePublish: null,
+    locked: false
+};
+const FULL: WorkflowsAccess = {
+    level: "full",
+    editor: false,
+    reassign: false,
+    forcePublish: null,
+    locked: false
+};
+const LOCKED: WorkflowsAccess = {
+    level: "full",
+    editor: false,
+    reassign: false,
+    forcePublish: null,
+    locked: true
+};
 const CUSTOM_NONE: WorkflowsAccess = {
     level: "custom",
     editor: false,
     reassign: false,
+    forcePublish: null,
     locked: false
 };
 const CUSTOM_EDITOR: WorkflowsAccess = {
     level: "custom",
     editor: true,
     reassign: false,
+    forcePublish: null,
     locked: false
 };
 const CUSTOM_REASSIGN: WorkflowsAccess = {
     level: "custom",
     editor: false,
     reassign: true,
+    forcePublish: null,
     locked: false
 };
 const CUSTOM_BOTH: WorkflowsAccess = {
     level: "custom",
     editor: true,
     reassign: true,
+    forcePublish: null,
     locked: false
 };
 
@@ -126,6 +148,32 @@ describe("writeWorkflowsAccess (R333, Q60)", () => {
 
             expect(access).toEqual(level);
         }
+    });
+
+    it("writes and reads back the force publish scopes of a ticked Custom", () => {
+        const forcePublish = [
+            { app: "cms", targets: ["article"] },
+            { app: "wb", targets: ["*"] }
+        ];
+        const access: WorkflowsAccess = { ...CUSTOM_EDITOR, forcePublish };
+
+        const result = writeWorkflowsAccess([{ name: "cms.*" }], access);
+
+        expect(result).toEqual([
+            { name: "cms.*" },
+            { name: "workflows", editor: true, forcePublish }
+        ]);
+        expect(readWorkflowsAccess(result)).toEqual(access);
+    });
+
+    it("drops the stored force publish scopes when the box is unticked", () => {
+        const value: Permission[] = [
+            { name: "workflows", editor: true, forcePublish: [{ app: "wb", targets: ["*"] }] }
+        ];
+
+        const result = writeWorkflowsAccess(value, CUSTOM_EDITOR);
+
+        expect(result).toEqual([{ name: "workflows", editor: true }]);
     });
 
     it("keeps the other keys of the first workflows entry on Custom", () => {

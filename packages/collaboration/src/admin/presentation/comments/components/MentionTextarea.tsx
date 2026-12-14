@@ -1,7 +1,9 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { Avatar, TextareaPrimitive } from "@webiny/admin-ui";
+import { Avatar } from "@webiny/admin-ui";
+import { TextareaPrimitive } from "@webiny/admin-ui";
 import { cn } from "@webiny/admin-ui";
-import { avatarColor, initials } from "../styles.js";
+import { avatarColor } from "./avatar.js";
+import { initials } from "./avatar.js";
 import type { CollabUser } from "~/admin/types.js";
 
 interface Props {
@@ -144,14 +146,14 @@ export const MentionTextarea = ({
     };
 
     return (
-        <div className="wby-collab-mention-wrap">
+        <div className="relative min-w-0 flex-1">
             <TextareaPrimitive
                 textareaRef={ref}
                 variant="ghost"
                 // `forwardEventOnChange` makes the primitive pass the native event (not just the
                 // value) so we can keep reading `event.target.selectionStart` for caret detection.
                 forwardEventOnChange
-                className={cn(className, "min-h-0")}
+                className={cn("min-h-0", className)}
                 value={value}
                 placeholder={placeholder}
                 autoFocus={autoFocus}
@@ -180,15 +182,14 @@ export const MentionTextarea = ({
                 onBlur={() => window.setTimeout(() => setQuery(null), 120)}
             />
             {query !== null && matches.length > 0 ? (
-                <div className="wby-collab-mention-menu">
+                <div className="absolute top-full left-0 z-20 mt-xs max-h-[220px] w-full overflow-y-auto rounded-lg border-sm border-neutral-dimmed bg-neutral-base p-xs shadow-lg">
                     {matches.map((user, index) => (
                         <button
                             key={user.id}
-                            className={
-                                index === highlight
-                                    ? "wby-collab-mention-item is-active"
-                                    : "wby-collab-mention-item"
-                            }
+                            className={cn(
+                                "flex w-full cursor-pointer items-center gap-sm rounded-md border-0 bg-transparent px-sm py-xs-plus text-left hover:bg-neutral-light",
+                                index === highlight && "bg-neutral-light"
+                            )}
                             onMouseDown={event => {
                                 event.preventDefault();
                                 accept(user);
@@ -198,21 +199,19 @@ export const MentionTextarea = ({
                                 size="sm"
                                 fallback={
                                     <Avatar.Fallback
-                                        style={{
-                                            backgroundColor: avatarColor(user.displayName),
-                                            color: "#fff"
-                                        }}
+                                        className="text-neutral-light"
+                                        style={{ backgroundColor: avatarColor(user.displayName) }}
                                     >
                                         {initials(user.displayName)}
                                     </Avatar.Fallback>
                                 }
                             />
-                            <span className="wby-collab-mention-item__main">
-                                <span className="wby-collab-mention-item__name">
+                            <span className="flex min-w-0 flex-col">
+                                <span className="truncate text-sm font-semibold text-neutral-primary">
                                     {user.displayName}
                                 </span>
                                 {user.email ? (
-                                    <span className="wby-collab-mention-item__email">
+                                    <span className="truncate text-sm text-neutral-muted">
                                         {user.email}
                                     </span>
                                 ) : null}

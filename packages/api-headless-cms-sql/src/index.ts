@@ -10,6 +10,7 @@ import { SqlGroupStorageOpsFeature } from "~/operations/group/feature.js";
 import { SqlModelStorageOpsFeature } from "~/operations/model/feature.js";
 import { SqlEntryStorageOpsFeature } from "~/operations/entry/feature.js";
 import { CmsSqlSchemaSetup } from "~/features/CmsSqlSchemaSetup.js";
+import { FieldValueCompressionFeature } from "~/features/fieldValueCompression/feature.js";
 
 interface ISqlStorageOperationsConfig {
     tableNamePrefix?: string;
@@ -32,6 +33,7 @@ export const HeadlessCmsSqlFeature = createFeature<ISqlStorageOperationsConfig>(
             tableNameSuffix: config.tableNameSuffix
         });
 
+        FieldValueCompressionFeature.register(container);
         TableNameResolverFeature.register(container);
         ValueFilterFeature.register(container);
         GroupSchemaManagerFeature.register(container);

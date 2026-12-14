@@ -33,6 +33,7 @@ import { ReviewStepReacher } from "~/features/review/ReviewStepReacher/abstracti
 import { ReviewTargetLoader } from "~/features/review/ReviewTargetLoader/index.js";
 import { ReviewTargetSync } from "~/features/review/ReviewTargetSync/index.js";
 import { ReviewTargetReadAccess } from "~/features/review/ReviewTargetReadAccess/index.js";
+import { ReviewRecipientReadFilter } from "~/features/notifications/ReviewRecipientReadFilter/index.js";
 import { ReviewTargetFolderChain } from "~/features/review/ReviewTargetFolderChain/index.js";
 import { ReviewTargetEditor } from "~/features/review/ReviewTargetEditor/index.js";
 import { ReviewTargetEditorService } from "~/features/review/ReviewTargetEditorService/index.js";
@@ -62,10 +63,6 @@ import { ReviewModelProvider } from "~/domain/review/abstractions/ReviewModelPro
 import { AssignmentModelProvider } from "~/domain/assignment/abstractions/AssignmentModelProvider.js";
 import { WorkflowSettingsModelProvider } from "~/domain/settings/abstractions/WorkflowSettingsModelProvider.js";
 import { WorkflowSettingsRepository } from "~/domain/settings/abstractions/WorkflowSettingsRepository.js";
-import {
-    ListNotificationTransportsRepository,
-    ListNotificationTransportsUseCase
-} from "~/features/notifications/ListNotificationTransports/abstractions.js";
 import { NotificationTransport } from "~/features/notifications/NotificationTransport/index.js";
 import { CurrentUserTeams } from "~/features/identity/CurrentUserTeams/index.js";
 import { CurrentReviewViewer } from "~/features/identity/CurrentReviewViewer/index.js";
@@ -88,6 +85,9 @@ import { StepType } from "~/features/stepTypes/StepType/index.js";
 import { StepTypeRegistryService } from "~/features/stepTypes/StepTypeRegistryService/index.js";
 import { WorkflowsPermissions } from "~/features/permissions/WorkflowsPermissions/index.js";
 import { WorkflowEditorAccess } from "~/features/permissions/WorkflowEditorAccess/index.js";
+import { ApprovedReviewPublishRule } from "~/features/publishRule/ApprovedReviewPublishRule/index.js";
+import { ForcePublishMarkers } from "~/features/publishRule/ForcePublishMarkers/index.js";
+import { ScheduledPublishRun } from "~/features/publishRule/ScheduledPublishRun/index.js";
 
 // Type-level pin of the public automation exports (R134), checked by `check:test:types`.
 type AutomationExports = [AutomationOutcome, AutomationRunParams, IAutomationDefinition];
@@ -143,10 +143,13 @@ describe("WorkflowsFeature registration", () => {
         // The AI tool registry and the two built-in tools (Task 10)
         expect(container.resolveAll(WorkflowAiToolRegistryService)).toHaveLength(1);
         expect(container.resolveAll(WorkflowAiTool)).toHaveLength(2);
-        // No default loader, sync or target read access: the app adapters register one per namespace.
+        /*
+         * No default loader, sync or target read access: the app adapters register one per
+         * namespace. The only read access is the test handler's `FakeReviewTargetReadAccess`.
+         */
         expect(container.resolveAll(ReviewTargetLoader)).toHaveLength(0);
         expect(container.resolveAll(ReviewTargetSync)).toHaveLength(0);
-        expect(container.resolveAll(ReviewTargetReadAccess)).toHaveLength(0);
+        expect(container.resolveAll(ReviewTargetReadAccess)).toHaveLength(1);
         expect(container.resolveAll(ReviewTargetFolderChain)).toHaveLength(0);
         // The editor service is registered; the adapters register the editors (Tasks 11-13).
         expect(container.resolveAll(ReviewTargetEditorService)).toHaveLength(1);
@@ -154,6 +157,9 @@ describe("WorkflowsFeature registration", () => {
         expect(container.resolveAll(RoutingEvaluatorService)).toHaveLength(1);
         expect(container.resolveAll(RoutingStrategyService)).toHaveLength(1);
         expect(container.resolveAll(CandidateReadAccess)).toHaveLength(1);
+        expect(container.resolveAll(ApprovedReviewPublishRule)).toHaveLength(1);
+        expect(container.resolveAll(ForcePublishMarkers)).toHaveLength(1);
+        expect(container.resolveAll(ScheduledPublishRun)).toHaveLength(1);
         expect(container.resolveAll(StepAssignmentResolver)).toHaveLength(1);
         expect(container.resolveAll(ReviewRepository)).toHaveLength(1);
         expect(container.resolveAll(AssignmentRepository)).toHaveLength(1);
@@ -176,9 +182,8 @@ describe("WorkflowsFeature registration", () => {
         expect(container.resolveAll(AssignmentModelProvider)).toHaveLength(1);
         expect(container.resolveAll(WorkflowSettingsModelProvider)).toHaveLength(1);
         expect(container.resolveAll(WorkflowSettingsRepository)).toHaveLength(1);
-        expect(container.resolveAll(ListNotificationTransportsUseCase)).toHaveLength(1);
-        expect(container.resolveAll(ListNotificationTransportsRepository)).toHaveLength(1);
         expect(container.resolveAll(NotificationTransport)).toHaveLength(1);
+        expect(container.resolveAll(ReviewRecipientReadFilter)).toHaveLength(1);
         expect(container.resolveAll(WorkflowsPermissions)).toHaveLength(1);
         expect(container.resolveAll(WorkflowEditorAccess)).toHaveLength(1);
         expect(container.resolveAll(CurrentUserTeams)).toHaveLength(1);

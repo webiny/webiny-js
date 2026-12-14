@@ -16,7 +16,7 @@ import { WbPageAccess } from "./WbPageAccess/index.js";
 import { toWbPageEditorFields } from "./toWbPageEditorFields.js";
 import { describeWbPageEditorValue, isWbPageEditorValue } from "./isWbPageEditorValue.js";
 import { toWbPageProperties } from "./toWbPageProperties.js";
-import { hasErrorSource } from "@webiny/api-workflows/domain/hasErrorSource.js";
+import { PersistenceError } from "@webiny/api-workflows/domain/PersistenceError.js";
 
 /**
  * The `wb.page` editor of the AI step's built-in tools (spec 9.3, R172). `read` returns the whole
@@ -131,7 +131,7 @@ class WbPageReviewTargetEditorImpl implements ReviewTargetEditor.Interface {
                 // The page use case wraps CMS messages, so its text is never shown to the model.
                 this.logger.error(
                     {
-                        err: hasErrorSource(result.error) ? result.error.source : result.error,
+                        err: PersistenceError.sourceOf(result.error),
                         model: params.model,
                         targetId: params.targetId
                     },

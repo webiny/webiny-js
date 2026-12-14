@@ -15,7 +15,16 @@ import { UpdateRevisionDescriptionFeature } from "./updateRevisionDescription/fe
 import { SingletonEditorFeature } from "./singletonEditor/feature.js";
 import { MoveEntryFeature } from "./moveEntry/feature.js";
 import { BulkActionFeature } from "./bulkAction/feature.js";
+import { BulkPublishEntriesByIdsFeature } from "./bulkPublishEntriesByIds/feature.js";
+import { BulkUnpublishEntriesByIdsFeature } from "./bulkUnpublishEntriesByIds/feature.js";
+import { BulkDeleteEntriesByIdsFeature } from "./bulkDeleteEntriesByIds/feature.js";
+import { BulkMoveEntriesByIdsFeature } from "./bulkMoveEntriesByIds/feature.js";
+import { BulkPublishEntriesByQueryFeature } from "./bulkPublishEntriesByQuery/feature.js";
+import { BulkUnpublishEntriesByQueryFeature } from "./bulkUnpublishEntriesByQuery/feature.js";
+import { BulkDeleteEntriesByQueryFeature } from "./bulkDeleteEntriesByQuery/feature.js";
+import { BulkMoveEntriesByQueryFeature } from "./bulkMoveEntriesByQuery/feature.js";
 import { SearchContentEntriesFeature } from "./searchContentEntries/feature.js";
+import { ListUsersWhoCanReadEntriesFeature } from "./listUsersWhoCanReadEntries/feature.js";
 import { GetContentEntriesFeature } from "./getContentEntries/feature.js";
 import { ReferenceTitlesFeature } from "./referenceTitles/feature.js";
 import { ValueTransformersFeature } from "./valueTransformers/feature.js";
@@ -31,6 +40,7 @@ export const ContentEntryFeature = createFeature({
         GetEntryFeature.register(container);
         ListEntriesFeature.register(container);
         SearchContentEntriesFeature.register(container);
+        ListUsersWhoCanReadEntriesFeature.register(container);
         GetContentEntriesFeature.register(container);
         ReferenceTitlesFeature.register(container);
         CreateEntryFeature.register(container);
@@ -46,5 +56,13 @@ export const ContentEntryFeature = createFeature({
         SingletonEditorFeature.register(container);
         MoveEntryFeature.register(container);
         BulkActionFeature.register(container);
+        BulkPublishEntriesByIdsFeature.register(container);
+        BulkUnpublishEntriesByIdsFeature.register(container);
+        BulkDeleteEntriesByIdsFeature.register(container);
+        BulkMoveEntriesByIdsFeature.register(container);
+        BulkPublishEntriesByQueryFeature.register(container);
+        BulkUnpublishEntriesByQueryFeature.register(container);
+        BulkDeleteEntriesByQueryFeature.register(container);
+        BulkMoveEntriesByQueryFeature.register(container);
     }
 });

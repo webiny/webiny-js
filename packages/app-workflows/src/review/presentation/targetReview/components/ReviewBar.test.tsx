@@ -1,3 +1,4 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
 import { describe } from "vitest";
 import { expect } from "vitest";
@@ -9,9 +10,9 @@ import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { Result } from "@webiny/feature/admin";
+import { TargetReviewNotFoundError } from "~/domain/review/errors.js";
 import { ReviewToasts } from "~/review/toasts/abstractions.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
 import { RequestReviewPresenterFeature } from "../../requestReview/feature.js";
 import { ReviewerPickerPresenterFeature } from "../../reviewerPicker/feature.js";
 import { renderWithContainer } from "~/review/testing/renderWithContainer.js";
@@ -25,9 +26,9 @@ import { createWorkflow } from "~/review/testing/createWorkflow.js";
 import { GetBoundWorkflowUseCase } from "~/review/useCases/getBoundWorkflow/abstractions.js";
 import { GetTargetReviewUseCase } from "~/review/useCases/getTargetReview/abstractions.js";
 import { EventPublisher } from "@webiny/app/features/eventPublisher/abstractions.js";
-import type { Identity } from "@webiny/app-admin/domain/Identity.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
+import { createWorkflowsIdentityContext } from "~/review/testing/createWorkflowsIdentityContext.js";
 import { ReviewState } from "~/review/domain/ReviewState.js";
 import { createFakeActivity } from "~/review/testing/fakeReviewActivity.js";
 import { createReviewUseCaseFakes } from "~/review/testing/createReviewUseCaseFakes.js";
@@ -562,20 +563,24 @@ describe("ReviewBar after a conflict (F1)", () => {
     it("refreshes the bar when the request dialog hits a conflict", async () => {
         const container = new Container();
         const workflow = createWorkflow();
-        const conflict = new GraphQLOperationError({
+        const conflict = new DomainError({
             message: "Active.",
-            code: ReviewErrorCode.AlreadyActive
+            code: "Workflows/Review/AlreadyActive"
         });
         const getBoundWorkflow = {
             execute: vi
                 .fn<GetBoundWorkflowUseCase.Interface["execute"]>()
-                .mockResolvedValue(workflow)
+                .mockResolvedValue(Result.ok(workflow))
         };
         const listStepCandidates = {
-            execute: vi.fn<ListStepCandidatesUseCase.Interface["execute"]>().mockResolvedValue([])
+            execute: vi
+                .fn<ListStepCandidatesUseCase.Interface["execute"]>()
+                .mockResolvedValue(Result.ok([]))
         };
         const requestReview = {
-            execute: vi.fn<RequestReviewUseCase.Interface["execute"]>().mockRejectedValue(conflict)
+            execute: vi
+                .fn<RequestReviewUseCase.Interface["execute"]>()
+                .mockResolvedValue(Result.fail(conflict))
         };
         container.registerInstance(GetBoundWorkflowUseCase, getBoundWorkflow);
         container.registerInstance(ListStepCandidatesUseCase, listStepCandidates);
@@ -612,40 +617,38 @@ describe("ReviewBar, an action dialog across a refresh (R2)", () => {
         const cancelled = createReviewWithFlags(
             createReview({ state: ReviewState.Cancelled, isActive: false })
         );
-        fakes.getReview.execute.mockResolvedValueOnce(active).mockResolvedValue(cancelled);
-        fakes.approveReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "Conflict.", code: ReviewErrorCode.InvalidState })
+        fakes.getReview.execute
+            .mockResolvedValueOnce(Result.ok(active))
+            .mockResolvedValue(Result.ok(cancelled));
+        fakes.approveReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({ message: "Conflict.", code: "Workflows/Review/InvalidState" })
+            )
         );
         const getTargetReview = {
             execute: vi
                 .fn<GetTargetReviewUseCase.Interface["execute"]>()
-                .mockResolvedValueOnce(active)
-                .mockResolvedValue(null)
+                .mockResolvedValueOnce(Result.ok(active))
+                .mockResolvedValue(Result.fail(new TargetReviewNotFoundError(TARGET)))
         };
-        const identity = { teams: [] } as unknown as Identity;
         registerReviewUseCaseFakes(container, fakes);
         container.registerInstance(GetBoundWorkflowUseCase, {
             execute: vi
                 .fn<GetBoundWorkflowUseCase.Interface["execute"]>()
-                .mockResolvedValue(createWorkflow())
+                .mockResolvedValue(Result.ok(createWorkflow()))
         });
         container.registerInstance(GetTargetReviewUseCase, getTargetReview);
         container.registerInstance(EventPublisher, {
             publish: vi.fn().mockResolvedValue(undefined)
         });
         container.registerInstance(ReviewActivity, createFakeActivity());
-        container.registerInstance(IdentityContext, {
-            getIdentity: () => identity,
-            setIdentity: vi.fn(),
-            clear: vi.fn()
-        });
+        container.registerInstance(IdentityContext, createWorkflowsIdentityContext());
         container.registerInstance(ReviewToasts, { show: vi.fn() });
         TargetReviewPresenterFeature.register(container);
         ReviewActionDialogPresenterFeature.register(container);
         const { presenter } = TargetReviewPresenterFeature.resolve(container);
         await presenter.init({
             target: TARGET,
-            targetTitle: "Spring campaign",
             canRequest: true,
             isPublished: false,
             isUnpublished: false,
@@ -756,11 +759,12 @@ describe("ReviewBar, content notice (R262)", () => {
     });
 
     describe("layout", () => {
-        it("renders the card by default", () => {
+        it("renders a full-width bar with a separator and no card by default", () => {
             const { container } = renderBar(createTargetReviewViewModel());
 
             const bar = container.querySelector("[data-role='review-bar']") as HTMLElement;
-            expect(bar.closest("[data-card='content']")).not.toBeNull();
+            expect(bar.closest("[data-card='content']")).toBeNull();
+            expect(bar.nextElementSibling?.getAttribute("role")).toBe("none");
         });
 
         it("renders a full-width strip with a separator and no card", () => {

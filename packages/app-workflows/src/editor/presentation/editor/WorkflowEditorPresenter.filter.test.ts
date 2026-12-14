@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { EditorWorkflow } from "~/editor/domain/types.js";
+import { Result } from "@webiny/feature/admin";
 import { createEditorPresenterSetup } from "~/editor/testing/editorPresenterSetup.js";
 import { createEditorWorkflow } from "~/editor/testing/editorFixtures.js";
 import { createWorkflowModelPage } from "~/editor/testing/editorFixtures.js";
@@ -29,17 +29,19 @@ const BLOG = createWorkflowModelRow({
 const setupWithThreeModels = () => {
     const setup = createEditorPresenterSetup();
     setup.listWorkflowModels.execute.mockResolvedValue(
-        createWorkflowModelPage({ rows: [ARTICLE, PRESS, BLOG] })
+        Result.ok(createWorkflowModelPage({ rows: [ARTICLE, PRESS, BLOG] }))
     );
-    setup.getWorkflow.execute.mockImplementation(async (params): Promise<EditorWorkflow> => {
+    setup.getWorkflow.execute.mockImplementation(async params => {
         if (params.id === "workflow-2") {
-            return createEditorWorkflow({
-                id: "workflow-2",
-                name: "Press approval",
-                models: ["cms.press"]
-            });
+            return Result.ok(
+                createEditorWorkflow({
+                    id: "workflow-2",
+                    name: "Press approval",
+                    models: ["cms.press"]
+                })
+            );
         }
-        return createEditorWorkflow();
+        return Result.ok(createEditorWorkflow());
     });
     return setup;
 };

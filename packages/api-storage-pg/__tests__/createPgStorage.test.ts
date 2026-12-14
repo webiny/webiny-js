@@ -13,7 +13,6 @@ import {
     isPostgresScope,
     KnexClient,
     runSqlSchemaSetups,
-    SqlScopeStorage,
     SqlSchemaConfig,
     SqlSchemaSetup,
     SqlSchemaSetupRunner,
@@ -189,12 +188,6 @@ describe("createPgStorage", () => {
         pglite = await startPglite();
         const root = new Container();
         const setLoader = vi.spyOn(ServiceDiscovery, "setLoader");
-        const loginParts: string[] = [];
-        root.registerInstance(SqlScopeStorage, {
-            register: container => {
-                loginParts.push(container.resolve(KnexClient).client === pglite!.knex ? "pg" : "?");
-            }
-        });
 
         createPgStorage({
             knex: pglite.knex,
@@ -222,7 +215,7 @@ describe("createPgStorage", () => {
             "pg-eu"
         ]);
 
-        // A scope on it gets its connection and settings, its parts and the transport's.
+        // A scope on it gets its connection and settings and its parts.
         const scope = root.createChildContainer();
         scope.registerInstance(ScopeTenant, createFixedScopeTenant("t1"));
         await backend.registerScope(scope);
@@ -232,7 +225,6 @@ describe("createPgStorage", () => {
         expect(scope.resolve(ApiCoreStorageOperationsFactory)).toBeTruthy();
         expect(scope.resolve(AuditLogsStorage)).toBeTruthy();
         expect(scope.resolve(ConnectionRegistry)).toBeTruthy();
-        expect(loginParts).toEqual(["pg"]);
         expect(isPostgresScope(scope)).toBe(true);
     });
 

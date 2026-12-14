@@ -90,11 +90,7 @@ class CmsEntryReviewReadFilterImpl implements Abstraction.Interface {
         try {
             filter.deniedFolderIds = await this.deniedFolders.listDeniedFolderIds(reviewedModelIds);
         } catch (error) {
-            return Result.fail(
-                new ReviewPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new ReviewPersistenceError(error));
         }
         return Result.ok(filter);
     }

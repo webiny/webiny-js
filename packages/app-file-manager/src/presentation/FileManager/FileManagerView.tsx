@@ -29,6 +29,12 @@ import { ListFilesFeature } from "~/features/listFiles/feature.js";
 import { GetFileFeature } from "~/features/getFile/feature.js";
 import { DeleteFileFeature } from "~/features/deleteFile/feature.js";
 import { UpdateFileFeature } from "~/features/updateFile/feature.js";
+import { BulkDeleteFilesByIdsFeature } from "~/features/bulkDeleteFilesByIds/feature.js";
+import { BulkMoveFilesByIdsFeature } from "~/features/bulkMoveFilesByIds/feature.js";
+import {
+    BulkDeleteFilesFeature,
+    BulkMoveFilesFeature
+} from "~/presentation/FileList/bulkActions/feature.js";
 import { FileUploaderFeature } from "~/features/fileUploader/feature.js";
 import { ListTagsFeature } from "~/features/tags/feature.js";
 import { GetSettingsFeature } from "~/features/settings/feature.js";
@@ -384,6 +390,10 @@ export const FileManagerView = (props: FileManagerViewProps) => {
         GetFileFeature.register(child);
         DeleteFileFeature.register(child);
         UpdateFileFeature.register(child);
+        BulkDeleteFilesByIdsFeature.register(child);
+        BulkMoveFilesByIdsFeature.register(child);
+        BulkDeleteFilesFeature.register(child);
+        BulkMoveFilesFeature.register(child);
         FileUploaderFeature.register(child);
         ListTagsFeature.register(child);
         GetSettingsFeature.register(child);

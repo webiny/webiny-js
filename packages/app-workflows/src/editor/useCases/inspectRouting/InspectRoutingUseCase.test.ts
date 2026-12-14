@@ -1,12 +1,12 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { WorkflowEditorGateway } from "~/editor/gateway/abstractions.js";
 import { WorkflowEditorRepository } from "~/editor/repository/WorkflowEditorRepository.js";
 import type { RoutingTraceEntry } from "~/editor/domain/types.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
 import type { RoutingTraceEntryDto } from "~/editor/gateway/dto.js";
 import { createRoutingInspection } from "~/editor/testing/editorFixtures.js";
 import { createRoutingInspectionDto } from "~/editor/testing/editorFixtures.js";
@@ -62,22 +62,24 @@ describe("InspectRoutingUseCase", () => {
         });
         const useCase = createUseCase(gateway);
 
-        const inspection = await useCase.execute(params);
+        const inspection = (await useCase.execute(params)).value;
 
         expect(gateway.inspectRouting.mock.calls[0][0]).toBe(params);
         expect(inspection).toEqual(expected);
     });
 
-    it("lets a rule validation error pass unchanged", async () => {
+    it("passes a rule validation error on in a DomainError, with its code and data", async () => {
         const gateway = createFakeEditorGateway();
-        const failure = new GraphQLOperationError({
+        const failure = new GatewayError({
             message: "The target team is not one of the step's reviewing teams.",
-            code: WorkflowErrorCode.Validation,
+            code: "Workflows/Workflow/Validation",
             data: { stepId: "step-1", ruleId: "rule-1" }
         });
         gateway.inspectRouting.mockRejectedValue(failure);
         const useCase = createUseCase(gateway);
 
-        await expect(useCase.execute(params)).rejects.toBe(failure);
+        const failureFailure = (await useCase.execute(params)).error;
+        expect(failureFailure).toBeInstanceOf(DomainError);
+        expect((failureFailure as DomainError).reason).toBe(failure);
     });
 });

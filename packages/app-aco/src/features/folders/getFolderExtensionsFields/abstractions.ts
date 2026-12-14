@@ -1,10 +1,18 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { CmsModelField } from "@webiny/app-headless-cms-common/types/index.js";
 
 // Use Case
 
+export interface IGetFolderExtensionsFieldsErrors {
+    domain: DomainError;
+}
+
+type UseCaseError = IGetFolderExtensionsFieldsErrors[keyof IGetFolderExtensionsFieldsErrors];
+
 export interface IGetFolderExtensionsFieldsUseCase {
-    execute(): Promise<CmsModelField[]>;
+    execute(): Promise<Result<CmsModelField[], UseCaseError>>;
 }
 
 export const GetFolderExtensionsFieldsUseCase =
@@ -12,6 +20,8 @@ export const GetFolderExtensionsFieldsUseCase =
 
 export namespace GetFolderExtensionsFieldsUseCase {
     export type Interface = IGetFolderExtensionsFieldsUseCase;
+    export type Error = UseCaseError;
+    export type Return = Promise<Result<CmsModelField[], UseCaseError>>;
 }
 
 // Field Filter

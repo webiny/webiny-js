@@ -1,12 +1,14 @@
+import { DomainError } from "@webiny/feature/admin";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import type { EditorStep } from "~/editor/domain/types.js";
 import type { WorkflowTeamSummary } from "~/editor/domain/types.js";
 import type { WorkflowUserList } from "~/editor/domain/types.js";
 import type { WorkflowUserSummary } from "~/editor/domain/types.js";
-import { createDeferred } from "~/editor/testing/createDeferred.js";
+import { createResultDeferred } from "~/editor/testing/createResultDeferred.js";
 import { createAiStep } from "~/editor/testing/draftFixtures.js";
 import { createAutomationStep } from "~/editor/testing/draftFixtures.js";
 import { createStepTypes } from "~/editor/testing/draftFixtures.js";
@@ -25,9 +27,9 @@ const FOLDER_TYPE = "cms:article";
 
 const withWorkflow = (steps: EditorStep[]): EditorPresenterSetup => {
     const setup = createEditorPresenterSetup();
-    setup.getWorkflow.execute.mockResolvedValue(createEditorWorkflow({ steps }));
+    setup.getWorkflow.execute.mockResolvedValue(Result.ok(createEditorWorkflow({ steps })));
     setup.app.listFolders.mockResolvedValue([]);
-    setup.folderExists.execute.mockResolvedValue(true);
+    setup.folderExists.execute.mockResolvedValue(Result.ok(true));
     return setup;
 };
 
@@ -37,7 +39,7 @@ const answerUsers = (setup: EditorPresenterSetup, directory: WorkflowUserSummary
         const ids = params.ids ?? [];
         const users = directory.filter(user => ids.includes(user.id));
         const missingIds = ids.filter(id => !directory.some(user => user.id === id));
-        return { users, missingIds };
+        return Result.ok({ users, missingIds });
     });
 };
 
@@ -46,7 +48,7 @@ const answerTeams = (setup: EditorPresenterSetup, directory: WorkflowTeamSummary
         const ids = params.ids ?? [];
         const teams = directory.filter(team => ids.includes(team.id));
         const missingIds = ids.filter(id => !directory.some(team => team.id === id));
-        return { teams, missingIds };
+        return Result.ok({ teams, missingIds });
     });
 };
 
@@ -84,7 +86,9 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             createWorkflowTeamSummary({ id: "team-9", name: "Marketing" })
         ]);
         setup.app.listFolders.mockResolvedValue([{ id: "f1", path: "/News" }]);
-        setup.folderExists.execute.mockImplementation(async params => params.id === "f2");
+        setup.folderExists.execute.mockImplementation(async params =>
+            Result.ok(params.id === "f2")
+        );
 
         await setup.presenter.init(setup.params);
 
@@ -245,11 +249,14 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
         answerUsers(setup, directory);
         setup.listWorkflowUsers.execute.mockImplementationOnce(async params => {
             const ids = params.ids ?? [];
-            return { users: directory.filter(user => ids.includes(user.id)), missingIds: [] };
+            return Result.ok({
+                users: directory.filter(user => ids.includes(user.id)),
+                missingIds: []
+            });
         });
-        setup.listWorkflowUsers.execute.mockImplementationOnce(async () => {
-            throw new Error("down");
-        });
+        setup.listWorkflowUsers.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "down" }))
+        );
 
         await setup.presenter.init(setup.params);
 
@@ -273,7 +280,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
                 createStoredRule({ id: "r1", target: { type: "user", id: "user-1" } })
             ])
         ]);
-        const slow = createDeferred<WorkflowUserList>();
+        const slow = createResultDeferred<WorkflowUserList>();
         setup.listWorkflowUsers.execute.mockReturnValueOnce(slow.promise);
 
         const loading = setup.presenter.init(setup.params);
@@ -293,22 +300,22 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
         });
     });
 
-    it("ends the loading state and reports a failure when a lookup throws synchronously", async () => {
+    it("ends the loading state and reports a failure when a lookup fails", async () => {
         const setup = withWorkflow([
             createRoutingStep([
                 createStoredRule({ id: "r1", target: { type: "user", id: "user-1" } })
             ])
         ]);
-        setup.listWorkflowUsers.execute.mockImplementation(() => {
-            throw new Error("sync");
-        });
+        setup.listWorkflowUsers.execute.mockResolvedValue(
+            Result.fail(new DomainError({ message: "down" }))
+        );
 
         await setup.presenter.init(setup.params);
 
         expect(setup.presenter.getReferencesStatus()).toEqual({ loading: false, failed: true });
     });
 
-    it("ends the loading state when the folder existence check throws synchronously", async () => {
+    it("ends the loading state when the folder existence check fails", async () => {
         const setup = withWorkflow([
             createRoutingStep([
                 createStoredRule({
@@ -317,9 +324,9 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
                 })
             ])
         ]);
-        setup.folderExists.execute.mockImplementation(() => {
-            throw new Error("sync");
-        });
+        setup.folderExists.execute.mockResolvedValue(
+            Result.fail(new DomainError({ message: "down" }))
+        );
 
         await setup.presenter.init(setup.params);
 
@@ -355,10 +362,12 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
     it("does not re-resolve a team that a search already returned", async () => {
         const setup = withWorkflow([createRoutingStep([])]);
         await setup.presenter.init(setup.params);
-        setup.listWorkflowTeams.execute.mockResolvedValue({
-            teams: [createWorkflowTeamSummary({ id: "team-9", name: "Marketing" })],
-            missingIds: []
-        });
+        setup.listWorkflowTeams.execute.mockResolvedValue(
+            Result.ok({
+                teams: [createWorkflowTeamSummary({ id: "team-9", name: "Marketing" })],
+                missingIds: []
+            })
+        );
         setup.presenter.searchTeams("");
         await vi.waitFor(() => {
             expect(setup.presenter.getReferences().teams.get("team-9")?.label).toBe("Marketing");
@@ -411,31 +420,37 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             ])
         ]);
         setup.listWorkflowModels.execute.mockResolvedValue(
-            createWorkflowModelPage({
-                rows: [
-                    createWorkflowModelRow({ modelId: "article", name: "Article" }),
-                    createWorkflowModelRow({
-                        model: "cms.blog",
-                        modelId: "blog",
-                        name: "Blog",
-                        workflow: { id: "workflow-2", name: "Blog review", stepCount: 1 }
-                    })
-                ]
-            })
+            Result.ok(
+                createWorkflowModelPage({
+                    rows: [
+                        createWorkflowModelRow({ modelId: "article", name: "Article" }),
+                        createWorkflowModelRow({
+                            model: "cms.blog",
+                            modelId: "blog",
+                            name: "Blog",
+                            workflow: { id: "workflow-2", name: "Blog review", stepCount: 1 }
+                        })
+                    ]
+                })
+            )
         );
         setup.getWorkflow.execute.mockImplementation(async params => {
             if (params.id === "workflow-2") {
-                return createEditorWorkflow({ id: "workflow-2", steps: [createRoutingStep([])] });
+                return Result.ok(
+                    createEditorWorkflow({ id: "workflow-2", steps: [createRoutingStep([])] })
+                );
             }
-            return createEditorWorkflow({
-                steps: [
-                    createRoutingStep([
-                        createStoredRule({ id: "r1", target: { type: "user", id: "user-1" } })
-                    ])
-                ]
-            });
+            return Result.ok(
+                createEditorWorkflow({
+                    steps: [
+                        createRoutingStep([
+                            createStoredRule({ id: "r1", target: { type: "user", id: "user-1" } })
+                        ])
+                    ]
+                })
+            );
         });
-        const slow = createDeferred<WorkflowUserList>();
+        const slow = createResultDeferred<WorkflowUserList>();
         setup.listWorkflowUsers.execute.mockReturnValueOnce(slow.promise);
 
         const loading = setup.presenter.init(setup.params);
@@ -457,7 +472,7 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
             createListedUser("user-1", "Ada Lovelace"),
             createListedUser("user-3", "Alan Turing")
         ]);
-        const slow = createDeferred<WorkflowUserList>();
+        const slow = createResultDeferred<WorkflowUserList>();
         setup.listWorkflowUsers.execute.mockReturnValueOnce(slow.promise);
 
         const loading = setup.presenter.init(setup.params);
@@ -490,7 +505,9 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
                 createStoredRule({ id: "r1", target: { type: "user", id: "user-1" } })
             ])
         ]);
-        setup.listWorkflowUsers.execute.mockRejectedValue(new Error("down"));
+        setup.listWorkflowUsers.execute.mockResolvedValue(
+            Result.fail(new DomainError({ message: "down" }))
+        );
         await setup.presenter.init(setup.params);
         expect(setup.listWorkflowUsers.execute).toHaveBeenCalledTimes(1);
 
@@ -522,13 +539,15 @@ describe("WorkflowEditorPresenter: saved references (R298, D117, Review Focus 4)
         await setup.presenter.init(setup.params);
         expect(setup.presenter.getReferences().users.has("user-1")).toBe(true);
         setup.storeWorkflow.execute.mockResolvedValue(
-            createEditorWorkflow({
-                steps: [
-                    createRoutingStep([
-                        createStoredRule({ id: "r1", target: { type: "user", id: "user-2" } })
-                    ])
-                ]
-            })
+            Result.ok(
+                createEditorWorkflow({
+                    steps: [
+                        createRoutingStep([
+                            createStoredRule({ id: "r1", target: { type: "user", id: "user-2" } })
+                        ])
+                    ]
+                })
+            )
         );
         setup.presenter.setName("Changed");
         setup.listWorkflowUsers.execute.mockClear();
@@ -552,11 +571,13 @@ describe("WorkflowEditorPresenter: teams off (R290, R309, Review Focus 5)", () =
     const withTeamsOff = (steps: EditorStep[]): EditorPresenterSetup => {
         const setup = withWorkflow(steps);
         setup.listStepTypes.execute.mockResolvedValue(
-            createStepTypes().map(item => {
-                return item.type === "review"
-                    ? { ...item, available: false, unavailableReason: "Teams are not enabled." }
-                    : item;
-            })
+            Result.ok(
+                createStepTypes().map(item => {
+                    return item.type === "review"
+                        ? { ...item, available: false, unavailableReason: "Teams are not enabled." }
+                        : item;
+                })
+            )
         );
         return setup;
     };

@@ -9,6 +9,7 @@ import type { ReviewStepApprovedEvent } from "../ApproveReviewStep/events.js";
 import type { ReviewApprovedEvent } from "../ApproveReviewStep/events.js";
 import type { ReviewStepRejectedEvent } from "../RejectReviewStep/events.js";
 import type { ReviewCancelledEvent } from "../CancelReview/events.js";
+import type { ReviewOverriddenEvent } from "../OverrideReview/events.js";
 import type { ReviewStepReassignedEvent } from "../ReassignReviewStep/events.js";
 import type { ReviewStepStartedEvent } from "../StartReviewStep/events.js";
 import type { ReviewStepTakenOverEvent } from "../TakeOverReviewStep/events.js";
@@ -57,4 +58,5 @@ export type ReviewEvent =
     | ReviewStepFailedEvent
     | ReviewStepRestartedEvent
     | ReviewCancelledEvent
-    | ReviewApprovedEvent;
+    | ReviewApprovedEvent
+    | ReviewOverriddenEvent;

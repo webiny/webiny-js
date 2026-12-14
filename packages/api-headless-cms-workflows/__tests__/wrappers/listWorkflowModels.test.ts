@@ -165,7 +165,7 @@ describe("CMS editor model list wrapper", () => {
 
         const result = await listModels(reader);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "manage workflows" });
         expect(engineCalls).toEqual([]);
     });
@@ -181,7 +181,7 @@ describe("CMS editor model list wrapper", () => {
 
         const result = await listModels(anonymous);
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).toEqual([]);
     });
 

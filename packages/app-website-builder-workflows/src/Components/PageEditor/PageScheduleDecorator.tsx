@@ -23,7 +23,7 @@ const ScheduleGate = createReactiveComponent((props: ScheduleGateProps) => {
     const pageStatus = useSelectFromDocument<WbStatus, IPageEditorDocument>(selectStatus);
 
     // A published page schedules an unpublish, which no review blocks.
-    if (pageStatus !== WbPageStatus.Published && !session.presenter.vm.allowsPublishing) {
+    if (pageStatus !== WbPageStatus.Published && !session.presenter.vm.allowsScheduling) {
         return null;
     }
 
@@ -31,9 +31,10 @@ const ScheduleGate = createReactiveComponent((props: ScheduleGateProps) => {
 });
 
 /*
- * Scheduling a publish needs what publishing needs (the API refuses the schedule with
- * `Workflows/Review/PublishBlocked` otherwise), so the scheduler's "Schedule" dropdown action
- * (only present when the scheduler is installed) is hidden unless the review allows publishing or
+ * Scheduling a publish needs what publishing needs, except for a force publish: a listed user
+ * publishes a blocked page now but cannot schedule it (the API refuses the schedule with
+ * `Workflows/Review/PublishBlocked`), so the scheduler's "Schedule" dropdown action
+ * (only present when the scheduler is installed) is hidden unless the review allows scheduling or
  * the page is published (the dialog then schedules an unpublish); every other dropdown action
  * passes through.
  */

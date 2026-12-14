@@ -11,6 +11,7 @@ export type FakeReviewKind =
     | "none"
     | "inProgress"
     | "approved"
+    | "overridden"
     | "rejected";
 
 interface FakeReviewState {
@@ -25,21 +26,25 @@ const FAKE_REVIEW_STATES: Record<FakeReviewKind, FakeReviewState> = {
     none: { status: "none", reviewKind: "none" },
     inProgress: { status: "active", reviewKind: "inProgress" },
     approved: { status: "active", reviewKind: "approved" },
+    overridden: { status: "active", reviewKind: "overridden" },
     rejected: { status: "active", reviewKind: "rejected" }
 };
 
 export const createFakeVm = (
     kind: FakeReviewKind,
-    isUnpublished: boolean = false
+    isUnpublished: boolean = false,
+    canForcePublish: boolean = false
 ): TargetReviewPresenter.ViewModel => {
     const { status, reviewKind } = FAKE_REVIEW_STATES[kind];
-    const rules = getEditorRules({ status, reviewKind, isUnpublished });
+    const rules = getEditorRules({ status, reviewKind, isUnpublished, canForcePublish });
 
     return createTargetReviewViewModel({
         status,
         reviewKind,
         allowsEditing: rules.allowsEditing,
         allowsPublishing: rules.allowsPublishing,
+        isForcePublish: rules.isForcePublish,
+        allowsScheduling: rules.allowsScheduling,
         publishDisabledReason: rules.publishDisabledReason,
         moveDisabledReason: rules.moveDisabledReason
     });

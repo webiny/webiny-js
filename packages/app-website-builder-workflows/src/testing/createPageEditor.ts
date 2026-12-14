@@ -8,7 +8,8 @@ export const createPageEditor = (
     title: string = "Home",
     createdById: string | null = null
 ): Editor<IPageEditorDocument> => {
-    const document: IPageEditorDocument = {
+    // The loaded page carries its location; the base Publish reads `location.folderId`.
+    const document: IPageEditorDocument & { location: { folderId: string } } = {
         id: "page-1#0001",
         status: pageStatus,
         version: 1,
@@ -18,7 +19,8 @@ export const createPageEditor = (
         metadata: {},
         bindings: {},
         elements: {},
-        createdBy: createdById ? { id: createdById } : null
+        createdBy: createdById ? { id: createdById } : null,
+        location: { folderId: "root" }
     };
 
     return new Editor<IPageEditorDocument>(document, {

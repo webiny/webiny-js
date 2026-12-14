@@ -1,11 +1,10 @@
-import type { Review } from "~/review/domain/types.js";
 import { ReviewRepository } from "~/review/repository/abstractions.js";
 import { RejectReviewStepUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class RejectReviewStepUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: ReviewRepository.Interface) {}
 
-    async execute(params: UseCaseAbstraction.Params): Promise<Review> {
+    execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.rejectStep(params);
     }
 }

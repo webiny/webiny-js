@@ -1,4 +1,4 @@
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, observableRef } from "mobx";
 import type { SliderPrimitiveVm } from "../SliderPrimitive.js";
 
 interface SliderPresenterParams {
@@ -22,7 +22,8 @@ class SliderPresenter implements ISliderPresenter {
     private showTooltip = false;
 
     constructor() {
-        makeAutoObservable(this);
+        // `params` holds React elements (icons, labels); deep-observing them breaks React 19 dev builds.
+        makeAutoObservable<this, "params">(this, { params: observableRef });
     }
 
     init(params: SliderPresenterParams) {

@@ -15,7 +15,7 @@ type TenantStorageNotReadyErrorData = {
 
 /** A tenant scope's storage can't take a new tenant's data. */
 export class TenantStorageNotReadyError extends BaseError<TenantStorageNotReadyErrorData> {
-    override readonly code = "Tenancy/StorageNotReady" as const;
+    override readonly code = "Tenancy/TenantStorage/NotReady" as const;
 
     private constructor(data: TenantStorageNotReadyErrorData) {
         super({ message: data.reason, data });

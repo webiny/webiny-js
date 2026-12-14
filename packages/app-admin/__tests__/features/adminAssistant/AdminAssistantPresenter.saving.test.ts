@@ -284,7 +284,7 @@ describe("AdminAssistantPresenter saving", () => {
 describe("AdminAssistantPresenter retrying a failed turn", () => {
     it("keeps the server's code on the failed turn", async () => {
         const { presenter } = setup([
-            [{ type: "error", message: "No model.", code: "AI_CAPABILITY_NOT_CONFIGURED" }]
+            [{ type: "error", message: "No model.", code: "AiPowerUps/Capability/NotConfigured" }]
         ]);
 
         presenter.ask("Which products are on sale?");
@@ -296,7 +296,7 @@ describe("AdminAssistantPresenter retrying a failed turn", () => {
 
     it("refuses a new question until the failed one is asked again", async () => {
         const { presenter } = setup([
-            [{ type: "error", message: "No model.", code: "AI_CAPABILITY_NOT_CONFIGURED" }],
+            [{ type: "error", message: "No model.", code: "AiPowerUps/Capability/NotConfigured" }],
             run("Not used.")
         ]);
 
@@ -311,7 +311,7 @@ describe("AdminAssistantPresenter retrying a failed turn", () => {
 
     it("asks the same question again in place of the failed turn", async () => {
         const { presenter, requests } = setup([
-            [{ type: "error", message: "No model.", code: "AI_CAPABILITY_NOT_CONFIGURED" }],
+            [{ type: "error", message: "No model.", code: "AiPowerUps/Capability/NotConfigured" }],
             run("3 products.")
         ]);
 

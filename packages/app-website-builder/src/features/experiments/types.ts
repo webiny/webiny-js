@@ -55,3 +55,8 @@ export interface UpdateExperimentInput {
     targeting?: Record<string, any>;
     analytics?: Record<string, any>;
 }
+
+export interface CreateVariantInput {
+    experimentId: string;
+    name: string;
+}

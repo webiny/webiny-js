@@ -29,6 +29,12 @@ export interface IAiPowerupsFeatureFlags {
     fileManager?: IAiPowerupsFileManagerFeatureFlags;
     lexicalGeneration?: boolean;
     adminAssistant?: boolean;
+    /**
+     * The project's MCP endpoint (`<api>/mcp`), where outside agents call the same tools the Admin
+     * assistant has. Sold on the WCP license (`aiPowerups.mcp`): on when the license allows it, and
+     * `mcp: false` turns it off. While it's off, `/mcp` and its OAuth metadata answer 404.
+     */
+    mcp?: boolean;
     cms?: IAiPowerupsCmsFeatureFlags;
 }
 
@@ -59,6 +65,11 @@ export interface IFeatureFlagsDto {
      * extension (API + Admin) out of the build entirely.
      */
     webhooks?: boolean;
+    /**
+     * On unless explicitly `false`. Webiny as an OAuth authorization server, which apps such as MCP
+     * clients sign in through. `false` keeps it out of the API build entirely.
+     */
+    oauth?: boolean;
     /**
      * Opt-in. Shows the Tenant Manager's storage picker and Storage column, for a deploy that
      * declares extra tenant storages (`Infra.TenantStorage.*`). Only the UI: a tenant whose

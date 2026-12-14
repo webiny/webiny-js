@@ -85,15 +85,17 @@ export const useCreateDialog = (): UseCreateDialogResponse => {
     const { showSnackbar } = useSnackbar();
 
     const onAccept = useCallback(async (data: FolderDto) => {
-        try {
-            await createFolder({
-                ...data,
-                parentId: data.parentId === ROOT_FOLDER ? null : data.parentId
-            });
-            showSnackbar("Folder created successfully!");
-        } catch (error) {
-            showSnackbar(error.message);
+        const result = await createFolder({
+            ...data,
+            parentId: data.parentId === ROOT_FOLDER ? null : data.parentId
+        });
+
+        if (result.isFail()) {
+            showSnackbar(result.error.message);
+            return;
         }
+
+        showSnackbar("Folder created successfully!");
     }, []);
 
     const showDialog = (params?: ShowDialogParams) => {

@@ -272,7 +272,7 @@ describe("WB reassign wrapper", () => {
 
         const result = await reassign(reviewer, review.id, OTHER_REVIEWER.id);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "reassign this step" });
         expect(engineCalls).not.toContain("ReassignReviewStep");
     });
@@ -284,7 +284,7 @@ describe("WB reassign wrapper", () => {
 
         const result = await reassign(reassigner, lockedReview.id, REVIEWER.id);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "reassign this step" });
         expect(engineCalls).not.toContain("ReassignReviewStep");
     });
@@ -321,7 +321,7 @@ describe("WB reassign wrapper", () => {
         engineCalls.length = 0;
         const failed = await reassign(reassigner, review.id, REVIEWER.id);
 
-        expect(refused.error.code).toBe("Workflows/NotAuthenticated");
+        expect(refused.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(failed.error.code).toBe("Workflows/Review/Persistence");
         expect(engineCalls).toEqual(["GetReview"]);
     });
@@ -412,7 +412,7 @@ describe("WB step candidate wrappers", () => {
 
         const result = await listRequestCandidates(reader, page);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "list the step's candidates" });
         expect(engineCalls).not.toContain("ListStepCandidates");
         expect(targetReads).toEqual([]);
@@ -425,7 +425,7 @@ describe("WB step candidate wrappers", () => {
 
         const result = await listRequestCandidates(requester, lockedPage);
 
-        expect(result.error.code).toBe("Workflows/NotAuthorized");
+        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error.data).toEqual({ action: "list the step's candidates" });
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
@@ -497,7 +497,7 @@ describe("WB step candidate wrappers", () => {
 
         const result = await listRequestCandidates(anonymous, page);
 
-        expect(result.error.code).toBe("Workflows/NotAuthenticated");
+        expect(result.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).not.toContain("ListStepCandidates");
     });
 
@@ -535,7 +535,7 @@ describe("WB step candidate wrappers", () => {
         const withoutRead = await listReviewCandidates(reassigner, lockedReview.id);
 
         for (const result of [withoutReassign, withoutRead]) {
-            expect(result.error.code).toBe("Workflows/NotAuthorized");
+            expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
             expect(result.error.data).toEqual({ action: "list the step's candidates" });
         }
         expect(engineCalls).not.toContain("ListStepCandidates");
@@ -718,7 +718,7 @@ describe("WB inspector and folder existence wrappers", () => {
             requesterId: REQUESTER.id
         });
 
-        expect(refused.error.code).toBe("Workflows/NotAuthorized");
+        expect(refused.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(refused.error.data).toEqual({ action: "inspect routing" });
         expect(invalid.error.code).toBe("Workflows/Workflow/Validation");
     });
@@ -749,7 +749,7 @@ describe("WB inspector and folder existence wrappers", () => {
         const refused = await inspect(anonymous, input);
 
         expect(failed.error.code).toBe("Workflows/Workflow/Persistence");
-        expect(refused.error.code).toBe("Workflows/NotAuthenticated");
+        expect(refused.error.code).toBe("Security/Identity/NotAuthenticated");
         expect(engineCalls).not.toContain("InspectRouting");
     });
 
@@ -763,7 +763,7 @@ describe("WB inspector and folder existence wrappers", () => {
         expect(expectOk(await folderExists(editor, articles.id))).toBe(false);
         expect(expectOk(await folderExists(editor, "folder-missing"))).toBe(false);
         const refused = await folderExists(reader, spring.id);
-        expect(refused.error.code).toBe("Workflows/NotAuthorized");
+        expect(refused.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(refused.error.data).toEqual({ action: "check folders" });
     });
 
@@ -776,6 +776,6 @@ describe("WB inspector and folder existence wrappers", () => {
         const refused = await folderExists(anonymous, "folder-1");
 
         expect(failed.error.code).toBe("Workflows/Workflow/Persistence");
-        expect(refused.error.code).toBe("Workflows/NotAuthenticated");
+        expect(refused.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 });

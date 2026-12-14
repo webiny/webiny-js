@@ -4,6 +4,7 @@ import { Button } from "@webiny/admin-ui";
 import { ReactComponent as CommentIcon } from "@webiny/icons/comment.svg";
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { useCommentsPresenter } from "../useComments.js";
+import { areCommentsEnabled } from "~/shared/areCommentsEnabled.js";
 
 export const CommentsToggle = createReactiveComponent(() => {
     const presenter = useCommentsPresenter();
@@ -13,6 +14,10 @@ export const CommentsToggle = createReactiveComponent(() => {
     // Comments anchor to a persisted entry, so there's nothing to open until the entry is saved
     // (a new/unsaved entry has no id). Hide the toggle until then.
     if (formVm.isNewEntry || !formVm.entry) {
+        return null;
+    }
+
+    if (!formVm.model || !areCommentsEnabled(formVm.model)) {
         return null;
     }
 

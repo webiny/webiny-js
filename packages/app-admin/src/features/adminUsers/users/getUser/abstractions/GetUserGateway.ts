@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { GatewayError } from "@webiny/app/errors/index.js";
 
 export interface IUserRoleRef {
     id: string;
@@ -24,7 +25,8 @@ export interface IGetUserGatewayResult {
 }
 
 export interface IGetUserGateway {
-    execute(params: IGetUserGatewayParams): Promise<IGetUserGatewayResult>;
+    /** Resolves `null` when the API has no such user. */
+    execute(params: IGetUserGatewayParams): Promise<IGetUserGatewayResult | null>;
 }
 
 export interface IGetUserGatewayParams {
@@ -37,4 +39,7 @@ export namespace GetUserGateway {
     export type Interface = IGetUserGateway;
     export type Params = IGetUserGatewayParams;
     export type Result = IGetUserGatewayResult;
+    // Thrown, never returned: the use case turns it into a failed `Result`.
+    export type Error = GatewayError;
+    export type Return = Promise<IGetUserGatewayResult | null>;
 }

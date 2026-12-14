@@ -1,8 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { Container } from "@webiny/di";
+import { GatewayError } from "@webiny/app/errors/index.js";
 import { ReviewGateway } from "~/review/gateway/abstractions.js";
 import { ReviewRepository } from "~/review/repository/ReviewRepository.js";
 import { createFakeReviewGateway } from "~/review/testing/fakeReviewGateway.js";
@@ -38,7 +40,28 @@ describe("RestartReviewStepUseCase", () => {
 
         expect(gateway.restartStep).toHaveBeenCalledTimes(1);
         expect(gateway.restartStep).toHaveBeenCalledWith(params);
-        expect(result.id).toBe("review-5");
-        expect(result.namespace).toBe("cms.article");
+        expect(result.value.id).toBe("review-5");
+        expect(result.value.namespace).toBe("cms.article");
+    });
+
+    it("returns the gateway's error as the failed Result, with the API's code and data", async () => {
+        const error = new GatewayError({
+            code: "Workflows/Review/StepNotCurrent",
+            message: "Refused.",
+            data: { reviewId: "review-1", stepId: "step-1", currentStepId: "step-2" }
+        });
+        gateway.restartStep.mockRejectedValue(error);
+
+        const result = await useCase.execute(params);
+
+        expect(result.isFail()).toBe(true);
+        expect(result.error).toBeInstanceOf(DomainError);
+        expect((result.error as DomainError).reason).toBe(error);
+        expect(result.error.is("Workflows/Review/StepNotCurrent")).toBe(true);
+        expect(result.error.data).toEqual({
+            reviewId: "review-1",
+            stepId: "step-1",
+            currentStepId: "step-2"
+        });
     });
 });

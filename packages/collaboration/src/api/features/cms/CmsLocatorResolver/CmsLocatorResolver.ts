@@ -4,6 +4,7 @@ import { GetLatestRevisionByEntryIdIncludingDeletedUseCase } from "@webiny/api-h
 import { getEntryTitle } from "@webiny/api-headless-cms/utils/getEntryTitle.js";
 import { CollabLocatorResolver } from "~/api/domain/locator/abstractions.js";
 import { CONTENT_TYPE_CMS_ENTRY } from "~/shared/constants.js";
+import { areCommentsEnabled } from "~/shared/areCommentsEnabled.js";
 import { parseCmsContentId } from "~/api/utils/cmsContentId.js";
 import { itemStillExists, walkModelLocator } from "./modelLocator.js";
 
@@ -24,8 +25,13 @@ class CmsLocatorResolverImpl implements CollabLocatorResolver.Interface {
 
         const modelResult = await this.getModel.execute(modelId);
         // Model missing or not readable — treat as no access. Private models are internal and
-        // skip CMS authorization, so they are treated as missing too.
-        if (modelResult.isFail() || modelResult.value.isPrivate) {
+        // skip CMS authorization, so they are treated as missing too. So are system models
+        // (`$hidden:true`), whose entries take no comments.
+        if (
+            modelResult.isFail() ||
+            modelResult.value.isPrivate ||
+            !areCommentsEnabled(modelResult.value)
+        ) {
             return { exists: false, authorized: false };
         }
 

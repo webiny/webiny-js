@@ -6,15 +6,16 @@ import type { Knex } from "knex";
  * - range: a range on a slot column; the column's statistics mix every model's values, so the
  *   model's own index entries are counted (up to a limit);
  * - and / or: combined from the parts' estimates;
- * - share: a fixed share of the model's rows (a scan predicate the planner can't estimate).
+ * - share: a fixed share of the model's rows (a scan predicate the planner can't estimate);
+ * - rows: at most this many rows, known without asking the planner (an `eq` or an `in` on a
+ *   field unique per view).
  */
 export type IMatchEstimate =
     | { kind: "planner"; fragment: SqlFragment }
     | { kind: "range" }
     | { kind: "and" | "or"; parts: SqlFragment[] }
     | { kind: "share"; share: number }
-    /* The planner's estimate, but never more than `rows` (an `in` on a field unique per view). */
-    | { kind: "atMost"; rows: number };
+    | { kind: "rows"; rows: number };
 
 /**
  * A piece of SQL with its `?` bindings (knex raw style). Array values go in as array literals

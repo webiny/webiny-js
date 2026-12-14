@@ -1,8 +1,10 @@
+import { DomainError } from "@webiny/feature/admin";
 import { afterEach } from "vitest";
 import { beforeEach } from "vitest";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { Result } from "@webiny/feature/admin";
 import { vi } from "vitest";
 import type { WorkflowUserList } from "~/editor/domain/types.js";
 import { createDeferred } from "~/editor/testing/createDeferred.js";
@@ -50,10 +52,12 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
         vi.useFakeTimers();
         vi.setSystemTime(EXCLUSIONS_NOW);
         setup = createExclusionDialogSetup();
-        setup.listWorkflowUsers.execute.mockResolvedValue({
-            users: [ANA_USER, IVAN],
-            missingIds: []
-        });
+        setup.listWorkflowUsers.execute.mockResolvedValue(
+            Result.ok({
+                users: [ANA_USER, IVAN],
+                missingIds: []
+            })
+        );
     });
 
     afterEach(() => {
@@ -168,7 +172,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
         await setup.presenter.submit();
 
         const sent = setup.updateWorkflowSettings.execute.mock.calls[0][0];
-        expect(sent.exclusions[2]).toEqual({ userId: "user-ivan", reason: null, endsOn: null });
+        expect(sent.exclusions?.[2]).toEqual({ userId: "user-ivan", reason: null, endsOn: null });
     });
 
     it("cuts a pasted reason to 500 characters after trimming (R328)", async () => {
@@ -181,7 +185,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
         await setup.presenter.submit();
 
         const sent = setup.updateWorkflowSettings.execute.mock.calls[0][0];
-        expect(sent.exclusions[2].reason).toHaveLength(500);
+        expect(sent.exclusions?.[2].reason).toHaveLength(500);
     });
 
     it("asks for a user on submit without one and clears the error on a pick", async () => {
@@ -205,7 +209,7 @@ describe("ExclusionDialogPresenter: Add (R318, R324, R327, R328)", () => {
                 { userId: "user-ivan", reason: null, endsOn: null }
             ]
         };
-        setup.updateWorkflowSettings.execute.mockResolvedValueOnce(saved);
+        setup.updateWorkflowSettings.execute.mockResolvedValueOnce(Result.ok(saved));
         setup.presenter.setUser("user-ivan");
 
         await setup.presenter.submit();
@@ -275,10 +279,12 @@ describe("ExclusionDialogPresenter: user search (R324, R325)", () => {
         vi.useFakeTimers();
         vi.setSystemTime(EXCLUSIONS_NOW);
         setup = createExclusionDialogSetup();
-        setup.listWorkflowUsers.execute.mockResolvedValue({
-            users: [ANA_USER, IVAN],
-            missingIds: []
-        });
+        setup.listWorkflowUsers.execute.mockResolvedValue(
+            Result.ok({
+                users: [ANA_USER, IVAN],
+                missingIds: []
+            })
+        );
     });
 
     afterEach(() => {
@@ -306,16 +312,18 @@ describe("ExclusionDialogPresenter: user search (R324, R325)", () => {
 
     it("drops the answer of an older search", async () => {
         await openAdd(setup);
-        const older = createDeferred<WorkflowUserList>();
+        const older = createDeferred<Result<WorkflowUserList, DomainError>>();
         setup.listWorkflowUsers.execute.mockReturnValueOnce(older.promise);
-        setup.listWorkflowUsers.execute.mockResolvedValueOnce({ users: [IVAN], missingIds: [] });
+        setup.listWorkflowUsers.execute.mockResolvedValueOnce(
+            Result.ok({ users: [IVAN], missingIds: [] })
+        );
 
         setup.presenter.searchUsers("a");
         vi.advanceTimersByTime(250);
         setup.presenter.searchUsers("iv");
         vi.advanceTimersByTime(250);
         await vi.waitFor(() => expect(setup.presenter.vm.user.options).toHaveLength(1));
-        older.resolve({ users: [ANA_USER, IVAN], missingIds: [] });
+        older.resolve(Result.ok({ users: [ANA_USER, IVAN], missingIds: [] }));
         await older.promise;
         await Promise.resolve();
 
@@ -324,13 +332,17 @@ describe("ExclusionDialogPresenter: user search (R324, R325)", () => {
 
     it("shows Could not load users. when a search fails and clears it with the next search", async () => {
         await openAdd(setup);
-        setup.listWorkflowUsers.execute.mockRejectedValueOnce(new Error("Network down."));
+        setup.listWorkflowUsers.execute.mockResolvedValueOnce(
+            Result.fail(new DomainError({ message: "Network down." }))
+        );
 
         setup.presenter.searchUsers("");
         await vi.waitFor(() => expect(setup.presenter.vm.user.error).toBe("Could not load users."));
 
         // The retry answers a different list than the first load, so its answer shows.
-        setup.listWorkflowUsers.execute.mockResolvedValueOnce({ users: [IVAN], missingIds: [] });
+        setup.listWorkflowUsers.execute.mockResolvedValueOnce(
+            Result.ok({ users: [IVAN], missingIds: [] })
+        );
         setup.presenter.searchUsers("");
         await vi.waitFor(() => {
             const ids = setup.presenter.vm.user.options.map(option => option.id);

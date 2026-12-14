@@ -1,4 +1,6 @@
+import { DomainError } from "@webiny/feature/admin";
 import React from "react";
+import { Result } from "@webiny/feature/admin";
 import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { describe } from "vitest";
@@ -14,8 +16,6 @@ import { StepState } from "~/review/domain/StepState.js";
 import { ReviewActionDialogPresenterFeature } from "../feature.js";
 import { ReassignDialogPresenterFeature } from "../reassignFeature.js";
 import { ReviewerPickerPresenterFeature } from "../../reviewerPicker/feature.js";
-import { ReviewErrorCode } from "~/review/domain/ReviewErrorCode.js";
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
 import { ReviewActionDialogs } from "./ReviewActionDialogs.js";
 import { ReviewBar } from "~/review/presentation/targetReview/components/ReviewBar.js";
 import { renderWithContainer } from "~/review/testing/renderWithContainer.js";
@@ -55,7 +55,7 @@ const createUseCases = (): ReviewUseCaseFakes => {
     });
     const flags = createFlags();
     const loaded = createReviewWithFlags(review, flags);
-    fakes.getReview.execute.mockResolvedValue(loaded);
+    fakes.getReview.execute.mockResolvedValue(Result.ok(loaded));
     return fakes;
 };
 
@@ -78,7 +78,7 @@ const createFailedUseCases = (): ReviewUseCaseFakes => {
     });
     const flags = createFlags({ canRestart: true });
     const loaded = createReviewWithFlags(failed, flags);
-    fakes.getReview.execute.mockResolvedValue(loaded);
+    fakes.getReview.execute.mockResolvedValue(Result.ok(loaded));
     return fakes;
 };
 
@@ -213,20 +213,24 @@ describe("ReviewActionDialogs", () => {
 
     it("forwards listRefreshed and onConflict to the reassign dialog (R220, F1)", async () => {
         const fakes = createUseCases();
-        fakes.listReviewStepCandidates.execute.mockResolvedValue([
-            {
-                id: "user-3",
-                displayName: "Ivan Horvat",
-                teamNames: [],
-                excluded: false,
-                excludedReason: null
-            }
-        ]);
-        fakes.reassignReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Conflict.",
-                code: ReviewErrorCode.StepNotReassignable
-            })
+        fakes.listReviewStepCandidates.execute.mockResolvedValue(
+            Result.ok([
+                {
+                    id: "user-3",
+                    displayName: "Ivan Horvat",
+                    teamNames: [],
+                    excluded: false,
+                    excludedReason: null
+                }
+            ])
+        );
+        fakes.reassignReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({
+                    message: "Conflict.",
+                    code: "Workflows/Review/StepNotReassignable"
+                })
+            )
         );
         const onConflict = vi.fn();
         renderWithContainer(
@@ -258,12 +262,13 @@ describe("ReviewActionDialogs", () => {
 
     it("collapses to Close after a conflict", async () => {
         const fakes = createUseCases();
-        const { GraphQLOperationError } = await import("@webiny/app/errors/index.js");
-        fakes.startReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({
-                message: "Conflict.",
-                code: "Workflows/Review/StepNotCurrent"
-            })
+        fakes.startReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({
+                    message: "Conflict.",
+                    code: "Workflows/Review/StepNotCurrent"
+                })
+            )
         );
         renderWithContainer(
             <ReviewActionDialogs
@@ -340,25 +345,29 @@ describe("ReviewActionDialogs", () => {
         });
         fakes.getReview.execute
             .mockResolvedValueOnce(
-                createReviewWithFlags(
-                    createReview({
-                        currentStepId: "step-1",
-                        steps: [
-                            createStep({
-                                title: "AI tone check",
-                                type: "ai",
-                                state: StepState.Failed,
-                                owner: createActor({ type: "ai" }),
-                                finishedOn: FAILED_AT
-                            })
-                        ]
-                    }),
-                    createFlags({ canRestart: true })
+                Result.ok(
+                    createReviewWithFlags(
+                        createReview({
+                            currentStepId: "step-1",
+                            steps: [
+                                createStep({
+                                    title: "AI tone check",
+                                    type: "ai",
+                                    state: StepState.Failed,
+                                    owner: createActor({ type: "ai" }),
+                                    finishedOn: FAILED_AT
+                                })
+                            ]
+                        }),
+                        createFlags({ canRestart: true })
+                    )
                 )
             )
-            .mockResolvedValueOnce(createReviewWithFlags(running, createFlags()));
-        fakes.restartReviewStep.execute.mockRejectedValue(
-            new GraphQLOperationError({ message: "Conflict.", code: ReviewErrorCode.InvalidState })
+            .mockResolvedValueOnce(Result.ok(createReviewWithFlags(running, createFlags())));
+        fakes.restartReviewStep.execute.mockResolvedValue(
+            Result.fail(
+                new DomainError({ message: "Conflict.", code: "Workflows/Review/InvalidState" })
+            )
         );
         renderWithContainer(
             <ReviewActionDialogs

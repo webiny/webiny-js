@@ -5,6 +5,8 @@ import { it } from "vitest";
 import { vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { within } from "@testing-library/react";
+import { Container } from "@webiny/di";
+import { DiContainerProvider } from "@webiny/app";
 import { AdminConfigPlugin } from "@webiny/app-admin/config/AdminConfig.js";
 import { AdminWithConfig } from "@webiny/app-admin/config/AdminConfig.js";
 import { useAdminConfig } from "@webiny/app-admin/config/AdminConfig.js";
@@ -43,19 +45,21 @@ const Probe = () => {
 describe("SecurityPermissions (R333)", () => {
     it("registers the Workflows group with its element, title, description and icon, and no schema", async () => {
         renderWithAdminUi(
-            <CompositionProvider>
-                <SecurityPermissions />
-                <AdminWithConfig>
-                    {AdminConfigPlugin}
-                    <Probe />
-                </AdminWithConfig>
-            </CompositionProvider>
+            <DiContainerProvider container={new Container()}>
+                <CompositionProvider>
+                    <SecurityPermissions />
+                    <AdminWithConfig>
+                        {AdminConfigPlugin}
+                        <Probe />
+                    </AdminWithConfig>
+                </CompositionProvider>
+            </DiContainerProvider>
         );
 
         const group = await screen.findByTestId("permission-renderer-workflows");
         expect(group.getAttribute("data-title")).toBe("Workflows");
         expect(group.getAttribute("data-description")).toBe(
-            "Publishing workflows for Headless CMS and Website Builder"
+            "Publishing workflows for CMS and Website Builder"
         );
         expect(group.getAttribute("data-has-schema")).toBe("false");
         expect(group.getAttribute("data-has-icon")).toBe("true");

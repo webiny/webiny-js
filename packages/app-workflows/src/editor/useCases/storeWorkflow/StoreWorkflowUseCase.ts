@@ -1,13 +1,10 @@
-import { GraphQLOperationError } from "@webiny/app/errors/index.js";
-import type { EditorWorkflow } from "~/editor/domain/types.js";
-import { WorkflowErrorCode } from "~/editor/domain/WorkflowErrorCode.js";
 import { WorkflowEditorRepository } from "~/editor/repository/abstractions.js";
 import { ReviewRepository } from "~/review/repository/abstractions.js";
 import { StoreWorkflowUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 /*
  * Stores the workflow and clears the app's cached workflow list in `ReviewRepository` (R350): the
- * review UI must see the new bindings. A store that found the workflow gone clears it as well,
+ * review UI must see the new bindings. A failure that says the workflow is gone clears it as well,
  * because the workflow is gone on the server; any other failure leaves the cache.
  */
 class StoreWorkflowUseCaseImpl implements UseCaseAbstraction.Interface {
@@ -16,21 +13,12 @@ class StoreWorkflowUseCaseImpl implements UseCaseAbstraction.Interface {
         private reviewRepository: ReviewRepository.Interface
     ) {}
 
-    async execute(params: UseCaseAbstraction.Params): Promise<EditorWorkflow> {
-        let workflow: EditorWorkflow;
-        try {
-            workflow = await this.repository.storeWorkflow(params);
-        } catch (error) {
-            if (
-                error instanceof GraphQLOperationError &&
-                error.code === WorkflowErrorCode.NotFound
-            ) {
-                this.reviewRepository.invalidateWorkflows(params.app);
-            }
-            throw error;
+    async execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
+        const result = await this.repository.storeWorkflow(params);
+        if (result.isOk() || result.error.is("Workflows/Workflow/NotFound")) {
+            this.reviewRepository.invalidateWorkflows(params.app);
         }
-        this.reviewRepository.invalidateWorkflows(params.app);
-        return workflow;
+        return result;
     }
 }
 

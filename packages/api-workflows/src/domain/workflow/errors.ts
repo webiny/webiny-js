@@ -1,5 +1,4 @@
 import { BaseError } from "@webiny/feature/api";
-import type { PersistenceErrorSource } from "../PersistenceErrorSource.js";
 import { PersistenceError } from "~/domain/PersistenceError.js";
 import type { WorkflowBlockingReview, WorkflowIdentity } from "./types.js";
 
@@ -74,7 +73,7 @@ export const isWorkflowValidationError = (error: unknown): error is WorkflowVali
 export class WorkflowPersistenceError extends PersistenceError {
     override readonly code = "Workflows/Workflow/Persistence" as const;
 
-    constructor(error: PersistenceErrorSource) {
+    constructor(error: unknown) {
         super("The workflow could not be read or saved.", error);
     }
 }
@@ -87,7 +86,7 @@ export class WorkflowPersistenceError extends PersistenceError {
 export class WorkflowLookupError extends PersistenceError {
     override readonly code = "Workflows/Workflow/Lookup" as const;
 
-    constructor(error: PersistenceErrorSource) {
+    constructor(error: unknown) {
         super("A lookup the workflow editor needs failed.", error);
     }
 }

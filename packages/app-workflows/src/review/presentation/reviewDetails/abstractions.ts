@@ -124,6 +124,8 @@ export interface IReviewDetailsViewModel {
     steps: ReviewDetailsStepVm[];
     // The info alert text of a cancelled review, "This review was cancelled by {name} on {date}."; `null` otherwise.
     cancelledText: string | null;
+    // The info alert text of a force published review, "This review was force published by {name} on {date}."; `null` otherwise.
+    overriddenText: string | null;
     actions: TargetReviewActionVm[];
     error: string | null;
     openAction: TargetReviewOpenAction | null;

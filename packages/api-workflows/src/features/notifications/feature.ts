@@ -1,7 +1,7 @@
 import { createFeature } from "@webiny/feature/api";
 import { NotificationRecipientServiceFeature } from "./NotificationRecipientService/feature.js";
-import { WorkflowsAdminUrlServiceFeature } from "./WorkflowsAdminUrlService/feature.js";
 import { ReviewTargetLinkServiceFeature } from "./ReviewTargetLinkService/feature.js";
+import { ReviewRecipientReadFilterFeature } from "./ReviewRecipientReadFilter/feature.js";
 import { ReviewNotifierServiceFeature } from "./ReviewNotifierService/feature.js";
 import { ReviewWebsocketSenderFeature } from "./ReviewWebsocketSender/feature.js";
 import { ReviewChangeNotifierServiceFeature } from "./ReviewChangeNotifierService/feature.js";
@@ -30,9 +30,9 @@ export const ReviewNotificationsFeature = createFeature({
     name: "WorkflowNotifications/ReviewNotifications",
     register(container) {
         NotificationRecipientServiceFeature.register(container);
-        WorkflowsAdminUrlServiceFeature.register(container);
         ReviewTargetLinkServiceFeature.register(container);
         ReviewWebsocketSenderFeature.register(container);
+        ReviewRecipientReadFilterFeature.register(container);
         ReviewNotifierServiceFeature.register(container);
 
         container.register(ReviewStepReachedNotifications);

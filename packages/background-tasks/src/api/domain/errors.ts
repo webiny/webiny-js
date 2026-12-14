@@ -80,7 +80,7 @@ interface BackgroundTaskValidationErrorData {
 }
 
 export class BackgroundTaskValidationError extends BaseError<BackgroundTaskValidationErrorData> {
-    override readonly code = "BackgroundTasks/ValidationError" as const;
+    override readonly code = "BackgroundTasks/Task/ValidationError" as const;
 
     constructor(error: string | ZodError) {
         if (typeof error === "string") {
@@ -99,7 +99,7 @@ interface BackgroundTaskPersistenceErrorData {
 }
 
 export class BackgroundTaskPersistenceError extends BaseError<BackgroundTaskPersistenceErrorData> {
-    override readonly code = "BackgroundTasks/PersistenceError" as const;
+    override readonly code = "BackgroundTasks/Task/PersistenceError" as const;
 
     constructor(error: Error) {
         super({ message: error.message, data: { originalMessage: error.message } });
@@ -123,7 +123,7 @@ export class BackgroundTaskPersistenceError extends BaseError<BackgroundTaskPers
 }
 
 export class BackgroundTaskModelNotFoundError extends BaseError {
-    override readonly code = "BackgroundTasks/ModelNotFound" as const;
+    override readonly code = "BackgroundTasks/TaskModel/NotFound" as const;
 
     constructor(modelId: string) {
         super({ message: `Background task model "${modelId}" was not found.` });
@@ -131,7 +131,7 @@ export class BackgroundTaskModelNotFoundError extends BaseError {
 }
 
 export class BackgroundTaskNotAuthorizedError extends BaseError {
-    override readonly code = "BackgroundTasks/NotAuthorized" as const;
+    override readonly code = "BackgroundTasks/Task/NotAuthorized" as const;
 
     constructor() {
         super({ message: "Not authorized!" });
@@ -139,11 +139,10 @@ export class BackgroundTaskNotAuthorizedError extends BaseError {
 }
 
 /*
- * Keeps the code, message and `invalidFields` data that `createZodError` produced before task input
- * validation moved into a use case, so clients that read them see no difference.
+ * Keeps the message and `invalidFields` data that `createZodError` produces for task input.
  */
 export class TaskInputValidationError extends BaseError<Record<string, any>> {
-    override readonly code = "VALIDATION_FAILED_INVALID_FIELDS" as const;
+    override readonly code = "BackgroundTasks/TaskInput/ValidationError" as const;
 
     constructor(error: ZodError) {
         super({

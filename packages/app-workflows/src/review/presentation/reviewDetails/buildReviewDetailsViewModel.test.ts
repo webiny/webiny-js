@@ -194,6 +194,7 @@ describe("buildReviewDetailsViewModel", () => {
             targetContext: {
                 folder: null,
                 modelId: "article",
+                contentTypeName: "Article",
                 title: "Spring campaign",
                 author: { id: "user-1", displayName: "Maja Kos" }
             }
@@ -218,6 +219,7 @@ describe("buildReviewDetailsViewModel", () => {
             targetContext: {
                 folder: null,
                 modelId: "article",
+                contentTypeName: "Article",
                 title: "Summer launch",
                 author: { id: "user-1", displayName: "Maja Kos" }
             }
@@ -589,6 +591,22 @@ describe("buildReviewDetailsViewModel", () => {
 
         expect(build(blank).cancelledText).toContain("This review was cancelled by Someone on ");
         expect(build(missing).cancelledText).toContain("This review was cancelled by Someone on ");
+    });
+
+    it("names who force published the review and when", () => {
+        const review = createReview({
+            state: ReviewState.Overridden,
+            isActive: false,
+            overriddenBy: createActor({ id: "user-6", displayName: "Maja Kos" }),
+            overriddenOn: at(17, 9, 5)
+        });
+
+        const vm = build(review);
+
+        expect(vm.overriddenText).toMatch(
+            /^This review was force published by Maja Kos on Sat 17 Oct 2026, 09:05 .+\.$/
+        );
+        expect(vm.cancelledText).toBeNull();
     });
 
     it("builds the loading and failed states without a header", () => {

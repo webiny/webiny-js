@@ -841,6 +841,7 @@ export class ObjectField implements IObjectField {
         return {
             name: baseVm.name,
             qualifiedName: baseVm.qualifiedName,
+            scopedName: baseVm.scopedName,
             type: "object",
             label: baseVm.label,
             help: baseVm.help,

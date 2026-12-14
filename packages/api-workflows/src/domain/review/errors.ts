@@ -1,7 +1,6 @@
 import { BaseError } from "@webiny/feature/api";
 import type { PersistenceErrorSource } from "../PersistenceErrorSource.js";
 import { PersistenceError } from "~/domain/PersistenceError.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
 import type { ActorType, ReviewData, ReviewState, StepState } from "./types.js";
 import type { WorkflowBlockingReview } from "~/domain/workflow/types.js";
 
@@ -14,7 +13,8 @@ export type ReviewTransitionName =
     | "cancel"
     | "reassign"
     | "fail"
-    | "restart";
+    | "restart"
+    | "override";
 
 export interface ReviewNotFoundErrorData {
     id: string;
@@ -31,7 +31,7 @@ export class ReviewNotFoundError extends BaseError<ReviewNotFoundErrorData> {
 export class ReviewPersistenceError extends PersistenceError {
     override readonly code = "Workflows/Review/Persistence" as const;
 
-    constructor(error: PersistenceErrorSource) {
+    constructor(error: unknown) {
         super("The review could not be read or saved.", error);
     }
 }
@@ -292,7 +292,7 @@ export class ReviewTargetSyncError extends BaseError<ReviewTargetSyncErrorData> 
             message: "The review was saved, but updating its content failed.",
             data: { review: params.review, cause: { code: params.error.code } }
         });
-        const source = hasErrorSource(params.error) ? params.error.source : params.error;
+        const source = PersistenceError.sourceOf(params.error);
         Object.defineProperty(this, "source", { value: source, enumerable: false });
     }
 }
@@ -339,8 +339,8 @@ export interface ReviewPublishBlockedErrorData {
 
 /**
  * On a workflow-bound model a revision is published only with an approved review (D79); thrown by
- * the app adapters' publish handlers (R53). Creating content as published is not a publish and is
- * not blocked (D134 point 2).
+ * the app adapters' publish handlers (R53). Also thrown when content is created as published on a
+ * bound model without force publish.
  */
 export class ReviewPublishBlockedError extends BaseError<ReviewPublishBlockedErrorData> {
     override readonly code = "Workflows/Review/PublishBlocked" as const;

@@ -8,12 +8,11 @@ export const useEnableTenant = (tenant: TenantEntry) => {
     const useCase = baseEnableTenant();
 
     const enableTenant = useCallback(async () => {
-        try {
-            await useCase.enableTenant(tenant.entryId);
-        } catch (error) {
+        const result = await useCase.enableTenant(tenant.entryId);
+        if (result.isFail()) {
             toast.showWarningToast({
                 title: "Could not enable tenant",
-                description: error.message,
+                description: result.error.message,
                 duration: Infinity
             });
             return;

@@ -1,13 +1,12 @@
 import {
     UpdateFrontendSettingsUseCase as UseCaseAbstraction,
-    UpdateFrontendSettingsRepository,
-    type FrontendSettingsInput
+    UpdateFrontendSettingsRepository
 } from "./abstractions.js";
 
 class UpdateFrontendSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: UpdateFrontendSettingsRepository.Interface) {}
 
-    async execute(data: FrontendSettingsInput): Promise<boolean> {
+    async execute(data: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.execute(data);
     }
 }

@@ -9,7 +9,7 @@ export interface HttpStatusErrorData {
 
 /** The server answered with a non-2xx status. */
 export class HttpStatusError extends BaseError<HttpStatusErrorData> {
-    override readonly code = "HttpClient/Status" as const;
+    override readonly code = "Core/HttpClient/Status" as const;
 
     constructor(data: HttpStatusErrorData) {
         super({

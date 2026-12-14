@@ -25,13 +25,17 @@ class DefaultBoundWorkflowPresenter implements Abstraction.Interface {
     async load(namespace: string): Promise<void> {
         this.start(namespace);
 
-        try {
-            const workflow = await this.getBoundWorkflow.execute({ namespace });
-            this.apply(namespace, workflow === null ? "unbound" : "bound");
-        } catch (error) {
-            console.error("[BoundWorkflowPresenter] Could not load the bound workflow.", error);
-            this.apply(namespace, "failed");
+        const result = await this.getBoundWorkflow.execute({ namespace });
+        if (result.isOk()) {
+            this.apply(namespace, "bound");
+            return;
         }
+        if (result.error.is("Workflows/Review/WorkflowNotFound")) {
+            this.apply(namespace, "unbound");
+            return;
+        }
+        console.error("[BoundWorkflowPresenter] Could not load the bound workflow.", result.error);
+        this.apply(namespace, "failed");
     }
 
     private start(namespace: string): void {

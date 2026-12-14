@@ -23,7 +23,7 @@ describe("Security Parallel Queries", () => {
                 listApiKeys: {
                     data: null,
                     error: {
-                        code: "ApiKey/NotAuthorized"
+                        code: "Security/ApiKey/NotAuthorized"
                     }
                 }
             }

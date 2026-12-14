@@ -198,6 +198,7 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
             return false;
         }
 
+        const wasForced = this.session.presenter.vm.isForcePublish;
         const published = await this.original.publishRevision();
         const entry = this.original.vm.entry;
 
@@ -208,6 +209,11 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
                 this.original.vm.canSave
             );
             this.session.presenter.setContext(context);
+
+            if (wasForced) {
+                // The API marked the review force published; the bar shows it after a reload.
+                await this.session.presenter.refresh();
+            }
         }
 
         return published;

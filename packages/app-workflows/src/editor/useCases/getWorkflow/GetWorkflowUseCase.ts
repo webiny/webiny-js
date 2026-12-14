@@ -1,11 +1,10 @@
-import type { EditorWorkflow } from "~/editor/domain/types.js";
 import { WorkflowEditorRepository } from "~/editor/repository/abstractions.js";
 import { GetWorkflowUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class GetWorkflowUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private repository: WorkflowEditorRepository.Interface) {}
 
-    async execute(params: UseCaseAbstraction.Params): Promise<EditorWorkflow> {
+    execute(params: UseCaseAbstraction.Params): UseCaseAbstraction.Return {
         return this.repository.getWorkflow(params);
     }
 }
