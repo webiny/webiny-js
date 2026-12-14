@@ -45,9 +45,9 @@ import {
 } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
 import { throwOnWorkflowsPermissions } from "~tests/api/__helpers/ThrowingWorkflowsPermissions.js";
 import { createExtraModelPlugins } from "~tests/api/__cms/extraModels.js";
-import { ReassignCmsEntryReviewStepUseCase } from "~/api/features/wrappers/ReassignCmsEntryReviewStep/index.js";
+import { AuthorizedReassignReviewStepUseCase } from "@webiny/workflows/api/features/review/AuthorizedReassignReviewStep/index.js";
 import { ListCmsEntryStepCandidatesUseCase } from "~/api/features/wrappers/ListCmsEntryStepCandidates/index.js";
-import { ListCmsEntryReviewStepCandidatesUseCase } from "~/api/features/wrappers/ListCmsEntryReviewStepCandidates/index.js";
+import { AuthorizedListReviewStepCandidatesUseCase } from "@webiny/workflows/api/features/review/AuthorizedListReviewStepCandidates/index.js";
 import { InspectCmsEntryRoutingUseCase } from "~/api/features/wrappers/InspectCmsEntryRouting/index.js";
 import { CmsEntryFolderExistsUseCase } from "~/api/features/wrappers/CmsEntryFolderExists/index.js";
 import type { ReviewReassignTargetInvalidErrorData } from "@webiny/workflows/shared/review/errors.js";
@@ -135,7 +135,7 @@ const asUser = (
 
 const reassign = (context: CmsContext, reviewId: string, userId: string) => {
     return context.container
-        .resolve(ReassignCmsEntryReviewStepUseCase)
+        .resolve(AuthorizedReassignReviewStepUseCase)
         .execute({ reviewId, stepId: STEP_ID, userId });
 };
 
@@ -161,7 +161,7 @@ const listRequestCandidates = (
 
 const listReviewCandidates = (context: CmsContext, reviewId: string) => {
     return context.container
-        .resolve(ListCmsEntryReviewStepCandidatesUseCase)
+        .resolve(AuthorizedListReviewStepCandidatesUseCase)
         .execute({ reviewId, stepId: STEP_ID });
 };
 
@@ -255,7 +255,7 @@ describe("CMS reassign wrapper", () => {
         const reassigner = await asUser(REASSIGNER, REASSIGNER_PERMISSIONS);
 
         const missingStep = await reassigner.container
-            .resolve(ReassignCmsEntryReviewStepUseCase)
+            .resolve(AuthorizedReassignReviewStepUseCase)
             .execute({ reviewId: review.id, stepId: "step-missing", userId: REVIEWER.id });
         const cancelled = await reassign(reassigner, lockedReview.id, REVIEWER.id);
 
@@ -571,7 +571,7 @@ describe("CMS step candidate wrappers", () => {
         const reassigner = await asUser(REASSIGNER, REASSIGNER_PERMISSIONS);
 
         const unknownStep = await reassigner.container
-            .resolve(ListCmsEntryReviewStepCandidatesUseCase)
+            .resolve(AuthorizedListReviewStepCandidatesUseCase)
             .execute({ reviewId: review.id, stepId: "step-missing" });
         const cancelled = await listReviewCandidates(reassigner, lockedReview.id);
 

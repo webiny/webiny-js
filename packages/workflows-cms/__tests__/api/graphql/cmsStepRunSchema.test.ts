@@ -32,8 +32,8 @@ const TASK_ID = "task-old";
 
 const GET_STEP_RUN = /* GraphQL */ `
     query GetStepRun($reviewId: ID!, $stepId: ID!, $taskId: ID!) {
-        cms {
-            getCmsEntryReviewStepRun(reviewId: $reviewId, stepId: $stepId, taskId: $taskId) {
+        workflows {
+            getReviewStepRun(reviewId: $reviewId, stepId: $stepId, taskId: $taskId) {
                 data {
                     taskId
                     status
@@ -72,7 +72,7 @@ const clientFor = (identity: IdentityData | null, permissions: SecurityPermissio
 const run = async (client: GraphQLClient, variables: Record<string, unknown>) => {
     const body = await client(GET_STEP_RUN, variables);
     expect(body.errors).toBeUndefined();
-    return body.data.cms.getCmsEntryReviewStepRun;
+    return body.data.workflows.getReviewStepRun;
 };
 
 /** Admin stores the workflow and REQUESTER asks for a review of "Ann"; its step failed as `task-old`. */

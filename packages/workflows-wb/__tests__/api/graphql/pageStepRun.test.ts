@@ -34,12 +34,8 @@ const TASK_ID = "task-old";
 
 const GET_STEP_RUN = /* GraphQL */ `
     query GetStepRun($reviewId: ID!, $stepId: ID!, $taskId: ID!) {
-        websiteBuilder {
-            getWebsiteBuilderPageReviewStepRun(
-                reviewId: $reviewId
-                stepId: $stepId
-                taskId: $taskId
-            ) {
+        workflows {
+            getReviewStepRun(reviewId: $reviewId, stepId: $stepId, taskId: $taskId) {
                 data {
                     taskId
                     status
@@ -69,11 +65,11 @@ const graphQLUserFor = (identity: IdentityData | null, permissions: SecurityPerm
     });
 };
 
-/** Runs the query and returns `data.websiteBuilder.getWebsiteBuilderPageReviewStepRun`. */
+/** Runs the query and returns `data.websiteBuilder.getReviewStepRun`. */
 const run = async (user: ReturnType<typeof asGraphQLUser>, variables: Record<string, unknown>) => {
     const body = await user.run(GET_STEP_RUN, variables);
     expect(body.errors).toBeUndefined();
-    return body.data.websiteBuilder.getWebsiteBuilderPageReviewStepRun;
+    return body.data.workflows.getReviewStepRun;
 };
 
 /** Admin stores the pages workflow and REQUESTER asks for a review of "Page A"; its step failed as `task-old`. */

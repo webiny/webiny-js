@@ -33,7 +33,7 @@ import { registerFakeGetTask } from "~tests/api/__helpers/FakeGetTask.js";
 import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
 import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 import { createExtraModelPlugins } from "~tests/api/__cms/extraModels.js";
-import { RestartCmsEntryReviewStepUseCase } from "~/api/features/wrappers/RestartCmsEntryReviewStep/index.js";
+import { AuthorizedRestartReviewStepUseCase } from "@webiny/workflows/api/features/review/AuthorizedRestartReviewStep/index.js";
 
 const REQUESTER_PERMISSIONS = CMS_WRITER;
 const REASSIGNER_PERMISSIONS = [WORKFLOWS_REASSIGN, ...CMS_READER];
@@ -100,7 +100,7 @@ const asRejected = async (context: CmsContext, review: ReviewData): Promise<Revi
 
 const restart = (context: CmsContext, reviewId: string, stepId: string = STEP_ID) => {
     return context.container
-        .resolve(RestartCmsEntryReviewStepUseCase)
+        .resolve(AuthorizedRestartReviewStepUseCase)
         .execute({ reviewId, stepId });
 };
 

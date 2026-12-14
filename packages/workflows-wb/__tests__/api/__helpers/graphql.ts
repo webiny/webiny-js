@@ -139,8 +139,8 @@ export const DELETE_WORKFLOW = /* GraphQL */ `
 
 export const GET_REVIEW = /* GraphQL */ `
     query GetReview($id: ID!) {
-        websiteBuilder {
-            getWebsiteBuilderPageReview(id: $id) {
+        workflows {
+            getReview(id: $id) {
                 data { ${REVIEW_DETAIL_FIELDS} }
                 ${ERROR_FIELDS}
             }
@@ -202,8 +202,8 @@ export const REQUEST_REVIEW = /* GraphQL */ `
 
 export const START_STEP = /* GraphQL */ `
     mutation StartStep($reviewId: ID!, $stepId: ID!) {
-        websiteBuilder {
-            startWebsiteBuilderPageReviewStep(reviewId: $reviewId, stepId: $stepId) {
+        workflows {
+            startReviewStep(reviewId: $reviewId, stepId: $stepId) {
                 data { ${REVIEW_FIELDS} }
                 ${ERROR_FIELDS}
             }
@@ -213,8 +213,8 @@ export const START_STEP = /* GraphQL */ `
 
 export const TAKE_OVER_STEP = /* GraphQL */ `
     mutation TakeOverStep($reviewId: ID!, $stepId: ID!, $notifyPreviousOwner: Boolean) {
-        websiteBuilder {
-            takeOverWebsiteBuilderPageReviewStep(
+        workflows {
+            takeOverReviewStep(
                 reviewId: $reviewId
                 stepId: $stepId
                 notifyPreviousOwner: $notifyPreviousOwner
@@ -228,8 +228,8 @@ export const TAKE_OVER_STEP = /* GraphQL */ `
 
 export const APPROVE_STEP = /* GraphQL */ `
     mutation ApproveStep($reviewId: ID!, $stepId: ID!, $comment: String) {
-        websiteBuilder {
-            approveWebsiteBuilderPageReviewStep(
+        workflows {
+            approveReviewStep(
                 reviewId: $reviewId
                 stepId: $stepId
                 comment: $comment
@@ -243,8 +243,8 @@ export const APPROVE_STEP = /* GraphQL */ `
 
 export const REJECT_STEP = /* GraphQL */ `
     mutation RejectStep($reviewId: ID!, $stepId: ID!, $comment: String) {
-        websiteBuilder {
-            rejectWebsiteBuilderPageReviewStep(
+        workflows {
+            rejectReviewStep(
                 reviewId: $reviewId
                 stepId: $stepId
                 comment: $comment
@@ -258,8 +258,8 @@ export const REJECT_STEP = /* GraphQL */ `
 
 export const CANCEL_REVIEW = /* GraphQL */ `
     mutation CancelReview($reviewId: ID!) {
-        websiteBuilder {
-            cancelWebsiteBuilderPageReview(reviewId: $reviewId) {
+        workflows {
+            cancelReview(reviewId: $reviewId) {
                 data { ${REVIEW_FIELDS} }
                 ${ERROR_FIELDS}
             }
@@ -370,8 +370,8 @@ export const LIST_STEP_CANDIDATES = /* GraphQL */ `
 
 export const LIST_REVIEW_STEP_CANDIDATES = /* GraphQL */ `
     query ListReviewStepCandidates($reviewId: ID!, $stepId: ID!) {
-        websiteBuilder {
-            listWebsiteBuilderPageReviewStepCandidates(reviewId: $reviewId, stepId: $stepId) {
+        workflows {
+            listReviewStepCandidates(reviewId: $reviewId, stepId: $stepId) {
                 data { ${CANDIDATE_FIELDS} }
                 ${ERROR_FIELDS}
             }
@@ -407,8 +407,8 @@ export const FOLDER_EXISTS = /* GraphQL */ `
 
 export const REASSIGN_STEP = /* GraphQL */ `
     mutation ReassignStep($reviewId: ID!, $stepId: ID!, $userId: ID!) {
-        websiteBuilder {
-            reassignWebsiteBuilderPageReviewStep(
+        workflows {
+            reassignReviewStep(
                 reviewId: $reviewId
                 stepId: $stepId
                 userId: $userId
@@ -422,8 +422,8 @@ export const REASSIGN_STEP = /* GraphQL */ `
 
 export const RESTART_STEP = /* GraphQL */ `
     mutation RestartStep($reviewId: ID!, $stepId: ID!) {
-        websiteBuilder {
-            restartWebsiteBuilderPageReviewStep(reviewId: $reviewId, stepId: $stepId) {
+        workflows {
+            restartReviewStep(reviewId: $reviewId, stepId: $stepId) {
                 data {
                     id
                     currentStepState

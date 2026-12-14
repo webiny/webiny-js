@@ -104,8 +104,8 @@ const DELETE_WORKFLOW = /* GraphQL */ `
 
 const GET_REVIEW = /* GraphQL */ `
     query GetReview($id: ID!) {
-        cms {
-            getCmsEntryReview(id: $id) {
+        workflows {
+            getReview(id: $id) {
                 data {
                     review {
                         ${REVIEW}
@@ -196,8 +196,8 @@ const REQUEST_REVIEW = /* GraphQL */ `
 
 const START_STEP = /* GraphQL */ `
     mutation StartStep($reviewId: ID!, $stepId: ID!) {
-        cms {
-            startCmsEntryReviewStep(reviewId: $reviewId, stepId: $stepId) {
+        workflows {
+            startReviewStep(reviewId: $reviewId, stepId: $stepId) {
                 data { ${REVIEW} }
                 ${ERROR}
             }
@@ -207,8 +207,8 @@ const START_STEP = /* GraphQL */ `
 
 const TAKE_OVER_STEP = /* GraphQL */ `
     mutation TakeOverStep($reviewId: ID!, $stepId: ID!, $notifyPreviousOwner: Boolean) {
-        cms {
-            takeOverCmsEntryReviewStep(
+        workflows {
+            takeOverReviewStep(
                 reviewId: $reviewId
                 stepId: $stepId
                 notifyPreviousOwner: $notifyPreviousOwner
@@ -222,8 +222,8 @@ const TAKE_OVER_STEP = /* GraphQL */ `
 
 const APPROVE_STEP = /* GraphQL */ `
     mutation ApproveStep($reviewId: ID!, $stepId: ID!, $comment: String) {
-        cms {
-            approveCmsEntryReviewStep(reviewId: $reviewId, stepId: $stepId, comment: $comment) {
+        workflows {
+            approveReviewStep(reviewId: $reviewId, stepId: $stepId, comment: $comment) {
                 data { ${REVIEW} }
                 ${ERROR}
             }
@@ -233,8 +233,8 @@ const APPROVE_STEP = /* GraphQL */ `
 
 const REJECT_STEP = /* GraphQL */ `
     mutation RejectStep($reviewId: ID!, $stepId: ID!, $comment: String) {
-        cms {
-            rejectCmsEntryReviewStep(reviewId: $reviewId, stepId: $stepId, comment: $comment) {
+        workflows {
+            rejectReviewStep(reviewId: $reviewId, stepId: $stepId, comment: $comment) {
                 data { ${REVIEW} }
                 ${ERROR}
             }
@@ -244,8 +244,8 @@ const REJECT_STEP = /* GraphQL */ `
 
 const CANCEL_REVIEW = /* GraphQL */ `
     mutation CancelReview($reviewId: ID!) {
-        cms {
-            cancelCmsEntryReview(reviewId: $reviewId) {
+        workflows {
+            cancelReview(reviewId: $reviewId) {
                 data { ${REVIEW} }
                 ${ERROR}
             }
@@ -280,7 +280,7 @@ const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...CMS_READER];
 const run = async (client: GraphQLClient, query: string, variables?: Record<string, unknown>) => {
     const body = await client(query, variables);
     expect(body.errors).toBeUndefined();
-    return body.data.cms;
+    return { ...body.data.cms, ...body.data.workflows };
 };
 
 /**
@@ -462,9 +462,9 @@ describe("CMS workflows GraphQL", () => {
             revisionId: unreviewedEntry.id
         });
 
-        expect(byId.getCmsEntryReview.data.review.id).toBe(review.id);
-        expect(byId.getCmsEntryReview.data.review.steps[0].description).toBe("This is step 1");
-        expect(byId.getCmsEntryReview.data.flags).toEqual({ canStart: true, canCancel: false });
+        expect(byId.getReview.data.review.id).toBe(review.id);
+        expect(byId.getReview.data.review.steps[0].description).toBe("This is step 1");
+        expect(byId.getReview.data.flags).toEqual({ canStart: true, canCancel: false });
         expect(byRevision.getCmsEntryTargetReview.data.review.id).toBe(review.id);
         expect(none.getCmsEntryTargetReview).toEqual({ data: null, error: null });
     });
@@ -490,7 +490,7 @@ describe("CMS workflows GraphQL", () => {
             },
             { kind: "outcome", source: "pool", userId: null, reason: null }
         ]);
-        expect(byRevision.getCmsEntryTargetReview.data).toEqual(byId.getCmsEntryReview.data);
+        expect(byRevision.getCmsEntryTargetReview.data).toEqual(byId.getReview.data);
     });
 
     it("returns the target review refusal with code and data", async () => {
@@ -583,8 +583,8 @@ describe("CMS workflows GraphQL", () => {
 
         const result = await run(reviewer, GET_REVIEW, { id: wbReview.id });
 
-        expect(result.getCmsEntryReview.data).toBeNull();
-        expect(result.getCmsEntryReview.error).toMatchObject({
+        expect(result.getReview.data).toBeNull();
+        expect(result.getReview.error).toMatchObject({
             code: "Workflows/Review/NotFound",
             data: { id: wbReview.id }
         });
@@ -625,8 +625,8 @@ describe("CMS workflows GraphQL", () => {
             stepId: STEP_ID
         });
 
-        expect(result.startCmsEntryReviewStep.data).toBeNull();
-        expect(result.startCmsEntryReviewStep.error).toMatchObject({
+        expect(result.startReviewStep.data).toBeNull();
+        expect(result.startReviewStep.error).toMatchObject({
             code: "Workflows/Review/NotFound",
             data: { id: wbReview.id }
         });
@@ -640,7 +640,7 @@ describe("CMS workflows GraphQL", () => {
 
         const result = await run(reviewer, GET_REVIEW, { id: review.id });
 
-        expect(result.getCmsEntryReview.data.review.steps).toEqual([
+        expect(result.getReview.data.review.steps).toEqual([
             {
                 id: STEP_ID,
                 description: "This is step 1",
@@ -769,12 +769,12 @@ describe("CMS workflows GraphQL", () => {
         const takenOver = await run(otherReviewer, TAKE_OVER_STEP, step);
         const approved = await run(otherReviewer, APPROVE_STEP, { ...step, comment: null });
 
-        expect(started.startCmsEntryReviewStep.data).toMatchObject({
+        expect(started.startReviewStep.data).toMatchObject({
             currentStepState: "inReview",
             currentOwnerId: REVIEWER.id
         });
-        expect(takenOver.takeOverCmsEntryReviewStep.data.currentOwnerId).toBe(OTHER_REVIEWER.id);
-        expect(approved.approveCmsEntryReviewStep.data.state).toBe("approved");
+        expect(takenOver.takeOverReviewStep.data.currentOwnerId).toBe(OTHER_REVIEWER.id);
+        expect(approved.approveReviewStep.data.state).toBe("approved");
     });
 
     describe("take over notifyPreviousOwner (D111)", () => {
@@ -810,28 +810,28 @@ describe("CMS workflows GraphQL", () => {
         it("is true when the argument is omitted", async () => {
             const result = await startThenTakeOver({});
 
-            expect(result.takeOverCmsEntryReviewStep.error).toBeNull();
+            expect(result.takeOverReviewStep.error).toBeNull();
             expect(takenOverFlags()).toEqual([true]);
         });
 
         it("is true when the argument is explicitly true", async () => {
             const result = await startThenTakeOver({ notifyPreviousOwner: true });
 
-            expect(result.takeOverCmsEntryReviewStep.error).toBeNull();
+            expect(result.takeOverReviewStep.error).toBeNull();
             expect(takenOverFlags()).toEqual([true]);
         });
 
         it("is false when the argument is false", async () => {
             const result = await startThenTakeOver({ notifyPreviousOwner: false });
 
-            expect(result.takeOverCmsEntryReviewStep.error).toBeNull();
+            expect(result.takeOverReviewStep.error).toBeNull();
             expect(takenOverFlags()).toEqual([false]);
         });
 
         it("is true when the argument is explicitly null", async () => {
             const result = await startThenTakeOver({ notifyPreviousOwner: null });
 
-            expect(result.takeOverCmsEntryReviewStep.error).toBeNull();
+            expect(result.takeOverReviewStep.error).toBeNull();
             expect(takenOverFlags()).toEqual([true]);
         });
     });
@@ -848,11 +848,11 @@ describe("CMS workflows GraphQL", () => {
             comment: "Needs another pass."
         });
 
-        expect(tooShort.rejectCmsEntryReviewStep.error).toMatchObject({
+        expect(tooShort.rejectReviewStep.error).toMatchObject({
             code: "Workflows/Review/Validation",
             message: "A rejection needs a comment of at least 10 characters."
         });
-        expect(rejected.rejectCmsEntryReviewStep.data.state).toBe("rejected");
+        expect(rejected.rejectReviewStep.data.state).toBe("rejected");
     });
 
     it("returns Workflows/Workflow/NotAuthorized with data through GraphQL", async () => {
@@ -863,7 +863,7 @@ describe("CMS workflows GraphQL", () => {
         const refused = await run(reviewer, CANCEL_REVIEW, { reviewId: review.id });
         const cancelled = await run(requester, CANCEL_REVIEW, { reviewId: review.id });
 
-        expect(refused.cancelCmsEntryReview).toEqual({
+        expect(refused.cancelReview).toEqual({
             data: null,
             error: {
                 code: "Workflows/Workflow/NotAuthorized",
@@ -871,7 +871,7 @@ describe("CMS workflows GraphQL", () => {
                 data: { action: "cancel a review requested by someone else" }
             }
         });
-        expect(cancelled.cancelCmsEntryReview.data.state).toBe("cancelled");
+        expect(cancelled.cancelReview.data.state).toBe("cancelled");
     });
 
     it("cancels the reviews of an entry before it is trashed (D134)", async () => {

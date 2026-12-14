@@ -25,6 +25,11 @@ export const throwingReadChecks = new Set<string>();
 /** Teams whose members may read, like a folder's team grant. Reset per test. */
 export const readableTeams = new Set<string>();
 
+/** What `canCurrentIdentityRead` answers; "unhandled" makes `canHandle` refuse. Reset per test. */
+export const currentIdentityRead: { outcome: "allow" | "deny" | "throw" | "unhandled" } = {
+    outcome: "allow"
+};
+
 export interface ReadAccessCall {
     model: string;
     read: ReviewTargetReadAccess.UsersParams["read"];
@@ -38,7 +43,14 @@ class FakeReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Interface
     public constructor(private identityContext: IdentityContext.Interface) {}
 
     public canHandle(model: string): boolean {
-        return model === ARTICLE_MODEL;
+        return model === ARTICLE_MODEL && currentIdentityRead.outcome !== "unhandled";
+    }
+
+    public async canCurrentIdentityRead(): Promise<boolean> {
+        if (currentIdentityRead.outcome === "throw") {
+            throw new Error("The read check crashed.");
+        }
+        return currentIdentityRead.outcome === "allow";
     }
 
     /** Checks the users one by one, as the real adapters do, and records each check. */

@@ -12,21 +12,11 @@ import { ListWebsiteBuilderPageWorkflowsUseCase } from "~/api/features/wrappers/
 import { GetWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageWorkflow/index.js";
 import { StoreWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/StoreWebsiteBuilderPageWorkflow/index.js";
 import { DeleteWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/DeleteWebsiteBuilderPageWorkflow/index.js";
-import { GetWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageReview/index.js";
 import { GetWebsiteBuilderPageTargetReviewUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageTargetReview/index.js";
-import { GetWebsiteBuilderPageReviewStepRunUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageReviewStepRun/index.js";
 import { ListWebsiteBuilderPageReviewsUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageReviews/index.js";
 import { RequestWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/RequestWebsiteBuilderPageReview/index.js";
-import { StartWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/StartWebsiteBuilderPageReviewStep/index.js";
-import { TakeOverWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/TakeOverWebsiteBuilderPageReviewStep/index.js";
-import { ApproveWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/ApproveWebsiteBuilderPageReviewStep/index.js";
-import { RejectWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/RejectWebsiteBuilderPageReviewStep/index.js";
-import { CancelWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/CancelWebsiteBuilderPageReview/index.js";
 import { CancelWebsiteBuilderPageReviewsForDeleteUseCase } from "~/api/features/wrappers/CancelWebsiteBuilderPageReviewsForDelete/index.js";
-import { ReassignWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/ReassignWebsiteBuilderPageReviewStep/index.js";
-import { RestartWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/RestartWebsiteBuilderPageReviewStep/index.js";
 import { ListWebsiteBuilderPageStepCandidatesUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageStepCandidates/index.js";
-import { ListWebsiteBuilderPageReviewStepCandidatesUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageReviewStepCandidates/index.js";
 import { InspectWebsiteBuilderPageRoutingUseCase } from "~/api/features/wrappers/InspectWebsiteBuilderPageRouting/index.js";
 import { WebsiteBuilderPageFolderExistsUseCase } from "~/api/features/wrappers/WebsiteBuilderPageFolderExists/index.js";
 import type { ReviewActiveOnTrashAction } from "@webiny/workflows/shared/review/ReviewActiveOnTrashAction.js";
@@ -92,11 +82,6 @@ const WB_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
         error: WorkflowsError
     }
 
-    type WbPageReviewStepRunResponse {
-        data: WorkflowsStepRunInfo
-        error: WorkflowsError
-    }
-
     type WbPageReviewListResponse {
         data: [WorkflowsReviewWithFlags!]
         meta: WorkflowsListMeta
@@ -122,15 +107,8 @@ const WB_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
     extend type WbQuery {
         listWebsiteBuilderPageWorkflows: WbPageWorkflowListResponse!
         getWebsiteBuilderPageWorkflow(id: ID!): WbPageWorkflowResponse!
-        getWebsiteBuilderPageReview(id: ID!): WbPageReviewWithFlagsResponse!
         "The active review of a page revision; data is null when it has none."
         getWebsiteBuilderPageTargetReview(revisionId: ID!): WbPageReviewWithFlagsResponse!
-        "The background task of one step attempt; needs workflows editor or reassign (R258). data is null when the task is gone."
-        getWebsiteBuilderPageReviewStepRun(
-            reviewId: ID!
-            stepId: ID!
-            taskId: ID!
-        ): WbPageReviewStepRunResponse!
         listWebsiteBuilderPageReviews(
             "all: every review with reassign, else the reviews that involve the viewer."
             scope: WorkflowsReviewListScope!
@@ -144,11 +122,6 @@ const WB_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
             workflowId: ID!
             stepId: ID!
             revisionId: ID!
-        ): WbPageStepCandidateListResponse!
-        "Who a review step can be reassigned to (R120)."
-        listWebsiteBuilderPageReviewStepCandidates(
-            reviewId: ID!
-            stepId: ID!
         ): WbPageStepCandidateListResponse!
         "folderId: a page folder; omitted or null is the root (R121)."
         inspectWebsiteBuilderPageRouting(
@@ -171,29 +144,6 @@ const WB_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
             revisionId: ID!
             picks: [WorkflowsReviewPickInput!]
         ): WbPageReviewResponse!
-        startWebsiteBuilderPageReviewStep(reviewId: ID!, stepId: ID!): WbPageReviewResponse!
-        takeOverWebsiteBuilderPageReviewStep(
-            reviewId: ID!
-            stepId: ID!
-            notifyPreviousOwner: Boolean = true
-        ): WbPageReviewResponse!
-        reassignWebsiteBuilderPageReviewStep(
-            reviewId: ID!
-            stepId: ID!
-            userId: ID!
-        ): WbPageReviewResponse!
-        restartWebsiteBuilderPageReviewStep(reviewId: ID!, stepId: ID!): WbPageReviewResponse!
-        approveWebsiteBuilderPageReviewStep(
-            reviewId: ID!
-            stepId: ID!
-            comment: String
-        ): WbPageReviewResponse!
-        rejectWebsiteBuilderPageReviewStep(
-            reviewId: ID!
-            stepId: ID!
-            comment: String
-        ): WbPageReviewResponse!
-        cancelWebsiteBuilderPageReview(reviewId: ID!): WbPageReviewResponse!
         "Cancels every in-progress review of the page, or of one revision when \`revisionId\` is given, before a trash or delete (D134)."
         cancelWebsiteBuilderPageReviewsForDelete(
             pageId: ID!
@@ -301,50 +251,6 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
         });
 
         // Review reads
-        builder.addResolver<GetWebsiteBuilderPageReviewUseCase.Input>({
-            path: "WbQuery.getWebsiteBuilderPageReview",
-            dependencies: [GetWebsiteBuilderPageReviewUseCase, Logger],
-            resolver: (
-                getReview: GetWebsiteBuilderPageReviewUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await getReview.execute({ id: args.id });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<GetWebsiteBuilderPageReviewStepRunUseCase.Input>({
-            path: "WbQuery.getWebsiteBuilderPageReviewStepRun",
-            dependencies: [GetWebsiteBuilderPageReviewStepRunUseCase, Logger],
-            resolver: (
-                getStepRun: GetWebsiteBuilderPageReviewStepRunUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await getStepRun.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId,
-                        taskId: args.taskId
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
         builder.addResolver<GetWebsiteBuilderPageTargetReviewArgs>({
             path: "WbQuery.getWebsiteBuilderPageTargetReview",
             dependencies: [GetWebsiteBuilderPageTargetReviewUseCase, Logger],
@@ -431,168 +337,6 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
             }
         });
 
-        builder.addResolver<StartWebsiteBuilderPageReviewStepUseCase.Input>({
-            path: "WbMutation.startWebsiteBuilderPageReviewStep",
-            dependencies: [StartWebsiteBuilderPageReviewStepUseCase, Logger],
-            resolver: (
-                startStep: StartWebsiteBuilderPageReviewStepUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await startStep.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<TakeOverWebsiteBuilderPageReviewStepUseCase.Input>({
-            path: "WbMutation.takeOverWebsiteBuilderPageReviewStep",
-            dependencies: [TakeOverWebsiteBuilderPageReviewStepUseCase, Logger],
-            resolver: (
-                takeOverStep: TakeOverWebsiteBuilderPageReviewStepUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await takeOverStep.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId,
-                        notifyPreviousOwner: args.notifyPreviousOwner
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<ReassignWebsiteBuilderPageReviewStepUseCase.Input>({
-            path: "WbMutation.reassignWebsiteBuilderPageReviewStep",
-            dependencies: [ReassignWebsiteBuilderPageReviewStepUseCase, Logger],
-            resolver: (
-                reassignStep: ReassignWebsiteBuilderPageReviewStepUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await reassignStep.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId,
-                        userId: args.userId
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<RestartWebsiteBuilderPageReviewStepUseCase.Input>({
-            path: "WbMutation.restartWebsiteBuilderPageReviewStep",
-            dependencies: [RestartWebsiteBuilderPageReviewStepUseCase, Logger],
-            resolver: (
-                restartStep: RestartWebsiteBuilderPageReviewStepUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await restartStep.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<ApproveWebsiteBuilderPageReviewStepUseCase.Input>({
-            path: "WbMutation.approveWebsiteBuilderPageReviewStep",
-            dependencies: [ApproveWebsiteBuilderPageReviewStepUseCase, Logger],
-            resolver: (
-                approveStep: ApproveWebsiteBuilderPageReviewStepUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await approveStep.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId,
-                        comment: args.comment
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<RejectWebsiteBuilderPageReviewStepUseCase.Input>({
-            path: "WbMutation.rejectWebsiteBuilderPageReviewStep",
-            dependencies: [RejectWebsiteBuilderPageReviewStepUseCase, Logger],
-            resolver: (
-                rejectStep: RejectWebsiteBuilderPageReviewStepUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await rejectStep.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId,
-                        comment: args.comment
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<CancelWebsiteBuilderPageReviewUseCase.Input>({
-            path: "WbMutation.cancelWebsiteBuilderPageReview",
-            dependencies: [CancelWebsiteBuilderPageReviewUseCase, Logger],
-            resolver: (
-                cancelReview: CancelWebsiteBuilderPageReviewUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await cancelReview.execute({ reviewId: args.reviewId });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
         builder.addResolver<CancelWebsiteBuilderPageReviewsForDeleteArgs>({
             path: "WbMutation.cancelWebsiteBuilderPageReviewsForDelete",
             dependencies: [CancelWebsiteBuilderPageReviewsForDeleteUseCase, Logger],
@@ -647,29 +391,6 @@ class WebsiteBuilderWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.I
                         stepId: args.stepId,
                         targetId: parseIdentifier(args.revisionId).id,
                         targetRevisionId: args.revisionId
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<ListWebsiteBuilderPageReviewStepCandidatesUseCase.Input>({
-            path: "WbQuery.listWebsiteBuilderPageReviewStepCandidates",
-            dependencies: [ListWebsiteBuilderPageReviewStepCandidatesUseCase, Logger],
-            resolver: (
-                listCandidates: ListWebsiteBuilderPageReviewStepCandidatesUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await listCandidates.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId
                     });
                     if (result.isFail()) {
                         if (PersistenceError.hasSource(result.error)) {

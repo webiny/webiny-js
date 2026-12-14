@@ -43,12 +43,12 @@ import {
     recordedEvents
 } from "~tests/api/__helpers/RecordingEventPublisher.js";
 import { RequestCmsEntryReviewUseCase } from "~/api/features/wrappers/RequestCmsEntryReview/index.js";
-import { GetCmsEntryReviewUseCase } from "~/api/features/wrappers/GetCmsEntryReview/index.js";
-import { StartCmsEntryReviewStepUseCase } from "~/api/features/wrappers/StartCmsEntryReviewStep/index.js";
-import { TakeOverCmsEntryReviewStepUseCase } from "~/api/features/wrappers/TakeOverCmsEntryReviewStep/index.js";
-import { ApproveCmsEntryReviewStepUseCase } from "~/api/features/wrappers/ApproveCmsEntryReviewStep/index.js";
-import { RejectCmsEntryReviewStepUseCase } from "~/api/features/wrappers/RejectCmsEntryReviewStep/index.js";
-import { CancelCmsEntryReviewUseCase } from "~/api/features/wrappers/CancelCmsEntryReview/index.js";
+import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
+import { AuthorizedStartReviewStepUseCase } from "@webiny/workflows/api/features/review/AuthorizedStartReviewStep/index.js";
+import { AuthorizedTakeOverReviewStepUseCase } from "@webiny/workflows/api/features/review/AuthorizedTakeOverReviewStep/index.js";
+import { AuthorizedApproveReviewStepUseCase } from "@webiny/workflows/api/features/review/AuthorizedApproveReviewStep/index.js";
+import { AuthorizedRejectReviewStepUseCase } from "@webiny/workflows/api/features/review/AuthorizedRejectReviewStep/index.js";
+import { AuthorizedCancelReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedCancelReview/index.js";
 
 /** Admin stores the workflow; REQUESTER's reviews on an entry in the root and in "folder-locked". */
 const createScenario = async () => {
@@ -78,34 +78,34 @@ const asUser = (identity: IdentityData | null, permissions: SecurityPermission[]
 
 const start = (context: CmsContext, reviewId: string) => {
     return context.container
-        .resolve(StartCmsEntryReviewStepUseCase)
+        .resolve(AuthorizedStartReviewStepUseCase)
         .execute({ reviewId, stepId: STEP_ID });
 };
 
 const takeOver = (context: CmsContext, reviewId: string) => {
     return context.container
-        .resolve(TakeOverCmsEntryReviewStepUseCase)
+        .resolve(AuthorizedTakeOverReviewStepUseCase)
         .execute({ reviewId, stepId: STEP_ID });
 };
 
 const approve = (context: CmsContext, reviewId: string) => {
     return context.container
-        .resolve(ApproveCmsEntryReviewStepUseCase)
+        .resolve(AuthorizedApproveReviewStepUseCase)
         .execute({ reviewId, stepId: STEP_ID, comment: "Looks good." });
 };
 
 const reject = (context: CmsContext, reviewId: string) => {
     return context.container
-        .resolve(RejectCmsEntryReviewStepUseCase)
+        .resolve(AuthorizedRejectReviewStepUseCase)
         .execute({ reviewId, stepId: STEP_ID, comment: "Needs another pass." });
 };
 
 const cancel = (context: CmsContext, reviewId: string) => {
-    return context.container.resolve(CancelCmsEntryReviewUseCase).execute({ reviewId });
+    return context.container.resolve(AuthorizedCancelReviewUseCase).execute({ reviewId });
 };
 
 const view = (context: CmsContext, reviewId: string) => {
-    return context.container.resolve(GetCmsEntryReviewUseCase).execute({ id: reviewId });
+    return context.container.resolve(AuthorizedGetReviewUseCase).execute({ id: reviewId });
 };
 
 /** What the tests read from any transition's failure. */
@@ -235,18 +235,15 @@ describe("CMS review transition wrappers", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it.each(TRANSITIONS)(
-        "reports a Website Builder review as not found for $name (R46)",
-        async t => {
-            const wbReview = await createWbReview();
-            const reviewer = await asUser(REVIEWER, CMS_WRITER);
+    it("reports a Website Builder review as not found (R46)", async () => {
+        const wbReview = await createWbReview();
+        const reviewer = await asUser(REVIEWER, CMS_WRITER);
 
-            const result = await t.run(reviewer, wbReview.id);
+        const result = await start(reviewer, wbReview.id);
 
-            expect(result.error.code).toBe("Workflows/Review/NotFound");
-            expect(engineCalls).not.toContain(t.engineCall);
-        }
-    );
+        expect(result.error.code).toBe("Workflows/Review/NotFound");
+        expect(engineCalls).not.toContain("StartReviewStep");
+    });
 
     it.each(TRANSITIONS)(
         "fails $name with a persistence error when the read check throws (R87)",
@@ -402,7 +399,7 @@ describe("CMS review decision wrappers forward no issues (D132, R171)", () => {
         };
 
         const approved = expectOk(
-            await reviewer.container.resolve(ApproveCmsEntryReviewStepUseCase).execute(input)
+            await reviewer.container.resolve(AuthorizedApproveReviewStepUseCase).execute(input)
         );
 
         expect(forwardedDecisions).toHaveLength(1);
@@ -433,7 +430,7 @@ describe("CMS review decision wrappers forward no issues (D132, R171)", () => {
         };
 
         const rejected = expectOk(
-            await reviewer.container.resolve(RejectCmsEntryReviewStepUseCase).execute(input)
+            await reviewer.container.resolve(AuthorizedRejectReviewStepUseCase).execute(input)
         );
 
         expect(forwardedDecisions).toHaveLength(1);
@@ -557,7 +554,7 @@ describe("CMS take over wrapper: notifyPreviousOwner (D111, R198)", () => {
         const reviewer = await createUserContext({ identity: REVIEWER, permissions: CMS_READER });
         expectOk(
             await reviewer.container
-                .resolve(StartCmsEntryReviewStepUseCase)
+                .resolve(AuthorizedStartReviewStepUseCase)
                 .execute({ reviewId: review.id, stepId: STEP_ID })
         );
         recordedEvents.length = 0;
@@ -566,7 +563,7 @@ describe("CMS take over wrapper: notifyPreviousOwner (D111, R198)", () => {
             permissions: CMS_READER,
             legacyPlugins: [scriptTargetReads, throwOnAccessChecks, recorder]
         });
-        return taker.container.resolve(TakeOverCmsEntryReviewStepUseCase).execute({
+        return taker.container.resolve(AuthorizedTakeOverReviewStepUseCase).execute({
             reviewId: review.id,
             stepId: STEP_ID,
             ...(notifyPreviousOwner === undefined ? {} : { notifyPreviousOwner })

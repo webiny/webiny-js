@@ -64,8 +64,8 @@ const REVIEW = `id title state ${STEPS}`;
 
 const GET_REVIEW = /* GraphQL */ `
     query GetReview($id: ID!) {
-        websiteBuilder {
-            getWebsiteBuilderPageReview(id: $id) {
+        workflows {
+            getReview(id: $id) {
                 data { review { ${REVIEW} } }
                 ${ERROR}
             }
@@ -174,7 +174,7 @@ describe("WB review candidateTeams (R208, Q7)", () => {
 
         const body = await reader.run(GET_REVIEW, { id: review.id });
 
-        const result = body.data.websiteBuilder.getWebsiteBuilderPageReview;
+        const result = body.data.workflows.getReview;
         expect(result.error).toBeNull();
         expect(result.data.review.steps).toEqual([EXPECTED_STEP]);
     });
@@ -237,7 +237,7 @@ describe("WB review candidateTeams (R208, Q7)", () => {
 
         const body = await reader.run(GET_REVIEW, { id: review.id });
 
-        const result = body.data.websiteBuilder.getWebsiteBuilderPageReview;
+        const result = body.data.workflows.getReview;
         expect(result.error).toBeNull();
         expect(result.data.review.id).toBe(review.id);
         expect(result.data.review.steps).toEqual([

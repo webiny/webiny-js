@@ -24,6 +24,7 @@ import { ApproveReviewStepFeature } from "~/api/features/review/ApproveReviewSte
 import { RejectReviewStepFeature } from "~/api/features/review/RejectReviewStep/feature.js";
 import { CancelReviewFeature } from "~/api/features/review/CancelReview/feature.js";
 import { OverrideReviewFeature } from "~/api/features/review/OverrideReview/feature.js";
+import { ReviewActionsFeature } from "~/api/features/review/ReviewActionsFeature.js";
 import { GetTargetReviewFeature } from "~/api/features/review/GetTargetReview/feature.js";
 import { GetActiveTargetReviewFeature } from "~/api/features/review/GetActiveTargetReview/feature.js";
 import { ListTargetReviewsFeature } from "~/api/features/review/ListTargetReviews/feature.js";
@@ -77,6 +78,7 @@ import { WorkflowAiToolRegistryFeature } from "~/api/features/aiTools/WorkflowAi
 import { StepTypesFeature } from "~/api/features/stepTypes/feature.js";
 import { WorkflowModelFeature } from "~/api/features/model/feature.js";
 import { WorkflowsSchemaFactory } from "~/api/graphql/WorkflowsSchemaFactory.js";
+import { ReviewActionsSchemaFactory } from "~/api/graphql/ReviewActionsSchemaFactory.js";
 
 export const WorkflowsFeature = createFeature({
     name: "Workflows",
@@ -131,6 +133,7 @@ export const WorkflowsFeature = createFeature({
         RejectReviewStepFeature.register(container);
         CancelReviewFeature.register(container);
         OverrideReviewFeature.register(container);
+        ReviewActionsFeature.register(container);
         // Stuck detection on single reads (R152)
         StuckStepFeature.register(container);
 
@@ -209,5 +212,6 @@ export const WorkflowsFeature = createFeature({
 
         // GraphQL on /graphql: the `workflows` root and the shared types (R88, R100)
         container.register(WorkflowsSchemaFactory);
+        container.register(ReviewActionsSchemaFactory);
     }
 });

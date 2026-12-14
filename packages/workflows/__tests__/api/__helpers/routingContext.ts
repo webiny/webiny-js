@@ -11,7 +11,7 @@ import { createTeam, FakeListUserTeams } from "./FakeListUserTeams.js";
 import { FakeWorkflowSettings } from "./FakeWorkflowSettings.js";
 import { FakeReviewTargetReadAccess } from "./FakeReviewTargetReadAccess.js";
 import { readableTeams } from "./FakeReviewTargetReadAccess.js";
-import { readableUsers } from "./FakeReviewTargetReadAccess.js";
+import { currentIdentityRead, readableUsers } from "./FakeReviewTargetReadAccess.js";
 import { readAccessCalls } from "./FakeReviewTargetReadAccess.js";
 import { readChecks } from "./FakeReviewTargetReadAccess.js";
 import { throwingReadChecks } from "./FakeReviewTargetReadAccess.js";
@@ -40,6 +40,7 @@ export const ROUTING_USERS: FakeUser[] = [
 /** Clears the module-level state of the read access and folder chain fakes. */
 export const resetRoutingFakes = (): void => {
     readableUsers.clear();
+    currentIdentityRead.outcome = "allow";
     readableTeams.clear();
     readAccessCalls.length = 0;
     readChecks.length = 0;

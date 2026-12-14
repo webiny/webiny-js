@@ -29,6 +29,12 @@ export interface ReviewTargetReadUsersParams {
     limit?: number;
 }
 
+export interface ReviewTargetReadTarget {
+    model: string;
+    targetId: string;
+    targetRevisionId: string;
+}
+
 export interface IReviewTargetReadAccess {
     /** Whether this adapter answers for the namespace. */
     canHandle(model: string): boolean;
@@ -42,6 +48,12 @@ export interface IReviewTargetReadAccess {
      * everyone out.
      */
     filterReadableUsers(params: ReviewTargetReadUsersParams): Promise<string[]>;
+    /**
+     * Whether the current identity can read the target revision with the app's own rules: the
+     * revision exists, belongs to `targetId`, and passes the app's model, folder and content
+     * access. Throws when the target or the permissions cannot be read.
+     */
+    canCurrentIdentityRead(params: ReviewTargetReadTarget): Promise<boolean>;
 }
 
 /**
@@ -50,8 +62,8 @@ export interface IReviewTargetReadAccess {
  * no match means no access (R50). Routing asks it for picks, rule targets and strategy candidates,
  * reassign for the chosen user, the step-candidate list for every member, the inspector for
  * folder-level access (R111, R112, R120, R121) and `ReviewRecipientReadFilter` for the people a
- * notification goes to; the engine never asks it about the caller, whose
- * checks are the app wrappers'. Not to be confused with the 1b
+ * notification goes to. `ReviewActionGuard` asks it about the caller with
+ * `canCurrentIdentityRead`; every other question is about other users. Not to be confused with the 1b
  * `ReviewTargetAccess` flags type (`domain/review/types.ts`, R71).
  */
 export const ReviewTargetReadAccess =
@@ -61,4 +73,5 @@ export namespace ReviewTargetReadAccess {
     export type Interface = IReviewTargetReadAccess;
     export type User = ReviewTargetReadUser;
     export type UsersParams = ReviewTargetReadUsersParams;
+    export type Target = ReviewTargetReadTarget;
 }

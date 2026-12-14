@@ -43,9 +43,9 @@ import {
     throwOnAccessChecks
 } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
 import { throwOnWorkflowsPermissions } from "~tests/api/__helpers/ThrowingWorkflowsPermissions.js";
-import { ReassignWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/ReassignWebsiteBuilderPageReviewStep/index.js";
+import { AuthorizedReassignReviewStepUseCase } from "@webiny/workflows/api/features/review/AuthorizedReassignReviewStep/index.js";
 import { ListWebsiteBuilderPageStepCandidatesUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageStepCandidates/index.js";
-import { ListWebsiteBuilderPageReviewStepCandidatesUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageReviewStepCandidates/index.js";
+import { AuthorizedListReviewStepCandidatesUseCase } from "@webiny/workflows/api/features/review/AuthorizedListReviewStepCandidates/index.js";
 import { InspectWebsiteBuilderPageRoutingUseCase } from "~/api/features/wrappers/InspectWebsiteBuilderPageRouting/index.js";
 import { WebsiteBuilderPageFolderExistsUseCase } from "~/api/features/wrappers/WebsiteBuilderPageFolderExists/index.js";
 import type { ReviewReassignTargetInvalidErrorData } from "@webiny/workflows/shared/review/errors.js";
@@ -124,7 +124,7 @@ const asUser = (
 
 const reassign = (context: CmsContext, reviewId: string, userId: string) => {
     return context.container
-        .resolve(ReassignWebsiteBuilderPageReviewStepUseCase)
+        .resolve(AuthorizedReassignReviewStepUseCase)
         .execute({ reviewId, stepId: STEP_ID, userId });
 };
 
@@ -139,7 +139,7 @@ const listRequestCandidates = (context: CmsContext, page: WbPage, workflowId = "
 
 const listReviewCandidates = (context: CmsContext, reviewId: string) => {
     return context.container
-        .resolve(ListWebsiteBuilderPageReviewStepCandidatesUseCase)
+        .resolve(AuthorizedListReviewStepCandidatesUseCase)
         .execute({ reviewId, stepId: STEP_ID });
 };
 
@@ -257,7 +257,7 @@ describe("WB reassign wrapper", () => {
         const reassigner = await asUser(REASSIGNER, REASSIGNER_PERMISSIONS);
 
         const missingStep = await reassigner.container
-            .resolve(ReassignWebsiteBuilderPageReviewStepUseCase)
+            .resolve(AuthorizedReassignReviewStepUseCase)
             .execute({ reviewId: review.id, stepId: "step-missing", userId: REVIEWER.id });
         const cancelled = await reassign(reassigner, lockedReview.id, REVIEWER.id);
 
@@ -547,7 +547,7 @@ describe("WB step candidate wrappers", () => {
         const reassigner = await asUser(REASSIGNER, REASSIGNER_PERMISSIONS);
 
         const unknownStep = await reassigner.container
-            .resolve(ListWebsiteBuilderPageReviewStepCandidatesUseCase)
+            .resolve(AuthorizedListReviewStepCandidatesUseCase)
             .execute({ reviewId: review.id, stepId: "step-missing" });
         const cancelled = await listReviewCandidates(reassigner, lockedReview.id);
 

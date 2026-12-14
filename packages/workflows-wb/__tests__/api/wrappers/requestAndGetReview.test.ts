@@ -9,7 +9,6 @@ import {
     STEP_ID,
     storeWbWorkflow
 } from "~tests/api/__helpers/engine.js";
-import { createCmsReview } from "~tests/api/__helpers/cmsReview.js";
 import {
     NOBODY,
     READER,
@@ -31,7 +30,7 @@ import {
     throwOnAccessChecks
 } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
 import { RequestWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/RequestWebsiteBuilderPageReview/index.js";
-import { GetWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageReview/index.js";
+import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
 
 /** Admin stores the pages workflow and creates a page in the root and one in "folder-locked". */
 const createScenario = async () => {
@@ -60,7 +59,7 @@ const request = (context: CmsContext, page: WbPage) => {
 };
 
 const getReview = (context: CmsContext, id: string) => {
-    return context.container.resolve(GetWebsiteBuilderPageReviewUseCase).execute({ id });
+    return context.container.resolve(AuthorizedGetReviewUseCase).execute({ id });
 };
 
 describe("WB request and get review wrappers", () => {
@@ -197,21 +196,6 @@ describe("WB request and get review wrappers", () => {
         expect(folderDenied.error.data).toEqual({ action: "view this review" });
         expect(permissionDenied.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(permissionDenied.error.data).toEqual({ action: "view this review" });
-    });
-
-    it("reports a Headless CMS review as not found (R46)", async () => {
-        const admin = await createUserContext();
-        const cmsReview = await createCmsReview(admin);
-        const reviewer = await createCountingContext({
-            identity: REVIEWER,
-            permissions: WB_READER
-        });
-        engineCalls.length = 0;
-
-        const result = await getReview(reviewer, cmsReview.id);
-
-        expect(result.error.code).toBe("Workflows/Review/NotFound");
-        expect(engineCalls).toEqual(["GetReview"]);
     });
 
     it("refuses an anonymous identity, before the engine", async () => {

@@ -44,7 +44,7 @@ const run = async (
 ) => {
     const body = await user.run(query, variables);
     expect(body.errors).toBeUndefined();
-    return body.data.websiteBuilder;
+    return body.data.workflows;
 };
 
 /** Admin stores the pages workflow and REQUESTER asks for a review of "Page A", its step failed. */
@@ -80,17 +80,17 @@ describe("WB restart GraphQL", () => {
         });
         const after = await run(requester, GET_REVIEW, { id: review.id });
 
-        expect(before.getWebsiteBuilderPageReview.data.flags.canRestart).toBe(true);
-        expect(restarted.restartWebsiteBuilderPageReviewStep.error).toBeNull();
-        expect(restarted.restartWebsiteBuilderPageReviewStep.data).toMatchObject({
+        expect(before.getReview.data.flags.canRestart).toBe(true);
+        expect(restarted.restartReviewStep.error).toBeNull();
+        expect(restarted.restartReviewStep.data).toMatchObject({
             id: review.id,
             currentStepState: "inReview"
         });
-        expect(restarted.restartWebsiteBuilderPageReviewStep.data.steps[0]).toMatchObject({
+        expect(restarted.restartReviewStep.data.steps[0]).toMatchObject({
             taskId: "task-1",
             runs: [{ taskId: "task-old", outcome: "failed", reason: FAILED_REASON }]
         });
-        expect(after.getWebsiteBuilderPageReview.data.flags.canRestart).toBe(false);
+        expect(after.getReview.data.flags.canRestart).toBe(false);
     });
 
     it("returns the refusal with code and data for a viewer without reassign (R125)", async () => {
@@ -100,7 +100,7 @@ describe("WB restart GraphQL", () => {
         const refused = await run(reviewer, RESTART_STEP, { reviewId: review.id, stepId: STEP_ID });
         const flags = await run(reviewer, GET_REVIEW, { id: review.id });
 
-        expect(refused.restartWebsiteBuilderPageReviewStep).toEqual({
+        expect(refused.restartReviewStep).toEqual({
             data: null,
             error: {
                 code: "Workflows/Workflow/NotAuthorized",
@@ -108,7 +108,7 @@ describe("WB restart GraphQL", () => {
                 data: { action: "restart a review step" }
             }
         });
-        expect(flags.getWebsiteBuilderPageReview.data.flags.canRestart).toBe(false);
+        expect(flags.getReview.data.flags.canRestart).toBe(false);
         expect(engineCalls).not.toContain("RestartReviewStep");
     });
 
@@ -119,8 +119,8 @@ describe("WB restart GraphQL", () => {
 
         const again = await run(requester, RESTART_STEP, { reviewId: review.id, stepId: STEP_ID });
 
-        expect(again.restartWebsiteBuilderPageReviewStep.data).toBeNull();
-        expect(again.restartWebsiteBuilderPageReviewStep.error).toMatchObject({
+        expect(again.restartReviewStep.data).toBeNull();
+        expect(again.restartReviewStep.error).toMatchObject({
             code: "Workflows/Review/InvalidState",
             data: { transition: "restart" }
         });
@@ -135,8 +135,8 @@ describe("WB restart GraphQL", () => {
             stepId: STEP_ID
         });
 
-        expect(result.restartWebsiteBuilderPageReviewStep.data).toBeNull();
-        expect(result.restartWebsiteBuilderPageReviewStep.error).toMatchObject({
+        expect(result.restartReviewStep.data).toBeNull();
+        expect(result.restartReviewStep.error).toMatchObject({
             code: "Workflows/Review/NotFound",
             data: { id: cmsReview.id }
         });
@@ -149,8 +149,6 @@ describe("WB restart GraphQL", () => {
 
         const result = await run(anonymous, RESTART_STEP, { reviewId: review.id, stepId: STEP_ID });
 
-        expect(result.restartWebsiteBuilderPageReviewStep.error.code).toBe(
-            "Security/Identity/NotAuthenticated"
-        );
+        expect(result.restartReviewStep.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 });

@@ -24,13 +24,10 @@ const ROOT_FIELDS = /* GraphQL */ `
 const CMS_QUERY_FIELDS = [
     "listCmsEntryWorkflows",
     "getCmsEntryWorkflow",
-    "getCmsEntryReview",
     "getCmsEntryTargetReview",
-    "getCmsEntryReviewStepRun",
     "listCmsEntryReviews",
     "listCmsEntryWorkflowModels",
     "listCmsEntryStepCandidates",
-    "listCmsEntryReviewStepCandidates",
     "inspectCmsEntryRouting",
     "cmsEntryFolderExists"
 ];
@@ -39,13 +36,6 @@ const CMS_MUTATION_FIELDS = [
     "storeCmsEntryWorkflow",
     "deleteCmsEntryWorkflow",
     "requestCmsEntryReview",
-    "startCmsEntryReviewStep",
-    "takeOverCmsEntryReviewStep",
-    "reassignCmsEntryReviewStep",
-    "restartCmsEntryReviewStep",
-    "approveCmsEntryReviewStep",
-    "rejectCmsEntryReviewStep",
-    "cancelCmsEntryReview",
     "cancelCmsEntryReviewsForDelete"
 ];
 

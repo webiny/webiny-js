@@ -145,7 +145,7 @@ describe("WB review operations through GraphQL", () => {
         const byId = await editor.run(GET_REVIEW, { id: review.id });
         const byRevision = await editor.run(GET_TARGET_REVIEW, { revisionId: page.id });
 
-        const byIdResult = byId.data.websiteBuilder.getWebsiteBuilderPageReview;
+        const byIdResult = byId.data.workflows.getReview;
         const byRevisionResult = byRevision.data.websiteBuilder.getWebsiteBuilderPageTargetReview;
         expect(byRevisionResult.error).toBeNull();
         expect(byRevisionResult.data.review.steps[0].assignments).toEqual([
@@ -171,7 +171,7 @@ describe("WB review operations through GraphQL", () => {
         });
 
         const body = await reviewer.run(START_STEP, { reviewId: cmsReview.id, stepId: STEP_ID });
-        const result = body.data.websiteBuilder.startWebsiteBuilderPageReviewStep;
+        const result = body.data.workflows.startReviewStep;
 
         expect(result.data).toBeNull();
         expect(result.error).toMatchObject({
@@ -190,7 +190,7 @@ describe("WB review operations through GraphQL", () => {
         const read = await reviewer.run(GET_REVIEW, { id: review.id });
         const cms = await reviewer.run(GET_REVIEW, { id: cmsReview.id });
 
-        const readResult = read.data.websiteBuilder.getWebsiteBuilderPageReview;
+        const readResult = read.data.workflows.getReview;
         expect(readResult.error).toBeNull();
         expect(readResult.data.review.id).toBe(review.id);
         expect(readResult.data.flags).toEqual({
@@ -206,7 +206,7 @@ describe("WB review operations through GraphQL", () => {
         expect(readResult.data.review.steps[0].assignments).toEqual([
             { id: outcome.id, kind: "outcome", source: "pool", userId: null, reason: null }
         ]);
-        const cmsResult = cms.data.websiteBuilder.getWebsiteBuilderPageReview;
+        const cmsResult = cms.data.workflows.getReview;
         expect(cmsResult.data).toBeNull();
         expect(cmsResult.error.code).toBe("Workflows/Review/NotFound");
         expect(cmsResult.error.data).toEqual({ id: cmsReview.id });
@@ -250,16 +250,16 @@ describe("WB review operations through GraphQL", () => {
             comment: "Looks good."
         });
 
-        const startResult = started.data.websiteBuilder.startWebsiteBuilderPageReviewStep;
+        const startResult = started.data.workflows.startReviewStep;
         expect(startResult.error).toBeNull();
         expect(startResult.data.steps[0]).toMatchObject({
             state: "inReview",
             owner: { id: REVIEWER.id }
         });
-        expect(
-            takenOver.data.websiteBuilder.takeOverWebsiteBuilderPageReviewStep.data.steps[0].owner
-        ).toEqual({ id: OTHER_REVIEWER.id });
-        const approveResult = approved.data.websiteBuilder.approveWebsiteBuilderPageReviewStep;
+        expect(takenOver.data.workflows.takeOverReviewStep.data.steps[0].owner).toEqual({
+            id: OTHER_REVIEWER.id
+        });
+        const approveResult = approved.data.workflows.approveReviewStep;
         expect(approveResult.error).toBeNull();
         expect(approveResult.data.state).toBe("approved");
         expect(approveResult.data.steps[0].comment).toBe("Looks good.");
@@ -287,7 +287,7 @@ describe("WB review operations through GraphQL", () => {
             await reviewer.run(START_STEP, step);
             recordedEvents.length = 0;
             const body = await otherReviewer.run(TAKE_OVER_STEP, { ...step, ...variables });
-            return body.data.websiteBuilder.takeOverWebsiteBuilderPageReviewStep;
+            return body.data.workflows.takeOverReviewStep;
         };
 
         const takenOverFlags = () => {
@@ -330,7 +330,7 @@ describe("WB review operations through GraphQL", () => {
         const outsider = asGraphQLUser({ identity: NOBODY, permissions: WB_READER });
 
         const body = await outsider.run(START_STEP, { reviewId: review.id, stepId: STEP_ID });
-        const result = body.data.websiteBuilder.startWebsiteBuilderPageReviewStep;
+        const result = body.data.workflows.startReviewStep;
 
         expect(result.data).toBeNull();
         expect(result.error.code).toBe("Workflows/Review/NotCandidate");
@@ -353,12 +353,12 @@ describe("WB review operations through GraphQL", () => {
             comment: "Needs another pass."
         });
 
-        const shortResult = short.data.websiteBuilder.rejectWebsiteBuilderPageReviewStep;
+        const shortResult = short.data.workflows.rejectReviewStep;
         expect(shortResult.error.code).toBe("Workflows/Review/Validation");
         expect(shortResult.error.message).toBe(
             "A rejection needs a comment of at least 10 characters."
         );
-        const rejectResult = rejected.data.websiteBuilder.rejectWebsiteBuilderPageReviewStep;
+        const rejectResult = rejected.data.workflows.rejectReviewStep;
         expect(rejectResult.error).toBeNull();
         expect(rejectResult.data.state).toBe("rejected");
     });
@@ -371,12 +371,12 @@ describe("WB review operations through GraphQL", () => {
         const refused = await reviewer.run(CANCEL_REVIEW, { reviewId: review.id });
         const cancelled = await requester.run(CANCEL_REVIEW, { reviewId: review.id });
 
-        const refusedResult = refused.data.websiteBuilder.cancelWebsiteBuilderPageReview;
+        const refusedResult = refused.data.workflows.cancelReview;
         expect(refusedResult.error.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(refusedResult.error.data).toEqual({
             action: "cancel a review requested by someone else"
         });
-        const cancelResult = cancelled.data.websiteBuilder.cancelWebsiteBuilderPageReview;
+        const cancelResult = cancelled.data.workflows.cancelReview;
         expect(cancelResult.error).toBeNull();
         expect(cancelResult.data).toMatchObject({ state: "cancelled", isActive: false });
     });

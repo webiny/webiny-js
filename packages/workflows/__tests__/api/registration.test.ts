@@ -88,6 +88,17 @@ import { WorkflowEditorAccess } from "~/api/features/permissions/WorkflowEditorA
 import { ApprovedReviewPublishRule } from "~/api/features/publishRule/ApprovedReviewPublishRule/index.js";
 import { ForcePublishMarkers } from "~/api/features/publishRule/ForcePublishMarkers/index.js";
 import { ScheduledPublishRun } from "~/api/features/publishRule/ScheduledPublishRun/index.js";
+import { ReviewActionGuard } from "~/api/features/review/ReviewActionGuard/index.js";
+import { AuthorizedGetReviewUseCase } from "~/api/features/review/AuthorizedGetReview/index.js";
+import { AuthorizedGetReviewStepRunUseCase } from "~/api/features/review/AuthorizedGetReviewStepRun/index.js";
+import { AuthorizedListReviewStepCandidatesUseCase } from "~/api/features/review/AuthorizedListReviewStepCandidates/index.js";
+import { AuthorizedStartReviewStepUseCase } from "~/api/features/review/AuthorizedStartReviewStep/index.js";
+import { AuthorizedTakeOverReviewStepUseCase } from "~/api/features/review/AuthorizedTakeOverReviewStep/index.js";
+import { AuthorizedReassignReviewStepUseCase } from "~/api/features/review/AuthorizedReassignReviewStep/index.js";
+import { AuthorizedRestartReviewStepUseCase } from "~/api/features/review/AuthorizedRestartReviewStep/index.js";
+import { AuthorizedApproveReviewStepUseCase } from "~/api/features/review/AuthorizedApproveReviewStep/index.js";
+import { AuthorizedRejectReviewStepUseCase } from "~/api/features/review/AuthorizedRejectReviewStep/index.js";
+import { AuthorizedCancelReviewUseCase } from "~/api/features/review/AuthorizedCancelReview/index.js";
 
 // Type-level pin of the public automation exports (R134), checked by `check:test:types`.
 type AutomationExports = [AutomationOutcome, AutomationRunParams, IAutomationDefinition];
@@ -110,6 +121,17 @@ describe("WorkflowsFeature registration", () => {
         expect(container.resolveAll(RequestReviewUseCase)).toHaveLength(1);
         expect(container.resolveAll(GetReviewUseCase)).toHaveLength(1);
         expect(container.resolveAll(GetReviewStepRunUseCase)).toHaveLength(1);
+        expect(container.resolveAll(ReviewActionGuard)).toHaveLength(1);
+        expect(container.resolveAll(AuthorizedGetReviewUseCase)).toHaveLength(1);
+        expect(container.resolveAll(AuthorizedGetReviewStepRunUseCase)).toHaveLength(1);
+        expect(container.resolveAll(AuthorizedListReviewStepCandidatesUseCase)).toHaveLength(1);
+        expect(container.resolveAll(AuthorizedStartReviewStepUseCase)).toHaveLength(1);
+        expect(container.resolveAll(AuthorizedTakeOverReviewStepUseCase)).toHaveLength(1);
+        expect(container.resolveAll(AuthorizedReassignReviewStepUseCase)).toHaveLength(1);
+        expect(container.resolveAll(AuthorizedRestartReviewStepUseCase)).toHaveLength(1);
+        expect(container.resolveAll(AuthorizedApproveReviewStepUseCase)).toHaveLength(1);
+        expect(container.resolveAll(AuthorizedRejectReviewStepUseCase)).toHaveLength(1);
+        expect(container.resolveAll(AuthorizedCancelReviewUseCase)).toHaveLength(1);
         expect(container.resolveAll(StuckStepService)).toHaveLength(1);
         expect(container.resolveAll(StepRunStaleCheckService)).toHaveLength(1);
         expect(container.resolveAll(StepRunnerRegistryService)).toHaveLength(1);

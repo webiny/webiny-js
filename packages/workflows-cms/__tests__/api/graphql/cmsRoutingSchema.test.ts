@@ -73,8 +73,8 @@ const LIST_STEP_CANDIDATES = /* GraphQL */ `
 
 const LIST_REVIEW_STEP_CANDIDATES = /* GraphQL */ `
     query ListReviewStepCandidates($reviewId: ID!, $stepId: ID!) {
-        cms {
-            listCmsEntryReviewStepCandidates(reviewId: $reviewId, stepId: $stepId) {
+        workflows {
+            listReviewStepCandidates(reviewId: $reviewId, stepId: $stepId) {
                 data { ${CANDIDATE} }
                 ${ERROR}
             }
@@ -116,8 +116,8 @@ const FOLDER_EXISTS = /* GraphQL */ `
 
 const REASSIGN_STEP = /* GraphQL */ `
     mutation ReassignStep($reviewId: ID!, $stepId: ID!, $userId: ID!) {
-        cms {
-            reassignCmsEntryReviewStep(reviewId: $reviewId, stepId: $stepId, userId: $userId) {
+        workflows {
+            reassignReviewStep(reviewId: $reviewId, stepId: $stepId, userId: $userId) {
                 data { ${REVIEW} }
                 ${ERROR}
             }
@@ -127,8 +127,8 @@ const REASSIGN_STEP = /* GraphQL */ `
 
 const GET_REVIEW = /* GraphQL */ `
     query GetReview($id: ID!) {
-        cms {
-            getCmsEntryReview(id: $id) {
+        workflows {
+            getReview(id: $id) {
                 data { review { ${REVIEW} } }
                 ${ERROR}
             }
@@ -184,7 +184,7 @@ const clientFor = (identity: IdentityData | null, permissions: SecurityPermissio
 const run = async (client: GraphQLClient, query: string, variables?: Record<string, unknown>) => {
     const body = await client(query, variables);
     expect(body.errors).toBeUndefined();
-    return body.data.cms;
+    return { ...body.data.cms, ...body.data.workflows };
 };
 
 /**
@@ -237,7 +237,7 @@ describe("CMS routing GraphQL", () => {
         const reassigned = await run(reassigner, REASSIGN_STEP, { ...step, userId: REVIEWER.id });
         const invalid = await run(reassigner, REASSIGN_STEP, { ...step, userId: READER.id });
 
-        expect(refused.reassignCmsEntryReviewStep).toEqual({
+        expect(refused.reassignReviewStep).toEqual({
             data: null,
             error: {
                 code: "Workflows/Workflow/NotAuthorized",
@@ -245,14 +245,14 @@ describe("CMS routing GraphQL", () => {
                 data: { action: "reassign this step" }
             }
         });
-        expect(reassigned.reassignCmsEntryReviewStep.error).toBeNull();
-        expect(reassigned.reassignCmsEntryReviewStep.data).toMatchObject({
+        expect(reassigned.reassignReviewStep.error).toBeNull();
+        expect(reassigned.reassignReviewStep.data).toMatchObject({
             id: review.id,
             currentStepState: "inReview",
             currentOwnerId: REVIEWER.id
         });
-        expect(invalid.reassignCmsEntryReviewStep.data).toBeNull();
-        expect(invalid.reassignCmsEntryReviewStep.error).toMatchObject({
+        expect(invalid.reassignReviewStep.data).toBeNull();
+        expect(invalid.reassignReviewStep.error).toMatchObject({
             code: "Workflows/Review/ReassignTargetInvalid",
             data: { userId: READER.id, reason: "Not a member of the step's teams." }
         });
@@ -272,10 +272,7 @@ describe("CMS routing GraphQL", () => {
             stepId: STEP_ID
         });
 
-        for (const response of [
-            result.reassignCmsEntryReviewStep,
-            candidates.listCmsEntryReviewStepCandidates
-        ]) {
+        for (const response of [result.reassignReviewStep, candidates.listReviewStepCandidates]) {
             expect(response.data).toBeNull();
             expect(response.error).toMatchObject({
                 code: "Workflows/Review/NotFound",
@@ -375,7 +372,7 @@ describe("CMS routing GraphQL", () => {
             stepId: STEP_ID
         });
 
-        expect(result.listCmsEntryReviewStepCandidates).toEqual({
+        expect(result.listReviewStepCandidates).toEqual({
             data: [
                 {
                     id: OTHER_REVIEWER.id,
@@ -519,13 +516,11 @@ describe("CMS routing GraphQL", () => {
         });
         const read = await run(admin, GET_REVIEW, { id: review.id });
 
-        expect(candidates.listCmsEntryReviewStepCandidates.error.code).toBe(
+        expect(candidates.listReviewStepCandidates.error.code).toBe(
             "Security/Identity/NotAuthenticated"
         );
-        expect(reassign.reassignCmsEntryReviewStep.error.code).toBe(
-            "Security/Identity/NotAuthenticated"
-        );
-        expect(read.getCmsEntryReview.data.review).toMatchObject({
+        expect(reassign.reassignReviewStep.error.code).toBe("Security/Identity/NotAuthenticated");
+        expect(read.getReview.data.review).toMatchObject({
             currentStepState: "awaiting",
             currentOwnerId: null
         });

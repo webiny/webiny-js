@@ -27,8 +27,8 @@ const STEP_FIELDS = "id state comment taskId runs { taskId outcome reason }";
 
 const RESTART_STEP = /* GraphQL */ `
     mutation RestartStep($reviewId: ID!, $stepId: ID!) {
-        cms {
-            restartCmsEntryReviewStep(reviewId: $reviewId, stepId: $stepId) {
+        workflows {
+            restartReviewStep(reviewId: $reviewId, stepId: $stepId) {
                 data { id currentStepState steps { ${STEP_FIELDS} } }
                 error { code message data }
             }
@@ -38,8 +38,8 @@ const RESTART_STEP = /* GraphQL */ `
 
 const GET_REVIEW_FLAGS = /* GraphQL */ `
     query GetReviewFlags($id: ID!) {
-        cms {
-            getCmsEntryReview(id: $id) {
+        workflows {
+            getReview(id: $id) {
                 data {
                     review {
                         id
@@ -79,7 +79,7 @@ const clientFor = (identity: IdentityData | null, permissions: SecurityPermissio
 const run = async (client: GraphQLClient, query: string, variables?: Record<string, unknown>) => {
     const body = await client(query, variables);
     expect(body.errors).toBeUndefined();
-    return body.data.cms;
+    return body.data.workflows;
 };
 
 /** Admin stores the workflow and REQUESTER asks for a review of "Ann"; its only step then failed. */
@@ -115,17 +115,17 @@ describe("CMS restart GraphQL", () => {
         });
         const after = await run(requester, GET_REVIEW_FLAGS, { id: review.id });
 
-        expect(before.getCmsEntryReview.data.flags.canRestart).toBe(true);
-        expect(restarted.restartCmsEntryReviewStep.error).toBeNull();
-        expect(restarted.restartCmsEntryReviewStep.data).toMatchObject({
+        expect(before.getReview.data.flags.canRestart).toBe(true);
+        expect(restarted.restartReviewStep.error).toBeNull();
+        expect(restarted.restartReviewStep.data).toMatchObject({
             id: review.id,
             currentStepState: "inReview"
         });
-        expect(restarted.restartCmsEntryReviewStep.data.steps[0]).toMatchObject({
+        expect(restarted.restartReviewStep.data.steps[0]).toMatchObject({
             taskId: "task-1",
             runs: [{ taskId: "task-old", outcome: "failed", reason: FAILED_REASON }]
         });
-        expect(after.getCmsEntryReview.data.flags.canRestart).toBe(false);
+        expect(after.getReview.data.flags.canRestart).toBe(false);
     });
 
     it("returns the refusal with code and data for a viewer without reassign (R125)", async () => {
@@ -135,7 +135,7 @@ describe("CMS restart GraphQL", () => {
         const refused = await run(reviewer, RESTART_STEP, { reviewId: review.id, stepId: STEP_ID });
         const flags = await run(reviewer, GET_REVIEW_FLAGS, { id: review.id });
 
-        expect(refused.restartCmsEntryReviewStep).toEqual({
+        expect(refused.restartReviewStep).toEqual({
             data: null,
             error: {
                 code: "Workflows/Workflow/NotAuthorized",
@@ -143,7 +143,7 @@ describe("CMS restart GraphQL", () => {
                 data: { action: "restart a review step" }
             }
         });
-        expect(flags.getCmsEntryReview.data.flags.canRestart).toBe(false);
+        expect(flags.getReview.data.flags.canRestart).toBe(false);
         expect(engineCalls).not.toContain("RestartReviewStep");
     });
 
@@ -154,8 +154,8 @@ describe("CMS restart GraphQL", () => {
 
         const again = await run(requester, RESTART_STEP, { reviewId: review.id, stepId: STEP_ID });
 
-        expect(again.restartCmsEntryReviewStep.data).toBeNull();
-        expect(again.restartCmsEntryReviewStep.error).toMatchObject({
+        expect(again.restartReviewStep.data).toBeNull();
+        expect(again.restartReviewStep.error).toMatchObject({
             code: "Workflows/Review/InvalidState",
             data: { transition: "restart" }
         });
@@ -170,8 +170,8 @@ describe("CMS restart GraphQL", () => {
             stepId: STEP_ID
         });
 
-        expect(result.restartCmsEntryReviewStep.data).toBeNull();
-        expect(result.restartCmsEntryReviewStep.error).toMatchObject({
+        expect(result.restartReviewStep.data).toBeNull();
+        expect(result.restartReviewStep.error).toMatchObject({
             code: "Workflows/Review/NotFound",
             data: { id: wbReview.id }
         });
@@ -184,8 +184,6 @@ describe("CMS restart GraphQL", () => {
 
         const result = await run(anonymous, RESTART_STEP, { reviewId: review.id, stepId: STEP_ID });
 
-        expect(result.restartCmsEntryReviewStep.error.code).toBe(
-            "Security/Identity/NotAuthenticated"
-        );
+        expect(result.restartReviewStep.error.code).toBe("Security/Identity/NotAuthenticated");
     });
 });

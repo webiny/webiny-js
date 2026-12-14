@@ -19,8 +19,8 @@ const REVIEW = "id state isActive cancelledBy { id displayName }";
 
 const GET_REVIEW = /* GraphQL */ `
     query GetReview($id: ID!) {
-        websiteBuilder {
-            getWebsiteBuilderPageReview(id: $id) {
+        workflows {
+            getReview(id: $id) {
                 data { review { ${REVIEW} } }
                 ${ERROR}
             }
@@ -30,8 +30,8 @@ const GET_REVIEW = /* GraphQL */ `
 
 const CANCEL_REVIEW = /* GraphQL */ `
     mutation CancelReview($reviewId: ID!) {
-        websiteBuilder {
-            cancelWebsiteBuilderPageReview(reviewId: $reviewId) {
+        workflows {
+            cancelReview(reviewId: $reviewId) {
                 data { ${REVIEW} }
                 ${ERROR}
             }
@@ -69,7 +69,7 @@ describe("WB review cancelledBy (R252, Q23)", () => {
         const body = await reviewer.run(GET_REVIEW, { id: review.id });
 
         expect(body.errors).toBeUndefined();
-        const result = body.data.websiteBuilder.getWebsiteBuilderPageReview;
+        const result = body.data.workflows.getReview;
         expect(result.error).toBeNull();
         expect(result.data.review).toMatchObject({ state: "inProgress", cancelledBy: null });
     });
@@ -84,7 +84,7 @@ describe("WB review cancelledBy (R252, Q23)", () => {
         const read = await reviewer.run(GET_REVIEW, { id: review.id });
 
         expect(cancelled.errors).toBeUndefined();
-        const cancelResult = cancelled.data.websiteBuilder.cancelWebsiteBuilderPageReview;
+        const cancelResult = cancelled.data.workflows.cancelReview;
         expect(cancelResult.error).toBeNull();
         expect(cancelResult.data).toMatchObject({
             state: "cancelled",
@@ -92,7 +92,7 @@ describe("WB review cancelledBy (R252, Q23)", () => {
             cancelledBy: expected
         });
         expect(read.errors).toBeUndefined();
-        const readResult = read.data.websiteBuilder.getWebsiteBuilderPageReview;
+        const readResult = read.data.workflows.getReview;
         expect(readResult.data.review.cancelledBy).toEqual(expected);
     });
 
@@ -106,7 +106,7 @@ describe("WB review cancelledBy (R252, Q23)", () => {
         const cancelled = await reassigner.run(CANCEL_REVIEW, { reviewId: review.id });
 
         expect(cancelled.errors).toBeUndefined();
-        const result = cancelled.data.websiteBuilder.cancelWebsiteBuilderPageReview;
+        const result = cancelled.data.workflows.cancelReview;
         expect(result.error).toBeNull();
         expect(result.data.cancelledBy).toEqual({
             id: REASSIGNER.id,

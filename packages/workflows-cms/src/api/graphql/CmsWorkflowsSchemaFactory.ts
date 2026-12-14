@@ -14,22 +14,12 @@ import { GetCmsEntryWorkflowUseCase } from "~/api/features/wrappers/GetCmsEntryW
 import { StoreCmsEntryWorkflowUseCase } from "~/api/features/wrappers/StoreCmsEntryWorkflow/index.js";
 import { DeleteCmsEntryWorkflowUseCase } from "~/api/features/wrappers/DeleteCmsEntryWorkflow/index.js";
 import { ListCmsEntryWorkflowModelsUseCase } from "~/api/features/wrappers/ListCmsEntryWorkflowModels/index.js";
-import { GetCmsEntryReviewUseCase } from "~/api/features/wrappers/GetCmsEntryReview/index.js";
 import { GetCmsEntryTargetReviewUseCase } from "~/api/features/wrappers/GetCmsEntryTargetReview/index.js";
-import { GetCmsEntryReviewStepRunUseCase } from "~/api/features/wrappers/GetCmsEntryReviewStepRun/index.js";
 import { ListCmsEntryReviewsUseCase } from "~/api/features/wrappers/ListCmsEntryReviews/index.js";
 import { ListCmsEntryBlockingReviewsUseCase } from "~/api/features/wrappers/ListCmsEntryBlockingReviews/index.js";
 import { RequestCmsEntryReviewUseCase } from "~/api/features/wrappers/RequestCmsEntryReview/index.js";
-import { StartCmsEntryReviewStepUseCase } from "~/api/features/wrappers/StartCmsEntryReviewStep/index.js";
-import { TakeOverCmsEntryReviewStepUseCase } from "~/api/features/wrappers/TakeOverCmsEntryReviewStep/index.js";
-import { ApproveCmsEntryReviewStepUseCase } from "~/api/features/wrappers/ApproveCmsEntryReviewStep/index.js";
-import { RejectCmsEntryReviewStepUseCase } from "~/api/features/wrappers/RejectCmsEntryReviewStep/index.js";
-import { CancelCmsEntryReviewUseCase } from "~/api/features/wrappers/CancelCmsEntryReview/index.js";
 import { CancelCmsEntryReviewsForDeleteUseCase } from "~/api/features/wrappers/CancelCmsEntryReviewsForDelete/index.js";
-import { ReassignCmsEntryReviewStepUseCase } from "~/api/features/wrappers/ReassignCmsEntryReviewStep/index.js";
-import { RestartCmsEntryReviewStepUseCase } from "~/api/features/wrappers/RestartCmsEntryReviewStep/index.js";
 import { ListCmsEntryStepCandidatesUseCase } from "~/api/features/wrappers/ListCmsEntryStepCandidates/index.js";
-import { ListCmsEntryReviewStepCandidatesUseCase } from "~/api/features/wrappers/ListCmsEntryReviewStepCandidates/index.js";
 import { InspectCmsEntryRoutingUseCase } from "~/api/features/wrappers/InspectCmsEntryRouting/index.js";
 import { CmsEntryFolderExistsUseCase } from "~/api/features/wrappers/CmsEntryFolderExists/index.js";
 import type { ReviewActiveOnTrashAction } from "@webiny/workflows/shared/review/ReviewActiveOnTrashAction.js";
@@ -105,11 +95,6 @@ const CMS_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
         error: WorkflowsError
     }
 
-    type CmsEntryReviewStepRunResponse {
-        data: WorkflowsStepRunInfo
-        error: WorkflowsError
-    }
-
     type CmsEntryReviewListResponse {
         data: [WorkflowsReviewWithFlags!]
         meta: WorkflowsListMeta
@@ -162,14 +147,7 @@ const CMS_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
     extend type CmsQuery {
         listCmsEntryWorkflows: CmsEntryWorkflowListResponse!
         getCmsEntryWorkflow(id: ID!): CmsEntryWorkflowResponse!
-        getCmsEntryReview(id: ID!): CmsEntryReviewWithFlagsResponse!
         getCmsEntryTargetReview(modelId: ID!, revisionId: ID!): CmsEntryReviewWithFlagsResponse!
-        "The background task of one step attempt; needs workflows editor or reassign (R258). data is null when the task is gone."
-        getCmsEntryReviewStepRun(
-            reviewId: ID!
-            stepId: ID!
-            taskId: ID!
-        ): CmsEntryReviewStepRunResponse!
         listCmsEntryReviews(
             "all: every review with reassign, else the reviews that involve the viewer."
             scope: WorkflowsReviewListScope!
@@ -194,10 +172,6 @@ const CMS_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
             modelId: ID!
             revisionId: ID!
         ): CmsEntryStepCandidateListResponse!
-        listCmsEntryReviewStepCandidates(
-            reviewId: ID!
-            stepId: ID!
-        ): CmsEntryStepCandidateListResponse!
         inspectCmsEntryRouting(
             stepConfig: JSON!
             modelId: ID!
@@ -218,25 +192,6 @@ const CMS_WORKFLOWS_TYPE_DEFS = /* GraphQL */ `
             revisionId: ID!
             picks: [WorkflowsReviewPickInput!]
         ): CmsEntryReviewResponse!
-        startCmsEntryReviewStep(reviewId: ID!, stepId: ID!): CmsEntryReviewResponse!
-        takeOverCmsEntryReviewStep(
-            reviewId: ID!
-            stepId: ID!
-            notifyPreviousOwner: Boolean = true
-        ): CmsEntryReviewResponse!
-        reassignCmsEntryReviewStep(reviewId: ID!, stepId: ID!, userId: ID!): CmsEntryReviewResponse!
-        restartCmsEntryReviewStep(reviewId: ID!, stepId: ID!): CmsEntryReviewResponse!
-        approveCmsEntryReviewStep(
-            reviewId: ID!
-            stepId: ID!
-            comment: String
-        ): CmsEntryReviewResponse!
-        rejectCmsEntryReviewStep(
-            reviewId: ID!
-            stepId: ID!
-            comment: String
-        ): CmsEntryReviewResponse!
-        cancelCmsEntryReview(reviewId: ID!): CmsEntryReviewResponse!
         cancelCmsEntryReviewsForDelete(
             modelId: ID!
             entryId: ID!
@@ -368,47 +323,6 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
         });
 
         // Review reads
-        builder.addResolver<GetCmsEntryReviewUseCase.Input>({
-            path: "CmsQuery.getCmsEntryReview",
-            dependencies: [GetCmsEntryReviewUseCase, Logger],
-            resolver: (getReview: GetCmsEntryReviewUseCase.Interface, logger: Logger.Interface) => {
-                return async ({ args }) => {
-                    const result = await getReview.execute({ id: args.id });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<GetCmsEntryReviewStepRunUseCase.Input>({
-            path: "CmsQuery.getCmsEntryReviewStepRun",
-            dependencies: [GetCmsEntryReviewStepRunUseCase, Logger],
-            resolver: (
-                getStepRun: GetCmsEntryReviewStepRunUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await getStepRun.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId,
-                        taskId: args.taskId
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
         builder.addResolver<GetCmsEntryTargetReviewArgs>({
             path: "CmsQuery.getCmsEntryTargetReview",
             dependencies: [GetCmsEntryTargetReviewUseCase, Logger],
@@ -520,168 +434,6 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
             }
         });
 
-        builder.addResolver<StartCmsEntryReviewStepUseCase.Input>({
-            path: "CmsMutation.startCmsEntryReviewStep",
-            dependencies: [StartCmsEntryReviewStepUseCase, Logger],
-            resolver: (
-                startStep: StartCmsEntryReviewStepUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await startStep.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<TakeOverCmsEntryReviewStepUseCase.Input>({
-            path: "CmsMutation.takeOverCmsEntryReviewStep",
-            dependencies: [TakeOverCmsEntryReviewStepUseCase, Logger],
-            resolver: (
-                takeOverStep: TakeOverCmsEntryReviewStepUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await takeOverStep.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId,
-                        notifyPreviousOwner: args.notifyPreviousOwner
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<ReassignCmsEntryReviewStepUseCase.Input>({
-            path: "CmsMutation.reassignCmsEntryReviewStep",
-            dependencies: [ReassignCmsEntryReviewStepUseCase, Logger],
-            resolver: (
-                reassignStep: ReassignCmsEntryReviewStepUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await reassignStep.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId,
-                        userId: args.userId
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<RestartCmsEntryReviewStepUseCase.Input>({
-            path: "CmsMutation.restartCmsEntryReviewStep",
-            dependencies: [RestartCmsEntryReviewStepUseCase, Logger],
-            resolver: (
-                restartStep: RestartCmsEntryReviewStepUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await restartStep.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<ApproveCmsEntryReviewStepUseCase.Input>({
-            path: "CmsMutation.approveCmsEntryReviewStep",
-            dependencies: [ApproveCmsEntryReviewStepUseCase, Logger],
-            resolver: (
-                approveStep: ApproveCmsEntryReviewStepUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await approveStep.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId,
-                        comment: args.comment
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<RejectCmsEntryReviewStepUseCase.Input>({
-            path: "CmsMutation.rejectCmsEntryReviewStep",
-            dependencies: [RejectCmsEntryReviewStepUseCase, Logger],
-            resolver: (
-                rejectStep: RejectCmsEntryReviewStepUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await rejectStep.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId,
-                        comment: args.comment
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<CancelCmsEntryReviewUseCase.Input>({
-            path: "CmsMutation.cancelCmsEntryReview",
-            dependencies: [CancelCmsEntryReviewUseCase, Logger],
-            resolver: (
-                cancelReview: CancelCmsEntryReviewUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await cancelReview.execute({ reviewId: args.reviewId });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
         builder.addResolver<CancelCmsEntryReviewsForDeleteArgs>({
             path: "CmsMutation.cancelCmsEntryReviewsForDelete",
             dependencies: [CancelCmsEntryReviewsForDeleteUseCase, Logger],
@@ -738,29 +490,6 @@ class CmsWorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                         model: CmsNamespace.fromModelId(args.modelId).toString(),
                         targetId: parseIdentifier(args.revisionId).id,
                         targetRevisionId: args.revisionId
-                    });
-                    if (result.isFail()) {
-                        if (PersistenceError.hasSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver<ListCmsEntryReviewStepCandidatesUseCase.Input>({
-            path: "CmsQuery.listCmsEntryReviewStepCandidates",
-            dependencies: [ListCmsEntryReviewStepCandidatesUseCase, Logger],
-            resolver: (
-                listCandidates: ListCmsEntryReviewStepCandidatesUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async ({ args }) => {
-                    const result = await listCandidates.execute({
-                        reviewId: args.reviewId,
-                        stepId: args.stepId
                     });
                     if (result.isFail()) {
                         if (PersistenceError.hasSource(result.error)) {

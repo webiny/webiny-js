@@ -64,8 +64,8 @@ const ERROR = "error { code message data }";
 
 const GET_REVIEW = /* GraphQL */ `
     query GetReview($id: ID!) {
-        cms {
-            getCmsEntryReview(id: $id) {
+        workflows {
+            getReview(id: $id) {
                 data {
                     review {
                         id
@@ -116,7 +116,7 @@ describe("CMS skipped-entry display names (R251, Q21)", () => {
         const body = await editor(GET_REVIEW, { id: review.id });
 
         expect(body.errors).toBeUndefined();
-        const result = body.data.cms.getCmsEntryReview;
+        const result = body.data.workflows.getReview;
         expect(result.error).toBeNull();
         const [step] = result.data.review.steps;
         expect(step.id).toBe(STEP_ID);
@@ -142,7 +142,7 @@ describe("CMS skipped-entry display names (R251, Q21)", () => {
         const body = await editor(GET_REVIEW, { id: review.id });
 
         expect(body.errors).toBeUndefined();
-        const result = body.data.cms.getCmsEntryReview;
+        const result = body.data.workflows.getReview;
         expect(result.error).toBeNull();
         expect(result.data.review.id).toBe(review.id);
         const skip = result.data.review.steps[0].assignments.find(

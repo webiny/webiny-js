@@ -20,8 +20,8 @@ const REVIEW = "id state isActive cancelledBy { id displayName }";
 
 const GET_REVIEW = /* GraphQL */ `
     query GetReview($id: ID!) {
-        cms {
-            getCmsEntryReview(id: $id) {
+        workflows {
+            getReview(id: $id) {
                 data { review { ${REVIEW} } }
                 ${ERROR}
             }
@@ -31,8 +31,8 @@ const GET_REVIEW = /* GraphQL */ `
 
 const CANCEL_REVIEW = /* GraphQL */ `
     mutation CancelReview($reviewId: ID!) {
-        cms {
-            cancelCmsEntryReview(reviewId: $reviewId) {
+        workflows {
+            cancelReview(reviewId: $reviewId) {
                 data { ${REVIEW} }
                 ${ERROR}
             }
@@ -74,7 +74,7 @@ describe("CMS review cancelledBy (R252, Q23)", () => {
         const body = await reviewer(GET_REVIEW, { id: review.id });
 
         expect(body.errors).toBeUndefined();
-        const result = body.data.cms.getCmsEntryReview;
+        const result = body.data.workflows.getReview;
         expect(result.error).toBeNull();
         expect(result.data.review).toMatchObject({ state: "inProgress", cancelledBy: null });
     });
@@ -89,7 +89,7 @@ describe("CMS review cancelledBy (R252, Q23)", () => {
         const read = await reviewer(GET_REVIEW, { id: review.id });
 
         expect(cancelled.errors).toBeUndefined();
-        const cancelResult = cancelled.data.cms.cancelCmsEntryReview;
+        const cancelResult = cancelled.data.workflows.cancelReview;
         expect(cancelResult.error).toBeNull();
         expect(cancelResult.data).toMatchObject({
             state: "cancelled",
@@ -97,7 +97,7 @@ describe("CMS review cancelledBy (R252, Q23)", () => {
             cancelledBy: expected
         });
         expect(read.errors).toBeUndefined();
-        expect(read.data.cms.getCmsEntryReview.data.review.cancelledBy).toEqual(expected);
+        expect(read.data.workflows.getReview.data.review.cancelledBy).toEqual(expected);
     });
 
     it("returns the user with reassign who cancels a review requested by someone else", async () => {
@@ -110,7 +110,7 @@ describe("CMS review cancelledBy (R252, Q23)", () => {
         const cancelled = await reassigner(CANCEL_REVIEW, { reviewId: review.id });
 
         expect(cancelled.errors).toBeUndefined();
-        const result = cancelled.data.cms.cancelCmsEntryReview;
+        const result = cancelled.data.workflows.cancelReview;
         expect(result.error).toBeNull();
         expect(result.data.cancelledBy).toEqual({
             id: REASSIGNER.id,

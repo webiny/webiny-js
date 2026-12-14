@@ -6,12 +6,9 @@ import { asGraphQLUser, TYPE_FIELDS } from "~tests/api/__helpers/graphql.js";
 const QUERIES = [
     "listWebsiteBuilderPageWorkflows",
     "getWebsiteBuilderPageWorkflow",
-    "getWebsiteBuilderPageReview",
     "getWebsiteBuilderPageTargetReview",
-    "getWebsiteBuilderPageReviewStepRun",
     "listWebsiteBuilderPageReviews",
     "listWebsiteBuilderPageStepCandidates",
-    "listWebsiteBuilderPageReviewStepCandidates",
     "inspectWebsiteBuilderPageRouting",
     "websiteBuilderPageFolderExists"
 ];
@@ -20,13 +17,6 @@ const MUTATIONS = [
     "storeWebsiteBuilderPageWorkflow",
     "deleteWebsiteBuilderPageWorkflow",
     "requestWebsiteBuilderPageReview",
-    "startWebsiteBuilderPageReviewStep",
-    "takeOverWebsiteBuilderPageReviewStep",
-    "reassignWebsiteBuilderPageReviewStep",
-    "restartWebsiteBuilderPageReviewStep",
-    "approveWebsiteBuilderPageReviewStep",
-    "rejectWebsiteBuilderPageReviewStep",
-    "cancelWebsiteBuilderPageReview",
     "cancelWebsiteBuilderPageReviewsForDelete"
 ];
 

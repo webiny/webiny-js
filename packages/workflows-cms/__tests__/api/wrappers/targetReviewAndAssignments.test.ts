@@ -30,7 +30,7 @@ import { throwOnWorkflowsPermissions } from "~tests/api/__helpers/ThrowingWorkfl
 import { failListReviewAssignments } from "~tests/api/__helpers/FailingListReviewAssignments.js";
 import { SKIP_RECORD_REASON, seedAssignmentRecords } from "~tests/api/__helpers/seeds.js";
 import { GetCmsEntryTargetReviewUseCase } from "~/api/features/wrappers/GetCmsEntryTargetReview/index.js";
-import { GetCmsEntryReviewUseCase } from "~/api/features/wrappers/GetCmsEntryReview/index.js";
+import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
 
 /**
  * Admin stores the workflow, creates "Ann" (reviewed), "Bob" (no review) and "Locked" (reviewed,
@@ -69,7 +69,7 @@ const getTargetReview = (context: CmsContext, entry: CmsEntry, model = AUTHOR_NA
 };
 
 const getReview = (context: CmsContext, id: string) => {
-    return context.container.resolve(GetCmsEntryReviewUseCase).execute({ id });
+    return context.container.resolve(AuthorizedGetReviewUseCase).execute({ id });
 };
 
 const trash = async (context: CmsContext, entry: CmsEntry) => {

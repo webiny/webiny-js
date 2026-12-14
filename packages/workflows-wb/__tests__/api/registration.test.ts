@@ -28,23 +28,12 @@ import { DeleteWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers
 import { ListWebsiteBuilderPageWorkflowsUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageWorkflows/index.js";
 import { GetWebsiteBuilderPageWorkflowUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageWorkflow/index.js";
 import { RequestWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/RequestWebsiteBuilderPageReview/index.js";
-import { GetWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageReview/index.js";
-import { StartWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/StartWebsiteBuilderPageReviewStep/index.js";
-import { TakeOverWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/TakeOverWebsiteBuilderPageReviewStep/index.js";
-import { ApproveWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/ApproveWebsiteBuilderPageReviewStep/index.js";
-import { RejectWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/RejectWebsiteBuilderPageReviewStep/index.js";
-import { CancelWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/CancelWebsiteBuilderPageReview/index.js";
 import { CancelWebsiteBuilderPageReviewsForDeleteUseCase } from "~/api/features/wrappers/CancelWebsiteBuilderPageReviewsForDelete/index.js";
 import { ListWebsiteBuilderPageReviewsUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageReviews/index.js";
 import { GetWebsiteBuilderPageTargetReviewUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageTargetReview/index.js";
-import { GetWebsiteBuilderPageReviewStepRunUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageReviewStepRun/index.js";
-import { ReassignWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/ReassignWebsiteBuilderPageReviewStep/index.js";
-import { RestartWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/RestartWebsiteBuilderPageReviewStep/index.js";
 import { ListWebsiteBuilderPageStepCandidatesUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageStepCandidates/index.js";
-import { ListWebsiteBuilderPageReviewStepCandidatesUseCase } from "~/api/features/wrappers/ListWebsiteBuilderPageReviewStepCandidates/index.js";
 import { InspectWebsiteBuilderPageRoutingUseCase } from "~/api/features/wrappers/InspectWebsiteBuilderPageRouting/index.js";
 import { WebsiteBuilderPageFolderExistsUseCase } from "~/api/features/wrappers/WebsiteBuilderPageFolderExists/index.js";
-import { WbPageReviewGuardService } from "~/api/features/wrappers/WbPageReviewGuardService/index.js";
 
 const WRAPPERS: Abstraction<unknown>[] = [
     StoreWebsiteBuilderPageWorkflowUseCase,
@@ -52,23 +41,12 @@ const WRAPPERS: Abstraction<unknown>[] = [
     ListWebsiteBuilderPageWorkflowsUseCase,
     GetWebsiteBuilderPageWorkflowUseCase,
     RequestWebsiteBuilderPageReviewUseCase,
-    GetWebsiteBuilderPageReviewUseCase,
-    StartWebsiteBuilderPageReviewStepUseCase,
-    TakeOverWebsiteBuilderPageReviewStepUseCase,
-    ApproveWebsiteBuilderPageReviewStepUseCase,
-    RejectWebsiteBuilderPageReviewStepUseCase,
-    CancelWebsiteBuilderPageReviewUseCase,
     CancelWebsiteBuilderPageReviewsForDeleteUseCase,
     ListWebsiteBuilderPageReviewsUseCase,
     GetWebsiteBuilderPageTargetReviewUseCase,
-    GetWebsiteBuilderPageReviewStepRunUseCase,
-    ReassignWebsiteBuilderPageReviewStepUseCase,
-    RestartWebsiteBuilderPageReviewStepUseCase,
     ListWebsiteBuilderPageStepCandidatesUseCase,
-    ListWebsiteBuilderPageReviewStepCandidatesUseCase,
     InspectWebsiteBuilderPageRoutingUseCase,
     WebsiteBuilderPageFolderExistsUseCase,
-    WbPageReviewGuardService,
     WbPageFolderExistsService
 ];
 
@@ -111,7 +89,7 @@ describe("WebsiteBuilderWorkflowsFeature registration", () => {
         }
     });
 
-    it("registers no wrapper, guard, page adapter or page handler without the advancedPublishingWorkflow license", async () => {
+    it("registers no wrapper, page adapter or page handler without the advancedPublishingWorkflow license", async () => {
         const license = createTestWcpLicense();
         license.package.features[PROJECT_PACKAGE_FEATURE_NAME.APW] = { enabled: false };
         const { container } = await createContextHandler({ testProjectLicense: license }).context();

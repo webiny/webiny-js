@@ -35,7 +35,7 @@ import {
     scriptedTaskReads
 } from "~tests/api/__helpers/ScriptedGetTask.js";
 import { createExtraModelPlugins } from "~tests/api/__cms/extraModels.js";
-import { GetCmsEntryReviewStepRunUseCase } from "~/api/features/wrappers/GetCmsEntryReviewStepRun/index.js";
+import { AuthorizedGetReviewStepRunUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReviewStepRun/index.js";
 
 const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...CMS_READER];
 const REASSIGNER_PERMISSIONS = [WORKFLOWS_REASSIGN, ...CMS_READER];
@@ -125,7 +125,7 @@ const asUser = (
 
 const readStepRun = (context: CmsContext, reviewId: string, taskId: string) => {
     return context.container
-        .resolve(GetCmsEntryReviewStepRunUseCase)
+        .resolve(AuthorizedGetReviewStepRunUseCase)
         .execute({ reviewId, stepId: STEP_ID, taskId });
 };
 

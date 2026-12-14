@@ -89,8 +89,8 @@ const REVIEW = `id title state ${STEPS}`;
 
 const GET_REVIEW = /* GraphQL */ `
     query GetReview($id: ID!) {
-        cms {
-            getCmsEntryReview(id: $id) {
+        workflows {
+            getReview(id: $id) {
                 data { review { ${REVIEW} } }
                 ${ERROR}
             }
@@ -184,7 +184,7 @@ const createTwoTeamWorkflow = (): WorkflowValues => {
 const run = async (client: GraphQLClient, query: string, variables?: Record<string, unknown>) => {
     const body = await client(query, variables);
     expect(body.errors).toBeUndefined();
-    return body.data.cms;
+    return { ...body.data.cms, ...body.data.workflows };
 };
 
 /** Admin stores the two-team workflow and "Ann" has a review; "Bob" has none. */
@@ -212,8 +212,8 @@ describe("CMS review candidateTeams (R208, Q7)", () => {
 
         const result = await run(reviewer, GET_REVIEW, { id: review.id });
 
-        expect(result.getCmsEntryReview.error).toBeNull();
-        expect(result.getCmsEntryReview.data.review.steps).toEqual([EXPECTED_STEP]);
+        expect(result.getReview.error).toBeNull();
+        expect(result.getReview.data.review.steps).toEqual([EXPECTED_STEP]);
     });
 
     it("returns the team names on the target review read", async () => {
@@ -298,9 +298,9 @@ describe("CMS review candidateTeams (R208, Q7)", () => {
 
         const result = await run(reviewer, GET_REVIEW, { id: review.id });
 
-        expect(result.getCmsEntryReview.error).toBeNull();
-        expect(result.getCmsEntryReview.data.review.id).toBe(review.id);
-        expect(result.getCmsEntryReview.data.review.steps).toEqual([
+        expect(result.getReview.error).toBeNull();
+        expect(result.getReview.data.review.id).toBe(review.id);
+        expect(result.getReview.data.review.steps).toEqual([
             { id: "step-1", candidateTeamIds: [LIVE_TEAM, DELETED_TEAM], candidateTeams: [] }
         ]);
         expect(loggedErrors).toHaveLength(1);

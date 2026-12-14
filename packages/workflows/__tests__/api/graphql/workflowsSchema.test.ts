@@ -929,7 +929,10 @@ describe("workflows GraphQL root", () => {
             "listNotificationTransports",
             "listUsers",
             "listTeams",
-            "listReviewsAcrossApps"
+            "listReviewsAcrossApps",
+            "getReview",
+            "getReviewStepRun",
+            "listReviewStepCandidates"
         ]);
         expect(memberNames(types, "WorkflowsAutomationDefinition")).toEqual([
             "id",
@@ -1013,7 +1016,16 @@ describe("workflows GraphQL root", () => {
             "candidateIds",
             "candidateCount"
         ]);
-        expect(memberNames(types, "WorkflowsMutation")).toEqual(["updateSettings"]);
+        expect(memberNames(types, "WorkflowsMutation")).toEqual([
+            "updateSettings",
+            "startReviewStep",
+            "takeOverReviewStep",
+            "reassignReviewStep",
+            "restartReviewStep",
+            "approveReviewStep",
+            "rejectReviewStep",
+            "cancelReview"
+        ]);
         expect(memberNames(types, "WorkflowsError")).toEqual(["code", "message", "data", "stack"]);
         expect(memberNames(types, "WorkflowsListMeta")).toEqual(["cursor", "hasMoreItems"]);
         expect(memberNames(types, "WorkflowsBooleanResponse")).toEqual(["data", "error"]);

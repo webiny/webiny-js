@@ -104,7 +104,7 @@ const run = async (
 ) => {
     const body = await user.run(query, variables);
     expect(body.errors).toBeUndefined();
-    return body.data.websiteBuilder;
+    return { ...body.data.websiteBuilder, ...body.data.workflows };
 };
 
 /**
@@ -165,7 +165,7 @@ describe("WB routing GraphQL", () => {
         const reassigned = await run(reassigner, REASSIGN_STEP, { ...step, userId: REVIEWER.id });
         const invalid = await run(reassigner, REASSIGN_STEP, { ...step, userId: READER.id });
 
-        expect(refused.reassignWebsiteBuilderPageReviewStep).toEqual({
+        expect(refused.reassignReviewStep).toEqual({
             data: null,
             error: {
                 code: "Workflows/Workflow/NotAuthorized",
@@ -173,14 +173,14 @@ describe("WB routing GraphQL", () => {
                 data: { action: "reassign this step" }
             }
         });
-        expect(reassigned.reassignWebsiteBuilderPageReviewStep.error).toBeNull();
-        expect(reassigned.reassignWebsiteBuilderPageReviewStep.data).toMatchObject({
+        expect(reassigned.reassignReviewStep.error).toBeNull();
+        expect(reassigned.reassignReviewStep.data).toMatchObject({
             id: review.id,
             currentStepState: "inReview",
             steps: [{ id: STEP_ID, state: "inReview", owner: { id: REVIEWER.id } }]
         });
-        expect(invalid.reassignWebsiteBuilderPageReviewStep.data).toBeNull();
-        expect(invalid.reassignWebsiteBuilderPageReviewStep.error).toMatchObject({
+        expect(invalid.reassignReviewStep.data).toBeNull();
+        expect(invalid.reassignReviewStep.error).toMatchObject({
             code: "Workflows/Review/ReassignTargetInvalid",
             data: { userId: READER.id, reason: "Not a member of the step's teams." }
         });
@@ -201,10 +201,7 @@ describe("WB routing GraphQL", () => {
             stepId: STEP_ID
         });
 
-        for (const response of [
-            result.reassignWebsiteBuilderPageReviewStep,
-            candidates.listWebsiteBuilderPageReviewStepCandidates
-        ]) {
+        for (const response of [result.reassignReviewStep, candidates.listReviewStepCandidates]) {
             expect(response.data).toBeNull();
             expect(response.error).toMatchObject({
                 code: "Workflows/Review/NotFound",
@@ -295,7 +292,7 @@ describe("WB routing GraphQL", () => {
             stepId: STEP_ID
         });
 
-        expect(result.listWebsiteBuilderPageReviewStepCandidates).toEqual({
+        expect(result.listReviewStepCandidates).toEqual({
             data: [
                 {
                     id: OTHER_REVIEWER.id,
@@ -429,13 +426,11 @@ describe("WB routing GraphQL", () => {
         });
         const read = await run(admin, GET_REVIEW, { id: review.id });
 
-        expect(candidates.listWebsiteBuilderPageReviewStepCandidates.error.code).toBe(
+        expect(candidates.listReviewStepCandidates.error.code).toBe(
             "Security/Identity/NotAuthenticated"
         );
-        expect(reassign.reassignWebsiteBuilderPageReviewStep.error.code).toBe(
-            "Security/Identity/NotAuthenticated"
-        );
-        expect(read.getWebsiteBuilderPageReview.data.review).toMatchObject({
+        expect(reassign.reassignReviewStep.error.code).toBe("Security/Identity/NotAuthenticated");
+        expect(read.getReview.data.review).toMatchObject({
             currentStepState: "awaiting",
             steps: [{ id: STEP_ID, state: "awaiting", owner: null }]
         });

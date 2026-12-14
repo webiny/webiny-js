@@ -40,6 +40,15 @@ class WbPageReviewTargetReadAccessImpl implements ReviewTargetReadAccess.Interfa
         return model === WB_PAGE_NAMESPACE;
     }
 
+    public async canCurrentIdentityRead(params: ReviewTargetReadAccess.Target): Promise<boolean> {
+        const target = await this.targets.read({
+            model: params.model,
+            targetRevisionId: params.targetRevisionId
+        });
+        const isReviewTarget = target?.page.entryId === params.targetId;
+        return !!target && isReviewTarget && (await this.access.canRead(target));
+    }
+
     public async filterReadableUsers(
         params: ReviewTargetReadAccess.UsersParams
     ): Promise<string[]> {

@@ -29,7 +29,7 @@ import {
     throwingAccessChecks,
     throwOnAccessChecks
 } from "~tests/api/__helpers/ThrowingWbPageAccess.js";
-import { GetWebsiteBuilderPageReviewUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageReview/index.js";
+import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
 import { GetWebsiteBuilderPageTargetReviewUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageTargetReview/index.js";
 
 /**
@@ -61,7 +61,7 @@ const asUser = (
 };
 
 const getReview = (context: CmsContext, id: string) => {
-    return context.container.resolve(GetWebsiteBuilderPageReviewUseCase).execute({ id });
+    return context.container.resolve(AuthorizedGetReviewUseCase).execute({ id });
 };
 
 const getTargetReview = (context: CmsContext, targetRevisionId: string) => {

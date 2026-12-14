@@ -18,7 +18,7 @@ import {
     throwOnAccessChecks
 } from "~tests/api/__helpers/ThrowingCmsEntryAccess.js";
 import { RequestCmsEntryReviewUseCase } from "~/api/features/wrappers/RequestCmsEntryReview/index.js";
-import { GetCmsEntryReviewUseCase } from "~/api/features/wrappers/GetCmsEntryReview/index.js";
+import { AuthorizedGetReviewUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReview/index.js";
 
 /** Admin stores the workflow and creates an entry in the root and one in "folder-locked". */
 const createScenario = async () => {
@@ -52,7 +52,7 @@ const request = (context: CmsContext, entry: CmsEntry) => {
 };
 
 const getReview = (context: CmsContext, id: string) => {
-    return context.container.resolve(GetCmsEntryReviewUseCase).execute({ id });
+    return context.container.resolve(AuthorizedGetReviewUseCase).execute({ id });
 };
 
 describe("CMS request and get review wrappers", () => {

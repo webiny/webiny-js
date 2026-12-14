@@ -42,7 +42,7 @@ import {
 } from "~tests/api/__helpers/FakeTaskService.js";
 import { registerFakeGetTask } from "~tests/api/__helpers/FakeGetTask.js";
 import { ReviewRepository } from "@webiny/workflows/api/domain/review/abstractions/ReviewRepository.js";
-import { RestartWebsiteBuilderPageReviewStepUseCase } from "~/api/features/wrappers/RestartWebsiteBuilderPageReviewStep/index.js";
+import { AuthorizedRestartReviewStepUseCase } from "@webiny/workflows/api/features/review/AuthorizedRestartReviewStep/index.js";
 
 const REASSIGNER_PERMISSIONS = [WORKFLOWS_REASSIGN, ...WB_READER];
 const CANDIDATE_PERMISSIONS: Record<string, SecurityPermission[]> = {
@@ -94,7 +94,7 @@ const asUser = (
 
 const restart = (context: CmsContext, reviewId: string, stepId: string = STEP_ID) => {
     return context.container
-        .resolve(RestartWebsiteBuilderPageReviewStepUseCase)
+        .resolve(AuthorizedRestartReviewStepUseCase)
         .execute({ reviewId, stepId });
 };
 

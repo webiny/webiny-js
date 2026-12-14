@@ -8,7 +8,6 @@ import type { ReviewData, ReviewStepRun } from "@webiny/workflows/api/domain/rev
 import { createUserContext } from "~tests/api/__helpers/userContext.js";
 import { createPage, expectOk } from "~tests/api/__helpers/pages.js";
 import { requestPageReview, STEP_ID, storeWbWorkflow } from "~tests/api/__helpers/engine.js";
-import { createCmsReview } from "~tests/api/__helpers/cmsReview.js";
 import { FAILED_REASON, seedFailedAutomationStep } from "~tests/api/__helpers/seeds.js";
 import {
     EDITOR,
@@ -35,7 +34,7 @@ import {
     resetScriptedTasks,
     scriptedTaskReads
 } from "~tests/api/__helpers/ScriptedGetTask.js";
-import { GetWebsiteBuilderPageReviewStepRunUseCase } from "~/api/features/wrappers/GetWebsiteBuilderPageReviewStepRun/index.js";
+import { AuthorizedGetReviewStepRunUseCase } from "@webiny/workflows/api/features/review/AuthorizedGetReviewStepRun/index.js";
 
 const EDITOR_PERMISSIONS = [WORKFLOWS_EDITOR, ...WB_READER];
 const REASSIGNER_PERMISSIONS = [WORKFLOWS_REASSIGN, ...WB_READER];
@@ -121,7 +120,7 @@ const asUser = (
 
 const readStepRun = (context: CmsContext, reviewId: string, taskId: string) => {
     return context.container
-        .resolve(GetWebsiteBuilderPageReviewStepRunUseCase)
+        .resolve(AuthorizedGetReviewStepRunUseCase)
         .execute({ reviewId, stepId: STEP_ID, taskId });
 };
 
@@ -200,17 +199,6 @@ describe("WB step run wrapper (R257, R258)", () => {
 
         expect(result.error?.code).toBe("Workflows/Workflow/NotAuthorized");
         expect(result.error?.data).toEqual(ACTION);
-        expect(engineCalls).toEqual(["GetReview"]);
-        expect(scriptedTaskReads.ids).toEqual([]);
-    });
-
-    it("reports a Headless CMS review as not found (R46)", async () => {
-        const cmsReview = await createCmsReview(await createUserContext());
-        const editor = await asUser(EDITOR, EDITOR_PERMISSIONS);
-
-        const result = await readStepRun(editor, cmsReview.id, CURRENT_TASK_ID);
-
-        expect(result.error?.code).toBe("Workflows/Review/NotFound");
         expect(engineCalls).toEqual(["GetReview"]);
         expect(scriptedTaskReads.ids).toEqual([]);
     });
