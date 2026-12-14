@@ -356,3 +356,7 @@ grep -rlE "extends (ReviewCacheSyncHandler|ReviewChangeMessageHandler|ReviewNoti
 3. Phase 3: `CmsNamespace.fromModel(model)` returns an object; use `?.toString()`.
 4. Phase 5: confirm `ReviewChangedHandler` and `WebsocketEventHandler` implementations are resolved after both apps' `RegisterFeature` calls, or a `multiple` dependency captured early misses an app (prior art: `ReviewWidgetPresenter.ts:359`, `WorkflowEditorGateway.ts:101`).
 5. Line fix: the AccessControl loop is at `BlockDeleteMultipleWhileInReview.ts:42-49`.
+
+## Owner decision (2026-12-14)
+
+Keep the two per-app `EditorReviewSession` subclasses; no shared singleton session.
