@@ -48,7 +48,8 @@ export const MenuRowActions = ({ row, presenter }: MenuRowActionsProps) => {
 
     const deleteRow = () => {
         presenter.requestDelete(row.id, menu => {
-            toast.showSuccessToast({ title: menu.text() });
+            const deletedText = menu.text();
+            toast.showSuccessToast({ title: deletedText });
         });
     };
 
