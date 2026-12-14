@@ -10,6 +10,8 @@ export interface SharedReasons {
     duplicating: string;
     duplicatingReadOnly: string;
     saveOrDiscardFirst: string;
+    /** An older revision is open: the actions on the whole menu or its nodes are off. */
+    openLatestRevision: string;
     publishingNeedsSave: string;
     /** The editor saves: the drawers' writes wait (they portal out of the inert content). */
     saving: string;
@@ -26,6 +28,7 @@ export const SHARED_REASONS: SharedReasons = {
     duplicating: "This menu is still being duplicated.",
     duplicatingReadOnly:
         "This menu is being duplicated. You can edit it when duplication finishes.",
+    openLatestRevision: "Open the latest revision to use this.",
     saveOrDiscardFirst: "Save or discard your changes first.",
     publishingNeedsSave: "Publishing modes need your changes saved first.",
     saving: "Wait for the save to finish."

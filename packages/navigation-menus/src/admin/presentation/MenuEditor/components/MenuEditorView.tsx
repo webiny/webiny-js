@@ -30,7 +30,6 @@ import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
 
 const LOAD_ERROR_TITLE = "This menu couldn't be loaded.";
 const BACK_TEXT = "Back to menus";
-const OPEN_LATEST_TEXT = "Open latest";
 const SPLIT_VIEW_NAMESPACE = "navigationMenus.editor";
 const duplicatedText = (title: string): string =>
     `${title} is being duplicated. It opens from the menu list once it's ready.`;
@@ -51,22 +50,11 @@ const revisionText = (version: number): string =>
     `You're viewing revision ${version}. Open the latest revision to edit.`;
 
 const ReadOnlyAlerts = observer(({ presenter }: EditorProps) => {
-    const { goToRoute } = useRouter();
     const { vm } = presenter;
     return (
         <>
             {vm.viewingRevision ? (
-                <Alert
-                    type={"info"}
-                    actions={
-                        <Alert.Action
-                            text={OPEN_LATEST_TEXT}
-                            onClick={() => goToRoute(Routes.Editor, { menuId: vm.menuId })}
-                        />
-                    }
-                >
-                    {revisionText(vm.viewingRevision.version)}
-                </Alert>
+                <Alert type={"info"}>{revisionText(vm.viewingRevision.version)}</Alert>
             ) : null}
             {vm.duplicating ? (
                 <Alert type={"info"}>{SHARED_REASONS.duplicatingReadOnly}</Alert>
