@@ -68,7 +68,7 @@ export const MenuRowActions = ({ row, presenter }: MenuRowActionsProps) => {
                 text={"Delete"}
                 variant={"destructive"}
                 disabled={!row.canDelete}
-                onClick={() => deleteRow()}
+                onClick={deleteRow}
             />
         </OptionalDisabledReason>
     );

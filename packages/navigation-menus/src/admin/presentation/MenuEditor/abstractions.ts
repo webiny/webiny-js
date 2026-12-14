@@ -182,11 +182,6 @@ export interface MenuEditorVm {
     generalIssues: string[];
     /** The menu title's and settings' issues; their setters clear their own entry (Decision 9). */
     menuIssues: MenuIssues;
-    /**
-     * Bumped when a rejected save or publish selects the first flagged node: the node form then
-     * focuses its first field in error (answer 137).
-     */
-    focusErrorRequest: number;
     listNodeCount: number;
     listLimitReached: boolean;
     canCreate: boolean;
@@ -209,6 +204,12 @@ export interface MenuEditorVm {
 
 export interface IMenuEditorPresenter extends EditorHost {
     vm: MenuEditorVm;
+    /**
+     * Bumped when a rejected save or publish selects the first flagged node: the node form then
+     * focuses its first field in error (answer 137). Apart from `vm`, so the form does not render
+     * on every vm change.
+     */
+    readonly focusErrorRequest: number;
     readonly build: BuildStatusPresenter.Interface;
     readonly revisions: RevisionsPresenter.Interface;
     readonly generated: GeneratedRowsPresenter.Interface;

@@ -220,7 +220,7 @@ class MenuEditorPresenterImpl
     private nodeIssues: Record<string, NodeValidationIssues> = {};
     private generalIssues: string[] = [];
     /** Bumped when a rejected write selects a flagged node: the form focuses its first error. */
-    private focusErrorRequest = 0;
+    private focusErrors = 0;
     /** The menu title's and settings' issues; each setter clears its own entry (Decision 9). */
     menuIssues: MenuIssues = NO_MENU_ISSUES;
     /** The last adopted save's warnings; a menu one goes when its key changes (Decision 17). */
@@ -361,6 +361,10 @@ class MenuEditorPresenterImpl
         menuSettings.attach(this);
     }
 
+    get focusErrorRequest(): number {
+        return this.focusErrors;
+    }
+
     get vm(): MenuEditorVm {
         const menu = this.menu;
         const record = this.record;
@@ -407,7 +411,6 @@ class MenuEditorPresenterImpl
             nodeIssues: this.nodeIssues,
             generalIssues: this.generalIssues,
             menuIssues: this.menuIssues,
-            focusErrorRequest: this.focusErrorRequest,
             listNodeCount,
             listLimitReached: listNodeCount >= MAX_LIST_NODES,
             canCreate: this.permissions.canCreate("menu"),
@@ -1084,7 +1087,8 @@ class MenuEditorPresenterImpl
                 if (this.disposed) {
                     return;
                 }
-                this.notifier?.success(deleted.text());
+                const deletedText = deleted.text();
+                this.notifier?.success(deletedText);
                 if (deleted.menuId === openMenuId) {
                     onMenuDeleted();
                     return;
@@ -1497,7 +1501,7 @@ class MenuEditorPresenterImpl
             const firstNode = this.firstNodeWithIssues();
             if (firstNode !== null) {
                 this.select(firstNode);
-                this.focusErrorRequest++;
+                this.focusErrors++;
             }
             const hasSettingsErrors =
                 mapped.menu.title !== null || Object.keys(mapped.menu.settings).length > 0;

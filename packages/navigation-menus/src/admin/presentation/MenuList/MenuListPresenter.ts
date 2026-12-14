@@ -16,7 +16,6 @@ import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.
 import { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.js";
 import type { MenuDeleteBlockedCopy } from "../Lifecycle/DeleteMenu/abstractions.js";
 import { BlockedCopy } from "../Lifecycle/DeleteMenu/BlockedCopy.js";
-import type { DeletedMenu } from "../Lifecycle/DeleteMenu/DeletedMenu.js";
 import { MenuListPresenter as Abstraction } from "./abstractions.js";
 import type {
     IMenuListPresenter,
@@ -189,7 +188,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         await this.listPresenter.actions.refresh();
     }
 
-    requestDelete(menuId: string, onDeleted?: (menu: DeletedMenu) => void): void {
+    requestDelete(menuId: string, onDeleted?: DeleteMenuPresenter.DeletedListener): void {
         const row = this.findRow(menuId);
         if (!row || !row.canDelete) {
             return;

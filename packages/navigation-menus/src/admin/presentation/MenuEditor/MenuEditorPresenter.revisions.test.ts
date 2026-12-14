@@ -511,6 +511,18 @@ describe("MenuEditorPresenter revisions", () => {
             );
         });
 
+        it("says nothing about copies when the original has only draft copies", async () => {
+            const draftCopy: MenuCopyItem = { ...copyItem("main-de"), status: "draft" };
+            await setup({ publishedRevisionId: "main#0006", copyItems: [draftCopy] });
+
+            await presenter.unpublish();
+
+            const dialog = presenter.vm.dialog;
+            expect(dialog?.kind === "revisionWrite" && dialog.body).toBe(
+                "The menu is removed from the website."
+            );
+        });
+
         it("says nothing about copies when the original has none", async () => {
             await setup({ publishedRevisionId: "main#0006" });
 
@@ -659,8 +671,8 @@ describe("MenuEditorPresenter revisions", () => {
                     writeResult(
                         "main",
                         [node("x")],
-                        { publishedRevisionId: "main#0005" },
-                        { id: "main#0005", version: 5, status: "published" }
+                        { publishedRevisionId: "main#0004" },
+                        { id: "main#0004", version: 4, status: "published" }
                     )
                 )
             );
@@ -812,8 +824,8 @@ describe("MenuEditorPresenter revisions", () => {
                     writeResult(
                         "main",
                         [node("x")],
-                        { publishedRevisionId: "main#0005" },
-                        { id: "main#0005", version: 5, status: "published" }
+                        { publishedRevisionId: "main#0004" },
+                        { id: "main#0004", version: 4, status: "published" }
                     )
                 )
             );

@@ -527,6 +527,10 @@ describe("MenuEditorPresenter language copies", () => {
 
         expect(notifier.success).toHaveBeenCalledWith("Main menu (Deutsch) deleted.");
         expect(onMenuDeleted).toHaveBeenCalledTimes(1);
+        // The toast comes first: the navigation after it unmounts the view.
+        const toastOrder = notifier.success.mock.invocationCallOrder[0];
+        const deletedOrder = onMenuDeleted.mock.invocationCallOrder[0];
+        expect(toastOrder).toBeLessThan(deletedOrder);
     });
 
     it("opens no delete or duplicate while the menu has unsaved changes", async () => {
