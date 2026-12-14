@@ -15,9 +15,3 @@ export interface NavigationSettingsWarning {
     code: string;
     message: string;
 }
-
-/** An input value of `null` means "remove this key": drop it before validation and storage. */
-export function dropNullSettings(values: Record<string, unknown>): NavigationSettingsValues {
-    // `Object.fromEntries` defines own keys, so a "__proto__" key stays a plain key.
-    return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null));
-}

@@ -1,8 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import { renderUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
-import { validateUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { NavigationResolvedSettings } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { NavigationSettingsLevel } from "@webiny/navigation-menus/api/contracts/index.js";
 import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
@@ -124,7 +123,7 @@ describe("cmsEntryUrlTemplateKeys", () => {
 
 describe("cmsEntryUrlTemplateValues", () => {
     const values = cmsEntryUrlTemplateValues(article, entry, "en");
-    const render = (template: string) => renderUrlTemplate(template, values);
+    const render = (template: string) => UrlTemplate.render(template, values);
 
     it("renders listed keys", () => {
         expect(render("/blog/{entry.values.slug}").url).toBe("/blog/hello-world");
@@ -158,7 +157,7 @@ describe("cmsEntryUrlTemplateValues", () => {
     });
 
     it("accepts every listed key in validation", () => {
-        const result = validateUrlTemplate("/{entry.values.slug}", {
+        const result = UrlTemplate.validate("/{entry.values.slug}", {
             keys: cmsEntryUrlTemplateKeys(article),
             requireUniqueKey: true
         });

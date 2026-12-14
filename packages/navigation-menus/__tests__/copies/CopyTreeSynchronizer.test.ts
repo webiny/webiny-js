@@ -8,7 +8,7 @@ import { CopyTreeSynchronizer } from "~/api/domain/CopyTreeSynchronizer.js";
 import type { CopyTreeChange } from "~/api/domain/CopyTreeChange.js";
 import { MenuTreeCloner } from "~/api/domain/MenuTreeCloner.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
-import { nodeTextHash } from "~/api/domain/nodeTextHash.js";
+import { NodeTextHash } from "~/api/domain/NodeTextHash.js";
 import type { NodeTypeLookup } from "~/api/domain/NodeTypeLookup.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
@@ -153,7 +153,9 @@ describe("CopyTreeSynchronizer", () => {
         expect(synced.title).toBe("Über uns");
         expect(synced.needsTranslation).toBe(true);
         expect(synced.sourceTitleBefore).toBe("About");
-        expect(synced.sourceTextHash).toBe(nodeTextHash(newSource[0], translatableFieldIds));
+        expect(synced.sourceTextHash).toBe(
+            NodeTextHash.from(newSource[0], translatableFieldIds).toString()
+        );
         expect(synced.changedBySync).toBe(true);
     });
 
@@ -168,7 +170,9 @@ describe("CopyTreeSynchronizer", () => {
         expect(synced.title).toBe("About us");
         expect(synced.needsTranslation).toBe(true);
         expect(synced.sourceTitleBefore).toBe("About");
-        expect(synced.sourceTextHash).toBe(nodeTextHash(newSource[0], translatableFieldIds));
+        expect(synced.sourceTextHash).toBe(
+            NodeTextHash.from(newSource[0], translatableFieldIds).toString()
+        );
         expect(synced.changedBySync).toBe(true);
     });
 

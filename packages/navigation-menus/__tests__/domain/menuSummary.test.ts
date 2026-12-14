@@ -1,10 +1,10 @@
 import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
-import { isOwnerHeartbeatFresh } from "~/api/domain/isOwnerHeartbeatFresh.js";
-import { countNodeIssues } from "~/api/domain/countNodeIssues.js";
-import { menuNeedsAttention } from "~/api/domain/menuNeedsAttention.js";
-import type { MenuAttentionInput } from "~/api/domain/menuNeedsAttention.js";
+import { GroupOwnerLiveness } from "~/api/domain/GroupOwnerLiveness.js";
+import { NodeIssueCounts } from "~/api/domain/NodeIssueCounts.js";
+import { MenuAttention } from "~/api/domain/MenuAttention.js";
+import type { MenuAttentionInput } from "~/api/domain/MenuAttention.js";
 import { OWNER_STALE_AFTER_MS } from "~/api/domain/constants.js";
 import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupOwner.js";
 
@@ -35,15 +35,17 @@ describe("menu summary helpers", () => {
     it("heartbeat freshness", () => {
         const at = (age: number) =>
             ownerOf({ heartbeatAt: new Date(now.getTime() - age).toISOString() });
-        expect(isOwnerHeartbeatFresh(at(OWNER_STALE_AFTER_MS - 1), now)).toBe(true);
-        expect(isOwnerHeartbeatFresh(at(OWNER_STALE_AFTER_MS), now)).toBe(false);
-        expect(isOwnerHeartbeatFresh(ownerOf({ ownerToken: undefined }), now)).toBe(false);
-        expect(isOwnerHeartbeatFresh(null, now)).toBe(false);
+        expect(GroupOwnerLiveness.isHeartbeatFresh(at(OWNER_STALE_AFTER_MS - 1), now)).toBe(true);
+        expect(GroupOwnerLiveness.isHeartbeatFresh(at(OWNER_STALE_AFTER_MS), now)).toBe(false);
+        expect(GroupOwnerLiveness.isHeartbeatFresh(ownerOf({ ownerToken: undefined }), now)).toBe(
+            false
+        );
+        expect(GroupOwnerLiveness.isHeartbeatFresh(null, now)).toBe(false);
     });
 
-    it("countNodeIssues counts nodes", () => {
+    it("NodeIssueCounts.count counts nodes", () => {
         expect(
-            countNodeIssues({
+            NodeIssueCounts.count({
                 a: [{ code: "notLive" }],
                 b: [{ code: "urlNotBuilt" }, { code: "generatedUrlNotBuilt" }],
                 c: [{ code: "unknownType" }],
@@ -52,16 +54,16 @@ describe("menu summary helpers", () => {
         ).toEqual({ broken: 1, urlNotBuilt: 1, unknownType: 1, queryInvalid: 1 });
     });
 
-    it("menuNeedsAttention", () => {
-        expect(menuNeedsAttention(quiet())).toBe(false);
-        expect(menuNeedsAttention({ ...quiet(), slugConflict: true })).toBe(true);
-        expect(menuNeedsAttention({ ...quiet(), buildError: true })).toBe(true);
-        expect(menuNeedsAttention({ ...quiet(), syncError: true })).toBe(true);
-        expect(menuNeedsAttention({ ...quiet(), missingTranslation: 1 })).toBe(true);
+    it("MenuAttention.isNeeded", () => {
+        expect(MenuAttention.isNeeded(quiet())).toBe(false);
+        expect(MenuAttention.isNeeded({ ...quiet(), slugConflict: true })).toBe(true);
+        expect(MenuAttention.isNeeded({ ...quiet(), buildError: true })).toBe(true);
+        expect(MenuAttention.isNeeded({ ...quiet(), syncError: true })).toBe(true);
+        expect(MenuAttention.isNeeded({ ...quiet(), missingTranslation: 1 })).toBe(true);
         for (const key of ["broken", "urlNotBuilt", "unknownType", "queryInvalid"] as const) {
             const input = quiet();
             input.issues[key] = 1;
-            expect(menuNeedsAttention(input)).toBe(true);
+            expect(MenuAttention.isNeeded(input)).toBe(true);
         }
     });
 });

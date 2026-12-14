@@ -16,7 +16,7 @@ import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
-import { collectWatchIds } from "~/api/domain/watchIds.js";
+import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import { NAVIGATION_MENUS_DUPLICATE_GROUP_TASK } from "~/api/domain/constants.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 
@@ -104,7 +104,7 @@ class DuplicateMenuGroupUseCaseImpl implements UseCaseAbstraction.Interface {
         const settingsResult = await this.settingsRecords.create({
             menuId: groupId,
             groupId,
-            editorWatchIds: collectWatchIds(oldRoot.tree, type => this.nodeTypes.get(type))
+            editorWatchIds: MenuWatchIds.collect(oldRoot.tree, type => this.nodeTypes.get(type))
         });
         if (settingsResult.isFail()) {
             return Result.fail(settingsResult.error);

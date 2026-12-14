@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-import stringify from "fast-json-stable-stringify";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { BuildFingerprint as BuildFingerprintAbstraction } from "./abstractions.js";
 import type { FingerprintChange } from "./abstractions.js";
@@ -8,37 +6,8 @@ import { NodeFieldRegistry } from "../NodeFields/abstractions.js";
 import { SettingsFieldRegistry } from "../SettingsFieldRegistry/abstractions.js";
 import type { NavigationMenu } from "../../domain/NavigationMenu.js";
 import type { NavigationBuildFingerprint } from "../../domain/resolvedMenu.js";
-
-const hash = (value: unknown): string =>
-    createHash("sha256").update(stringify(value)).digest("hex").slice(0, 16);
-
-const collectNodesByType = (
-    nodes: NavigationMenuNode[],
-    byType: Map<string, NavigationMenuNode[]>
-): void => {
-    for (const node of nodes) {
-        const list = byType.get(node.type);
-        if (list) {
-            list.push(node);
-        } else {
-            byType.set(node.type, [node]);
-        }
-        collectNodesByType(node.children, byType);
-    }
-};
-
-/** A key missing from either side is a change. */
-const sameValue = (
-    stored: Record<string, string>,
-    current: Record<string, string>,
-    key: string
-): boolean =>
-    Object.hasOwn(stored, key) && Object.hasOwn(current, key) && stored[key] === current[key];
-
-const changedKeys = (stored: Record<string, string>, current: Record<string, string>): string[] => {
-    const keys = new Set([...Object.keys(stored), ...Object.keys(current)]);
-    return [...keys].filter(key => stored[key] !== current[key]).sort();
-};
+import { MenuTree } from "../../domain/MenuTree.js";
+import { Sha256Hash } from "../../domain/Sha256Hash.js";
 
 class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
     public constructor(
@@ -48,8 +17,7 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
     ) {}
 
     public async compute(menu: NavigationMenu): Promise<NavigationBuildFingerprint> {
-        const used = new Map<string, NavigationMenuNode[]>();
-        collectNodesByType(menu.tree, used);
+        const used = BuildFingerprintImpl.nodesByType([menu]);
         const current = await this.computeCurrent([menu]);
 
         /*
@@ -67,20 +35,18 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
     }
 
     public async computeCurrent(menus: NavigationMenu[]): Promise<NavigationBuildFingerprint> {
-        const used = new Map<string, NavigationMenuNode[]>();
-        for (const menu of menus) {
-            collectNodesByType(menu.tree, used);
-        }
+        const used = BuildFingerprintImpl.nodesByType(menus);
 
         // Every registered type, so each menu's diff can look up the types its own tree uses.
         const nodeTypes: Record<string, string> = {};
         for (const nodeType of this.nodeTypes.list()) {
-            nodeTypes[nodeType.type] = hash({
+            const typeHash = Sha256Hash.fromValue({
                 type: nodeType.type,
                 expands: nodeType.expands,
                 linkless: nodeType.linkless ?? false,
                 overridableSettings: nodeType.overridableSettings ?? []
             });
+            nodeTypes[nodeType.type] = typeHash.prefix(16);
         }
 
         // One `fingerprint` call per type, over the nodes of all menus.
@@ -104,11 +70,13 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
             .list()
             .map(field => field.key)
             .sort();
+        const nodeFieldsHash = Sha256Hash.fromValue(sortedNodeFields);
+        const settingsHash = Sha256Hash.fromValue(settingsKeys);
 
         return {
             nodeTypes,
-            nodeFields: hash(sortedNodeFields),
-            settings: hash(settingsKeys),
+            nodeFields: nodeFieldsHash.prefix(16),
+            settings: settingsHash.prefix(16),
             contributions
         };
     }
@@ -117,22 +85,12 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
         stored: NavigationBuildFingerprint,
         current: NavigationBuildFingerprint
     ): FingerprintChange[] {
-        const changes: FingerprintChange[] = [];
-        const nodeTypes = changedKeys(stored.nodeTypes, current.nodeTypes);
-        if (nodeTypes.length > 0) {
-            changes.push({ part: "nodeTypes", names: nodeTypes });
-        }
-        if (stored.nodeFields !== current.nodeFields) {
-            changes.push({ part: "nodeFields", names: [] });
-        }
-        if (stored.settings !== current.settings) {
-            changes.push({ part: "settings", names: [] });
-        }
-        const contributions = changedKeys(stored.contributions, current.contributions);
-        if (contributions.length > 0) {
-            changes.push({ part: "contributions", names: contributions });
-        }
-        return changes;
+        const nodeTypes = BuildFingerprintImpl.changedKeys(stored.nodeTypes, current.nodeTypes);
+        const contributions = BuildFingerprintImpl.changedKeys(
+            stored.contributions,
+            current.contributions
+        );
+        return BuildFingerprintImpl.changes(stored, current, nodeTypes, contributions);
     }
 
     public diffStored(
@@ -140,8 +98,7 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
         current: NavigationBuildFingerprint,
         menu: NavigationMenu
     ): FingerprintChange[] {
-        const used = new Map<string, NavigationMenuNode[]>();
-        collectNodesByType(menu.tree, used);
+        const used = BuildFingerprintImpl.nodesByType([menu]);
 
         /*
          * The stored types plus the registered types the menu uses: a type missing at build
@@ -154,10 +111,33 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
             }
         }
 
-        const changes: FingerprintChange[] = [];
         const nodeTypes = [...nodeTypeKeys]
-            .filter(key => !sameValue(stored.nodeTypes, current.nodeTypes, key))
+            .filter(
+                key => !BuildFingerprintImpl.sameValue(stored.nodeTypes, current.nodeTypes, key)
+            )
             .sort();
+        // Stored keys only: the current contributions cover the models of every menu.
+        const contributions = Object.keys(stored.contributions)
+            .filter(
+                key =>
+                    !BuildFingerprintImpl.sameValue(
+                        stored.contributions,
+                        current.contributions,
+                        key
+                    )
+            )
+            .sort();
+        return BuildFingerprintImpl.changes(stored, current, nodeTypes, contributions);
+    }
+
+    /** The changed parts, given the changed node type and contribution keys. */
+    private static changes(
+        stored: NavigationBuildFingerprint,
+        current: NavigationBuildFingerprint,
+        nodeTypes: string[],
+        contributions: string[]
+    ): FingerprintChange[] {
+        const changes: FingerprintChange[] = [];
         if (nodeTypes.length > 0) {
             changes.push({ part: "nodeTypes", names: nodeTypes });
         }
@@ -167,14 +147,47 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
         if (stored.settings !== current.settings) {
             changes.push({ part: "settings", names: [] });
         }
-        // Stored keys only: the current contributions cover the models of every menu.
-        const contributions = Object.keys(stored.contributions)
-            .filter(key => !sameValue(stored.contributions, current.contributions, key))
-            .sort();
         if (contributions.length > 0) {
             changes.push({ part: "contributions", names: contributions });
         }
         return changes;
+    }
+
+    /** The nodes of all menus by node type, in tree order. */
+    private static nodesByType(menus: NavigationMenu[]): Map<string, NavigationMenuNode[]> {
+        const byType = new Map<string, NavigationMenuNode[]>();
+        for (const menu of menus) {
+            for (const node of MenuTree.flatten(menu.tree)) {
+                const list = byType.get(node.type);
+                if (list) {
+                    list.push(node);
+                } else {
+                    byType.set(node.type, [node]);
+                }
+            }
+        }
+        return byType;
+    }
+
+    /** A key missing from either side is a change. */
+    private static sameValue(
+        stored: Record<string, string>,
+        current: Record<string, string>,
+        key: string
+    ): boolean {
+        return (
+            Object.hasOwn(stored, key) &&
+            Object.hasOwn(current, key) &&
+            stored[key] === current[key]
+        );
+    }
+
+    private static changedKeys(
+        stored: Record<string, string>,
+        current: Record<string, string>
+    ): string[] {
+        const keys = new Set([...Object.keys(stored), ...Object.keys(current)]);
+        return [...keys].filter(key => stored[key] !== current[key]).sort();
     }
 }
 

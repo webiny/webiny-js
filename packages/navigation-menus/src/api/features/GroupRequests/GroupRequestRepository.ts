@@ -11,7 +11,7 @@ import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_GROUP_REQUEST_MODEL_ID } from "~/api/domain/constants.js";
 import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
 import { TOUCHED_MENU_TTL_MS } from "~/api/domain/constants.js";
-import { groupRequestRecordId } from "~/api/domain/recordIds.js";
+import { GroupRequestRecordId } from "~/api/domain/GroupRequestRecordId.js";
 import type { NavigationMenuGroupRequest } from "~/api/domain/NavigationMenuGroupRequest.js";
 import type { NavigationMenuGroupRequestPatch } from "~/api/domain/NavigationMenuGroupRequest.js";
 import type { NavigationMenuGroupRequestValues } from "~/api/domain/NavigationMenuGroupRequest.js";
@@ -41,7 +41,7 @@ class GroupRequestRepositoryImpl implements RepositoryAbstraction.Interface {
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuGroupRequestValues>(
                     modelResult.value,
-                    { id: groupRequestRecordId(groupKey) }
+                    { id: GroupRequestRecordId.from(groupKey).toString() }
                 );
             if (entryResult.isFail()) {
                 if (entryResult.error.code === ENTRY_NOT_FOUND_CODE) {
@@ -68,7 +68,7 @@ class GroupRequestRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
-            const id = groupRequestRecordId(groupKey);
+            const id = GroupRequestRecordId.from(groupKey).toString();
             const entryResult =
                 await this.getLatestRevisionRepository.execute<NavigationMenuGroupRequestValues>(
                     modelResult.value,

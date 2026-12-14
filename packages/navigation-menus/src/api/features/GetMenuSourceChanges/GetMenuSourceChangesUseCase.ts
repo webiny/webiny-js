@@ -48,13 +48,7 @@ class GetMenuSourceChangesUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const group = groupResult.value;
         if (!group) {
-            return Result.fail(
-                NavigationMenuPersistenceError.from(
-                    new Error(
-                        `Group "${record.groupId}" of navigation menu "${menuId}" is missing.`
-                    )
-                )
-            );
+            return Result.fail(NavigationMenuPersistenceError.groupMissing(record.groupId, menuId));
         }
 
         const sourceResult = await this.getMenu.execute({

@@ -1,6 +1,6 @@
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import { NavigationSettingsField } from "@webiny/navigation-menus/api/contracts/index.js";
-import { validateUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
+import { UrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { cmsUrlTemplateIssues } from "~/api/domain/cmsUrlTemplateIssues.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
@@ -59,7 +59,7 @@ class ModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
             model = modelResult.value;
         }
 
-        const validation = validateUrlTemplate(value, { keys: CMS_MODEL_URL_TEMPLATE_KEYS });
+        const validation = UrlTemplate.validate(value, { keys: CMS_MODEL_URL_TEMPLATE_KEYS });
         if (validation.errors.length > 0) {
             return {
                 reason: "invalidTemplate",

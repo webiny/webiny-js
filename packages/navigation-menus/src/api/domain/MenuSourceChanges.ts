@@ -3,7 +3,7 @@ import type { MappedNodeData } from "./MappedNodeData.js";
 import { MenuTree } from "./MenuTree.js";
 import { MenuValue } from "./MenuValue.js";
 import { movedNodeIds } from "./movedNodeIds.js";
-import { nodeTextHash } from "./nodeTextHash.js";
+import { NodeTextHash } from "./NodeTextHash.js";
 
 export type MenuSourceChangeKind = "added" | "moved" | "renamed" | "relinked" | "removed";
 
@@ -66,7 +66,10 @@ export class MenuSourceChanges {
             if (moved.has(sourceNode.id)) {
                 changes.push({ kind: "moved", ...linkedBase });
             }
-            if (nodeTextHash(sourceNode, translatableFieldIds) !== copyNode.sourceTextHash) {
+            if (
+                NodeTextHash.from(sourceNode, translatableFieldIds).toString() !==
+                copyNode.sourceTextHash
+            ) {
                 changes.push({ kind: "renamed", ...linkedBase });
             }
             const data = MenuSourceChanges.mappedDataOf(sourceNode, mapped);

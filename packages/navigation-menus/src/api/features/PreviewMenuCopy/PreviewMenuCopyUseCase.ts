@@ -7,7 +7,7 @@ import { PrepareMenuCopy } from "~/api/features/PrepareMenuCopy/abstractions.js"
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
-import { countTranslationFlags } from "~/api/domain/translationFlags.js";
+import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
 
 /** A dry run of CreateMenuCopyUseCase: the same read, map and clone steps, nothing is written. */
@@ -46,7 +46,7 @@ class PreviewMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
                 mappedData.get(node.id) !== undefined
         ).length;
 
-        return Result.ok({ ...countTranslationFlags(tree), mapped, languageTaken: !!takenBy });
+        return Result.ok({ ...TranslationFlags.count(tree), mapped, languageTaken: !!takenBy });
     }
 }
 
