@@ -1,19 +1,34 @@
 // @vitest-environment jsdom
-import React, { useCallback, useState } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { useCallback } from "react";
+import { useState } from "react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { DiContainerProvider } from "@webiny/app";
-// Keep after `@webiny/app`: imported earlier, the runner resolved it to admin-ui's `dist` while the
-// form's controls came from `src`, so the controls found no provider.
+/*
+ * Keep after `@webiny/app`: imported earlier, the runner resolved it to admin-ui's `dist` while the
+ * form's controls came from `src`, so the controls found no provider.
+ */
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import { ModelOptionsPresenterFeature } from "~/admin/presentation/ModelOptions/feature.js";
 import { CmsModelForm } from "./CmsModelForm.js";
 
-/* No SVG transform in the test runner. */
+// No SVG transform in the test runner.
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));

@@ -1,13 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { CmsGraphQLClient } from "@webiny/app-headless-cms/features/graphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { CmsEntryOption } from "~/admin/domain/CmsEntryOption.js";
-import {
-    GetEntriesByIdsGateway,
-    GetEntriesByIdsRepository as RepositoryAbstraction
-} from "./abstractions.js";
+import { GetEntriesByIdsGateway } from "./abstractions.js";
+import { GetEntriesByIdsRepository as RepositoryAbstraction } from "./abstractions.js";
 import { GetEntriesByIdsRepository } from "./GetEntriesByIdsRepository.js";
 import { GetEntriesByIdsFeature } from "./feature.js";
 

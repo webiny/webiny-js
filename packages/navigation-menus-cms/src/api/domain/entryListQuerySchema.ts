@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { EntryListQuery, EntryListWhere } from "./EntryListQuery.js";
+import type { EntryListQuery } from "./EntryListQuery.js";
+import type { EntryListWhere } from "./EntryListQuery.js";
 
 export const CMS_ENTRY_LIST_DEFAULT_LIMIT = 10;
 export const CMS_ENTRY_LIST_MAX_LIMIT = 100;
@@ -19,22 +20,15 @@ const conditionValue = z.union([scalar, z.null(), z.array(scalar).min(1).max(MAX
 
 const createWhereSchema = (depth: number): z.ZodType<EntryListWhere> => {
     const canNest = depth < MAX_WHERE_DEPTH;
-    const nested = canNest
-        ? {
-              AND: z
-                  .array(z.lazy(() => createWhereSchema(depth + 1)))
-                  .min(1)
-                  .max(MAX_CONDITIONS)
-                  .optional(),
-              OR: z
-                  .array(z.lazy(() => createWhereSchema(depth + 1)))
-                  .min(1)
-                  .max(MAX_CONDITIONS)
-                  .optional()
-          }
-        : {};
+    let nested: z.ZodRawShape = {};
+    if (canNest) {
+        const nextDepth = depth + 1;
+        const nestedWhere = z.lazy(() => createWhereSchema(nextDepth));
+        const conditionList = z.array(nestedWhere).min(1).max(MAX_CONDITIONS).optional();
+        nested = { AND: conditionList, OR: conditionList };
+    }
 
-    return z
+    const schema = z
         .object(nested)
         .catchall(conditionValue)
         .refine(where => Object.keys(where).length > 0, {
@@ -45,7 +39,9 @@ const createWhereSchema = (depth: number): z.ZodType<EntryListWhere> => {
         })
         .refine(where => canNest || (!Object.hasOwn(where, "AND") && !Object.hasOwn(where, "OR")), {
             message: "Conditions nest at most three levels."
-        }) as unknown as z.ZodType<EntryListWhere>;
+        });
+
+    return schema as unknown as z.ZodType<EntryListWhere>;
 };
 
 export const entryListQuerySchema: z.ZodType<EntryListQuery, unknown> = z.strictObject({

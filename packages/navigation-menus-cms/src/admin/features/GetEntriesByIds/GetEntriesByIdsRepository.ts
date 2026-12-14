@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { CmsEntryOption } from "~/admin/domain/CmsEntryOption.js";
-import {
-    GetEntriesByIdsGateway,
-    GetEntriesByIdsRepository as RepositoryAbstraction
-} from "./abstractions.js";
+import { GetEntriesByIdsGateway } from "./abstractions.js";
+import { GetEntriesByIdsRepository as RepositoryAbstraction } from "./abstractions.js";
 
 class GetEntriesByIdsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: GetEntriesByIdsGateway.Interface) {}

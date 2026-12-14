@@ -1,8 +1,6 @@
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
-import {
-    NavigationSettingsField,
-    validateUrlTemplate
-} from "@webiny/navigation-menus/api/contracts/index.js";
+import { NavigationSettingsField } from "@webiny/navigation-menus/api/contracts/index.js";
+import { validateUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 import { GetModelUseCase } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { cmsUrlTemplateIssues } from "~/api/domain/cmsUrlTemplateIssues.js";
 import { cmsUrlTemplateSchema } from "~/api/domain/cmsUrlTemplateSchema.js";
@@ -78,21 +76,22 @@ class ModelUrlTemplateSettingsFieldImpl implements NavigationSettingsField.Inter
             };
         }
 
-        return renderCmsUrlTemplatePreview(
-            value,
-            cmsModelUrlTemplateValues(model.modelId, readContextString(context, "language")),
-            validation.warnings
-        );
+        const language = readContextString(context, "language");
+        const values = cmsModelUrlTemplateValues(model.modelId, language);
+        return renderCmsUrlTemplatePreview(value, values, validation.warnings);
     }
 
     public async validate(
         inputs: NavigationSettingsField.ValidateInput[]
     ): Promise<NavigationSettingsField.Issue[]> {
-        return inputs.flatMap((input, index) =>
-            cmsUrlTemplateIssues(index, input.value as string, {
+        return inputs.flatMap((input, index) => {
+            if (typeof input.value !== "string") {
+                return [];
+            }
+            return cmsUrlTemplateIssues(index, input.value, {
                 keys: CMS_MODEL_URL_TEMPLATE_KEYS
-            })
-        );
+            });
+        });
     }
 }
 

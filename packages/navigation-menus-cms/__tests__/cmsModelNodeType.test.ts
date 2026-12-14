@@ -1,13 +1,14 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createDecorator } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
-import {
-    NavigationNodeType,
-    type NavigationResolvedSettings,
-    type NavigationSettingsLevel
-} from "@webiny/navigation-menus/api/contracts/index.js";
+import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index.js";
+import { type NavigationResolvedSettings } from "@webiny/navigation-menus/api/contracts/index.js";
+import { type NavigationSettingsLevel } from "@webiny/navigation-menus/api/contracts/index.js";
 import { ListModelsUseCase } from "@webiny/api-headless-cms/features/contentModel/ListModels/index.js";
 import { ListNavigationModelsUseCase } from "~/api/features/ListNavigationModels/abstractions.js";
 import { createModels } from "./helpers/createModels.js";
@@ -305,7 +306,8 @@ describe("cmsModel node type", () => {
                     { modelId: "product", name: "Product" }
                 ])
             });
-            const modelIds = (result?.models as DescribedModel[]).map(model => model.modelId);
+            const models = result?.models as DescribedModel[];
+            const modelIds = models.map(model => model.modelId);
             expect(modelIds).not.toContain("draftOnly");
             expect(modelIds).not.toContain("siteConfig");
             expect(modelIds).not.toContain(PRIVATE_TEST_MODEL_ID);

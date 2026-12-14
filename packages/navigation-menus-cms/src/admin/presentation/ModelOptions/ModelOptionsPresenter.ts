@@ -1,9 +1,13 @@
-import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import type { ModelOption } from "~/admin/domain/ModelOption.js";
 import { parseModelListDescription } from "~/admin/domain/parseModelListDescription.js";
 import { ModelOptionsPresenter as Abstraction } from "./abstractions.js";
-import type { IModelOptionsPresenter, ModelOptionsVm } from "./abstractions.js";
+import type { IModelOptionsPresenter } from "./abstractions.js";
+import type { ModelOptionsVm } from "./abstractions.js";
 
 const NODE_TYPE = "cmsModel";
 

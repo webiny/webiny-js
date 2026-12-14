@@ -27,9 +27,10 @@ class GetPreviewCmsEntryRepositoryImpl implements RepositoryAbstraction.Interfac
             if (entryId) {
                 const result = await this.getPublishedEntriesByIds.execute(model, [entryId]);
                 if (result.isFail()) {
-                    return result.error.code === CMS_ENTRY_NOT_AUTHORIZED
-                        ? Result.fail(result.error)
-                        : Result.fail(new CmsNavigationEntriesError(result.error));
+                    if (result.error.code === CMS_ENTRY_NOT_AUTHORIZED) {
+                        return Result.fail(result.error);
+                    }
+                    return Result.fail(new CmsNavigationEntriesError(result.error));
                 }
                 // Entry ids share a storage partition across models.
                 const entry = result.value.find(item => item.modelId === model.modelId);
@@ -41,18 +42,17 @@ class GetPreviewCmsEntryRepositoryImpl implements RepositoryAbstraction.Interfac
                 limit: 1
             });
             if (result.isFail()) {
-                return result.error.code === CMS_ENTRY_NOT_AUTHORIZED
-                    ? Result.fail(result.error)
-                    : Result.fail(new CmsNavigationEntriesError(result.error));
+                if (result.error.code === CMS_ENTRY_NOT_AUTHORIZED) {
+                    return Result.fail(result.error);
+                }
+                return Result.fail(new CmsNavigationEntriesError(result.error));
             }
             const [entry] = result.value.entries;
             return Result.ok(entry ? toNavigationCmsEntry(entry) : null);
         } catch (error) {
-            return Result.fail(
-                new CmsNavigationEntriesError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            const cause = error instanceof Error ? error : new Error(String(error));
+            const failure = new CmsNavigationEntriesError(cause);
+            return Result.fail(failure);
         }
     }
 }
