@@ -243,6 +243,12 @@ const TestListLeadForm = (props: NodeDataFormProps) => {
                     }
                 />
             </label>
+            <div data-node-field={"where"}>
+                <label>
+                    {"Condition"}
+                    <input readOnly={true} disabled={props.data.locked === true} value={""} />
+                </label>
+            </div>
         </div>
     );
 };
@@ -854,6 +860,22 @@ describe("NodeFormPanel", () => {
 
             expect(formHeading().textContent).toBe("News");
             expect(document.activeElement).toBe(form().getByRole("textbox", { name: "Lead" }));
+        });
+
+        it("focuses the first control of the where wrapper for a nested where issue", async () => {
+            const { presenter, updateMenu } = await renderPanels();
+
+            await saveRejected(presenter, updateMenu, [
+                {
+                    path: "nodes.news.data.where.AND.0.title_eq",
+                    nodeId: "news",
+                    code: "invalid",
+                    message: "Not a valid condition."
+                }
+            ]);
+
+            expect(formHeading().textContent).toBe("News");
+            expect(document.activeElement).toBe(form().getByRole("textbox", { name: "Condition" }));
         });
 
         it("skips a field in error without an enabled control and focuses the next one", async () => {

@@ -160,6 +160,11 @@ const radio = (name: string): HTMLButtonElement =>
 const limitInput = (): HTMLInputElement =>
     screen.getByRole("spinbutton", { name: "Limit" }) as HTMLInputElement;
 
+const fieldKeys = (): (string | null)[] =>
+    Array.from(document.querySelectorAll("[data-node-field]")).map(element =>
+        element.getAttribute("data-node-field")
+    );
+
 describe("WbPageListForm", () => {
     it("shows Folder, Conditions, Order and Limit with the described maximum", async () => {
         setup();
@@ -254,6 +259,18 @@ describe("WbPageListForm", () => {
         setup({ describe: Result.fail(new DomainError({ message: "No access." })) });
 
         expect(await screen.findByText("No access.")).toBeTruthy();
+    });
+
+    it("marks where, sort and limit for the focus after a rejected save, in rows and raw modes", async () => {
+        setup();
+        await screen.findByText("Default 10, up to 100");
+
+        expect(fieldKeys()).toEqual(["where", "sort", "limit"]);
+
+        fireEvent.click(radio("Raw"));
+
+        expect(await screen.findByRole("textbox", { name: "Raw filter (JSON)" })).toBeTruthy();
+        expect(fieldKeys()).toEqual(["where", "sort", "limit"]);
     });
 
     it("shows the errors on Folder, a row, Order and Limit with the bridge wording", async () => {

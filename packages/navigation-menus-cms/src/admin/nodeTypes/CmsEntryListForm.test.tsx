@@ -227,6 +227,11 @@ const pick = async (select: RegExp, label: string): Promise<void> => {
 const isBefore = (a: HTMLElement, b: HTMLElement): boolean =>
     (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
+const fieldKeys = (): (string | null)[] =>
+    Array.from(document.querySelectorAll("[data-node-field]")).map(element =>
+        element.getAttribute("data-node-field")
+    );
+
 const described = async (): Promise<void> => {
     await screen.findByText("Default 10, up to 100");
 };
@@ -341,6 +346,25 @@ describe("CmsEntryListForm", () => {
         expect(JSON.parse(raw.value)).toEqual(where);
         expect(radio("Conditions").disabled).toBe(true);
         expect(screen.queryByText("Entries matching")).toBeNull();
+    });
+
+    it("marks where, sort and limit for the focus after a rejected save, in rows and raw modes", async () => {
+        setup();
+        await described();
+
+        expect(fieldKeys()).toEqual(["modelId", "where", "sort", "limit"]);
+
+        fireEvent.click(radio("Raw"));
+
+        expect(await screen.findByRole("textbox", { name: "Raw filter (JSON)" })).toBeTruthy();
+        expect(fieldKeys()).toEqual(["modelId", "where", "sort", "limit"]);
+    });
+
+    it("marks only the model field before a model is picked", async () => {
+        setup({ data: { sort: ["firstPublishedOn_DESC"], limit: 10 } });
+
+        await waitFor(() => expect(combobox(/Model/).disabled).toBe(false));
+        expect(fieldKeys()).toEqual(["modelId"]);
     });
 
     it("shows the folder condition with its note and options", async () => {

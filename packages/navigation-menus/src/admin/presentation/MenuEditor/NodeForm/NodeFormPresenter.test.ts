@@ -611,6 +611,28 @@ describe("NodeFormPresenter", () => {
         expect(presenter.vm.issueKeys).toEqual(["url", "title"]);
     });
 
+    it("maps nested data keys to their first segment and collapses duplicates", () => {
+        host.select("ext");
+        runInAction(() => {
+            host.nodeIssues = {
+                ext: {
+                    title: "Title is required.",
+                    data: {
+                        "where.AND.0.title_eq": "Bad.",
+                        "where.AND.1.slug_eq": "Bad.",
+                        "sort.0": "Bad.",
+                        limit: "Bad."
+                    },
+                    extensions: {},
+                    overrides: {},
+                    other: []
+                }
+            };
+        });
+
+        expect(presenter.vm.issueKeys).toEqual(["where", "sort", "limit", "title"]);
+    });
+
     it("lists no key without an issue", () => {
         host.select("ext");
 

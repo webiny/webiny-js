@@ -168,9 +168,11 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         const config = nodeType?.config ?? null;
         const kind = this.kind(nodeType);
         const issues = this.issues(host, node);
-        const issueKeys = Object.keys(issues.data).filter(
-            key => key !== TITLE_KEY && issues.data[key] !== undefined
-        );
+        const dataKeys = Object.keys(issues.data)
+            .filter(key => issues.data[key] !== undefined)
+            .map(key => key.split(".")[0])
+            .filter(key => key !== TITLE_KEY);
+        const issueKeys = [...new Set(dataKeys)];
         if (issues.title !== null) {
             issueKeys.push(TITLE_KEY);
         }
