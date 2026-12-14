@@ -36,6 +36,7 @@ const createSummary = (overrides: ISummaryOverrides = {}): MenuSummary => ({
 
 const ALLOWED: MenuActionPermissions = { canCreate: true, canEdit: true, canDelete: true };
 const STILL_DUPLICATING = "This menu is still being duplicated.";
+const OPEN_LATEST = "Open the latest revision to use this.";
 const NOT_CREATE = "You are not allowed to create menus.";
 const STOPPED = "Retry or delete this duplicate first.";
 const NOT_EDIT = "You are not allowed to edit menus.";
@@ -214,5 +215,58 @@ describe("menuActionState", () => {
         expect(state.duplicateDisabledReason).toBe("Save or discard your changes first.");
         expect(notAllowed.duplicateDisabledReason).toBe(NOT_CREATE);
         expect(duplicating.duplicateDisabledReason).toBe(STILL_DUPLICATING);
+    });
+
+    it("disables Detach, Duplicate and Delete while an older revision is open", () => {
+        const viewing: MenuActionSubject = {
+            isRoot: false,
+            duplicating: false,
+            duplicate: null,
+            viewingRevision: true
+        };
+
+        const state = menuActionState(viewing, ALLOWED);
+
+        expect(state.canDetach).toBe(false);
+        expect(state.detachDisabledReason).toBe(OPEN_LATEST);
+        expect(state.canDuplicate).toBe(false);
+        expect(state.duplicateDisabledReason).toBe(OPEN_LATEST);
+        expect(state.canDelete).toBe(false);
+        expect(state.deleteDisabledReason).toBe(OPEN_LATEST);
+    });
+
+    it("gives the permission reason before the revision reason", () => {
+        const viewing: MenuActionSubject = {
+            isRoot: false,
+            duplicating: false,
+            duplicate: null,
+            viewingRevision: true
+        };
+
+        const state = menuActionState(viewing, {
+            canCreate: false,
+            canEdit: false,
+            canDelete: false
+        });
+
+        expect(state.duplicateDisabledReason).toBe(NOT_CREATE);
+        expect(state.detachDisabledReason).toBe(NOT_EDIT);
+        expect(state.deleteDisabledReason).toBe(NOT_DELETE);
+    });
+
+    it("gives the revision reason before the duplicating and unsaved reasons", () => {
+        const viewing: MenuActionSubject = {
+            isRoot: false,
+            duplicating: true,
+            duplicate: null,
+            hasUnsavedChanges: true,
+            viewingRevision: true
+        };
+
+        const state = menuActionState(viewing, ALLOWED);
+
+        expect(state.duplicateDisabledReason).toBe(OPEN_LATEST);
+        expect(state.detachDisabledReason).toBe(OPEN_LATEST);
+        expect(state.deleteDisabledReason).toBe(OPEN_LATEST);
     });
 });

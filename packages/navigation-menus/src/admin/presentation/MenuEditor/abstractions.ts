@@ -152,6 +152,8 @@ export interface MenuEditorVm {
     syncMode: string | null;
     readOnly: boolean;
     readOnlyReason: EditorReadOnlyReason | null;
+    /** Why the node actions that edit the menu are off; null when the editor is not read-only. */
+    readOnlyActionReason: string | null;
     viewingRevision: ViewedRevision | null;
     dirty: boolean;
     saving: boolean;

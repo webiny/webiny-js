@@ -25,6 +25,7 @@ const TOOLBAR_ACTIONS_LABEL = "Editor actions";
 const BACK_TEXT = "Back to menus";
 const MENU_SETTINGS_TEXT = "Menu settings";
 const LANGUAGE_COPIES_TEXT = "Language copies";
+const BACK_TO_LATEST_TEXT = "Back to latest";
 
 export interface EditorToolbarProps {
     presenter: IMenuEditorPresenter;
@@ -94,6 +95,14 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                 // `ButtonGroup` spaces the build status, its action and the toolbar buttons evenly.
                 <ButtonGroup label={TOOLBAR_ACTIONS_LABEL} size={"sm"}>
                     <BuildStatusControl presenter={presenter} />
+                    {vm.viewingRevision ? (
+                        <Button
+                            variant={"ghost"}
+                            size={"sm"}
+                            text={BACK_TO_LATEST_TEXT}
+                            onClick={() => goToRoute(Routes.Editor, { menuId: vm.menuId })}
+                        />
+                    ) : null}
                     <Button
                         variant={"ghost"}
                         size={"sm"}
