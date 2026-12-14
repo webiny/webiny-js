@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
@@ -49,7 +51,8 @@ describe("SyncMenuCopyUseCase", () => {
         expect(result.isFail()).toBe(true);
         const error = result.error;
         expect(error).toBeInstanceOf(DomainError);
-        expect((error as DomainError).reason).toBeInstanceOf(GatewayError);
+        const reason = error instanceof DomainError ? error.reason : undefined;
+        expect(reason).toBeInstanceOf(GatewayError);
         expect(error.is("NavigationMenus/Menu/NotACopy")).toBe(true);
         expect(error.message).toBe("Refused.");
         expect(error.data).toEqual({ menuId: "copy-1" });

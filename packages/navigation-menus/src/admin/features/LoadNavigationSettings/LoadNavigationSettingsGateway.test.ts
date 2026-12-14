@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -10,9 +13,9 @@ interface IFakeClient extends MainGraphQLClient.Interface {
     execute: ReturnType<typeof vi.fn> & MainGraphQLClient.Interface["execute"];
 }
 
-const createGateway = (execute: ReturnType<typeof vi.fn>): GatewayAbstraction.Interface => {
+const createGateway = (execute: IFakeClient["execute"]): GatewayAbstraction.Interface => {
     const container = new Container();
-    container.registerInstance(MainGraphQLClient, { execute } as IFakeClient);
+    container.registerInstance(MainGraphQLClient, { execute });
     container.register(LoadNavigationSettingsGateway);
     return container.resolve(GatewayAbstraction);
 };
@@ -32,7 +35,10 @@ const catchError = async (gateway: GatewayAbstraction.Interface): Promise<Gatewa
     try {
         await gateway.execute();
     } catch (e) {
-        return e as GatewayError;
+        if (e instanceof GatewayError) {
+            return e;
+        }
+        throw e;
     }
     throw new Error("Expected the gateway to throw.");
 };

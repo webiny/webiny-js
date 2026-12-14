@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -10,8 +13,8 @@ interface IFakeClient extends MainGraphQLClient.Interface {
     execute: ReturnType<typeof vi.fn> & MainGraphQLClient.Interface["execute"];
 }
 
-const createFakeClient = (execute: ReturnType<typeof vi.fn>): IFakeClient => {
-    return { execute } as IFakeClient;
+const createFakeClient = (execute: IFakeClient["execute"]): IFakeClient => {
+    return { execute };
 };
 
 const createGateway = (client: IFakeClient): GatewayAbstraction.Interface => {
@@ -29,13 +32,16 @@ const preview: MenuCopyPreview = {
     languageTaken: false
 };
 
-const catchError = async (gateway: GatewayAbstraction.Interface): Promise<unknown> => {
+const catchError = async (gateway: GatewayAbstraction.Interface): Promise<GatewayError> => {
     try {
         await gateway.execute("menu-1", "de");
     } catch (e) {
-        return e;
+        if (e instanceof GatewayError) {
+            return e;
+        }
+        throw e;
     }
-    return undefined;
+    throw new Error("Expected the gateway to throw.");
 };
 
 describe("PreviewMenuCopyGateway", () => {
@@ -68,7 +74,7 @@ describe("PreviewMenuCopyGateway", () => {
         });
         const gateway = createGateway(createFakeClient(execute));
 
-        const error = (await catchError(gateway)) as GatewayError;
+        const error = await catchError(gateway);
 
         expect(error).toBeInstanceOf(GatewayError);
         expect(error.code).toBe("NavigationMenus/Menu/NotFound");
@@ -79,7 +85,7 @@ describe("PreviewMenuCopyGateway", () => {
         const execute = vi.fn().mockRejectedValue(new Error("Network down"));
         const gateway = createGateway(createFakeClient(execute));
 
-        const error = (await catchError(gateway)) as GatewayError;
+        const error = await catchError(gateway);
 
         expect(error).toBeInstanceOf(GatewayError);
         expect(error.code).toBe(GatewayError.DEFAULT_CODE);

@@ -1,8 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import type { MenuEditToken, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { RestoreMenuNodesInput } from "./abstractions.js";
 import { RestoreMenuNodesGateway as GatewayAbstraction } from "./abstractions.js";
 import { RestoreMenuNodesGateway } from "./RestoreMenuNodesGateway.js";
@@ -11,8 +15,8 @@ interface IFakeClient extends MainGraphQLClient.Interface {
     execute: ReturnType<typeof vi.fn> & MainGraphQLClient.Interface["execute"];
 }
 
-const createFakeClient = (execute: ReturnType<typeof vi.fn>): IFakeClient => {
-    return { execute } as IFakeClient;
+const createFakeClient = (execute: IFakeClient["execute"]): IFakeClient => {
+    return { execute };
 };
 
 const createGateway = (client: IFakeClient): GatewayAbstraction.Interface => {
@@ -105,9 +109,12 @@ describe("RestoreMenuNodesGateway", () => {
         });
         const gateway = createGateway(createFakeClient(execute));
 
-        const error = (await gateway.execute(input).catch(e => e)) as GatewayError;
+        const error = await gateway.execute(input).catch((e: unknown) => e);
 
         expect(error).toBeInstanceOf(GatewayError);
+        if (!(error instanceof GatewayError)) {
+            throw error;
+        }
         expect(error.code).toBe("NavigationMenus/Menu/Stale");
         expect(error.message).toBe("Menu is stale.");
         expect(error.data).toEqual({ cause: "saved-elsewhere" });

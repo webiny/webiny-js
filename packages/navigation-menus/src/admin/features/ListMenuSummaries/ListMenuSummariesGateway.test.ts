@@ -1,8 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js";
+import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
+import type { MenuSummaryList } from "~/admin/domain/MenuSummary.js";
 import { ListMenuSummariesGateway as GatewayAbstraction } from "./abstractions.js";
 import { ListMenuSummariesGateway } from "./ListMenuSummariesGateway.js";
 
@@ -10,8 +14,8 @@ interface IFakeClient extends MainGraphQLClient.Interface {
     execute: ReturnType<typeof vi.fn> & MainGraphQLClient.Interface["execute"];
 }
 
-const createFakeClient = (execute: ReturnType<typeof vi.fn>): IFakeClient => {
-    return { execute } as IFakeClient;
+const createFakeClient = (execute: IFakeClient["execute"]): IFakeClient => {
+    return { execute };
 };
 
 const createGateway = (client: IFakeClient): GatewayAbstraction.Interface => {
@@ -60,7 +64,10 @@ const expectGatewayError = async (
 ): Promise<void> => {
     const error = await gateway.execute().catch((e: unknown) => e);
     expect(error).toBeInstanceOf(GatewayError);
-    expect((error as GatewayError).code).toBe(code);
+    if (!(error instanceof GatewayError)) {
+        throw error;
+    }
+    expect(error.code).toBe(code);
 };
 
 describe("ListMenuSummariesGateway", () => {
@@ -88,7 +95,7 @@ describe("ListMenuSummariesGateway", () => {
 
         await createGateway(client).execute();
 
-        const request = client.execute.mock.calls[0][0] as MainGraphQLClient.Request;
+        const request: MainGraphQLClient.Request = client.execute.mock.calls[0][0];
         const query = String(request.query).replace(/\s+/g, " ");
         for (const fragment of [
             "truncated",
@@ -132,7 +139,7 @@ describe("ListMenuSummariesGateway", () => {
 
         expect(result).toEqual(data);
         expect(client.execute).toHaveBeenCalledTimes(1);
-        const request = client.execute.mock.calls[0][0] as MainGraphQLClient.Request;
+        const request: MainGraphQLClient.Request = client.execute.mock.calls[0][0];
         expect(String(request.query)).toContain("listMenuSummaries");
         expect(String(request.query)).toContain("running");
     });
@@ -158,10 +165,12 @@ describe("ListMenuSummariesGateway", () => {
             .catch((e: unknown) => e);
 
         expect(error).toBeInstanceOf(GatewayError);
-        const gatewayError = error as GatewayError;
-        expect(gatewayError.code).toBe("NavigationMenus/Menu/NotAuthorized");
-        expect(gatewayError.message).toBe("Not authorized.");
-        expect(gatewayError.data).toEqual({ reason: "x" });
+        if (!(error instanceof GatewayError)) {
+            throw error;
+        }
+        expect(error.code).toBe("NavigationMenus/Menu/NotAuthorized");
+        expect(error.message).toBe("Not authorized.");
+        expect(error.data).toEqual({ reason: "x" });
     });
 
     it("rethrows a transport error as GatewayError", async () => {
@@ -172,8 +181,10 @@ describe("ListMenuSummariesGateway", () => {
             .catch((e: unknown) => e);
 
         expect(error).toBeInstanceOf(GatewayError);
-        const gatewayError = error as GatewayError;
-        expect(gatewayError.code).not.toBe("");
-        expect(gatewayError.message).toBe("Network down");
+        if (!(error instanceof GatewayError)) {
+            throw error;
+        }
+        expect(error.code).not.toBe("");
+        expect(error.message).toBe("Network down");
     });
 });

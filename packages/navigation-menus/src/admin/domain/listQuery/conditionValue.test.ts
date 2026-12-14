@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createQueryFields } from "~/admin/testing/createQueryFields.js";
 import type { QueryField } from "./QueryField.js";
 import type { ConditionValue } from "./QueryRow.js";
-import { toConditionValue, toInputValue } from "./conditionValue.js";
+import { toConditionValue } from "./conditionValue.js";
+import { toInputValue } from "./conditionValue.js";
 
 const FIELDS = createQueryFields();
 

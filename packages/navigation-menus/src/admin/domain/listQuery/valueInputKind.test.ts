@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { QueryField } from "./QueryField.js";
 import type { QueryFieldValueType } from "./QueryField.js";
 import { valueInputKind } from "./valueInputKind.js";
