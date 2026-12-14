@@ -1,8 +1,7 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type {
-    NavigationMenuGroupOwner,
-    NavigationMenuGroupOwnerPatch
-} from "~/api/domain/NavigationMenuGroupOwner.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface IGroupOwnerRepository {

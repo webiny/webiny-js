@@ -2,10 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions.js";
 import { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
-import {
-    GetMenuEffectiveSettingsUseCase as UseCaseAbstraction,
-    type EffectiveSettingValue
-} from "./abstractions.js";
+import { GetMenuEffectiveSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import type { EffectiveSettingValue } from "./abstractions.js";
 
 class GetMenuEffectiveSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

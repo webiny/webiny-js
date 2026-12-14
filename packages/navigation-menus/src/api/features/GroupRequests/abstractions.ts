@@ -1,8 +1,7 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type {
-    NavigationMenuGroupRequest,
-    NavigationMenuGroupRequestPatch
-} from "~/api/domain/NavigationMenuGroupRequest.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { NavigationMenuGroupRequest } from "~/api/domain/NavigationMenuGroupRequest.js";
+import type { NavigationMenuGroupRequestPatch } from "~/api/domain/NavigationMenuGroupRequest.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface IGroupRequestRepository {

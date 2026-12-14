@@ -1,26 +1,20 @@
 import { Result } from "@webiny/feature/api";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import {
-    CreateEntryDataFactory,
-    UpdateEntryDataFactory
-} from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { CreateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { CreateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { NavigationMenuGroupRequestTransformer } from "~/api/features/Transformers/NavigationMenuGroupRequestTransformer/abstractions.js";
 import { GroupRequestRepository as RepositoryAbstraction } from "./abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import {
-    NAVIGATION_MENU_GROUP_REQUEST_MODEL_ID,
-    ENTRY_NOT_FOUND_CODE,
-    TOUCHED_MENU_TTL_MS
-} from "~/api/domain/constants.js";
+import { NAVIGATION_MENU_GROUP_REQUEST_MODEL_ID } from "~/api/domain/constants.js";
+import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
+import { TOUCHED_MENU_TTL_MS } from "~/api/domain/constants.js";
 import { groupRequestRecordId } from "~/api/domain/recordIds.js";
-import type {
-    NavigationMenuGroupRequest,
-    NavigationMenuGroupRequestPatch,
-    NavigationMenuGroupRequestValues
-} from "~/api/domain/NavigationMenuGroupRequest.js";
+import type { NavigationMenuGroupRequest } from "~/api/domain/NavigationMenuGroupRequest.js";
+import type { NavigationMenuGroupRequestPatch } from "~/api/domain/NavigationMenuGroupRequest.js";
+import type { NavigationMenuGroupRequestValues } from "~/api/domain/NavigationMenuGroupRequest.js";
 
 class GroupRequestRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -84,16 +78,17 @@ class GroupRequestRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(entryResult.error));
             }
 
-            const stored = entryResult.isOk()
-                ? this.transformer.fromStorage(entryResult.value)
-                : undefined;
+            let stored: NavigationMenuGroupRequest | undefined;
+            if (entryResult.isOk()) {
+                stored = this.transformer.fromStorage(entryResult.value);
+            }
             // Touched menus only cover list lag: entries older than the TTL are dropped.
             const touchedSince = Date.now() - TOUCHED_MENU_TTL_MS;
-            const touchedMenuIds = Object.fromEntries(
-                Object.entries({ ...stored?.touchedMenuIds, ...patch.touchedMenuIds }).filter(
-                    ([, at]) => Date.parse(at) >= touchedSince
-                )
+            const mergedTouched = { ...stored?.touchedMenuIds, ...patch.touchedMenuIds };
+            const freshTouched = Object.entries(mergedTouched).filter(
+                ([, at]) => Date.parse(at) >= touchedSince
             );
+            const touchedMenuIds = Object.fromEntries(freshTouched);
             const values = this.transformer.toStorage({
                 groupKey,
                 requestId: patch.requestId ?? stored?.requestId ?? "",
@@ -104,10 +99,11 @@ class GroupRequestRepositoryImpl implements RepositoryAbstraction.Interface {
             });
 
             if (!entryResult.isOk()) {
+                const createValues = values as NavigationMenuGroupRequestValues;
                 const { entry } =
                     await this.createEntryDataFactory.create<NavigationMenuGroupRequestValues>(
                         modelResult.value,
-                        { id, values: values as NavigationMenuGroupRequestValues }
+                        { id, values: createValues }
                     );
                 const createResult = await this.createEntryRepository.execute(
                     modelResult.value,

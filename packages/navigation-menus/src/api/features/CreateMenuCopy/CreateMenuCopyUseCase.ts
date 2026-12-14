@@ -10,12 +10,10 @@ import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
-import {
-    NavigationMenuDuplicatingError,
-    NavigationMenuLanguageTakenError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuDuplicatingError } from "~/api/domain/errors.js";
+import { NavigationMenuLanguageTakenError } from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
 import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";

@@ -26,11 +26,16 @@ class OnMenuRevisionDeletedImpl implements NavigationMenuRevisionAfterDeleteEven
         }
 
         const isManual = record.value.syncMode === "manual";
-        const triggered = await this.triggerGroupBuild.execute({
+        const request: TriggerGroupBuild.Input = {
             groupKeys: [record.value.groupId],
-            touchedMenuIds: [menuId],
-            ...(isManual ? { syncSuggestedMenuIds: [menuId] } : { syncRequestedMenuIds: [menuId] })
-        });
+            touchedMenuIds: [menuId]
+        };
+        if (isManual) {
+            request.syncSuggestedMenuIds = [menuId];
+        } else {
+            request.syncRequestedMenuIds = [menuId];
+        }
+        const triggered = await this.triggerGroupBuild.execute(request);
         if (triggered.isFail()) {
             this.logger.error(
                 { error: triggered.error, menuId },

@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { MAX_SLUG_LENGTH, MIN_SLUG_LENGTH, SLUG_PATTERN } from "~/shared/menuSlug.js";
+import { MAX_SLUG_LENGTH } from "~/shared/menuSlug.js";
+import { MIN_SLUG_LENGTH } from "~/shared/menuSlug.js";
+import { SLUG_PATTERN } from "~/shared/menuSlug.js";
 
 export const MenuSlugSchema = z
     .string()

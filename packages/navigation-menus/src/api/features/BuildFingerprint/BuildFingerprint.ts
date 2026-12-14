@@ -52,8 +52,10 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
         collectNodesByType(menu.tree, used);
         const current = await this.computeCurrent([menu]);
 
-        // Only the types the menu uses: a type added elsewhere does not change this menu. A used
-        // type that is no longer registered is left out, so a diff lists it as removed.
+        /*
+         * Only the types the menu uses: a type added elsewhere does not change this menu. A used
+         * type that is no longer registered is left out, so a diff lists it as removed.
+         */
         const nodeTypes: Record<string, string> = {};
         for (const type of used.keys()) {
             if (Object.hasOwn(current.nodeTypes, type)) {
@@ -94,18 +96,19 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
             }
         }
 
+        /* Sorted, so the registration order of extensions does not change the hash. */
+        const sortedNodeFields = [...this.nodeFields.list()].sort((a, b) =>
+            a.fieldId.localeCompare(b.fieldId)
+        );
+        const settingsKeys = this.settingsFields
+            .list()
+            .map(field => field.key)
+            .sort();
+
         return {
             nodeTypes,
-            // Sorted, so the registration order of extensions does not change the hash.
-            nodeFields: hash(
-                [...this.nodeFields.list()].sort((a, b) => a.fieldId.localeCompare(b.fieldId))
-            ),
-            settings: hash(
-                this.settingsFields
-                    .list()
-                    .map(field => field.key)
-                    .sort()
-            ),
+            nodeFields: hash(sortedNodeFields),
+            settings: hash(settingsKeys),
             contributions
         };
     }
@@ -140,8 +143,10 @@ class BuildFingerprintImpl implements BuildFingerprintAbstraction.Interface {
         const used = new Map<string, NavigationMenuNode[]>();
         collectNodesByType(menu.tree, used);
 
-        // The stored types plus the registered types the menu uses: a type missing at build
-        // time and registered again is a change, a type only other menus use is not.
+        /*
+         * The stored types plus the registered types the menu uses: a type missing at build
+         * time and registered again is a change, a type only other menus use is not.
+         */
         const nodeTypeKeys = new Set(Object.keys(stored.nodeTypes));
         for (const type of used.keys()) {
             if (Object.hasOwn(current.nodeTypes, type)) {
