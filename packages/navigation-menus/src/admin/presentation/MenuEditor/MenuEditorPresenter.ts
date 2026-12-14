@@ -10,6 +10,7 @@ import type { IReactionDisposer } from "mobx";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
+import { KeptRowsReport } from "~/admin/presentation/ListQuery/KeptRowsReport.js";
 import type { KeptFormState } from "~/admin/config/KeptFormState.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { SettingsFieldConfig } from "~/admin/config/types.js";
@@ -1468,12 +1469,28 @@ class MenuEditorPresenterImpl
     }
 
     /**
-     * The tree, the menu draft, or a node's data form with unfinished keys (the quiet reload and
-     * the leave guard).
+     * The tree, the menu draft, or a node's data form that keeps unfinished keys or pending rows
+     * (the quiet reload and the leave guard).
      */
     private isDirty(): boolean {
         const treeChanged = JSON.stringify(this.tree) !== JSON.stringify(this.loadedTree);
-        return treeChanged || this.draft.dirty || this.incompleteNodes().length > 0;
+        return (
+            treeChanged ||
+            this.draft.dirty ||
+            this.incompleteNodes().length > 0 ||
+            this.hasPendingRows()
+        );
+    }
+
+    private hasPendingRows(): boolean {
+        return Object.keys(this.keptForms).some(id => {
+            const state = this.keptForms[id].state;
+            return (
+                findNode(this.tree, id) !== null &&
+                KeptRowsReport.isPendingRows(state) &&
+                state.length > 0
+            );
+        });
     }
 
     /** The nodes whose kept form has unfinished keys, in tree order. */

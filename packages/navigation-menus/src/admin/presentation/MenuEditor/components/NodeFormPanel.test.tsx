@@ -942,7 +942,7 @@ describe("NodeFormPanel", () => {
         const reasonOf = (name: string): string | null => {
             const item = screen.getByRole("menuitem", { name });
             expect(item.getAttribute("aria-disabled")).toBe("true");
-            const id = item.closest("[aria-describedby]")?.getAttribute("aria-describedby");
+            const id = item.closest("span[aria-describedby]")?.getAttribute("aria-describedby");
             return id ? (document.getElementById(id)?.textContent ?? null) : null;
         };
 
