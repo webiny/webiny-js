@@ -674,7 +674,7 @@ describe("NodeTreePanel", () => {
             expect(screen.queryByText("Changed by sync")).toBeNull();
         });
 
-        it("filters an original to its flagged nodes (A93)", async () => {
+        it("filters an original to its flagged nodes", async () => {
             const presenter = await renderPanel({
                 tree: [
                     node("about", "About", [node("legacy", "Legacy", [], { type: "removedType" })]),

@@ -601,7 +601,7 @@ describe("MenuListView", () => {
         expect(describedReason(deleteItem)).toBe("You are not allowed to delete menus.");
     });
 
-    it("asks to confirm a delete with the designer's wording", async () => {
+    it("asks to confirm a delete", async () => {
         await renderView({ summaries: [footer] });
 
         const items = await openRowMenu("Footer");
@@ -768,7 +768,7 @@ describe("MenuListView", () => {
         expect(within(rowOf("Copy of main")).getByText("Duplication incomplete")).toBeTruthy();
     });
 
-    it("opens the New menu dialog with the designer's wording", async () => {
+    it("opens the New menu dialog", async () => {
         await renderView({ summaries: [footer] });
 
         fireEvent.click(screen.getByRole("button", { name: "New menu" }));

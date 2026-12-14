@@ -86,7 +86,7 @@ const startInput = (
 });
 
 describe("buildStatusState", () => {
-    it("follows the Decision 14 priority", () => {
+    it("follows the build status priority", () => {
         const failed = language("main-de", "de-DE", { error: { message: "x", at: BUILT_AT } });
         expect(
             buildStatusState(

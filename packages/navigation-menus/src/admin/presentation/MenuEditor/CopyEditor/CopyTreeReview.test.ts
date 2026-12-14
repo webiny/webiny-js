@@ -94,7 +94,7 @@ describe("CopyTreeReview", () => {
         expect(review.flaggedIds()).toEqual(["a", "b", "c"]);
     });
 
-    it("counts only the kinds an original shares with a copy (A93)", () => {
+    it("counts only the kinds an original shares with a copy", () => {
         const tree = [...small(), node("m", { type: "mystery" })];
         const issues: Record<string, MenuNodeIssue[]> = {
             n1: [{ code: "notLive" }],
