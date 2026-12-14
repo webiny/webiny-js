@@ -305,6 +305,7 @@ class FakeEditorHost implements EditorHost {
             nodeIssues: this.nodeIssues,
             generalIssues: [],
             menuIssues: this.menuIssues,
+            focusErrorRequest: 0,
             listNodeCount: 0,
             listLimitReached: false,
             canCreate: true,

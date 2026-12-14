@@ -37,6 +37,8 @@ import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
 import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
+import type { GatewayValidationIssue } from "../mapValidationIssues.js";
+import type { RevisionWritesHost } from "../RevisionWritesHost.js";
 import { ExternalNodeForm } from "~/admin/nodeTypes/ExternalNodeForm.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
@@ -220,18 +222,25 @@ const TestListForm = (props: NodeDataFormProps) => {
     );
 };
 
-/** A lead form: writes `source` through the same `onChange` as the data form. */
+/**
+ * A lead form: writes `source` through the same `onChange` as the data form; its field is marked
+ * for the focus after a rejected save, as the CMS model select is.
+ */
 const TestListLeadForm = (props: NodeDataFormProps) => {
     const source = typeof props.data.source === "string" ? props.data.source : "";
     return (
-        <label>
-            {"Lead"}
-            <input
-                value={source}
-                disabled={props.readOnly}
-                onChange={event => props.onChange({ ...props.data, source: event.target.value })}
-            />
-        </label>
+        <div data-node-field={"source"}>
+            <label>
+                {"Lead"}
+                <input
+                    value={source}
+                    disabled={props.readOnly}
+                    onChange={event =>
+                        props.onChange({ ...props.data, source: event.target.value })
+                    }
+                />
+            </label>
+        </div>
     );
 };
 
@@ -510,6 +519,34 @@ const textInput = (name: RegExp): HTMLInputElement =>
 const isBefore = (a: HTMLElement, b: HTMLElement): boolean =>
     (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
+const validationError = (issues: GatewayValidationIssue[]) =>
+    new DomainError({
+        code: "NavigationMenus/Menu/ValidationError",
+        message: "Validation failed.",
+        data: { issues }
+    });
+
+/** Edits Legacy, so there is something to save, and saves into a rejection with these issues. */
+const saveRejected = async (
+    presenter: Abstraction.Interface,
+    updateMenu: ReturnType<typeof vi.fn>,
+    issues: GatewayValidationIssue[]
+): Promise<void> => {
+    const error = validationError(issues);
+    updateMenu.mockResolvedValueOnce(Result.fail(error));
+    act(() => {
+        presenter.updateNode("legacy", { title: "Legacy links" });
+    });
+    await act(async () => {
+        await presenter.save();
+    });
+};
+
+const CONTACT_URL_AND_TITLE: GatewayValidationIssue[] = [
+    { path: "nodes.contact.title", nodeId: "contact", code: "required", message: "Enter a title." },
+    { path: "nodes.contact.data.url", nodeId: "contact", code: "required", message: "Enter a URL." }
+];
+
 const pickType = async (label: string): Promise<void> => {
     act(() => {
         fireEvent.keyDown(typeSelect(), { key: "Enter" });
@@ -773,6 +810,110 @@ describe("NodeFormPanel", () => {
         }
         expect(form().queryByRole("button", { name: "Add child" })).toBeNull();
         expect(form().queryByRole("button", { name: "Node actions" })).toBeNull();
+    });
+
+    describe("focus after a rejected save (answer 137)", () => {
+        it("focuses the first field in error in DOM order: the URL before Title", async () => {
+            const { presenter, updateMenu } = await renderPanels();
+
+            await saveRejected(presenter, updateMenu, CONTACT_URL_AND_TITLE);
+
+            expect(formHeading().textContent).toBe("Contact");
+            expect(document.activeElement).toBe(textInput(/URL/));
+        });
+
+        it("focuses Title when it is the only field in error", async () => {
+            const { presenter, updateMenu } = await renderPanels();
+
+            await saveRejected(presenter, updateMenu, [CONTACT_URL_AND_TITLE[0]]);
+
+            expect(document.activeElement).toBe(textInput(/Title/));
+        });
+
+        it("focuses the lead form's field of a list node, before Title", async () => {
+            const { presenter, updateMenu } = await renderPanels();
+
+            await saveRejected(presenter, updateMenu, [
+                {
+                    path: "nodes.news.title",
+                    nodeId: "news",
+                    code: "required",
+                    message: "Enter a title."
+                },
+                {
+                    path: "nodes.news.data.source",
+                    nodeId: "news",
+                    code: "required",
+                    message: "Choose a model."
+                }
+            ]);
+
+            expect(formHeading().textContent).toBe("News");
+            expect(document.activeElement).toBe(form().getByRole("textbox", { name: "Lead" }));
+        });
+
+        it("leaves the focus where it is when nodes are selected without a request", async () => {
+            const { presenter, updateMenu } = await renderPanels();
+            await saveRejected(presenter, updateMenu, CONTACT_URL_AND_TITLE);
+            const outside = document.createElement("button");
+            document.body.appendChild(outside);
+            outside.focus();
+
+            selectNode(presenter, "plc");
+            expect(document.activeElement).toBe(outside);
+            // Contact still has its issues: selecting it again does not focus its URL.
+            selectNode(presenter, "contact");
+            expect(document.activeElement).toBe(outside);
+            outside.remove();
+        });
+
+        it("does not focus again when the panel mounts after a request", async () => {
+            const { presenter, updateMenu } = await renderPanels();
+            await saveRejected(presenter, updateMenu, CONTACT_URL_AND_TITLE);
+            cleanup();
+            expect(document.activeElement).toBe(document.body);
+
+            render(
+                <AdminUiProvider>
+                    <div data-testid={"form"}>
+                        <NodeFormPanel presenter={presenter} />
+                    </div>
+                </AdminUiProvider>
+            );
+
+            expect(formHeading().textContent).toBe("Contact");
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        it("moves no focus when no field of the form is marked", async () => {
+            const { presenter, updateMenu } = await renderPanels();
+
+            await saveRejected(presenter, updateMenu, [
+                {
+                    path: "nodes.news.data.draft",
+                    nodeId: "news",
+                    code: "invalid",
+                    message: "Too long."
+                }
+            ]);
+
+            expect(formHeading().textContent).toBe("News");
+            expect(form().getByText("draft: Too long.")).toBeTruthy();
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        it("moves no focus in a read-only editor", async () => {
+            const { presenter } = await renderPanels({ canEdit: false });
+            const host: RevisionWritesHost = presenter as unknown as RevisionWritesHost;
+            const error = validationError(CONTACT_URL_AND_TITLE);
+
+            act(() => {
+                host.showWriteError(error);
+            });
+
+            expect(formHeading().textContent).toBe("Contact");
+            expect(document.activeElement).toBe(document.body);
+        });
     });
 
     describe("list and link types", () => {

@@ -146,6 +146,7 @@ const BASE_VM: MenuEditorVm = {
     nodeIssues: {},
     generalIssues: [],
     menuIssues: { title: null, settings: {} },
+    focusErrorRequest: 0,
     listNodeCount: 0,
     listLimitReached: false,
     canCreate: true,
