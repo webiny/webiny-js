@@ -1,5 +1,7 @@
 import React from "react";
-import { Icon, Input, SegmentedControl } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { SegmentedControl } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import type { SegmentFilter } from "../SegmentFilter.js";
 

@@ -1,6 +1,8 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, IconButton, Text } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as PreviousIcon } from "@webiny/icons/arrow_upward.svg";
 import { ReactComponent as NextIcon } from "@webiny/icons/arrow_downward.svg";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";

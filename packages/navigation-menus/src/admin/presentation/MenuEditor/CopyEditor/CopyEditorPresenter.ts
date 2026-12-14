@@ -1,4 +1,6 @@
-import { makeAutoObservable, observableRef, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
 import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
@@ -13,16 +15,15 @@ import type { CopyLineVm } from "../../LanguageCopies/abstractions.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import type { CopyEditorHost } from "../CopyEditorHost.js";
 import { CopyEditorPresenter as Abstraction } from "./abstractions.js";
-import type {
-    CopyEditorVm,
-    FlaggedDirection,
-    ICopyEditorPresenter,
-    NodeMarksVm
-} from "./abstractions.js";
+import type { CopyEditorVm } from "./abstractions.js";
+import type { FlaggedDirection } from "./abstractions.js";
+import type { ICopyEditorPresenter } from "./abstractions.js";
+import type { NodeMarksVm } from "./abstractions.js";
 import { CopyControls } from "./CopyControls.js";
 import { CopyTombstones } from "./CopyTombstones.js";
 import { CopyTreeReview } from "./CopyTreeReview.js";
-import type { CopyFilterResult, CopyTreeFilter } from "./CopyTreeReview.js";
+import type { CopyFilterResult } from "./CopyTreeReview.js";
+import type { CopyTreeFilter } from "./CopyTreeReview.js";
 import { FlaggedWalk } from "./FlaggedWalk.js";
 import { OriginalTitles } from "./OriginalTitles.js";
 

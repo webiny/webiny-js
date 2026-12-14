@@ -1,6 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import type { EditorDialog, IMenuEditorPresenter } from "../abstractions.js";
+import type { EditorDialog } from "../abstractions.js";
+import type { IMenuEditorPresenter } from "../abstractions.js";
 import { AddNodeDialog } from "./AddNodeDialog.js";
 import { BuildDetailsDialog } from "./BuildDetailsDialog.js";
 import { ChangeTypeDialog } from "./ChangeTypeDialog.js";

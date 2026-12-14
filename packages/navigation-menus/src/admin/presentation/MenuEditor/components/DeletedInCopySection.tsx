@@ -1,6 +1,10 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, Heading, List, Tag, Text } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import { STATUS_STRONG } from "../../statusTag.js";

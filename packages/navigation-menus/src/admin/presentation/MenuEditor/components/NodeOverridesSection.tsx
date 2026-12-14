@@ -1,6 +1,10 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Grid, Link, Loader, Separator } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Link } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { Routes } from "~/admin/routes.js";
 import { InheritedSettingField } from "../../Settings/components/InheritedSettingField.js";

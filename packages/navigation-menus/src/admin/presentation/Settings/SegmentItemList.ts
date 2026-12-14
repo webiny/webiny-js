@@ -1,9 +1,7 @@
 import type { SegmentFilter } from "./SegmentFilter.js";
-import type {
-    SettingSegmentGroupVm,
-    SettingSegmentItemVm,
-    SettingsSectionVm
-} from "./SettingsSectionVm.js";
+import type { SettingSegmentGroupVm } from "./SettingsSectionVm.js";
+import type { SettingSegmentItemVm } from "./SettingsSectionVm.js";
+import type { SettingsSectionVm } from "./SettingsSectionVm.js";
 
 /**
  * The segment items of a section as the list shows them: sorted by label, then filtered by the

@@ -1,6 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Button } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
 import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 

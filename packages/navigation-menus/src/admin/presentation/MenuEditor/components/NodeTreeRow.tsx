@@ -1,26 +1,28 @@
-import React, { useEffect, useRef } from "react";
+import React from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import {
-    Button,
-    ButtonGroup,
-    Checkbox,
-    IconButton,
-    Link,
-    Tag,
-    Text,
-    Tree,
-    type WithDefaultNodeData
-} from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { ButtonGroup } from "@webiny/admin-ui";
+import { Checkbox } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Link } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Tree } from "@webiny/admin-ui";
+import type { WithDefaultNodeData } from "@webiny/admin-ui";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as ErrorIcon } from "@webiny/icons/error_outline.svg";
+import type { ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
 import { countDescendants } from "~/admin/domain/menuTree/treeQueries.js";
 import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { listPreviewStates } from "../GeneratedRows/listPreviewStates.js";
-import { PREVIEW_TAG, rowFlags } from "../rowFlags.js";
+import { PREVIEW_TAG } from "../rowFlags.js";
+import { rowFlags } from "../rowFlags.js";
 import { NodeActionsMenu } from "./NodeActionsMenu.js";
 
 const ROW_ACTIONS_LABEL = "Row actions";
@@ -36,7 +38,7 @@ export interface NodeTreeRowProps {
     node: EditorNode | null;
 }
 
-/** All descendants (answer C10). */
+/** All descendants. */
 const hiddenText = (descendants: number): string => {
     if (descendants === 0) {
         return "Hidden on the website.";
@@ -61,21 +63,24 @@ const HandMadeRow = createReactiveComponent(({ presenter, node }: HandMadeRowPro
     if (nodeType?.expands && !expanded && Object.hasOwn(lastCounts, node.id)) {
         collapsedGenerated = lastCounts[node.id];
     }
+    let queryError: ListNodeQueryError | null = null;
+    if (Object.hasOwn(generated.vm.queryErrors, node.id)) {
+        queryError = generated.vm.queryErrors[node.id];
+    }
+    // An unknown type names its descendants in its text, not in a count.
+    let collapsedDescendants: number | null = null;
+    if (nodeType !== null && !expanded && node.children.length > 0) {
+        collapsedDescendants = countDescendants(node);
+    }
     const tags = rowFlags({
         node,
         known: nodeType !== null,
         expands: nodeType?.expands ?? false,
         issues: Object.hasOwn(build.vm.nodeIssues, node.id) ? build.vm.nodeIssues[node.id] : [],
-        queryError: Object.hasOwn(generated.vm.queryErrors, node.id)
-            ? generated.vm.queryErrors[node.id]
-            : null,
+        queryError,
         hasValidationIssues: presenter.hasFixErrors(node.id),
         incomplete: presenter.isIncomplete(node.id),
-        // An unknown type names its descendants in its text, not in a count.
-        collapsedDescendants:
-            nodeType !== null && !expanded && node.children.length > 0
-                ? countDescendants(node)
-                : null,
+        collapsedDescendants,
         collapsedGenerated,
         previewLoaded:
             expanded && listPreviewStates(generated.vm, iso => iso)[node.id]?.status === "loaded",

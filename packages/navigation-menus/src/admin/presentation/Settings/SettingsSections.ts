@@ -4,12 +4,11 @@ import { matchesSettingsFieldKey } from "~/shared/settingsKeys.js";
 import { SegmentItemSummary } from "./SegmentItemSummary.js";
 import { SettingRow } from "./SettingRow.js";
 import type { SettingRowVm } from "./SettingRowVm.js";
-import type { SettingSegmentList, SettingsSectionsInput } from "./SettingsSectionsInput.js";
-import type {
-    SettingSegmentGroupVm,
-    SettingSegmentItemVm,
-    SettingsSectionVm
-} from "./SettingsSectionVm.js";
+import type { SettingSegmentList } from "./SettingsSectionsInput.js";
+import type { SettingsSectionsInput } from "./SettingsSectionsInput.js";
+import type { SettingSegmentGroupVm } from "./SettingsSectionVm.js";
+import type { SettingSegmentItemVm } from "./SettingsSectionVm.js";
+import type { SettingsSectionVm } from "./SettingsSectionVm.js";
 
 const WILDCARD = ".*";
 const DEFAULTS_TITLE = "Defaults";

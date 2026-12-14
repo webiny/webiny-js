@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
 import { useRouter } from "@webiny/app/router.js";
 import { useDialogs } from "@webiny/app-admin/components/Dialogs/useDialogs.js";
 

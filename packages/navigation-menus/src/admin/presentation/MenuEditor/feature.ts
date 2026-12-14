@@ -16,9 +16,11 @@ import { DescribeNodeTypeRepository } from "~/admin/features/DescribeNodeType/De
 import { ListSettingPlaceholdersRepository } from "~/admin/features/ListSettingPlaceholders/ListSettingPlaceholdersRepository.js";
 import { ListFolderOptionsRepository } from "~/admin/features/ListFolderOptions/ListFolderOptionsRepository.js";
 
-// Transient: every `useFeature` resolve is a new editor, so views never share state.
-// The describe and folder repositories are singletons of the editor's child container: their
-// caches last one editor visit; so is the placeholders repository (the URL template input).
+/*
+ * Transient: every `useFeature` resolve is a new editor, so views never share state.
+ * The describe and folder repositories are singletons of the editor's child container: their
+ * caches last one editor visit; so is the placeholders repository (the URL template input).
+ */
 export const MenuEditorPresenterFeature = createFeature({
     name: "NavigationMenus/MenuEditorPresenter",
     register(container) {

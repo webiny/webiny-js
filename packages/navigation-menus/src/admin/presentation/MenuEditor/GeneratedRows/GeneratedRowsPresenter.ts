@@ -1,15 +1,18 @@
-import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
-import type { ListNodePreview, ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
+import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
+import type { ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { GeneratedRows } from "~/admin/domain/menuTree/toTreeNodes.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
 import { sameListPreviewInput } from "../sameListPreviewInput.js";
-import { GeneratedRowsPresenter as Abstraction, PREVIEW_ROWS } from "./abstractions.js";
-import type {
-    GeneratedRowsLoadInput,
-    GeneratedRowsVm,
-    IGeneratedRowsPresenter
-} from "./abstractions.js";
+import { GeneratedRowsPresenter as Abstraction } from "./abstractions.js";
+import { PREVIEW_ROWS } from "./abstractions.js";
+import type { GeneratedRowsLoadInput } from "./abstractions.js";
+import type { GeneratedRowsVm } from "./abstractions.js";
+import type { IGeneratedRowsPresenter } from "./abstractions.js";
 
 /** The preview of one sent list node. */
 interface GeneratedEntry {
@@ -206,10 +209,11 @@ class GeneratedRowsPresenterImpl implements IGeneratedRowsPresenter {
             readAt: new Date().toISOString()
         };
         const index = this.entries.findIndex(item => item.nodeId === node.id);
-        this.entries =
-            index === -1
-                ? [...this.entries, entry]
-                : this.entries.map((item, at) => (at === index ? entry : item));
+        if (index === -1) {
+            this.entries = [...this.entries, entry];
+            return;
+        }
+        this.entries = this.entries.map((item, at) => (at === index ? entry : item));
     }
 
     private removeEntry(nodeId: string): void {

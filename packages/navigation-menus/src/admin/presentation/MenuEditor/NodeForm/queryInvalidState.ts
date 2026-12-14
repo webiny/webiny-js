@@ -1,6 +1,7 @@
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { QueryInvalidPreviewSignal } from "../ListPreview/abstractions.js";
-import type { NodePlacement, QueryInvalidVm } from "./abstractions.js";
+import type { NodePlacement } from "./abstractions.js";
+import type { QueryInvalidVm } from "./abstractions.js";
 
 const QUERY_INVALID = "queryInvalid";
 const TAG = "Rule invalid";
@@ -19,7 +20,7 @@ export interface QueryInvalidInput {
     buildIssues: MenuNodeIssue[];
     /**
      * `ListPreviewVm.signal`: the last answer's, kept while a newer request loads and after a
-     * failed request (check N10); null without a preview (no `canEdit`, or no answer yet).
+     * failed request; null without a preview (no `canEdit`, or no answer yet).
      */
     preview: QueryInvalidPreviewSignal | null;
     /** `latestRevisionId === publishedRevisionId`. */
@@ -38,8 +39,7 @@ export interface QueryInvalidInput {
  * the preview still reports a `data` issue or a query error. Without a preview, only while the
  * published revision is the latest and the node's data is unchanged, so a saved fix or a fixed
  * unpublished draft never brings it back. In that unconfirmed case (a draft, or an edited node,
- * with a preview to load) a softer notice asks the user to load the preview (user decision
- * 2026-12-09); no query runs on its own.
+ * with a preview to load) a softer notice asks the user to load the preview; no query runs on its own.
  */
 export const queryInvalidState = (input: QueryInvalidInput): QueryInvalidVm | null => {
     if (!input.buildIssues.some(issue => issue.code === QUERY_INVALID)) {

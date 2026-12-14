@@ -1,11 +1,9 @@
-import {
-    makeAutoObservable,
-    compareStructural,
-    computed,
-    observableRef,
-    reaction,
-    runInAction
-} from "mobx";
+import { makeAutoObservable } from "mobx";
+import { compareStructural } from "mobx";
+import { computed } from "mobx";
+import { observableRef } from "mobx";
+import { reaction } from "mobx";
+import { runInAction } from "mobx";
 import type { IReactionDisposer } from "mobx";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -14,57 +12,47 @@ import { KeptRowsReport } from "~/admin/presentation/ListQuery/KeptRowsReport.js
 import type { KeptFormState } from "~/admin/config/KeptFormState.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { SettingsFieldConfig } from "~/admin/config/types.js";
-import type { MenuBuildStatus, MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuCopyRoot } from "~/admin/domain/MenuCopyItem.js";
-import type {
-    MenuDetails,
-    MenuEditToken,
-    MenuGroupData,
-    MenuRecordData,
-    MenuRevisionData,
-    MenuWriteResult
-} from "~/admin/domain/MenuDetails.js";
+import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
+import type { MenuRecordData } from "~/admin/domain/MenuDetails.js";
+import type { MenuRevisionData } from "~/admin/domain/MenuDetails.js";
+import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import type { NavigationMenuStaleErrorData } from "~/admin/domain/errors.js";
 import type { NavigationMenuValidationIssue } from "~/admin/domain/errors.js";
-import { canHaveChildren, canMoveTo } from "~/admin/domain/menuTree/canMoveTo.js";
-import type {
-    EditorNode,
-    NodeKindResolver,
-    NodePosition
-} from "~/admin/domain/menuTree/EditorNode.js";
-import {
-    indentPosition,
-    isSamePosition,
-    moveDownPosition,
-    moveUpPosition,
-    outdentPosition
-} from "~/admin/domain/menuTree/movePositions.js";
+import { canHaveChildren } from "~/admin/domain/menuTree/canMoveTo.js";
+import { canMoveTo } from "~/admin/domain/menuTree/canMoveTo.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
+import type { NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
+import { indentPosition } from "~/admin/domain/menuTree/movePositions.js";
+import { isSamePosition } from "~/admin/domain/menuTree/movePositions.js";
+import { moveDownPosition } from "~/admin/domain/menuTree/movePositions.js";
+import { moveUpPosition } from "~/admin/domain/menuTree/movePositions.js";
+import { outdentPosition } from "~/admin/domain/menuTree/movePositions.js";
 import type { UnsavedEdit } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
-import {
-    describeUnsavedEdits,
-    unsavedEditsAsText
-} from "~/admin/domain/menuTree/describeUnsavedEdits.js";
+import { describeUnsavedEdits } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
+import { unsavedEditsAsText } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
 import { splitTombstones } from "~/admin/domain/menuTree/splitTombstones.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
-import {
-    insertNode,
-    moveNode,
-    removeNode,
-    updateNode as updateTreeNode
-} from "~/admin/domain/menuTree/treeEdits.js";
+import { insertNode } from "~/admin/domain/menuTree/treeEdits.js";
+import { moveNode } from "~/admin/domain/menuTree/treeEdits.js";
+import { removeNode } from "~/admin/domain/menuTree/treeEdits.js";
+import { updateNode as updateTreeNode } from "~/admin/domain/menuTree/treeEdits.js";
 import { liftChildren } from "~/admin/domain/menuTree/treeEdits.js";
-import {
-    countDescendants,
-    countListNodes,
-    depthOf,
-    findNode,
-    listNodesInOrder,
-    nodePath,
-    visibleOrder
-} from "~/admin/domain/menuTree/treeQueries.js";
+import { countDescendants } from "~/admin/domain/menuTree/treeQueries.js";
+import { countListNodes } from "~/admin/domain/menuTree/treeQueries.js";
+import { depthOf } from "~/admin/domain/menuTree/treeQueries.js";
+import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
+import { listNodesInOrder } from "~/admin/domain/menuTree/treeQueries.js";
+import { nodePath } from "~/admin/domain/menuTree/treeQueries.js";
+import { visibleOrder } from "~/admin/domain/menuTree/treeQueries.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
@@ -78,7 +66,9 @@ import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js
 import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.js";
-import { generateNodeId, MAX_LIST_NODES, MAX_NODE_DEPTH } from "~/shared/menuTree.js";
+import { generateNodeId } from "~/shared/menuTree.js";
+import { MAX_LIST_NODES } from "~/shared/menuTree.js";
+import { MAX_NODE_DEPTH } from "~/shared/menuTree.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { TypeChangeText } from "./TypeChangeText.js";
 import { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
@@ -102,26 +92,25 @@ import type { MenuActionSubject } from "../menuActionState.js";
 import { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
 import type { CopyEditorHost } from "./CopyEditorHost.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
-import type {
-    EditorDialog,
-    EditorNodeType,
-    EditorReadOnlyReason,
-    EditorStatus,
-    IMenuEditorPresenter,
-    LanguageSwitchOption,
-    MenuEditorLoadInput,
-    MenuEditorVm,
-    MoveDirection,
-    RevisionDeleteOutcome,
-    SiblingDirection,
-    StaleCause,
-    ViewedRevision
-} from "./abstractions.js";
+import type { EditorDialog } from "./abstractions.js";
+import type { EditorNodeType } from "./abstractions.js";
+import type { EditorReadOnlyReason } from "./abstractions.js";
+import type { EditorStatus } from "./abstractions.js";
+import type { IMenuEditorPresenter } from "./abstractions.js";
+import type { LanguageSwitchOption } from "./abstractions.js";
+import type { MenuEditorLoadInput } from "./abstractions.js";
+import type { MenuEditorVm } from "./abstractions.js";
+import type { MoveDirection } from "./abstractions.js";
+import type { RevisionDeleteOutcome } from "./abstractions.js";
+import type { SiblingDirection } from "./abstractions.js";
+import type { StaleCause } from "./abstractions.js";
+import type { ViewedRevision } from "./abstractions.js";
 import { EditorCopies } from "./EditorCopies.js";
 import type { EditorCopiesHost } from "./EditorCopiesHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import { createNodeKinds } from "./editorNodeKinds.js";
-import { editorStatus, revisionStatus } from "./editorStatus.js";
+import { editorStatus } from "./editorStatus.js";
+import { revisionStatus } from "./editorStatus.js";
 import type { MenuIssues } from "./mapValidationIssues.js";
 import type { NodeValidationIssues } from "./mapValidationIssues.js";
 import { mapValidationIssues } from "./mapValidationIssues.js";
@@ -160,7 +149,7 @@ const PUBLISH_REVISION_REASON = "Open the latest revision to publish.";
 const PUBLISH_SAVING_REASON = "Wait for the save to finish.";
 const NOTHING_TO_PUBLISH_REASON = "Nothing to publish: the latest revision is live.";
 const SAVED_TEXT = "Menu saved.";
-// Placeholders: the loader over the editor while a write runs.
+// Loader texts over the editor while a write runs.
 const SAVING_TEXT = "Saving…";
 const PUBLISHING_TEXT = "Publishing…";
 const FIX_ERRORS_TEXT = "Fix the errors before saving.";
@@ -522,8 +511,10 @@ class MenuEditorPresenterImpl
 
         const languages = this.listLanguages ? this.listLanguages.execute() : Promise.resolve(null);
 
-        // One request for the menu data; node types, node fields and languages answer from the
-        // session cache after the first editor open.
+        /*
+         * One request for the menu data; node types, node fields and languages answer from the
+         * session cache after the first editor open.
+         */
         const [loadResult, nodeTypesResult, nodeFieldsResult, languagesResult] = await Promise.all([
             this.loadMenuEditor.execute(input.menuId, input.revision ?? "latest"),
             this.listNodeTypes.execute(),
@@ -560,13 +551,14 @@ class MenuEditorPresenterImpl
             this.group = details.group;
             this.record = details.record;
             this.token = details.token;
-            this.viewingRevision = isRevisionView
-                ? {
-                      id: details.menu.id,
-                      version: details.menu.version,
-                      status: details.menu.status
-                  }
-                : null;
+            this.viewingRevision = null;
+            if (isRevisionView) {
+                this.viewingRevision = {
+                    id: details.menu.id,
+                    version: details.menu.version,
+                    status: details.menu.status
+                };
+            }
             this.serverNodeTypes = nodeTypes;
             this.nodeFields = nodeFields;
             this.copies = copies;
@@ -1053,9 +1045,11 @@ class MenuEditorPresenterImpl
         // After the save's `await`, so outside the action (MobX strict mode).
         runInAction(() => {
             this.setSaving(true, PUBLISHING_TEXT);
-            // Publishing starts the group build; its message reads the status back. Marked before
-            // the request: the message can come back before the response, and a mark made after
-            // it would drop that read.
+            /*
+             * Publishing starts the group build; its message reads the status back. Marked before
+             * the request: the message can come back before the response, and a mark made after
+             * it would drop that read.
+             */
             this.build.markBuilding();
         });
         const result = await this.publishMenu.execute(token.latestRevisionId, token);

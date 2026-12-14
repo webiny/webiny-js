@@ -1,22 +1,23 @@
-import React, { useCallback, useEffect, useRef } from "react";
+import React from "react";
+import { useCallback } from "react";
+import { useEffect } from "react";
+import { useRef } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import {
-    Alert,
-    Button,
-    Card,
-    EmptyState,
-    Grid,
-    Heading,
-    Input,
-    type InputProps,
-    RadioGroup,
-    Select,
-    Separator,
-    Switch,
-    Tag,
-    Text,
-    type SelectOptionDto
-} from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Card } from "@webiny/admin-ui";
+import { EmptyState } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import type { InputProps } from "@webiny/admin-ui";
+import { RadioGroup } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
+import { Switch } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import type { SelectOptionDto } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { SimpleForm } from "@webiny/app-admin/components/SimpleForm/index.js";
@@ -25,7 +26,8 @@ import type { KeptFormState } from "~/admin/config/KeptFormState.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
-import type { NodeFormVm, NodeTypeOption } from "../NodeForm/abstractions.js";
+import type { NodeFormVm } from "../NodeForm/abstractions.js";
+import type { NodeTypeOption } from "../NodeForm/abstractions.js";
 import { BASIC_GROUP } from "../nodeTypeGroups.js";
 import { FieldErrorFocus } from "./FieldErrorFocus.js";
 import { ListPreviewWidget } from "./ListPreviewWidget.js";
@@ -175,8 +177,10 @@ interface DataFormProps extends NodeFormProps {
  */
 const DataForm = createReactiveComponent(({ presenter, node, vm, slot }: DataFormProps) => {
     const nodeId = node.id;
-    // Stable (`NodeDataFormProps`): a form may list them in its effects. `onChange` writes to the
-    // selected node; `onTargetTitle` is bound to this node.
+    /*
+     * Stable (`NodeDataFormProps`): a form may list them in its effects. `onChange` writes to the
+     * selected node; `onTargetTitle` is bound to this node.
+     */
     const onChange = useCallback(
         (data: Record<string, unknown>) => presenter.nodeForm.setData(data),
         [presenter]
@@ -483,8 +487,10 @@ export const NodeFormPanel = createReactiveComponent(({ presenter }: NodeFormPan
     const fields = useRef<HTMLDivElement>(null);
     const pending = useRef<PendingFocus | null>(null);
     const focusErrorRequest = presenter.focusErrorRequest;
-    // The request at mount counts as handled: selecting a node or a remount never moves the focus.
-    // A load that applied kept issues leaves its request open, so the first mount focuses them.
+    /*
+     * The request at mount counts as handled: selecting a node or a remount never moves the focus.
+     * A load that applied kept issues leaves its request open, so the first mount focuses them.
+     */
     let initialRequest = focusErrorRequest;
     if (presenter.openedWithIssues) {
         initialRequest = focusErrorRequest - 1;
@@ -504,8 +510,10 @@ export const NodeFormPanel = createReactiveComponent(({ presenter }: NodeFormPan
             pending.current = null;
         }
     }, [presenter]);
-    // After a rejected save selected the first flagged node: its first wrapper with an issue, in
-    // DOM order, takes the focus. A form still loading takes it once its control is there.
+    /*
+     * After a rejected save selected the first flagged node: its first wrapper with an issue, in
+     * DOM order, takes the focus. A form still loading takes it once its control is there.
+     */
     useEffect(() => {
         if (handledRequest.current === focusErrorRequest) {
             return;
@@ -576,8 +584,11 @@ export const NodeFormPanel = createReactiveComponent(({ presenter }: NodeFormPan
     if (!presenter.listPreview.vm.visible) {
         return <SimpleForm size={"lg"}>{card}</SimpleForm>;
     }
-    // A list node: the form and its preview side by side, wrapping when narrow; nothing sits under them. One frame for both, wide enough for the two
-    // columns, so a wrapped preview has the form's width.
+    /*
+     * A list node: the form and its preview side by side, wrapping when narrow; nothing sits
+     * under them. One frame for both, wide enough for the
+     * two columns, so a wrapped preview has the form's width.
+     */
     return (
         <SimpleForm size={"xl"}>
             <div className={"flex flex-wrap gap-md items-start"}>

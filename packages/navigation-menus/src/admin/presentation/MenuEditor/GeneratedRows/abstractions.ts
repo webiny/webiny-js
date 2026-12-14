@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { ListNodePreview, ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
+import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
+import type { ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { GeneratedRows } from "~/admin/domain/menuTree/toTreeNodes.js";
 

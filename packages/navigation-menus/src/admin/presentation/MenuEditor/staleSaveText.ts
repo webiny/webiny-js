@@ -41,12 +41,14 @@ export const staleSaveText = (input: StaleSaveTextInput): StaleSaveText => {
         }
         case "editor": {
             const savedBy = input.savedBy || SOMEONE;
+            let before = `${savedBy} saved this menu`;
+            if (input.savedOn) {
+                before = `${before} `;
+            }
             return {
                 title,
                 description: {
-                    before: input.savedOn
-                        ? `${savedBy} saved this menu `
-                        : `${savedBy} saved this menu`,
+                    before,
                     time: input.savedOn,
                     after: `. ${ending}`
                 }

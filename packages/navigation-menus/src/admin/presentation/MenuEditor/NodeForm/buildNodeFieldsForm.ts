@@ -1,10 +1,9 @@
-import type {
-    FieldRendererName,
-    IFieldBuilder,
-    IFieldBuilderRegistry,
-    IFormModelConfig
-} from "@webiny/app-admin/features/formModel/index.js";
-import type { NodeFieldDefinition, NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
+import type { FieldRendererName } from "@webiny/app-admin/features/formModel/index.js";
+import type { IFieldBuilder } from "@webiny/app-admin/features/formModel/index.js";
+import type { IFieldBuilderRegistry } from "@webiny/app-admin/features/formModel/index.js";
+import type { IFormModelConfig } from "@webiny/app-admin/features/formModel/index.js";
+import type { NodeFieldDefinition } from "~/admin/domain/NodeFieldDefinition.js";
+import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 
 /** Called with the field id and the form value after each change of a custom field. */
 export type NodeFieldChangeHandler = (fieldId: string, value: unknown) => void;
@@ -55,34 +54,36 @@ export const buildNodeFieldsForm = (
     readOnly: boolean,
     onChange: NodeFieldChangeHandler,
     lockNonTranslatable = false
-): IFormModelConfig => ({
-    fields: registry => {
-        const builders: Record<string, IFieldBuilder> = {};
-        for (const definition of fields.fields) {
-            const { fieldId } = definition;
-            const locked = lockNonTranslatable && !definition.translatable;
-            const builder = createBuilder(registry, definition)
-                .label(definition.label)
-                .renderer(
-                    (definition.renderer as FieldRendererName | undefined) ??
-                        DEFAULT_RENDERERS[definition.type]
-                )
-                .disabled(readOnly || locked)
-                .afterChange(value => onChange(fieldId, value));
-            if (locked) {
-                builder.note(NOT_TRANSLATED_TEXT);
-            } else if (definition.description) {
-                builder.note(definition.description);
+): IFormModelConfig => {
+    const config: IFormModelConfig = {
+        fields: registry => {
+            const builders: Record<string, IFieldBuilder> = {};
+            for (const definition of fields.fields) {
+                const { fieldId } = definition;
+                const locked = lockNonTranslatable && !definition.translatable;
+                const builder = createBuilder(registry, definition)
+                    .label(definition.label)
+                    .renderer(
+                        (definition.renderer as FieldRendererName | undefined) ??
+                            DEFAULT_RENDERERS[definition.type]
+                    )
+                    .disabled(readOnly || locked)
+                    .afterChange(value => onChange(fieldId, value));
+                if (locked) {
+                    builder.note(NOT_TRANSLATED_TEXT);
+                } else if (definition.description) {
+                    builder.note(definition.description);
+                }
+                if (Object.hasOwn(values, fieldId)) {
+                    builder.defaultValue(values[fieldId]);
+                }
+                builders[fieldId] = builder;
             }
-            if (Object.hasOwn(values, fieldId)) {
-                builder.defaultValue(values[fieldId]);
-            }
-            builders[fieldId] = builder;
+            return builders;
         }
-        return builders;
-    },
-    layout:
-        fields.layout.length > 0
-            ? layout => fields.layout.map(row => layout.row(...row))
-            : undefined
-});
+    };
+    if (fields.layout.length > 0) {
+        config.layout = layout => fields.layout.map(row => layout.row(...row));
+    }
+    return config;
+};

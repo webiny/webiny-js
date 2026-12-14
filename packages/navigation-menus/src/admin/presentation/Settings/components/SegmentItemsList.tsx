@@ -1,7 +1,8 @@
 import React from "react";
 import { Accordion } from "@webiny/admin-ui";
 import type { SettingRowVm } from "../SettingRowVm.js";
-import type { SettingSegmentItemVm, SettingsSectionVm } from "../SettingsSectionVm.js";
+import type { SettingSegmentItemVm } from "../SettingsSectionVm.js";
+import type { SettingsSectionVm } from "../SettingsSectionVm.js";
 import type { SegmentListProps } from "./SegmentListProps.js";
 import { SegmentItem } from "./SegmentItem.js";
 
@@ -38,7 +39,7 @@ export const SegmentItemsList = ({ section, segmentList, renderRows }: SegmentIt
 
     return (
         <Accordion variant={"container"} border={"accent"}>
-            {defaults && renderItem(defaults)}
+            {defaults ? renderItem(defaults) : null}
             {items.map(renderItem)}
         </Accordion>
     );

@@ -1,11 +1,20 @@
-import React, { useEffect, useMemo } from "react";
+import React from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Button, EmptyState, OverlayLoader } from "@webiny/admin-ui";
-import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { EmptyState } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
+import { DiContainerProvider } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
 import { useRouter } from "@webiny/app/router.js";
 import { useRoute } from "@webiny/app/router.js";
 import { Breadcrumb } from "@webiny/app-admin/config/AdminConfig/Breadcrumbs.js";
-import { LeftPanel, RightPanel, SplitView } from "@webiny/app-admin/components/SplitView/index.js";
+import { LeftPanel } from "@webiny/app-admin/components/SplitView/index.js";
+import { RightPanel } from "@webiny/app-admin/components/SplitView/index.js";
+import { SplitView } from "@webiny/app-admin/components/SplitView/index.js";
 import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.js";
 import { useNavigationMenusConfig } from "~/admin/config/useNavigationMenusConfig.js";
 import { Routes } from "~/admin/routes.js";
@@ -102,8 +111,10 @@ const MenuEditorContent = createReactiveComponent(
             return () => presenter.dispose();
         }, [presenter]);
 
-        // `drawer=settings` opens the drawer once the menu has loaded, then leaves the route; the scope
-        // key has no `drawer`, so nothing remounts and a later load does not open it again.
+        /*
+         * `drawer=settings` opens the drawer once the menu has loaded, then leaves the route; the scope
+         * key has no `drawer`, so nothing remounts and a later load does not open it again.
+         */
         const loaded = !presenter.vm.loading && presenter.vm.latestRevisionId !== null;
         useEffect(() => {
             if (drawer !== "settings" || !loaded) {

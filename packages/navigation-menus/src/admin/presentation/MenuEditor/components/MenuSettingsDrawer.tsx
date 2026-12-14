@@ -1,6 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Drawer, Tabs } from "@webiny/admin-ui";
+import { Drawer } from "@webiny/admin-ui";
+import { Tabs } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { MenuSettingsGeneralTab } from "./MenuSettingsGeneralTab.js";
 import { MenuSettingsUrlsTab } from "./MenuSettingsUrlsTab.js";

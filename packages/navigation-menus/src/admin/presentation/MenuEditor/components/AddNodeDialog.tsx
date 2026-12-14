@@ -1,11 +1,18 @@
-import React, { useState } from "react";
+import React from "react";
+import { useState } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Dialog, Icon, Input, List, Separator } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Separator } from "@webiny/admin-ui";
 import { ReactComponent as CategoryIcon } from "@webiny/icons/category.svg";
 import { ReactComponent as InfoIcon } from "@webiny/icons/info.svg";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
-import type { AddNodeDialogState, EditorNodeType, IMenuEditorPresenter } from "../abstractions.js";
+import type { AddNodeDialogState } from "../abstractions.js";
+import type { EditorNodeType } from "../abstractions.js";
+import type { IMenuEditorPresenter } from "../abstractions.js";
 import { groupNodeTypes } from "../nodeTypeGroups.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 

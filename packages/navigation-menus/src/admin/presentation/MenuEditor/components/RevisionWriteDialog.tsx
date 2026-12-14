@@ -1,7 +1,10 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, Dialog, Text } from "@webiny/admin-ui";
-import type { IMenuEditorPresenter, RevisionWriteDialogState } from "../abstractions.js";
+import { Button } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { RevisionWriteDialogState } from "../abstractions.js";
 
 export interface RevisionWriteDialogProps {
     presenter: IMenuEditorPresenter;

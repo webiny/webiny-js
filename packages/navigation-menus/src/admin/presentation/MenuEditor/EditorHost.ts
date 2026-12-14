@@ -16,7 +16,7 @@ export interface EditorHost {
     readonly vm: MenuEditorVm;
     /** Set by the view through `setNotifier`; null before. */
     readonly notifier: EditorNotifier | null;
-    /** The editor's generated rows; the list preview reads and feeds this instance (check N2). */
+    /** The editor's generated rows; the list preview reads and feeds this instance. */
     readonly generated: GeneratedRowsPresenter.Interface;
     readonly listPreview: ListPreviewPresenter.Interface;
     readonly menuSettings: MenuSettingsPresenter.Interface;

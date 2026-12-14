@@ -1,5 +1,9 @@
-import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
-import type { MenuBuildLanguage, MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
+import type { MenuBuildLanguage } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { TextWithTime } from "~/admin/domain/TextWithTime.js";
 import { GetMenuBuildStatusUseCase } from "~/admin/features/GetMenuBuildStatus/abstractions.js";
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
@@ -9,14 +13,12 @@ import type { EditorHost } from "../EditorHost.js";
 import { NotBuiltReason } from "../../NotBuiltReason.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { BuildStatusPresenter as Abstraction } from "./abstractions.js";
-import type {
-    BuildLanguageLine,
-    BuildLanguageState,
-    BuildStatusKind,
-    BuildStatusStartInput,
-    BuildStatusVm,
-    IBuildStatusPresenter
-} from "./abstractions.js";
+import type { BuildLanguageLine } from "./abstractions.js";
+import type { BuildLanguageState } from "./abstractions.js";
+import type { BuildStatusKind } from "./abstractions.js";
+import type { BuildStatusStartInput } from "./abstractions.js";
+import type { BuildStatusVm } from "./abstractions.js";
+import type { IBuildStatusPresenter } from "./abstractions.js";
 import { buildStatusState } from "./buildStatusState.js";
 
 /** The build message reads the status back; this read only covers a message that never came. */
@@ -214,8 +216,10 @@ class BuildStatusPresenterImpl implements IBuildStatusPresenter {
         if (!input?.canEdit || !input.hasPublished) {
             return;
         }
-        // Marked before the request: the build message can come back before the response,
-        // and a mark made after it would drop that message's read.
+        /*
+         * Marked before the request: the build message can come back before the response,
+         * and a mark made after it would drop that message's read.
+         */
         this.markBuilding();
         const result = await this.rebuildMenu.execute(input.menuId);
         if (result.isFail()) {

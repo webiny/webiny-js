@@ -1,6 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Grid } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Grid } from "@webiny/admin-ui";
 import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
 
 export interface NodeCopyProblemAlertProps {

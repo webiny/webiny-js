@@ -259,8 +259,10 @@ export class RevisionWrites {
             const otherRevision = this.writesAnotherRevision(action, revisionId);
             runInAction(() => {
                 host.setSaving(false);
-                // Node ids are shared between revisions: another revision's issues would
-                // flag and select nodes of the viewed, read-only tree.
+                /*
+                 * Node ids are shared between revisions: another revision's issues would
+                 * flag and select nodes of the viewed, read-only tree.
+                 */
                 if (otherRevision && error.is("NavigationMenus/Menu/ValidationError")) {
                     if (action === "unpublish" || revisionId === null || version === null) {
                         host.notifier?.error(error.message);

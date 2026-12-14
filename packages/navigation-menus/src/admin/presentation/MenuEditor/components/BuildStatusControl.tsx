@@ -1,7 +1,11 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, Link, Tag, Tooltip } from "@webiny/admin-ui";
-import type { ButtonProps, TagProps } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Link } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import type { ButtonProps } from "@webiny/admin-ui";
+import type { TagProps } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import type { BuildStatusKind } from "../BuildStatus/abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";

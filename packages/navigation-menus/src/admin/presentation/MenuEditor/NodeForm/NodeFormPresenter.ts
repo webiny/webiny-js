@@ -1,11 +1,16 @@
-import { makeAutoObservable, compareStructural, computed, observableRef, reaction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { compareStructural } from "mobx";
+import { computed } from "mobx";
+import { observableRef } from "mobx";
+import { reaction } from "mobx";
 import type { IReactionDisposer } from "mobx";
 import type React from "react";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import type { IFormModel } from "@webiny/app-admin/features/formModel/index.js";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { findNode, nodePath } from "~/admin/domain/menuTree/treeQueries.js";
+import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
+import { nodePath } from "~/admin/domain/menuTree/treeQueries.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { OverridableSetting } from "~/admin/domain/OverridableSetting.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
@@ -18,14 +23,12 @@ import type { EditorHost } from "../EditorHost.js";
 import type { NodeValidationIssues } from "../mapValidationIssues.js";
 import { groupNodeTypes } from "../nodeTypeGroups.js";
 import { NodeFormPresenter as Abstraction } from "./abstractions.js";
-import type {
-    INodeFormPresenter,
-    NodeFormKind,
-    NodeFormVm,
-    NodePlacement,
-    NodePlacementVm,
-    NodeTypeOption
-} from "./abstractions.js";
+import type { INodeFormPresenter } from "./abstractions.js";
+import type { NodeFormKind } from "./abstractions.js";
+import type { NodeFormVm } from "./abstractions.js";
+import type { NodePlacement } from "./abstractions.js";
+import type { NodePlacementVm } from "./abstractions.js";
+import type { NodeTypeOption } from "./abstractions.js";
 import { buildNodeFieldsForm } from "./buildNodeFieldsForm.js";
 import { FlaggedText } from "./FlaggedText.js";
 import { NodeCopy } from "./NodeCopy.js";
@@ -182,6 +185,11 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         if (host.copyEditor.vm.reviewActive) {
             flaggedText = FlaggedText.from(host.copyEditor.vm.flaggedPosition).toString();
         }
+        let copyNote: string | null = null;
+        // Only where sync replaces something in the form: the data form or the placement.
+        if (host.vm.isCopy && node.sourceNodeId && (config?.form || nodeType?.expands)) {
+            copyNote = copyNoteText(host.vm.sourceLanguageLabel ?? "");
+        }
         const breadcrumb = nodePath(host.vm.tree, node.id)
             .map(ancestor => ancestor.title || this.typeLabel(ancestor.type))
             .join(PATH_SEPARATOR);
@@ -202,7 +210,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             issueKeys,
             queryInvalid: queryInvalidState({
                 buildIssues: host.nodeBuildIssues(node.id),
-                // Kept while a newer request loads and after a failed request (check N10).
+                // Kept while a newer request loads and after a failed request.
                 preview: host.listPreview.vm.signal,
                 publishedIsLatest:
                     host.vm.publishedRevisionId !== null &&
@@ -218,11 +226,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             titleTag: config?.titleFallbackTag && !node.title ? config.titleFallbackTag : null,
             titlePlaceholder: config?.titleFallbackTag ? this.targetTitle(node) : "",
             titleDescription: copy?.wasText ?? config?.titleDescription?.(node),
-            // Only where sync replaces something in the form: the data form or the placement.
-            copyNote:
-                host.vm.isCopy && node.sourceNodeId && (config?.form || nodeType?.expands)
-                    ? copyNoteText(host.vm.sourceLanguageLabel ?? "")
-                    : null,
+            copyNote,
             copy,
             flaggedText,
             overrides: this.overrides(host, node, nodeType, kind === "readOnly", issues)
@@ -322,9 +326,10 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             return;
         }
         const inherited = host.menuSettings.inheritedFor(node, setting.settingKey);
-        const value = inherited
-            ? inherited.value
-            : host.menuSettings.nodeEmptyValue(setting.settingKey);
+        let value = host.menuSettings.nodeEmptyValue(setting.settingKey);
+        if (inherited) {
+            value = inherited.value;
+        }
         this.setOverride(overrideKey, value);
     }
 
@@ -478,9 +483,10 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
      * per key); nothing from a preview that is not ready.
      */
     private issues(host: EditorHost, node: EditorNode): NodeValidationIssues {
-        const saved = Object.hasOwn(host.vm.nodeIssues, node.id)
-            ? host.vm.nodeIssues[node.id]
-            : NO_ISSUES;
+        let saved = NO_ISSUES;
+        if (Object.hasOwn(host.vm.nodeIssues, node.id)) {
+            saved = host.vm.nodeIssues[node.id];
+        }
         const preview = host.listPreview.vm;
         if (!preview.visible || preview.notReady !== null || preview.issues.length === 0) {
             return saved;
@@ -537,7 +543,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
 
     /**
      * A node row (node scope): the node's own entry, keyed by `overrideKey`, goes in
-     * front of the inherited chain and wins when the node owns the key (preflight F5).
+     * front of the inherited chain and wins when the node owns the key.
      */
     private overrideRow(
         host: EditorHost,

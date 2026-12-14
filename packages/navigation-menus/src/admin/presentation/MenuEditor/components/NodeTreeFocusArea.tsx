@@ -46,9 +46,11 @@ export const NodeTreeFocusArea = createReactiveComponent(
             if (event.target !== event.currentTarget) {
                 return;
             }
-            // Alt+arrows always prevent the default, even when nothing moves, so the browser's
-            // Back / Forward never fires from the tree. Tab is not a tree key:
-            // focus leaves the tree.
+            /*
+             * Alt+arrows always prevent the default, even when nothing moves, so the browser's
+             * Back / Forward never fires from the tree. Tab is not a tree key:
+             * focus leaves the tree.
+             */
             const altMove = event.altKey && ARROW_KEYS.includes(event.key);
             const { vm } = presenter;
             const blocked =
