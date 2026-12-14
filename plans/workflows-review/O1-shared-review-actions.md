@@ -364,3 +364,7 @@ grep -rnE "(Approve|Reject|Start|TakeOver|Reassign|Restart)(CmsEntry|WebsiteBuil
 ## Ordering note (added when O7 was built first)
 
 O7 landed before O1. Where the moved code converts unknown errors or picks a log cause, use O7's `PersistenceError` statics instead of the `error instanceof Error ? error : new Error(String(error))` and `hasErrorSource(e) ? e.source : e` patterns.
+
+## Owner decision (2026-12-14)
+
+(a): shared review actions on `WorkflowsQuery`/`WorkflowsMutation` with app-neutral names; the shared endpoint answers for any installed app's review under that app's read rules.

@@ -121,3 +121,7 @@ grep -rn "entryId: ID!" packages/workflows-cms/src/api/graphql/CmsWorkflowsSchem
 1. Step 1: no read inside a loop: one `CmsEntryTargetReader.readMany({ model, targetRevisionIds })` call (`abstractions.ts:30-36`) using the first in-progress review's revision per target; WB `WbPageTargetReader.readMany` (`abstractions.ts:33`). Delete "where the CMS reader's per-request cache applies". `canDelete(target)` stays per target (verify it does no uncached I/O).
 2. Outcomes: a target missing from `readMany` fails the call with NotFound; `!canDelete` skips the target; any non-cancellable review fails the whole call. The `targetRevisionId` filter runs in memory (`ListReviewsByTargets` has no revision filter).
 3. Order: can land before O1; O1 step 7 then keeps `CancelForDeleteParams` with `targetIds`.
+
+## Owner decision (2026-12-14)
+
+Dropped: keep one cancel call per item. Considered and rejected: batching (this plan) and cancelling reviews inside a confirmed delete.

@@ -303,3 +303,11 @@ Feasibility verified on oxlint 1.95.0 (fixable JS-plugin rules, `getAllComments(
 5. `comment-style` (a): skip trailing comments (a token before the comment on the same line).
 6. Step 5.1: `moveDisabledReason` is also in `buildTargetReviewViewModel.ts`, its `.test.ts`, and `getEditorRules.test.ts`.
 7. Step 5.4: match backtick-quoted codes too (`["'\`]`); 4 `` `Workflows/Workflow/Validation` `` references exist.
+
+## Owner decisions (2026-12-14)
+
+Supersedes DECISION NEEDED 1 and 2. Remove all comments in the workflows packages except lint directives
+(`oxlint-disable…`, `@vitest-environment`) and rare "why" comments the code cannot express (a workaround, a
+load-bearing order). Planning ids go everywhere, including GraphQL descriptions. Exported-type `/** */` docs go too.
+Update `ai-context/code-style/comments.md` to state this rule. Code that needs a comment to say what it does should
+be rewritten instead.

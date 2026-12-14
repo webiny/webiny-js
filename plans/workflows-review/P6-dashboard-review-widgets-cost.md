@@ -152,3 +152,7 @@ grep -rn "listNamespaces" packages/app-*/src   # expect no output
 2. Step 1: add `subscribeAll` to every `ReviewActivity` stub: `app-workflows/src/review/testing/fakeReviewActivity.ts` (a `namespaces: null` subscription receives every signal), `review/mounting/ReviewChangeMessageHandler.test.ts:38`, `app-headless-cms-workflows/src/index.test.tsx:129`, `app-website-builder-workflows/src/index.test.tsx:168`, `features/gateway/contentReviewsBindings.test.ts` (cms `:38`, wb `:35`).
 3. The presenter test exists: add the two cases to `packages/app-admin-ui/__tests__/dashboardLayout/DashboardLayoutPresenter.test.ts` (fix the §6 path too).
 4. Step 5: `defaultHidden?: boolean` (optional) on `DashboardWidgetInput`. In `resetToDefault` (`DashboardLayoutPresenter.ts:222-231`) skip `defaultHidden` names in the `_defaultColumns` loop and put them in `_hidden`; keep them in `_defaultColumns` (`:169` reads it when the user adds the widget back).
+
+## Owner decision (2026-12-14)
+
+(b): keep the review widgets visible by default. P6 reduces to its other parts (no model list).

@@ -169,3 +169,10 @@ Check that each run reports tests as passed, not skipped.
 5. §5: note the gate is weaker than the publish rule: `canForcePublish` checks permissions only, while the rule also requires authorization enabled, an admin/API-key identity and no step run.
 6. Options: (b) "variant traffic gets NotFound (SDK fallback unverified)" instead of "silently breaks". Neither (a) nor (b) covers variants already `ready` at bind time; a publish-time gate in the cascade would, at (b)'s cost for non-force publishers; (a) remains preferred.
 7. Cite the augmentation as "the `IScheduleActionErrors` augmentation next to `ApprovedReviewPublishRule`" (O5 moves it), not by line number.
+
+## Owner decision (2026-12-14)
+
+Build (a), narrowed as recommended: marking a variant `ready` (or editing a `ready` one) on a site with a bound pages
+workflow needs force publish on `wb.page`. Option (b) is rejected: workflows must never be skipped automatically.
+Follow-up to record: variants should eventually go through the review flow themselves (option (c), a `wb.variant`
+review target); (a) is the stopgap until then.

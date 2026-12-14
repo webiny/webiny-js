@@ -149,3 +149,7 @@ Run them one at a time.
 3. Tests, `workflowsSchema.test.ts:1079`: replace `...stepFields,` with `...stepFields.filter(field => field !== "config"),`.
 4. Tests, WB reader case: use `asGraphQLUser({ identity: REVIEWER, permissions: WB_READER })` as at `pageWorkflows.test.ts:5,86`; CMS: reuse the reader client pattern at `cmsWorkflowsSchema.test.ts:318`.
 5. Step 1: `stepConfig` stays a `private static` (allowed). `toWorkflow()` copies `steps` with `map`; build the cut config with plain object literals, not spreads of the stored config.
+
+## Owner decision (2026-12-14)
+
+Yes, fix: redact step config for readers who are not workflow editors.

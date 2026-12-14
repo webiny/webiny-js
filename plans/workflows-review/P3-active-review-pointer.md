@@ -163,3 +163,7 @@ the `api-core-ddb` KV implementation.
 4. No backfill needed (verified: at `v6.5.4`, `api-workflows/src/constants.ts` has only `wbyWorkflow` and `wbyWorkflowState`). Delete the backfill part of the decision and step 3, and the "Assumption, not verified" line.
 5. Order: O7 landed (`2a75cf98ed`) without touching `ReviewRepository.ts`; no ordering constraint with it.
 6. Verification: add `review/ReviewRepository.test.ts`, `review/RequestReview.test.ts`, `review/OverrideReview.test.ts`, `review/CancelTargetReviews.test.ts` (fixtures seed several reviews on `article-1#0001`, `__helpers/fixtures.ts:143`). DynamoDB: `yarn test packages/workflows/__tests__/api/review/ReviewRepositoryBatch.test.ts 2>&1 | tail -50` (ddb) and the same with `yarn test:os`. api-workflows CI runs `ddb` and `ddb-os,ddb` (`ci.config.json`), not `sql`.
+
+## Owner decision (2026-12-14)
+
+(b): document only. No pointer, no backfill. Document that workflows on DynamoDB-only slow down as reviews accumulate and recommend ddb-os for workflow-heavy tenants.

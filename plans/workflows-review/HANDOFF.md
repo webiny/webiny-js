@@ -24,11 +24,12 @@ in the UI (2026-12-14). C3 added `src/shared/` to all three packages; the only d
 1. Deeper test pass (owner deferred; `a9bcefcbdc` admin `ReviewableModel` also not deployed yet): `test:ddb`/`test:sql`/pg on all three packages, ai-powerups, activity-log.
 2. Then the plans in [README.md](./README.md); their paths are already rewritten to the new packages.
 
-## Waiting on owner decisions
+## Owner decisions (2026-12-14)
 
-S2, S6, O1, O2 phase 1, O3, O8, P3, P5, P6, P13 — each plan states its options and a recommendation. P4, P13 and O6
-build after O1. P3 had a rework applied as corrections; give it one more review before building (it touches the
-publish guards).
+All recorded at the end of each plan: S2 (a) now, variants as review targets later; S6 fix; O1 (a) workflows root;
+O2 refreshed (22 phases), step type = server title + neutral icon; O3 singletons + dispose; O8 remove all comments
+except lint directives and rare "why" (update `comments.md`); P3 document only; P5 background task; P6 keep widgets
+visible; P13 dropped. P4 and O6 build after O1.
 
 ## How work was done (keep doing it)
 

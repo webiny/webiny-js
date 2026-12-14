@@ -138,3 +138,7 @@ WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/notifications/Revi
 2. Code comment: "Each channel catches per send (R87); a rejection is rethrown after all three settle."
 3. `ReviewNotifierService.test.ts:1154-1161` asserts log order across channels; with concurrency `UNKNOWN_TRANSPORT_TEXT` comes first. Compare sorted lists there.
 4. Line refs: the publish loop is `ReviewSaver.ts:132-136`, `createEvent` at `:144`; O7 part F has landed.
+
+## Owner decision (2026-12-14)
+
+(b): move notifications (websocket, sinks, transports) to a background task per save. Concurrent fan-out in the request is rejected: DynamoDB limits concurrent reads/writes, so unbounded parallel calls are not acceptable.
