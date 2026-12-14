@@ -61,5 +61,7 @@ const cloneNodes = (nodes: NavigationMenuNode[], input: CloneMenuTreeInput): Nav
         children: cloneNodes(node.children, input)
     }));
 
-export const cloneMenuTree = (input: CloneMenuTreeInput): NavigationMenuNode[] =>
-    cloneNodes(toSourceTree(input.sourceTree), input);
+export const cloneMenuTree = (input: CloneMenuTreeInput): NavigationMenuNode[] => {
+    const sourceNodes = toSourceTree(input.sourceTree);
+    return cloneNodes(sourceNodes, input);
+};

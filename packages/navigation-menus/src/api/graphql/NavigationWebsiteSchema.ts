@@ -61,13 +61,17 @@ class NavigationWebsiteSchema_ implements GraphQLSchemaFactory.Interface {
     ): Promise<GraphQLSchemaFactory.SchemaBuilder> {
         const fields = this.nodeFields.list();
         const hasExtensions = fields.length > 0;
-        const extensionsType = hasExtensions
-            ? `
+        let extensionsType = "";
+        if (hasExtensions) {
+            const extensionFields = fields.map(
+                field => `${field.fieldId}: ${GRAPHQL_TYPES[field.type]}`
+            );
+            extensionsType = `
             type NavigationMenuNodeExtensions {
-                ${fields.map(field => `${field.fieldId}: ${GRAPHQL_TYPES[field.type]}`).join("\n")}
+                ${extensionFields.join("\n")}
             }
-            `
-            : "";
+            `;
+        }
 
         builder.addTypeDefs(/* GraphQL */ `
             ${extensionsType}

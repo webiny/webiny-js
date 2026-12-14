@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
-import {
-    generateNodeId,
-    MAX_LIST_NODES,
-    MAX_NODE_DEPTH,
-    MAX_TOTAL_NODES,
-    NODE_ID_PATTERN
-} from "./menuTree.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { generateNodeId } from "./menuTree.js";
+import { MAX_LIST_NODES } from "./menuTree.js";
+import { MAX_NODE_DEPTH } from "./menuTree.js";
+import { MAX_TOTAL_NODES } from "./menuTree.js";
+import { NODE_ID_PATTERN } from "./menuTree.js";
 
 describe("menuTree", () => {
     it("generates 32 lowercase hex characters matching the node id pattern", () => {

@@ -24,10 +24,11 @@ const longestCommonSubsequence = (a: string[], b: string[]): Set<string> => {
     );
     for (let i = a.length - 1; i >= 0; i--) {
         for (let j = b.length - 1; j >= 0; j--) {
-            lengths[i][j] =
-                a[i] === b[j]
-                    ? lengths[i + 1][j + 1] + 1
-                    : Math.max(lengths[i + 1][j], lengths[i][j + 1]);
+            if (a[i] === b[j]) {
+                lengths[i][j] = lengths[i + 1][j + 1] + 1;
+            } else {
+                lengths[i][j] = Math.max(lengths[i + 1][j], lengths[i][j + 1]);
+            }
         }
     }
     const result = new Set<string>();

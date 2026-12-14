@@ -19,7 +19,8 @@ export interface NavigationSettingsStorageValues {
 
 /** SHA-256 of the stable JSON of the whole stored settings. Key order does not matter. */
 export function hashNavigationSettings(settings: NavigationSettings): string {
+    const stable = stringify({ global: settings.global, languages: settings.languages });
     return createHash("sha256")
-        .update(stringify({ global: settings.global, languages: settings.languages }) ?? "")
+        .update(stable ?? "")
         .digest("hex");
 }

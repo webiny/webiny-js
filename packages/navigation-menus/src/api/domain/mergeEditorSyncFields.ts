@@ -1,5 +1,6 @@
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
-import { deepEqual, walkNodes } from "./tree.js";
+import { deepEqual } from "./tree.js";
+import { walkNodes } from "./tree.js";
 import { stripSyncFields } from "./stripSyncFields.js";
 import { movedNodeIds } from "./movedNodeIds.js";
 
@@ -125,7 +126,8 @@ const removedTombstones = (
             }
             const linked = node.sourceNodeId !== undefined;
             if (linked && !insideRemovedLinked) {
-                result.push(toTombstone(node));
+                const tombstone = toTombstone(node);
+                result.push(tombstone);
             }
             walk(node.children, insideRemovedLinked || linked);
         }
@@ -154,9 +156,13 @@ export const mergeEditorSyncFields = (input: MergeEditorSyncFieldsInput): Naviga
         nodes.map(node => {
             presentIds.add(node.id);
             const previousNode = previous.nodes.get(node.id);
-            const merged = previousNode
-                ? mergeNode(node, previousNode, moved.has(node.id), input.translatableFieldIds)
-                : stripSyncFields(node);
+            let merged: NavigationMenuNode;
+            if (previousNode) {
+                const wasMoved = moved.has(node.id);
+                merged = mergeNode(node, previousNode, wasMoved, input.translatableFieldIds);
+            } else {
+                merged = stripSyncFields(node);
+            }
             return { ...merged, children: mergeTree(node.children) };
         });
 

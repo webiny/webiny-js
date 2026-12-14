@@ -8,7 +8,8 @@ import { stripSyncFields } from "./stripSyncFields.js";
 import { syncLinkedCopyNode } from "./syncLinkedCopyNode.js";
 import { tombstonedSourceIds } from "./tombstonedSourceIds.js";
 import type { SyncLinkedCopyNodeInput } from "./syncLinkedCopyNode.js";
-import { deepEqual, walkNodes } from "./tree.js";
+import { deepEqual } from "./tree.js";
+import { walkNodes } from "./tree.js";
 
 export interface SyncCopyTreeInput {
     /** Through `toSourceTree`. */
@@ -144,7 +145,8 @@ const buildFromSource = (
 };
 
 const previousSiblings = (id: string, state: SyncState): string[] => {
-    const siblings = state.copy.siblings.get(state.copy.parents.get(id) ?? ROOT) ?? [];
+    const parentId = state.copy.parents.get(id) ?? ROOT;
+    const siblings = state.copy.siblings.get(parentId) ?? [];
     return siblings.slice(0, siblings.indexOf(id)).reverse();
 };
 
@@ -166,7 +168,8 @@ const insertNode = (
     while (after && pointers.has(after.id)) {
         after = pointers.get(after.id);
     }
-    children.splice(after ? children.indexOf(after) + 1 : 0, 0, node);
+    const index = after ? children.indexOf(after) + 1 : 0;
+    children.splice(index, 0, node);
     pointers.set(key, node);
 };
 
@@ -196,7 +199,8 @@ const placeNode = (
     const parentId = state.copy.parents.get(copyNode.id) ?? ROOT;
     const container = containerOf(parentId, root, state);
     if (container) {
-        insertNode(container, previousSiblings(copyNode.id, state), node, state);
+        const anchorIds = previousSiblings(copyNode.id, state);
+        insertNode(container, anchorIds, node, state);
     } else {
         let branch = parentId;
         let ancestor = state.copy.parents.get(branch) ?? ROOT;
@@ -208,7 +212,8 @@ const placeNode = (
         }
         node.movedBySync = true;
         node.changedBySync = true;
-        insertNode(target, [branch, ...previousSiblings(branch, state)], node, state);
+        const branchSiblings = previousSiblings(branch, state);
+        insertNode(target, [branch, ...branchSiblings], node, state);
     }
     state.placed.set(copyNode.id, node);
 };
