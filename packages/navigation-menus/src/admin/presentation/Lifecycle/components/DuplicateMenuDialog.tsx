@@ -1,6 +1,9 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Button, Dialog, Input } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
 import type { IDuplicateMenuPresenter } from "../DuplicateMenu/abstractions.js";
@@ -17,8 +20,10 @@ export interface DuplicateMenuDialogProps {
 export const DuplicateMenuDialog = createReactiveComponent(
     ({ presenter, onDuplicated }: DuplicateMenuDialogProps) => {
         const { vm } = presenter;
-        const alert =
-            vm.error ?? (vm.identifierState.kind === "error" ? vm.identifierState.message : null);
+        let alert = vm.error;
+        if (alert === null && vm.identifierState.kind === "error") {
+            alert = vm.identifierState.message;
+        }
 
         const submit = async () => {
             const title = vm.title.trim();

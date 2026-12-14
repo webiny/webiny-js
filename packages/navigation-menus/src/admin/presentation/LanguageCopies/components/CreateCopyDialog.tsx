@@ -1,6 +1,12 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Button, Dialog, RadioGroup, Select, Text, useToast } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { RadioGroup } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import type { ILanguageCopiesPresenter } from "../abstractions.js";

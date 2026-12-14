@@ -1,4 +1,5 @@
-import { compareStructural, reaction } from "mobx";
+import { compareStructural } from "mobx";
+import { reaction } from "mobx";
 import type { IReactionDisposer } from "mobx";
 import type { KeptFormState } from "~/admin/config/KeptFormState.js";
 import type { PendingRow } from "~/admin/domain/listQuery/PendingRow.js";

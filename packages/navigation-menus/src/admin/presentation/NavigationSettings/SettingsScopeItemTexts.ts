@@ -1,4 +1,3 @@
-/** The texts of one scope list item. */
 export class SettingsScopeItemTexts {
     private constructor(
         private readonly setCount: number,

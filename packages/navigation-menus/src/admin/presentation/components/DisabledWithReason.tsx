@@ -1,4 +1,5 @@
-import React, { useId } from "react";
+import React from "react";
+import { useId } from "react";
 import { Tooltip } from "@webiny/admin-ui";
 
 export interface DisabledWithReasonProps {
@@ -6,11 +7,7 @@ export interface DisabledWithReasonProps {
     children: React.ReactElement;
 }
 
-/*
- * A disabled action with its reason on hover and for assistive technology: the repo pattern of
- * `app-headless-cms-workflows/.../CmsReviewMoveEntryAction.tsx` (the `sr-only` class is the one
- * utility class allowed besides `text-neutral-strong`).
- */
+/** A disabled action with its reason on hover and for assistive technology. */
 export const DisabledWithReason = ({ reason, children }: DisabledWithReasonProps) => {
     const descriptionId = useId();
 

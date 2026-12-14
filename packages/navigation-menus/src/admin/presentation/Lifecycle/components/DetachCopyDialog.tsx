@@ -1,6 +1,8 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Button, Dialog } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
 import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
 import type { IDetachCopyPresenter } from "../DetachCopy/abstractions.js";
 
@@ -10,8 +12,10 @@ export interface DetachCopyDialogProps {
 
 export const DetachCopyDialog = createReactiveComponent(({ presenter }: DetachCopyDialogProps) => {
     const { vm } = presenter;
-    const alert =
-        vm.error ?? (vm.identifierState.kind === "error" ? vm.identifierState.message : null);
+    let alert = vm.error;
+    if (alert === null && vm.identifierState.kind === "error") {
+        alert = vm.identifierState.message;
+    }
 
     return (
         <Dialog

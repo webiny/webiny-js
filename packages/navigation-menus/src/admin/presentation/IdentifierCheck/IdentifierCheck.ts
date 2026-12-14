@@ -1,5 +1,8 @@
-import { makeAutoObservable, runInAction } from "mobx";
-import { MAX_SLUG_LENGTH, MIN_SLUG_LENGTH, SLUG_PATTERN } from "~/shared/menuSlug.js";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
+import { MAX_SLUG_LENGTH } from "~/shared/menuSlug.js";
+import { MIN_SLUG_LENGTH } from "~/shared/menuSlug.js";
+import { SLUG_PATTERN } from "~/shared/menuSlug.js";
 import { slugFromTitle } from "~/admin/domain/slugFromTitle.js";
 import type { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import type { IdentifierState } from "./IdentifierState.js";
@@ -128,17 +131,18 @@ export class IdentifierCheck {
     }
 
     private async runCheck(slug: string, sequence: number): Promise<void> {
-        const result = this.groupId
-            ? await this.checkMenuSlug.execute(slug, this.groupId)
-            : await this.checkMenuSlug.execute(slug);
+        const args: [string, string?] = this.groupId ? [slug, this.groupId] : [slug];
+        const result = await this.checkMenuSlug.execute(...args);
         let next: CheckState;
         if (result.isFail()) {
             next = { kind: "error", message: result.error.message };
         } else {
             const check = result.value;
-            next = check.available
-                ? { kind: "available" }
-                : { kind: "taken", takenByTitle: check.takenByTitle ?? slug };
+            if (check.available) {
+                next = { kind: "available" };
+            } else {
+                next = { kind: "taken", takenByTitle: check.takenByTitle ?? slug };
+            }
         }
         if (sequence !== this.sequence) {
             return;

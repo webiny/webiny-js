@@ -1,12 +1,10 @@
 import React from "react";
-import {
-    DatePicker,
-    Input,
-    MultiAutoComplete,
-    MultiSelect,
-    Select,
-    type SelectOptionDto
-} from "@webiny/admin-ui";
+import { DatePicker } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { MultiAutoComplete } from "@webiny/admin-ui";
+import { MultiSelect } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import type { SelectOptionDto } from "@webiny/admin-ui";
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
 import { toInputValue } from "~/admin/domain/listQuery/conditionValue.js";
@@ -52,8 +50,10 @@ export const ConditionValueInput = ({
     onChange
 }: ConditionValueInputProps) => {
     const kind = valueInputKind(field, row.operator);
-    const input =
-        row.input !== undefined ? row.input : toInputValue(field, row.operator, row.value);
+    let input = row.input;
+    if (input === undefined) {
+        input = toInputValue(field, row.operator, row.value);
+    }
     const validation = error ? { isValid: false, message: error } : undefined;
 
     switch (kind) {
@@ -157,7 +157,7 @@ export const ConditionValueInput = ({
         }
         case "date":
         case "dateTime": {
-            /* The picker throws on a date it cannot parse: such a kept value shows as text only. */
+            // The picker throws on a date it cannot parse: such a kept value shows as text only.
             const text = asText(input);
             const parses = text !== "" && !Number.isNaN(Date.parse(text));
             const kept = text !== "" && !parses ? `${text} ${NOT_AVAILABLE_TEXT}` : undefined;

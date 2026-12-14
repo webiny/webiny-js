@@ -1,5 +1,7 @@
 import React from "react";
-import { DropdownMenu, IconButton, useToast } from "@webiny/admin-ui";
+import { DropdownMenu } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
 import { ReactComponent as EditIcon } from "@webiny/icons/edit.svg";
@@ -13,7 +15,8 @@ import { Routes } from "~/admin/routes.js";
 import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";
 import { useRetryDuplicate } from "./useRetryDuplicate.js";
 import { useDetachCopy } from "./useDetachCopy.js";
-import type { IMenuListPresenter, MenuListRow } from "../abstractions.js";
+import type { IMenuListPresenter } from "../abstractions.js";
+import type { MenuListRow } from "../abstractions.js";
 
 const CANNOT_OPEN_WHILE_DUPLICATING = "This menu opens once its duplication finishes.";
 

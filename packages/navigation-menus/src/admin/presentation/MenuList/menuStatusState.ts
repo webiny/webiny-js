@@ -11,9 +11,10 @@ export type MenuStatusKind =
 
 export const menuStatusState = (summary: MenuSummary): MenuStatusKind => {
     if (summary.duplicating) {
-        return summary.duplicate && !summary.duplicate.running
-            ? "duplicationIncomplete"
-            : "duplicating";
+        if (summary.duplicate && !summary.duplicate.running) {
+            return "duplicationIncomplete";
+        }
+        return "duplicating";
     }
     if (summary.slugConflict) {
         return "identifierInUse";

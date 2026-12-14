@@ -6,7 +6,6 @@ export interface NotBuiltReasonTooltipProps {
     children: React.ReactNode;
 }
 
-/** The reason as a tooltip on "Not built" (as `CopyTag` does), when there is one. */
 export const NotBuiltReasonTooltip = ({ reason, children }: NotBuiltReasonTooltipProps) => {
     if (!reason) {
         return <>{children}</>;

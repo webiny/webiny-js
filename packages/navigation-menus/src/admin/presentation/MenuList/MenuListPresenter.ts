@@ -1,4 +1,7 @@
-import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -17,13 +20,11 @@ import { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.js";
 import type { MenuDeleteBlockedCopy } from "../Lifecycle/DeleteMenu/abstractions.js";
 import { BlockedCopy } from "../Lifecycle/DeleteMenu/BlockedCopy.js";
 import { MenuListPresenter as Abstraction } from "./abstractions.js";
-import type {
-    IMenuListPresenter,
-    MenuListExpanded,
-    MenuListRow,
-    MenuListViewModel,
-    MenuRebuildResult
-} from "./abstractions.js";
+import type { IMenuListPresenter } from "./abstractions.js";
+import type { MenuListExpanded } from "./abstractions.js";
+import type { MenuListRow } from "./abstractions.js";
+import type { MenuListViewModel } from "./abstractions.js";
+import type { MenuRebuildResult } from "./abstractions.js";
 import { MenuSummaryDataSource } from "./MenuSummaryDataSource.js";
 import { menuActionState } from "../menuActionState.js";
 import type { MenuActionState } from "../menuActionState.js";
@@ -235,8 +236,10 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         const dataSource = this.dataSource;
         const canMark = dataSource && !this.disposed;
         if (canMark) {
-            // Marked before the request: its build message can come back before the response,
-            // and a mark made after it would drop that message's read.
+            /*
+             * Marked before the request: its build message can come back before the response,
+             * and a mark made after it would drop that message's read.
+             */
             runInAction(() => dataSource.markBuilding(row.summary.groupId));
             this.scheduleRefresh(dataSource.summaries);
         }
