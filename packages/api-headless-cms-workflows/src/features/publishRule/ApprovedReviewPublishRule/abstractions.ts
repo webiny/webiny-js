@@ -14,6 +14,8 @@ export interface ApprovedReviewPublishRuleParams {
      * (immediate publish paths only); `false` by default. The schedule guards never pass it.
      */
     allowForcePublish?: boolean;
+    /* The revision is being created, so it has no review and the lookup is skipped. */
+    newRevision?: boolean;
 }
 
 export interface IApprovedReviewPublishRuleErrors {

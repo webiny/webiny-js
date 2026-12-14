@@ -30,7 +30,8 @@ class RequireApprovedReviewOnRevisionCreatePublishedImpl
         const params: ApprovedReviewPublishRule.Params = {
             namespace,
             targetRevisionId: entry.id,
-            allowForcePublish: true
+            allowForcePublish: true,
+            newRevision: true
         };
         const allowed = await this.forcePublishMarkers.run(() => this.publishRule.check(params));
         if (allowed.isFail()) {

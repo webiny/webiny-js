@@ -4,6 +4,7 @@ import { GetBoundWorkflowUseCase } from "@webiny/api-workflows/features/workflow
 import { GetActiveTargetReviewUseCase } from "@webiny/api-workflows/features/review/GetActiveTargetReview/index.js";
 import { WorkflowsPermissions } from "@webiny/api-workflows/features/permissions/WorkflowsPermissions/index.js";
 import { StepRunScope } from "@webiny/api-workflows/features/stepRun/StepRunScope/index.js";
+import type { ReviewState } from "@webiny/api-workflows/domain/review/types.js";
 import { ReviewPublishBlockedError } from "@webiny/api-workflows/domain/review/errors.js";
 import { ForcePublishMarkers } from "~/features/publishRule/ForcePublishMarkers/index.js";
 import { ScheduledPublishRun } from "~/features/publishRule/ScheduledPublishRun/index.js";
@@ -31,14 +32,17 @@ class ApprovedReviewPublishRuleImpl implements Abstraction.Interface {
             return Result.ok();
         }
 
-        const review = await this.getActiveTargetReview.execute({
-            model: namespace,
-            targetRevisionId
-        });
-        if (review.isFail()) {
-            return Result.fail(review.error);
+        let reviewState: ReviewState | null = null;
+        if (params.newRevision !== true) {
+            const review = await this.getActiveTargetReview.execute({
+                model: namespace,
+                targetRevisionId
+            });
+            if (review.isFail()) {
+                return Result.fail(review.error);
+            }
+            reviewState = review.value?.state ?? null;
         }
-        const reviewState = review.value?.state ?? null;
         if (reviewState === "approved" || reviewState === "overridden") {
             return Result.ok();
         }

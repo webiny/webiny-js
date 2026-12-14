@@ -187,7 +187,7 @@ describe("CMS publish rule (D79, D121)", () => {
     });
 
     it("creates entries and revisions as published with force publish", async () => {
-        const context = await createTestContext();
+        const context = await createTestContext({ legacyPlugins: [countEngineCalls] });
         const model = await getAuthorModel(context);
 
         const created = expectOk(
@@ -205,6 +205,8 @@ describe("CMS publish rule (D79, D121)", () => {
 
         expect(created.status).toBe("published");
         expect(revision.status).toBe("published");
+        // A revision being created has no review, so its lookup is skipped.
+        expect(engineCalls).not.toContain("GetActiveTargetReview");
     });
 
     it("ignores private models such as Website Builder pages (R52)", async () => {
