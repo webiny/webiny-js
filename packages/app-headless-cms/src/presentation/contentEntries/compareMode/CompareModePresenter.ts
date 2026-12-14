@@ -22,7 +22,8 @@ class CompareModePresenterImpl implements Abstraction.Interface {
     private selectedBaselineId: string | null = null;
     private loadingId: string | null = null;
     private error: string | null = null;
-    private filter: Abstraction.Filter = "all";
+    private changedOnly = false;
+    private scrollTogether = true;
     private activeChangeId: string | null = null;
     /** Revisions other than the latest draft never change, so a loaded one is kept. */
     private baselineForms = new Map<string, FormModel.Interface>();
@@ -70,11 +71,18 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             changes => this.layoutTree.setChanges(changes),
             { fireImmediately: true }
         );
+
+        // "Changed" in the compare toolbar filters the layout tree the same way as the forms.
+        reaction(
+            () => this.enabled && this.changedOnly,
+            changedOnly => this.layoutTree.setChangedOnly(changedOnly),
+            { fireImmediately: true }
+        );
     }
 
     get vm(): Abstraction.ViewModel {
         const baselineId = this.baselineId;
-        const changes = this.filteredChanges;
+        const changes = this.diff ? [...this.diff.changes] : [];
         const activeIndex = changes.findIndex(change => change.id === this.activeChangeId);
 
         return {
@@ -85,12 +93,15 @@ class CompareModePresenterImpl implements Abstraction.Interface {
             currentRevisionId: this.currentRevisionId,
             baselineRevisionId: baselineId,
             baselineOptions: this.baselineOptions,
+            baselineForm: (baselineId && this.baselineForms.get(baselineId)?.vm) || null,
             diff: this.diff,
-            filter: this.filter,
+            changedOnly: this.changedOnly,
+            scrollTogether: this.scrollTogether,
             changes,
             activeChangeId: activeIndex === -1 ? null : this.activeChangeId,
             activeIndex,
-            activePath: activeIndex === -1 ? null : this.focusPath(changes[activeIndex])
+            activePath: activeIndex === -1 ? null : this.focusPath(changes[activeIndex]),
+            activeBaselinePath: activeIndex === -1 ? null : this.baselinePath(changes[activeIndex])
         };
     }
 
@@ -118,8 +129,12 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         this.activeChangeId = null;
     }
 
-    setFilter(filter: Abstraction.Filter): void {
-        this.filter = filter;
+    setChangedOnly(changedOnly: boolean): void {
+        this.changedOnly = changedOnly;
+    }
+
+    setScrollTogether(scrollTogether: boolean): void {
+        this.scrollTogether = scrollTogether;
     }
 
     goTo(changeId: string): void {
@@ -131,6 +146,12 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         const path = this.focusPath(change);
         if (path) {
             this.formPresenter.vm.form?.focusField(path);
+        }
+        // The baseline opens the item the change is in and scrolls to it as well.
+        const baselinePath = this.baselinePath(change);
+        const baselineForm = this.baselineId ? this.baselineForms.get(this.baselineId) : undefined;
+        if (baselinePath && baselineForm) {
+            baselineForm.focusField(baselinePath);
         }
     }
 
@@ -177,22 +198,14 @@ class CompareModePresenterImpl implements Abstraction.Interface {
         this.selectedBaselineId = null;
         this.loadingId = null;
         this.error = null;
-        this.filter = "all";
+        this.changedOnly = false;
         this.activeChangeId = null;
         this.baselineForms.clear();
     }
 
-    private get filteredChanges(): IEntryChange[] {
-        const changes = this.diff?.changes ?? [];
-        if (this.filter === "all") {
-            return [...changes];
-        }
-        return changes.filter(change => change.kind === this.filter);
-    }
-
     /** Moves to the next or the previous change in the list, and wraps around at the ends. */
     private step(direction: 1 | -1): void {
-        const changes = this.filteredChanges;
+        const changes = this.diff?.changes ?? [];
         if (changes.length === 0) {
             return;
         }
@@ -210,18 +223,31 @@ class CompareModePresenterImpl implements Abstraction.Interface {
      * item, and the list a removed item was in.
      */
     private focusPath(change: IEntryChange): string | null {
-        if (change.kind === "changed") {
-            return change.currentPath;
-        }
         if (change.kind === "removed") {
             return change.item?.listPath.current ?? null;
         }
+        return this.firstFieldOf(change, change.currentPath);
+    }
+
+    /**
+     * The baseline field a change is shown at: the field itself, the first field of a removed or
+     * moved item, and the list an added item went into.
+     */
+    private baselinePath(change: IEntryChange): string | null {
+        if (change.kind === "added") {
+            return change.item?.listPath.baseline ?? null;
+        }
+        return this.firstFieldOf(change, change.baselinePath);
+    }
+
+    /** For a list item, the path of its first field, which the form can focus. */
+    private firstFieldOf(change: IEntryChange, path: string | null): string | null {
+        if (change.kind === "changed" || !path) {
+            return path;
+        }
         const fields = change.template?.fields ?? change.field.settings?.fields ?? [];
         const first = fields[0];
-        if (!change.currentPath || !first) {
-            return change.currentPath;
-        }
-        return `${change.currentPath}.${first.fieldId}`;
+        return first ? `${path}.${first.fieldId}` : path;
     }
 
     private get currentRevisionId(): string | null {

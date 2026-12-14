@@ -1,11 +1,8 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { FormModel } from "@webiny/app-admin";
 import type { CmsContentEntryRevision } from "~/types.js";
 import type { EntryDiff } from "~/domain/contentEntry/diff/index.js";
-import type { EntryDiffKind } from "~/domain/contentEntry/diff/index.js";
 import type { IEntryChange } from "~/domain/contentEntry/diff/index.js";
-
-/** Which changes the panel lists: all of them, or one kind. */
-export type CompareModeFilter = "all" | EntryDiffKind;
 
 export interface ICompareModeViewModel {
     /** True when an existing entry is open. A new entry has nothing to compare with. */
@@ -20,10 +17,15 @@ export interface ICompareModeViewModel {
     baselineRevisionId: string | null;
     /** The revisions that can be the baseline: all but the open one, newest first. */
     baselineOptions: CmsContentEntryRevision[];
+    /** The baseline revision as a form, to show it read-only. `null` until it has loaded. */
+    baselineForm: FormModel.FormVM | null;
     /** `null` while compare mode is off or the baseline has not loaded. */
     diff: EntryDiff | null;
-    filter: CompareModeFilter;
-    /** The changes the filter lets through, in the order of the form. */
+    /** True when both forms show only the fields that changed, and the containers above them. */
+    changedOnly: boolean;
+    /** True when scrolling one form scrolls the other one to the same place. */
+    scrollTogether: boolean;
+    /** Every change, in the order of the form. */
     changes: IEntryChange[];
     /** The change last gone to, when it is in `changes`. */
     activeChangeId: string | null;
@@ -31,6 +33,8 @@ export interface ICompareModeViewModel {
     activeIndex: number;
     /** The form field the active change is shown at, or `null`. */
     activePath: string | null;
+    /** The baseline field the active change is shown at, or `null`. */
+    activeBaselinePath: string | null;
 }
 
 export interface ICompareModePresenter {
@@ -39,7 +43,8 @@ export interface ICompareModePresenter {
     disable(): void;
     toggle(): void;
     selectBaseline(revisionId: string): void;
-    setFilter(filter: CompareModeFilter): void;
+    setChangedOnly(changedOnly: boolean): void;
+    setScrollTogether(scrollTogether: boolean): void;
     /** Makes the change the active one and moves the form to the field it is at. */
     goTo(changeId: string): void;
     /**
@@ -66,5 +71,4 @@ export const CompareModePresenter =
 export namespace CompareModePresenter {
     export type Interface = ICompareModePresenter;
     export type ViewModel = ICompareModeViewModel;
-    export type Filter = CompareModeFilter;
 }

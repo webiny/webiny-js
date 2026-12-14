@@ -11,8 +11,10 @@ export interface ICompareHighlightContext {
     side: EntryDiffSide;
     /** The container of that form. */
     container: Container;
-    /** The field the changes panel last went to. It gets an outline. */
+    /** The field of the change last gone to. It gets an outline. */
     activePath: string | null;
+    /** True when only the changed fields, and the containers above them, are shown. */
+    changedOnly: boolean;
     /** The baseline revision, as "v1". */
     baselineLabel: string;
 }

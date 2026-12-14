@@ -8,7 +8,6 @@ import { CollapsibleSidePanel } from "@webiny/admin-ui";
 import { CollapsibleSidePanelHeader } from "@webiny/admin-ui";
 import { ReactComponent as FormIcon } from "@webiny/icons/edit_note.svg";
 import { ReactComponent as PreviewIcon } from "@webiny/icons/visibility.svg";
-import { ReactComponent as CompareIcon } from "@webiny/icons/difference.svg";
 import {
     SplitView,
     LeftPanel,
@@ -19,7 +18,6 @@ import { usePreviewDomain } from "@webiny/frontend-settings/exports/admin.js";
 import { ContentEntryFormContent } from "~/presentation/contentEntries/views/layout/ContentEntryFormContent.js";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { CompareModeFeature } from "~/presentation/contentEntries/compareMode/feature.js";
-import { ChangesView } from "~/presentation/contentEntries/compareMode/changes/ChangesView.js";
 import { PreviewPane } from "./PreviewPane.js";
 import { PreviewDomainStatus } from "./PreviewDomainStatus.js";
 import { useLivePreviewPresenter } from "./useLivePreviewPresenter.js";
@@ -42,7 +40,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
             const previewPanel = usePanelRef();
             const { presenter: compareMode } = useFeature(CompareModeFeature);
             const comparing = compareMode.vm.enabled;
-            const reclosePreview = useRef(false);
+            const reopenPreview = useRef(false);
 
             const form = presenter.vm.form;
             const entry = presenter.vm.entry;
@@ -71,23 +69,23 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
             }, []);
 
             /*
-             * Compare mode takes the preview's pane, next to the form, and the preview shrinks to its
-             * rail. A collapsed pane opens for it, and collapses again when compare mode ends.
+             * Compare mode puts the baseline beside the form, so the preview shrinks to its rail to
+             * leave them the width. An open preview opens again when compare mode ends.
              */
             useEffect(() => {
                 if (!previewPath) {
                     return;
                 }
                 if (comparing) {
-                    if (!panes.vm.previewOpen) {
-                        reclosePreview.current = true;
-                        panes.open("preview");
+                    if (panes.vm.previewOpen) {
+                        reopenPreview.current = true;
+                        panes.collapse("preview");
                     }
                     return;
                 }
-                if (reclosePreview.current) {
-                    reclosePreview.current = false;
-                    panes.collapse("preview");
+                if (reopenPreview.current) {
+                    reopenPreview.current = false;
+                    panes.open("preview");
                 }
             }, [comparing]);
 
@@ -115,15 +113,18 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                     className={"h-full bg-neutral-base"}
                 >
                     <div className={"flex h-full flex-col bg-neutral-base"}>
-                        <div className={"shrink-0 px-sm pt-sm"}>
-                            <CollapsibleSidePanelHeader
-                                label={"Form"}
-                                side={"left"}
-                                icon={<FormIcon />}
-                                onCollapse={() => panes.collapse("form")}
-                                className={"px-sm"}
-                            />
-                        </div>
+                        {/* In compare mode, the compare view puts its own header over the form. */}
+                        {comparing ? null : (
+                            <div className={"shrink-0 px-sm pt-sm"}>
+                                <CollapsibleSidePanelHeader
+                                    label={"Form"}
+                                    side={"left"}
+                                    icon={<FormIcon />}
+                                    onCollapse={() => panes.collapse("form")}
+                                    className={"px-sm"}
+                                />
+                            </div>
+                        )}
                         <div className={"min-h-0 flex-1 overflow-y-auto bg-neutral-light"}>
                             {/*
                              * The header stays white; the body is gray with the form as a white card
@@ -147,7 +148,7 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                     bordered={false}
                     onExpand={() => {
                         // Opening the preview ends compare mode, and the pane stays open for it.
-                        reclosePreview.current = false;
+                        reopenPreview.current = false;
                         compareMode.disable();
                         panes.open("preview");
                     }}
@@ -184,41 +185,6 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                 </CollapsibleSidePanel>
             );
 
-            let compare: React.ReactNode = null;
-            if (comparing) {
-                const header = (
-                    <CollapsibleSidePanelHeader
-                        label={"Changes"}
-                        side={"right"}
-                        icon={<CompareIcon />}
-                        onCollapse={() => compareMode.disable()}
-                        className={"px-sm"}
-                    />
-                );
-                compare = <ChangesView header={header} />;
-            }
-
-            /*
-             * The preview stays at the same place in the tree whether compare mode is on or off, so
-             * its iframe is not loaded again.
-             */
-            const sidePane = (
-                <div className={"flex h-full"}>
-                    <div
-                        className={
-                            comparing
-                                ? "min-w-0 flex-1 border-r-sm border-r-neutral-dimmed"
-                                : "hidden"
-                        }
-                    >
-                        {compare}
-                    </div>
-                    <div className={comparing ? "w-[45px] flex-none" : "min-w-0 flex-1"}>
-                        {preview}
-                    </div>
-                </div>
-            );
-
             return (
                 <SplitView
                     namespace={"cms-live-preview"}
@@ -249,18 +215,11 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                         collapsible={true}
                         collapsedSize={COLLAPSED_SIZE}
                         panelRef={previewPanel}
-                        onResize={() => {
-                            panes.syncFromPanes();
-                            // Dragging the pane shut while comparing ends compare mode.
-                            if (comparing && previewPanel.current?.isCollapsed()) {
-                                reclosePreview.current = false;
-                                compareMode.disable();
-                            }
-                        }}
+                        onResize={() => panes.syncFromPanes()}
                         className="overflow-hidden"
                         style={{ overflowY: "hidden" }}
                     >
-                        {sidePane}
+                        {preview}
                     </RightPanel>
                 </SplitView>
             );

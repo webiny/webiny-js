@@ -106,15 +106,25 @@ const setup = ({ revisions, openVersion, values, failing = [] }: SetupParams) =>
         }
     } as unknown as ContentEntryFormFactory.Interface);
     const treeChanges: unknown[] = [];
+    const treeChangedOnly: boolean[] = [];
     container.registerInstance(LayoutTreePresenter, {
-        setChanges: (changes: unknown) => treeChanges.push(changes)
+        setChanges: (changes: unknown) => treeChanges.push(changes),
+        setChangedOnly: (changedOnly: boolean) => treeChangedOnly.push(changedOnly)
     } as unknown as LayoutTreePresenter.Interface);
     container.register(CompareModePresenter);
 
     const presenter = container.resolve(Abstraction);
     const loaded = () => when(() => presenter.vm.diff !== null || presenter.vm.error !== null);
 
-    return { presenter, getEntry, currentForm, revisionsState, loaded, treeChanges };
+    return {
+        presenter,
+        getEntry,
+        currentForm,
+        revisionsState,
+        loaded,
+        treeChanges,
+        treeChangedOnly
+    };
 };
 
 const values = {
@@ -284,6 +294,41 @@ describe("CompareModePresenter", () => {
         expect(treeChanges.at(-1)).toBeNull();
     });
 
+    it("shows only changed fields in the forms and the layout tree while compare mode is on", async () => {
+        const { presenter, loaded, treeChangedOnly } = setup({
+            revisions: [revision(2, "draft"), revision(1, "published")],
+            openVersion: 2,
+            values
+        });
+
+        presenter.enable();
+        await loaded();
+        expect(presenter.vm.changedOnly).toBe(false);
+
+        presenter.setChangedOnly(true);
+        expect(presenter.vm.changedOnly).toBe(true);
+        expect(treeChangedOnly.at(-1)).toBe(true);
+
+        presenter.disable();
+        expect(treeChangedOnly.at(-1)).toBe(false);
+
+        presenter.dispose();
+        expect(presenter.vm.changedOnly).toBe(false);
+    });
+
+    it("exposes the loaded baseline as a form", async () => {
+        const { presenter, loaded } = setup({
+            revisions: [revision(2, "draft"), revision(1, "published")],
+            openVersion: 2,
+            values
+        });
+
+        presenter.enable();
+        expect(presenter.vm.baselineForm).toBeNull();
+        await loaded();
+        expect(presenter.vm.baselineForm?.getData()).toEqual(values["e1#0001"]);
+    });
+
     describe("the list of changes", () => {
         const changedValues = {
             "e1#0001": { title: "One", body: "Body" },
@@ -332,14 +377,13 @@ describe("CompareModePresenter", () => {
             expect(presenter.vm.activeIndex).toBe(0);
         });
 
-        it("lists only the changes of the picked kind", async () => {
+        it("shows the active change at the same field of the baseline", async () => {
             const { presenter } = await open();
 
-            presenter.setFilter("added");
-            expect(presenter.vm.changes).toEqual([]);
-
-            presenter.setFilter("changed");
-            expect(presenter.vm.changes).toHaveLength(2);
+            presenter.next();
+            expect(presenter.vm.activePath).toBe("title");
+            expect(presenter.vm.activeBaselinePath).toBe("title");
+            expect(presenter.vm.baselineForm?.focusField).toHaveBeenLastCalledWith("title");
         });
     });
 

@@ -61,10 +61,9 @@ import { UnpublishEntryMenuItem } from "~/presentation/contentEntries/views/acti
 import { CreateNewRevisionButton } from "~/presentation/contentEntries/views/actions/CreateNewRevisionButton.js";
 import { PublishOnlyButton } from "~/presentation/contentEntries/views/actions/PublishOnlyButton.js";
 import { ShowChangesButton } from "~/presentation/contentEntries/compareMode/ShowChangesButton.js";
-import { ComparePanel } from "~/presentation/contentEntries/compareMode/ComparePanel.js";
 
 const { Browser } = InternalContentEntryListConfig;
-const { Actions, Panel } = InternalContentEntryEditorConfig;
+const { Actions } = InternalContentEntryEditorConfig;
 
 export const ContentEntriesModule = () => {
     return (
@@ -174,8 +173,6 @@ export const ContentEntriesModule = () => {
                         name={"revisionSelector"}
                         element={<RevisionSelector />}
                     />
-                    {/* Registered first, so it sits next to the form. */}
-                    <Panel name={"compare"} element={<ComparePanel />} />
                 </IsModelPublishable>
                 <Actions.ButtonAction name={"optionsMenu"} element={<ContentFormOptionsMenu />} />
                 <Actions.ButtonAction name={"save"} element={<SaveContentButton />} />

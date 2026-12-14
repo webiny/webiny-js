@@ -164,11 +164,52 @@ export class EntryDiff {
         });
     }
 
+    /** The changed fields inside the value at `path` on the baseline side, like a list item. */
+    baselineChangesInside(path: string): IEntryChange[] {
+        const prefix = `${path}.`;
+        return this.changes.filter(change => {
+            return change.kind === "changed" && !!change.baselinePath?.startsWith(prefix);
+        });
+    }
+
     /** The items removed from the list at `path` on the current side. */
     removedFrom(path: string): IEntryChange[] {
         return this.changes.filter(change => {
             return change.kind === "removed" && change.item?.listPath.current === path;
         });
+    }
+
+    /** The items added to the list at `path` on the baseline side. */
+    addedTo(path: string): IEntryChange[] {
+        return this.changes.filter(change => {
+            return change.kind === "added" && change.item?.listPath.baseline === path;
+        });
+    }
+
+    /**
+     * True when something changed at `path` on one side, inside it, or around it: the field
+     * changed, a field inside it changed, or it is inside a value that changed as a whole. On the
+     * baseline side, the fields of a removed item count too.
+     */
+    touches(side: EntryDiffSide, path: string): boolean {
+        if (this.changeAt(side, path)) {
+            return true;
+        }
+        if (side === "baseline") {
+            const parts = path.split(".");
+            for (let length = parts.length - 1; length > 0; length--) {
+                if (this.baseline.get(parts.slice(0, length).join(".")) === "removed") {
+                    return true;
+                }
+            }
+        }
+        const prefix = `${path}.`;
+        for (const changed of this[side].keys()) {
+            if (changed.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static compareFields(

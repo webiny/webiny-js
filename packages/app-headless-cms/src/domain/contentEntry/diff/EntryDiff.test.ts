@@ -457,6 +457,26 @@ describe("EntryDiff.changes", () => {
         expect(diff.removedFrom("blocks").map(change => change.baselinePath)).toEqual(["blocks.1"]);
     });
 
+    it("finds the edits inside a baseline item and the items added to a baseline list", () => {
+        expect(diff.baselineChangesInside("blocks.0").map(change => change.baselinePath)).toEqual([
+            "blocks.0.title"
+        ]);
+        expect(diff.baselineChangesInside("blocks.1")).toEqual([]);
+        expect(diff.addedTo("blocks").map(change => change.currentPath)).toEqual(["blocks.2"]);
+    });
+
+    it("tells whether a field, a field inside it or a value around it changed", () => {
+        expect(diff.touches("current", "title")).toBe(true);
+        expect(diff.touches("current", "blocks")).toBe(true);
+        expect(diff.touches("current", "blocks.0")).toBe(true);
+        expect(diff.touches("current", "blocks.2.title")).toBe(true);
+        expect(diff.touches("current", "blocks.1")).toBe(false);
+        expect(diff.touches("current", "blocks.1.title")).toBe(false);
+        expect(diff.touches("baseline", "blocks.1")).toBe(true);
+        expect(diff.touches("baseline", "blocks.1.title")).toBe(true);
+        expect(diff.touches("baseline", "blocks.2")).toBe(false);
+    });
+
     it("lists a moved item", () => {
         const moved = EntryDiff.compare(
             model,

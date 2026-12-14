@@ -19,6 +19,7 @@ import { EntryFormHeaderRight } from "./EntryFormHeaderRight.js";
 import { LayoutPanel } from "./LayoutPanel.js";
 import { CompareModeFeature } from "../compareMode/feature.js";
 import { CurrentRevisionHighlight } from "../compareMode/CurrentRevisionHighlight.js";
+import { CompareView } from "../compareMode/CompareView.js";
 
 export interface ContentEntryEditorBodyProps {
     /** The revision to load, `"new"` for a new entry, or `null` for none. */
@@ -90,7 +91,8 @@ export const ContentEntryEditorBody = createReactiveComponent(
             content = newEntryWizard;
         } else {
             content = (
-                <ContentEntryFormContent width={width}>
+                // Compare mode gives the form half the width, so the form takes all of its pane.
+                <ContentEntryFormContent width={compareMode.vm.enabled ? "100%" : width}>
                     <CurrentRevisionHighlight>
                         <ContentEntryForm />
                     </CurrentRevisionHighlight>
@@ -123,11 +125,13 @@ export const ContentEntryEditorBody = createReactiveComponent(
                 />
                 <div className={fullScreen ? "flex h-main-content" : "flex min-h-0 flex-1"}>
                     {showWizard ? null : <LayoutPanel />}
-                    <ScrollArea fullScreen={fullScreen} className={"min-w-0 flex-1"}>
-                        {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
-                        <OlderRevisionAlert />
-                        {content}
-                    </ScrollArea>
+                    <CompareView>
+                        <ScrollArea fullScreen={false} className={"min-w-0 flex-1"}>
+                            {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
+                            <OlderRevisionAlert />
+                            {content}
+                        </ScrollArea>
+                    </CompareView>
                     {sidePanels}
                 </div>
                 <RevisionDrawer />
