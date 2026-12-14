@@ -85,8 +85,7 @@ const contentOf = (node: NavigationMenuNode): NavigationMenuNode => ({
 
 /**
  * A linked copy node synced from its source node: structure fields, data and non-translatable
- * fields from the source; title (unless untranslated), translatable fields and overrides kept;
- * flags handled per sync rules.
+ * fields from the source; title (unless untranslated), translatable fields and overrides kept.
  */
 export const syncLinkedCopyNode = (
     copyNode: NavigationMenuNode,
