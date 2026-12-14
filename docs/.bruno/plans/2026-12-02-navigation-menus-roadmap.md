@@ -1126,3 +1126,7 @@ Done (`865c2ea240`, `0e420eed59`, `9163ac7cf7`): the Raw filter applies once typ
 ### Plan 15: question for the designer (2026-12-14)
 
 145. A condition row the user started but left without a value is lost when they select another node (the form is per node; only a save checks the rows). Should selecting another node be blocked with the row error, or should the row be kept and checked at save?
+
+### Plan 16 status (2026-12-14)
+
+Done (`18a86db6a9`, `3e5aea46da`, `21c260eb18`, `2dc5aec802`): the admin code of navigation-menus, -cms and -wb follows the Webiny MCP skill `webiny-admin-architect`: `createReactiveComponent` instead of `observer` (56 files; `mobx-react-lite` dropped from -cms and -wb, kept in navigation-menus for two tests), no `cond && <JSX>`, `resolve` on every admin feature, the settings segment group and the URL placeholders row as their own components. A full sweep of all 340 test files of the three packages found three stale tests, fixed: `DuplicateMenuDialog` (missing icon mock, "(copy)" title; `8e6a53c024`) and the sync-state reads with `systemWrites` (`4efb2c5a7a`). Browser smoke check on dev: list, settings (CMS URL patterns, placeholders "All" dropdown), editor and drawers render; no console errors. Open: C6, C2 expand-toggle label, C26 (admin-ui / app-admin).
