@@ -74,7 +74,11 @@ const formFields = (description: ListQueryDescription, folders: FolderOption[]):
 };
 
 class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
-    private readonly query = new ListQueryState({ extractFolder: false, matchFixed: null });
+    private readonly query = new ListQueryState({
+        extractFolder: false,
+        matchFixed: null,
+        onRawCommit: () => this.writeQuery()
+    });
     private data: Record<string, unknown> = {};
     private errors: Record<string, string> = {};
     private onChange: (data: Record<string, unknown>) => void = noChange;

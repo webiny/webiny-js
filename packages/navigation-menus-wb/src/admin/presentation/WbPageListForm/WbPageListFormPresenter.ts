@@ -46,7 +46,11 @@ const storedSort = (data: Record<string, unknown>): WbPageListSort | null => {
 };
 
 class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
-    private readonly query = new ListQueryState({ extractFolder: true, matchFixed: "all" });
+    private readonly query = new ListQueryState({
+        extractFolder: true,
+        matchFixed: "all",
+        onRawCommit: () => this.writeQuery()
+    });
     private data: Record<string, unknown> = {};
     private errors: Record<string, string> = {};
     private onChange: (data: Record<string, unknown>) => void = noChange;

@@ -324,6 +324,24 @@ describe("WbPageListFormPresenter", () => {
         });
     });
 
+    describe("raw filter", () => {
+        it("writes valid Raw JSON once typing pauses, before any blur", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, { where: { title_contains: "a" } });
+            await flush();
+            const query = presenter.vm.query;
+            vi.useFakeTimers();
+
+            query.setMode("raw");
+            query.setRawText(JSON.stringify({ price_gt: 5 }));
+            expect(form.onChange).not.toHaveBeenCalled();
+
+            vi.advanceTimersByTime(400);
+            vi.useRealTimers();
+            expect(form.data.where).toEqual({ price_gt: 5 });
+        });
+    });
+
     describe("folder", () => {
         it("writes the folder entry alone without conditions and clears it for all folders", async () => {
             const { presenter } = setup();

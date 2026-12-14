@@ -383,7 +383,7 @@ describe("ListQueryState", () => {
             expect(state.rawError).toBe("This is not valid JSON.");
         });
 
-        it("clears the error while typing valid JSON, still without applying", () => {
+        it("clears the error and applies the text once typing turns valid", () => {
             const state = createState();
             state.sync({ title: "A" });
             state.setMode("raw");
@@ -393,7 +393,60 @@ describe("ListQueryState", () => {
             state.setRawText('{ "price_gte": 5 }');
             vi.advanceTimersByTime(400);
             expect(state.rawError).toBeNull();
+            expect(state.written().where).toEqual({ price_gte: 5 });
+        });
+
+        it("applies valid text after the pause and calls onRawCommit once", () => {
+            const onRawCommit = vi.fn();
+            const state = createState({ ...CMS, onRawCommit });
+            state.sync({ title: "A" });
+            state.setMode("raw");
+            state.setRawText('{ "price_gte": 5 }');
+            vi.advanceTimersByTime(399);
+            expect(onRawCommit).not.toHaveBeenCalled();
+
+            vi.advanceTimersByTime(1);
+            expect(state.written().where).toEqual({ price_gte: 5 });
+            expect(onRawCommit).toHaveBeenCalledTimes(1);
+        });
+
+        it("does not apply invalid text or call onRawCommit", () => {
+            const onRawCommit = vi.fn();
+            const state = createState({ ...CMS, onRawCommit });
+            state.sync({ title: "A" });
+            state.setMode("raw");
+            state.setRawText("{ nope");
+            vi.advanceTimersByTime(400);
             expect(state.written().where).toEqual({ title: "A" });
+            expect(onRawCommit).not.toHaveBeenCalled();
+        });
+
+        it("keeps the latest text when typing continues after an applied pause", () => {
+            const state = createState({
+                ...CMS,
+                onRawCommit: () => state.sync(state.written().where)
+            });
+            state.setMode("raw");
+            state.setRawText('{ "title": "A" }');
+            vi.advanceTimersByTime(400);
+            expect(state.rawText).toBe('{ "title": "A" }');
+
+            state.setRawText('{ "title": "AB" }');
+            expect(state.rawText).toBe('{ "title": "AB" }');
+            vi.advanceTimersByTime(400);
+            expect(state.rawText).toBe('{ "title": "AB" }');
+            expect(state.written().where).toEqual({ title: "AB" });
+        });
+
+        it("clears the filter when the text is emptied and typing pauses", () => {
+            const onRawCommit = vi.fn();
+            const state = createState({ ...CMS, onRawCommit });
+            state.sync({ title: "A" });
+            state.setMode("raw");
+            state.setRawText("");
+            vi.advanceTimersByTime(400);
+            expect(state.written().where).toBeUndefined();
+            expect(onRawCommit).toHaveBeenCalledTimes(1);
         });
 
         it("validateRaw sets the error without applying", () => {
