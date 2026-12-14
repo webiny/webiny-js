@@ -368,6 +368,10 @@ class MenuEditorPresenterImpl
         return this.openedWithStoredIssues;
     }
 
+    acknowledgeOpenedIssues(): void {
+        this.openedWithStoredIssues = false;
+    }
+
     get vm(): MenuEditorVm {
         const menu = this.menu;
         const record = this.record;
@@ -1560,10 +1564,19 @@ class MenuEditorPresenterImpl
     /** Issues kept from a refused publish or rollback; with issues in settings only, those open. */
     private openWithIssues(issues: NavigationMenuValidationIssue[]): void {
         this.applyIssues(issues);
-        this.openedWithStoredIssues = true;
-        if (this.firstNodeWithIssues() === null && this.hasMenuIssues()) {
-            this.menuSettings.open();
+        const hasNodeIssues = this.firstNodeWithIssues() !== null;
+        this.openedWithStoredIssues = hasNodeIssues;
+        if (!this.hasMenuIssues()) {
+            return;
         }
+        if (hasNodeIssues) {
+            this.notifier?.errorWithAction(FIX_SETTINGS_ERRORS_TEXT, {
+                text: OPEN_SETTINGS_TEXT,
+                onClick: () => this.menuSettings.open()
+            });
+            return;
+        }
+        this.menuSettings.open();
     }
 
     private hasMenuIssues(): boolean {
