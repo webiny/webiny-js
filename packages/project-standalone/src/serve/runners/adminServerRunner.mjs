@@ -32,6 +32,37 @@ const MIME = {
   ".txt": "text/plain; charset=utf-8"
 };
 
+/*
+  The admin loads `/config.json` before it starts: the API URL and the other values that differ per
+  environment. The build wrote one from its own env. Admin env vars set when the server starts
+  (`REACT_APP_*`, `WEBINY_ADMIN_*`) replace its values, so one build can serve any environment.
+  Never cached: the URL stays the same while the values change.
+*/
+const RUNTIME_CONFIG_PATH = "/config.json";
+const isAdminEnvVar = key => /^REACT_APP_/i.test(key) || /^WEBINY_ADMIN_/i.test(key);
+
+function sendRuntimeConfig(res) {
+  let config = {};
+  try {
+    config = JSON.parse(fs.readFileSync(path.join(root, RUNTIME_CONFIG_PATH), "utf8"));
+  } catch {
+    // An admin built before `config.json` existed: the env below is all there is.
+  }
+
+  for (const key of Object.keys(process.env)) {
+    // WEBINY_ADMIN_PORT is this server's own port, not something the admin reads.
+    if (isAdminEnvVar(key) && key !== "WEBINY_ADMIN_PORT") {
+      config[key] = process.env[key];
+    }
+  }
+
+  res.writeHead(200, {
+    "Content-Type": MIME[".json"],
+    "Cache-Control": "no-store"
+  });
+  res.end(JSON.stringify(config));
+}
+
 function send(res, status, filePath) {
   const ext = path.extname(filePath).toLowerCase();
   const isHtml = ext === ".html";
@@ -46,6 +77,11 @@ function send(res, status, filePath) {
 
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+  if (pathname === RUNTIME_CONFIG_PATH) {
+    sendRuntimeConfig(res);
+    return;
+  }
+
   const resolved = path.join(root, pathname);
 
   // Prevent path traversal outside the build root.

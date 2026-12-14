@@ -20,6 +20,7 @@ import { IdentityContext } from "@webiny/app-admin/features/security/IdentityCon
 import { TenantContext } from "@webiny/app-admin/features/tenancy/abstractions.js";
 import type { Tenant } from "@webiny/app-admin/features/tenancy/abstractions.js";
 import { CognitoSignInConfig } from "./CognitoSignInConfig.js";
+import { RuntimeConfig } from "@webiny/app/features/runtimeConfig/index.js";
 
 const federatedDescription =
     "You will be taken to an external service to complete the sign-in process.";
@@ -47,6 +48,7 @@ class CognitoPresenterImpl implements CognitoPresenterAbstraction.Interface {
         private identity: IdentityContext.Interface,
         private logInUseCase: LogInUseCase.Interface,
         private tenantContext: TenantContext.Interface,
+        private runtimeConfig: RuntimeConfig.Interface,
         private signInConfig: CognitoSignInConfig.Interface | undefined
     ) {
         makeAutoObservable(this);
@@ -126,7 +128,7 @@ class CognitoPresenterImpl implements CognitoPresenterAbstraction.Interface {
                 this.federatedProviders = config.providers;
             });
 
-            const domain = process.env.REACT_APP_USER_POOL_DOMAIN;
+            const domain = this.runtimeConfig.get("REACT_APP_USER_POOL_DOMAIN");
             if (domain) {
                 oauthConfig = {
                     Cognito: {
@@ -514,6 +516,7 @@ export const CognitoPresenter = CognitoPresenterAbstraction.createImplementation
         IdentityContext,
         LogInUseCase,
         TenantContext,
+        RuntimeConfig,
         [CognitoSignInConfig, { optional: true }]
     ]
 });

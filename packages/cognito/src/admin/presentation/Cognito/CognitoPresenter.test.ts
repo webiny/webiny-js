@@ -5,6 +5,7 @@ import { LocalStorage } from "@webiny/app/features/localStorage/index.js";
 import { TenancyFeature } from "@webiny/app-admin/features/tenancy/feature.js";
 import { SecurityFeature } from "@webiny/app-admin/features/security/SecurityFeature.js";
 import { CognitoFeature } from "./feature.js";
+import { RuntimeConfigFeature } from "@webiny/app/features/runtimeConfig/feature.js";
 
 const amplify = vi.hoisted(() => {
     return {
@@ -81,6 +82,7 @@ describe("CognitoPresenter: signing in to a tenant", () => {
             execute
         } as unknown as MainGraphQLClient.Interface);
 
+        RuntimeConfigFeature.register(container, {});
         TenancyFeature.register(container);
         SecurityFeature.register(container);
         CognitoFeature.register(container);

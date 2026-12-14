@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 import { pluginReact } from "@rsbuild/plugin-react";
 import { pluginSass } from "@rsbuild/plugin-sass";
 import { pluginTypeCheck } from "@rsbuild/plugin-type-check";
@@ -14,10 +15,16 @@ export const createRsbuildConfig = ({ cwd }) => {
 
     return /** @type {import("@rsbuild/core").RsbuildConfig} */ ({
         source: {
+            // The bootstrap loads `config.json`, then imports the project's entry.
             entry: {
-                index: paths.admin.entryFile
+                index: BOOTSTRAP_FILE_PATH
             },
             define: envVars
+        },
+        resolve: {
+            alias: {
+                __webiny_admin_entry__: paths.admin.entryFile
+            }
         },
         output: { distPath: { root: paths.admin.outputFolder } },
         mode,
@@ -62,7 +69,15 @@ export const createRsbuildConfig = ({ cwd }) => {
         server: {
             port: Number(process.env.WEBINY_ADMIN_PORT || process.env.PORT || 3001),
             strictPort: Boolean(process.env.WEBINY_ADMIN_PORT),
-            host: "0.0.0.0"
+            host: "0.0.0.0",
+            // Serves `config.json` from the current env, as a deploy would write it.
+            setup: ({ server }) => {
+                server.middlewares.use(RUNTIME_CONFIG_PATH, (req, res) => {
+                    res.setHeader("Content-Type", "application/json");
+                    res.setHeader("Cache-Control", "no-store");
+                    res.end(JSON.stringify(getRuntimeConfig()));
+                });
+            }
         },
         html: {
             template: paths.projectRootFolder + "/public/index.html"
@@ -161,15 +176,45 @@ const createStripTailwindSourceLeftoverPlugin = () => ({
     }
 });
 
+const BOOTSTRAP_FILE_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), "bootstrap.js");
+
+// Where the bootstrap fetches the config from, and where the build writes it.
+const RUNTIME_CONFIG_PATH = "/config.json";
+
+const isAdminEnvVar = key => /^REACT_APP_/i.test(key) || /^WEBINY_ADMIN_/i.test(key);
+
+/**
+ * The values for `config.json`: every `REACT_APP_*` and `WEBINY_ADMIN_*` env var, the same set the
+ * bundle has always been given. The admin reads them when the page loads, through `RuntimeConfig`.
+ */
+export const getRuntimeConfig = () => {
+    const config = {};
+    for (const key of Object.keys(process.env).sort()) {
+        // WEBINY_ADMIN_PORT is the dev server's own port, not something the admin reads.
+        if (isAdminEnvVar(key) && key !== "WEBINY_ADMIN_PORT" && process.env[key] !== undefined) {
+            config[key] = process.env[key];
+        }
+    }
+    return config;
+};
+
+/**
+ * Writes `config.json` into the build output, from the build's own env. A deploy to another
+ * environment replaces the file and keeps the bundle.
+ */
+export const writeRuntimeConfig = ({ cwd }) => {
+    const filePath = path.join(getPaths(cwd).admin.outputFolder, RUNTIME_CONFIG_PATH);
+    fs.writeFileSync(filePath, JSON.stringify(getRuntimeConfig(), null, 4));
+};
+
+/*
+    Still bakes the same vars into the bundle as `process.env.*`, so project extensions that read
+    `process.env.REACT_APP_*` keep working. Webiny's own code reads the per-environment ones from
+    `config.json` instead.
+*/
 const getEnvVars = () => {
     const raw = Object.keys(process.env)
-        .filter(key => {
-            if (new RegExp(/^REACT_APP_/i).test(key)) {
-                return true;
-            }
-
-            return new RegExp(/^WEBINY_ADMIN_/i).test(key);
-        })
+        .filter(isAdminEnvVar)
         .reduce(
             (env, key) => {
                 env[key] = process.env[key];

@@ -5,6 +5,7 @@ import { RouterGateway } from "@webiny/app/features/router/abstractions.js";
 import { RouterFeature } from "@webiny/app/features/router/feature.js";
 import { HistoryRouterGateway } from "@webiny/app/features/router/HistoryRouterGateway.js";
 import { EnvConfigFeature } from "@webiny/app/features/envConfig/feature.js";
+import { RuntimeConfigFeature } from "@webiny/app/features/runtimeConfig/feature.js";
 import { GraphQLClientFeature } from "@webiny/app/features/graphqlClient/feature.js";
 import { MainGraphQLClientFeature } from "@webiny/app/features/mainGraphQLClient/feature.js";
 import { ApiRequestHeadersFeature } from "@webiny/app/features/apiRequestHeaders/feature.js";
@@ -25,26 +26,28 @@ import { ConfirmationFeature } from "~/features/confirmation/feature.js";
 import { ClipboardFeature } from "~/features/clipboard/feature.js";
 import { resolveApiUrl, resolveGraphqlUrl, resolveWebsocketUrl } from "./resolveApiUrl.js";
 
-const isUndefined = (value: any) => [undefined, "undefined"].includes(value);
-
 export function createRootContainer() {
     const container = new Container();
 
-    const trashBinEnv = process.env.WEBINY_ADMIN_TRASH_BIN_RETENTION_PERIOD_DAYS;
-    const trashBinRetention = isUndefined(trashBinEnv) ? 60 : parseInt(trashBinEnv as string);
-    const deploymentId = String(process.env.WEBINY_ADMIN_DEPLOYMENT_ID);
+    // The values in `config.json`, which the bootstrap entry loaded before importing the app.
+    RuntimeConfigFeature.register(container);
+    const config = RuntimeConfigFeature.resolve(container);
+
+    const trashBinRetention = config.get("WEBINY_ADMIN_TRASH_BIN_RETENTION_PERIOD_DAYS");
+    // Kept as the string "undefined" when unset: it has always been the local storage prefix.
+    const deploymentId = String(config.get("WEBINY_ADMIN_DEPLOYMENT_ID"));
 
     EnvConfigFeature.register(container, {
         deploymentId,
-        apiUrl: resolveApiUrl(),
-        debug: process.env.WEBINY_ADMIN_DEBUG === "true",
-        graphqlApiUrl: resolveGraphqlUrl(),
-        telemetryEnabled: process.env.REACT_APP_WEBINY_TELEMETRY === "true",
-        telemetryUserId: process.env.REACT_APP_WEBINY_TELEMETRY_USER_ID,
-        trashBinRetentionPeriodDays: trashBinRetention,
+        apiUrl: resolveApiUrl(config),
+        debug: config.get("WEBINY_ADMIN_DEBUG") === "true",
+        graphqlApiUrl: resolveGraphqlUrl(config),
+        telemetryEnabled: config.get("REACT_APP_WEBINY_TELEMETRY") === "true",
+        telemetryUserId: config.get("REACT_APP_WEBINY_TELEMETRY_USER_ID"),
+        trashBinRetentionPeriodDays: trashBinRetention ? parseInt(trashBinRetention) : 60,
         wcpProjectId:
-            process.env.REACT_APP_WEBINY_PROJECT_ID || process.env.REACT_APP_WCP_PROJECT_ID,
-        websocketUrl: resolveWebsocketUrl()
+            config.get("REACT_APP_WEBINY_PROJECT_ID") || config.get("REACT_APP_WCP_PROJECT_ID"),
+        websocketUrl: resolveWebsocketUrl(config)
     });
 
     // Router

@@ -56,7 +56,8 @@
       "src": [
         "@webiny/admin-ui",
         "@webiny/app",
-        "!!raw-loader!"
+        "!!raw-loader!",
+        "__webiny_admin_entry__"
       ],
       "dependencies": [
         "postcss-loader",

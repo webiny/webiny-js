@@ -50,6 +50,11 @@ class UploadAdminAppToS3Impl implements AdminAfterDeploy.Interface {
                     value: "no-cache, no-store, must-revalidate"
                 },
                 {
+                    // The admin's per-environment values: the URL stays, the values change.
+                    pattern: /config\.json/,
+                    value: "no-cache, no-store, must-revalidate"
+                },
+                {
                     pattern: /robots\.txt/,
                     value: "no-cache, no-store, must-revalidate"
                 },
