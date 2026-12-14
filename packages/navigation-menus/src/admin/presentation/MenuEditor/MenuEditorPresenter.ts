@@ -1029,6 +1029,7 @@ class MenuEditorPresenterImpl
             this.adoptSave(saved);
             this.nodeIssues = {};
             this.fixErrorIds = [];
+            this.dropKeptForms(this.stateOnlyKeptIds());
             this.generalIssues = [];
             this.menuIssues = NO_MENU_ISSUES;
         });
@@ -1506,6 +1507,10 @@ class MenuEditorPresenterImpl
         };
         walk(this.tree);
         return found;
+    }
+
+    private stateOnlyKeptIds(): string[] {
+        return Object.keys(this.keptForms).filter(id => this.keptForms[id].unfinished.length === 0);
     }
 
     private dropKeptForms(ids: string[]): void {
