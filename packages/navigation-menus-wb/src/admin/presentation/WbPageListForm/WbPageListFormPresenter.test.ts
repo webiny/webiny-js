@@ -43,6 +43,10 @@ interface IDescriptionFixture {
 interface IFormHarness {
     data: Record<string, unknown>;
     onChange: Mock<(data: Record<string, unknown>) => void>;
+    onUnfinished: Mock<(keys: string[]) => void>;
+    saveAttempt: number;
+    /** A save of the editor: the same props with the next save attempt. */
+    save: () => void;
 }
 
 const deferred = <T>(): IDeferred<T> => {
@@ -120,16 +124,37 @@ const open = (
     data: Record<string, unknown>,
     errors: Record<string, string> = {}
 ): IFormHarness => {
+    const follow = (): void => {
+        presenter.update({
+            data: harness.data,
+            errors,
+            onChange,
+            onUnfinished: harness.onUnfinished,
+            saveAttempt: harness.saveAttempt
+        });
+    };
     const harness: IFormHarness = {
         data,
-        onChange: vi.fn<(data: Record<string, unknown>) => void>()
+        onChange: vi.fn<(data: Record<string, unknown>) => void>(),
+        onUnfinished: vi.fn<(keys: string[]) => void>(),
+        saveAttempt: 0,
+        save: () => {
+            harness.saveAttempt += 1;
+            follow();
+        }
     };
     const onChange = (next: Record<string, unknown>): void => {
         harness.data = next;
         harness.onChange(next);
-        presenter.update({ data: next, errors, onChange });
+        follow();
     };
-    presenter.init({ data, errors, onChange });
+    presenter.init({
+        data,
+        errors,
+        onChange,
+        onUnfinished: harness.onUnfinished,
+        saveAttempt: harness.saveAttempt
+    });
     return harness;
 };
 
@@ -437,8 +462,21 @@ describe("WbPageListFormPresenter", () => {
         it("follows a limit changed from outside", async () => {
             const { presenter } = setup();
             const onChange = vi.fn();
-            presenter.init({ data: { limit: 10 }, errors: {}, onChange });
-            presenter.update({ data: { limit: 30 }, errors: {}, onChange });
+            const onUnfinished = vi.fn();
+            presenter.init({
+                data: { limit: 10 },
+                errors: {},
+                onChange,
+                onUnfinished,
+                saveAttempt: 0
+            });
+            presenter.update({
+                data: { limit: 30 },
+                errors: {},
+                onChange,
+                onUnfinished,
+                saveAttempt: 0
+            });
 
             expect(presenter.vm.limitText).toBe("30");
         });
@@ -549,6 +587,48 @@ describe("WbPageListFormPresenter", () => {
                 presenter.setLimit("50");
                 expect(presenter.vm.errors.limit).toBe("Too big.");
             });
+        });
+    });
+
+    describe("unfinished rows", () => {
+        it("reports where while a row waits for its value, and nothing on dispose", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, {});
+            await flush();
+            const { query } = presenter.vm;
+            query.addRow();
+            expect(form.onUnfinished).not.toHaveBeenCalled();
+
+            query.setField(query.rows[0].key, "title");
+            expect(form.onUnfinished).toHaveBeenLastCalledWith(["where"]);
+
+            presenter.dispose();
+            expect(form.onUnfinished).toHaveBeenLastCalledWith([]);
+        });
+
+        it("reveals on a save and keeps the folder with match all", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, {
+                where: { AND: [{ folderId: "company" }, { path: "/a" }] }
+            });
+            await flush();
+            const { query } = presenter.vm;
+            query.addRow();
+            const key = query.rows[1].key;
+            query.setField(key, "title");
+            presenter.writeQuery();
+            query.addRow();
+
+            form.save();
+
+            expect(query.rows.map(row => row.key)).toEqual([query.rows[0].key, key]);
+            expect(presenter.vm.errors.conditions.rows).toEqual({ [key]: "Enter a value." });
+            expect(query.match).toBe("all");
+            expect(presenter.vm.folderId).toBe("company");
+            const where = query.written().where;
+            expect(where?.AND).toEqual(
+                expect.arrayContaining([{ folderId: "company" }, { path: "/a" }])
+            );
         });
     });
 });

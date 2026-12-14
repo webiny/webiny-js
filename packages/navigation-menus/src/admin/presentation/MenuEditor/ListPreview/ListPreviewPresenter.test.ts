@@ -181,6 +181,7 @@ class FakeEditorHost implements EditorHost {
     draft = new MenuDraft();
     menuIssues: MenuIssues = { title: null, settings: {} };
     saveWarnings: SettingsWarning[] = [];
+    unfinishedKeys: string[] = [];
     // Not read in these tests.
     menuSettings = {} as unknown as MenuSettingsPresenter.Interface;
     // Not read in these tests.

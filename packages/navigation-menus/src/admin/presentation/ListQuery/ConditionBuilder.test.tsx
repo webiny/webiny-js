@@ -38,6 +38,7 @@ const Harness = observer((props: HarnessProps) => (
         <ConditionBuilder
             fields={props.fields}
             rows={props.state.rows}
+            unfinished={props.state.unfinished}
             errors={props.state.errorsFor(props.errors ?? {})}
             readOnly={props.readOnly ?? false}
             note={props.note}
@@ -266,6 +267,23 @@ describe("ConditionBuilder", () => {
         expect(row(2).getByText("Too big.")).toBeTruthy();
         expect(screen.getByText("Bad.")).toBeTruthy();
         expect(screen.getByText("Only fields the API can filter by are listed.")).toBeTruthy();
+    });
+
+    it("shows the empty value error on a revealed row and marks its value", async () => {
+        const state = renderBuilder({ where: { title: "A" } });
+        await pick(1, "Field", "Price");
+        act(() => state.revealEmpty());
+
+        expect(row(1).getByText("Enter a value.")).toBeTruthy();
+        const value = row(1).getByRole("spinbutton", { name: "Value" });
+        expect(value.closest("[data-row-error]")).not.toBeNull();
+    });
+
+    it("does not mark the value of a filled row", () => {
+        renderBuilder({ where: { title: "A" } });
+
+        const value = row(1).getByRole("textbox", { name: "Value" });
+        expect(value.closest("[data-row-error]")).toBeNull();
     });
 
     it("disables add at 50 rows", () => {

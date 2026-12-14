@@ -39,6 +39,9 @@ const PICKER_SELECTOR = "input,textarea,[role=combobox]";
 // The enabled controls a rejected save can focus.
 const ENABLED_FOCUS_SELECTOR =
     "input:not(:disabled),textarea:not(:disabled),[role=combobox]:not([disabled]):not([aria-disabled=true])";
+// The enabled controls of a condition row in error, tried first inside a field wrapper.
+const ROW_ERROR_FOCUS_SELECTOR =
+    "[data-row-error] input:not(:disabled),[data-row-error] textarea:not(:disabled),[data-row-error] [role=combobox]:not([disabled]):not([aria-disabled=true])";
 // The field wrappers a rejected save looks in, in DOM order; the value is the key.
 const FIELD_SELECTOR = "[data-node-field]";
 const EMPTY_TEXT = "Select a node to edit it.";
@@ -193,6 +196,10 @@ const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
         (code: string | null) => presenter.languageLabel(code),
         [presenter]
     );
+    const onUnfinished = useCallback(
+        (keys: string[]) => presenter.setUnfinished(keys),
+        [presenter]
+    );
     const Form = presenter.vm.nodeTypes.find(item => item.type === node.type)?.config?.[slot];
     if (!Form) {
         return null;
@@ -208,6 +215,8 @@ const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
             language={presenter.vm.language}
             onTargetTitle={onTargetTitle}
             languageLabel={languageLabel}
+            onUnfinished={onUnfinished}
+            saveAttempt={presenter.saveAttempt}
         />
     );
 });
@@ -502,7 +511,9 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
             if (!issueKeys.includes(key)) {
                 continue;
             }
-            const control = wrapper.querySelector<HTMLElement>(ENABLED_FOCUS_SELECTOR);
+            const rowControl = wrapper.querySelector<HTMLElement>(ROW_ERROR_FOCUS_SELECTOR);
+            const control =
+                rowControl ?? wrapper.querySelector<HTMLElement>(ENABLED_FOCUS_SELECTOR);
             if (control) {
                 control.focus();
                 return;

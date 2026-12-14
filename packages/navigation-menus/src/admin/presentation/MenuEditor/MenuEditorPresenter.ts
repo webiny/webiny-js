@@ -217,6 +217,10 @@ class MenuEditorPresenterImpl
     private generalIssues: string[] = [];
     /** Bumped when a rejected write selects a flagged node: the form focuses its first error. */
     private focusErrors = 0;
+    /** Bumped by every save: the selected node's data form shows its own errors. */
+    private saveAttempts = 0;
+    /** The selected node's data keys its form reports as not ready to save. */
+    unfinishedKeys: string[] = [];
     /** The last load applied the issues kept for its revision; the node form focuses them once. */
     private openedWithStoredIssues = false;
     menuIssues: MenuIssues = NO_MENU_ISSUES;
@@ -319,6 +323,7 @@ class MenuEditorPresenterImpl
             dialog: observableRef,
             nodeIssues: observableRef,
             generalIssues: observableRef,
+            unfinishedKeys: observableRef,
             menuIssues: observableRef,
             saveWarnings: observableRef,
             draft: false,
@@ -362,6 +367,14 @@ class MenuEditorPresenterImpl
 
     get focusErrorRequest(): number {
         return this.focusErrors;
+    }
+
+    get saveAttempt(): number {
+        return this.saveAttempts;
+    }
+
+    setUnfinished(keys: string[]): void {
+        this.unfinishedKeys = keys;
     }
 
     get openedWithIssues(): boolean {
@@ -930,6 +943,12 @@ class MenuEditorPresenterImpl
         if (!token || !menuId) {
             return false;
         }
+        this.saveAttempts++;
+        if (this.unfinishedKeys.length > 0) {
+            this.focusErrors++;
+            this.notifier?.error(FIX_ERRORS_TEXT);
+            return false;
+        }
         if (!this.isDirty()) {
             return true;
         }
@@ -1374,6 +1393,7 @@ class MenuEditorPresenterImpl
         this.dialog = null;
         this.nodeIssues = {};
         this.generalIssues = [];
+        this.unfinishedKeys = [];
         this.menuIssues = NO_MENU_ISSUES;
         this.saveWarnings = [];
         this.openedWithStoredIssues = false;
@@ -1385,9 +1405,13 @@ class MenuEditorPresenterImpl
         return this.readOnlyReason() !== null || this.saving || this.copyEditor.isRestoring();
     }
 
-    /** The tree or the menu draft (Review Focus 4: the quiet reload and the leave guard). */
+    /**
+     * The tree, the menu draft, or a data form's unfinished keys (the quiet reload and the leave
+     * guard).
+     */
     private isDirty(): boolean {
-        return JSON.stringify(this.tree) !== JSON.stringify(this.loadedTree) || this.draft.dirty;
+        const treeChanged = JSON.stringify(this.tree) !== JSON.stringify(this.loadedTree);
+        return treeChanged || this.draft.dirty || this.unfinishedKeys.length > 0;
     }
 
     private title(): string {

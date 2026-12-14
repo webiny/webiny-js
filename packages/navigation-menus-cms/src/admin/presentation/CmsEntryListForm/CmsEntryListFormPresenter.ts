@@ -1,4 +1,5 @@
-import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import { makeAutoObservable, computed, observableRef, reaction, runInAction } from "mobx";
+import type { IReactionDisposer } from "mobx";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
@@ -38,6 +39,9 @@ interface StoredSort {
 }
 
 const noChange = (): void => undefined;
+
+/** What the form reports while a condition row waits for its value. */
+const UNFINISHED_KEYS = ["where"];
 
 const folderType = (modelId: string): string => `cms:${modelId}`;
 
@@ -82,6 +86,10 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
     private data: Record<string, unknown> = {};
     private errors: Record<string, string> = {};
     private onChange: (data: Record<string, unknown>) => void = noChange;
+    private onUnfinished: (keys: string[]) => void = noChange;
+    /** The editor's save count last seen: a new one reveals the unfinished rows. */
+    private saveAttempt = 0;
+    private unfinishedReaction: IReactionDisposer | null = null;
     /** The model the fields and folders are for. */
     private modelId = "";
     private loading = false;
@@ -107,6 +115,9 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
             | "data"
             | "errors"
             | "onChange"
+            | "onUnfinished"
+            | "saveAttempt"
+            | "unfinishedReaction"
             | "modelId"
             | "loading"
             | "describeError"
@@ -126,6 +137,9 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
             data: observableRef,
             errors: observableRef,
             onChange: false,
+            onUnfinished: false,
+            saveAttempt: false,
+            unfinishedReaction: false,
             modelId: true,
             loading: true,
             describeError: true,
@@ -163,10 +177,16 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
     }
 
     init(input: ListFormInput): void {
+        this.saveAttempt = input.saveAttempt;
         this.initLimit = input.data.limit;
         this.limitText = limitToText(input.data.limit);
         this.follow(input);
         this.load(storedModelId(input.data));
+        this.unfinishedReaction?.();
+        this.unfinishedReaction = reaction(
+            () => this.query.unfinished.length > 0,
+            unfinished => this.onUnfinished(unfinished ? UNFINISHED_KEYS : [])
+        );
     }
 
     update(input: ListFormInput): void {
@@ -179,6 +199,10 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
             this.load(modelId);
         }
         this.follow(input);
+        if (input.saveAttempt !== this.saveAttempt) {
+            this.saveAttempt = input.saveAttempt;
+            this.query.revealEmpty();
+        }
     }
 
     writeQuery(): void {
@@ -211,6 +235,9 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
 
     dispose(): void {
         this.query.dispose();
+        this.unfinishedReaction?.();
+        this.unfinishedReaction = null;
+        this.onUnfinished([]);
         this.describeSequence += 1;
         this.folderSequence += 1;
         this.loading = false;
@@ -221,6 +248,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
         this.data = input.data;
         this.errors = input.errors;
         this.onChange = input.onChange;
+        this.onUnfinished = input.onUnfinished;
         this.query.sync(input.data.where);
     }
 

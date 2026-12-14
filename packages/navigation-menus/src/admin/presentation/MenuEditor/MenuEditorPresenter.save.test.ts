@@ -617,6 +617,70 @@ describe("MenuEditorPresenter save and publish", () => {
         });
     });
 
+    describe("unfinished data", () => {
+        it("makes the editor dirty while the form reports unfinished keys", async () => {
+            await setup();
+            expect(presenter.vm.dirty).toBe(false);
+
+            presenter.setUnfinished(["where"]);
+            expect(presenter.vm.dirty).toBe(true);
+
+            presenter.setUnfinished([]);
+            expect(presenter.vm.dirty).toBe(false);
+        });
+
+        it("refuses the save without calling the API, shows the toast and requests the focus", async () => {
+            await setup();
+            echoSave({ savedOn: SAVED_ON });
+            presenter.updateNode("e", { title: "Contact" });
+            presenter.setUnfinished(["where"]);
+            const focusRequest = presenter.focusErrorRequest;
+
+            const saved = await presenter.save();
+
+            expect(saved).toBe(false);
+            expect(updateMenu).not.toHaveBeenCalled();
+            expect(notifier.error).toHaveBeenCalledWith("Fix the errors before saving.");
+            expect(presenter.focusErrorRequest).toBe(focusRequest + 1);
+            expect(presenter.vm.dirty).toBe(true);
+        });
+
+        it("does not publish while the form reports unfinished keys", async () => {
+            await setup();
+            presenter.setUnfinished(["where"]);
+
+            await presenter.publish();
+
+            expect(updateMenu).not.toHaveBeenCalled();
+            expect(publishMenu).not.toHaveBeenCalled();
+            expect(notifier.error).toHaveBeenCalledWith("Fix the errors before saving.");
+        });
+
+        it("bumps the save attempt on every save, a clean one included", async () => {
+            await setup();
+            echoSave({ savedOn: SAVED_ON });
+            const attempt = presenter.saveAttempt;
+
+            await presenter.save();
+            expect(presenter.saveAttempt).toBe(attempt + 1);
+            expect(updateMenu).not.toHaveBeenCalled();
+
+            presenter.updateNode("e", { title: "Contact" });
+            await presenter.save();
+            expect(presenter.saveAttempt).toBe(attempt + 2);
+            expect(updateMenu).toHaveBeenCalledTimes(1);
+        });
+
+        it("is clean after a reload", async () => {
+            await setup();
+            presenter.setUnfinished(["where"]);
+
+            await presenter.load({ menuId: "main", revision: null });
+
+            expect(presenter.vm.dirty).toBe(false);
+        });
+    });
+
     describe("read-only", () => {
         it("makes no call without canEdit and canPublish", async () => {
             await setup({ canEdit: false, canPublish: false });

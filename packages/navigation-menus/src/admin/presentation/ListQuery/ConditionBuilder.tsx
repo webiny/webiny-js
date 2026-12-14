@@ -16,6 +16,8 @@ const MAX_CONDITIONS_TEXT = `A rule can have up to ${MAX_CONDITION_ROWS} conditi
 export interface ConditionBuilderProps {
     fields: QueryField[];
     rows: QueryRow[];
+    /** The keys of the rows a save refuses (`ListQueryState.unfinished`). */
+    unfinished: string[];
     errors: ConditionErrors;
     readOnly: boolean;
     /** Under "Add condition" ("Only fields the API can filter by are listed." on CMS). */
@@ -52,6 +54,7 @@ export const ConditionBuilder = (props: ConditionBuilderProps) => {
                     row={row}
                     fields={props.fields}
                     error={props.errors.rows[row.key] ?? null}
+                    unfinished={props.unfinished.includes(row.key)}
                     readOnly={props.readOnly}
                     onRemove={props.onRemove}
                     onField={props.onField}

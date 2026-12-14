@@ -74,7 +74,9 @@ const setup = (options: ISetupOptions = {}): ISetup => {
         readOnly: options.readOnly ?? false,
         language: null,
         onTargetTitle: () => undefined,
-        languageLabel: (code: string | null) => code ?? "Any language"
+        languageLabel: (code: string | null) => code ?? "Any language",
+        onUnfinished: () => undefined,
+        saveAttempt: 0
     };
     render(
         <AdminUiProvider>

@@ -27,6 +27,8 @@ export interface EditorHost {
     /** The menu's own validation issues (`vm.menuIssues`). */
     readonly menuIssues: MenuIssues;
     readonly saveWarnings: SettingsWarning[];
+    /** The selected node's data keys its form reports as not ready to save; they block Save. */
+    readonly unfinishedKeys: string[];
     /** Refused in read-only; clears the title issue. */
     setTitle(title: string): void;
     /** Refused in read-only; clears the key's issue and drops its menu save warning. */

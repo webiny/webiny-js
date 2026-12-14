@@ -1,4 +1,5 @@
-import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import { makeAutoObservable, computed, observableRef, reaction, runInAction } from "mobx";
+import type { IReactionDisposer } from "mobx";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
@@ -32,6 +33,9 @@ const SORTS: WbPageListSort[] = ["publishedOn_DESC", "publishedOn_ASC"];
 
 const noChange = (): void => undefined;
 
+/** What the form reports while a condition row waits for its value. */
+const UNFINISHED_KEYS = ["where"];
+
 const isSort = (value: unknown): value is WbPageListSort => {
     return SORTS.some(sort => sort === value);
 };
@@ -54,6 +58,10 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
     private data: Record<string, unknown> = {};
     private errors: Record<string, string> = {};
     private onChange: (data: Record<string, unknown>) => void = noChange;
+    private onUnfinished: (keys: string[]) => void = noChange;
+    /** The editor's save count last seen: a new one reveals the unfinished rows. */
+    private saveAttempt = 0;
+    private unfinishedReaction: IReactionDisposer | null = null;
     private loading = false;
     private describeError: string | null = null;
     private fields: QueryField[] = [];
@@ -80,6 +88,9 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
             | "data"
             | "errors"
             | "onChange"
+            | "onUnfinished"
+            | "saveAttempt"
+            | "unfinishedReaction"
             | "loading"
             | "describeError"
             | "fields"
@@ -100,6 +111,9 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
             data: observableRef,
             errors: observableRef,
             onChange: false,
+            onUnfinished: false,
+            saveAttempt: false,
+            unfinishedReaction: false,
             loading: true,
             describeError: true,
             fields: observableRef,
@@ -137,16 +151,26 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
     }
 
     init(input: ListFormInput): void {
+        this.saveAttempt = input.saveAttempt;
         this.initLimit = input.data.limit;
         this.limitText = limitToText(input.data.limit);
         this.follow(input);
         void this.loadFields();
         void this.loadFolders();
+        this.unfinishedReaction?.();
+        this.unfinishedReaction = reaction(
+            () => this.query.unfinished.length > 0,
+            unfinished => this.onUnfinished(unfinished ? UNFINISHED_KEYS : [])
+        );
     }
 
     update(input: ListFormInput): void {
         this.limitText = followLimitText(this.limitText, input.data.limit);
         this.follow(input);
+        if (input.saveAttempt !== this.saveAttempt) {
+            this.saveAttempt = input.saveAttempt;
+            this.query.revealEmpty();
+        }
     }
 
     writeQuery(): void {
@@ -175,6 +199,9 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
 
     dispose(): void {
         this.query.dispose();
+        this.unfinishedReaction?.();
+        this.unfinishedReaction = null;
+        this.onUnfinished([]);
         this.describeSequence += 1;
         this.folderSequence += 1;
         this.loading = false;
@@ -185,6 +212,7 @@ class WbPageListFormPresenterImpl implements IWbPageListFormPresenter {
         this.data = input.data;
         this.errors = input.errors;
         this.onChange = input.onChange;
+        this.onUnfinished = input.onUnfinished;
         this.query.sync(input.data.where);
     }
 

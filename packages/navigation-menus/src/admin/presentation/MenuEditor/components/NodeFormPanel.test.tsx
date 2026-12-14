@@ -199,6 +199,14 @@ const NODE_TYPES: NodeTypeInfo[] = [
         overridableSettings: []
     },
     {
+        type: "testConditions",
+        label: "Test conditions",
+        group: null,
+        languageAware: false,
+        expands: false,
+        overridableSettings: []
+    },
+    {
         type: "testLink",
         label: "Test link",
         group: null,
@@ -257,6 +265,47 @@ const TestListLeadForm = (props: NodeDataFormProps) => {
     );
 };
 
+/**
+ * Two condition rows in the `where` wrapper, the second waiting for its value: reports `where` as
+ * unfinished while mounted and marks the second row's value, as the list forms do.
+ */
+const TestConditionsForm = (props: NodeDataFormProps) => {
+    const { onUnfinished } = props;
+    useEffect(() => {
+        onUnfinished(["where"]);
+        return () => onUnfinished([]);
+    }, [onUnfinished]);
+    return (
+        <div data-node-field={"where"}>
+            <div role={"group"} aria-label={"Condition 1"}>
+                <label>
+                    {"Field"}
+                    <input readOnly={true} value={"title"} />
+                </label>
+                <div>
+                    <label>
+                        {"Value"}
+                        <input readOnly={true} value={"A"} />
+                    </label>
+                </div>
+            </div>
+            <div role={"group"} aria-label={"Condition 2"}>
+                <label>
+                    {"Field"}
+                    <input readOnly={true} value={"price"} />
+                </label>
+                <div data-row-error={""}>
+                    <label>
+                        {"Value"}
+                        <input readOnly={true} value={""} />
+                    </label>
+                </div>
+            </div>
+            <span>{`Save attempt ${props.saveAttempt}`}</span>
+        </div>
+    );
+};
+
 /** The props of every render of `TestLinkForm`, oldest first. */
 const linkFormRenders: NodeDataFormProps[] = [];
 
@@ -294,6 +343,7 @@ const CONFIGS: NodeTypeConfig[] = [
         titleDescription: () => "Shown only when pages appear as children.",
         itemNoun: "pages"
     },
+    { type: "testConditions", form: TestConditionsForm },
     {
         type: "testLink",
         form: TestLinkForm,
@@ -992,6 +1042,35 @@ describe("NodeFormPanel", () => {
             expect(formHeading().textContent).toBe("News");
             expect(form().getByText("draft: Too long.")).toBeTruthy();
             expect(document.activeElement).toBe(document.body);
+        });
+
+        it("focuses the value of the unfinished condition row, not the first control", async () => {
+            const { presenter, updateMenu } = await renderPanels({
+                extraNodes: [node("rules", "Rules", [], { type: "testConditions" })]
+            });
+            selectNode(presenter, "rules");
+            expect(presenter.vm.dirty).toBe(true);
+
+            await act(async () => {
+                await presenter.save();
+            });
+
+            expect(updateMenu).not.toHaveBeenCalled();
+            const second = within(form().getByRole("group", { name: "Condition 2" }));
+            expect(document.activeElement).toBe(second.getByRole("textbox", { name: "Value" }));
+            expect(form().getByText(`Save attempt ${presenter.saveAttempt}`)).toBeTruthy();
+        });
+
+        it("forgets the unfinished keys when another node is selected", async () => {
+            const { presenter } = await renderPanels({
+                extraNodes: [node("rules", "Rules", [], { type: "testConditions" })]
+            });
+            selectNode(presenter, "rules");
+            expect(presenter.vm.dirty).toBe(true);
+
+            selectNode(presenter, "contact");
+
+            expect(presenter.vm.dirty).toBe(false);
         });
 
         it("moves no focus in a read-only editor", async () => {
