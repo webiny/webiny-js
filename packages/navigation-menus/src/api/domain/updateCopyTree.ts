@@ -48,7 +48,7 @@ export const copyTreeNodesToMap = (
     return candidates.length > 0 ? candidates : null;
 };
 
-/** The copy's tree synced from its source, then re-mapped (spec 5.5). */
+/** The copy's tree synced from its source, then re-mapped. */
 export const updateCopyTree = (input: UpdateCopyTreeInput): CopyTreeChange => {
     const { sync, remap, mapped } = input;
     let change: CopyTreeChange = { tree: input.copyTree, changed: false };

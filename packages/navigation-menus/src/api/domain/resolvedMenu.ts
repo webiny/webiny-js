@@ -1,6 +1,6 @@
 import type { NavigationNodeQueryArea } from "~/api/contracts/NodeType/types.js";
 
-/** The website shape of a menu (spec 5.10). */
+/** The website shape of a menu. */
 export interface ResolvedNavigationNode {
     id: string;
     type: string;

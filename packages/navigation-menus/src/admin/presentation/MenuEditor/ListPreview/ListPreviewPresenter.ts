@@ -27,7 +27,6 @@ import type {
     QueryInvalidPreviewSignal
 } from "./abstractions.js";
 
-/** After the last change of the trigger key. */
 const DEBOUNCE_MS = 600;
 const TITLE_REQUIRED = "titleRequired";
 const DATA_PATH = "data";

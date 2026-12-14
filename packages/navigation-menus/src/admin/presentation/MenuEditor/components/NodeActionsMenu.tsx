@@ -9,7 +9,7 @@ import type { IMenuEditorPresenter, MoveDirection } from "../abstractions.js";
 export interface NodeActionsMenuProps {
     presenter: IMenuEditorPresenter;
     nodeId: string;
-    /** The tree row's (default) or the form header's trigger (`Main` artboard). */
+    /** The tree row's (default) or the form header's trigger. */
     placement?: "row" | "header";
 }
 
@@ -39,7 +39,6 @@ const MARK_REVIEWED_TEXT = "Mark as reviewed";
 const ItemWithReason = ({ reason, children }: ItemWithReasonProps) =>
     reason ? <DisabledWithReason reason={reason}>{children}</DisabledWithReason> : children;
 
-/** "Node actions" of the selected row; a disabled item explains why. */
 export const NodeActionsMenu = observer(
     ({ presenter, nodeId, placement = "row" }: NodeActionsMenuProps) => {
         const { vm } = presenter;

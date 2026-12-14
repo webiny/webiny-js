@@ -68,7 +68,7 @@ const NodeTypeItem = observer(({ presenter, dialog, nodeType }: NodeTypeItemProp
 
 /**
  * Picks the type of the node to add; a click adds it and closes the dialog. The
- * `ChooseType` artboard has no close button: Escape and the overlay close it.
+ * The dialog has no close button: Escape and the overlay close it.
  */
 export const AddNodeDialog = observer(({ presenter, dialog }: AddNodeDialogProps) => {
     const [search, setSearch] = useState("");

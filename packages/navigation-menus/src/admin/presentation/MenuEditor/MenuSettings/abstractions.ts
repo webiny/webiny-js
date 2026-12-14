@@ -17,7 +17,6 @@ export type MenuSettingsTab = "general" | "urls";
 /** `editable` until the first build; `locked` after it; `copy` on a language copy. */
 export type IdentifierFieldMode = "editable" | "locked" | "copy";
 
-/** The General tab's identifier field. */
 export interface IdentifierFieldVm {
     value: string;
     mode: IdentifierFieldMode;
@@ -40,7 +39,6 @@ export interface MenuSettingsVm {
     /** The draft title. */
     title: string;
     titleError: string | null;
-    /** The menu group's identifier field. */
     identifier: IdentifierFieldVm;
     contextLoading: boolean;
     contextError: string | null;

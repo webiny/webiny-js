@@ -52,7 +52,6 @@ const BuildAction = ({ enabled, reason, children }: BuildActionProps) => {
     return <DisabledWithReason reason={reason}>{children}</DisabledWithReason>;
 };
 
-/** The toolbar's build status: its Tag or the running build, and its actions. */
 export const BuildStatusControl = observer(({ presenter }: BuildStatusControlProps) => {
     const { build } = presenter;
     const { vm } = build;

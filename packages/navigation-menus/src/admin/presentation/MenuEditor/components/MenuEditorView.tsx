@@ -32,14 +32,12 @@ const LOAD_ERROR_TITLE = "This menu couldn't be loaded.";
 const BACK_TEXT = "Back to menus";
 const OPEN_LATEST_TEXT = "Open latest";
 const SPLIT_VIEW_NAMESPACE = "navigationMenus.editor";
-// Placeholder: the list shows the new menu once it is ready.
 const duplicatedText = (title: string): string =>
     `${title} is being duplicated. It opens from the menu list once it's ready.`;
 
 export interface MenuEditorViewProps {
     menuId: string;
     revision: string | null;
-    /** The route's `drawer` param: opens that drawer once after the first load. */
     drawer: "settings" | null;
 }
 
@@ -52,7 +50,6 @@ interface EditorProps {
 const revisionText = (version: number): string =>
     `You're viewing revision ${version}. Open the latest revision to edit.`;
 
-/** The read-only states with a message; "Open latest" drops `revision`. */
 const ReadOnlyAlerts = observer(({ presenter }: EditorProps) => {
     const { goToRoute } = useRouter();
     const { vm } = presenter;
@@ -145,7 +142,6 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
         );
     }
 
-    // "Why this value?" links a site-wide or language winner to its settings scope.
     let openLevel: OpenSettingsLevel = null;
     if (vm.canReadSettings) {
         openLevel = scope => goToRoute(Routes.Settings, { scope });
@@ -155,12 +151,10 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
         <>
             {/* Inert while a write runs; the overlay is outside it. */}
             <div className={"contents"} inert={vm.savingText !== null}>
-                {/* The trail ends with the menu's title (`Main` artboard: "Navigation › Main header");
-                    `vm.title` falls back to the loaded title while the draft title is blank. */}
+                {/* `vm.title` falls back to the loaded title while the draft title is blank. */}
                 <Breadcrumb name="navigation.editor" label={vm.title} />
                 <EditorToolbar presenter={presenter} />
                 <ReadOnlyAlerts presenter={presenter} />
-                {/* A copy's progress, any menu's flags and "Next flagged". */}
                 <CopyProgressStrip presenter={presenter.copyEditor} />
                 <SplitView namespace={SPLIT_VIEW_NAMESPACE}>
                     <LeftPanel span={5}>
@@ -183,9 +177,7 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
                     presenter={presenter.duplicate}
                     onDuplicated={(_group, title) => notifier.success(duplicatedText(title))}
                 />
-                {/* The menu actions' "Detach" and the blocked delete dialog's. */}
                 <DetachCopyDialog presenter={presenter.detach} />
-                {/* "Delete menu": a deleted menu goes to the menu list. */}
                 <DeleteDialogs presenter={presenter} />
             </div>
             {/* A write blocks the editor until it returns: no route change or edit meanwhile. */}

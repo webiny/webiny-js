@@ -1,7 +1,6 @@
 import type { SettingRowVm } from "../../Settings/SettingRowVm.js";
 import type { MissingSetting } from "./MissingSetting.js";
 
-/** The node form's URL overrides section. */
 export interface NodeOverridesVm {
     /** The menu settings context is loading; the section shows once it has loaded. */
     loading: boolean;

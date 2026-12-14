@@ -16,13 +16,12 @@ export interface CopySyncSource {
 /** A sync of the copy in this turn. */
 export interface CopySyncPlan {
     source: CopySyncSource;
-    /** The source tree the copy last synced from, when a revision still has it. */
     previousSourceTree?: NavigationMenuNode[];
     /** The `syncRequestedAt` value of a pending forced sync. */
     forcedAt?: string;
 }
 
-/** A re-map of the copy's missing and dead targets in this turn (spec 5.5). */
+/** A re-map of the copy's missing and dead targets in this turn. */
 export interface CopyRemapPlan {
     source: CopySyncSource;
     /** Copy node ids with a `notLive` issue in the copy's build. */
@@ -66,7 +65,7 @@ export interface SyncCopyInBuildOutput {
 }
 
 export interface ISyncCopyInBuild {
-    /** One copy's turn in the build's sync step: state, sync, re-map, adopt, publish (spec 5.9). */
+    /** One copy's turn in the build's sync step: state, sync, re-map, adopt, publish. */
     execute(
         input: SyncCopyInBuildInput
     ): Promise<Result<SyncCopyInBuildOutput, NavigationMenuPersistenceError>>;

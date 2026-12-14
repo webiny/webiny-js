@@ -20,7 +20,6 @@ const SEARCH_ENTRIES = /* GraphQL */ `
     }
 `;
 
-/** The picker shows the first matches only. */
 const LIMIT = 10;
 
 interface SearchEntriesVariables {

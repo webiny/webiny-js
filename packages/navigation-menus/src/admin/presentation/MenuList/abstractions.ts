@@ -18,7 +18,6 @@ export interface MenuListFilters {
     language?: string;
 }
 
-/** The "No language" option, last in the language filter. */
 export const NO_LANGUAGE_FILTER = "none";
 
 export interface MenuModifiedState {
@@ -41,7 +40,6 @@ export interface MenuListRow {
     translation: MenuTranslationState;
     /** The menu needs attention, or (an original) a language of its group failed to build. */
     needsAttention: boolean;
-    /** A root kept only as context by a filter: muted, no status tag. */
     context: boolean;
     modified: MenuModifiedState;
     canOpen: boolean;
@@ -105,7 +103,6 @@ export interface IMenuListPresenter {
     refresh(): Promise<void>;
     /** Opens the delete dialogs on a row; an original with copies gets the blocked dialog. */
     requestDelete(menuId: string, onDeleted?: DeleteMenuPresenter.DeletedListener): void;
-    /** The delete dialogs' presenter. */
     delete: DeleteMenuPresenter.Interface;
     /**
      * Requests a rebuild and shows the group as building, without a read: the build message reads
@@ -113,9 +110,7 @@ export interface IMenuListPresenter {
      */
     rebuild(menuId: string): Promise<MenuRebuildResult>;
     setExpanded(expanded: MenuListExpanded): void;
-    /** The language copies drawer's presenter; the list is its host. */
     languageCopies: LanguageCopiesPresenter.Interface;
-    /** Opens the drawer on the original's group; no list read. */
     openLanguageCopies(menuId: string): void;
     /** The Detach dialog's presenter. */
     detach: DetachCopyPresenter.Interface;

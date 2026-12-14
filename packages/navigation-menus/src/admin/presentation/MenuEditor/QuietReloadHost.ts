@@ -16,6 +16,5 @@ export interface QuietReloadHost {
     reloadExpandedPreviews(): void;
     /** Takes the read menu, group, record, token and tree (a MobX action). */
     adoptQuietReload(details: MenuDetails): void;
-    /** An adopted quiet reload: the copy editor reads the original's titles again. */
     copyReloaded(): void;
 }

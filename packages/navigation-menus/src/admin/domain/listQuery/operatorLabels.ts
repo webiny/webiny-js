@@ -1,6 +1,5 @@
 import type { QueryFieldValueType } from "./QueryField.js";
 
-// Placeholders except "is", "is not", "is any of", "starts with", "contains", "after", "before".
 const LABELS: Record<string, string> = {
     eq: "is",
     not: "is not",

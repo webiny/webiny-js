@@ -47,9 +47,7 @@ const NO_ISSUES: NodeValidationIssues = {
     other: []
 };
 const PLACEMENT_LABEL = "Show items";
-// Placeholder: a list type without `itemNoun`.
 const ITEM_NOUN = "items";
-// The header Tag of a type that expands (`NodeList` artboard).
 const UPDATES_BY_ITSELF_TEXT = "Updates by itself";
 const THIS_NODE_TEXT = "this node";
 const NODE_WARNING_LEVEL = "node";
@@ -107,7 +105,6 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
     private lastWritten: Record<string, unknown> | null = null;
     /** `setErrors` put custom field issues on the current form. */
     private errorsShown = false;
-    /** Target titles by node id; not persisted. */
     private targetTitles = new Map<string, TargetTitle>();
     private disposers: IReactionDisposer[] = [];
 
@@ -178,7 +175,6 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             issueKeys.push(TITLE_KEY);
         }
         const copy = this.copy(host, node);
-        // The walk of any menu in review mode.
         let flaggedText = "";
         if (host.copyEditor.vm.reviewActive) {
             flaggedText = FlaggedText.from(host.copyEditor.vm.flaggedPosition).toString();
@@ -494,7 +490,6 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         };
     }
 
-    /** The URL overrides section; null for a type without overridable settings. */
     private overrides(
         host: EditorHost,
         node: EditorNode,
@@ -633,7 +628,6 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         return { nodeId: node?.id ?? null, type: node?.type ?? null };
     }
 
-    /** A type change on the selected node drops its target title. */
     private dropTargetTitle(key: SelectedTypeKey, previous: SelectedTypeKey): void {
         if (key.nodeId !== null && key.nodeId === previous.nodeId && key.type !== previous.type) {
             this.targetTitles.delete(key.nodeId);

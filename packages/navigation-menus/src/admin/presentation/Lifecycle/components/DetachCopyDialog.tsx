@@ -8,7 +8,6 @@ export interface DetachCopyDialogProps {
     presenter: IDetachCopyPresenter;
 }
 
-/** Detach a language copy into its own menu. */
 export const DetachCopyDialog = observer(({ presenter }: DetachCopyDialogProps) => {
     const { vm } = presenter;
     const alert =

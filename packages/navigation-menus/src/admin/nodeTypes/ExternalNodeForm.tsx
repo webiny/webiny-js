@@ -6,7 +6,6 @@ export const ExternalNodeForm = ({ data, onChange, errors, readOnly }: NodeDataF
     const url = typeof data.url === "string" ? data.url : "";
     const error = errors.url;
 
-    // `data-node-field`: a rejected save focuses the field in error.
     return (
         <div data-node-field={"url"}>
             <Input

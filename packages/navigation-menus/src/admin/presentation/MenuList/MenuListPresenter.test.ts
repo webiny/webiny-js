@@ -1340,7 +1340,7 @@ describe("MenuListPresenter", () => {
     });
     describe("language copies", () => {
         it("opens the drawer without a list read; a build end re-reads the list once, the drawer adds none", async () => {
-            // Real data: the group id is the root's menu id (spec 5.3).
+            // Real data: the group id is the root's menu id.
             const root = { ...main, groupId: "main" };
             const copy = { ...mainDe, groupId: "main" };
             await setup({ summaries: [root, copy] });
