@@ -1094,3 +1094,9 @@ Not built, because they need `packages/admin-ui` or `packages/app-admin` (we nev
 134. The "Live" revision Tag is success-light, like other Published status Tags. Right?
 135. The editor delete-blocked dialog cannot show "Changes pending" or "Duplication incomplete" lines for copies (the copy data is not loaded there; a duplicating menu cannot be opened in the editor). Right to leave them out?
 136. The with-edits stale dialog also ends "Reload to see the current version, then try again." Right, or should it keep only the cause sentence?
+
+### Plans 10 and 11: designer answers round 3 (2026-12-14)
+
+Plan 10 (`docs/.bruno/plans/2026-12-14-navigation-menus-10-required-texts.md`) and plan 11 (`docs/.bruno/plans/2026-12-14-navigation-menus-11-designer-round3.md`) are done; status in `docs/.bruno/specs/2026-12-14-navigation-menus-designer-answers-round3.md`. Questions 128–137 are answered.
+
+138. While you view an older revision, the latest draft's ⋯ menu shows "Roll back to this revision" disabled with "Open the latest revision to publish.", because publishing acts on the latest revision. Answer 132 lists the item as enabled for any other revision. Keep it disabled with that reason, or hide it on the latest draft?

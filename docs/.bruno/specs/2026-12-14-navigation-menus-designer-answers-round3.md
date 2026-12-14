@@ -47,3 +47,13 @@ Wording is right:
 - "Enter a URL." (external link node)
 
 Show it as the field's error (red border plus the text under the field), and move focus to the first field in error on save.
+
+## Status (plan 11, 2026-12-14)
+
+- 129, 130, 131, 134: no change needed (code already matched).
+- 128: DONE (`a850d61694`, `58d84544f4`): the sentence shows only for an original with at least one published copy.
+- 132, 135, 136: DONE (`a850d61694`). 135 applies to the list's blocked dialog too (shared dialog).
+- 133: DONE (`1e3d66e662`, `821cadc76e`).
+- 137: texts DONE in plan 10 (`3f88d3cf07`); focus on the first field in error DONE (`17395c2ed1`, `58d84544f4`). Only our own fields are marked (title, model, entry, page, URL); list form fields (conditions, sort, limit, folder) and third-party node types get no focus.
+- Browser check on dev (2026-12-14): focus, revision menus, unpublish text, delete toast and blocked dialog pass, no console errors.
+- Open (question 138): while viewing an older revision, the latest draft's row shows "Roll back to this revision" disabled with "Open the latest revision to publish." (publish acts on the latest revision). Answer 132 lists it as enabled.
