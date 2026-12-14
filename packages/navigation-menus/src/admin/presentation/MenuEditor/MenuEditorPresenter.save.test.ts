@@ -618,8 +618,11 @@ describe("MenuEditorPresenter save and publish", () => {
     });
 
     describe("kept forms", () => {
-        const UNFINISHED = { unfinished: ["where"], state: [{ index: 0 }] };
-        const STATE_ONLY = { unfinished: [], state: [{ index: 0 }] };
+        const PENDING_ROWS = [
+            { index: 0, row: { key: "k", fieldId: "title", operator: "eq", filled: false } }
+        ];
+        const UNFINISHED = { unfinished: ["where"], state: PENDING_ROWS };
+        const STATE_ONLY = { unfinished: [], state: PENDING_ROWS };
 
         it("makes the editor dirty while a node keeps unfinished keys", async () => {
             await setup();
@@ -634,14 +637,25 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(presenter.vm.incompleteIds).toEqual([]);
         });
 
-        it("keeps a state without unfinished keys without making the editor dirty", async () => {
+        it("makes the editor dirty for a kept state with pending rows but no unfinished keys, without blocking save or tagging Incomplete", async () => {
             await setup();
+            echoSave({ savedOn: SAVED_ON });
 
             presenter.keepForm("e", STATE_ONLY);
 
-            expect(presenter.vm.dirty).toBe(false);
+            expect(presenter.vm.dirty).toBe(true);
             expect(presenter.vm.incompleteIds).toEqual([]);
             expect(presenter.keptState("e")).toEqual(STATE_ONLY.state);
+            expect(await presenter.save()).toBe(true);
+            expect(presenter.vm.fixErrorIds).toEqual([]);
+        });
+
+        it("keeps a state without pending rows without making the editor dirty", async () => {
+            await setup();
+
+            presenter.keepForm("e", { unfinished: [], state: [] });
+
+            expect(presenter.vm.dirty).toBe(false);
         });
 
         it("gives the selected node's unfinished keys to the node form", async () => {
@@ -748,7 +762,7 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(updateMenu).toHaveBeenCalledTimes(1);
             expect(presenter.keptState("e")).toEqual(STATE_ONLY.state);
             expect(presenter.vm.fixErrorIds).toEqual([]);
-            expect(presenter.vm.dirty).toBe(false);
+            expect(presenter.vm.dirty).toBe(true);
         });
 
         it("gives back a Raw-mode node's rows after a save, incomplete again once back in conditions", async () => {
