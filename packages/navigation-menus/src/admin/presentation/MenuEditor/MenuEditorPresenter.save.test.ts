@@ -648,6 +648,7 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(presenter.keptState("e")).toEqual(STATE_ONLY.state);
             expect(await presenter.save()).toBe(true);
             expect(presenter.vm.fixErrorIds).toEqual([]);
+            expect(presenter.vm.dirty).toBe(false);
         });
 
         it("keeps a state without pending rows without making the editor dirty", async () => {
@@ -748,7 +749,7 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(notifier.copyText).toHaveBeenCalledWith("Group — Condition without a value");
         });
 
-        it("clears the flagged nodes after a successful save and keeps the kept forms", async () => {
+        it("clears the flagged nodes after a successful save and drops state-only kept forms", async () => {
             await setup();
             echoSave({ savedOn: SAVED_ON });
             presenter.keepForm("e", UNFINISHED);
@@ -760,12 +761,12 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(await presenter.save()).toBe(true);
 
             expect(updateMenu).toHaveBeenCalledTimes(1);
-            expect(presenter.keptState("e")).toEqual(STATE_ONLY.state);
+            expect(presenter.keptState("e")).toBeNull();
             expect(presenter.vm.fixErrorIds).toEqual([]);
-            expect(presenter.vm.dirty).toBe(true);
+            expect(presenter.vm.dirty).toBe(false);
         });
 
-        it("gives back a Raw-mode node's rows after a save, incomplete again once back in conditions", async () => {
+        it("drops a Raw-mode node's rows with the save", async () => {
             await setup();
             echoSave({ savedOn: SAVED_ON });
             presenter.select("e");
@@ -775,12 +776,9 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(await presenter.save()).toBe(true);
 
             presenter.select("e");
-            expect(presenter.keptState("e")).toEqual(STATE_ONLY.state);
-            presenter.keepForm("e", UNFINISHED);
-
-            expect(presenter.vm.incompleteIds).toEqual(["e"]);
-            expect(presenter.isIncomplete("e")).toBe(true);
-            expect(presenter.vm.dirty).toBe(true);
+            expect(presenter.keptState("e")).toBeNull();
+            expect(presenter.vm.incompleteIds).toEqual([]);
+            expect(presenter.vm.dirty).toBe(false);
         });
 
         it("forgets what a node kept when its type changes", async () => {
