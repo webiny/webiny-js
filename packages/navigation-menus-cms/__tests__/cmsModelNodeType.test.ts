@@ -144,6 +144,20 @@ describe("cmsModel node type", () => {
         expect(dataSchema.safeParse({ modelId: "article", x: 1 }).success).toBe(false);
     });
 
+    it("should give one plain message for a missing or empty model", () => {
+        const { dataSchema } = getNodeType();
+        const inputs = [{}, { modelId: "" }];
+
+        for (const input of inputs) {
+            const result = dataSchema.safeParse(input);
+
+            expect(result.success).toBe(false);
+            expect(result.error!.issues.map(issue => [issue.path, issue.message])).toEqual([
+                [["modelId"], "Choose a model."]
+            ]);
+        }
+    });
+
     it("should return the model definition watch id", () => {
         expect(getNodeType().watchIds(createNode("n", "article"))).toEqual([
             "cms:modelDef:article"

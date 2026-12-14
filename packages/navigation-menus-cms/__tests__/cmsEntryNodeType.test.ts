@@ -187,6 +187,34 @@ describe("cmsEntry node type", () => {
         );
     });
 
+    it("should give one plain message for a missing or empty model", () => {
+        const { dataSchema } = getNodeType();
+        const inputs = [{ entryId: "a" }, { modelId: "", entryId: "a" }];
+
+        for (const input of inputs) {
+            const result = dataSchema.safeParse(input);
+
+            expect(result.success).toBe(false);
+            expect(result.error!.issues.map(issue => [issue.path, issue.message])).toEqual([
+                [["modelId"], "Choose a model."]
+            ]);
+        }
+    });
+
+    it("should give one plain message for a missing or empty entry", () => {
+        const { dataSchema } = getNodeType();
+        const inputs = [{ modelId: "article" }, { modelId: "article", entryId: "" }];
+
+        for (const input of inputs) {
+            const result = dataSchema.safeParse(input);
+
+            expect(result.success).toBe(false);
+            expect(result.error!.issues.map(issue => [issue.path, issue.message])).toEqual([
+                [["entryId"], "Choose an entry."]
+            ]);
+        }
+    });
+
     it("should return entry and model definition watch ids", () => {
         expect(getNodeType().watchIds(createNode("n", "article", "a"))).toEqual([
             "cms:entry:a",

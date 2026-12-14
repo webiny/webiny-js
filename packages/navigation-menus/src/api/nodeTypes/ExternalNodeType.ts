@@ -9,9 +9,15 @@ class ExternalNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly expands = false;
     public readonly dataSchema = z
         .object({
-            url: z.string().min(1).max(2048).refine(isSafeMenuUrl, {
-                message: "URL must be an http(s), mailto or tel link, or start with /, # or ?."
-            })
+            url: z
+                .string({
+                    error: issue => (issue.input === undefined ? "Enter a URL." : undefined)
+                })
+                .min(1, { error: "Enter a URL.", abort: true })
+                .max(2048)
+                .refine(isSafeMenuUrl, {
+                    message: "URL must be an http(s), mailto or tel link, or start with /, # or ?."
+                })
         })
         .strict();
 
