@@ -128,34 +128,18 @@ class SchemaPermissions<S extends PermissionSchemaConfig> {
     }
 
     async canEdit(entityId: string, item?: OwnableItem): Promise<boolean> {
-        if (await this.identityContext.hasFullAccess()) {
-            return true;
-        }
-        if (await this.hasFullSchemaAccess()) {
-            return true;
-        }
-        const entity = getEntity(this.entityMap, entityId);
-        const permissions = await this.getEntityPermissions(entity);
-        if (!permissions.length) {
-            return false;
-        }
-        const identity = this.identityContext.getIdentity();
-        return permissions.some(permission => {
-            if (permission.own) {
-                // No item provided (new/unsaved) — allow access.
-                if (!item?.createdBy) {
-                    return true;
-                }
-                return item.createdBy.id === identity.id;
-            }
-            if (typeof permission.rwd !== "string") {
-                return true;
-            }
-            return permission.rwd.includes("w");
-        });
+        return this.canMutate("w", entityId, item);
     }
 
     async canDelete(entityId: string, item?: OwnableItem): Promise<boolean> {
+        return this.canMutate("d", entityId, item);
+    }
+
+    private async canMutate(
+        action: "w" | "d",
+        entityId: string,
+        item?: OwnableItem
+    ): Promise<boolean> {
         if (await this.identityContext.hasFullAccess()) {
             return true;
         }
@@ -167,16 +151,22 @@ class SchemaPermissions<S extends PermissionSchemaConfig> {
         if (!permissions.length) {
             return false;
         }
-        const identity = this.identityContext.getIdentity();
-        return permissions.some(permission => {
-            if (permission.own) {
-                return item?.createdBy?.id === identity.id;
-            }
-            if (typeof permission.rwd !== "string") {
+        return permissions.some(permission => this.canMutateItem(permission, action, item));
+    }
+
+    private canMutateItem(permission: any, action: "w" | "d", item?: OwnableItem): boolean {
+        if (typeof permission.rwd === "string" && !permission.rwd.includes(action)) {
+            return false;
+        }
+        if (permission.own) {
+            // No item provided (pre-fetch entity check or unsaved item) — allow access.
+            if (!item?.createdBy) {
                 return true;
             }
-            return permission.rwd.includes("d");
-        });
+            const identity = this.identityContext.getIdentity();
+            return item.createdBy.id === identity.id;
+        }
+        return true;
     }
 
     async canPublish(entityId: string): Promise<boolean> {
@@ -246,8 +236,16 @@ class SchemaPermissions<S extends PermissionSchemaConfig> {
            wildcard into access to that entity, so it needs its own permission or an
            unrestricted wildcard. */
         return permissions.filter(permission => {
-            return permission.name === entity.permission || permission.rwd === undefined;
+            return permission.name === entity.permission || this.isUnrestrictedWildcard(permission);
         });
+    }
+
+    private isUnrestrictedWildcard(permission: Record<string, unknown>): boolean {
+        return (
+            permission.rwd === undefined &&
+            !permission.own &&
+            permission.pw === undefined
+        );
     }
 
     private async hasFullSchemaAccess(): Promise<boolean> {
@@ -255,14 +253,7 @@ class SchemaPermissions<S extends PermissionSchemaConfig> {
         if (!permission) {
             return false;
         }
-        // Only treat as full access if the permission has no `rwd` flag.
-        // A permission like { name: "wb.*", rwd: "r" } should NOT grant full access.
-        const keys = Object.keys(permission).filter(k => k !== "name");
-
-        const hasRwd = keys.includes("rwd");
-
-        // It's full-access only if there's no `rwd` flag.
-        return !hasRwd;
+        return this.isUnrestrictedWildcard(permission);
     }
 }
 
