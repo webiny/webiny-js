@@ -1,7 +1,8 @@
 import { CmsGraphQLClient } from "@webiny/app-headless-cms/features/graphQLClient/index.js";
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import { CMS_ENTRY_SELECTION, toCmsEntryOptions } from "~/admin/features/cmsEntrySelection.js";
+import { CMS_ENTRY_SELECTION } from "~/admin/features/cmsEntrySelection.js";
+import { toCmsEntryOptions } from "~/admin/features/cmsEntrySelection.js";
 import type { CmsEntriesEnvelope } from "~/admin/features/cmsEntrySelection.js";
 import { GetEntriesByIdsGateway as GatewayAbstraction } from "./abstractions.js";
 

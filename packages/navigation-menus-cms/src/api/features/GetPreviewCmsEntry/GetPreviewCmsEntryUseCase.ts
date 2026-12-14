@@ -1,9 +1,7 @@
 import type { Result } from "@webiny/feature/api";
 import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";
-import {
-    GetPreviewCmsEntryRepository,
-    GetPreviewCmsEntryUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { GetPreviewCmsEntryRepository } from "./abstractions.js";
+import { GetPreviewCmsEntryUseCase as UseCaseAbstraction } from "./abstractions.js";
 import type { GetPreviewCmsEntryParams } from "./abstractions.js";
 
 class GetPreviewCmsEntryUseCaseImpl implements UseCaseAbstraction.Interface {

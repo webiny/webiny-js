@@ -1,15 +1,16 @@
-import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
 import type { CmsEntryData } from "~/admin/domain/CmsEntryData.js";
 import type { CmsEntryOption } from "~/admin/domain/CmsEntryOption.js";
 import { SearchEntriesUseCase } from "~/admin/features/SearchEntries/abstractions.js";
 import { GetEntriesByIdsUseCase } from "~/admin/features/GetEntriesByIds/abstractions.js";
 import { CmsEntryFormPresenter as Abstraction } from "./abstractions.js";
-import type {
-    CmsEntryFormInput,
-    CmsEntryFormVm,
-    CmsEntryPickedState,
-    ICmsEntryFormPresenter
-} from "./abstractions.js";
+import type { CmsEntryFormInput } from "./abstractions.js";
+import type { CmsEntryFormVm } from "./abstractions.js";
+import type { CmsEntryPickedState } from "./abstractions.js";
+import type { ICmsEntryFormPresenter } from "./abstractions.js";
 
 const DEBOUNCE_MS = 300;
 
@@ -168,9 +169,11 @@ class CmsEntryFormPresenterImpl implements ICmsEntryFormPresenter {
         this.searchSequence += 1;
         this.readSequence += 1;
         this.searching = false;
-        // Forgets the followed ids, so the next `init` (a remount under StrictMode or Fast Refresh)
-        // follows the stored entry again: it keeps the entry it already holds for that id (same
-        // model), else reads it (a read cut off here is dropped).
+        /*
+         * Forgets the followed ids, so the next `init` (a remount under StrictMode or Fast Refresh)
+         * follows the stored entry again: it keeps the entry it already holds for that id (same
+         * model), else reads it (a read cut off here is dropped).
+         */
         this.modelId = undefined;
         this.entryId = undefined;
         this.modelMissing = false;

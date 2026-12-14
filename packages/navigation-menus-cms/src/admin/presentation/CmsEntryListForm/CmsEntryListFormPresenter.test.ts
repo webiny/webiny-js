@@ -1,7 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
@@ -535,10 +540,12 @@ describe("CmsEntryListFormPresenter", () => {
     describe("outside model change", () => {
         it("never marks the new model's rows with the old model's fields", async () => {
             const { presenter } = setup({
-                describe: async (_, input) =>
-                    input.modelId === "article"
-                        ? Result.ok(description())
-                        : Result.fail(new DomainError({ message: "No access." }))
+                describe: async (_, input) => {
+                    if (input.modelId === "article") {
+                        return Result.ok(description());
+                    }
+                    return Result.fail(new DomainError({ message: "No access." }));
+                }
             });
             const onChange = vi.fn();
             const data = { ...STORED, where: { body_startsWith: "x" } };

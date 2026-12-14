@@ -1,4 +1,5 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { CmsModel } from "@webiny/api-headless-cms/exports/api/cms/model.js";
 import type { EntryListWhere } from "~/api/domain/EntryListQuery.js";
 import type { NavigationCmsEntry } from "~/api/domain/NavigationCmsEntry.js";

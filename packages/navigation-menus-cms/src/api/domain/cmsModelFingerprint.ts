@@ -26,9 +26,11 @@ export const cmsModelFingerprint = (
     models: CmsModel[],
     modelIds: string[]
 ): Record<string, string> => {
-    const modelsById = new Map(models.map(model => [model.modelId, model]));
+    const modelEntries: [string, CmsModel][] = models.map(model => [model.modelId, model]);
+    const modelsById = new Map(modelEntries);
     const parts: Record<string, string> = {};
-    for (const modelId of new Set(modelIds)) {
+    const distinctModelIds = new Set(modelIds);
+    for (const modelId of distinctModelIds) {
         const model = modelsById.get(modelId);
         if (!model) {
             parts[`model:${modelId}`] = "missing";
@@ -46,8 +48,9 @@ export const cmsModelFingerprint = (
                 unique: (field.validation ?? []).some(item => item.name === "unique")
             }))
         };
+        const serialized = stringify(shape);
         parts[`model:${modelId}`] = createHash("sha256")
-            .update(stringify(shape))
+            .update(serialized)
             .digest("hex")
             .slice(0, 16);
     }

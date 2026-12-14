@@ -1,7 +1,5 @@
-import type {
-    NavigationSettingsField,
-    UrlTemplateValidationOptions
-} from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationSettingsField } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { UrlTemplateValidationOptions } from "@webiny/navigation-menus/api/contracts/index.js";
 import { validateUrlTemplate } from "@webiny/navigation-menus/api/contracts/index.js";
 
 /** Template errors become `error` issues and template warnings `warning` issues for one input. */
