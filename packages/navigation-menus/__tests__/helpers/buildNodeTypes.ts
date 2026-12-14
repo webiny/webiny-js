@@ -1,13 +1,11 @@
 import { z } from "zod";
 import { NavigationNodeType } from "~/api/contracts/index.js";
-import type {
-    NavigationGeneratedNode,
-    NavigationMenuNode,
-    NavigationNodeExpansion,
-    NavigationNodeQueryError,
-    NavigationNodeTypeContext,
-    NavigationOverridableSetting
-} from "~/api/contracts/index.js";
+import type { NavigationGeneratedNode } from "~/api/contracts/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { NavigationNodeExpansion } from "~/api/contracts/index.js";
+import type { NavigationNodeQueryError } from "~/api/contracts/index.js";
+import type { NavigationNodeTypeContext } from "~/api/contracts/index.js";
+import type { NavigationOverridableSetting } from "~/api/contracts/index.js";
 
 export interface BuildNodeTypeCalls {
     resolve: Record<string, string[][]>;
@@ -226,7 +224,7 @@ export const TestExtraNodeType = NavigationNodeType.createImplementation({
 });
 
 /** Language aware; maps `data.pageId` through `testPageTranslations`. */
-class TestPageType implements NavigationNodeType.Interface {
+class TestPageNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "testPage";
     public readonly label = "Test page";
     public readonly languageAware = true;
@@ -266,12 +264,12 @@ class TestPageType implements NavigationNodeType.Interface {
 }
 
 export const TestPageNodeType = NavigationNodeType.createImplementation({
-    implementation: TestPageType,
+    implementation: TestPageNodeTypeImpl,
     dependencies: []
 });
 
 /** Data must be `{ url: string }`. */
-class TestStrictType implements NavigationNodeType.Interface {
+class TestStrictNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "testStrict";
     public readonly label = "Test strict";
     public readonly languageAware = false;
@@ -297,6 +295,6 @@ class TestStrictType implements NavigationNodeType.Interface {
 }
 
 export const TestStrictNodeType = NavigationNodeType.createImplementation({
-    implementation: TestStrictType,
+    implementation: TestStrictNodeTypeImpl,
     dependencies: []
 });

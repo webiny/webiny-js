@@ -1,36 +1,36 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import { runBuildTask, NoopTaskService } from "~/testing/index.js";
+import { runBuildTask } from "~/testing/index.js";
+import { NoopTaskService } from "~/testing/index.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
-import {
-    TestLinkNodeType,
-    TestPageNodeType,
-    resetBuildNodeTypeCalls,
-    testPageTranslations
-} from "~tests/helpers/buildNodeTypes.js";
-import {
-    CHANGE_MENU_SLUG,
-    CHANGE_MENU_SYNC_MODE,
-    CHECK_MENU_SLUG,
-    DETACH_MENU_COPY,
-    DUPLICATE_MENU_GROUP,
-    GET_MENU_GROUP_DUPLICATE_STATUS,
-    RETRY_MENU_GROUP_DUPLICATE,
-    CREATE_MENU,
-    CREATE_MENU_COPY,
-    GET_MENU,
-    GET_MENU_COPIES,
-    GET_MENU_SOURCE_CHANGES,
-    PREVIEW_MENU_COPY,
-    RESTORE_MENU_NODES,
-    SYNC_MENU_COPY,
-    UPDATE_MENU,
-    PUBLISH_MENU,
-    UNPUBLISH_MENU
-} from "./menuQueries.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
+import { testPageTranslations } from "~tests/helpers/buildNodeTypes.js";
+import { CHANGE_MENU_SLUG } from "./menuQueries.js";
+import { CHANGE_MENU_SYNC_MODE } from "./menuQueries.js";
+import { CHECK_MENU_SLUG } from "./menuQueries.js";
+import { DETACH_MENU_COPY } from "./menuQueries.js";
+import { DUPLICATE_MENU_GROUP } from "./menuQueries.js";
+import { GET_MENU_GROUP_DUPLICATE_STATUS } from "./menuQueries.js";
+import { RETRY_MENU_GROUP_DUPLICATE } from "./menuQueries.js";
+import { CREATE_MENU } from "./menuQueries.js";
+import { CREATE_MENU_COPY } from "./menuQueries.js";
+import { GET_MENU } from "./menuQueries.js";
+import { GET_MENU_COPIES } from "./menuQueries.js";
+import { GET_MENU_SOURCE_CHANGES } from "./menuQueries.js";
+import { PREVIEW_MENU_COPY } from "./menuQueries.js";
+import { RESTORE_MENU_NODES } from "./menuQueries.js";
+import { SYNC_MENU_COPY } from "./menuQueries.js";
+import { UPDATE_MENU } from "./menuQueries.js";
+import { PUBLISH_MENU } from "./menuQueries.js";
+import { UNPUBLISH_MENU } from "./menuQueries.js";
 
 const tree = [
     {
@@ -51,7 +51,7 @@ describe("Navigation menu copies GraphQL", () => {
         }
     });
 
-    const run = async (query: string, variables?: Record<string, any>) => {
+    const run = async (query: string, variables?: Record<string, unknown>) => {
         const [response] = await handler.invoke({ body: { query, variables } });
         return response;
     };

@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { z } from "zod";
 import { Result } from "@webiny/feature/api";
 import { NavigationNodeType } from "~/api/contracts/index.js";
@@ -8,23 +10,21 @@ import { useHandler } from "~tests/helpers/useHandler.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationMenuSyncStatePatch } from "~/api/domain/NavigationMenuSyncState.js";
-import {
-    CHANGE_MENU_SLUG,
-    CREATE_MENU,
-    DELETE_MENU,
-    DELETE_MENU_REVISION,
-    DESCRIBE_NODE_TYPE,
-    GET_MENU,
-    GET_MENU_SYSTEM_STAMP,
-    LIST_MENUS,
-    LIST_MENU_REVISIONS,
-    LIST_NODE_FIELDS,
-    LIST_NODE_TYPES,
-    PUBLISH_MENU,
-    PUBLISH_MENU_WITH_ORIGIN,
-    UNPUBLISH_MENU,
-    UPDATE_MENU
-} from "./menuQueries.js";
+import { CHANGE_MENU_SLUG } from "./menuQueries.js";
+import { CREATE_MENU } from "./menuQueries.js";
+import { DELETE_MENU } from "./menuQueries.js";
+import { DELETE_MENU_REVISION } from "./menuQueries.js";
+import { DESCRIBE_NODE_TYPE } from "./menuQueries.js";
+import { GET_MENU } from "./menuQueries.js";
+import { GET_MENU_SYSTEM_STAMP } from "./menuQueries.js";
+import { LIST_MENUS } from "./menuQueries.js";
+import { LIST_MENU_REVISIONS } from "./menuQueries.js";
+import { LIST_NODE_FIELDS } from "./menuQueries.js";
+import { LIST_NODE_TYPES } from "./menuQueries.js";
+import { PUBLISH_MENU } from "./menuQueries.js";
+import { PUBLISH_MENU_WITH_ORIGIN } from "./menuQueries.js";
+import { UNPUBLISH_MENU } from "./menuQueries.js";
+import { UPDATE_MENU } from "./menuQueries.js";
 
 class DescribableNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type: string = "describable";
@@ -156,6 +156,14 @@ const tree = [
     }
 ];
 
+interface TitleRow {
+    title: string;
+}
+
+interface TypeRow {
+    type: string;
+}
+
 describe("Navigation menus GraphQL", () => {
     const handler = useGraphQLHandler({
         register: container => {
@@ -165,7 +173,7 @@ describe("Navigation menus GraphQL", () => {
         }
     });
 
-    const run = async (query: string, variables?: Record<string, any>) => {
+    const run = async (query: string, variables?: Record<string, unknown>) => {
         const [response] = await handler.invoke({ body: { query, variables } });
         return response;
     };
@@ -275,7 +283,7 @@ describe("Navigation menus GraphQL", () => {
         const response = await run(LIST_MENUS, { search: "Foot" });
         const result = response.data.navigationMenus.listMenus;
         expect(result.error).toBeNull();
-        expect(result.data.map((item: { title: string }) => item.title)).toEqual(["Footer links"]);
+        expect(result.data.map((item: TitleRow) => item.title)).toEqual(["Footer links"]);
     });
 
     it("limits listMenus and reports more items", async () => {
@@ -446,10 +454,10 @@ describe("Navigation menus GraphQL", () => {
         const response = await run(LIST_NODE_TYPES);
         const result = response.data.navigationMenus.listNodeTypes;
         expect(result.error).toBeNull();
-        const types = result.data.map((item: { type: string }) => item.type);
+        const types = result.data.map((item: TypeRow) => item.type);
         expect(types).toEqual(expect.arrayContaining(["group", "external"]));
         const groupOf = (type: string) =>
-            result.data.find((item: { type: string }) => item.type === type).group;
+            result.data.find((item: TypeRow) => item.type === type).group;
         expect(groupOf("group")).toBe("Basic");
         expect(groupOf("external")).toBe("Basic");
         expect(groupOf("describable")).toBe("Test group");
@@ -538,7 +546,7 @@ describe("Navigation menus GraphQL: revisions written by sync", () => {
         }
     });
 
-    const run = async (query: string, variables?: Record<string, any>) => {
+    const run = async (query: string, variables?: Record<string, unknown>) => {
         const [response] = await handler.invoke({ body: { query, variables } });
         return response;
     };

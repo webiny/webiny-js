@@ -1,22 +1,26 @@
 import { createTestHttpHandler } from "@webiny/api-kernel-core/features/testing";
-import { ApiCoreFeature, registerApiCoreStorageOperations } from "@webiny/api-core";
+import { ApiCoreFeature } from "@webiny/api-core";
+import { registerApiCoreStorageOperations } from "@webiny/api-core";
 import { HeadlessCmsFeature } from "@webiny/api-headless-cms";
 import { GraphQLEngineFeature } from "@webiny/api-graphql";
 import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader.js";
 import { createTestWcpLicense } from "@webiny/wcp/testing/createTestWcpLicense.js";
 import { getStorageOps } from "@webiny/api-core/testing/environment.js";
 import type { ApiCoreStorageOperationsBuilder } from "@webiny/api-core/types/core.js";
-import { processLegacyPlugins } from "./bridgeLegacyPlugins";
+import { processLegacyPlugins } from "./bridgeLegacyPlugins.js";
 import { Extension } from "~/api/Extension.js";
-import { TestIdentity, TestAuthenticator } from "@webiny/api-core-testing";
-import { TestPermissions, TestAuthorizer } from "@webiny/api-core-testing";
+import { TestIdentity } from "@webiny/api-core-testing";
+import { TestAuthenticator } from "@webiny/api-core-testing";
+import { TestPermissions } from "@webiny/api-core-testing";
+import { TestAuthorizer } from "@webiny/api-core-testing";
 import { AuthTriggerHandler } from "@webiny/api-core-testing";
 import { RootTenantInitializer } from "@webiny/api-core-testing";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
-import { NoopTaskService, FakeBuildTaskStatus } from "~/testing/index.js";
+import { NoopTaskService } from "~/testing/index.js";
+import { FakeBuildTaskStatus } from "~/testing/index.js";
 import type { IdentityData } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { NullLogger } from "@webiny/api-core/features/logger/index.js";
@@ -47,7 +51,7 @@ export const useHandler = (params?: UseHandlerParams) => {
     const cmsStorage = getStorageOps("cms");
 
     const resolvedIdentity = params?.identity ?? defaultIdentity;
-    const resolvedPermissions = (params?.permissions ?? defaultPermissions) as SecurityPermission[];
+    const resolvedPermissions = params?.permissions ?? defaultPermissions;
 
     let capturedCtx: UseHandlerContext | null = null;
 

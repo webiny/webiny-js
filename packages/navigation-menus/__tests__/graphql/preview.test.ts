@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
-import {
-    TestLinkNodeType,
-    TestListNodeType,
-    resetBuildNodeTypeCalls
-} from "~tests/helpers/buildNodeTypes.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestListNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import { PREVIEW_LIST_NODES } from "./menuQueries.js";
 
 const listNode = {
@@ -30,7 +31,7 @@ describe("Navigation list node preview GraphQL", () => {
         }
     });
 
-    const run = async (variables: Record<string, any>) => {
+    const run = async (variables: Record<string, unknown>) => {
         const [response] = await handler.invoke({ body: { query: PREVIEW_LIST_NODES, variables } });
         return response.data.navigationMenus.previewListNodes;
     };

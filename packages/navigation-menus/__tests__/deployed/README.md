@@ -1,7 +1,7 @@
 # Deployed environment seed for the menu list
 
 `seedMenuListStates.ts` creates navigation menus on a deployed environment so the menu list
-(plans 7a to 7e) can be checked in the browser and reviewed by the designer. CI has no
+can be checked in the browser. CI has no
 deployed environment: the API is verified by the tests in `__tests__`, not by this script. The
 file is not a `*.test.ts`, so the test runner never picks it up, and it is not shipped (the
 package builds `src` only).
@@ -74,9 +74,9 @@ model in the Admin; the menu rebuilds and the row turns "Needs attention".
 Editor states that depend on what you do in the editor (unsaved changes, validation errors,
 read-only revisions) are reached by using the editor.
 
-### List nodes (plan 7c)
+### List nodes
 
-Needs the website builder and Headless CMS packages of the menus on the environment, plus the
+Needs the website builder and CMS packages of the menus on the environment, plus the
 language `en-gb`. A step without its data on the environment is skipped with a printed reason.
 Real ids are resolved at run time (`describeNodeType("cmsModel")`, the CMS manage listing,
 `websiteBuilder.listPages`). The CMS manage URL is `WEBINY_API_URL` with `/graphql` replaced by
@@ -99,7 +99,7 @@ Real ids are resolved at run time (`describeNodeType("cmsModel")`, the CMS manag
   revision's list form read-only, "Released on" "on or before" 2026-01-15, and the folder option
   "Seed parent / Seed child". The model and folders stay; a second run skips creating them.
 
-### Settings (plan 7d)
+### Settings
 
 Run with `--prefix seed7d`. Needs a role with navigation settings edit access in the API key and,
 for the CMS parts, a navigation-enabled CMS model with an entry (resolved as in List nodes:

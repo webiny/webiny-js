@@ -1,10 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
-import {
-    ChangeMenuSlugUseCase,
-    NavigationMenuGroupAfterSlugChangeEventHandler
-} from "~/api/features/ChangeMenuSlug/abstractions.js";
+import { ChangeMenuSlugUseCase } from "~/api/features/ChangeMenuSlug/abstractions.js";
+import { NavigationMenuGroupAfterSlugChangeEventHandler } from "~/api/features/ChangeMenuSlug/abstractions.js";
 import type { NavigationMenuGroupAfterSlugChangePayload } from "~/api/features/ChangeMenuSlug/abstractions.js";
 import { MenuGroupSlugLock } from "~/api/features/MenuGroupSlugLock/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";

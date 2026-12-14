@@ -1,10 +1,14 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { NavigationMenuWatchTrigger } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { NoopTaskService } from "~/testing/index.js";
+import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
@@ -40,7 +44,10 @@ const setup = async () => {
 };
 
 const groupsOf = (tasks: NoopTaskService): string[] =>
-    tasks.triggered.map(t => (t.input as { groupKey: string }).groupKey).sort();
+    tasks.triggered
+        .map(t => t.input as BuildGroupTaskInput)
+        .map(input => input.groupKey)
+        .sort();
 
 describe("NavigationMenuWatchTrigger", () => {
     it("triggers the groups of menus watching an id, by tree or by sync state", async () => {

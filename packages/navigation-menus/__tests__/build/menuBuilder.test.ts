@@ -1,17 +1,16 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import type {
-    NavigationMenuNode,
-    NavigationResolvedSettings
-} from "~/api/contracts/index.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
-import {
-    TestLinkNodeType,
-    TestListNodeType,
-    TestExtraNodeType,
-    buildNodeTypeCalls,
-    resetBuildNodeTypeCalls
-} from "~tests/helpers/buildNodeTypes.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestListNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestExtraNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { buildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
+import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import type { TestListItem } from "~tests/helpers/buildNodeTypes.js";
 import { MenuBuilder } from "~/api/features/MenuBuilder/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
@@ -71,7 +70,7 @@ const getBuilder = async () => {
             c.register(TestExtraNodeType);
         }
     }).handle();
-    return container.resolve(MenuBuilder) as MenuBuilder.Interface;
+    return container.resolve(MenuBuilder);
 };
 
 const build = async (tree: NavigationMenuNode[]) => {
@@ -404,7 +403,7 @@ describe("MenuBuilder", () => {
                 c.register(TestListNodeType);
             }
         }).handle();
-        const registry = container.resolve(NodeTypeRegistry) as NodeTypeRegistry.Interface;
+        const registry = container.resolve(NodeTypeRegistry);
         const emptySettings: NavigationResolvedSettings = {
             levels: [],
             value: () => undefined,

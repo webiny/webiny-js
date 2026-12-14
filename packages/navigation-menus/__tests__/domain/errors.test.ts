@@ -1,16 +1,16 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { z } from "zod";
-import {
-    NavigationMenuNotFoundError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuValidationError,
-    NavigationMenuPersistenceError,
-    NavigationMenuSlugTakenError,
-    NavigationMenuStaleError,
-    NavigationMenuPublishedRevisionDeleteError,
-    NavigationMenuHasCopiesError,
-    NavigationMenuSlugLockedError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
+import { NavigationMenuStaleError } from "~/api/domain/errors.js";
+import { NavigationMenuPublishedRevisionDeleteError } from "~/api/domain/errors.js";
+import { NavigationMenuHasCopiesError } from "~/api/domain/errors.js";
+import { NavigationMenuSlugLockedError } from "~/api/domain/errors.js";
 
 describe("navigation menu errors", () => {
     it("exposes the exact error codes", () => {

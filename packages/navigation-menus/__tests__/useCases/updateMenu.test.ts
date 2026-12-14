@@ -1,28 +1,35 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { z } from "zod";
 import type { Container } from "@webiny/di";
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { NavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
-import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
-import {
-    TestLinkNodeType,
-    TestListNodeType,
-    TestPageNodeType,
-    resetBuildNodeTypeCalls,
-    testPageTranslations
-} from "~tests/helpers/buildNodeTypes.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestListNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
+import { testPageTranslations } from "~tests/helpers/buildNodeTypes.js";
 import { NoopTaskService } from "~/testing/index.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import { getLatestEntry, groupNode, publishLatest, tokenOf } from "~tests/helpers/menus.js";
+import { getLatestEntry } from "~tests/helpers/menus.js";
+import { groupNode } from "~tests/helpers/menus.js";
+import { publishLatest } from "~tests/helpers/menus.js";
+import { tokenOf } from "~tests/helpers/menus.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import type { UpdateMenuInput } from "~/api/features/UpdateMenu/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
+import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 class WatchedNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "watched";
@@ -37,7 +44,8 @@ class WatchedNodeTypeImpl implements NavigationNodeType.Interface {
         return true;
     }
     public watchIds(node: NavigationMenuNode) {
-        return (node.data as { ids: string[] }).ids;
+        const ids = node.data.ids as string[];
+        return ids;
     }
     public async resolve(nodes: NavigationMenuNode[]) {
         return nodes.map(node => ({ nodeId: node.id, live: true }));
@@ -317,7 +325,8 @@ describe("UpdateMenuUseCase", () => {
             .resolve(UpdateMenuUseCase)
             .execute({ menuId: menu.menuId, token, tree: [nested] });
         expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
-        const issues = (result.error as any).data.issues as Array<{ code: string }>;
+        const error = result.error as NavigationMenuValidationError;
+        const issues = error.data.issues;
         expect(issues.map(issue => issue.code)).toContain("maxDepth");
     });
 
@@ -326,18 +335,20 @@ describe("UpdateMenuUseCase", () => {
         const token = await tokenOf(container, menu.menuId);
         const update = container.resolve(UpdateMenuUseCase);
 
-        const withLanguage = await update.execute({
+        const languageInput = {
             menuId: menu.menuId,
             token,
             language: "fr"
-        } as any);
+        } as unknown as UpdateMenuInput;
+        const withLanguage = await update.execute(languageInput);
         expect(withLanguage.error!.code).toBe("NavigationMenus/Menu/ValidationError");
 
-        const withStamp = await update.execute({
+        const stampInput = {
             menuId: menu.menuId,
             token,
             systemStamp: "x"
-        } as any);
+        } as unknown as UpdateMenuInput;
+        const withStamp = await update.execute(stampInput);
         expect(withStamp.error!.code).toBe("NavigationMenus/Menu/ValidationError");
 
         const blank = await update.execute({ menuId: menu.menuId, token, title: "   " });
@@ -602,7 +613,8 @@ describe("UpdateMenuUseCase on language copies", () => {
         });
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
-        expect(JSON.stringify((result.error as any).data)).toContain("maxTotalNodes");
+        const error = result.error as NavigationMenuValidationError;
+        expect(JSON.stringify(error.data)).toContain("maxTotalNodes");
     });
 
     it("strips client-sent sync fields from a root save and from a new menu", async () => {

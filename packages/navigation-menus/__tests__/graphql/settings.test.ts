@@ -1,23 +1,34 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
-import {
-    TestEntryTemplateSettingsField,
-    TestOverrideNodeType,
-    TestPreviewSettingsField,
-    TestTemplateSettingsField,
-    previewCalls
-} from "~tests/helpers/settings.js";
-import {
-    CREATE_MENU,
-    GET_MENU_EFFECTIVE_SETTINGS,
-    GET_SETTINGS,
-    LIST_NODE_TYPES,
-    LIST_SETTING_PLACEHOLDERS,
-    LIST_SETTINGS_FIELDS,
-    PREVIEW_SETTING,
-    UPDATE_MENU,
-    UPDATE_SETTINGS
-} from "./menuQueries.js";
+import { TestEntryTemplateSettingsField } from "~tests/helpers/settings.js";
+import { TestOverrideNodeType } from "~tests/helpers/settings.js";
+import { TestPreviewSettingsField } from "~tests/helpers/settings.js";
+import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
+import { previewCalls } from "~tests/helpers/settings.js";
+import { CREATE_MENU } from "./menuQueries.js";
+import { GET_MENU_EFFECTIVE_SETTINGS } from "./menuQueries.js";
+import { GET_SETTINGS } from "./menuQueries.js";
+import { LIST_NODE_TYPES } from "./menuQueries.js";
+import { LIST_SETTING_PLACEHOLDERS } from "./menuQueries.js";
+import { LIST_SETTINGS_FIELDS } from "./menuQueries.js";
+import { PREVIEW_SETTING } from "./menuQueries.js";
+import { UPDATE_MENU } from "./menuQueries.js";
+import { UPDATE_SETTINGS } from "./menuQueries.js";
+import type { SecurityPermission } from "@webiny/api-core/types/security.js";
+
+interface KeyRow {
+    key: string;
+}
+
+interface LevelRow {
+    level: string;
+}
+
+interface TypeRow {
+    type: string;
+}
 
 describe("Navigation settings GraphQL", () => {
     const handler = useGraphQLHandler({
@@ -29,7 +40,7 @@ describe("Navigation settings GraphQL", () => {
         }
     });
 
-    const run = async (query: string, variables?: Record<string, any>) => {
+    const run = async (query: string, variables?: Record<string, unknown>) => {
         const [response] = await handler.invoke({ body: { query, variables } });
         return response;
     };
@@ -74,7 +85,7 @@ describe("Navigation settings GraphQL", () => {
         const fields = (await run(LIST_SETTINGS_FIELDS)).data.navigationMenus.listSettingsFields
             .data;
         for (const key of ["baseUrl", "trailingSlash"]) {
-            const field = fields.find((f: any) => f.key === key);
+            const field = fields.find((f: KeyRow) => f.key === key);
             expect(field.group).toBe("Website");
             expect(typeof field.description).toBe("string");
         }
@@ -82,10 +93,10 @@ describe("Navigation settings GraphQL", () => {
 
     describe("placeholders and preview", () => {
         const context = { modelId: "article" };
-        const placeholders = async (key: string, variables?: Record<string, any>) =>
+        const placeholders = async (key: string, variables?: Record<string, unknown>) =>
             (await run(LIST_SETTING_PLACEHOLDERS, { key, ...variables })).data.navigationMenus
                 .listSettingPlaceholders;
-        const preview = async (key: string, value: string, extra?: Record<string, any>) =>
+        const preview = async (key: string, value: string, extra?: Record<string, unknown>) =>
             (await run(PREVIEW_SETTING, { key, value, ...extra })).data.navigationMenus
                 .previewSetting;
 
@@ -171,7 +182,11 @@ describe("Navigation settings GraphQL", () => {
         });
 
         it("allows settings read only and rejects an identity without menu and settings read", async () => {
-            const invokeAs = async (permissions: any[], query: string, variables: any) => {
+            const invokeAs = async (
+                permissions: SecurityPermission[],
+                query: string,
+                variables: Record<string, unknown>
+            ) => {
                 const restricted = useGraphQLHandler({
                     permissions,
                     register: container => {
@@ -225,7 +240,7 @@ describe("Navigation settings GraphQL", () => {
             { key: "baseUrl", value: "https://g.com", source: "global" },
             { key: "trailingSlash", value: "add", source: "menu" }
         ]);
-        expect(data.levels.map((l: any) => l.level)).toEqual(["menu", "global"]);
+        expect(data.levels.map((l: LevelRow) => l.level)).toEqual(["menu", "global"]);
     });
 
     it("returns warnings on updateMenu and overridableSettings on node types", async () => {
@@ -258,10 +273,10 @@ describe("Navigation settings GraphQL", () => {
         });
 
         const types = (await run(LIST_NODE_TYPES)).data.navigationMenus.listNodeTypes.data;
-        expect(types.find((t: any) => t.type === "testOverride").overridableSettings).toEqual([
+        expect(types.find((t: TypeRow) => t.type === "testOverride").overridableSettings).toEqual([
             { overrideKey: "template", settingKey: "test.template" },
             { overrideKey: "entryUrlTemplate", settingKey: "cms.entryUrlTemplate" }
         ]);
-        expect(types.find((t: any) => t.type === "group").overridableSettings).toEqual([]);
+        expect(types.find((t: TypeRow) => t.type === "group").overridableSettings).toEqual([]);
     });
 });
