@@ -1458,6 +1458,8 @@ class MenuEditorPresenterImpl
         if (viewing) {
             if (result.menu.id === viewing.id) {
                 this.viewingRevision = { ...viewing, status: result.menu.status };
+            } else if (viewing.status === "published") {
+                this.viewingRevision = { ...viewing, status: "unpublished" };
             }
             return;
         }
