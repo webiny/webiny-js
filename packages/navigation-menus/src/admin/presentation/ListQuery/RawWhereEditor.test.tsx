@@ -3,7 +3,7 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { ListQueryState } from "./ListQueryState.js";
 import type { RawWhereEditorProps } from "./RawWhereEditor.js";
 import { RawWhereEditor } from "./RawWhereEditor.js";
@@ -79,7 +79,7 @@ describe("RawWhereEditor", () => {
             vi.useRealTimers();
         });
 
-        const Connected = observer(({ state }: { state: ListQueryState }) => (
+        const Connected = createReactiveComponent(({ state }: { state: ListQueryState }) => (
             <AdminUiProvider>
                 <RawWhereEditor
                     text={state.rawText}
