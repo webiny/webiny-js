@@ -1122,3 +1122,7 @@ Questions 139–141 are built (`docs/.bruno/plans/2026-12-14-navigation-menus-13
 ### Plan 14 status (2026-12-14)
 
 Done (`865c2ea240`, `0e420eed59`, `9163ac7cf7`): the Raw filter applies once typing pauses; the URL rule lives in `src/shared/menuUrl.ts` for API and admin, and the template preview follows the trailing-slash setting (`EffectiveTrailingSlash`). OpenSearch and SQL runs of `navigationPagesGraphql`, `menuBuilder`, `preview`, `build`, `buildStatus` and `cmsNodes`: all pass, no code change. Not added: a build-level limit-area case (unreachable through save) and a folder-access page test (the WB test harness has no folder permissions). Browser check on dev: Save turns on while the raw textarea has focus, invalid JSON shows "This is not valid JSON.", generated URLs follow "Always add" / "Always remove"; the template field preview line itself was not found in the browser (unit tests cover it). Open: questions 142–144.
+
+### Plan 15: question for the designer (2026-12-14)
+
+145. A condition row the user started but left without a value is lost when they select another node (the form is per node; only a save checks the rows). Should selecting another node be blocked with the row error, or should the row be kept and checked at save?
