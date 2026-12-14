@@ -2,7 +2,7 @@
 import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import { createQueryFields } from "~/admin/testing/createQueryFields.js";
@@ -33,7 +33,7 @@ interface HarnessProps {
     errors?: Record<string, string>;
 }
 
-const Harness = observer((props: HarnessProps) => (
+const Harness = createReactiveComponent((props: HarnessProps) => (
     <AdminUiProvider>
         <ConditionBuilder
             fields={props.fields}
