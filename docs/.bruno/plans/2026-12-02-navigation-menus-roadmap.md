@@ -1100,3 +1100,10 @@ Not built, because they need `packages/admin-ui` or `packages/app-admin` (we nev
 Plan 10 (`docs/.bruno/plans/2026-12-14-navigation-menus-10-required-texts.md`) and plan 11 (`docs/.bruno/plans/2026-12-14-navigation-menus-11-designer-round3.md`) are done; status in `docs/.bruno/specs/2026-12-14-navigation-menus-designer-answers-round3.md`. Questions 128–137 are answered.
 
 138. While you view an older revision, the latest draft's ⋯ menu shows "Roll back to this revision" disabled with "Open the latest revision to publish.", because publishing acts on the latest revision. Answer 132 lists the item as enabled for any other revision. Keep it disabled with that reason, or hide it on the latest draft?
+
+### Plan 12 (2026-12-14)
+
+Question 138 is built (the latest draft is published from an older revision). Open:
+
+139. While you view an older revision, the latest draft's ⋯ item reads "Roll back to this revision", but it publishes that draft: the dialog says "Publish revision <n>?" with "The live menu is replaced with revision <n>." and the toast says "Menu published.". Should the item read "Publish this revision" on the latest draft?
+140. When publishing or rolling back another revision fails validation while you view an older revision, only the server message shows (often "Validation failed."). Should it say more, for example "Open revision <n> to see the errors."?

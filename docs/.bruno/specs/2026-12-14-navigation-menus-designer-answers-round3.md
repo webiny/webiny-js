@@ -54,6 +54,8 @@ Show it as the field's error (red border plus the text under the field), and mov
 - 128: DONE (`a850d61694`, `58d84544f4`): the sentence shows only for an original with at least one published copy.
 - 132, 135, 136: DONE (`a850d61694`). 135 applies to the list's blocked dialog too (shared dialog).
 - 133: DONE (`1e3d66e662`, `821cadc76e`).
-- 137: texts DONE in plan 10 (`3f88d3cf07`); focus on the first field in error DONE (`17395c2ed1`, `58d84544f4`). Only our own fields are marked (title, model, entry, page, URL); list form fields (conditions, sort, limit, folder) and third-party node types get no focus.
+- 137: texts DONE in plan 10 (`3f88d3cf07`); focus on the first field in error DONE (`17395c2ed1`, `58d84544f4`). Our own fields are marked (title, model, entry, page, URL, and since plan 12 the list forms' conditions, sort and limit); Folder, the WB sort control and third-party node types get no focus.
 - Browser check on dev (2026-12-14): focus, revision menus, unpublish text, delete toast and blocked dialog pass, no console errors.
-- Open (question 138): while viewing an older revision, the latest draft's row shows "Roll back to this revision" disabled with "Open the latest revision to publish." (publish acts on the latest revision). Answer 132 lists it as enabled.
+- DONE in plan 12 (`3ae98fd4b1`), was question 138: while viewing an older revision, the latest draft's row shows "Roll back to this revision" disabled with "Open the latest revision to publish." (publish acts on the latest revision). Answer 132 lists it as enabled.
+- Plan 12 (`docs/.bruno/plans/2026-12-14-navigation-menus-12-leftovers.md`): the latest draft can be published from an older revision ("Publish revision <n>?", toast "Menu published."); a rejected write of another revision while viewing shows only a toast; list form fields get focus (`f324f682d4`).
+- Open (question 139): the drawer item on the latest draft reads "Roll back to this revision", but its dialog and toast say "Publish revision <n>?" and "Menu published.".
