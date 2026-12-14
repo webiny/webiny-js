@@ -2,13 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuValidationError
-} from "~/admin/domain/errors.js";
-
-// Gateway
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/admin/domain/errors.js";
 
 export interface IRetryMenuGroupDuplicateGateway {
     execute(groupId: string): Promise<void>;
@@ -24,8 +20,6 @@ export namespace RetryMenuGroupDuplicateGateway {
     export type Error = GatewayError;
     export type Return = Promise<void>;
 }
-
-// Repository
 
 export interface IRetryMenuGroupDuplicateRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -51,8 +45,6 @@ export namespace RetryMenuGroupDuplicateRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<void, RepositoryError>>;
 }
-
-// Use Case
 
 export interface IRetryMenuGroupDuplicateErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;

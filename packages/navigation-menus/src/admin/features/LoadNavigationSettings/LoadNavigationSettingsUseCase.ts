@@ -1,7 +1,5 @@
-import {
-    LoadNavigationSettingsRepository,
-    LoadNavigationSettingsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { LoadNavigationSettingsRepository } from "./abstractions.js";
+import { LoadNavigationSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class LoadNavigationSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: LoadNavigationSettingsRepository.Interface) {}

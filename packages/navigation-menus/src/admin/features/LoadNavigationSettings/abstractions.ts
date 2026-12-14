@@ -5,8 +5,6 @@ import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
 import type { NavigationSettingsState } from "~/admin/domain/settings/NavigationSettingsState.js";
 
-// Gateway
-
 export interface ILoadNavigationSettingsGateway {
     execute(): Promise<NavigationSettingsState>;
 }
@@ -21,8 +19,6 @@ export namespace LoadNavigationSettingsGateway {
     export type Error = GatewayError;
     export type Return = Promise<NavigationSettingsState>;
 }
-
-// Repository
 
 export interface ILoadNavigationSettingsRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -46,8 +42,6 @@ export namespace LoadNavigationSettingsRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<NavigationSettingsState, RepositoryError>>;
 }
-
-// Use Case
 
 export interface ILoadNavigationSettingsErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;

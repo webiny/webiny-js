@@ -1,7 +1,5 @@
-import {
-    LoadMenuSettingsRepository,
-    LoadMenuSettingsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { LoadMenuSettingsRepository } from "./abstractions.js";
+import { LoadMenuSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class LoadMenuSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: LoadMenuSettingsRepository.Interface) {}

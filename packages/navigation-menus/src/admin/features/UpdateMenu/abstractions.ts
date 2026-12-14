@@ -2,15 +2,14 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError,
-    NavigationMenuStaleError,
-    NavigationMenuValidationError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/admin/domain/errors.js";
+import type { NavigationMenuStaleError } from "~/admin/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/admin/domain/errors.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { MenuEditToken, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 
 export interface UpdateMenuInput {
     menuId: string;
@@ -19,8 +18,6 @@ export interface UpdateMenuInput {
     tree: EditorNode[];
     settings?: Record<string, unknown>;
 }
-
-// Gateway
 
 export interface IUpdateMenuGateway {
     execute(input: UpdateMenuInput): Promise<MenuWriteResult>;
@@ -37,8 +34,6 @@ export namespace UpdateMenuGateway {
     export type Error = GatewayError;
     export type Return = Promise<MenuWriteResult>;
 }
-
-// Repository
 
 export interface IUpdateMenuRepositoryErrors {
     notFound: NavigationMenuNotFoundError;
@@ -65,8 +60,6 @@ export namespace UpdateMenuRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<MenuWriteResult, RepositoryError>>;
 }
-
-// Use Case
 
 export interface IUpdateMenuErrors {
     notFound: NavigationMenuNotFoundError;

@@ -4,8 +4,6 @@ import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
 
-// Gateway
-
 export interface IDescribeNodeTypeGateway {
     execute(type: string, input?: Record<string, unknown>): Promise<unknown>;
 }
@@ -20,8 +18,6 @@ export namespace DescribeNodeTypeGateway {
     export type Error = GatewayError;
     export type Return = Promise<unknown>;
 }
-
-// Repository
 
 export interface IDescribeNodeTypeRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -46,8 +42,6 @@ export namespace DescribeNodeTypeRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<unknown, RepositoryError>>;
 }
-
-// Use Case
 
 /**
  * An app error such as `NavigationMenusCms/Model/NotFound` arrives as a `DomainError` with the

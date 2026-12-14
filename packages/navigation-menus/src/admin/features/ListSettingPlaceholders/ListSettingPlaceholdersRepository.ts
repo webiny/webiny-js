@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { SettingPlaceholder } from "~/admin/domain/settings/SettingPlaceholder.js";
-import {
-    ListSettingPlaceholdersGateway,
-    ListSettingPlaceholdersRepository as RepositoryAbstraction
-} from "./abstractions.js";
+import { ListSettingPlaceholdersGateway } from "./abstractions.js";
+import { ListSettingPlaceholdersRepository as RepositoryAbstraction } from "./abstractions.js";
 
 /**
  * Caches successful answers per key and context for the lifetime of the container the screen registers it in,

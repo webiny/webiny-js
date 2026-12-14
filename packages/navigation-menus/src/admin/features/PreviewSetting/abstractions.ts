@@ -2,13 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
 import type { SettingPreview } from "~/admin/domain/settings/SettingPreview.js";
-
-// Gateway
 
 export interface IPreviewSettingGateway {
     execute(key: string, value: string, context: Record<string, unknown>): Promise<SettingPreview>;
@@ -24,8 +20,6 @@ export namespace PreviewSettingGateway {
     export type Error = GatewayError;
     export type Return = Promise<SettingPreview>;
 }
-
-// Repository
 
 export interface IPreviewSettingRepositoryErrors {
     notFound: NavigationMenuNotFoundError;
@@ -52,8 +46,6 @@ export namespace PreviewSettingRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<SettingPreview, RepositoryError>>;
 }
-
-// Use Case
 
 export interface IPreviewSettingErrors {
     notFound: NavigationMenuNotFoundError;

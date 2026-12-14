@@ -2,14 +2,10 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuHasCopiesError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/admin/domain/errors.js";
-
-// Gateway
+import type { NavigationMenuHasCopiesError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/admin/domain/errors.js";
 
 export interface IDeleteMenuGateway {
     execute(menuId: string): Promise<void>;
@@ -26,8 +22,6 @@ export namespace DeleteMenuGateway {
     export type Error = GatewayError;
     export type Return = Promise<void>;
 }
-
-// Repository
 
 export interface IDeleteMenuRepositoryErrors {
     notFound: NavigationMenuNotFoundError;
@@ -53,8 +47,6 @@ export namespace DeleteMenuRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<void, RepositoryError>>;
 }
-
-// Use Case
 
 export interface IDeleteMenuErrors {
     notFound: NavigationMenuNotFoundError;

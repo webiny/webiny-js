@@ -1,7 +1,5 @@
-import {
-    PreviewSettingRepository,
-    PreviewSettingUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { PreviewSettingRepository } from "./abstractions.js";
+import { PreviewSettingUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class PreviewSettingUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: PreviewSettingRepository.Interface) {}
