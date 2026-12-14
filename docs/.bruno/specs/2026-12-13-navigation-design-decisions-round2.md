@@ -61,5 +61,5 @@ Status: DONE | CHANGE (admin) | API | DS (needs admin-ui / app-admin, which we d
 
 ## Follow-ups from the plan 9 browser check (dev, 2026-12-13)
 
-- Open — a CMS entry list node with no Model shows the raw zod message "Invalid input: expected string, received undefined" under the Model field on Save. The "Fix the errors before saving." toast and the flagged node work. Needs a friendly required text (for example "Choose a model.").
+- DONE (`3f88d3cf07`) — a node saved without its required value shows a plain text in the zod schema: "Choose a model." (cmsModel, cmsEntry, cmsEntryList), "Choose an entry." (cmsEntry), "Choose a page." (wbPage), "Enter a URL." (external; empty url aborts after min, one issue). Missing and empty give the same text; max length and regex keep their texts.
 - Not checked in the browser: Roll back / Delete revision executed, the Raw-only note, the German copy mode notes. Unit tests cover them.
