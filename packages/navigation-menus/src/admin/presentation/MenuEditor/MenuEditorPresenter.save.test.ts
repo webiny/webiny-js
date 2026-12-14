@@ -742,6 +742,50 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(presenter.vm.nodeIssues).toEqual({});
             expect(presenter.vm.generalIssues).toEqual([]);
         });
+
+        it("asks the form to focus its first field in error when node issues are shown", async () => {
+            await setup();
+            const before = presenter.vm.focusErrorRequest;
+            failValidation();
+
+            presenter.updateNode("e", { title: "Contact" });
+            await presenter.save();
+
+            expect(presenter.vm.focusErrorRequest).toBe(before + 1);
+        });
+
+        it("does not ask for focus when only the menu settings have issues", async () => {
+            await setup();
+            const before = presenter.vm.focusErrorRequest;
+            updateMenu.mockResolvedValueOnce(
+                Result.fail(
+                    new DomainError({
+                        code: "NavigationMenus/Menu/ValidationError",
+                        message: "Validation failed.",
+                        data: {
+                            issues: [
+                                {
+                                    path: "settings.maxDepth",
+                                    code: "invalid",
+                                    message: "Enter a number."
+                                },
+                                {
+                                    path: "title",
+                                    code: "required",
+                                    message: "The menu needs a title."
+                                }
+                            ]
+                        }
+                    })
+                )
+            );
+
+            presenter.updateNode("e", { title: "Contact" });
+            await presenter.save();
+
+            expect(presenter.vm.menuIssues.title).toBe("The menu needs a title.");
+            expect(presenter.vm.focusErrorRequest).toBe(before);
+        });
     });
 
     describe("stale", () => {

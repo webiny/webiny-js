@@ -164,22 +164,25 @@ export const CmsEntryForm = observer((props: NodeDataFormProps) => {
                 error={errors.modelId}
                 readOnly={readOnly}
             />
-            <AutoComplete
-                label={"Entry"}
-                required={true}
-                disabled={readOnly || !modelId}
-                value={shownValue(vm, entryId)}
-                options={options}
-                optionRenderer={EntryOption}
-                onValueChange={onValueChange}
-                onValueSearch={onValueSearch}
-                shouldFilter={false}
-                loading={vm.searching}
-                placeholder={vm.pickedState === "loading" ? LOADING_TEXT : undefined}
-                emptyMessage={vm.searchError ?? EMPTY_TEXT}
-                description={picked ? <EntryStatus entry={picked} /> : undefined}
-                validation={error ? { isValid: false, message: error } : undefined}
-            />
+            {/* `data-node-field`: a rejected save focuses the field in error (answer 137). */}
+            <div data-node-field={"entryId"}>
+                <AutoComplete
+                    label={"Entry"}
+                    required={true}
+                    disabled={readOnly || !modelId}
+                    value={shownValue(vm, entryId)}
+                    options={options}
+                    optionRenderer={EntryOption}
+                    onValueChange={onValueChange}
+                    onValueSearch={onValueSearch}
+                    shouldFilter={false}
+                    loading={vm.searching}
+                    placeholder={vm.pickedState === "loading" ? LOADING_TEXT : undefined}
+                    emptyMessage={vm.searchError ?? EMPTY_TEXT}
+                    description={picked ? <EntryStatus entry={picked} /> : undefined}
+                    validation={error ? { isValid: false, message: error } : undefined}
+                />
+            </div>
             {vm.pickedState === "missing" ? (
                 <Alert type={"warning"} variant={"subtle"} size={"sm"}>
                     {MISSING_TEXT}

@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { observer } from "mobx-react-lite";
 import {
     Alert,
@@ -35,6 +35,8 @@ import { NodeOverridesSection } from "./NodeOverridesSection.js";
 const MUTED = "text-neutral-strong";
 // The fields a picker can take the focus on (7g Decision 5).
 const PICKER_SELECTOR = "input,textarea,[role=combobox]";
+// The field wrappers a rejected save looks in, in DOM order (answer 137); the value is the key.
+const FIELD_SELECTOR = "[data-node-field]";
 // Placeholders (Decisions 4, 8; brief task 18).
 const EMPTY_TEXT = "Select a node to edit it.";
 const NO_FORM_TEXT = "This node type has no settings.";
@@ -230,25 +232,29 @@ const LeadFormColumn = observer((props: NodeFormProps) => {
 /** The Title, with the inherited title's tag, placeholder and description (Decision 5). */
 const TitleField = observer(({ presenter, node, vm }: NodeFormProps) => (
     <Grid.Column span={12}>
-        <Input
-            label={
-                vm.titleTag ? (
-                    <span className={"flex items-center gap-sm"}>
-                        {"Title"}
-                        <Tag content={vm.titleTag} variant={"neutral-muted"} />
-                    </span>
-                ) : (
-                    "Title"
-                )
-            }
-            required={vm.titleRequired}
-            value={node.title ?? ""}
-            placeholder={vm.titlePlaceholder || undefined}
-            description={vm.titleDescription}
-            onChange={(title: string) => presenter.nodeForm.setTitle(title)}
-            validation={vm.issues.title ? { isValid: false, message: vm.issues.title } : undefined}
-            disabled={vm.kind === "readOnly"}
-        />
+        <div data-node-field={"title"}>
+            <Input
+                label={
+                    vm.titleTag ? (
+                        <span className={"flex items-center gap-sm"}>
+                            {"Title"}
+                            <Tag content={vm.titleTag} variant={"neutral-muted"} />
+                        </span>
+                    ) : (
+                        "Title"
+                    )
+                }
+                required={vm.titleRequired}
+                value={node.title ?? ""}
+                placeholder={vm.titlePlaceholder || undefined}
+                description={vm.titleDescription}
+                onChange={(title: string) => presenter.nodeForm.setTitle(title)}
+                validation={
+                    vm.issues.title ? { isValid: false, message: vm.issues.title } : undefined
+                }
+                disabled={vm.kind === "readOnly"}
+            />
+        </div>
     </Grid.Column>
 ));
 
@@ -476,6 +482,34 @@ const NodeFormFields = observer((props: NodeFormProps) => {
 export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
     const { vm } = presenter.nodeForm;
     const { node } = vm;
+    const fields = useRef<HTMLDivElement>(null);
+    const focusErrorRequest = presenter.vm.focusErrorRequest;
+    // The request at mount counts as handled: selecting a node or a remount never moves the focus.
+    const handledRequest = useRef(focusErrorRequest);
+    // After a rejected save selected the first flagged node: its first wrapper with an issue, in
+    // DOM order, takes the focus. No wrapper with an issue, no focus (answer 137).
+    useEffect(() => {
+        if (handledRequest.current === focusErrorRequest) {
+            return;
+        }
+        handledRequest.current = focusErrorRequest;
+        if (presenter.vm.readOnly || !fields.current) {
+            return;
+        }
+        const { issues } = presenter.nodeForm.vm;
+        const wrappers = fields.current.querySelectorAll<HTMLElement>(FIELD_SELECTOR);
+        for (const wrapper of wrappers) {
+            const key = wrapper.dataset.nodeField ?? "";
+            let hasIssue = issues.data[key] !== undefined;
+            if (key === "title") {
+                hasIssue = issues.title !== null;
+            }
+            if (hasIssue) {
+                wrapper.querySelector<HTMLElement>(PICKER_SELECTOR)?.focus();
+                return;
+            }
+        }
+    }, [presenter, focusErrorRequest]);
     if (!node) {
         return <EmptyState size={"sm"} title={EMPTY_TEXT} />;
     }
@@ -506,7 +540,9 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
             actionsPosition={"header"}
             elevation={"small"}
         >
-            <NodeFormFields {...formProps} />
+            <div ref={fields}>
+                <NodeFormFields {...formProps} />
+            </div>
         </Card>
     );
     if (!presenter.listPreview.vm.visible) {
