@@ -1,17 +1,16 @@
 import { Result } from "@webiny/feature/api";
 import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { CmsSortMapper, CmsWhereMapper } from "@webiny/api-headless-cms";
+import { CmsSortMapper } from "@webiny/api-headless-cms";
+import { CmsWhereMapper } from "@webiny/api-headless-cms";
 import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
 import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstractions.js";
 import type { NavigationPage } from "~/api/domain/NavigationPage.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
 import { mapPageListSort } from "~/api/domain/mapPageListSort.js";
 import { toNavigationPage } from "~/api/domain/toNavigationPage.js";
-import {
-    ListPageTranslationsRepository as RepositoryAbstraction,
-    type ListPageTranslationsInput
-} from "./abstractions.js";
+import { ListPageTranslationsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type ListPageTranslationsInput } from "./abstractions.js";
 
 const TRANSLATIONS_PER_ROOT = 100;
 const MAX_TRANSLATIONS = 1000;
@@ -45,9 +44,10 @@ class ListPageTranslationsRepositoryImpl implements RepositoryAbstraction.Interf
                     ]
                 }
             });
+            const sortInput = mapPageListSort(["publishedOn_DESC"]);
             const sort = this.sortMapper.map({
                 fields: model.fields,
-                input: mapPageListSort(["publishedOn_DESC"])
+                input: sortInput
             });
 
             const wanted = input.rootEntryIds.length * TRANSLATIONS_PER_ROOT;
@@ -68,7 +68,8 @@ class ListPageTranslationsRepositoryImpl implements RepositoryAbstraction.Interf
 
             return Result.ok(result.value.entries.map(toNavigationPage));
         } catch (error) {
-            return Result.fail(new WbNavigationPagesError(error as Error));
+            const cause = error instanceof Error ? error : new Error(String(error));
+            return Result.fail(new WbNavigationPagesError(cause));
         }
     }
 }

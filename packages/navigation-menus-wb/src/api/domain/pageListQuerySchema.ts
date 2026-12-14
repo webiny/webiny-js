@@ -1,10 +1,8 @@
 import { z } from "zod";
-import {
-    WB_PAGE_LIST_DEFAULT_LIMIT,
-    WB_PAGE_LIST_MAX_LIMIT,
-    type PageListQuery,
-    type PageListWhere
-} from "./PageListQuery.js";
+import { WB_PAGE_LIST_DEFAULT_LIMIT } from "./PageListQuery.js";
+import { WB_PAGE_LIST_MAX_LIMIT } from "./PageListQuery.js";
+import { type PageListQuery } from "./PageListQuery.js";
+import { type PageListWhere } from "./PageListQuery.js";
 import { WB_PAGE_LIST_MAX_VALUE_LENGTH } from "./PageListMaxValueLength.js";
 
 /** The top-level `where` is depth 1; nesting through `AND` / `OR` goes down to depth 3. */
@@ -21,20 +19,15 @@ const createWhereSchema = (depth: number): z.ZodType<PageListWhere> => {
         folderId: conditionValue.optional()
     };
 
-    const shape =
-        depth < MAX_WHERE_DEPTH
-            ? {
-                  ...conditions,
-                  AND: z
-                      .array(createWhereSchema(depth + 1))
-                      .min(1)
-                      .optional(),
-                  OR: z
-                      .array(createWhereSchema(depth + 1))
-                      .min(1)
-                      .optional()
-              }
-            : conditions;
+    let shape: z.ZodRawShape = conditions;
+    if (depth < MAX_WHERE_DEPTH) {
+        const nested = createWhereSchema(depth + 1);
+        shape = {
+            ...conditions,
+            AND: z.array(nested).min(1).optional(),
+            OR: z.array(nested).min(1).optional()
+        };
+    }
 
     return z.strictObject(shape).refine(where => Object.keys(where).length > 0, {
         message: "A condition object needs at least one key."

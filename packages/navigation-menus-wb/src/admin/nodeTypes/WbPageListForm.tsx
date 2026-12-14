@@ -1,6 +1,10 @@
-import React, { useEffect } from "react";
+import React from "react";
+import { useEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Label, SegmentedControl, Select } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Label } from "@webiny/admin-ui";
+import { SegmentedControl } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
 import type { SelectOptionDto } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
@@ -12,10 +16,8 @@ import { notAvailableOptions } from "@webiny/navigation-menus/admin/presentation
 import type { ListQueryMode } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryMode.js";
 import { ROOT_FOLDER_ID } from "~/admin/domain/ROOT_FOLDER_ID.js";
 import { WbPageListFormPresenterFeature } from "~/admin/presentation/WbPageListForm/feature.js";
-import type {
-    WbPageListFormVm,
-    WbPageListSort
-} from "~/admin/presentation/WbPageListForm/abstractions.js";
+import type { WbPageListFormVm } from "~/admin/presentation/WbPageListForm/abstractions.js";
+import type { WbPageListSort } from "~/admin/presentation/WbPageListForm/abstractions.js";
 
 /** The "All folders" option; a Select option cannot have an empty value. */
 const ALL_FOLDERS = "__all__";

@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { WbNavigationPagesValidationError } from "~/api/domain/errors.js";
-import {
-    GetNavigationPagesByEntryIdsRepository,
-    GetNavigationPagesByEntryIdsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { GetNavigationPagesByEntryIdsRepository } from "./abstractions.js";
+import { GetNavigationPagesByEntryIdsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 /** Bounds the one page list read a request makes. */
 const MAX_ENTRY_IDS = 50;

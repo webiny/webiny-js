@@ -1,18 +1,19 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Container } from "@webiny/di";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { NavigationMenuWatchTrigger } from "@webiny/navigation-menus/api/contracts/index.js";
-import {
-    CreatePageRevisionFromUseCase,
-    CreatePageUseCase,
-    DeletePageRevisionUseCase,
-    DeletePageUseCase,
-    MovePageUseCase,
-    PublishPageUseCase,
-    RestorePageUseCase,
-    TrashPageUseCase,
-    UnpublishPageUseCase
-} from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { CreatePageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { DeletePageRevisionUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { DeletePageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { MovePageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { PublishPageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { RestorePageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { TrashPageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { UnpublishPageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
 import { TranslatePageUseCase } from "@webiny/api-website-builder/features/pages/TranslatePage/index.js";
 import { useHandler } from "./helpers/useHandler.js";
 import { createLanguage } from "./helpers/createLanguage.js";
@@ -32,7 +33,8 @@ describe("page events trigger navigation menu rebuilds", () => {
         if (result.isFail()) {
             throw result.error;
         }
-        return result.value as T;
+        const value = result.value as T;
+        return value;
     };
 
     const createPage = async () => {

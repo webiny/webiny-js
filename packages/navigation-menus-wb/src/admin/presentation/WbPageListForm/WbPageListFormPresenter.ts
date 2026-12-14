@@ -1,4 +1,7 @@
-import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
 import { DescribeNodeTypeUseCase } from "@webiny/navigation-menus/admin/features/DescribeNodeType/abstractions.js";
 import { ListFolderOptionsUseCase } from "@webiny/navigation-menus/admin/features/ListFolderOptions/abstractions.js";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
@@ -16,12 +19,10 @@ import { rawWhereErrors } from "@webiny/navigation-menus/admin/presentation/List
 import { withLimitText } from "@webiny/navigation-menus/admin/presentation/ListQuery/withLimitText.js";
 import { withWhere } from "@webiny/navigation-menus/admin/presentation/ListQuery/withWhere.js";
 import { WbPageListFormPresenter as Abstraction } from "./abstractions.js";
-import type {
-    IWbPageListFormPresenter,
-    WbPageListErrors,
-    WbPageListFormVm,
-    WbPageListSort
-} from "./abstractions.js";
+import type { IWbPageListFormPresenter } from "./abstractions.js";
+import type { WbPageListErrors } from "./abstractions.js";
+import type { WbPageListFormVm } from "./abstractions.js";
+import type { WbPageListSort } from "./abstractions.js";
 
 const NODE_TYPE = "wbPageList";
 const FOLDER_TYPE = "wb:page";

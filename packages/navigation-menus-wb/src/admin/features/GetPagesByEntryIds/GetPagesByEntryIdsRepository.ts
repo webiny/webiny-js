@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
-import {
-    GetPagesByEntryIdsGateway,
-    GetPagesByEntryIdsRepository as RepositoryAbstraction
-} from "./abstractions.js";
+import { GetPagesByEntryIdsGateway } from "./abstractions.js";
+import { GetPagesByEntryIdsRepository as RepositoryAbstraction } from "./abstractions.js";
 
 class GetPagesByEntryIdsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: GetPagesByEntryIdsGateway.Interface) {}

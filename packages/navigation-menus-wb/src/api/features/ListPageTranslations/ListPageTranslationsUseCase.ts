@@ -2,11 +2,9 @@ import { Result } from "@webiny/feature/api";
 import type { NavigationPage } from "~/api/domain/NavigationPage.js";
 import type { WbNavigationPagesError } from "~/api/domain/errors.js";
 import { ListPublishedPagesByEntryIdsUseCase } from "~/api/features/ListPublishedPagesByEntryIds/abstractions.js";
-import {
-    ListPageTranslationsRepository,
-    ListPageTranslationsUseCase as UseCaseAbstraction,
-    type ListPageTranslationsInput
-} from "./abstractions.js";
+import { ListPageTranslationsRepository } from "./abstractions.js";
+import { ListPageTranslationsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { type ListPageTranslationsInput } from "./abstractions.js";
 
 class ListPageTranslationsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(
@@ -35,9 +33,10 @@ class ListPageTranslationsUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const pages: Record<string, NavigationPage> = {};
         for (const page of candidates) {
-            const current = Object.hasOwn(pages, page.rootEntryId)
-                ? pages[page.rootEntryId]
-                : undefined;
+            let current: NavigationPage | undefined;
+            if (Object.hasOwn(pages, page.rootEntryId)) {
+                current = pages[page.rootEntryId];
+            }
             if (!current || (page.lastPublishedOn ?? "") > (current.lastPublishedOn ?? "")) {
                 pages[page.rootEntryId] = page;
             }
