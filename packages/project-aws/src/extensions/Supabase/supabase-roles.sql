@@ -1,9 +1,10 @@
 -- The one-time setup of a Supabase project for <Infra.Supabase />.
 --
 -- Run it once, as `postgres`, in the Dashboard's SQL editor, before the first deploy. Replace the
--- two passwords first, and put each into its Secrets Manager secret as
--- { "username": "<role>", "password": "<password>" }: the component's `appSecretArn` and
--- `migratorSecretArn`. If you change the role names here, set `appRole` and `migratorRole` to match.
+-- two passwords first, and give the same two to the component as `appPassword` and
+-- `migratorPassword`, from environment variables whose names don't start with `WEBINY_` (the deploy
+-- copies those into the functions' env): the deploy stores them in Secrets Manager secrets of its
+-- own. If you change the role names here, set `appRole` and `migratorRole` to match.
 --
 -- The deploy never connects as `postgres` and never changes a role's settings. It runs the schema
 -- setup as `webiny_migrator`, which owns the `webiny` schema; the API runs as `webiny_app`, which

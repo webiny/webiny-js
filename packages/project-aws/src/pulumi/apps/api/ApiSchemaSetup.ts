@@ -8,6 +8,7 @@ import type { ServiceManifest } from "~/pulumi/utils/addServiceManifestTableItem
 import { WEB_FUNCTION_RDS_CA_CERTS } from "~/extensions/Postgres/rdsCaBundle.js";
 import { createLambdaRole } from "~/pulumi/apps/lambdaUtils.js";
 import { ApiGraphql } from "./ApiGraphql.js";
+import { ApiSupabaseSecrets } from "./ApiSupabaseSecrets.js";
 
 /* The event `@webiny/api-composition-aws-pg` answers with the schema setup. */
 export const SQL_SCHEMA_SETUP_EVENT = "WebinySqlSchemaSetup";
@@ -249,20 +250,26 @@ export const ApiSchemaSetup = createAppModule({
     name: "ApiSchemaSetup",
     config(app: PulumiApp, params: ApiSchemaSetupParams) {
         const graphql = app.getModule(ApiGraphql);
+        // On Supabase, the secrets `createApiPulumiApp` created with the roles' passwords.
+        const supabaseSecrets = params.supabase ? app.getModule(ApiSupabaseSecrets) : undefined;
 
         const secretPolicy = app.addResource(aws.iam.RolePolicy, {
             name: "api-lambda-pg-secret",
             config: {
                 role: graphql.role.output.id,
                 policy: pulumi
-                    .all([params.postgres, params.tenantStorages])
-                    .apply(([postgres, storages]) => {
+                    .all([
+                        params.postgres,
+                        params.tenantStorages,
+                        supabaseSecrets?.app.secret.output.arn
+                    ])
+                    .apply(([postgres, storages, supabaseAppSecretArn]) => {
                         const arns = [
                             ...(postgres
                                 ? [getPostgresLambdaEnv(postgres).WEBINY_PG_SECRET_ARN]
                                 : []),
                             // The migrator's secret only goes to the schema setup's own role.
-                            ...(params.supabase ? [params.supabase.appSecretArn] : []),
+                            ...(supabaseAppSecretArn ? [supabaseAppSecretArn] : []),
                             ...(storages ?? []).map(storage => {
                                 return getPostgresLambdaEnv(storage).WEBINY_PG_SECRET_ARN;
                             })
@@ -272,21 +279,24 @@ export const ApiSchemaSetup = createAppModule({
             }
         });
 
-        const supabaseSetup = params.supabase
-            ? createSupabaseSchemaSetupRole(app, params.supabase, graphql)
+        const supabaseSetup = supabaseSecrets
+            ? createSupabaseSchemaSetupRole(app, supabaseSecrets, graphql)
             : undefined;
 
         const baseConfig = graphql.functions.graphql.config.clone();
         // On Supabase, the setup's own connection settings, which no other function gets.
-        const environment = params.supabase
-            ? pulumi.output(baseConfig.environment).apply(environment => ({
-                  ...environment,
-                  variables: {
-                      ...environment?.variables,
-                      ...params.supabase!.toSchemaSetupEnv()
-                  }
-              }))
-            : baseConfig.environment;
+        const environment =
+            params.supabase && supabaseSecrets
+                ? pulumi
+                      .all([baseConfig.environment, supabaseSecrets.migrator.secret.output.arn])
+                      .apply(([environment, migratorSecretArn]) => ({
+                          ...environment,
+                          variables: {
+                              ...environment?.variables,
+                              ...params.supabase!.toSchemaSetupEnv(migratorSecretArn)
+                          }
+                      }))
+                : baseConfig.environment;
 
         const schemaSetup = app.addResource(aws.lambda.Function, {
             name: ApiSchemaSetupLambdaName,
@@ -322,7 +332,11 @@ export const ApiSchemaSetup = createAppModule({
                 // The function reads the password from the secret as soon as it runs.
                 dependsOn: [
                     secretPolicy.output,
-                    ...(supabaseSetup ? [supabaseSetup.policy.output] : [])
+                    ...(supabaseSetup ? [supabaseSetup.policy.output] : []),
+                    // On Supabase, the passwords must be in the secrets before the setup reads them.
+                    ...(supabaseSecrets
+                        ? [supabaseSecrets.app.version.output, supabaseSecrets.migrator.version.output]
+                        : [])
                 ]
             }
         });
@@ -345,7 +359,7 @@ export const ApiSchemaSetup = createAppModule({
  */
 function createSupabaseSchemaSetupRole(
     app: PulumiApp,
-    supabase: SupabaseDatabaseConfig,
+    secrets: ApiSupabaseSecrets,
     graphql: PulumiAppModule<typeof ApiGraphql>
 ) {
     const role = createLambdaRole(app, {
@@ -357,7 +371,9 @@ function createSupabaseSchemaSetupRole(
         name: "api-schema-setup-pg-secret",
         config: {
             role: role.output.id,
-            policy: JSON.stringify(createPostgresSecretPolicy(supabase.secretArns))
+            policy: pulumi
+                .all([secrets.app.secret.output.arn, secrets.migrator.secret.output.arn])
+                .apply(arns => JSON.stringify(createPostgresSecretPolicy(arns)))
         }
     });
 

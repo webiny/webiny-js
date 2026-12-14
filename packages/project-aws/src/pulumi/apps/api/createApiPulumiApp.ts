@@ -37,6 +37,7 @@ import {
     getPostgresConfigFromExtension,
     SupabaseDatabaseConfig
 } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
+import { ApiSupabaseSecrets } from "./ApiSupabaseSecrets.js";
 import { projectUsesPostgres } from "~/pulumi/apps/extensions/projectUsesPostgres.js";
 import {
     ApiSchemaSetup,
@@ -209,6 +210,12 @@ export const createApiPulumiApp = () => {
 
             // Shared by the buffered `graphql` function and its response-streaming twin: both run the
             // same code bundle, so they must see the same environment.
+            // With `<Infra.Supabase />`: the secrets with the roles' passwords, which the functions
+            // read them from.
+            const supabaseSecrets = supabase
+                ? app.addModule(ApiSupabaseSecrets, { supabase })
+                : undefined;
+
             const dynamoDbEnv = getDynamoDbLambdaEnv(core, usesPostgres);
             const graphqlEnv = {
                 COGNITO_REGION: getEnvVariableAwsRegion(),
@@ -232,8 +239,8 @@ export const createApiPulumiApp = () => {
                 // With `<Infra.AuroraPostgres />` or `<Infra.Supabase />`: the database the API runs
                 // on. The background-task, fm-download and schema-setup functions copy this
                 // function's env.
-                ...(supabase
-                    ? supabase.toLambdaEnv()
+                ...(supabase && supabaseSecrets
+                    ? supabase.toLambdaEnv(supabaseSecrets.app.secret.output.arn)
                     : usesPostgres
                       ? getPostgresLambdaEnvFromCore(core)
                       : {}),

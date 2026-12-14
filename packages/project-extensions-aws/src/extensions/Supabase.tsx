@@ -22,15 +22,12 @@ export const SUPABASE_DEFAULT_MIGRATOR_ROLE = "webiny_migrator";
 export const SUPABASE_DEFAULT_POOL_SIZE = 8;
 const SUPABASE_MAX_POOL_SIZE = 64;
 
-const secretArn = (role: string) =>
+const rolePassword = (role: string, envVar: string) =>
     z
         .string()
-        .regex(
-            /^arn:aws[a-z-]*:secretsmanager:[a-z0-9-]+:\d{12}:secret:.+$/,
-            "Must be the ARN of a Secrets Manager secret."
-        )
+        .min(1, "Must be the role's password.")
         .describe(
-            `The ARN of the Secrets Manager secret with the password of the ${role} role, as JSON: { "username", "password" }. Only its \`password\` is read.`
+            `The password of the ${role} role, as set by the one-time role setup. The deploy stores it in a Secrets Manager secret of its own, which the functions read it from; it never goes into a function's env. Read it from an environment variable, e.g. \`process.env.${envVar}\`, rather than writing it into the config, and not from one whose name starts with \`WEBINY_\`: the deploy copies every \`WEBINY_*\` variable into the API functions' env.`
         );
 
 const roleName = (defaultName: string, what: string) =>
@@ -65,12 +62,12 @@ export const supabaseParamsSchema = z.object({
         SUPABASE_DEFAULT_APP_ROLE,
         "The role the API runs as: it reads and writes rows and changes no schema."
     ),
-    appSecretArn: secretArn("API's"),
+    appPassword: rolePassword("API's", "SUPABASE_APP_PASSWORD"),
     migratorRole: roleName(
         SUPABASE_DEFAULT_MIGRATOR_ROLE,
         "The role that owns the `webiny` schema, which every deploy's schema setup runs as."
     ),
-    migratorSecretArn: secretArn("schema setup's"),
+    migratorPassword: rolePassword("schema setup's", "SUPABASE_MIGRATOR_PASSWORD"),
     poolSize: z
         .number()
         .int()
@@ -109,7 +106,10 @@ export const SupabaseDatabase = defineExtension({
  * - The API's functions go through the transaction pooler (port 6543) as `<appRole>.<projectRef>`.
  * - Every deploy's schema setup goes through the session pooler (port 5432) as
  *   `<migratorRole>.<projectRef>`, and never changes a role's settings.
- * - The passwords come from two Secrets Manager secrets you create, one per role.
+ * - The deploy stores the two roles' passwords in two Secrets Manager secrets it creates, one per
+ *   role, and the functions read them from there. Pass them from env vars without the `WEBINY_`
+ *   prefix (e.g. `SUPABASE_APP_PASSWORD`): the deploy copies every `WEBINY_*` variable into the API
+ *   functions' env, where anyone who can view the functions would read them.
  *
  * The roles and the `webiny` schema are created once, as `postgres`, with the SQL in
  * `@webiny/project-aws/extensions/Supabase/supabase-roles.sql`. The deploy never connects as

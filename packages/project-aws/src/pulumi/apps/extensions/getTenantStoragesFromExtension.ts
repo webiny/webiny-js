@@ -4,6 +4,7 @@ import {
     POSTGRES_DEFAULT_MIN_CAPACITY,
     POSTGRES_DEFAULT_READERS
 } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
+import { SupabaseDatabase } from "@webiny/project-extensions-aws/extensions/Supabase.js";
 import { DatabaseSetup } from "@webiny/project/extensions/index.js";
 import type { TenantStorageDeclaration } from "@webiny/project/tenantStorages/index.js";
 import { type IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
@@ -50,9 +51,12 @@ const DEFAULT_FAMILIES: Record<string, string> = {
 /**
  * The family of the deploy's default storage, as a person reads it: the database setup the config
  * picks (`DatabaseSetup`: `ddb`, `ddb+os` with `<Infra.OpenSearch enabled />`, `pg` with
- * `<Infra.AuroraPostgres />`).
+ * `<Infra.AuroraPostgres />`, or Supabase Postgres with `<Infra.Supabase />`, which also sets `pg`).
  */
 export const getDefaultStorageFamily = (projectConfig: IProjectConfigModel): string => {
+    if (projectConfig.extensionsByType(SupabaseDatabase).length > 0) {
+        return "Supabase Postgres";
+    }
     const [databaseSetup] = projectConfig.extensionsByType(DatabaseSetup);
     const setupName = databaseSetup?.params.setupName ?? "ddb";
     return DEFAULT_FAMILIES[setupName] ?? setupName;

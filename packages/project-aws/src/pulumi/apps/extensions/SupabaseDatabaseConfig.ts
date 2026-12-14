@@ -1,3 +1,4 @@
+import type * as pulumi from "@pulumi/pulumi";
 import {
     SUPABASE_DEFAULT_APP_ROLE,
     SUPABASE_DEFAULT_DATABASE,
@@ -11,7 +12,8 @@ import { LAMBDA_SUPABASE_CA } from "~/extensions/Supabase/supabaseCa.js";
 
 /**
  * The Supabase database `<Infra.Supabase />` renders, with its defaults filled in, and how the API
- * functions connect to it.
+ * functions connect to it. The two passwords only go into the Secrets Manager secrets the api app
+ * creates (`ApiSupabaseSecrets`); the functions get the secrets' ARNs.
  */
 export class SupabaseDatabaseConfig {
     private constructor(
@@ -19,9 +21,9 @@ export class SupabaseDatabaseConfig {
         public readonly projectRef: string,
         public readonly database: string,
         public readonly appRole: string,
-        public readonly appSecretArn: string,
+        public readonly appPassword: string,
         public readonly migratorRole: string,
-        public readonly migratorSecretArn: string,
+        public readonly migratorPassword: string,
         /** The web function's connection pool size. */
         public readonly poolSize: number
     ) {}
@@ -32,9 +34,9 @@ export class SupabaseDatabaseConfig {
             params.projectRef,
             params.database ?? SUPABASE_DEFAULT_DATABASE,
             params.appRole ?? SUPABASE_DEFAULT_APP_ROLE,
-            params.appSecretArn,
+            params.appPassword,
             params.migratorRole ?? SUPABASE_DEFAULT_MIGRATOR_ROLE,
-            params.migratorSecretArn,
+            params.migratorPassword,
             params.poolSize ?? SUPABASE_DEFAULT_POOL_SIZE
         );
     }
@@ -44,25 +46,20 @@ export class SupabaseDatabaseConfig {
         return `${role}.${this.projectRef}`;
     }
 
-    /** Every secret the deploy's functions read a password from: the API's and the schema setup's. */
-    get secretArns(): string[] {
-        return [this.appSecretArn, this.migratorSecretArn];
-    }
-
     /**
      * The env an API function connects with: the project's transaction pooler (6543) as
      * `<appRole>.<ref>`, over TLS verified against Supabase's root CA, which the api build puts into
      * every function's code (`CopySupabaseCaAfterApiBuild`). No password: the functions read it from
-     * the `appSecretArn` secret. No writer host: the schema setup gets its own settings
+     * the app role's secret. No writer host: the schema setup gets its own settings
      * (`toSchemaSetupEnv`).
      */
-    toLambdaEnv(): Record<string, string> {
+    toLambdaEnv(appSecretArn: pulumi.Input<string>): Record<string, pulumi.Input<string>> {
         return {
             WEBINY_PG_HOST: this.poolerHost,
             WEBINY_PG_PORT: String(SUPABASE_TRANSACTION_POOLER_PORT),
             WEBINY_PG_DATABASE: this.database,
             WEBINY_PG_USER: this.poolerUser(this.appRole),
-            WEBINY_PG_SECRET_ARN: this.appSecretArn,
+            WEBINY_PG_SECRET_ARN: appSecretArn,
             WEBINY_PG_SSL: "true",
             WEBINY_PG_SSL_CA: LAMBDA_SUPABASE_CA
         };
@@ -71,15 +68,15 @@ export class SupabaseDatabaseConfig {
     /**
      * The env only the schema-setup function gets, on top of the API's: the session pooler (5432),
      * which keeps one database connection for the whole setup, as `<migratorRole>.<ref>`, the role
-     * that owns the schema, with the `migratorSecretArn` secret. The setup leaves the roles' settings
-     * alone (`WEBINY_PG_SET_IDLE_SESSION_TIMEOUT=false`): behind the pooler `idle_session_timeout`
-     * would only end the pooler's own connections.
+     * that owns the schema, with the migrator's secret. The setup leaves the roles' settings alone
+     * (`WEBINY_PG_SET_IDLE_SESSION_TIMEOUT=false`): behind the pooler `idle_session_timeout` would
+     * only end the pooler's own connections.
      */
-    toSchemaSetupEnv(): Record<string, string> {
+    toSchemaSetupEnv(migratorSecretArn: string): Record<string, string> {
         return {
             WEBINY_PG_SETUP_PORT: String(SUPABASE_SESSION_POOLER_PORT),
             WEBINY_PG_SETUP_USER: this.poolerUser(this.migratorRole),
-            WEBINY_PG_SETUP_SECRET_ARN: this.migratorSecretArn,
+            WEBINY_PG_SETUP_SECRET_ARN: migratorSecretArn,
             WEBINY_PG_SET_IDLE_SESSION_TIMEOUT: "false"
         };
     }

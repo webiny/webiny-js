@@ -34,6 +34,7 @@ import {
     getPostgresWebFunctionEnv
 } from "~/pulumi/apps/api/ApiSchemaSetup.js";
 import { ApiGraphql } from "~/pulumi/apps/api/ApiGraphql.js";
+import { ApiSupabaseSecrets } from "~/pulumi/apps/api/ApiSupabaseSecrets.js";
 import { ApiGraphqlStream } from "~/pulumi/apps/api/ApiGraphqlStream.js";
 import { ApiGraphqlWeb } from "~/pulumi/apps/api/ApiGraphqlWeb.js";
 import { ApiFileManager } from "~/pulumi/apps/api/ApiFileManager.js";
@@ -46,6 +47,7 @@ import { ValidateSupabaseBeforeCoreDeployImpl } from "~/extensions/Supabase/Vali
 import { CopySupabaseCaAfterApiBuildImpl } from "~/extensions/Supabase/CopySupabaseCaAfterApiBuild.js";
 import { SUPABASE_CA_SOURCE } from "~/extensions/Supabase/supabaseCa.js";
 import { RefuseApiWatchWithPostgresImpl } from "~/extensions/ProjectAws/RefuseApiWatchWithPostgres.js";
+import { getDefaultStorageFamily } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
 import { renderAwsConfig, toProjectConfig, useHostingType } from "./renderAwsConfig.js";
 
 /**
@@ -56,15 +58,17 @@ import { renderAwsConfig, toProjectConfig, useHostingType } from "./renderAwsCon
 
 const POOLER = "aws-0-eu-west-1.pooler.supabase.com";
 const REF = "abcdefghijklmnopqrst";
-const APP_SECRET = "arn:aws:secretsmanager:eu-west-1:123456789012:secret:webiny-app-AbCdEf";
-const MIGRATOR_SECRET =
-    "arn:aws:secretsmanager:eu-west-1:123456789012:secret:webiny-migrator-GhIjKl";
+const APP_PASSWORD = "app-role-test-password";
+const MIGRATOR_PASSWORD = "migrator-role-test-password";
+/* The ARNs of the secrets the api app creates, as the fake app below names them. */
+const APP_SECRET = "supabase-app-pg.arn";
+const MIGRATOR_SECRET = "supabase-migrator-pg.arn";
 
 const PARAMS = {
     poolerHost: POOLER,
     projectRef: REF,
-    appSecretArn: APP_SECRET,
-    migratorSecretArn: MIGRATOR_SECRET
+    appPassword: APP_PASSWORD,
+    migratorPassword: MIGRATOR_PASSWORD
 };
 
 const SUPABASE = SupabaseDatabaseConfig.fromExtension(PARAMS);
@@ -188,9 +192,9 @@ describe("<Infra.Supabase /> in an AWS project", () => {
             projectRef: REF,
             database: "postgres",
             appRole: "webiny_app",
-            appSecretArn: APP_SECRET,
+            appPassword: APP_PASSWORD,
             migratorRole: "webiny_migrator",
-            migratorSecretArn: MIGRATOR_SECRET,
+            migratorPassword: MIGRATOR_PASSWORD,
             poolSize: 8
         });
         expect(customConfig).toBeInstanceOf(SupabaseDatabaseConfig);
@@ -205,6 +209,12 @@ describe("<Infra.Supabase /> in an AWS project", () => {
         );
     });
 
+    it("names Supabase, not Aurora, as the default storage in the deploy's storages line", async () => {
+        const config = toProjectConfig(await renderAwsConfig(<Supabase {...PARAMS} />));
+
+        expect(getDefaultStorageFamily(config)).toBe("Supabase Postgres");
+    });
+
     it("refuses settings the pooler can't be reached or logged into with", () => {
         const invalid = (params: Record<string, unknown>) =>
             supabaseParamsSchema.safeParse({ ...PARAMS, ...params }).success;
@@ -212,7 +222,8 @@ describe("<Infra.Supabase /> in an AWS project", () => {
         expect(supabaseParamsSchema.safeParse(PARAMS).success).toBe(true);
         expect(invalid({ poolerHost: `postgres://${POOLER}:6543` })).toBe(false);
         expect(invalid({ projectRef: "Not-A-Ref" })).toBe(false);
-        expect(invalid({ appSecretArn: "webiny-app-password" })).toBe(false);
+        expect(invalid({ appPassword: "" })).toBe(false);
+        expect(invalid({ migratorPassword: undefined })).toBe(false);
         expect(invalid({ appRole: "Webiny App" })).toBe(false);
         expect(invalid({ poolSize: 0 })).toBe(false);
     });
@@ -310,7 +321,7 @@ const createFakeOutput = (name: string, config: Record<string, any>) => {
  * A stand-in for the api Pulumi app, with a core stack that has no Postgres outputs (Supabase adds
  * none), with the api's functions as `createApiPulumiApp` adds them for `<Infra.Supabase />`.
  */
-const createSupabaseApi = (supabase: SupabaseDatabaseConfig) => {
+const createSupabaseApi = (supabase: SupabaseDatabaseConfig, { isProduction = false } = {}) => {
     const resources: RecordedResource[] = [];
     const modules = new Map<unknown, unknown>();
 
@@ -328,7 +339,7 @@ const createSupabaseApi = (supabase: SupabaseDatabaseConfig) => {
     });
 
     const app = {
-        env: { name: "dev", isProduction: false },
+        env: { name: isProduction ? "prod" : "dev", isProduction },
         paths: { workspace: "/project/.webiny/workspaces/apps/api" },
         addResource(
             type: unknown,
@@ -365,8 +376,9 @@ const createSupabaseApi = (supabase: SupabaseDatabaseConfig) => {
         }
     };
 
-    // As `createApiPulumiApp`: both functions of the bundle get the same env.
-    const graphqlEnv = { DB_TABLE: "", ...supabase.toLambdaEnv() };
+    // As `createApiPulumiApp`: the secrets first, then both functions of the bundle get the same env.
+    const secrets = app.addModule(ApiSupabaseSecrets as never, { supabase }) as ApiSupabaseSecrets;
+    const graphqlEnv = { DB_TABLE: "", ...supabase.toLambdaEnv(secrets.app.secret.output.arn) };
     app.addModule(ApiGraphql as never, { env: graphqlEnv });
     app.addModule(ApiGraphqlStream as never, { env: graphqlEnv });
     app.addModule(ApiGraphqlWeb as never, {
@@ -434,12 +446,55 @@ describe("the API's functions on <Infra.Supabase />", () => {
             expect(env, name).not.toHaveProperty("NODE_EXTRA_CA_CERTS");
             expect(env, name).not.toHaveProperty("WEBINY_PG_WRITER_HOST");
             expect(env, name).not.toHaveProperty("WEBINY_PG_PASSWORD");
+            expect(JSON.stringify(env), name).not.toContain(APP_PASSWORD);
+            expect(JSON.stringify(env), name).not.toContain(MIGRATOR_PASSWORD);
         }
     });
 
-    it("keep their passwords out of the env, in the secret the project supplies", () => {
-        expect(SUPABASE.toLambdaEnv()).toEqual(API_ENV);
-        expect(SUPABASE.toSchemaSetupEnv()).toEqual(SETUP_ENV);
+    it("keep their passwords out of the env, in the secrets the deploy creates", () => {
+        expect(SUPABASE.toLambdaEnv(APP_SECRET)).toEqual(API_ENV);
+        expect(SUPABASE.toSchemaSetupEnv(MIGRATOR_SECRET)).toEqual(SETUP_ENV);
+    });
+
+    it("store each role's password in a secret of its own, as the role's pooler user", async () => {
+        const api = createSupabaseApi(SUPABASE);
+        const secrets = api.resources.filter(
+            resource => resource.type === aws.secretsmanager.Secret
+        );
+        expect(secrets.map(secret => secret.name).sort()).toEqual([
+            "supabase-app-pg",
+            "supabase-migrator-pg"
+        ]);
+
+        const stored = async (name: string) => {
+            const version = api.one(aws.secretsmanager.SecretVersion, name);
+            expect(await resolve(version.config.secretId)).toBe(
+                await resolve(api.one(aws.secretsmanager.Secret, name).output.id)
+            );
+            const secretString = version.config.secretString as pulumi.Output<string>;
+            // Encrypted in the Pulumi state.
+            expect(await secretString.isSecret, name).toBe(true);
+            return JSON.parse(await resolve(secretString));
+        };
+
+        expect(await stored("supabase-app-pg")).toEqual({
+            username: `webiny_app.${REF}`,
+            password: APP_PASSWORD
+        });
+        expect(await stored("supabase-migrator-pg")).toEqual({
+            username: `webiny_migrator.${REF}`,
+            password: MIGRATOR_PASSWORD
+        });
+    });
+
+    it("let a destroyed environment be deployed again at once, but keep production's secrets for 7 days", () => {
+        const recovery = (api: ReturnType<typeof createSupabaseApi>) =>
+            ["supabase-app-pg", "supabase-migrator-pg"].map(
+                name => api.one(aws.secretsmanager.Secret, name).config.recoveryWindowInDays
+            );
+
+        expect(recovery(createSupabaseApi(SUPABASE))).toEqual([0, 0]);
+        expect(recovery(createSupabaseApi(SUPABASE, { isProduction: true }))).toEqual([7, 7]);
     });
 
     it("give the schema setup the session pooler as the migrator role, which no other function gets", async () => {
@@ -489,7 +544,7 @@ describe("the API's functions on <Infra.Supabase />", () => {
         const setupSecret = api.one(aws.iam.RolePolicy, "api-schema-setup-pg-secret");
 
         expect(await resolve(setupSecret.config.role)).toBe(await resolve(setupRole.output.id));
-        expect(JSON.parse(setupSecret.config.policy as string)).toEqual(
+        expect(JSON.parse(await resolve(setupSecret.config.policy as pulumi.Output<string>))).toEqual(
             createPostgresSecretPolicy([APP_SECRET, MIGRATOR_SECRET])
         );
 
@@ -517,6 +572,12 @@ describe("the API's functions on <Infra.Supabase />", () => {
 
         const invocation = api.one(aws.lambda.Invocation, "schema-setup");
         expect(invocation.opts.dependsOn).toContain(setupSecret.output);
+        // The passwords are in the secrets before the setup reads them.
+        for (const name of ["supabase-app-pg", "supabase-migrator-pg"]) {
+            expect(invocation.opts.dependsOn).toContain(
+                api.one(aws.secretsmanager.SecretVersion, name).output
+            );
+        }
     });
 
     it("create no Aurora cluster, RDS Proxy or VPC resources", () => {
