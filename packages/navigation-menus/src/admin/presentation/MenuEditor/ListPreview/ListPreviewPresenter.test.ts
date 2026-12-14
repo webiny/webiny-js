@@ -126,6 +126,7 @@ const BASE_VM: MenuEditorVm = {
     syncMode: null,
     readOnly: false,
     readOnlyReason: null,
+    readOnlyActionReason: null,
     viewingRevision: null,
     dirty: false,
     saving: false,

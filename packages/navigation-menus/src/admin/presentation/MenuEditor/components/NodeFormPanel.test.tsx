@@ -89,6 +89,10 @@ vi.mock("@webiny/icons/more_vert.svg", () => ({ ReactComponent: () => null }));
 
 interface ISetupOptions {
     canEdit?: boolean;
+    /** Opens this older revision (the latest is "main#0002"). */
+    revision?: string;
+    /** The menu's group is being duplicated. */
+    duplicating?: boolean;
     nodeFields?: NodeFieldsData;
     /** The menu is a copy of "main" (its record has a source). */
     copy?: boolean;
@@ -479,6 +483,9 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
     const container = new Container();
     const tree = [...createTree(options.news, options.contact), ...(options.extraNodes ?? [])];
     const details = createDetails(tree, options.copy ?? false, options.published ?? false);
+    if (options.duplicating) {
+        details.group = { ...details.group, duplicating: true };
+    }
     const canEdit = options.canEdit ?? true;
     const originalDetails = options.original
         ? { ...details, menu: { ...details.menu, tree: options.original } }
@@ -588,7 +595,7 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
         const store = container.resolve(PendingRevisionIssues);
         store.put(details.menu.id, options.keptIssues);
     }
-    await presenter.load({ menuId: "main", revision: null });
+    await presenter.load({ menuId: "main", revision: options.revision ?? null });
     return { presenter, updateMenu, unpublishMenu, previewListNodes };
 };
 
@@ -922,7 +929,67 @@ describe("NodeFormPanel", () => {
             expect(control.hasAttribute("disabled")).toBe(true);
         }
         expect(form().queryByRole("button", { name: "Add child" })).toBeNull();
-        expect(form().queryByRole("button", { name: "Node actions" })).toBeNull();
+    });
+
+    describe("node actions while read-only", () => {
+        const openHeaderActions = async (): Promise<void> => {
+            fireEvent.keyDown(form().getByRole("button", { name: "Node actions" }), {
+                key: "Enter"
+            });
+            await screen.findByRole("menu");
+        };
+
+        const reasonOf = (name: string): string | null => {
+            const item = screen.getByRole("menuitem", { name });
+            expect(item.getAttribute("aria-disabled")).toBe("true");
+            const id = item.closest("[aria-describedby]")?.getAttribute("aria-describedby");
+            return id ? (document.getElementById(id)?.textContent ?? null) : null;
+        };
+
+        const expectOnlyCopyIdEnabled = (reason: string): void => {
+            expect(
+                screen.getByRole("menuitem", { name: "Copy node id" }).getAttribute("aria-disabled")
+            ).not.toBe("true");
+            for (const name of [
+                "Add child",
+                "Move up",
+                "Move down",
+                "Indent",
+                "Outdent",
+                "Delete"
+            ]) {
+                expect(reasonOf(name)).toBe(reason);
+            }
+        };
+
+        it("on an older revision, gives the open-latest reason", async () => {
+            const { presenter } = await renderPanels({ revision: "main#0001" });
+            selectNode(presenter, "contact");
+
+            await openHeaderActions();
+
+            expectOnlyCopyIdEnabled("Open the latest revision to use this.");
+        });
+
+        it("without edit permission, gives the permission reason", async () => {
+            const { presenter } = await renderPanels({ canEdit: false });
+            selectNode(presenter, "contact");
+
+            await openHeaderActions();
+
+            expectOnlyCopyIdEnabled("You are not allowed to edit menus.");
+        });
+
+        it("while the menu is duplicating, gives the duplicating reason", async () => {
+            const { presenter } = await renderPanels({ duplicating: true });
+            selectNode(presenter, "contact");
+
+            await openHeaderActions();
+
+            expectOnlyCopyIdEnabled(
+                "This menu is being duplicated. You can edit it when duplication finishes."
+            );
+        });
     });
 
     describe("focus after a rejected save", () => {
@@ -1652,7 +1719,7 @@ describe("NodeFormPanel", () => {
             expect(select).toHaveBeenCalledWith("next");
         });
 
-        it("keeps the flagged walk in a read-only editor, without marks or actions", async () => {
+        it("keeps the flagged walk in a read-only editor, without marks", async () => {
             const { presenter } = await renderPanels({ ...COPY, canEdit: false });
             const select = vi.spyOn(presenter.copyEditor, "selectFlagged");
             selectNode(presenter, "contact");
@@ -1664,7 +1731,6 @@ describe("NodeFormPanel", () => {
             expect(select).toHaveBeenCalledWith("next");
             expect(form().queryByRole("button", { name: "Mark as translated" })).toBeNull();
             expect(form().queryByRole("button", { name: "Add child" })).toBeNull();
-            expect(form().queryByRole("button", { name: "Node actions" })).toBeNull();
         });
 
         it("walks the flagged nodes of an original, without marks", async () => {

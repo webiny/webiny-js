@@ -16,6 +16,8 @@ export interface MenuActionSubject {
     duplicate: MenuSummaryDuplicate | null;
     /** The host has unsaved changes of this menu (the editor, the drawer in the editor). */
     hasUnsavedChanges?: boolean;
+    /** The editor shows an older revision: the actions on the whole menu are off. */
+    viewingRevision?: boolean;
 }
 
 export interface MenuActionState {
@@ -50,26 +52,36 @@ export const menuActionState = (
         unavailableReason = RETRY_OR_DELETE_FIRST;
     }
 
-    let duplicateDisabledReason = unavailableReason;
+    let duplicateDisabledReason: string | null = null;
     if (!permissions.canCreate) {
         duplicateDisabledReason = SHARED_REASONS.notAllowedToCreate;
-    } else if (duplicateDisabledReason === null && summary.hasUnsavedChanges) {
+    } else if (summary.viewingRevision) {
+        duplicateDisabledReason = SHARED_REASONS.openLatestRevision;
+    } else if (unavailableReason !== null) {
+        duplicateDisabledReason = unavailableReason;
+    } else if (summary.hasUnsavedChanges) {
         duplicateDisabledReason = SHARED_REASONS.saveOrDiscardFirst;
     }
 
     const isCopy = !summary.isRoot;
-    let detachDisabledReason = unavailableReason;
+    let detachDisabledReason: string | null = null;
     if (!isCopy) {
         detachDisabledReason = null;
     } else if (!permissions.canEdit) {
         detachDisabledReason = SHARED_REASONS.notAllowedToEdit;
-    } else if (detachDisabledReason === null && summary.hasUnsavedChanges) {
+    } else if (summary.viewingRevision) {
+        detachDisabledReason = SHARED_REASONS.openLatestRevision;
+    } else if (unavailableReason !== null) {
+        detachDisabledReason = unavailableReason;
+    } else if (summary.hasUnsavedChanges) {
         detachDisabledReason = SHARED_REASONS.saveOrDiscardFirst;
     }
 
     let deleteDisabledReason: string | null = null;
     if (!permissions.canDelete) {
         deleteDisabledReason = SHARED_REASONS.notAllowedToDelete;
+    } else if (summary.viewingRevision) {
+        deleteDisabledReason = SHARED_REASONS.openLatestRevision;
     } else if (runningDuplicate) {
         deleteDisabledReason = SHARED_REASONS.duplicating;
     } else if (summary.hasUnsavedChanges) {

@@ -781,8 +781,15 @@ describe("MenuEditorView", () => {
         expect(event.defaultPrevented).toBe(true);
         expect(updateMenu).not.toHaveBeenCalled();
 
-        fireEvent.click(screen.getByRole("button", { name: "Open latest" }));
+        expect(screen.queryByRole("button", { name: "Open latest" })).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Back to latest" }));
         expect(router.navigations).toEqual([{ route: Routes.Editor, params: { menuId: "main" } }]);
+    });
+
+    it("shows Back to latest only while an older revision is open", async () => {
+        await renderView();
+
+        expect(screen.queryByRole("button", { name: "Back to latest" })).toBeNull();
     });
 
     it("Ctrl+S without canEdit makes no call", async () => {
@@ -1445,11 +1452,30 @@ describe("MenuEditorView", () => {
             expect(items).toEqual(["Detach", "Duplicate as new menu", "Delete menu"]);
         });
 
-        it("has no menu actions in a revision view", async () => {
+        it("shows Duplicate and Delete disabled with the reason in a revision view", async () => {
             await renderView({ revision: "main#0001" });
 
-            expect(screen.queryByRole("button", { name: "Menu actions" })).toBeNull();
-            expect(screen.queryByRole("button", { name: "Copy actions" })).toBeNull();
+            const items = await openActions("Menu actions");
+
+            expect(items).toEqual(["Duplicate as new menu", "Delete menu"]);
+            for (const name of ["Duplicate as new menu", "Delete menu"]) {
+                const item = screen.getByRole("menuitem", { name });
+                expect(item.getAttribute("aria-disabled")).toBe("true");
+                expect(describedReason(item)).toBe("Open the latest revision to use this.");
+            }
+        });
+
+        it("shows Detach, Duplicate and Delete disabled in a revision view of a copy", async () => {
+            await renderView({ menuId: "main-de", revision: "main-de#0001" });
+
+            const items = await openActions("Copy actions");
+
+            expect(items).toEqual(["Detach", "Duplicate as new menu", "Delete menu"]);
+            for (const name of ["Detach", "Duplicate as new menu", "Delete menu"]) {
+                const item = screen.getByRole("menuitem", { name });
+                expect(item.getAttribute("aria-disabled")).toBe("true");
+                expect(describedReason(item)).toBe("Open the latest revision to use this.");
+            }
         });
 
         it("opens the duplicate dialog from Duplicate as new menu", async () => {

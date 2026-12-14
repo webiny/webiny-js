@@ -99,19 +99,25 @@ const customFieldsText = (count: number): string =>
 
 const HeaderActions = observer(({ presenter, node, vm }: NodeFormProps) => {
     const showFlagHeader = vm.copy !== null || vm.flaggedText !== "";
-    // A read-only editor keeps only the flagged walk.
+    // A read-only editor keeps the flagged walk and the node actions that don't edit.
     if (presenter.vm.readOnly) {
+        const menu = (
+            <NodeActionsMenu presenter={presenter} nodeId={node.id} placement={"header"} />
+        );
         if (!showFlagHeader) {
-            return null;
+            return menu;
         }
         return (
-            <NodeFlagHeader
-                copy={vm.copy}
-                flaggedText={vm.flaggedText}
-                nodeId={node.id}
-                copyEditor={presenter.copyEditor}
-                showMarks={false}
-            />
+            <>
+                <NodeFlagHeader
+                    copy={vm.copy}
+                    flaggedText={vm.flaggedText}
+                    nodeId={node.id}
+                    copyEditor={presenter.copyEditor}
+                    showMarks={false}
+                />
+                {menu}
+            </>
         );
     }
     const menu = <NodeActionsMenu presenter={presenter} nodeId={node.id} placement={"header"} />;

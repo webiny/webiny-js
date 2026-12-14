@@ -460,6 +460,7 @@ class MenuEditorPresenterImpl
             syncMode: record?.syncMode ?? null,
             readOnly: readOnlyReason !== null,
             readOnlyReason,
+            readOnlyActionReason: this.readOnlyActionReason(readOnlyReason),
             viewingRevision: this.viewingRevision,
             dirty: this.isDirty(),
             saving: this.saving,
@@ -1396,7 +1397,8 @@ class MenuEditorPresenterImpl
             isRoot: record === null || record.source === null,
             duplicating: this.group?.duplicating ?? false,
             duplicate: null,
-            hasUnsavedChanges: this.isDirty()
+            hasUnsavedChanges: this.isDirty(),
+            viewingRevision: this.viewingRevision !== null
         };
         const permissions = this.actionPermissions();
         return menuActionState(subject, permissions);
@@ -1916,6 +1918,19 @@ class MenuEditorPresenterImpl
             return "draft";
         }
         return editorStatus(this.token, this.menu.status);
+    }
+
+    private readOnlyActionReason(reason: EditorReadOnlyReason | null): string | null {
+        switch (reason) {
+            case "permission":
+                return SHARED_REASONS.notAllowedToEdit;
+            case "revision":
+                return SHARED_REASONS.openLatestRevision;
+            case "duplicating":
+                return SHARED_REASONS.duplicatingReadOnly;
+            default:
+                return null;
+        }
     }
 
     private readOnlyReason(): EditorReadOnlyReason | null {

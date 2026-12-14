@@ -42,8 +42,9 @@ const ItemWithReason = ({ reason, children }: ItemWithReasonProps) =>
 export const NodeActionsMenu = observer(
     ({ presenter, nodeId, placement = "row" }: NodeActionsMenuProps) => {
         const { vm } = presenter;
-        const addChildReason = presenter.addChildDisabledReason(nodeId);
-        const moveReason = vm.moveDisabledReason;
+        const readOnlyReason = vm.readOnlyActionReason;
+        const addChildReason = readOnlyReason ?? presenter.addChildDisabledReason(nodeId);
+        const moveReason = readOnlyReason ?? vm.moveDisabledReason;
         const toast = useToast();
         const { copyEditor } = presenter;
         const marks = copyEditor.marksFor(nodeId);
@@ -105,11 +106,14 @@ export const NodeActionsMenu = observer(
                 ) : null}
                 <DropdownMenu.Item text={COPY_ID_TEXT} onClick={() => void copyId()} />
                 <DropdownMenu.Separator />
-                <DropdownMenu.Item
-                    text={"Delete"}
-                    variant={"destructive"}
-                    onClick={() => presenter.deleteNode(nodeId)}
-                />
+                <ItemWithReason reason={readOnlyReason}>
+                    <DropdownMenu.Item
+                        text={"Delete"}
+                        variant={"destructive"}
+                        disabled={readOnlyReason !== null}
+                        onClick={() => presenter.deleteNode(nodeId)}
+                    />
+                </ItemWithReason>
             </DropdownMenu>
         );
     }

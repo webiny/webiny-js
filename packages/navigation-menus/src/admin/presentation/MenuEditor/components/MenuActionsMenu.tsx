@@ -20,18 +20,14 @@ export interface MenuActionsMenuProps {
 
 /**
  * The toolbar ⋯ menu: Detach (copies only), Duplicate as new menu, then Delete menu;
- * each disabled with the menu list's reason or while the menu has unsaved changes. A revision
- * view has none. A deleted menu leaves the editor for the menu list.
+ * each disabled with the menu list's reason, while an older revision is open or while the menu
+ * has unsaved changes. A deleted menu leaves the editor for the menu list.
  */
 export const MenuActionsMenu = createReactiveComponent(function MenuActionsMenu({
     presenter
 }: MenuActionsMenuProps) {
     const { goToRoute } = useRouter();
     const { vm } = presenter;
-    if (vm.viewingRevision) {
-        return null;
-    }
-
     const label = vm.isCopy ? COPY_ACTIONS_LABEL : MENU_ACTIONS_LABEL;
     const trigger = (
         <IconButton icon={<MoreIcon />} variant={"ghost"} size={"sm"} aria-label={label} />

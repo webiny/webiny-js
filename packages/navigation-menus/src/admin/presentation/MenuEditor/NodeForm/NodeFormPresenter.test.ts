@@ -286,6 +286,7 @@ class FakeEditorHost implements EditorHost {
             syncMode: null,
             readOnly: this.readOnly,
             readOnlyReason: this.readOnly ? "permission" : null,
+            readOnlyActionReason: null,
             viewingRevision: null,
             dirty: false,
             saving: this.saving,
