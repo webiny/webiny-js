@@ -5,7 +5,15 @@ import type { MenuEditorVm } from "../abstractions.js";
 import type { EditorHost } from "../EditorHost.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { RevisionsPresenter as Abstraction } from "./abstractions.js";
-import type { IRevisionsPresenter, RevisionRow, RevisionsVm } from "./abstractions.js";
+import type {
+    IRevisionsPresenter,
+    RevisionPublishAction,
+    RevisionRow,
+    RevisionsVm
+} from "./abstractions.js";
+import { STATUS_LIGHT } from "../../statusTag.js";
+import { STATUS_TAGS } from "../../statusTag.js";
+import type { StatusTag } from "../../statusTag.js";
 
 const PUBLISH_BUILDING_REASON = "A build is running. Publish when it finishes.";
 const PUBLISH_SAVING_REASON = "Wait for the save to finish.";
@@ -117,15 +125,42 @@ class RevisionsPresenterImpl implements IRevisionsPresenter {
             syncedFrom,
             savedOn: item.savedOn,
             isLatest,
-            isLive: isPublished,
+            statusTag: this.statusTag(item, isPublished),
             isCurrent,
-            isDraft: !isPublished,
-            publishVisible: !isPublished && !isCurrent,
+            publishAction: this.publishAction(item, isLatest, isPublished, isCurrent),
             publishDisabledReason: this.rollbackDisabledReason(editor),
             unpublishVisible: isPublished,
             unpublishDisabledReason: this.unpublishDisabledReason(editor),
             deleteDisabledReason: this.deleteDisabledReason(isPublished, isCurrent, editor)
         };
+    }
+
+    private statusTag(item: MenuRevisionItem, isPublished: boolean): StatusTag {
+        if (isPublished) {
+            return { text: "Live", variant: STATUS_TAGS.published.variant };
+        }
+        if (item.status !== "draft") {
+            return { text: "Unpublished", variant: STATUS_LIGHT };
+        }
+        return { text: "Draft", variant: STATUS_TAGS.draft.variant };
+    }
+
+    private publishAction(
+        item: MenuRevisionItem,
+        isLatest: boolean,
+        isPublished: boolean,
+        isCurrent: boolean
+    ): RevisionPublishAction | null {
+        if (isPublished || isCurrent) {
+            return null;
+        }
+        if (isLatest) {
+            return "publish";
+        }
+        if (item.status !== "draft") {
+            return "rollback";
+        }
+        return null;
     }
 
     private rollbackDisabledReason(editor: MenuEditorVm): string | null {

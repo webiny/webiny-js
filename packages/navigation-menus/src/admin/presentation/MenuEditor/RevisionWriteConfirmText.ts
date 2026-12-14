@@ -44,6 +44,10 @@ export class RevisionWriteConfirmText {
         );
     }
 
+    static published(version: number): string {
+        return `Revision ${version} published.`;
+    }
+
     private static body(text: string, switchesToDraft: boolean): string {
         if (!switchesToDraft) {
             return text;
