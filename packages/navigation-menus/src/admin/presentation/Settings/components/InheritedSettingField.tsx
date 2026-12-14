@@ -52,7 +52,7 @@ export const InheritedSettingField = ({
     const label = (
         <span className={"flex items-center gap-sm"}>
             {row.label}
-            {row.source && <Tag content={row.source.text} variant={row.source.variant} />}
+            {row.source ? <Tag content={row.source.text} variant={row.source.variant} /> : null}
         </span>
     );
     const onAction = () => (row.set ? onReset(row.key) : onSet(row.key));
@@ -105,6 +105,14 @@ export const InheritedSettingField = ({
         }
         setFocused(false);
     };
+    let warnings: React.ReactNode = null;
+    if (focused) {
+        warnings = row.warnings.map(warning => (
+            <Alert key={warning} type={"warning"} variant={"subtle"} size={"sm"}>
+                {warning}
+            </Alert>
+        ));
+    }
     return (
         <div
             ref={wrapper}
@@ -118,12 +126,7 @@ export const InheritedSettingField = ({
                     {note}
                 </Text>
             ) : null}
-            {focused &&
-                row.warnings.map(warning => (
-                    <Alert key={warning} type={"warning"} variant={"subtle"} size={"sm"}>
-                        {warning}
-                    </Alert>
-                ))}
+            {warnings}
         </div>
     );
 };
