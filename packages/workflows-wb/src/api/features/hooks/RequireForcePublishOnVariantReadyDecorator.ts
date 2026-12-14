@@ -33,7 +33,8 @@ class RequireForcePublishOnVariantReadyDecoratorImpl implements UpdateVariantUse
         if (await this.workflowsPermissions.canForcePublish(WB_PAGE_NAMESPACE)) {
             return this.decoratee.execute(params);
         }
-        if (params.data.status === "ready") {
+        const status = params.data.status ?? "draft";
+        if (status !== "draft") {
             return Result.fail(new VariantForcePublishRequiredError());
         }
 
@@ -41,7 +42,7 @@ class RequireForcePublishOnVariantReadyDecoratorImpl implements UpdateVariantUse
         if (stored.isFail()) {
             return Result.fail(stored.error);
         }
-        if (stored.value.status === "ready") {
+        if (stored.value.status !== "draft") {
             return Result.fail(new VariantForcePublishRequiredError());
         }
         return this.decoratee.execute(params);
