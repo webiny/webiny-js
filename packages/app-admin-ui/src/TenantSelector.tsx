@@ -28,7 +28,7 @@ const TenantRow = ({ tenant, isCurrent, onSelect }: TenantRowProps) => {
     return (
         <DropdownMenu.Item
             // Stretch the label so the check mark sits at the right edge.
-            className={"cursor-pointer [&>div>span:last-child]:flex-1"}
+            className={"[&>div>span:last-child]:flex-1"}
             icon={<TenantAvatar tenant={tenant} isCurrent={isCurrent} />}
             text={
                 <span className={"flex items-center justify-between gap-sm"}>

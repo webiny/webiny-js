@@ -30,7 +30,7 @@ type DropdownMenuItemProps = DropdownMenuItemButtonProps | DropdownMenuItemLinkP
 
 const variants = cva(
     [
-        "group relative cursor-default select-none items-center rounded-sm",
+        "group relative cursor-pointer select-none items-center rounded-sm",
         "text-md text-neutral-primary no-underline!",
         "px-xs-plus outline-none transition-colors",
         "[&_svg]:fill-neutral-xstrong [&_svg]:pointer-events-none [&_svg]:size-md [&_svg]:shrink-0",
