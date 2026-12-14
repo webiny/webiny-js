@@ -21,3 +21,17 @@ Let the drawer close. Opening a revision is the end of that task, and the editor
 Show them, but disabled, with the tooltip "Open the latest revision to use this." Hidden actions make people think the feature is missing.
 - Detach, Duplicate as new menu and Delete menu act on the whole menu, so they are disabled while an older revision is open.
 - Actions that act on the revision being viewed stay enabled: Publish this revision / Roll back to this revision, Copy node id.
+
+## 145
+Keep the row and check it at Save. Don't block selecting another node, because the editor is one form for the whole menu and moving between nodes is normal while editing.
+
+- **Keep the row:** an incomplete row is part of the menu's unsaved edits, the same as any other field change. It stays when the user selects another node and comes back.
+- **Mark the node:** while it has an incomplete row, the node's tree row shows a warning Tag "Incomplete". The node counts in the unsaved-edits list as "<node title> · Condition without a value".
+- **On Save:** run the check from answer 142 across all nodes. If any row fails:
+  - Saving is blocked.
+  - The editor selects the first node with an error and focuses the row's value field, with "Enter a value." (or "Choose a value." / "Choose a date.").
+  - Toast: "Fix the errors before saving."
+  - Other nodes with errors keep their tree Tag, now "Fix errors" (destructive), so "Next flagged" reaches them.
+- **Brand-new empty rows** (no field picked) are still removed on save without an error, as in 142.
+
+If the per-node form can't hold unsaved rows when the user switches nodes, tell me before you build a block instead. Losing the row silently is never acceptable.
