@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, AutoComplete, Tag, Text } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
@@ -101,7 +101,7 @@ const storedEntryId = (data: Record<string, unknown>): string | null => {
     return typeof data.entryId === "string" && data.entryId !== "" ? data.entryId : null;
 };
 
-export const WbPageForm = observer((props: NodeDataFormProps) => {
+export const WbPageForm = createReactiveComponent((props: NodeDataFormProps) => {
     const { data, onChange, errors, readOnly, language, onTargetTitle, languageLabel } = props;
     const { presenter } = useFeature(WbPageFormPresenterFeature);
     const { vm } = presenter;

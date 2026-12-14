@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
 import { Drawer } from "@webiny/admin-ui";
@@ -25,7 +25,7 @@ export interface LanguageCopiesDrawerProps {
  * The language copies drawer, its create dialog and its Detach dialog; the list
  * and the editor render it.
  */
-export const LanguageCopiesDrawer = observer(
+export const LanguageCopiesDrawer = createReactiveComponent(
     ({ presenter, onOpenMenu }: LanguageCopiesDrawerProps) => {
         const { vm } = presenter;
         const create = (

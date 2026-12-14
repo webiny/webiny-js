@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Select, Separator, Text } from "@webiny/admin-ui";
 import type { SelectOptionDto } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
@@ -67,7 +67,7 @@ const invalid = (message: string | null) => {
     return message ? { isValid: false, message } : undefined;
 };
 
-export const CmsEntryListForm = observer((props: NodeDataFormProps) => {
+export const CmsEntryListForm = createReactiveComponent((props: NodeDataFormProps) => {
     const { data, onChange, errors, readOnly, onKeep, kept, showUnfinished, saveAttempt } = props;
     const { presenter } = useFeature(CmsEntryListFormPresenterFeature);
     const { vm } = presenter;

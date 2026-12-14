@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Button, EmptyState, Icon, OverlayLoader, Text } from "@webiny/admin-ui";
 import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
 import { LeftPanel, RightPanel, SplitView } from "@webiny/app-admin/components/SplitView/index.js";
@@ -46,7 +46,7 @@ export interface NavigationSettingsViewProps {
 }
 
 /** The base URL warning and the issues that belong to no row. */
-const ScreenAlerts = observer(({ presenter }: ScreenProps) => {
+const ScreenAlerts = createReactiveComponent(({ presenter }: ScreenProps) => {
     const { vm } = presenter;
     let actions: React.ReactNode = undefined;
     if (vm.canEdit) {
@@ -75,7 +75,7 @@ const ScreenAlerts = observer(({ presenter }: ScreenProps) => {
     );
 });
 
-const ScopeForm = observer(({ presenter }: ScreenProps) => {
+const ScopeForm = createReactiveComponent(({ presenter }: ScreenProps) => {
     const { vm } = presenter;
     const onFocused = useCallback(() => presenter.focusDone(), [presenter]);
     return (
@@ -139,55 +139,57 @@ const ScopeForm = observer(({ presenter }: ScreenProps) => {
     );
 });
 
-const NavigationSettingsContent = observer(({ scope }: NavigationSettingsViewProps) => {
-    const { presenter } = useFeature(NavigationSettingsPresenterFeature);
-    const notifier = useEditorNotifier();
-    const { settingsFields } = useNavigationMenusConfig();
+const NavigationSettingsContent = createReactiveComponent(
+    ({ scope }: NavigationSettingsViewProps) => {
+        const { presenter } = useFeature(NavigationSettingsPresenterFeature);
+        const notifier = useEditorNotifier();
+        const { settingsFields } = useNavigationMenusConfig();
 
-    useEffect(() => {
-        presenter.setNotifier(notifier);
-    }, [presenter, notifier]);
+        useEffect(() => {
+            presenter.setNotifier(notifier);
+        }, [presenter, notifier]);
 
-    useEffect(() => {
-        presenter.setRegistrations(settingsFields);
-    }, [presenter, settingsFields]);
+        useEffect(() => {
+            presenter.setRegistrations(settingsFields);
+        }, [presenter, settingsFields]);
 
-    // One presenter per visit: the scope's container is made once. A new route scope loads again.
-    useEffect(() => {
-        void presenter.init({ scope });
-    }, [presenter, scope]);
+        // One presenter per visit: the scope's container is made once. A new route scope loads again.
+        useEffect(() => {
+            void presenter.init({ scope });
+        }, [presenter, scope]);
 
-    useEffect(() => {
-        return () => presenter.dispose();
-    }, [presenter]);
+        useEffect(() => {
+            return () => presenter.dispose();
+        }, [presenter]);
 
-    const { vm } = presenter;
-    useEditorLeaveGuard(vm.dirty, LEAVE_CONTENT);
+        const { vm } = presenter;
+        useEditorLeaveGuard(vm.dirty, LEAVE_CONTENT);
 
-    if (vm.loading) {
-        return <OverlayLoader />;
+        if (vm.loading) {
+            return <OverlayLoader />;
+        }
+        if (vm.loadError) {
+            return <EmptyState title={LOAD_ERROR_TITLE} description={vm.loadError} />;
+        }
+
+        return (
+            <div className={"flex flex-col h-full"}>
+                <CodeChangedAlert presenter={presenter} />
+                <SplitView namespace={SPLIT_VIEW_NAMESPACE} className={"flex-1 min-h-0"}>
+                    <LeftPanel span={4} maxSize={LEFT_PANEL_MAX_SIZE}>
+                        <SettingsScopeList presenter={presenter} />
+                    </LeftPanel>
+                    <RightPanel span={8} className={"bg-neutral-subtle"}>
+                        <ScopeForm presenter={presenter} />
+                    </RightPanel>
+                </SplitView>
+                <SettingsStaleDialog presenter={presenter} />
+                {/* A save blocks the screen until it returns. */}
+                {vm.saving ? <OverlayLoader text={SAVING_TEXT} /> : null}
+            </div>
+        );
     }
-    if (vm.loadError) {
-        return <EmptyState title={LOAD_ERROR_TITLE} description={vm.loadError} />;
-    }
-
-    return (
-        <div className={"flex flex-col h-full"}>
-            <CodeChangedAlert presenter={presenter} />
-            <SplitView namespace={SPLIT_VIEW_NAMESPACE} className={"flex-1 min-h-0"}>
-                <LeftPanel span={4} maxSize={LEFT_PANEL_MAX_SIZE}>
-                    <SettingsScopeList presenter={presenter} />
-                </LeftPanel>
-                <RightPanel span={8} className={"bg-neutral-subtle"}>
-                    <ScopeForm presenter={presenter} />
-                </RightPanel>
-            </SplitView>
-            <SettingsStaleDialog presenter={presenter} />
-            {/* A save blocks the screen until it returns. */}
-            {vm.saving ? <OverlayLoader text={SAVING_TEXT} /> : null}
-        </div>
-    );
-});
+);
 
 /** The navigation settings screen: a transient presenter in a child container per visit. */
 export const NavigationSettingsView = ({ scope }: NavigationSettingsViewProps) => {

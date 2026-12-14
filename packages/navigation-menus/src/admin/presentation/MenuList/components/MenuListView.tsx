@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Button, IconButton, Tooltip, useToast } from "@webiny/admin-ui";
 import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
 import { useRouter } from "@webiny/app/router.js";
@@ -38,7 +38,7 @@ interface NewMenuButtonProps extends PresenterProps {
 }
 
 /** "New menu" opens the dialog; disabled with the reason without `canCreate`. */
-const NewMenuButton = observer(({ presenter, onNewMenu }: NewMenuButtonProps) => {
+const NewMenuButton = createReactiveComponent(({ presenter, onNewMenu }: NewMenuButtonProps) => {
     const button = (
         <Button
             variant={"primary"}
@@ -56,7 +56,7 @@ const NewMenuButton = observer(({ presenter, onNewMenu }: NewMenuButtonProps) =>
     );
 });
 
-const HeaderActions = observer(({ presenter, onNewMenu }: NewMenuButtonProps) => {
+const HeaderActions = createReactiveComponent(({ presenter, onNewMenu }: NewMenuButtonProps) => {
     const { goToRoute } = useRouter();
     return (
         <>
@@ -79,7 +79,7 @@ const HeaderActions = observer(({ presenter, onNewMenu }: NewMenuButtonProps) =>
     );
 });
 
-const DeleteDialogs = observer(({ presenter }: PresenterProps) => {
+const DeleteDialogs = createReactiveComponent(({ presenter }: PresenterProps) => {
     const detachCopy = useDetachCopy(presenter);
     // The blocked dialog steps aside while Detach is open, and comes back when it closes.
     if (presenter.detach.vm.open) {
@@ -88,7 +88,7 @@ const DeleteDialogs = observer(({ presenter }: PresenterProps) => {
     return <DeleteMenuDialogs presenter={presenter.delete} onDetach={detachCopy} />;
 });
 
-const MenuListViewInner = observer(() => {
+const MenuListViewInner = createReactiveComponent(() => {
     const { presenter } = useFeature(MenuListPresenterFeature);
     const { presenter: newMenu } = useFeature(NewMenuPresenterFeature);
     const { goToRoute } = useRouter();

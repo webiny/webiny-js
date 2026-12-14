@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { DropdownMenu } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
 import { useToast } from "@webiny/admin-ui";
@@ -15,37 +15,39 @@ export interface CopyLineActionsMenuProps {
     line: CopyLineVm;
 }
 
-export const CopyLineActionsMenu = observer(({ presenter, line }: CopyLineActionsMenuProps) => {
-    const toast = useToast();
+export const CopyLineActionsMenu = createReactiveComponent(
+    ({ presenter, line }: CopyLineActionsMenuProps) => {
+        const toast = useToast();
 
-    const trigger = (
-        <IconButton
-            icon={<MoreIcon />}
-            variant={"ghost"}
-            size={"sm"}
-            aria-label={`${line.languageLabel} copy actions`}
-        />
-    );
+        const trigger = (
+            <IconButton
+                icon={<MoreIcon />}
+                variant={"ghost"}
+                size={"sm"}
+                aria-label={`${line.languageLabel} copy actions`}
+            />
+        );
 
-    const detach = (
-        <DropdownMenu.Item
-            icon={<DetachIcon />}
-            text={"Detach"}
-            disabled={!line.canDetach}
-            onClick={() =>
-                presenter.openDetach(line.menuId, (title, languageLabel) => {
-                    const text = detachCopyText(title, languageLabel);
-                    toast.showSuccessToast({ title: text });
-                })
-            }
-        />
-    );
+        const detach = (
+            <DropdownMenu.Item
+                icon={<DetachIcon />}
+                text={"Detach"}
+                disabled={!line.canDetach}
+                onClick={() =>
+                    presenter.openDetach(line.menuId, (title, languageLabel) => {
+                        const text = detachCopyText(title, languageLabel);
+                        toast.showSuccessToast({ title: text });
+                    })
+                }
+            />
+        );
 
-    return (
-        <DropdownMenu align={"end"} trigger={trigger}>
-            <OptionalDisabledReason reason={line.detachDisabledReason}>
-                {detach}
-            </OptionalDisabledReason>
-        </DropdownMenu>
-    );
-});
+        return (
+            <DropdownMenu align={"end"} trigger={trigger}>
+                <OptionalDisabledReason reason={line.detachDisabledReason}>
+                    {detach}
+                </OptionalDisabledReason>
+            </DropdownMenu>
+        );
+    }
+);

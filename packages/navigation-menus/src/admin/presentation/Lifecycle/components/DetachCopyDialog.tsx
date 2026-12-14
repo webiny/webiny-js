@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Button, Dialog } from "@webiny/admin-ui";
 import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
 import type { IDetachCopyPresenter } from "../DetachCopy/abstractions.js";
@@ -8,7 +8,7 @@ export interface DetachCopyDialogProps {
     presenter: IDetachCopyPresenter;
 }
 
-export const DetachCopyDialog = observer(({ presenter }: DetachCopyDialogProps) => {
+export const DetachCopyDialog = createReactiveComponent(({ presenter }: DetachCopyDialogProps) => {
     const { vm } = presenter;
     const alert =
         vm.error ?? (vm.identifierState.kind === "error" ? vm.identifierState.message : null);

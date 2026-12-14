@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Button, Dialog } from "@webiny/admin-ui";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 
@@ -14,31 +14,33 @@ export interface SettingsStaleDialogProps {
 }
 
 /** A save refused as stale: Reload loads the settings again, Cancel keeps the edits. */
-export const SettingsStaleDialog = observer(({ presenter }: SettingsStaleDialogProps) => (
-    <Dialog
-        open={presenter.vm.dialog === "stale"}
-        onOpenChange={open => {
-            if (!open) {
-                presenter.closeDialog();
+export const SettingsStaleDialog = createReactiveComponent(
+    ({ presenter }: SettingsStaleDialogProps) => (
+        <Dialog
+            open={presenter.vm.dialog === "stale"}
+            onOpenChange={open => {
+                if (!open) {
+                    presenter.closeDialog();
+                }
+            }}
+            title={TITLE}
+            description={DESCRIPTION}
+            actions={
+                <>
+                    <Button
+                        variant={"secondary"}
+                        text={CANCEL_TEXT}
+                        onClick={() => presenter.closeDialog()}
+                    />
+                    <Button
+                        variant={"primary"}
+                        text={RELOAD_TEXT}
+                        onClick={() => void presenter.reloadAfterStale()}
+                    />
+                </>
             }
-        }}
-        title={TITLE}
-        description={DESCRIPTION}
-        actions={
-            <>
-                <Button
-                    variant={"secondary"}
-                    text={CANCEL_TEXT}
-                    onClick={() => presenter.closeDialog()}
-                />
-                <Button
-                    variant={"primary"}
-                    text={RELOAD_TEXT}
-                    onClick={() => void presenter.reloadAfterStale()}
-                />
-            </>
-        }
-    >
-        {null}
-    </Dialog>
-));
+        >
+            {null}
+        </Dialog>
+    )
+);

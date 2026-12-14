@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Button, Dialog, List, Text } from "@webiny/admin-ui";
 import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
 import type { MenuDeleteBlockedState } from "../DeleteMenu/abstractions.js";
@@ -20,7 +20,7 @@ export interface DeleteMenuBlockedDialogProps {
  * language name, Detach and Delete; "Delete menu" stays off until none is
  * left.
  */
-export const DeleteMenuBlockedDialog = observer(
+export const DeleteMenuBlockedDialog = createReactiveComponent(
     ({ presenter, dialog, onDetach }: DeleteMenuBlockedDialogProps) => {
         const deleteMenu = (
             <Button
