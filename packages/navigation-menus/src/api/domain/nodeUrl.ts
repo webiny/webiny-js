@@ -1,7 +1,7 @@
 import { isSafeMenuUrl } from "~/api/contracts/index.js";
 import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
 import { buildMenuUrl, isAbsoluteMenuValue } from "./urls.js";
-import type { TrailingSlashMode } from "./settings.js";
+import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 
 export interface ResolvedNodeUrl {
     url: string;

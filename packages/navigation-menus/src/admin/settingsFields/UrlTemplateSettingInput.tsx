@@ -31,6 +31,7 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
     note,
     context,
     baseUrl,
+    trailingSlash = null,
     onChange
 }: SettingInputProps) {
     const { presenter } = useFeature(UrlTemplateInputPresenterFeature);
@@ -43,6 +44,7 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
             context,
             readOnly: readOnly || inherited,
             baseUrl,
+            trailingSlash,
             onChange: next => onChange(next)
         });
     }, [
@@ -53,6 +55,7 @@ export const UrlTemplateSettingInput = createReactiveComponent(function UrlTempl
         readOnly,
         inherited,
         baseUrl,
+        trailingSlash,
         onChange
     ]);
 

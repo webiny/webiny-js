@@ -35,6 +35,7 @@ export class SettingRow {
             chain: input.chain,
             valueLabels: input.valueLabels,
             baseUrl: input.baseUrl,
+            trailingSlash: input.trailingSlash,
             error: input.error,
             warnings: input.warnings,
             readOnly: input.readOnly

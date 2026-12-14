@@ -40,6 +40,8 @@ import { SettingsSaveIssues } from "./SettingsSaveIssues.js";
 import { SettingsSaveWarnings } from "./SettingsSaveWarnings.js";
 import { SettingsScopeId } from "~/admin/domain/settings/SettingsScopeId.js";
 import { EffectiveBaseUrl } from "~/admin/domain/settings/EffectiveBaseUrl.js";
+import { EffectiveTrailingSlash } from "~/admin/domain/settings/EffectiveTrailingSlash.js";
+import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 
 const SITE_WIDE_TEXT = "site-wide";
 const SITE_WIDE_LABEL = "Site-wide";
@@ -594,6 +596,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             cascadeKeys: key => this.cascadeKeys(key),
             valueLabels: key => this.registry.valueLabelsFor(key),
             baseUrl: this.baseUrl(draft),
+            trailingSlash: this.trailingSlash(draft),
             changedItemKey: this.changedItemKey(draft),
             levelLabel: level => this.levelLabel(level),
             errors: this.errors[this.selectedScopeId] ?? {},
@@ -611,6 +614,16 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             values.unshift(scopeValues[EffectiveBaseUrl.KEY]);
         }
         return EffectiveBaseUrl.from(values).value();
+    }
+
+    private trailingSlash(draft: SettingsDraft): TrailingSlashMode | null {
+        const globalValues = draft.values(SettingsScopeId.GLOBAL);
+        const values = [globalValues[EffectiveTrailingSlash.KEY]];
+        if (this.selectedScopeId !== SettingsScopeId.GLOBAL) {
+            const scopeValues = draft.values(this.selectedScopeId);
+            values.unshift(scopeValues[EffectiveTrailingSlash.KEY]);
+        }
+        return EffectiveTrailingSlash.from(values).value();
     }
 
     private changedItemKey(draft: SettingsDraft): string | null {

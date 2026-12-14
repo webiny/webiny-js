@@ -1,4 +1,5 @@
 import type React from "react";
+import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 
 export interface SettingInputProps {
     settingKey: string;
@@ -28,5 +29,7 @@ export interface SettingInputProps {
      * node cascade), for a preview of the whole URL; null without one.
      */
     baseUrl: string | null;
+    /** The effective trailing-slash mode of the field's scope, for the preview; null without one. */
+    trailingSlash?: TrailingSlashMode | null;
     onChange(value: unknown): void;
 }
