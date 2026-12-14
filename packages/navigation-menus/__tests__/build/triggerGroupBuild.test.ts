@@ -1,18 +1,20 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import type { Container } from "@webiny/di";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import { NoopTaskService, FakeBuildTaskStatus } from "~/testing/index.js";
+import { NoopTaskService } from "~/testing/index.js";
+import { FakeBuildTaskStatus } from "~/testing/index.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import type { NavigationMenuGroupRequestPatch } from "~/api/domain/NavigationMenuGroupRequest.js";
-import {
-    NAVIGATION_MENUS_BUILD_TASK,
-    NAVIGATION_MENUS_REBUILD_ALL_TASK,
-    REBUILD_ALL_GROUP_KEY
-} from "~/api/domain/constants.js";
+import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
+import { NAVIGATION_MENUS_REBUILD_ALL_TASK } from "~/api/domain/constants.js";
+import { REBUILD_ALL_GROUP_KEY } from "~/api/domain/constants.js";
 
 interface DropHooks {
     /** How many next request updates lose their touched and deleted maps (a racing writer). */

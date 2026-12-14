@@ -1,22 +1,25 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import {
-    TestLinkNodeType,
-    TestPageNodeType,
-    TestStrictNodeType,
-    buildMapToLanguageFailure,
-    buildNodeTypeCalls,
-    resetBuildNodeTypeCalls,
-    testDeadPageIds,
-    testPageTranslations
-} from "~tests/helpers/buildNodeTypes.js";
-import { publishLatest, tokenOf } from "~tests/helpers/menus.js";
-import { runBuildTask, NoopTaskService } from "~/testing/index.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestStrictNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { buildMapToLanguageFailure } from "~tests/helpers/buildNodeTypes.js";
+import { buildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
+import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
+import { testDeadPageIds } from "~tests/helpers/buildNodeTypes.js";
+import { testPageTranslations } from "~tests/helpers/buildNodeTypes.js";
+import { publishLatest } from "~tests/helpers/menus.js";
+import { tokenOf } from "~tests/helpers/menus.js";
+import { runBuildTask } from "~/testing/index.js";
+import { NoopTaskService } from "~/testing/index.js";
 import type { RunBuildTaskOptions } from "~/testing/index.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
@@ -29,7 +32,8 @@ import { ListPublishedMenusRepository } from "~/api/features/ListPublishedMenus/
 import { WriteMenuBySystemUseCase } from "~/api/features/WriteMenuBySystem/abstractions.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
-import { UpdateMenuRepository, UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
 import { UnpublishMenuRepository } from "~/api/features/UnpublishMenu/abstractions.js";
 import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions.js";
 import { MenuRevisionTreesRepository } from "~/api/features/MenuRevisionTrees/abstractions.js";
@@ -42,15 +46,11 @@ import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuSyncStatePatch } from "~/api/domain/NavigationMenuSyncState.js";
-import type {
-    NavigationMenuSettingsRecord,
-    NavigationMenuSettingsStorageInput,
-    NavigationMenuSyncMode
-} from "~/api/domain/NavigationMenuSettingsRecord.js";
-import {
-    NavigationMenuPersistenceError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 interface WriteFailures {
     /** While set, `WriteMenuBySystemUseCase` fails without writing. */
@@ -521,9 +521,10 @@ describe("SyncGroupCopies: state, adopt, publish", () => {
         });
         expect(saved.isOk()).toBe(true);
         const triggered = ctx.tasks.triggered[ctx.tasks.triggered.length - 1];
-        expect((triggered.input as BuildGroupTaskInput).groupKey).toBe(ctx.groupId);
+        const triggeredInput = triggered.input as BuildGroupTaskInput;
+        expect(triggeredInput.groupKey).toBe(ctx.groupId);
 
-        await runBuildTask(ctx.container, { input: triggered.input as BuildGroupTaskInput });
+        await runBuildTask(ctx.container, { input: triggeredInput });
 
         const latest = await latestOf(ctx, copy.menuId);
         expect((await publishedOf(ctx, copy.menuId))?.id).toBe(latest.id);

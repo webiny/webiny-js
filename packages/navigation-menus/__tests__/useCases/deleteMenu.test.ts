@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { z } from "zod";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
@@ -11,25 +13,19 @@ import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
 import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions.js";
 import { ListMenuRevisionsUseCase } from "~/api/features/ListMenuRevisions/abstractions.js";
-import {
-    DeleteMenuUseCase,
-    NavigationMenuAfterDeleteEventHandler
-} from "~/api/features/DeleteMenu/abstractions.js";
+import { DeleteMenuUseCase } from "~/api/features/DeleteMenu/abstractions.js";
+import { NavigationMenuAfterDeleteEventHandler } from "~/api/features/DeleteMenu/abstractions.js";
 import type { NavigationMenuAfterDeletePayload } from "~/api/features/DeleteMenu/abstractions.js";
-import {
-    DeleteMenuRevisionUseCase,
-    NavigationMenuRevisionAfterDeleteEventHandler
-} from "~/api/features/DeleteMenuRevision/abstractions.js";
+import { DeleteMenuRevisionUseCase } from "~/api/features/DeleteMenuRevision/abstractions.js";
+import { NavigationMenuRevisionAfterDeleteEventHandler } from "~/api/features/DeleteMenuRevision/abstractions.js";
 import type { NavigationMenuRevisionAfterDeletePayload } from "~/api/features/DeleteMenuRevision/abstractions.js";
 import { DeleteMenuRepository } from "~/api/features/DeleteMenu/abstractions.js";
 import { NavigationMenuHasCopiesError } from "~/api/domain/errors.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
-import type {
-    NavigationMenuSettingsRecord,
-    NavigationMenuSettingsStorageInput
-} from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 class WatchedNodeTypeImpl implements NavigationNodeType.Interface {
     public readonly type = "watched";
@@ -44,7 +40,8 @@ class WatchedNodeTypeImpl implements NavigationNodeType.Interface {
         return true;
     }
     public watchIds(node: NavigationMenuNode) {
-        return (node.data as { ids: string[] }).ids;
+        const ids = node.data.ids as string[];
+        return ids;
     }
     public async resolve(nodes: NavigationMenuNode[]) {
         return nodes.map(node => ({ nodeId: node.id, live: true }));
@@ -238,7 +235,8 @@ describe("DeleteMenuUseCase", () => {
         const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NavigationMenus/Menu/HasCopies");
-        expect((result.error as NavigationMenuHasCopiesError).data.copyIds).toContain("copy-1-abc");
+        const error = result.error as NavigationMenuHasCopiesError;
+        expect(error.data.copyIds).toContain("copy-1-abc");
 
         expect(
             (await container.resolve(GetMenuUseCase).execute({ menuId: menu.menuId })).isOk()
@@ -270,9 +268,8 @@ describe("DeleteMenuUseCase", () => {
         const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NavigationMenus/Menu/HasCopies");
-        expect((result.error as NavigationMenuHasCopiesError).data.copyIds).toEqual([
-            "copy-lag-abc"
-        ]);
+        const error = result.error as NavigationMenuHasCopiesError;
+        expect(error.data.copyIds).toEqual(["copy-lag-abc"]);
         expect(recorded.menuDeleted).toHaveLength(0);
     });
 

@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
 import { resolveNodeUrl } from "~/api/domain/nodeUrl.js";
 import type { ResolvedNodeUrl } from "~/api/domain/nodeUrl.js";

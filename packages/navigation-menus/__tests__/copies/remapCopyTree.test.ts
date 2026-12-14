@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
-import { remapCandidates, remapCopyTree } from "~/api/domain/remapCopyTree.js";
+import { remapCandidates } from "~/api/domain/remapCopyTree.js";
+import { remapCopyTree } from "~/api/domain/remapCopyTree.js";
 import type { RemapCopyTreeInput } from "~/api/domain/remapCopyTree.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
 import { findNode } from "~/api/domain/tree.js";
@@ -10,7 +13,10 @@ const node = (
     data: Record<string, unknown>,
     extra: Partial<NavigationMenuNode> = {},
     children: NavigationMenuNode[] = []
-): NavigationMenuNode => ({ id, type: "testPage", data, children, ...extra }) as NavigationMenuNode;
+): NavigationMenuNode => {
+    const base = { id, type: "testPage", data, children, ...extra };
+    return base as NavigationMenuNode;
+};
 
 const sourceTree = [node("s1", { page: "en-1" }), node("s2", { page: "en-2" }), node("s3", {})];
 

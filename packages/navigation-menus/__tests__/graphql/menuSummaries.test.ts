@@ -1,16 +1,15 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
-import {
-    TestLinkNodeType,
-    TestPageNodeType,
-    resetBuildNodeTypeCalls
-} from "~tests/helpers/buildNodeTypes.js";
-import {
-    CREATE_MENU,
-    CREATE_MENU_COPY,
-    DUPLICATE_MENU_GROUP,
-    LIST_MENU_SUMMARIES
-} from "./menuQueries.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
+import { CREATE_MENU } from "./menuQueries.js";
+import { CREATE_MENU_COPY } from "./menuQueries.js";
+import { DUPLICATE_MENU_GROUP } from "./menuQueries.js";
+import { LIST_MENU_SUMMARIES } from "./menuQueries.js";
 
 const tree = [
     {
@@ -23,6 +22,10 @@ const tree = [
     }
 ];
 
+interface MenuIdRow {
+    menuId: string;
+}
+
 describe("Navigation menu summaries GraphQL", () => {
     const handler = useGraphQLHandler({
         register: container => {
@@ -31,7 +34,7 @@ describe("Navigation menu summaries GraphQL", () => {
         }
     });
 
-    const run = async (query: string, variables?: Record<string, any>, target = handler) => {
+    const run = async (query: string, variables?: Record<string, unknown>, target = handler) => {
         const [response] = await target.invoke({ body: { query, variables } });
         return response;
     };
@@ -56,8 +59,8 @@ describe("Navigation menu summaries GraphQL", () => {
         expect(data.truncated).toBe(false);
         expect(data.items).toHaveLength(2);
 
-        const root = data.items.find((item: any) => item.menuId === rootId);
-        const copy = data.items.find((item: any) => item.menuId === copyId);
+        const root = data.items.find((item: MenuIdRow) => item.menuId === rootId);
+        const copy = data.items.find((item: MenuIdRow) => item.menuId === copyId);
         expect(root).toMatchObject({
             title: "Main",
             language: "en",
@@ -109,7 +112,7 @@ describe("Navigation menu summaries GraphQL", () => {
 
         const response = await run(LIST_MENU_SUMMARIES);
         const { items } = response.data.navigationMenus.listMenuSummaries.data;
-        const row = items.find((item: any) => item.menuId === groupId);
+        const row = items.find((item: MenuIdRow) => item.menuId === groupId);
         expect(row).toMatchObject({
             duplicating: true,
             duplicate: { created: 1, total: 1, running: false }

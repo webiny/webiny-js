@@ -1,8 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
+import { TaskDefinition } from "@webiny/api-core/exports/api/tasks.js";
 import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { NoopTaskService } from "~/testing/index.js";
+import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import { runRebuildAllTask } from "~tests/helpers/runRebuildAllTask.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { GetNavigationSettingsUseCase } from "~/api/features/GetNavigationSettings/abstractions.js";
@@ -13,16 +17,12 @@ import { SyncStateRepository } from "~/api/features/SyncStates/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
-import type {
-    NavigationMenuGroupCreateInput,
-    NavigationMenuGroupPatch
-} from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroupCreateInput } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroupPatch } from "~/api/domain/NavigationMenuGroup.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
-import {
-    NAVIGATION_MENUS_BUILD_TASK,
-    NAVIGATION_MENUS_REBUILD_ALL_TASK,
-    REBUILD_ALL_GROUP_KEY
-} from "~/api/domain/constants.js";
+import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
+import { NAVIGATION_MENUS_REBUILD_ALL_TASK } from "~/api/domain/constants.js";
+import { REBUILD_ALL_GROUP_KEY } from "~/api/domain/constants.js";
 import type { RebuildAllTaskInput } from "~/api/features/RebuildAllTask/types.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
 
@@ -143,7 +143,8 @@ const startRebuildAll = async (ctx: Context): Promise<RebuildAllTaskInput> => {
 const groupTasks = (ctx: Context): string[] => {
     return ctx.tasks.triggered
         .filter(task => task.definition === NAVIGATION_MENUS_BUILD_TASK)
-        .map(task => (task.input as { groupKey: string }).groupKey)
+        .map(task => task.input as BuildGroupTaskInput)
+        .map(input => input.groupKey)
         .sort();
 };
 
@@ -159,9 +160,8 @@ describe("rebuild all menus", () => {
 
         expect(ctx.tasks.triggered).toHaveLength(1);
         expect(ctx.tasks.triggered[0].definition).toBe(NAVIGATION_MENUS_REBUILD_ALL_TASK);
-        expect((ctx.tasks.triggered[0].input as RebuildAllTaskInput).groupKey).toBe(
-            REBUILD_ALL_GROUP_KEY
-        );
+        const triggeredInput = ctx.tasks.triggered[0].input as RebuildAllTaskInput;
+        expect(triggeredInput.groupKey).toBe(REBUILD_ALL_GROUP_KEY);
     });
 
     it("fails without the settings edit permission", async () => {
@@ -242,7 +242,8 @@ describe("rebuild all menus", () => {
             }
         });
         expect(responses[0].status).toBe(TaskResultStatus.CONTINUE);
-        expect((responses[0] as { input: RebuildAllTaskInput }).input.orphanBuilds).toHaveLength(1);
+        const continued = responses[0] as TaskDefinition.ResultContinue<RebuildAllTaskInput>;
+        expect(continued.input.orphanBuilds).toHaveLength(1);
         expect(responses[responses.length - 1].status).toBe(TaskResultStatus.DONE);
 
         const kept = (await ctx.builds.get({ slug: "ghost" })).value;
@@ -338,7 +339,8 @@ describe("rebuild all menus", () => {
             TaskResultStatus.CONTINUE,
             TaskResultStatus.DONE
         ]);
-        expect((responses[0] as { input: RebuildAllTaskInput }).input.released).toBe(true);
+        const continued = responses[0] as TaskDefinition.ResultContinue<RebuildAllTaskInput>;
+        expect(continued.input.released).toBe(true);
         expect(ctx.tasks.triggered.map(t => t.definition)).toEqual([
             NAVIGATION_MENUS_REBUILD_ALL_TASK
         ]);

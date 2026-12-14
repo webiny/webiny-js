@@ -1,4 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
@@ -10,15 +13,15 @@ import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abst
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import {
-    TestLinkNodeType,
-    TestPageNodeType,
-    buildMapToLanguageFailure,
-    resetBuildNodeTypeCalls,
-    testPageTranslations
-} from "~tests/helpers/buildNodeTypes.js";
-import { getLatestEntry, publishLatest } from "~tests/helpers/menus.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { buildMapToLanguageFailure } from "~tests/helpers/buildNodeTypes.js";
+import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
+import { testPageTranslations } from "~tests/helpers/buildNodeTypes.js";
+import { getLatestEntry } from "~tests/helpers/menus.js";
+import { publishLatest } from "~tests/helpers/menus.js";
 import { NoopTaskService } from "~/testing/index.js";
+import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { NavigationMenuAfterCreateEventHandler } from "~/api/features/CreateMenu/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
@@ -29,11 +32,10 @@ import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
 import { tokenOf } from "~tests/helpers/menus.js";
 import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
 import { toSourceTree } from "~/api/domain/sourceTree.js";
-import type {
-    NavigationMenuSettingsRecord,
-    NavigationMenuSettingsStorageInput
-} from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuLanguageTakenError } from "~/api/domain/errors.js";
 
 const tree: NavigationMenuNode[] = [
     {
@@ -194,7 +196,8 @@ describe("CreateMenuCopyUseCase", () => {
 
         expect(created.map(menu => menu.menuId)).toContain(copy.menuId);
         expect(tasks.triggered).toHaveLength(1);
-        expect((tasks.triggered[0].input as { groupKey: string }).groupKey).toBe(root.menuId);
+        const input = tasks.triggered[0].input as BuildGroupTaskInput;
+        expect(input.groupKey).toBe(root.menuId);
         const request = (await container.resolve(GroupRequestRepository).get(root.menuId)).value!;
         expect(Object.keys(request.touchedMenuIds)).toContain(copy.menuId);
     });
@@ -231,7 +234,8 @@ describe("CreateMenuCopyUseCase", () => {
         const again = await create.execute({ menuId: root.menuId, language: "de" });
         expect(again.isFail()).toBe(true);
         expect(again.error!.code).toBe("NavigationMenus/Menu/LanguageTaken");
-        expect((again.error as any).data).toEqual({ language: "de", menuId: de.menuId });
+        const takenError = again.error as NavigationMenuLanguageTakenError;
+        expect(takenError.data).toEqual({ language: "de", menuId: de.menuId });
     });
 
     it("refuses a language held by a copy the group list does not show yet", async () => {
@@ -272,7 +276,8 @@ describe("CreateMenuCopyUseCase", () => {
             .execute({ menuId: root.menuId, language: "en" });
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NavigationMenus/Menu/LanguageTaken");
-        expect((result.error as any).data.menuId).toBe(root.menuId);
+        const takenError = result.error as NavigationMenuLanguageTakenError;
+        expect(takenError.data.menuId).toBe(root.menuId);
     });
 
     it("rejects an empty language and an unknown menu", async () => {

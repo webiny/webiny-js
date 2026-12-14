@@ -1,7 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { isPublishingEnabled } from "@webiny/api-headless-cms/exports/api/cms/model.js";
-import type { CmsEntry, CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
+import type { CmsEntryValues } from "@webiny/api-headless-cms/types/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { NavigationMenuTransformersFeature } from "~/api/features/Transformers/feature.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
@@ -10,13 +13,12 @@ import { NavigationMenuSettingsTransformer } from "~/api/features/Transformers/N
 import { NavigationMenuGroupRequestTransformer } from "~/api/features/Transformers/NavigationMenuGroupRequestTransformer/abstractions.js";
 import { NavigationMenuGroupOwnerTransformer } from "~/api/features/Transformers/NavigationMenuGroupOwnerTransformer/abstractions.js";
 import { NavigationMenuSyncStateTransformer } from "~/api/features/Transformers/NavigationMenuSyncStateTransformer/abstractions.js";
-import { groupRecordId, settingsRecordId } from "~/api/domain/recordIds.js";
+import { groupRecordId } from "~/api/domain/recordIds.js";
+import { settingsRecordId } from "~/api/domain/recordIds.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import {
-    NAVIGATION_MENU_MODEL_ID,
-    NAVIGATION_MENU_GROUP_MODEL_ID,
-    NAVIGATION_MENU_SETTINGS_MODEL_ID
-} from "~/api/domain/constants.js";
+import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
+import { NAVIGATION_MENU_GROUP_MODEL_ID } from "~/api/domain/constants.js";
+import { NAVIGATION_MENU_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroupValues } from "~/api/domain/NavigationMenuGroup.js";
 import type { NavigationMenuGroupRequestValues } from "~/api/domain/NavigationMenuGroupRequest.js";
@@ -30,8 +32,8 @@ const identity = { id: "id-1", displayName: "John", type: "admin" };
 const createEntry = <T extends CmsEntryValues>(
     values: T,
     overrides: Partial<CmsEntry<T>> = {}
-): CmsEntry<T> =>
-    ({
+): CmsEntry<T> => {
+    const entry = {
         id: "abc123#0002",
         entryId: "abc123",
         version: 2,
@@ -43,7 +45,9 @@ const createEntry = <T extends CmsEntryValues>(
         savedBy: identity,
         createdBy: identity,
         ...overrides
-    }) as CmsEntry<T>;
+    };
+    return entry as CmsEntry<T>;
+};
 
 const container = new Container();
 NavigationMenuTransformersFeature.register(container);
@@ -102,8 +106,9 @@ describe("NavigationMenuTransformer", () => {
     });
 
     it("maps unknown status to draft", () => {
+        const unknownStatus = "other" as unknown as CmsEntry["status"];
         const menu = menus.fromStorage(
-            createEntry<NavigationMenuValues>({ title: "Main" }, { status: "other" as any })
+            createEntry<NavigationMenuValues>({ title: "Main" }, { status: unknownStatus })
         );
         expect(menu.status).toBe("draft");
     });
@@ -115,9 +120,8 @@ describe("NavigationMenuTransformer", () => {
         try {
             read();
         } catch (error) {
-            expect((error as NavigationMenuPersistenceError).code).toBe(
-                "NavigationMenus/Menu/PersistenceError"
-            );
+            const persistenceError = error as NavigationMenuPersistenceError;
+            expect(persistenceError.code).toBe("NavigationMenus/Menu/PersistenceError");
         }
     });
 });

@@ -6,7 +6,8 @@ import { PublishEntryRepository } from "@webiny/api-headless-cms/features/conten
 import { CreatePublishEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
-import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";

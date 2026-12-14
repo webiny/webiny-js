@@ -1,9 +1,13 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
 import { Result } from "@webiny/feature/api";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
-import { CREATE_MENU, GET_CODE_CHANGES, PUBLISH_MENU } from "./menuQueries.js";
+import { CREATE_MENU } from "./menuQueries.js";
+import { GET_CODE_CHANGES } from "./menuQueries.js";
+import { PUBLISH_MENU } from "./menuQueries.js";
 
 interface FedBuilds {
     items: NavigationMenuBuild[];
@@ -114,7 +118,7 @@ const REBUILD_ALL_MENUS = /* GraphQL */ `
 describe("Navigation menu build GraphQL", () => {
     const handler = useGraphQLHandler();
 
-    const run = async (query: string, variables?: Record<string, any>, h = handler) => {
+    const run = async (query: string, variables?: Record<string, unknown>, h = handler) => {
         const [response] = await h.invoke({ body: { query, variables } });
         return response;
     };

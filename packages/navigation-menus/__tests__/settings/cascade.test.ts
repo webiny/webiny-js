@@ -1,12 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
-import {
-    TestModelTemplateSettingsField,
-    TestEntryTemplateSettingsField,
-    TestOverrideNodeType
-} from "~tests/helpers/settings.js";
+import { TestModelTemplateSettingsField } from "~tests/helpers/settings.js";
+import { TestEntryTemplateSettingsField } from "~tests/helpers/settings.js";
+import { TestOverrideNodeType } from "~tests/helpers/settings.js";
 
 const getCascade = async () => {
     const { container } = await useHandler({
@@ -16,7 +16,7 @@ const getCascade = async () => {
             c.register(TestOverrideNodeType);
         }
     }).handle();
-    return container.resolve(SettingsCascade) as SettingsCascade.Interface;
+    return container.resolve(SettingsCascade);
 };
 
 const settings = {
@@ -104,11 +104,13 @@ describe("SettingsCascade", () => {
     it("adds no node level for unknown types or no overrides", async () => {
         const cascade = await getCascade();
         const menu = cascade.forMenu({ settings, menuSettings: {} });
-        const unknown = { id: "node-001", type: "nope", overrides: { a: 1 } };
-        const none = { id: "node-002", type: "testOverride" };
-        expect(cascade.forNode(menu, unknown as unknown as NavigationMenuNode).levels).toHaveLength(
-            2
-        );
-        expect(cascade.forNode(menu, none as unknown as NavigationMenuNode).levels).toHaveLength(2);
+        const unknownType = {
+            id: "node-001",
+            type: "nope",
+            overrides: { a: 1 }
+        } as unknown as NavigationMenuNode;
+        const none = { id: "node-002", type: "testOverride" } as unknown as NavigationMenuNode;
+        expect(cascade.forNode(menu, unknownType).levels).toHaveLength(2);
+        expect(cascade.forNode(menu, none).levels).toHaveLength(2);
     });
 });

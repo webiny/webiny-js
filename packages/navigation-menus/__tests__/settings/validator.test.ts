@@ -1,12 +1,13 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { SettingsValidator } from "~/api/features/SettingsValidator/abstractions.js";
 import { dropNullSettings } from "~/api/domain/settings.js";
-import {
-    TestCheckedSettingsField,
-    TestTemplateSettingsField,
-    templateValidateCalls
-} from "~tests/helpers/settings.js";
+import { TestCheckedSettingsField } from "~tests/helpers/settings.js";
+import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
+import { templateValidateCalls } from "~tests/helpers/settings.js";
 
 const getValidator = async () => {
     const { container } = await useHandler({
@@ -15,7 +16,7 @@ const getValidator = async () => {
             c.register(TestCheckedSettingsField);
         }
     }).handle();
-    return container.resolve(SettingsValidator) as SettingsValidator.Interface;
+    return container.resolve(SettingsValidator);
 };
 
 const run = async (values: Record<string, unknown>, previous: Record<string, unknown> = {}) => {

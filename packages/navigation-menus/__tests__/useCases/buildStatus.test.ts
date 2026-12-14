@@ -1,17 +1,20 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
-import {
-    TestLinkNodeType,
-    TestExtraNodeType,
-    buildFingerprintFailure,
-    resetBuildNodeTypeCalls
-} from "~tests/helpers/buildNodeTypes.js";
-import { createCopy, publishLatest } from "~tests/helpers/menus.js";
-import { runBuildTask, NoopTaskService, FakeBuildTaskStatus } from "~/testing/index.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestExtraNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { buildFingerprintFailure } from "~tests/helpers/buildNodeTypes.js";
+import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
+import { createCopy } from "~tests/helpers/menus.js";
+import { publishLatest } from "~tests/helpers/menus.js";
+import { runBuildTask } from "~/testing/index.js";
+import { NoopTaskService } from "~/testing/index.js";
+import { FakeBuildTaskStatus } from "~/testing/index.js";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
@@ -20,10 +23,9 @@ import { StopMenuBuildUseCase } from "~/api/features/StopMenuBuild/abstractions.
 import { GetMenuBuildStatusUseCase } from "~/api/features/GetMenuBuildStatus/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 
 const link = (id: string): NavigationMenuNode => ({
     id,
@@ -42,7 +44,7 @@ const registerTypes = (withExtra: boolean) => (c: Container) => {
     }
 };
 
-const setup = async (withExtra = false, permissions?: any[]) => {
+const setup = async (withExtra = false, permissions?: SecurityPermission[]) => {
     const { container } = await useHandler({
         register: registerTypes(withExtra),
         permissions

@@ -1,21 +1,20 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import type { Container } from "@webiny/di";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { z } from "zod";
 import { NavigationNodeType } from "~/api/contracts/index.js";
-import type {
-    NavigationMenuNode,
-    NavigationNodeExpansion,
-    NavigationNodeTypeContext,
-    NavigationOverridableSetting
-} from "~/api/contracts/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { NavigationNodeExpansion } from "~/api/contracts/index.js";
+import type { NavigationNodeTypeContext } from "~/api/contracts/index.js";
+import type { NavigationOverridableSetting } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import {
-    TestLinkNodeType,
-    TestListNodeType,
-    buildNodeTypeCalls,
-    resetBuildNodeTypeCalls
-} from "~tests/helpers/buildNodeTypes.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestListNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { buildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
+import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import type { TestListItem } from "~tests/helpers/buildNodeTypes.js";
 import { tokenOf } from "~tests/helpers/menus.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
@@ -280,7 +279,8 @@ describe("PreviewListNodesUseCase", () => {
         );
         const tooMany = await useCase.execute({ nodes });
         expect(tooMany.error!.code).toBe("NavigationMenus/Menu/ValidationError");
-        expect((tooMany.error as NavigationMenuValidationError).data.issues[0].path).toBe("nodes");
+        const tooManyError = tooMany.error as NavigationMenuValidationError;
+        expect(tooManyError.data.issues[0].path).toBe("nodes");
         expect(buildNodeTypeCalls.expand).toEqual({});
     });
 
@@ -301,7 +301,8 @@ describe("PreviewListNodesUseCase", () => {
             ]
         });
         expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
-        const issues = (result.error as NavigationMenuValidationError).data.issues;
+        const error = result.error as NavigationMenuValidationError;
+        const issues = error.data.issues;
         expect(issues).toMatchObject([{ nodeId: "list-broken", code: "invalidShape" }]);
         expect(buildNodeTypeCalls.expand).toEqual({});
     });

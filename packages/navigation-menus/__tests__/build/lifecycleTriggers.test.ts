@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { NoopTaskService } from "~/testing/index.js";
+import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import { tokenOf } from "~tests/helpers/menus.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
@@ -15,10 +18,8 @@ import { ChangeMenuSlugUseCase } from "~/api/features/ChangeMenuSlug/abstraction
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
-import {
-    NavigationMenuSlugLockedError,
-    NavigationMenuSlugTakenError
-} from "~/api/domain/errors.js";
+import { NavigationMenuSlugLockedError } from "~/api/domain/errors.js";
+import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
 
 const setup = async () => {
@@ -43,7 +44,8 @@ describe("menu lifecycle build triggers", () => {
         expect(result.isOk()).toBe(true);
         expect(tasks.triggered).toHaveLength(1);
         expect(tasks.triggered[0].definition).toBe(NAVIGATION_MENUS_BUILD_TASK);
-        expect((tasks.triggered[0].input as { groupKey: string }).groupKey).toBe(menu.menuId);
+        const input = tasks.triggered[0].input as BuildGroupTaskInput;
+        expect(input.groupKey).toBe(menu.menuId);
         const request = (await container.resolve(GroupRequestRepository).get(menu.menuId)).value!;
         expect(Object.keys(request.touchedMenuIds)).toEqual([menu.menuId]);
     });
@@ -70,7 +72,8 @@ describe("menu lifecycle build triggers", () => {
         });
         expect(result.isOk()).toBe(true);
         expect(tasks.triggered).toHaveLength(1);
-        expect((tasks.triggered[0].input as { groupKey: string }).groupKey).toBe(menu.menuId);
+        const input = tasks.triggered[0].input as BuildGroupTaskInput;
+        expect(input.groupKey).toBe(menu.menuId);
     });
 
     it("starts one build and records the deleted menu when a menu is deleted", async () => {
@@ -78,7 +81,8 @@ describe("menu lifecycle build triggers", () => {
         const result = await container.resolve(DeleteMenuUseCase).execute(menu.menuId);
         expect(result.isOk()).toBe(true);
         expect(tasks.triggered).toHaveLength(1);
-        expect((tasks.triggered[0].input as { groupKey: string }).groupKey).toBe(menu.menuId);
+        const input = tasks.triggered[0].input as BuildGroupTaskInput;
+        expect(input.groupKey).toBe(menu.menuId);
         const request = (await container.resolve(GroupRequestRepository).get(menu.menuId)).value!;
         expect(Object.keys(request.deletedMenuIds)).toEqual([menu.menuId]);
     });
@@ -90,7 +94,8 @@ describe("menu lifecycle build triggers", () => {
             .execute({ groupId: menu.menuId, slug: "primary" });
         expect(result.isOk()).toBe(true);
         expect(tasks.triggered).toHaveLength(1);
-        expect((tasks.triggered[0].input as { groupKey: string }).groupKey).toBe(menu.menuId);
+        const input = tasks.triggered[0].input as BuildGroupTaskInput;
+        expect(input.groupKey).toBe(menu.menuId);
     });
 
     it("does not fail the publish when the trigger fails", async () => {

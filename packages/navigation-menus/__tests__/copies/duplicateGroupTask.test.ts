@@ -1,19 +1,22 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import {
-    TestLinkNodeType,
-    TestPageNodeType,
-    resetBuildNodeTypeCalls,
-    testPageTranslations
-} from "~tests/helpers/buildNodeTypes.js";
-import { publishLatest, tokenOf } from "~tests/helpers/menus.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
+import { testPageTranslations } from "~tests/helpers/buildNodeTypes.js";
+import { publishLatest } from "~tests/helpers/menus.js";
+import { tokenOf } from "~tests/helpers/menus.js";
 import { runDuplicateGroupTask } from "~tests/helpers/runDuplicateGroupTask.js";
-import { runBuildTask, NoopTaskService } from "~/testing/index.js";
+import { runBuildTask } from "~/testing/index.js";
+import { NoopTaskService } from "~/testing/index.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";
@@ -211,7 +214,8 @@ describe("DuplicateGroupTask", () => {
         expect(Object.keys(request.touchedMenuIds)).toEqual([newCopyId]);
         const last = ctx.tasks.triggered[ctx.tasks.triggered.length - 1];
         expect(last.definition).toBe(NAVIGATION_MENUS_BUILD_TASK);
-        expect((last.input as BuildGroupTaskInput).groupKey).toBe(groupId);
+        const lastInput = last.input as BuildGroupTaskInput;
+        expect(lastInput.groupKey).toBe(groupId);
     });
 
     it("continues after a failed copy and creates only the missing one on the next run", async () => {

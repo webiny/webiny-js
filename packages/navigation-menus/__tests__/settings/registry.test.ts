@@ -1,12 +1,15 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { SettingsFieldRegistry } from "~/api/features/SettingsFieldRegistry/abstractions.js";
 import { BaseUrlSettingsField } from "~/api/settingsFields/BaseUrlSettingsField.js";
 import { TestModelTemplateSettingsField } from "~tests/helpers/settings.js";
+import type { Container } from "@webiny/di";
 
-const getRegistry = async (register?: (container: any) => void) => {
+const getRegistry = async (register?: (container: Container) => void) => {
     const { container } = await useHandler({ register }).handle();
-    return container.resolve(SettingsFieldRegistry) as SettingsFieldRegistry.Interface;
+    return container.resolve(SettingsFieldRegistry);
 };
 
 describe("SettingsFieldRegistry", () => {

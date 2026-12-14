@@ -2,10 +2,8 @@ import type { Container } from "@webiny/di";
 import { TaskDefinition } from "@webiny/api-core/exports/api/tasks.js";
 import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { NAVIGATION_MENUS_DUPLICATE_GROUP_TASK } from "~/api/domain/constants.js";
-import type {
-    DuplicateGroupTaskInput,
-    DuplicateGroupTaskOutput
-} from "~/api/features/DuplicateGroupTask/types.js";
+import type { DuplicateGroupTaskInput } from "~/api/features/DuplicateGroupTask/types.js";
+import type { DuplicateGroupTaskOutput } from "~/api/features/DuplicateGroupTask/types.js";
 
 export interface RunDuplicateGroupTaskOptions {
     input: DuplicateGroupTaskInput;

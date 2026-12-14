@@ -1,18 +1,17 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { z } from "zod";
 import { NavigationNodeType } from "~/api/contracts/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import {
-    TestTemplateSettingsField,
-    TestModelTemplateSettingsField,
-    TestEntryTemplateSettingsField
-} from "~tests/helpers/settings.js";
-import {
-    TestLinkNodeType,
-    TestListNodeType,
-    TestExtraNodeType
-} from "~tests/helpers/buildNodeTypes.js";
+import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
+import { TestModelTemplateSettingsField } from "~tests/helpers/settings.js";
+import { TestEntryTemplateSettingsField } from "~tests/helpers/settings.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestListNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestExtraNodeType } from "~tests/helpers/buildNodeTypes.js";
 import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.js";
 import { NavigationMenuNodeExtension } from "~/exports/api/navigation-menus.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
@@ -101,7 +100,7 @@ const getFingerprint = async (options: FingerprintOptions) => {
             }
         }
     }).handle();
-    return container.resolve(BuildFingerprint) as BuildFingerprint.Interface;
+    return container.resolve(BuildFingerprint);
 };
 
 describe("BuildFingerprint", () => {
@@ -248,7 +247,7 @@ const getCurrentFingerprint = async (options: CurrentFingerprintOptions) => {
             }
         }
     }).handle();
-    return container.resolve(BuildFingerprint) as BuildFingerprint.Interface;
+    return container.resolve(BuildFingerprint);
 };
 
 describe("BuildFingerprint across menus", () => {

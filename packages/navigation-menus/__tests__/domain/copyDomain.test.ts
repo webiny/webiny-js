@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import type { INavigationNodeType, NavigationMenuNode } from "~/api/contracts/index.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import type { INavigationNodeType } from "~/api/contracts/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
 import { nodeTextHash } from "~/api/domain/nodeTextHash.js";
 import { countTranslationFlags } from "~/api/domain/translationFlags.js";

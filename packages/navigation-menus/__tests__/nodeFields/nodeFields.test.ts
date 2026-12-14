@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
 import { NodeFieldBuilder } from "~/api/features/NodeFields/NodeFieldBuilder.js";
@@ -55,7 +57,7 @@ const resolveRegistry = async (...impls: Array<(c: Container) => void>) => {
     const { container } = await useHandler({
         register: container => impls.forEach(register => register(container))
     }).handle();
-    return container.resolve(NodeFieldRegistry) as NodeFieldRegistry.Interface;
+    return container.resolve(NodeFieldRegistry);
 };
 
 const registerTest = (c: Container) => c.register(TestFields);

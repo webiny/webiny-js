@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { Container } from "@webiny/di";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { ListEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
@@ -6,16 +8,16 @@ import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/ab
 import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abstractions.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import {
-    CreateMenuUseCase,
-    NavigationMenuAfterCreateEventHandler
-} from "~/api/features/CreateMenu/abstractions.js";
+import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
+import { NavigationMenuAfterCreateEventHandler } from "~/api/features/CreateMenu/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
-import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 const tree: NavigationMenuNode[] = [
     {
@@ -181,7 +183,8 @@ describe("CreateMenuUseCase", () => {
         });
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
-        expect((result.error as any).data.issues[0].code).toBe("invalidData");
+        const error = result.error as NavigationMenuValidationError;
+        expect(error.data.issues[0].code).toBe("invalidData");
         expect(await countMenus(container)).toBe(0);
     });
 

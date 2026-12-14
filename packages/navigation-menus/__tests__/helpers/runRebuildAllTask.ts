@@ -2,10 +2,8 @@ import type { Container } from "@webiny/di";
 import { TaskDefinition } from "@webiny/api-core/exports/api/tasks.js";
 import { TaskResultStatus } from "@webiny/api-core/features/task/TaskDefinition/index.js";
 import { NAVIGATION_MENUS_REBUILD_ALL_TASK } from "~/api/domain/constants.js";
-import type {
-    RebuildAllTaskInput,
-    RebuildAllTaskOutput
-} from "~/api/features/RebuildAllTask/types.js";
+import type { RebuildAllTaskInput } from "~/api/features/RebuildAllTask/types.js";
+import type { RebuildAllTaskOutput } from "~/api/features/RebuildAllTask/types.js";
 
 export interface RunRebuildAllTaskOptions {
     input: RebuildAllTaskInput;
