@@ -52,6 +52,7 @@ export const ManageTenantsItem = TenantSwitcherManageItem.createDecorator(() => 
                     icon={<DropdownMenu.Item.Icon element={<TenantIcon />} label={"Tenants"} />}
                     text={"Manage tenants"}
                     onClick={openTenantManager}
+                    className={"cursor-pointer"}
                 />
                 <RootStorage presenter={listPresenter} />
             </>
