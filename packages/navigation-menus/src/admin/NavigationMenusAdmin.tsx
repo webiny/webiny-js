@@ -43,6 +43,7 @@ import { PreviewSettingFeature } from "./features/PreviewSetting/index.js";
 import { UrlTemplateInputPresenterFeature } from "./presentation/UrlTemplateInput/index.js";
 import { MenuListPresenterFeature } from "./presentation/MenuList/index.js";
 import { NewMenuPresenterFeature } from "./presentation/NewMenu/index.js";
+import { PendingRevisionIssuesFeature } from "./presentation/MenuEditor/PendingRevisionIssues/feature.js";
 import { NAVIGATION_MENU_PERMISSIONS_SCHEMA } from "~/admin/permissions.js";
 import { CoreNodeTypes } from "./nodeTypes/CoreNodeTypes.js";
 import { CoreSettingsFields } from "./settingsFields/CoreSettingsFields.js";
@@ -95,6 +96,7 @@ export const NavigationMenusAdmin = () => {
             <RegisterFeature feature={UrlTemplateInputPresenterFeature} />
             <RegisterFeature feature={MenuListPresenterFeature} />
             <RegisterFeature feature={NewMenuPresenterFeature} />
+            <RegisterFeature feature={PendingRevisionIssuesFeature} />
             <AdminConfig>
                 <Security.Permissions
                     name="navigationMenus"

@@ -57,6 +57,7 @@ import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
 import { moveInCopyStorageKey } from "./moveInCopyStorageKey.js";
 import { searchNodes } from "./searchNodes.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 interface ISetupOptions {
     tree?: EditorNode[];
@@ -296,6 +297,7 @@ describe("MenuEditorPresenter tree commands", () => {
         container.register(LanguageCopiesPresenter);
         registerIdentifierFakes(container);
         container.register(DuplicateMenuPresenter);
+        PendingRevisionIssuesFeature.register(container);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         presenter.setNodeTypeConfigs(CONFIGS);

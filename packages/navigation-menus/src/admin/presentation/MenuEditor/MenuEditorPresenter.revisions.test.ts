@@ -9,6 +9,7 @@ import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLangu
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type { NavigationMenuValidationIssue } from "~/admin/domain/errors.js";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type {
     MenuDetails,
@@ -42,6 +43,7 @@ import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.j
 import type { RevisionWriteDialogState } from "./abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
+import type { EditorNotifierAction } from "./EditorNotifier.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { registerLanguageCopiesFakes } from "~/admin/testing/registerLanguageCopiesFakes.js";
 import { registerCopyEditorFakes } from "~/admin/testing/registerCopyEditorFakes.js";
@@ -56,6 +58,8 @@ import { GeneratedRowsPresenter } from "./GeneratedRows/GeneratedRowsPresenter.j
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
+import { PendingRevisionIssues } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/abstractions.js";
 
 interface ISetupOptions {
     tree?: EditorNode[];
@@ -275,15 +279,17 @@ const staleError = (data: Record<string, unknown>): DomainError =>
         data
     });
 
+const VALIDATION_ISSUES: NavigationMenuValidationIssue[] = [
+    { path: "nodes.b.title", nodeId: "b", code: "required", message: "Required." },
+    { path: "title", code: "required", message: "Needs a title." }
+];
+
 const validationError = (): DomainError =>
     new DomainError({
         code: "NavigationMenus/Menu/ValidationError",
         message: "Validation failed.",
         data: {
-            issues: [
-                { path: "nodes.b.title", nodeId: "b", code: "required", message: "Required." },
-                { path: "title", code: "required", message: "Needs a title." }
-            ]
+            issues: VALIDATION_ISSUES
         }
     });
 
@@ -297,6 +303,8 @@ describe("MenuEditorPresenter revisions", () => {
     let deleteMenuRevision: Mock;
     let listMenuRevisions: Mock;
     let notifier: INotifierMocks;
+    let store: PendingRevisionIssues.Interface;
+    let openRevision: Mock;
 
     const setup = async (options: ISetupOptions = {}): Promise<void> => {
         const container = new Container();
@@ -388,8 +396,12 @@ describe("MenuEditorPresenter revisions", () => {
         container.register(LanguageCopiesPresenter);
         registerIdentifierFakes(container);
         container.register(DuplicateMenuPresenter);
+        PendingRevisionIssuesFeature.register(container);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
+        store = container.resolve(PendingRevisionIssues);
+        openRevision = vi.fn();
+        presenter.setRevisionOpener(openRevision);
         notifier = {
             success: vi.fn(),
             error: vi.fn(),
@@ -1009,7 +1021,7 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.syncMode).toBe("publish");
         });
 
-        it("shows only a toast when the latest revision's publish from an older one is rejected", async () => {
+        it("shows only the pointer toast when the latest revision's publish from an older one is rejected", async () => {
             await setup({ revision: "main#0005", publishedRevisionId: "main#0004" });
             publishMenu.mockResolvedValue(Result.fail(validationError()));
             presenter.select("e");
@@ -1018,8 +1030,11 @@ describe("MenuEditorPresenter revisions", () => {
             await presenter.publishRevision("main#0006", 6);
             await presenter.confirmRevisionWrite();
 
-            expect(notifier.error).toHaveBeenCalledWith("Validation failed.");
-            expect(notifier.errorWithAction).not.toHaveBeenCalled();
+            expect(notifier.error).not.toHaveBeenCalled();
+            expect(notifier.errorWithAction).toHaveBeenCalledWith(
+                "Validation failed. Revision 6 has errors, so it can't be published. Open it to see them.",
+                expect.objectContaining({ text: "Open revision 6" })
+            );
             expect(notifier.success).not.toHaveBeenCalled();
             expect(presenter.vm.nodeIssues).toEqual({});
             expect(presenter.vm.generalIssues).toEqual([]);
@@ -1177,7 +1192,11 @@ describe("MenuEditorPresenter revisions", () => {
             await presenter.publishRevision("main#0005", 5);
             await presenter.confirmRevisionWrite();
 
-            expect(notifier.error).toHaveBeenCalledWith("Validation failed.");
+            expect(notifier.error).not.toHaveBeenCalled();
+            expect(notifier.errorWithAction).toHaveBeenCalledWith(
+                "Validation failed. Revision 5 has errors, so it can't be rolled back to. Open it to see them.",
+                expect.objectContaining({ text: "Open revision 5" })
+            );
             expect(presenter.vm.nodeIssues).toEqual({});
             expect(presenter.vm.generalIssues).toEqual([]);
             expect(presenter.vm.menuIssues.title).toBeNull();
@@ -1195,12 +1214,139 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.nodeIssues).toHaveProperty("b");
         });
 
+        it("keeps the issues of a refused publish and opens the latest revision from the toast", async () => {
+            await setup({ revision: "main#0005", publishedRevisionId: "main#0004" });
+            publishMenu.mockResolvedValue(Result.fail(validationError()));
+
+            await presenter.publishRevision("main#0006", 6);
+            await presenter.confirmRevisionWrite();
+            expect(openRevision).not.toHaveBeenCalled();
+
+            const action: EditorNotifierAction = notifier.errorWithAction.mock.calls[0][1];
+            action.onClick();
+
+            expect(openRevision).toHaveBeenCalledWith(null);
+            expect(store.take("main#0006")).toEqual(VALIDATION_ISSUES);
+        });
+
+        it("keeps the issues of a refused rollback and opens that revision from the toast", async () => {
+            await setup({ publishedRevisionId: "main#0006" });
+            publishMenu.mockResolvedValue(Result.fail(validationError()));
+
+            await presenter.publishRevision("main#0005", 5);
+            await presenter.confirmRevisionWrite();
+            const action: EditorNotifierAction = notifier.errorWithAction.mock.calls[0][1];
+            action.onClick();
+
+            expect(openRevision).toHaveBeenCalledWith("main#0005");
+            expect(store.take("main#0005")).toEqual(VALIDATION_ISSUES);
+        });
+
+        it("shows no pointer for a rejected unpublish from an older revision", async () => {
+            await setup({ revision: "main#0005", publishedRevisionId: "main#0004" });
+            unpublishMenu.mockResolvedValue(Result.fail(validationError()));
+
+            await presenter.unpublish();
+            await presenter.confirmRevisionWrite();
+
+            expect(notifier.error).toHaveBeenCalledWith("Validation failed.");
+            expect(notifier.errorWithAction).not.toHaveBeenCalled();
+        });
+
+        it("clears the kept issues after a successful rollback", async () => {
+            await setup({ publishedRevisionId: "main#0006" });
+            store.put("main#0005", VALIDATION_ISSUES);
+            publishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main",
+                        createTree(),
+                        { publishedRevisionId: "main#0005" },
+                        { id: "main#0005", version: 5, status: "published" }
+                    )
+                )
+            );
+
+            await presenter.publishRevision("main#0005", 5);
+            await presenter.confirmRevisionWrite();
+
+            expect(notifier.success).toHaveBeenCalledWith("Rolled back to revision 5.");
+            expect(store.take("main#0005")).toBeNull();
+        });
+
         it("refuses the published revision", async () => {
             await setup({ publishedRevisionId: "main#0005" });
 
             await presenter.publishRevision("main#0005", 5);
 
             expect(publishMenu).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("opening a revision with kept issues", () => {
+        it("applies the kept issues of the loaded revision without a toast and clears them", async () => {
+            await setup({ publishedRevisionId: "main#0004" });
+            const focusBefore = presenter.focusErrorRequest;
+            store.put("main#0006", VALIDATION_ISSUES);
+
+            await presenter.load({ menuId: "main", revision: null });
+
+            expect(presenter.vm.nodeIssues).toHaveProperty("b");
+            expect(presenter.vm.menuIssues.title).toBe("Needs a title.");
+            expect(presenter.vm.selectedId).toBe("b");
+            expect(presenter.focusErrorRequest).toBe(focusBefore + 1);
+            expect(presenter.openedWithIssues).toBe(true);
+            expect(presenter.menuSettings.vm.open).toBe(false);
+            expect(notifier.error).not.toHaveBeenCalled();
+            expect(notifier.errorWithAction).not.toHaveBeenCalled();
+            expect(store.take("main#0006")).toBeNull();
+        });
+
+        it("shows the kept issues of an older revision read-only", async () => {
+            await setup({ revision: "main#0005", publishedRevisionId: "main#0004" });
+            store.put("main#0005", VALIDATION_ISSUES);
+
+            await presenter.load({ menuId: "main", revision: "main#0005" });
+
+            expect(presenter.vm.readOnly).toBe(true);
+            expect(presenter.vm.nodeIssues).toHaveProperty("b");
+            expect(presenter.vm.selectedId).toBe("b");
+        });
+
+        it("opens Menu settings when the kept issues are in the settings only", async () => {
+            await setup({ publishedRevisionId: "main#0004" });
+            store.put("main#0006", [VALIDATION_ISSUES[1]]);
+
+            await presenter.load({ menuId: "main", revision: null });
+
+            expect(presenter.vm.nodeIssues).toEqual({});
+            expect(presenter.vm.menuIssues.title).toBe("Needs a title.");
+            expect(presenter.menuSettings.vm.open).toBe(true);
+        });
+
+        it("applies nothing from issues kept for another revision and drops them", async () => {
+            await setup({ publishedRevisionId: "main#0004" });
+            const focusBefore = presenter.focusErrorRequest;
+            store.put("main#0005", VALIDATION_ISSUES);
+
+            await presenter.load({ menuId: "main", revision: null });
+
+            expect(presenter.vm.nodeIssues).toEqual({});
+            expect(presenter.vm.menuIssues.title).toBeNull();
+            expect(presenter.focusErrorRequest).toBe(focusBefore);
+            expect(presenter.openedWithIssues).toBe(false);
+            expect(store.take("main#0005")).toBeNull();
+        });
+
+        it("forgets the opened issues on the next load", async () => {
+            await setup({ publishedRevisionId: "main#0004" });
+            store.put("main#0006", VALIDATION_ISSUES);
+            await presenter.load({ menuId: "main", revision: null });
+
+            await presenter.load({ menuId: "main", revision: null });
+
+            expect(presenter.openedWithIssues).toBe(false);
+            expect(presenter.vm.nodeIssues).toEqual({});
         });
     });
 

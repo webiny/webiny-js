@@ -48,6 +48,7 @@ import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "./ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
 import { editorStatus } from "./editorStatus.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 interface IDeferred<T> {
     promise: Promise<T>;
@@ -311,6 +312,7 @@ describe("MenuEditorPresenter load", () => {
         container.register(LanguageCopiesPresenter);
         registerIdentifierFakes(container);
         container.register(DuplicateMenuPresenter);
+        PendingRevisionIssuesFeature.register(container);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
     };

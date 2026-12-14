@@ -62,6 +62,7 @@ import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
 import { staleSaveText } from "./staleSaveText.js";
 import { adoptsWriteMenu } from "./writeAdoption.js";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 interface IDeferred<T> {
     promise: Promise<T>;
@@ -358,6 +359,7 @@ describe("MenuEditorPresenter save and publish", () => {
         container.register(LanguageCopiesPresenter);
         registerIdentifierFakes(container);
         container.register(DuplicateMenuPresenter);
+        PendingRevisionIssuesFeature.register(container);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);

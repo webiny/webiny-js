@@ -87,6 +87,16 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
     }, [presenter, notifier]);
 
     useEffect(() => {
+        presenter.setRevisionOpener(revisionId => {
+            if (revisionId === null) {
+                goToRoute(Routes.Editor, { menuId });
+                return;
+            }
+            goToRoute(Routes.Editor, { menuId, revision: revisionId });
+        });
+    }, [presenter, goToRoute, menuId]);
+
+    useEffect(() => {
         presenter.setNodeTypeConfigs(nodeTypes);
     }, [presenter, nodeTypes]);
 

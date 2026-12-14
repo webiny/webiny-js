@@ -56,6 +56,7 @@ import type { MenuSettingsPresenter as SettingsAbstraction } from "./MenuSetting
 import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 interface ISetupOptions {
     copy?: boolean;
@@ -252,6 +253,7 @@ describe("MenuEditorPresenter identifier", () => {
         registerCopyEditorFakes(container);
         container.register(LanguageCopiesPresenter);
         container.register(DuplicateMenuPresenter);
+        PendingRevisionIssuesFeature.register(container);
         container.register(MenuEditorPresenter);
         editor = container.resolve(Abstraction);
         notifier = {

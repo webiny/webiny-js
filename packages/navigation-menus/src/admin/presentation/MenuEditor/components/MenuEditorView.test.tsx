@@ -52,6 +52,7 @@ import type { IMenuEditorPresenter } from "../abstractions.js";
 import { MenuEditorPresenterFeature } from "../feature.js";
 import { MenuEditorView } from "./MenuEditorView.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 /* No SVG transform in the test runner. */
 vi.mock("@webiny/icons/arrow_back.svg", () => ({ ReactComponent: () => null }));
@@ -496,6 +497,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
         execute: deleteMenu
     } as unknown as DeleteMenuUseCase.Interface);
     container.register(MenuBuildMessages).inSingletonScope();
+    PendingRevisionIssuesFeature.register(container);
     LocalStorageFeature.register(container, { prefix: "test" });
     container.registerInstance(FormModelFactory, createTestFormModelFactory());
     const router = new FakeRouter();
@@ -633,6 +635,37 @@ const pickLanguage = async (label: string): Promise<void> => {
         fireEvent.keyDown(option, { key: "Enter" });
     });
 };
+
+/** The node form's Title input of the selected Contact node. */
+const contactTitleInput = (): HTMLElement | undefined =>
+    screen
+        .getAllByRole("textbox", { hidden: true })
+        .find(element => (element as HTMLInputElement).value === "Contact");
+
+const revisionItem = (version: number, status: string): MenuRevisionItem => ({
+    id: `main#000${version}`,
+    version,
+    status,
+    savedOn: "2026-12-04T10:00:00.000Z",
+    savedBy: null,
+    bySync: false
+});
+
+const contactTitleError = (): DomainError =>
+    new DomainError({
+        code: "NavigationMenus/Menu/ValidationError",
+        message: "Validation failed.",
+        data: {
+            issues: [
+                {
+                    path: "nodes.contact.title",
+                    nodeId: "contact",
+                    code: "required",
+                    message: "Enter a title."
+                }
+            ]
+        }
+    });
 
 describe("MenuEditorView", () => {
     it("shows the title, the status, the languages and the build status", async () => {
@@ -998,6 +1031,74 @@ describe("MenuEditorView", () => {
         fireEvent.click(screen.getByRole("button", { name: "Stay" }));
         expect(screen.queryByText("Leave without saving?")).toBeNull();
         expect(router.navigations).toEqual([]);
+    });
+
+    it("opens the latest revision of a refused publish with its errors and focuses the first", async () => {
+        const revisions = [revisionItem(2, "draft"), revisionItem(1, "unpublished")];
+        const { presenter, publishMenu, router, rerender } = await renderView({
+            revision: "main#0001",
+            revisions
+        });
+        publishMenu.mockResolvedValue(Result.fail(contactTitleError()));
+
+        await act(async () => {
+            await presenter().revisions.show();
+            await presenter().publishRevision("main#0002", 2);
+            await presenter().confirmRevisionWrite();
+        });
+        expect(
+            await screen.findByText(
+                "Validation failed. Revision 2 has errors, so it can't be published. Open it to see them."
+            )
+        ).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Open revision 2" }));
+
+        expect(router.goToRoute).toHaveBeenCalledWith(Routes.Editor, { menuId: "main" });
+
+        rerender({ menuId: "main", revision: null });
+        await waitFor(() => expect(presenter().vm.viewingRevision).toBeNull());
+        await waitFor(() => expect(presenter().vm.loading).toBe(false));
+
+        expect(presenter().vm.selectedId).toBe("contact");
+        expect(await screen.findAllByText("Enter a title.")).not.toHaveLength(0);
+        await waitFor(() => expect(document.activeElement).toBe(contactTitleInput()));
+    });
+
+    it("opens the older revision of a refused rollback with its errors and keeps the focus", async () => {
+        const revisions = [revisionItem(2, "published"), revisionItem(1, "unpublished")];
+        const { presenter, publishMenu, router, rerender } = await renderView({
+            published: true,
+            revisions
+        });
+        publishMenu.mockResolvedValue(Result.fail(contactTitleError()));
+
+        await act(async () => {
+            await presenter().revisions.show();
+            await presenter().publishRevision("main#0001", 1);
+            await presenter().confirmRevisionWrite();
+        });
+        expect(
+            await screen.findByText(
+                "Validation failed. Revision 1 has errors, so it can't be rolled back to. Open it to see them."
+            )
+        ).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Open revision 1" }));
+
+        expect(router.goToRoute).toHaveBeenCalledWith(Routes.Editor, {
+            menuId: "main",
+            revision: "main#0001"
+        });
+
+        rerender({ menuId: "main", revision: "main#0001" });
+        await waitFor(() => expect(presenter().vm.viewingRevision?.id).toBe("main#0001"));
+        await waitFor(() => expect(presenter().vm.loading).toBe(false));
+
+        expect(presenter().vm.readOnly).toBe(true);
+        expect(presenter().vm.selectedId).toBe("contact");
+        expect(await screen.findAllByText("Enter a title.")).not.toHaveLength(0);
+        const titleInput = contactTitleInput();
+        expect(titleInput).toBeDefined();
+        expect(document.activeElement).not.toBe(titleInput);
     });
 
     it("asks before opening a revision from the drawer while dirty; Stay keeps the route", async () => {

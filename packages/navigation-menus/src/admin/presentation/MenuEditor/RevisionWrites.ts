@@ -1,5 +1,6 @@
 import { runInAction } from "mobx";
 import type { Result } from "@webiny/feature/admin";
+import type { NavigationMenuValidationIssue } from "~/admin/domain/errors.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
 import type { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
@@ -13,6 +14,9 @@ import { syncModeDraftMessage } from "./modeSwitchText.js";
 import { RevisionWriteConfirmText } from "./RevisionWriteConfirmText.js";
 import type { EditorNotifierAction } from "./EditorNotifier.js";
 import type { RevisionWritesHost } from "./RevisionWritesHost.js";
+import type { PendingRevisionIssues } from "./PendingRevisionIssues/abstractions.js";
+import { RevisionIssuesPointer } from "./RevisionIssuesPointer.js";
+import type { RevisionPublishAction } from "./Revisions/abstractions.js";
 
 const CHANGE_MODE_TEXT = "Change mode";
 const PUBLISHED_STATUS = "published";
@@ -22,7 +26,8 @@ export class RevisionWrites {
         private readonly host: RevisionWritesHost,
         private readonly publishMenu: PublishMenuUseCase.Interface,
         private readonly unpublishMenu: UnpublishMenuUseCase.Interface,
-        private readonly deleteMenuRevision: DeleteMenuRevisionUseCase.Interface
+        private readonly deleteMenuRevision: DeleteMenuRevisionUseCase.Interface,
+        private readonly pendingIssues: PendingRevisionIssues.Interface
     ) {}
 
     async publishRevision(revisionId: string, version: number): Promise<void> {
@@ -190,6 +195,30 @@ export class RevisionWrites {
         return this.host.copies.some(copy => copy.status === PUBLISHED_STATUS);
     }
 
+    /** The error toast's action keeps the issues for the revision and opens it. */
+    private pointToIssues(
+        action: RevisionPublishAction,
+        revisionId: string,
+        version: number,
+        serverMessage: string,
+        issues: NavigationMenuValidationIssue[]
+    ): void {
+        const host = this.host;
+        const pointer = RevisionIssuesPointer.create(serverMessage, action, version);
+        let openId: string | null = revisionId;
+        if (revisionId === host.token?.latestRevisionId) {
+            openId = null;
+        }
+        const open: EditorNotifierAction = {
+            text: pointer.actionLabel,
+            onClick: () => {
+                this.pendingIssues.put(revisionId, issues);
+                host.revisionOpener?.(openId);
+            }
+        };
+        host.notifier?.errorWithAction(pointer.message, open);
+    }
+
     private writesAnotherRevision(action: RevisionWriteAction, revisionId: string | null): boolean {
         const host = this.host;
         const viewing = host.viewingRevision;
@@ -233,7 +262,13 @@ export class RevisionWrites {
                 // Node ids are shared between revisions: another revision's issues would
                 // flag and select nodes of the viewed, read-only tree.
                 if (otherRevision && error.is("NavigationMenus/Menu/ValidationError")) {
-                    host.notifier?.error(error.message);
+                    if (action === "unpublish" || revisionId === null || version === null) {
+                        host.notifier?.error(error.message);
+                        return;
+                    }
+                    const issues = error.data?.issues;
+                    const revisionIssues = Array.isArray(issues) ? issues : [];
+                    this.pointToIssues(action, revisionId, version, error.message, revisionIssues);
                     return;
                 }
                 host.showWriteError(error);
@@ -241,6 +276,7 @@ export class RevisionWrites {
             return;
         }
         const written = result.value;
+        this.pendingIssues.clear();
         runInAction(() => {
             host.setSaving(false);
             host.adoptPublish(written);

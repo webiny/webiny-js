@@ -57,6 +57,8 @@ import { ListPreviewPresenter } from "../ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "../MenuSettings/MenuSettingsPresenter.js";
 import { NodeFormPanel } from "./NodeFormPanel.js";
 import { NodeTreePanel } from "./NodeTreePanel.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
+import { PendingRevisionIssues } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/abstractions.js";
 
 /* No SVG transform in the test runner. */
 vi.mock("@webiny/icons/category.svg", () => ({ ReactComponent: () => null }));
@@ -106,6 +108,8 @@ interface ISetupOptions {
     original?: EditorNode[];
     /** Root nodes after the fixture's. */
     extraNodes?: EditorNode[];
+    /** Issues kept for the loaded revision, as a refused publish from another revision keeps them. */
+    keptIssues?: GatewayValidationIssue[];
 }
 
 /** A mocked use case `execute`. */
@@ -482,9 +486,14 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResul
     container.register(LanguageCopiesPresenter);
     registerIdentifierFakes(container);
     container.register(DuplicateMenuPresenter);
+    PendingRevisionIssuesFeature.register(container);
     container.register(MenuEditorPresenter);
     const presenter = container.resolve(Abstraction);
     presenter.setNodeTypeConfigs(CONFIGS);
+    if (options.keptIssues) {
+        const store = container.resolve(PendingRevisionIssues);
+        store.put(details.menu.id, options.keptIssues);
+    }
     await presenter.load({ menuId: "main", revision: null });
     return { presenter, updateMenu, unpublishMenu, previewListNodes };
 };
@@ -932,6 +941,21 @@ describe("NodeFormPanel", () => {
             );
 
             expect(formHeading().textContent).toBe("Contact");
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        it("focuses the first field in error when mounted after a load that applied kept issues", async () => {
+            const { presenter } = await renderPanels({ keptIssues: CONTACT_URL_AND_TITLE });
+
+            expect(presenter.openedWithIssues).toBe(true);
+            expect(formHeading().textContent).toBe("Contact");
+            expect(document.activeElement).toBe(textInput(/URL/));
+        });
+
+        it("moves no focus when mounted after a load without kept issues", async () => {
+            const { presenter } = await renderPanels();
+
+            expect(presenter.openedWithIssues).toBe(false);
             expect(document.activeElement).toBe(document.body);
         });
 

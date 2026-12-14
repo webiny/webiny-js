@@ -19,6 +19,7 @@ import type { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.j
 import type { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
 import type { EditorHost } from "./EditorHost.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
+import type { RevisionOpener } from "./RevisionOpener.js";
 import type { ModeSwitchAction } from "./modeSwitchText.js";
 import type { MenuIssues } from "./mapValidationIssues.js";
 import type { NodeValidationIssues } from "./mapValidationIssues.js";
@@ -201,6 +202,11 @@ export interface IMenuEditorPresenter extends EditorHost {
      * on every vm change.
      */
     readonly focusErrorRequest: number;
+    /**
+     * The load applied the issues kept for the opened revision: the node form, mounted after the
+     * load, focuses the first field in error once.
+     */
+    readonly openedWithIssues: boolean;
     readonly build: BuildStatusPresenter.Interface;
     readonly revisions: RevisionsPresenter.Interface;
     readonly generated: GeneratedRowsPresenter.Interface;
@@ -225,6 +231,8 @@ export interface IMenuEditorPresenter extends EditorHost {
      */
     openDelete(onMenuDeleted: () => void): void;
     setNotifier(notifier: EditorNotifier): void;
+    /** How the "Open revision <n>" action of a refused publish or rollback opens that revision. */
+    setRevisionOpener(open: RevisionOpener): void;
     setNodeTypeConfigs(configs: NodeTypeConfig[]): void;
     setSettingsFieldConfigs(configs: SettingsFieldConfig[]): void;
     load(input: MenuEditorLoadInput): Promise<void>;
