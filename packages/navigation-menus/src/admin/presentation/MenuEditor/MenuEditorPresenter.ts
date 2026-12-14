@@ -1522,7 +1522,7 @@ class MenuEditorPresenterImpl
                     savedBy: typeof data.savedBy === "string" ? data.savedBy : null,
                     savedOn: typeof data.savedOn === "string" ? data.savedOn : null,
                     sourceLanguageLabel: isCopy ? this.languageLabel(this.rootLanguage()) : null,
-                    editCount: edits.length
+                    hasEdits: edits.length > 0
                 }),
                 edits
             };

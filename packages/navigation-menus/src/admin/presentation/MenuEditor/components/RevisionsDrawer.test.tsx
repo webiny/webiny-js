@@ -254,6 +254,13 @@ describe("RevisionsDrawer", () => {
         );
     });
 
+    it("offers no rollback on the current revision", async () => {
+        await setup();
+
+        const items = await openMenu(3);
+        expect(items.map(element => element.textContent)).toEqual(["Open", "Delete revision"]);
+    });
+
     it("offers Open, Roll back to this revision and Delete revision on an older revision", async () => {
         await setup();
 

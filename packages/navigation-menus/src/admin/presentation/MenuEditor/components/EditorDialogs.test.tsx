@@ -437,7 +437,7 @@ describe("EditorDialogs", () => {
                 view
                     .getByText(/Jane Doe saved this menu/)
                     .textContent?.endsWith(
-                        ". Reload to get their changes. Your 3 unsaved edits are listed below so you can redo them."
+                        ". Reload to see the current version. Your unsaved edits are listed below so you can redo them."
                     )
             ).toBeTruthy();
             expect(view.getAllByText("Unsaved")).toHaveLength(3);
@@ -509,7 +509,7 @@ describe("EditorDialogs", () => {
             expect(getMenu.mock.calls.length).toBe(loads);
         });
 
-        it("with 1 edit shows the singular sentence", async () => {
+        it("with 1 edit shows the same ending", async () => {
             const { presenter, updateMenu } = await setup();
             act(() => presenter.deleteNode("contact"));
             updateMenu.mockResolvedValueOnce(Result.fail(staleError({ cause: "publish" })));
@@ -520,7 +520,7 @@ describe("EditorDialogs", () => {
             const view = within(await screen.findByRole("dialog"));
             expect(
                 view.getByText(
-                    "This menu was published or unpublished after you opened it. Reload to get its current state. Your 1 unsaved edit is listed below so you can redo it."
+                    "This menu was published or unpublished after you opened it. Reload to see the current version. Your unsaved edits are listed below so you can redo them."
                 )
             ).toBeTruthy();
             expect(view.getAllByText("Unsaved")).toHaveLength(1);

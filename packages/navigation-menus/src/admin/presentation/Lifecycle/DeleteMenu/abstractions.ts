@@ -7,8 +7,6 @@ export interface MenuDeleteBlockedCopy {
     /** The identifier the copy's confirm text names; "" for a copy the host did not load. */
     slug: string;
     languageLabel: string;
-    /** "<status> · <sync mode label>". */
-    statusLine: string;
     canDetach: boolean;
     detachDisabledReason: string | null;
     canDelete: boolean;
