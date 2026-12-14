@@ -3,10 +3,12 @@ import { SYNC_MODE_DRAFT_SENTENCE } from "./modeSwitchText.js";
 const COPIES_STAY_PUBLISHED_SENTENCE = "Its language copies stay published.";
 
 /**
- * The confirm of an unpublish or a rollback. A copy that switches to Draft gets the
- * sync mode sentence in the same dialog.
+ * The confirm of an unpublish, a rollback or a publish of the latest revision. A copy that
+ * switches to Draft gets the sync mode sentence in the same dialog.
  */
 export class RevisionWriteConfirmText {
+    static readonly PUBLISHED = "Menu published.";
+
     private constructor(
         readonly title: string,
         readonly body: string,
@@ -32,6 +34,14 @@ export class RevisionWriteConfirmText {
             switchesToDraft
         );
         return new RevisionWriteConfirmText(`Roll back to revision ${version}?`, body, "Roll back");
+    }
+
+    static publish(version: number): RevisionWriteConfirmText {
+        return new RevisionWriteConfirmText(
+            `Publish revision ${version}?`,
+            `The live menu is replaced with revision ${version}.`,
+            "Publish"
+        );
     }
 
     private static body(text: string, switchesToDraft: boolean): string {
