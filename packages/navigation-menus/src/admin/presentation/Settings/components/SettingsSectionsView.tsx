@@ -12,7 +12,6 @@ import { SegmentItemsList } from "./SegmentItemsList.js";
 import { SegmentToolbar } from "./SegmentToolbar.js";
 import type { OpenSettingsLevel } from "../OpenSettingsLevel.js";
 
-// Placeholders (settings CMS URL patterns plan, Decisions 2 and 8).
 const SEGMENT_HINT = "Items use the defaults unless they have their own pattern";
 // The toolbar shows above this many items.
 const TOOLBAR_THRESHOLD = 5;
@@ -43,7 +42,7 @@ export interface SettingsSectionsViewProps {
 
 /** The sections of a settings scope: plain rows, then each wildcard field's rows as plain fields. */
 export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
-    // `preview` false: the field gets no context, so a URL template shows no preview (A34).
+    // `preview` false: the field gets no context, so a URL template shows no preview.
     const renderRow = (row: SettingRowVm, preview: boolean) => (
         <InheritedSettingField
             key={row.key}

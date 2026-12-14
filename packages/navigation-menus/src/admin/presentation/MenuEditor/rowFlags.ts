@@ -39,7 +39,6 @@ export const MUTED: TagProps["variant"] = "neutral-muted";
 export const WARNING: TagProps["variant"] = "warning-light";
 export const ACCENT: TagProps["variant"] = "accent-light";
 export const SUCCESS: TagProps["variant"] = "success-light";
-// Decisions 8, 9, 15, 16 ("Fix errors", "Hidden" and "<n> URLs not built" are placeholders).
 export const FIX_ERRORS_TEXT = "Fix errors";
 export const UNKNOWN_TYPE_TEXT = "Unknown type";
 export const BROKEN_TEXT = "Broken";
@@ -52,15 +51,14 @@ export const CHANGED_BY_SYNC_TEXT = "Changed by sync";
 export const ADDED_IN_COPY_TEXT = "Added in this copy";
 const INLINE_LIST_TEXT = "List · in line";
 const HIDDEN_TEXT = "Hidden";
-// Placeholder (plan 7d Decision 8).
 const URL_OVERRIDE_TEXT = "URL override";
 
-/** The tag of a preview row (placeholder wording; the variant is a designer question). */
+/** The tag of a preview row. */
 export const PREVIEW_TAG: RowTag = { text: "Preview", variant: STATUS_LIGHT, dismiss: null };
 
 /**
  * "Rule invalid: <area>" when the API names the area; otherwise "Rule invalid: <reason>". A reason
- * Decision 15 does not name shows "Rule invalid" alone, and an empty field name leaves the field
+ * outside the known ones shows "Rule invalid" alone, and an empty field name leaves the field
  * part out.
  */
 const queryInvalidText = (
@@ -86,7 +84,7 @@ const queryInvalidText = (
     return RULE_INVALID_TEXT;
 };
 
-/** `unknownType` is the `known` flag's tag (Decision 8); codes not in Decision 16 show nothing. */
+/** `unknownType` is the `known` flag's tag; codes outside the known ones show nothing. */
 const issueText = (issue: MenuNodeIssue, area: string | null): string | null => {
     switch (issue.code) {
         case "notLive":
@@ -102,7 +100,7 @@ const issueText = (issue: MenuNodeIssue, area: string | null): string | null => 
     }
 };
 
-/** The tags of one tree row, in display order (Decisions 8, 9, 12, 14, 15, 16). */
+/** The tags of one tree row, in display order. */
 export const rowFlags = (input: RowFlagsInput): RowTag[] => {
     const { node } = input;
     const tags: RowTag[] = [];

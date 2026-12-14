@@ -9,12 +9,12 @@ import { MenuListPresenter } from "./MenuListPresenter.js";
 export const MenuListPresenterFeature = createFeature({
     name: "NavigationMenus/MenuListPresenter",
     register(container) {
-        // The list hosts the drawer's presenter (Decision 5).
+        // The list hosts the drawer's presenter.
         LanguageCopiesPresenterFeature.register(container);
-        // So are the Detach and Duplicate dialogs' presenters (Decision 12).
+        // So are the Detach and Duplicate dialogs' presenters.
         DetachCopyPresenterFeature.register(container);
         DuplicateMenuPresenterFeature.register(container);
-        // The delete dialogs' presenter, shared with the editor (plan 9 Decision 1).
+        // The delete dialogs' presenter, shared with the editor.
         DeleteMenuPresenterFeature.register(container);
         container.register(MenuListPresenter).inSingletonScope();
     },

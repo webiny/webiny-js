@@ -16,9 +16,9 @@ import { DescribeNodeTypeRepository } from "~/admin/features/DescribeNodeType/De
 import { ListSettingPlaceholdersRepository } from "~/admin/features/ListSettingPlaceholders/ListSettingPlaceholdersRepository.js";
 import { ListFolderOptionsRepository } from "~/admin/features/ListFolderOptions/ListFolderOptionsRepository.js";
 
-// Transient (Decision 22): every `useFeature` resolve is a new editor, so views never share state.
+// Transient: every `useFeature` resolve is a new editor, so views never share state.
 // The describe and folder repositories are singletons of the editor's child container: their
-// caches last one editor visit (7c review I5); so is the placeholders repository (the URL template input).
+// caches last one editor visit; so is the placeholders repository (the URL template input).
 export const MenuEditorPresenterFeature = createFeature({
     name: "NavigationMenus/MenuEditorPresenter",
     register(container) {
@@ -30,11 +30,11 @@ export const MenuEditorPresenterFeature = createFeature({
         container.register(MenuSettingsPresenter);
         container.register(CopyEditorPresenter);
         LanguageCopiesPresenterFeature.register(container);
-        // The locked identifier's "Duplicate as new menu" (7e Decision 13).
+        // The locked identifier's "Duplicate as new menu".
         DuplicateMenuPresenterFeature.register(container);
-        // The menu actions' "Detach" of a copy (A63).
+        // The menu actions' "Detach" of a copy.
         DetachCopyPresenterFeature.register(container);
-        // The menu actions' "Delete menu" (Decision 1).
+        // The menu actions' "Delete menu".
         DeleteMenuPresenterFeature.register(container);
         container.register(MenuEditorPresenter);
         container.register(DescribeNodeTypeRepository).inSingletonScope();

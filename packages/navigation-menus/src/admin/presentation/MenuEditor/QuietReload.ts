@@ -4,7 +4,7 @@ import type { QuietReloadHost } from "./QuietReloadHost.js";
 
 /**
  * A build ended in a clean latest view: reads the latest revision without the loading
- * overlay and adopts it as a save (Decision 5). The result is dropped when the editor
+ * overlay and adopts it as a save. The result is dropped when the editor
  * changed meanwhile (an edit, a save, a publish, a dialog, a newer load or the view went
  * away); an error
  * changes nothing.

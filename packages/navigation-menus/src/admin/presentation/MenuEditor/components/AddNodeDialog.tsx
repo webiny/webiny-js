@@ -9,7 +9,6 @@ import type { AddNodeDialogState, EditorNodeType, IMenuEditorPresenter } from ".
 import { groupNodeTypes } from "../nodeTypeGroups.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 
-// Decision 20.
 const TITLE = "Add node";
 const TURNED_OFF_TEXT = "Turned off";
 
@@ -68,7 +67,7 @@ const NodeTypeItem = observer(({ presenter, dialog, nodeType }: NodeTypeItemProp
 });
 
 /**
- * Picks the type of the node to add (Decision 20); a click adds it and closes the dialog. The
+ * Picks the type of the node to add; a click adds it and closes the dialog. The
  * `ChooseType` artboard has no close button: Escape and the overlay close it.
  */
 export const AddNodeDialog = observer(({ presenter, dialog }: AddNodeDialogProps) => {

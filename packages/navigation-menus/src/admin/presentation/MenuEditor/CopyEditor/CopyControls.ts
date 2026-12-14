@@ -16,7 +16,6 @@ export interface CopyControlsInput {
     sourceLanguageLabel: string;
 }
 
-// The designer's texts (round 2, answer 113).
 const MODE_NOTES: Record<SyncMode, string> = {
     manual: "Syncs only when you use Sync now",
     draft: "Changes arrive as a draft",

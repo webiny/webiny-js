@@ -46,13 +46,11 @@ const NO_ISSUES: NodeValidationIssues = {
     overrides: {},
     other: []
 };
-// Placeholders (Decisions 4, 19).
 const PLACEMENT_LABEL = "Show items";
-// Placeholder (Decision 10): a list type without `itemNoun`.
+// Placeholder: a list type without `itemNoun`.
 const ITEM_NOUN = "items";
 // The header Tag of a type that expands (`NodeList` artboard).
 const UPDATES_BY_ITSELF_TEXT = "Updates by itself";
-// Plan 7d Decisions 7, 8, 17.
 const THIS_NODE_TEXT = "this node";
 const NODE_WARNING_LEVEL = "node";
 const copyNoteText = (sourceLanguageLabel: string): string =>
@@ -109,7 +107,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
     private lastWritten: Record<string, unknown> | null = null;
     /** `setErrors` put custom field issues on the current form. */
     private errorsShown = false;
-    /** Target titles by node id (Decision 5); not persisted. */
+    /** Target titles by node id; not persisted. */
     private targetTitles = new Map<string, TargetTitle>();
     private disposers: IReactionDisposer[] = [];
 
@@ -180,7 +178,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             issueKeys.push(TITLE_KEY);
         }
         const copy = this.copy(host, node);
-        // The walk of any menu in review mode (A93).
+        // The walk of any menu in review mode.
         let flaggedText = "";
         if (host.copyEditor.vm.reviewActive) {
             flaggedText = FlaggedText.from(host.copyEditor.vm.flaggedPosition).toString();
@@ -198,7 +196,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             breadcrumb,
             typeOptions,
             typeChangeRefusal: this.typeChangeRefusal,
-            // Decision 4: required by default with a registration, not without one.
+            // Required by default with a registration, not without one.
             titleRequired: config ? (config.titleRequired?.(node) ?? true) : false,
             showOpenIn: !(config?.linkless ?? false),
             issues,
@@ -478,7 +476,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
 
     /**
      * The save issues, with the selected node's preview field errors under them (save issues win
-     * per key); nothing from a preview that is not ready (Decision 9, check N4).
+     * per key); nothing from a preview that is not ready.
      */
     private issues(host: EditorHost, node: EditorNode): NodeValidationIssues {
         const saved = Object.hasOwn(host.vm.nodeIssues, node.id)
@@ -496,7 +494,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         };
     }
 
-    /** The URL overrides section; null for a type without overridable settings (Decision 8). */
+    /** The URL overrides section; null for a type without overridable settings. */
     private overrides(
         host: EditorHost,
         node: EditorNode,
@@ -540,7 +538,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
     }
 
     /**
-     * A node row (Decision 7 node scope): the node's own entry, keyed by `overrideKey`, goes in
+     * A node row (node scope): the node's own entry, keyed by `overrideKey`, goes in
      * front of the inherited chain and wins when the node owns the key (preflight F5).
      */
     private overrideRow(
@@ -565,7 +563,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         const inherited = menuSettings
             .chainFor(node, settingKey)
             .map(entry => ({ ...entry, used: !owned && entry.used }));
-        // The last save's node warnings of the override; the host drops them on a change (Decision 17).
+        // The last save's node warnings of the override; the host drops them on a change.
         const warnings = host.saveWarnings
             .filter(
                 warning =>
@@ -635,7 +633,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         return { nodeId: node?.id ?? null, type: node?.type ?? null };
     }
 
-    /** A type change on the selected node drops its target title (Decision 5). */
+    /** A type change on the selected node drops its target title. */
     private dropTargetTitle(key: SelectedTypeKey, previous: SelectedTypeKey): void {
         if (key.nodeId !== null && key.nodeId === previous.nodeId && key.type !== previous.type) {
             this.targetTitles.delete(key.nodeId);

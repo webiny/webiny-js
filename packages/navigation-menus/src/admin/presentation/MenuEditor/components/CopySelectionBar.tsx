@@ -3,7 +3,6 @@ import { observer } from "mobx-react-lite";
 import { Button, Text } from "@webiny/admin-ui";
 import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 
-// Placeholders (7f Decisions 7, 15; brief: "n selected - Mark as translated").
 const MARK_TRANSLATED_TEXT = "Mark as translated";
 const MARK_REVIEWED_TEXT = "Mark as reviewed";
 const CLEAR_TEXT = "Clear selection";
@@ -12,7 +11,7 @@ export interface CopySelectionBarProps {
     presenter: CopyEditorPresenter.Interface;
 }
 
-/** The bulk marks above the tree while nodes are selected (7f Decision 7). */
+/** The bulk marks above the tree while nodes are selected. */
 export const CopySelectionBar = observer(({ presenter }: CopySelectionBarProps) => {
     const { vm } = presenter;
     if (!vm.active || vm.selectedIds.length === 0) {

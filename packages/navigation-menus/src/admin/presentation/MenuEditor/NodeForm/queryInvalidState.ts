@@ -3,7 +3,6 @@ import type { QueryInvalidPreviewSignal } from "../ListPreview/abstractions.js";
 import type { NodePlacement, QueryInvalidVm } from "./abstractions.js";
 
 const QUERY_INVALID = "queryInvalid";
-// Placeholders (Decision 10).
 const TAG = "Rule invalid";
 const ALERT_TITLE = "This rule is no longer valid";
 const childrenText = (itemNoun: string): string =>
@@ -35,7 +34,7 @@ export interface QueryInvalidInput {
 }
 
 /**
- * The form's invalid query Tag and Alert (Decision 10): while the latest build skipped the node and
+ * The form's invalid query Tag and Alert: while the latest build skipped the node and
  * the preview still reports a `data` issue or a query error. Without a preview, only while the
  * published revision is the latest and the node's data is unchanged, so a saved fix or a fixed
  * unpublished draft never brings it back. In that unconfirmed case (a draft, or an edited node,

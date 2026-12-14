@@ -34,23 +34,21 @@ import { NodeOriginalTitle } from "./NodeOriginalTitle.js";
 import { NodeOverridesSection } from "./NodeOverridesSection.js";
 
 const MUTED = "text-neutral-strong";
-// The fields a picker can take the focus on (7g Decision 5).
+// The fields a picker can take the focus on.
 const PICKER_SELECTOR = "input,textarea,[role=combobox]";
 // The enabled controls a rejected save can focus.
 const ENABLED_FOCUS_SELECTOR =
     "input:not(:disabled),textarea:not(:disabled),[role=combobox]:not([disabled]):not([aria-disabled=true])";
-// The field wrappers a rejected save looks in, in DOM order (answer 137); the value is the key.
+// The field wrappers a rejected save looks in, in DOM order; the value is the key.
 const FIELD_SELECTOR = "[data-node-field]";
-// Placeholders (Decisions 4, 8; brief task 18).
 const EMPTY_TEXT = "Select a node to edit it.";
 const NO_FORM_TEXT = "This node type has no settings.";
 const UNKNOWN_TEXT =
     "This node type is not available. The node is hidden on the website with everything under it. You can move or delete it.";
-// Placeholder (user decision 2026-12-09); the same label as the preview widget's button.
+// The same label as the preview widget's button.
 const LOAD_PREVIEW_TEXT = "Load preview";
 const ADD_CHILD_TEXT = "Add child";
 const CUSTOM_FIELDS_FORM_NAME = "Navigation menu node fields";
-// Placeholders (Decision 4; one core wording for every list type, designer question).
 const PLACEMENT_ITEMS = [
     {
         value: "children",
@@ -74,13 +72,13 @@ interface NodeFormProps {
     vm: NodeFormVm;
 }
 
-/** "Provided by <group>" (placeholder wording from the artboard); none for "Basic". */
+/** "Provided by <group>"; none for "Basic". */
 const providedBy = (options: NodeTypeOption[], type: string): string | undefined => {
     const group = options.find(option => option.value === type)?.group;
     return group && group !== BASIC_GROUP ? `Provided by ${group}` : undefined;
 };
 
-/** The options under one entry per group, in the given order (Decision 20). */
+/** The options under one entry per group, in the given order. */
 const groupOptions = (options: NodeTypeOption[]): SelectOptionDto[] => {
     const groups: SelectOptionDto[] = [];
     for (const option of options) {
@@ -99,7 +97,7 @@ const customFieldsText = (count: number): string =>
     count === 1 ? "1 field added by your developers" : `${count} fields added by your developers`;
 
 const HeaderActions = observer(({ presenter, node, vm }: NodeFormProps) => {
-    // The walk shows in any menu, the marks only in a copy (A93).
+    // The walk shows in any menu, the marks only in a copy.
     const showFlagHeader = vm.copy !== null || vm.flaggedText !== "";
     // A read-only editor keeps only the flagged walk.
     if (presenter.vm.readOnly) {
@@ -173,7 +171,7 @@ const TypeSelect = observer(({ presenter, node, vm }: NodeFormProps) => (
     />
 ));
 
-/** Which registration form `DataForm` renders: the data form or the lead form (A6). */
+/** Which registration form `DataForm` renders: the data form or the lead form. */
 type DataFormSlot = "form" | "leadForm";
 
 interface DataFormProps extends NodeFormProps {
@@ -181,7 +179,7 @@ interface DataFormProps extends NodeFormProps {
 }
 
 /**
- * The registration's `data` form (Decision 4) or lead form (A6); the server's data issues as
+ * The registration's `data` form or lead form; the server's data issues as
  * `errors`. Keyed by node id, so two nodes of one type never share form state.
  */
 const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
@@ -219,7 +217,7 @@ const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
     );
 });
 
-/** The registration's lead form, right after Node type (A6); nothing for a type without one. */
+/** The registration's lead form, right after Node type; nothing for a type without one. */
 const LeadFormColumn = observer((props: NodeFormProps) => {
     const { presenter, node } = props;
     const config = presenter.vm.nodeTypes.find(item => item.type === node.type)?.config;
@@ -233,7 +231,7 @@ const LeadFormColumn = observer((props: NodeFormProps) => {
     );
 });
 
-/** The Title, with the inherited title's tag, placeholder and description (Decision 5). */
+/** The Title, with the inherited title's tag, placeholder and description. */
 const TitleField = observer(({ presenter, node, vm }: NodeFormProps) => {
     let validation: InputProps["validation"];
     if (vm.issues.title) {
@@ -274,7 +272,7 @@ const TitleFields = observer((props: NodeFormProps) => (
     </>
 ));
 
-/** "As children" / "In line" for a type that expands (Decision 4). */
+/** "As children" / "In line" for a type that expands. */
 const PlacementField = observer(({ presenter, vm }: NodeFormProps) => {
     if (!vm.placement) {
         return null;
@@ -297,7 +295,7 @@ const PlacementField = observer(({ presenter, vm }: NodeFormProps) => {
     );
 });
 
-/** The note on a node from the original in a copy (Decision 19). */
+/** The note on a node from the original in a copy. */
 const CopyNote = observer(({ vm }: NodeFormProps) =>
     vm.copyNote ? (
         <Grid.Column span={12}>
@@ -369,7 +367,7 @@ const CommonFields = observer(({ presenter, node, vm }: NodeFormProps) => {
     );
 });
 
-/** The invalid query Alert at the form top (Decision 10). */
+/** The invalid query Alert at the form top. */
 const QueryInvalidAlert = observer(({ presenter, vm }: NodeFormProps) => {
     if (!vm.queryInvalid) {
         return null;
@@ -456,7 +454,7 @@ const NodeFormFields = observer((props: NodeFormProps) => {
             </Grid.Column>
             <LeadFormColumn {...props} />
             {vm.placement ? (
-                // Expanding types: Title, the copy note, placement, then the data form (Decision 4).
+                // Expanding types: Title, the copy note, placement, then the data form.
                 <>
                     <TitleFields {...props} />
                     <CopyNote {...props} />
@@ -464,14 +462,14 @@ const NodeFormFields = observer((props: NodeFormProps) => {
                     <DataFormColumn {...props} wrapper={dataFormWrapper} />
                 </>
             ) : (
-                // Other types keep the 7b order: the data form, then Title.
+                // Other types keep the plain order: the data form, then Title.
                 <>
                     <CopyNote {...props} />
                     <DataFormColumn {...props} wrapper={dataFormWrapper} />
                     <TitleFields {...props} />
                 </>
             )}
-            {/* After the data form, before "Open in new tab" (7d Decision 8). */}
+            {/* After the data form, before "Open in new tab". */}
             {vm.overrides ? (
                 <NodeOverridesSection
                     nodeForm={props.presenter.nodeForm}
@@ -484,8 +482,8 @@ const NodeFormFields = observer((props: NodeFormProps) => {
 });
 
 /**
- * The content of the editor's right panel (Task 17 owns the panel itself): the selected node's
- * form (Decisions 4, 8, 9, 17, 19, 23).
+ * The content of the editor's right panel: the selected node's
+ * form.
  */
 export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
     const { vm } = presenter.nodeForm;
@@ -495,7 +493,7 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
     // The request at mount counts as handled: selecting a node or a remount never moves the focus.
     const handledRequest = useRef(focusErrorRequest);
     // After a rejected save selected the first flagged node: its first wrapper with an issue, in
-    // DOM order, takes the focus. No wrapper with an issue, no focus (answer 137).
+    // DOM order, takes the focus. No wrapper with an issue, no focus.
     useEffect(() => {
         if (handledRequest.current === focusErrorRequest) {
             return;
@@ -556,8 +554,7 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
     if (!presenter.listPreview.vm.visible) {
         return <SimpleForm size={"lg"}>{card}</SimpleForm>;
     }
-    // A list node: the form and its preview side by side, wrapping when narrow (Decision 9,
-    // `NodeList` artboard); nothing sits under them. One frame for both, wide enough for the two
+    // A list node: the form and its preview side by side, wrapping when narrow; nothing sits under them. One frame for both, wide enough for the two
     // columns, so a wrapped preview has the form's width.
     return (
         <SimpleForm size={"xl"}>

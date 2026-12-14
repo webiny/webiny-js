@@ -5,7 +5,7 @@ import { CONDITIONS_UNAVAILABLE_TEXT } from "./listQueryTexts.js";
 import { unavailableRowText } from "./unavailableRowText.js";
 
 /**
- * The mapped condition errors with the bridge wording (Decision 10): an unavailable row gets
+ * The mapped condition errors with the bridge wording: an unavailable row gets
  * "<label> <operator> is no longer allowed.", a block error names the area only.
  */
 export const listConditionErrors = (

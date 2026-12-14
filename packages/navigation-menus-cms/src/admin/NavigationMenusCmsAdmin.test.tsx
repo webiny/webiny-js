@@ -59,7 +59,7 @@ const createNode = (patch: Partial<NavigationMenuNode>): NavigationMenuNode => (
 describe("NavigationMenusCmsAdmin", () => {
     it("registers the model options presenter", async () => {
         const container = new Container();
-        // Editor-scoped in the app (Decision 6); an instance stands in for it here.
+        // Editor-scoped in the app; an instance stands in for it here.
         container.registerInstance(DescribeNodeTypeUseCase, {
             execute: async () => undefined
         } as unknown as DescribeNodeTypeUseCase.Interface);
@@ -92,7 +92,7 @@ describe("NavigationMenusCmsAdmin", () => {
 
     it("registers the entry list form's presenter", async () => {
         const container = new Container();
-        // Editor-scoped in the app (Decision 6); instances stand in for them here.
+        // Editor-scoped in the app; instances stand in for them here.
         container.registerInstance(DescribeNodeTypeUseCase, {
             execute: async () => undefined
         } as unknown as DescribeNodeTypeUseCase.Interface);

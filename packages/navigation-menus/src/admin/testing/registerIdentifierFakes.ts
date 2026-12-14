@@ -8,7 +8,7 @@ const NOT_EXPECTED = "Not expected in this test.";
 
 /**
  * The identifier and duplicate use cases for editor tests that never change the identifier or
- * duplicate the menu (7e Task 11): each answers a failed `Result`. The tests register
+ * duplicate the menu: each answers a failed `Result`. The tests register
  * `DuplicateMenuPresenter` themselves.
  */
 export const registerIdentifierFakes = (container: Container): void => {

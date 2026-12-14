@@ -1405,7 +1405,7 @@ describe("NodeFormPresenter", () => {
 
             expect(row().error).toBeNull();
             expect(row().warnings).toEqual([]);
-            // The host drops it too, so the form and the host agree (final review M1).
+            // The host drops it too, so the form and the host agree.
             expect(host.overrideChanges).toEqual([{ nodeId: "entry", overrideKey: OVERRIDE_KEY }]);
             expect(host.saveWarnings).toHaveLength(3);
 

@@ -1,7 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { EditorHost } from "../EditorHost.js";
 
-/** One revision of the drawer (Decision 11); the view formats `savedOn` with `TimeAgo`. */
+/** One revision of the drawer; the view formats `savedOn` with `TimeAgo`. */
 export interface RevisionRow {
     id: string;
     version: number;
@@ -36,7 +36,7 @@ export interface RevisionsVm {
 
 export interface IRevisionsPresenter {
     vm: RevisionsVm;
-    /** Called by the editor presenter's constructor (Decision 22). */
+    /** Called by the editor presenter's constructor. */
     attach(host: EditorHost): void;
     /** Opens the drawer and reads the revisions; never rejects. */
     show(): Promise<void>;

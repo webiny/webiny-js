@@ -95,7 +95,7 @@ const MenuListViewInner = observer(() => {
     const toast = useToast();
     const onNewMenu = () => newMenu.open();
 
-    // Placeholder wording (Decision 11); the new group shows "Duplicating…" after the read.
+    // The new group shows "Duplicating…" after the read.
     const onDuplicated = (_group: MenuGroupData, title: string) => {
         toast.showSuccessToast({
             title: `${title} is being duplicated. It opens from the menu list once it's ready.`

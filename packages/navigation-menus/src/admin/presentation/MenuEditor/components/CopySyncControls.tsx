@@ -10,7 +10,7 @@ export interface CopySyncControlsProps {
 }
 
 /**
- * The copy's sync mode and "Sync now" in the editor's toolbar (7f Decision 9). The rules are the
+ * The copy's sync mode and "Sync now" in the editor's toolbar. The rules are the
  * language copies drawer's; the read-only reason wins. While saving there is no reason, so
  * `editable` disables the controls on its own.
  */

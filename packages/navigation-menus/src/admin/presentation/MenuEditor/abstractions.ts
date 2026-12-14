@@ -30,7 +30,7 @@ export interface MenuEditorLoadInput {
     revision: string | null;
 }
 
-/** A server node type with its admin registration, when there is one (Decision 4). */
+/** A server node type with its admin registration, when there is one. */
 export interface EditorNodeType {
     type: string;
     label: string;
@@ -63,7 +63,7 @@ export type MoveDirection = "up" | "down" | "indent" | "outdent";
 
 export type SiblingDirection = "previous" | "next";
 
-/** Confirms the delete of a node with children (Decision 19). */
+/** Confirms the delete of a node with children. */
 export interface DeleteNodeDialogState {
     kind: "deleteNode";
     nodeId: string;
@@ -71,7 +71,7 @@ export interface DeleteNodeDialogState {
     descendants: number;
 }
 
-/** Asks before moving a synced node of a copy (Decision 10). */
+/** Asks before moving a synced node of a copy. */
 export interface MoveInCopyDialogState {
     kind: "moveInCopy";
     nodeId: string;
@@ -80,7 +80,7 @@ export interface MoveInCopyDialogState {
     sourceLanguageLabel: string;
 }
 
-/** "Top level" or "Child of <path joined by ' › '>" (Decision 20). */
+/** "Top level" or "Child of <path joined by ' › '>". */
 export interface AddNodeDialogState {
     kind: "addNode";
     parentId: string | null;
@@ -90,7 +90,7 @@ export interface AddNodeDialogState {
 /** `error.data.cause` of `NavigationMenus/Menu/Stale`. */
 export type StaleCause = "sync" | "editor" | "publish";
 
-/** A save or publish the server refused as stale; closes only through `reload` (Decision 7). */
+/** A save or publish the server refused as stale; closes only through `reload`. */
 export interface StaleDialogState {
     kind: "stale";
     cause: StaleCause;
@@ -99,8 +99,8 @@ export interface StaleDialogState {
 }
 
 /**
- * Confirms an unpublish or a rollback (Decision 17); on a copy that switches to Draft mode the body
- * says so (Decision 12).
+ * Confirms an unpublish or a rollback; on a copy that switches to Draft mode the body
+ * says so.
  */
 export interface RevisionWriteDialogState {
     kind: "revisionWrite";
@@ -138,11 +138,11 @@ export interface MenuEditorVm {
     menuId: string;
     /** The menu group's id; empty before the load. */
     groupId: string;
-    /** The draft title, or the loaded title while the draft title is blank (Decision 9). */
+    /** The draft title, or the loaded title while the draft title is blank. */
     title: string;
-    /** The menu group's identifier (its slug); the menu settings drawer changes it (7e Decision 13). */
+    /** The menu group's identifier (its slug); the menu settings drawer changes it. */
     identifier: string;
-    /** The group was built: its identifier can no longer change (7e Decision 13). */
+    /** The group was built: its identifier can no longer change. */
     slugLocked: boolean;
     language: string | null;
     languageLabel: string;
@@ -161,7 +161,7 @@ export interface MenuEditorVm {
     savingText: string | null;
     /** Mirrors `build.vm.building`, for `EditorHost` consumers. */
     building: boolean;
-    /** The group is being duplicated: no edit, publish, rollback or unpublish (Decision 17). */
+    /** The group is being duplicated: no edit, publish, rollback or unpublish. */
     duplicating: boolean;
     tree: EditorNode[];
     selectedId: string | null;
@@ -174,13 +174,13 @@ export interface MenuEditorVm {
     filterIds: string[] | null;
     moveDisabledReason: string | null;
     dialog: EditorDialog | null;
-    /** Null when "Publish" is enabled (Decision 6). */
+    /** Null when "Publish" is enabled. */
     publishDisabledReason: string | null;
-    /** Validation issues by node id; editing a node clears its entry (Decision 9). */
+    /** Validation issues by node id; editing a node clears its entry. */
     nodeIssues: Record<string, NodeValidationIssues>;
     /** Validation issues without a node or a menu field, shown above the tree. */
     generalIssues: string[];
-    /** The menu title's and settings' issues; their setters clear their own entry (Decision 9). */
+    /** The menu title's and settings' issues; their setters clear their own entry. */
     menuIssues: MenuIssues;
     listNodeCount: number;
     listLimitReached: boolean;
@@ -189,13 +189,13 @@ export interface MenuEditorVm {
     canPublish: boolean;
     canUnpublish: boolean;
     canDelete: boolean;
-    /** A copy only: the menu list's Detach rules, plus the editor's unsaved changes (A63). */
+    /** A copy only: the menu list's Detach rules, plus the editor's unsaved changes. */
     canDetach: boolean;
     detachDisabledReason: string | null;
-    /** The menu actions' "Duplicate as new menu": the list's rules, plus unsaved changes (Decision 1). */
+    /** The menu actions' "Duplicate as new menu": the list's rules, plus unsaved changes. */
     canDuplicate: boolean;
     duplicateDisabledReason: string | null;
-    /** The menu actions' "Delete menu": the list's rules, plus unsaved changes (Decision 1). */
+    /** The menu actions' "Delete menu": the list's rules, plus unsaved changes. */
     canDeleteMenu: boolean;
     deleteMenuDisabledReason: string | null;
     /** `permissions.canRead("settings")`: the overrides alert offers "Open settings". */
@@ -206,7 +206,7 @@ export interface IMenuEditorPresenter extends EditorHost {
     vm: MenuEditorVm;
     /**
      * Bumped when a rejected save or publish selects the first flagged node: the node form then
-     * focuses its first field in error (answer 137). Apart from `vm`, so the form does not render
+     * focuses its first field in error. Apart from `vm`, so the form does not render
      * on every vm change.
      */
     readonly focusErrorRequest: number;
@@ -214,19 +214,19 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly revisions: RevisionsPresenter.Interface;
     readonly generated: GeneratedRowsPresenter.Interface;
     readonly nodeForm: NodeFormPresenter.Interface;
-    /** The selected list node's preview, beside its form (Decision 9). */
+    /** The selected list node's preview, beside its form. */
     readonly listPreview: ListPreviewPresenter.Interface;
-    /** The menu settings drawer (Decision 9). */
+    /** The menu settings drawer. */
     readonly menuSettings: MenuSettingsPresenter.Interface;
-    /** The language copies drawer (Decision 5). */
+    /** The language copies drawer. */
     readonly languageCopies: LanguageCopiesPresenter.Interface;
-    /** The "Duplicate as new menu" dialog of the locked identifier (7e Decision 13). */
+    /** The "Duplicate as new menu" dialog of the locked identifier. */
     readonly duplicate: DuplicateMenuPresenter.Interface;
-    /** The copy toolbar's "Detach" dialog (A63). */
+    /** The copy toolbar's "Detach" dialog. */
     readonly detach: DetachCopyPresenter.Interface;
-    /** The menu actions' "Delete menu" dialogs (Decision 1). */
+    /** The menu actions' "Delete menu" dialogs. */
     readonly delete: DeleteMenuPresenter.Interface;
-    /** The copy review: flags, filter, marks, sync mode and restore (7f Decision 14). */
+    /** The copy review: flags, filter, marks, sync mode and restore. */
     readonly copyEditor: CopyEditorPresenter.Interface;
     /** Opens the language copies drawer for the open menu. */
     openLanguageCopies(): void;
@@ -236,13 +236,13 @@ export interface IMenuEditorPresenter extends EditorHost {
      */
     openDetach(menuId?: string): void;
     /**
-     * Opens the delete confirm, or the blocked dialog for an original with copies (Decision 1);
+     * Opens the delete confirm, or the blocked dialog for an original with copies;
      * `onMenuDeleted` runs once the open menu is deleted.
      */
     openDelete(onMenuDeleted: () => void): void;
     setNotifier(notifier: EditorNotifier): void;
     setNodeTypeConfigs(configs: NodeTypeConfig[]): void;
-    /** The settings field registrations, forwarded to `menuSettings` (Decision 18). */
+    /** The settings field registrations, forwarded to `menuSettings`. */
     setSettingsFieldConfigs(configs: SettingsFieldConfig[]): void;
     load(input: MenuEditorLoadInput): Promise<void>;
     /** Opens the node's ancestors. */
@@ -275,14 +275,14 @@ export interface IMenuEditorPresenter extends EditorHost {
     addChildDisabledReason(id: string): string | null;
     /** true when saved or nothing to save; false when refused or failed. */
     save(): Promise<boolean>;
-    /** Publishes the latest revision; saves first when dirty (Decision 6). */
+    /** Publishes the latest revision; saves first when dirty. */
     publish(): Promise<void>;
     /**
-     * The latest revision's id is `publish()` (Decision 6); an older one is a rollback, confirmed
-     * first through the revision write dialog (Decision 17).
+     * The latest revision's id is `publish()`; an older one is a rollback, confirmed
+     * first through the revision write dialog.
      */
     publishRevision(revisionId: string, version: number): Promise<void>;
-    /** Opens the confirm of an unpublish of the published revision (Decision 17). */
+    /** Opens the confirm of an unpublish of the published revision. */
     unpublish(): Promise<void>;
     /** Runs the unpublish or rollback of the revision write dialog. */
     confirmRevisionWrite(): Promise<void>;
@@ -290,7 +290,7 @@ export interface IMenuEditorPresenter extends EditorHost {
     deleteRevision(revisionId: string): Promise<RevisionDeleteOutcome>;
     /** Drops the edits, loads the menu again and closes the dialog. */
     reload(): Promise<void>;
-    /** Closes the stale dialog of a menu without edits; the token stays stale (Decision 13). */
+    /** Closes the stale dialog of a menu without edits; the token stays stale. */
     closeStaleDialog(): void;
     /** Puts the unsaved edits on the clipboard as text lines. */
     copyUnsavedEdits(): Promise<void>;

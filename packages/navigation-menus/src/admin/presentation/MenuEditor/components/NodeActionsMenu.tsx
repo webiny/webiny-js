@@ -18,7 +18,6 @@ interface MoveItem {
     text: string;
 }
 
-// Decision 19 (placeholders).
 const MOVE_ITEMS: MoveItem[] = [
     { direction: "up", text: "Move up" },
     { direction: "down", text: "Move down" },
@@ -34,14 +33,13 @@ interface ItemWithReasonProps {
 // Designer answer: the node form footer is gone; the id is copied from the node actions.
 const COPY_ID_TEXT = "Copy node id";
 const ID_COPIED_TEXT = "Node id copied";
-// Placeholders (7f Decisions 8, 15).
 const MARK_TRANSLATED_TEXT = "Mark as translated";
 const MARK_REVIEWED_TEXT = "Mark as reviewed";
 
 const ItemWithReason = ({ reason, children }: ItemWithReasonProps) =>
     reason ? <DisabledWithReason reason={reason}>{children}</DisabledWithReason> : children;
 
-/** "Node actions" of the selected row (Decision 19); a disabled item explains why. */
+/** "Node actions" of the selected row; a disabled item explains why. */
 export const NodeActionsMenu = observer(
     ({ presenter, nodeId, placement = "row" }: NodeActionsMenuProps) => {
         const { vm } = presenter;

@@ -53,7 +53,6 @@ const CURRENT_IDENTIFIER: IdentifierState = { kind: "current" };
 const SLUG_LOCKED_CODE = "NavigationMenus/MenuGroup/SlugLocked";
 const SLUG_TAKEN_CODE = "NavigationMenus/MenuGroup/SlugTaken";
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
-// Placeholders (7e Decisions 11, 13).
 const SAVE_FIRST = "Save your changes first.";
 const OPEN_LATEST_FIRST = "Open the latest revision to duplicate.";
 const identifierChangedText = (slug: string): string =>
@@ -79,7 +78,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
     private loading = false;
     private requested = false;
     private error: string | null = null;
-    /** Checks the edited identifier with the loaded group id (7e Decision 13). */
+    /** Checks the edited identifier with the loaded group id. */
     private readonly identifierCheck: IdentifierCheck;
     /** Resets the identifier check after each editor load and identifier change. */
     private identifierReaction: IReactionDisposer | null = null;
@@ -295,7 +294,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         if (this.readOnly()) {
             return;
         }
-        // An emptied value stays "", so the server's message shows (Decision 7).
+        // An emptied value stays "", so the server's message shows.
         this.host?.setMenuSetting(key, value);
     }
 
@@ -470,7 +469,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
 
     /**
      * The duplicate copies the saved latest revisions: a revision view opens the latest first and
-     * a dirty editor saves first (Decisions 11, 13).
+     * a dirty editor saves first.
      */
     private duplicateDisabledReason(): string | null {
         if (!this.permissions.canCreate("menu")) {
@@ -517,7 +516,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         };
     }
 
-    /** Language, then site-wide; a level the API left out is empty (Decision 4). */
+    /** Language, then site-wide; a level the API left out is empty. */
     private inheritedLevels(): SettingsLevelValues[] {
         const levels = this.context?.levels ?? [];
         const language = this.language();

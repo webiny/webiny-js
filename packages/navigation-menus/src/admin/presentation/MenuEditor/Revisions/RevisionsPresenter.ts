@@ -7,12 +7,10 @@ import { SHARED_REASONS } from "../../sharedReasons.js";
 import { RevisionsPresenter as Abstraction } from "./abstractions.js";
 import type { IRevisionsPresenter, RevisionRow, RevisionsVm } from "./abstractions.js";
 
-// Decision 6 and 17 texts of the editor's "Publish"; the others are placeholders (Decision 11).
 const PUBLISH_BUILDING_REASON = "A build is running. Publish when it finishes.";
 const PUBLISH_SAVING_REASON = "Wait for the save to finish.";
 const UNPUBLISH_PERMISSION_REASON = "You are not allowed to unpublish menus.";
 const DELETE_PERMISSION_REASON = "You are not allowed to delete menu revisions.";
-// Decision 18.
 const DELETE_LIVE_REASON = "The live revision can't be deleted.";
 const DELETE_CURRENT_REASON = "You're editing this revision.";
 

@@ -2,7 +2,7 @@ import { createFeature } from "@webiny/feature/admin";
 import { CmsEntryListFormPresenter as Abstraction } from "./abstractions.js";
 import { CmsEntryListFormPresenter } from "./CmsEntryListFormPresenter.js";
 
-/** Transient: every form resolves its own presenter (Decision 18). */
+/** Transient: every form resolves its own presenter. */
 export const CmsEntryListFormPresenterFeature = createFeature({
     name: "NavigationMenusCms/CmsEntryListFormPresenter",
     register(container) {

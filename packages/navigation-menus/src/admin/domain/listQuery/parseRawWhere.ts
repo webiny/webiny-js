@@ -1,4 +1,3 @@
-// Placeholders (Decision 8).
 const INVALID_JSON_TEXT = "This is not valid JSON.";
 const NOT_OBJECT_TEXT = "Use a JSON object.";
 

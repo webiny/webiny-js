@@ -38,7 +38,7 @@ interface LanguageFilterProps {
     options: MenuLanguageOption[];
 }
 
-/** "All languages" first, the languages, then "No language" (designer answer 6). */
+/** "All languages" first, the languages, then "No language". */
 const LanguageFilter = ({ options }: LanguageFilterProps) => {
     const bind = useBind({ name: "language", beforeChange: clearAll });
     const items = useMemo(() => {

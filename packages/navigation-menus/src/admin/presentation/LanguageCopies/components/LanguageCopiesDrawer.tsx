@@ -22,7 +22,7 @@ export interface LanguageCopiesDrawerProps {
 }
 
 /**
- * The language copies drawer (Decision 6), its create dialog and its Detach dialog (A63); the list
+ * The language copies drawer, its create dialog and its Detach dialog; the list
  * and the editor render it.
  */
 export const LanguageCopiesDrawer = observer(
@@ -73,7 +73,7 @@ export const LanguageCopiesDrawer = observer(
                             />
                         </List>
                     ) : null}
-                    {/* A54: 12 px between the copy blocks; each block keeps its own row gap. */}
+                    {/* 12 px between the copy blocks; each block keeps its own row gap. */}
                     <div className={"flex flex-col gap-sm-extra"}>
                         {vm.copies.map(line => (
                             <CopyLineItem
@@ -86,7 +86,7 @@ export const LanguageCopiesDrawer = observer(
                     </div>
                 </Drawer>
                 <CreateCopyDialog presenter={presenter} />
-                {/* A copy block's Detach (A63). */}
+                {/* A copy block's Detach. */}
                 <DetachCopyDialog presenter={presenter.detach} />
             </>
         );

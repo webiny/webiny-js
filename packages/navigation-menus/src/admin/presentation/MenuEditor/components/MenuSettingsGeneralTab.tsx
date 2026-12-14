@@ -5,7 +5,6 @@ import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 import { MenuSettingsEditableIdentifier } from "./MenuSettingsEditableIdentifier.js";
 import { MenuSettingsLockedIdentifier } from "./MenuSettingsLockedIdentifier.js";
 
-// Decision 9 (labels); 7e Decision 13 (placeholder description).
 const TITLE_LABEL = "Menu title";
 const TITLE_MAX_LENGTH = 200;
 const IDENTIFIER_LABEL = "Identifier";
@@ -15,7 +14,7 @@ export interface MenuSettingsGeneralTabProps {
     presenter: MenuSettingsPresenter.Interface;
 }
 
-/** The drawer's General tab: the menu title and the identifier by its mode (7e Decision 13). */
+/** The drawer's General tab: the menu title and the identifier by its mode. */
 export const MenuSettingsGeneralTab = observer(({ presenter }: MenuSettingsGeneralTabProps) => {
     const { vm } = presenter;
     const validation = vm.titleError ? { isValid: false, message: vm.titleError } : undefined;

@@ -24,14 +24,13 @@ import { LanguageSwitcher } from "./LanguageSwitcher.js";
 const TOOLBAR_ACTIONS_LABEL = "Editor actions";
 const BACK_TEXT = "Back to menus";
 const MENU_SETTINGS_TEXT = "Menu settings";
-// Decision 5; its place in the toolbar is a designer question.
 const LANGUAGE_COPIES_TEXT = "Language copies";
 
 export interface EditorToolbarProps {
     presenter: IMenuEditorPresenter;
 }
 
-/** Disabled with the list's reason while the group is being duplicated (Decision 12). */
+/** Disabled with the list's reason while the group is being duplicated. */
 const LanguageCopiesButton = observer(({ presenter }: EditorToolbarProps) => {
     const duplicating = presenter.vm.duplicating;
     const button = (
@@ -69,17 +68,16 @@ const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
 
 /**
  * The editor's toolbar (`Main` artboard): back, title, status, language switcher; build status,
- * Revisions, Menu settings, Language copies (7e Decision 5), Save, Publish and a copy's ⋯ (A63).
- * The title is the draft title, or the loaded one while the draft title is blank (`vm.title`, 7d
- * Decision 9); it is edited in the menu settings drawer, whose button shows the Tag "<n> errors"
- * while the title or a menu setting has a save issue. Read-only has no Save (Decision 17).
+ * Revisions, Menu settings, Language copies, Save, Publish and a copy's ⋯.
+ * The title is the draft title, or the loaded one while the draft title is blank (`vm.title`); it is edited in the menu settings drawer, whose button shows the Tag "<n> errors"
+ * while the title or a menu setting has a save issue. Read-only has no Save.
  */
 export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
     const { goToRoute } = useRouter();
     const { vm } = presenter;
     const { errorCount, errorCountText } = presenter.menuSettings.vm;
     const status = STATUS_TAGS[vm.status];
-    // A menu without copies shows the switcher only when it has a language (Decision 18).
+    // A menu without copies shows the switcher only when it has a language.
     const showLanguages = vm.language !== null || vm.languageOptions.length > 1;
 
     return (
@@ -98,7 +96,7 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                     <Heading level={5}>{vm.title}</Heading>
                     <Tag variant={status.variant} content={status.text} />
                     {showLanguages ? <LanguageSwitcher presenter={presenter} /> : null}
-                    {/* The sync mode and "Sync now" of a copy (7f Decision 9). */}
+                    {/* The sync mode and "Sync now" of a copy. */}
                     <CopySyncControls presenter={presenter.copyEditor} />
                 </div>
             }
@@ -134,7 +132,7 @@ export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
                         />
                     )}
                     <PublishButton presenter={presenter} />
-                    {/* Detach (copies), Duplicate as new menu, Delete menu (Decision 1). */}
+                    {/* Detach (copies), Duplicate as new menu, Delete menu. */}
                     <MenuActionsMenu presenter={presenter} />
                 </ButtonGroup>
             }

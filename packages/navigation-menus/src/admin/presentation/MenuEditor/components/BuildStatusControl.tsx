@@ -7,7 +7,6 @@ import type { BuildStatusKind } from "../BuildStatus/abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { TextWithTimeView } from "./TextWithTimeView.js";
 
-// Decision 14; "Details", "Rebuild", "Stop" and "Building…" as the artboard names them.
 const BUILDING_TEXT = "Building…";
 const STOP_TEXT = "Stop";
 const DETAILS_TEXT = "Details";
@@ -24,7 +23,7 @@ const TAG_VARIANTS: Record<TagKind, TagProps["variant"]> = {
 };
 
 /*
- * "Rebuild" per status (Decision 14; `States` artboard section 7): tertiary after a failure or a
+ * "Rebuild" per status: tertiary after a failure or a
  * stop, ghost when built; never built names no variant, so it keeps the ghost one. An identifier
  * in use has no rebuild.
  */
@@ -53,7 +52,7 @@ const BuildAction = ({ enabled, reason, children }: BuildActionProps) => {
     return <DisabledWithReason reason={reason}>{children}</DisabledWithReason>;
 };
 
-/** The toolbar's build status (Decision 14): its Tag or the running build, and its actions. */
+/** The toolbar's build status: its Tag or the running build, and its actions. */
 export const BuildStatusControl = observer(({ presenter }: BuildStatusControlProps) => {
     const { build } = presenter;
     const { vm } = build;

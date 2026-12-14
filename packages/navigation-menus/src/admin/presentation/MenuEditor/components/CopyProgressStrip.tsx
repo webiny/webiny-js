@@ -4,7 +4,6 @@ import { Button, Kbd, ProgressBar, Tag, Text } from "@webiny/admin-ui";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 
-// Placeholder (7f Decision 4).
 const NEXT_FLAGGED_TEXT = "Next flagged";
 
 export interface CopyProgressStripProps {
@@ -12,8 +11,8 @@ export interface CopyProgressStripProps {
 }
 
 /**
- * The copy's progress, its flag counts and "Next flagged" above the panels (7f Decision 4). An
- * original shows only its flag counts and "Next flagged", and nothing without flags (A93).
+ * The copy's progress, its flag counts and "Next flagged" above the panels. An
+ * original shows only its flag counts and "Next flagged", and nothing without flags.
  */
 export const CopyProgressStrip = observer(({ presenter }: CopyProgressStripProps) => {
     const { vm } = presenter;

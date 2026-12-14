@@ -5,7 +5,6 @@ import { ReactComponent as SiteWideIcon } from "@webiny/icons/table_chart.svg";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 import { SettingsScopeItemTexts } from "../SettingsScopeItemTexts.js";
 
-// Placeholders (plan 7d Decision 10).
 const HEADER_TITLE = "Applies to";
 const HEADER_DESCRIPTION = "Languages override site-wide";
 const SITE_WIDE_DESCRIPTION = "Default for every language";

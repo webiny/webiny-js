@@ -7,10 +7,9 @@ const NODE_TYPE = "cmsModel";
 
 class CmsModelSegmentsImpl implements Abstraction.Interface {
     readonly prefix = "cms.models";
-    // Placeholder wording (7d Decision 14).
     readonly label = "Per model";
     readonly loadErrorText = "Couldn't load the models.";
-    // A34: the defaults have no model to preview with.
+    // The defaults have no model to preview with.
     readonly defaultsNote = "Each model that uses this shows its own preview.";
 
     constructor(private readonly describeNodeType: DescribeNodeTypeUseCase.Interface) {}

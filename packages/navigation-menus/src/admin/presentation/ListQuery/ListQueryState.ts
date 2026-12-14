@@ -17,7 +17,6 @@ import { whereToConditions } from "~/admin/domain/listQuery/whereToConditions.js
 import type { ListQueryMode } from "./ListQueryMode.js";
 import { whereKey } from "./whereKey.js";
 
-// Placeholders (Decision 8).
 const TOO_COMPLEX_TEXT = "These conditions can't be shown as a list. Edit them here.";
 const NUMBERS_ONLY_TEXT = "Use numbers only.";
 

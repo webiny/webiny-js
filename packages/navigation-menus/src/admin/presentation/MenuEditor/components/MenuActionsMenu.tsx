@@ -19,7 +19,7 @@ export interface MenuActionsMenuProps {
 }
 
 /**
- * The toolbar ⋯ menu (Decision 1): Detach (copies only), Duplicate as new menu, then Delete menu;
+ * The toolbar ⋯ menu: Detach (copies only), Duplicate as new menu, then Delete menu;
  * each disabled with the menu list's reason or while the menu has unsaved changes. A revision
  * view has none. A deleted menu leaves the editor for the menu list.
  */

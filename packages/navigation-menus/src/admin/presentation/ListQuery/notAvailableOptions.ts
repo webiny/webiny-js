@@ -1,6 +1,5 @@
 import type { SelectOptionDto } from "@webiny/admin-ui";
 
-// Placeholder (Decision 8).
 const NOT_AVAILABLE = "(not available)";
 
 /** The options plus "<value> (not available)" for each kept value they cannot show. */

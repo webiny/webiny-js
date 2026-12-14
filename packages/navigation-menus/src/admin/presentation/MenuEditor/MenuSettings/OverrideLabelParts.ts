@@ -1,4 +1,4 @@
-/** The label of a node override row, in the parts the sentences need (round 2, answer 127). */
+/** The label of a node override row, in the parts the sentences need. */
 export interface OverrideLabelParts {
     /** The label of the field: "Entry URL". */
     field: string;

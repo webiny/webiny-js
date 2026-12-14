@@ -15,10 +15,8 @@ import { useRetryDuplicate } from "./useRetryDuplicate.js";
 import { useDetachCopy } from "./useDetachCopy.js";
 import type { IMenuListPresenter, MenuListRow } from "../abstractions.js";
 
-/** Placeholder until the designer gives the wording (design-ask). */
 const CANNOT_OPEN_WHILE_DUPLICATING = "This menu opens once its duplication finishes.";
 
-/** Placeholder until the designer gives the wording (design-ask). */
 const REBUILD_STARTED = "Rebuild started.";
 
 export interface MenuRowActionsProps {
@@ -27,7 +25,7 @@ export interface MenuRowActionsProps {
 }
 
 /**
- * The row menu (designer answer 1): Open, Menu settings, Language copies (originals), Rebuild,
+ * The row menu: Open, Menu settings, Language copies (originals), Rebuild,
  * Duplicate as new menu, Detach (copies), then Delete last. A stopped duplicate shows Retry
  * duplicate and Delete only. A disabled item explains why in a tooltip.
  */

@@ -43,7 +43,7 @@ interface CopyWritePatch {
 }
 
 /**
- * The language copies drawer (Decisions 5, 6, 7), shown by the menu list and the editor. Runs
+ * The language copies drawer, shown by the menu list and the editor. Runs
  * one `getMenuCopies` per open and one quiet re-read when the group's build ends; everything
  * else runs only on the user's request. An answer for a drawer that closed or opened another
  * menu meanwhile is dropped.
@@ -163,7 +163,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
     async setSyncMode(menuId: string, syncMode: SyncMode): Promise<void> {
         const line = this.lines().find(item => item.menuId === menuId);
         const option = line?.syncModeSelectOptions.find(item => item.value === syncMode);
-        // A disabled or blocked publishing mode is ignored; the note shows why (Decision 7).
+        // A disabled or blocked publishing mode is ignored; the note shows why.
         if (
             !line ||
             !option ||
@@ -369,7 +369,7 @@ class LanguageCopiesPresenterImpl implements ILanguageCopiesPresenter {
         };
     }
 
-    /** The languages without the original's and every copy's (Decision 7). */
+    /** The languages without the original's and every copy's. */
     private createLanguageOptions(): MenuLanguageOption[] {
         const data = this.data;
         if (!data) {

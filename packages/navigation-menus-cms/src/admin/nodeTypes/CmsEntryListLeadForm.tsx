@@ -7,7 +7,7 @@ import { ListModelChange } from "~/admin/domain/ListModelChange.js";
 const ignoreModelName = (): void => undefined;
 
 /**
- * The `cmsEntryList` Model, right after Node type (A6, Decision 9). From its props only: the data
+ * The `cmsEntryList` Model, right after Node type. From its props only: the data
  * form's presenter follows `data.modelId`, so this form resolves none.
  */
 export const CmsEntryListLeadForm = (props: NodeDataFormProps) => {

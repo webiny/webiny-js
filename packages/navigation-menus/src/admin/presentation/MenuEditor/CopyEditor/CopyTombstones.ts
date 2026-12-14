@@ -1,7 +1,6 @@
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { TombstoneVm } from "./abstractions.js";
 
-// Placeholders (7f Decision 13).
 const RESTORED_ONE_SUFFIX = "is restored with the next sync.";
 const RESTORED_MANY_SUFFIX = "nodes are restored with the next sync.";
 const UNTITLED_NODE = "The node";

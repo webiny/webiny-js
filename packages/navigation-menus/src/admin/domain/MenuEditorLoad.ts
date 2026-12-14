@@ -7,7 +7,7 @@ import type { MenuDetails } from "./MenuDetails.js";
 export interface MenuEditorLoad {
     menu: MenuDetails;
     copies: MenuCopyItem[];
-    /** The group's original, so a copy's editor names its language from the start (M9). */
+    /** The group's original, so a copy's editor names its language from the start. */
     copyRoot: MenuCopyRoot;
     buildStatus: MenuBuildStatus;
 }

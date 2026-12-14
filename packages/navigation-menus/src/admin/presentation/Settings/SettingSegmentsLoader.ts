@@ -8,7 +8,7 @@ import type { SettingSegmentList } from "./SettingsSectionsInput.js";
 const WILDCARD = ".*";
 
 /**
- * The segment lists of the wildcard fields (plan 7d Decision 6), shared by the settings screen
+ * The segment lists of the wildcard fields, shared by the settings screen
  * and the menu settings drawer: one `list()` per provider a loaded field uses, and a retry lists
  * one provider again, once while it runs.
  */

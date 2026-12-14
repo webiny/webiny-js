@@ -12,7 +12,6 @@ import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import { UrlTemplateInputPresenterFeature } from "~/admin/presentation/UrlTemplateInput/feature.js";
 import { PlaceholderToken } from "~/admin/presentation/UrlTemplateInput/PlaceholderToken.js";
 
-// Decision 7 (placeholders).
 const INSERT_TEXT = "Insert";
 const ALL_TEXT = "All";
 const UPDATING_PREVIEW_TEXT = "Updating preview…";

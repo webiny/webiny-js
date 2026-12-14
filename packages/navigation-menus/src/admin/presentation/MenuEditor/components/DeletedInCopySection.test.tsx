@@ -106,7 +106,7 @@ describe("DeletedInCopySection", () => {
         expect(screen.getByText("Deleted in this copy (2)")).toBeTruthy();
         expect(screen.getByText("About")).toBeTruthy();
         expect(screen.getAllByText("Restore pending")).toHaveLength(1);
-        // The stronger neutral Tag (plan 9 Decision 3).
+        // The stronger neutral Tag.
         expect(screen.getByText("Restore pending").closest(".bg-neutral-muted")).not.toBeNull();
         expect(screen.getAllByText("Deleted in this copy")).toHaveLength(1);
         expect(screen.getAllByRole("button", { name: "Restore" })).toHaveLength(1);

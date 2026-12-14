@@ -3,7 +3,6 @@ import { observer } from "mobx-react-lite";
 import { Button, Dialog, Text } from "@webiny/admin-ui";
 import type { DeleteNodeDialogState, IMenuEditorPresenter } from "../abstractions.js";
 
-// Decision 19 (placeholders).
 const DELETE_TEXT = "Delete";
 
 const titleText = (title: string): string => `Delete ${title}?`;
@@ -16,7 +15,7 @@ export interface DeleteNodeDialogProps {
     dialog: DeleteNodeDialogState;
 }
 
-/** Confirms the delete of a node with children (Decision 19). */
+/** Confirms the delete of a node with children. */
 export const DeleteNodeDialog = observer(({ presenter, dialog }: DeleteNodeDialogProps) => {
     return (
         <Dialog

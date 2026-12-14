@@ -1,7 +1,6 @@
 import type { MenuSummaryDuplicate } from "~/admin/domain/MenuSummary.js";
 import { SHARED_REASONS } from "./sharedReasons.js";
 
-/** Placeholder until the designer gives the wording (design-ask). */
 const RETRY_OR_DELETE_FIRST = "Retry or delete this duplicate first.";
 
 export interface MenuActionPermissions {
@@ -36,7 +35,7 @@ export interface MenuActionState {
     retryDisabledReason: string | null;
 }
 
-/** What the lifecycle actions of a menu may do (Decision 12); the list, the editor and the drawer. */
+/** What the lifecycle actions of a menu may do; the list, the editor and the drawer. */
 export const menuActionState = (
     summary: MenuActionSubject,
     permissions: MenuActionPermissions

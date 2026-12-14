@@ -1,8 +1,8 @@
 import type { EditorNodeType } from "./abstractions.js";
 
-/** The server group listed first (Decision 20). */
+/** The server group listed first. */
 export const BASIC_GROUP = "Basic";
-/** Where the types without a server group go (Decision 20). */
+/** Where the types without a server group go. */
 export const OTHER_APPS_GROUP = "Other apps";
 
 export interface NodeTypeGroup {
@@ -11,7 +11,7 @@ export interface NodeTypeGroup {
 }
 
 /**
- * Groups the server types by their `group` (Decision 20): "Basic" first, then the other groups in
+ * Groups the server types by their `group`: "Basic" first, then the other groups in
  * their `listNodeTypes` order, then the ungrouped types under "Other apps". Types keep the server
  * order inside a group.
  */

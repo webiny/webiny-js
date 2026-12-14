@@ -14,10 +14,10 @@ import type { OverrideLabelParts } from "./OverrideLabelParts.js";
 
 export type MenuSettingsTab = "general" | "urls";
 
-/** `editable` until the first build; `locked` after it; `copy` on a language copy (Decision 13). */
+/** `editable` until the first build; `locked` after it; `copy` on a language copy. */
 export type IdentifierFieldMode = "editable" | "locked" | "copy";
 
-/** The General tab's identifier field (Decision 13). */
+/** The General tab's identifier field. */
 export interface IdentifierFieldVm {
     value: string;
     mode: IdentifierFieldMode;
@@ -40,12 +40,12 @@ export interface MenuSettingsVm {
     /** The draft title. */
     title: string;
     titleError: string | null;
-    /** The menu group's identifier field (Decision 13). */
+    /** The menu group's identifier field. */
     identifier: IdentifierFieldVm;
     contextLoading: boolean;
     contextError: string | null;
     contextReady: boolean;
-    /** Nothing resolves for `baseUrl` from this menu down (Decision 9). */
+    /** Nothing resolves for `baseUrl` from this menu down. */
     baseUrlMissing: boolean;
     sections: SettingsSectionVm[];
     /** The downstream overrides line by row key; rows without node overrides are not listed. */
@@ -58,9 +58,9 @@ export interface MenuSettingsVm {
 }
 
 /**
- * The menu settings drawer and the menu settings context the node form reads (Decisions 9, 18). It
+ * The menu settings drawer and the menu settings context the node form reads. It
  * writes the draft only through the host's `setTitle`, `setMenuSetting` and `removeMenuSetting`;
- * the identifier goes to `changeMenuSlug` at once, outside the editor's Save (7e Decision 13).
+ * the identifier goes to `changeMenuSlug` at once, outside the editor's Save.
  */
 export interface IMenuSettingsPresenter {
     readonly vm: MenuSettingsVm;

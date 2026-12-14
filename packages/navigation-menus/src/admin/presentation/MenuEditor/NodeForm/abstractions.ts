@@ -8,7 +8,7 @@ import type { NodeValidationIssues } from "../mapValidationIssues.js";
 import type { NodeCopyVm } from "./NodeCopyVm.js";
 import type { NodeOverridesVm } from "./NodeOverridesVm.js";
 
-/** A "Node type" option; `group` is the group label (Decision 20). */
+/** A "Node type" option; `group` is the group label. */
 export interface NodeTypeOption {
     value: string;
     label: string;
@@ -16,22 +16,22 @@ export interface NodeTypeOption {
 }
 
 /**
- * `unknown`: the server does not list the type (Decision 8); `readOnly`: the editor is read-only or
- * saving (Decision 17); `noForm`: the server lists the type, the admin has no registration
- * (Decision 4); `editable`: anything else.
+ * `unknown`: the server does not list the type; `readOnly`: the editor is read-only or
+ * saving; `noForm`: the server lists the type, the admin has no registration
+ *; `editable`: anything else.
  */
 export type NodeFormKind = "editable" | "noForm" | "unknown" | "readOnly";
 
 /** Where an expanding node's items go: under it ("children") or in its place ("inline"). */
 export type NodePlacement = "children" | "inline";
 
-/** The placement control of an expanding type (Decision 4). */
+/** The placement control of an expanding type. */
 export interface NodePlacementVm {
     label: string;
     value: NodePlacement;
 }
 
-/** The invalid query state of a list node's form (Decision 10). */
+/** The invalid query state of a list node's form. */
 export interface QueryInvalidVm {
     /**
      * True: the preview or the unchanged published build confirms it. False: the last build skipped
@@ -58,18 +58,18 @@ export interface NodeFormVm {
     typeIcon: React.ReactElement | null;
     /** Ancestor titles joined with " › ". */
     breadcrumb: string;
-    /** Every server type, grouped (Decision 20); the unknown type is not listed. */
+    /** Every server type, grouped; the unknown type is not listed. */
     typeOptions: NodeTypeOption[];
-    /** Why the last type change was refused (Decision 23). */
+    /** Why the last type change was refused. */
     typeChangeRefusal: string | null;
     titleRequired: boolean;
     showOpenIn: boolean;
     /**
      * The save issues; outside the preview's not ready state, the selected node's preview field
-     * errors under them in `title` and `data` (save issues win per key; Decision 9, check N4).
+     * errors under them in `title` and `data` (save issues win per key).
      */
     issues: NodeValidationIssues;
-    /** The `data[key]` keys with an issue, and "title" when the Title has one (answer 137). */
+    /** The `data[key]` keys with an issue, and "title" when the Title has one. */
     issueKeys: string[];
     /** Null unless the latest build skipped the node and its query is still invalid. */
     queryInvalid: QueryInvalidVm | null;
@@ -78,17 +78,17 @@ export interface NodeFormVm {
     customFieldsCount: number;
     /** Null unless the type expands. */
     placement: NodePlacementVm | null;
-    /** The registration's `titleFallbackTag` while the title is empty (Decision 5). */
+    /** The registration's `titleFallbackTag` while the title is empty. */
     titleTag: string | null;
     /** The form's last target title for a type with `titleFallbackTag`; else "". */
     titlePlaceholder: string;
     /** The registration's `titleDescription(node)`; in a copy the was-text replaces it. */
     titleDescription: string | undefined;
-    /** For a node from the original in a copy (Decision 19). */
+    /** For a node from the original in a copy. */
     copyNote: string | null;
     /** The copy parts of the form; null unless the open menu is an active copy. */
     copy: NodeCopyVm | null;
-    /** The walk over the flagged nodes in any menu (A93); "" outside review mode or without flags. */
+    /** The walk over the flagged nodes in any menu; "" outside review mode or without flags. */
     flaggedText: string;
     /** URL overrides; null when the type lists no `overridableSettings` or is unknown. */
     overrides: NodeOverridesVm | null;
@@ -96,7 +96,7 @@ export interface NodeFormVm {
 
 export interface INodeFormPresenter {
     vm: NodeFormVm;
-    /** Called by the editor presenter's constructor; follows the host's selection (Decision 22). */
+    /** Called by the editor presenter's constructor; follows the host's selection. */
     attach(host: EditorHost): void;
     /** Through `host.changeNodeType`; a refusal lands in `typeChangeRefusal`. */
     setType(type: string): void;

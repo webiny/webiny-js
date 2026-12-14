@@ -3,7 +3,6 @@ import type { EditorNode, NodeKindResolver } from "./EditorNode.js";
 import { canHaveChildren } from "./canMoveTo.js";
 
 const ROOT_ID = "0";
-// Placeholders (designer list, plan 7c Task 15).
 const PREVIEW_FAILED_TEXT = "Couldn't load the preview.";
 
 const previewReadText = (readLabel: string | null): string =>

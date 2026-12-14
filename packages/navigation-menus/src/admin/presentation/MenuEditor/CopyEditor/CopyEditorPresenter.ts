@@ -26,11 +26,10 @@ import type { CopyFilterResult, CopyTreeFilter } from "./CopyTreeReview.js";
 import { FlaggedWalk } from "./FlaggedWalk.js";
 import { OriginalTitles } from "./OriginalTitles.js";
 
-// Placeholders (7f Decisions 4, 13).
 const NO_FLAGGED_REASON = "No flagged nodes.";
 
 const COPY_FILTERS: CopyTreeFilter[] = ["all", "flagged", "syncChanged"];
-// An original has no sync changes (A93).
+// An original has no sync changes.
 const ORIGINAL_FILTERS: CopyTreeFilter[] = ["all", "flagged"];
 
 class CopyEditorPresenterImpl implements ICopyEditorPresenter {
@@ -232,7 +231,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         }
         const line = this.copyLine(host);
         const option = line?.syncModeSelectOptions.find(item => item.value === mode);
-        // A disabled or blocked publishing mode is ignored; the note shows why (Decision 7).
+        // A disabled or blocked publishing mode is ignored; the note shows why.
         if (
             !line ||
             !option ||
@@ -340,7 +339,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         return this.reviewActive && this.host?.vm.isCopy === true;
     }
 
-    /** Any menu's latest revision (Decision 8). */
+    /** Any menu's latest revision. */
     private get reviewActive(): boolean {
         const editor = this.host?.vm;
         return editor !== undefined && editor.viewingRevision === null;
@@ -463,7 +462,7 @@ class CopyEditorPresenterImpl implements ICopyEditorPresenter {
         });
     }
 
-    /** The flags, the walk and the filter; nothing of a copy (Decision 8). */
+    /** The flags, the walk and the filter; nothing of a copy. */
     private originalVm(): CopyEditorVm {
         const shownFlagged = this.shownFlaggedIds;
         return {

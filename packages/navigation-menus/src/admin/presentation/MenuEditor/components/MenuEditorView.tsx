@@ -28,19 +28,18 @@ import { useEditorLeaveGuard } from "./useEditorLeaveGuard.js";
 import { useEditorNotifier } from "./useEditorNotifier.js";
 import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
 
-// Placeholders (Decisions 11, 17; load error).
 const LOAD_ERROR_TITLE = "This menu couldn't be loaded.";
 const BACK_TEXT = "Back to menus";
 const OPEN_LATEST_TEXT = "Open latest";
 const SPLIT_VIEW_NAMESPACE = "navigationMenus.editor";
-// Placeholder (7e Decision 11): the list shows the new menu once it is ready.
+// Placeholder: the list shows the new menu once it is ready.
 const duplicatedText = (title: string): string =>
     `${title} is being duplicated. It opens from the menu list once it's ready.`;
 
 export interface MenuEditorViewProps {
     menuId: string;
     revision: string | null;
-    /** The route's `drawer` param: opens that drawer once after the first load (Decision 9). */
+    /** The route's `drawer` param: opens that drawer once after the first load. */
     drawer: "settings" | null;
 }
 
@@ -53,7 +52,7 @@ interface EditorProps {
 const revisionText = (version: number): string =>
     `You're viewing revision ${version}. Open the latest revision to edit.`;
 
-/** The read-only states with a message (Decisions 11, 17); "Open latest" drops `revision`. */
+/** The read-only states with a message; "Open latest" drops `revision`. */
 const ReadOnlyAlerts = observer(({ presenter }: EditorProps) => {
     const { goToRoute } = useRouter();
     const { vm } = presenter;
@@ -98,7 +97,7 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
         presenter.setSettingsFieldConfigs(settingsFields);
     }, [presenter, settingsFields]);
 
-    // One presenter per route (Decision 22): the scope's key mounts a new one on a new route.
+    // One presenter per route: the scope's key mounts a new one on a new route.
     useEffect(() => {
         void presenter.load({ menuId, revision });
     }, [presenter, menuId, revision]);
@@ -146,7 +145,7 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
         );
     }
 
-    // "Why this value?" links a site-wide or language winner to its settings scope (A21).
+    // "Why this value?" links a site-wide or language winner to its settings scope.
     let openLevel: OpenSettingsLevel = null;
     if (vm.canReadSettings) {
         openLevel = scope => goToRoute(Routes.Settings, { scope });
@@ -161,7 +160,7 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
                 <Breadcrumb name="navigation.editor" label={vm.title} />
                 <EditorToolbar presenter={presenter} />
                 <ReadOnlyAlerts presenter={presenter} />
-                {/* A copy's progress, any menu's flags and "Next flagged" (7f Decision 4, A93). */}
+                {/* A copy's progress, any menu's flags and "Next flagged". */}
                 <CopyProgressStrip presenter={presenter.copyEditor} />
                 <SplitView namespace={SPLIT_VIEW_NAMESPACE}>
                     <LeftPanel span={5}>
@@ -184,9 +183,9 @@ const MenuEditorContent = observer(({ menuId, revision, drawer }: MenuEditorView
                     presenter={presenter.duplicate}
                     onDuplicated={(_group, title) => notifier.success(duplicatedText(title))}
                 />
-                {/* The menu actions' "Detach" (A63) and the blocked delete dialog's. */}
+                {/* The menu actions' "Detach" and the blocked delete dialog's. */}
                 <DetachCopyDialog presenter={presenter.detach} />
-                {/* "Delete menu" (Decision 1): a deleted menu goes to the menu list. */}
+                {/* "Delete menu": a deleted menu goes to the menu list. */}
                 <DeleteDialogs presenter={presenter} />
             </div>
             {/* A write blocks the editor until it returns: no route change or edit meanwhile. */}
@@ -215,7 +214,7 @@ const MenuEditorScope = (props: MenuEditorViewProps) => {
 };
 
 /**
- * The menu editor (Decision 22): one presenter per route. A language switch, a revision "Open"
+ * The menu editor: one presenter per route. A language switch, a revision "Open"
  * or Back mounts a new scope, so a load of the route before can't show its menu here.
  */
 export const MenuEditorView = (props: MenuEditorViewProps) => (

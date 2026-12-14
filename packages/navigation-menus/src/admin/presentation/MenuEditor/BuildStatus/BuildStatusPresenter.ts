@@ -21,7 +21,6 @@ import { buildStatusState } from "./buildStatusState.js";
 
 /** The build message reads the status back; this read only covers a message that never came. */
 const FALLBACK_INTERVAL_MS = 60_000;
-// Decision 14; "Not built", the permission and the unpublished reasons are placeholders.
 const REBUILD_UNPUBLISHED_REASON = "Publish the menu first.";
 const IDENTIFIER_IN_USE_TEXT = "Identifier in use";
 const STOPPED_TEXT = "Stopped · live menu not updated";

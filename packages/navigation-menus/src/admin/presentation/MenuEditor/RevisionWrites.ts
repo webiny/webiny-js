@@ -17,7 +17,7 @@ import type { RevisionWritesHost } from "./RevisionWritesHost.js";
 const CHANGE_MODE_TEXT = "Change mode";
 const PUBLISHED_STATUS = "published";
 
-/** Rollback, unpublish and revision delete of the editor (Decisions 5, 11, 12). */
+/** Rollback, unpublish and revision delete of the editor. */
 export class RevisionWrites {
     constructor(
         private readonly host: RevisionWritesHost,
@@ -123,7 +123,7 @@ export class RevisionWrites {
         if (result.isFail()) {
             host.setSaving(false);
             await host.revisions.reload();
-            // A delete sends no token, so it is never stale (Decision 11).
+            // A delete sends no token, so it is never stale.
             host.revisions.setError(result.error.message);
             void host.build.refresh();
             return "failed";
@@ -183,8 +183,8 @@ export class RevisionWrites {
     }
 
     /**
-     * An unpublish or a rollback: adopts the result as a publish (Decision 5), shows the sync mode
-     * toast (Decision 12) next to the success toast (Decision 17), or the write error (a stale token
+     * An unpublish or a rollback: adopts the result as a publish, shows the sync mode
+     * toast next to the success toast, or the write error (a stale token
      * opens the stale dialog).
      */
     private async writeRevision(
@@ -223,7 +223,7 @@ export class RevisionWrites {
         if (written.syncModeChanged === "draft") {
             const languageLabel = host.languageLabel(host.menu?.language ?? null);
             const message = syncModeDraftMessage(action, version, languageLabel);
-            // Roadmap 7b "For 7e": the toast leads to the drawer's mode select.
+            // The toast leads to the drawer's mode select.
             const changeMode: EditorNotifierAction = {
                 text: CHANGE_MODE_TEXT,
                 onClick: () => host.openLanguageCopies()

@@ -1,7 +1,6 @@
 import type { CodeChanges } from "~/admin/domain/settings/CodeChanges.js";
 import type { CodeChangePart } from "~/admin/domain/settings/CodeChangePart.js";
 
-// Placeholders (plan 7d Decision 11).
 const TITLE = "Code changed since the last build";
 const TRUNCATED_LINE = "Only the latest 500 builds were checked.";
 

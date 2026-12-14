@@ -9,7 +9,7 @@ const FIRST_PUBLISHED_KEY = "entry.firstPublishedOn";
 const TEXT_KIND = "text";
 
 /**
- * The placeholders of the inline row (A103): the entry's slug fields, its other per-entry unique
+ * The placeholders of the inline row: the entry's slug fields, its other per-entry unique
  * text fields, the entry ID, the first published date, then the rest in API order (system keys
  * such as `entry.id` included); five at most, each once.
  */

@@ -135,7 +135,7 @@ const removedTombstones = (
 };
 
 /**
- * Decision 1: the server owns the sync fields of an editor save. Sync fields come from the
+ * The server owns the sync fields of an editor save. Sync fields come from the
  * previous latest tree; the client can only clear flags; tombstones are kept at the end of the
  * root level. Roots and detached menus (`isCopy: false`) lose every sync field and tombstone.
  */

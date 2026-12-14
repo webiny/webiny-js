@@ -22,7 +22,6 @@ import { CodeChangedAlert } from "./CodeChangedAlert.js";
 import { SettingsScopeList } from "./SettingsScopeList.js";
 import { SettingsStaleDialog } from "./SettingsStaleDialog.js";
 
-// Placeholders (plan 7d Decision 10).
 const LOAD_ERROR_TITLE = "The navigation settings couldn't be loaded.";
 const BASE_URL_TEXT = "Base URL is not set, so menu URLs are relative.";
 const SET_BASE_URL_TEXT = "Set base URL";

@@ -20,7 +20,6 @@ const DEFAULT_RENDERERS: Record<NodeFieldType, FieldRendererName> = {
     date: "dateTimeInput"
 };
 
-// Placeholder (7f Decision 11; spec 5.9 copies non-translatable fields from the source).
 const NOT_TRANSLATED_TEXT = "Not translated: the next sync replaces it with the original's value.";
 
 const createBuilder = (
@@ -44,7 +43,7 @@ const createBuilder = (
 };
 
 /**
- * The custom fields form of a node (Decision 9): label, description (as the note), renderer and
+ * The custom fields form of a node: label, description (as the note), renderer and
  * options only. `required` has no client rule (the server validates and its issues come back
  * through `setErrors`); FormModel's `required()` always validates, so the label stays as it is.
  * `lockNonTranslatable` (a node from the original in a copy) disables the non-translatable fields;

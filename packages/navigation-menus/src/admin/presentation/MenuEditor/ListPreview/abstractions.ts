@@ -2,13 +2,13 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { ListNodePreviewIssue } from "~/admin/domain/ListNodePreview.js";
 import type { EditorHost } from "../EditorHost.js";
 
-/** What the not ready state names as missing (Decision 9, check N4). */
+/** What the not ready state names as missing. */
 export type ListPreviewNotReady = "title" | "data" | "both";
 
 /** Why a row has no URL: the type gave none, or the URL failed the safety check. */
 export type ListPreviewRowReason = "noUrl" | "unsafeUrl";
 
-/** What the invalid query state reads from the preview (Decision 10); the last answer's. */
+/** What the invalid query state reads from the preview; the last answer's. */
 export interface QueryInvalidPreviewSignal {
     hasDataIssue: boolean;
     hasQueryError: boolean;

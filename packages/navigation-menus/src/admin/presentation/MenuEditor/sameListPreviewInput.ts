@@ -3,7 +3,7 @@ import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 
 /**
  * Two sends of a list node give the same preview: same node, `data`, placement and title
- * emptiness (the preview's trigger key, 7c review I6a).
+ * emptiness (the preview's trigger key).
  */
 export const sameListPreviewInput = (a: EditorNode, b: EditorNode): boolean =>
     a.id === b.id &&

@@ -6,7 +6,6 @@ import type { IMenuEditorPresenter } from "../abstractions.js";
 import type { BuildLanguageLine, BuildLanguageState } from "../BuildStatus/abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 
-// Decision 14; the title is a placeholder.
 const TITLE = "Build details";
 const REBUILD_TEXT = "Rebuild menu";
 const LABEL_SEPARATOR = ", ";
@@ -61,7 +60,7 @@ const LanguageLineText = ({ line }: LanguageLineTextProps) => {
 };
 
 /**
- * The build status per group language (Decision 14); "Rebuild menu" (tertiary, as in the `States`
+ * The build status per group language; "Rebuild menu" (tertiary, as in the `States`
  * artboard section 7) closes it and rebuilds.
  */
 export const BuildDetailsDialog = observer(({ presenter }: BuildDetailsDialogProps) => {

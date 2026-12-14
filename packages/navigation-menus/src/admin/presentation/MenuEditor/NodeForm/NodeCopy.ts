@@ -1,9 +1,8 @@
 import type { NodeCopyInput, NodeCopyVm, NodeProblemVm } from "./NodeCopyVm.js";
 
-// Placeholders (7f Decision 11).
 const NOT_LIVE_TEXT = "The target of this node is unpublished or deleted. Pick another one.";
 
-/** The copy parts of the selected node's form (7f Decision 11). */
+/** The copy parts of the selected node's form. */
 export class NodeCopy {
     private constructor(private readonly input: NodeCopyInput) {}
 

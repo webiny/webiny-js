@@ -2,7 +2,6 @@ import React from "react";
 import { List, Tag, Tooltip } from "@webiny/admin-ui";
 import type { ListPreviewRow, ListPreviewRowReason } from "../ListPreview/abstractions.js";
 
-// Placeholders (plan 7g Decision 6; to the designer).
 const REASON_TAG: Record<ListPreviewRowReason, string> = {
     noUrl: "No URL",
     unsafeUrl: "Unsafe URL"

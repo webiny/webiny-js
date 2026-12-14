@@ -2,7 +2,7 @@ import { createFeature } from "@webiny/feature/admin";
 import { WbPageListFormPresenter as Abstraction } from "./abstractions.js";
 import { WbPageListFormPresenter } from "./WbPageListFormPresenter.js";
 
-/** Transient: every form resolves its own presenter (Decision 18). */
+/** Transient: every form resolves its own presenter. */
 export const WbPageListFormPresenterFeature = createFeature({
     name: "NavigationMenusWb/WbPageListFormPresenter",
     register(container) {

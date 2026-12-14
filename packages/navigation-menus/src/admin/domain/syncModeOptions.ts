@@ -1,6 +1,5 @@
 import type { SyncModeOption } from "./SyncModeOption.js";
 
-// Decision 8: labels from the brief; the descriptions are placeholders.
 export const SYNC_MODE_OPTIONS: SyncModeOption[] = [
     {
         value: "manual",

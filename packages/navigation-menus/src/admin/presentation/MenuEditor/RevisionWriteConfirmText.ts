@@ -3,7 +3,7 @@ import { SYNC_MODE_DRAFT_SENTENCE } from "./modeSwitchText.js";
 const COPIES_STAY_PUBLISHED_SENTENCE = "Its language copies stay published.";
 
 /**
- * The confirm of an unpublish or a rollback (Decision 17). A copy that switches to Draft gets the
+ * The confirm of an unpublish or a rollback. A copy that switches to Draft gets the
  * sync mode sentence in the same dialog.
  */
 export class RevisionWriteConfirmText {
