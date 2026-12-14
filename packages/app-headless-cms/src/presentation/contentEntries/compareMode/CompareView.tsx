@@ -386,7 +386,7 @@ const BaselinePane = createReactiveComponent(
     }
 );
 
-/** "Form  v2 · Draft  you are editing this" over the open revision. */
+/** "v2 · Draft  you are editing this" over the open revision. */
 const CurrentPaneHeader = createReactiveComponent(() => {
     const formPresenter = useContentEntryFormPresenter();
     const { entry, isDirty } = formPresenter.vm;
@@ -397,9 +397,6 @@ const CurrentPaneHeader = createReactiveComponent(() => {
                 "flex h-[48px] shrink-0 items-center gap-sm border-b-sm border-neutral-dimmed bg-neutral-base px-md"
             }
         >
-            <Text size={"sm"} className={"font-semibold text-neutral-primary"}>
-                Form
-            </Text>
             {meta ? (
                 <Tag
                     variant={"neutral-light"}

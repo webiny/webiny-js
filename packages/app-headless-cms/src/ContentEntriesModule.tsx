@@ -60,7 +60,6 @@ import { ShowRevisionListMenuItem } from "~/presentation/contentEntries/views/ac
 import { UnpublishEntryMenuItem } from "~/presentation/contentEntries/views/actions/UnpublishEntryMenuItem.js";
 import { CreateNewRevisionButton } from "~/presentation/contentEntries/views/actions/CreateNewRevisionButton.js";
 import { PublishOnlyButton } from "~/presentation/contentEntries/views/actions/PublishOnlyButton.js";
-import { ShowChangesButton } from "~/presentation/contentEntries/compareMode/ShowChangesButton.js";
 
 const { Browser } = InternalContentEntryListConfig;
 const { Actions } = InternalContentEntryEditorConfig;
@@ -168,7 +167,6 @@ export const ContentEntriesModule = () => {
             </InternalContentEntryListConfig>
             <InternalContentEntryEditorConfig>
                 <IsModelPublishable>
-                    <Actions.ButtonAction name={"showChanges"} element={<ShowChangesButton />} />
                     <Actions.ButtonAction
                         name={"revisionSelector"}
                         element={<RevisionSelector />}

@@ -16,6 +16,7 @@ import {
 import { usePanelRef } from "@webiny/app-admin/components/ResizablePanels/index.js";
 import { usePreviewDomain } from "@webiny/frontend-settings/exports/admin.js";
 import { ContentEntryFormContent } from "~/presentation/contentEntries/views/layout/ContentEntryFormContent.js";
+import { FormPaneHeader } from "~/presentation/contentEntries/views/FormPaneHeader.js";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { CompareModeFeature } from "~/presentation/contentEntries/compareMode/feature.js";
 import { CompareView } from "~/presentation/contentEntries/compareMode/CompareView.js";
@@ -113,20 +114,10 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                     onExpand={() => panes.open("form")}
                     className={"h-full bg-neutral-base"}
                 >
-                    <CompareView className={"h-full"}>
-                        <div className={"flex min-h-0 flex-1 flex-col bg-neutral-base"}>
-                            {/* In compare mode, the compare view puts its own header over the form. */}
-                            {comparing ? null : (
-                                <div className={"shrink-0 px-sm pt-sm"}>
-                                    <CollapsibleSidePanelHeader
-                                        label={"Form"}
-                                        side={"left"}
-                                        icon={<FormIcon />}
-                                        onCollapse={() => panes.collapse("form")}
-                                        className={"px-sm"}
-                                    />
-                                </div>
-                            )}
+                    <div className={"flex h-full flex-col bg-neutral-base"}>
+                        <FormPaneHeader onCollapse={() => panes.collapse("form")} />
+                        {/* Compare mode puts the baseline next to the form, inside this pane. */}
+                        <CompareView className={"min-h-0"}>
                             <div className={"min-h-0 flex-1 overflow-y-auto bg-neutral-light"}>
                                 {/*
                                  * The header stays white; the body is gray with the form as a white card
@@ -140,8 +131,8 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                                     className={"p-md [&>div:last-child]:px-md"}
                                 />
                             </div>
-                        </div>
-                    </CompareView>
+                        </CompareView>
+                    </div>
                 </CollapsibleSidePanel>
             );
 

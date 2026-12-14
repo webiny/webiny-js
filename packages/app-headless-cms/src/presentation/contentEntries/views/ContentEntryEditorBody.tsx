@@ -20,6 +20,7 @@ import { LayoutPanel } from "./LayoutPanel.js";
 import { CompareModeFeature } from "../compareMode/feature.js";
 import { CurrentRevisionHighlight } from "../compareMode/CurrentRevisionHighlight.js";
 import { CompareView } from "../compareMode/CompareView.js";
+import { FormPaneHeader } from "./FormPaneHeader.js";
 import { hasLivePreview } from "../preview/hasLivePreview.js";
 
 export interface ContentEntryEditorBodyProps {
@@ -141,7 +142,14 @@ export const ContentEntryEditorBody = createReactiveComponent(
                      * With a live preview, the preview puts the compare view around its form pane
                      * only, so its rail keeps the full height beside the other panels.
                      */}
-                    {hasLivePreview(vm.model) ? formArea : <CompareView>{formArea}</CompareView>}
+                    {hasLivePreview(vm.model) ? (
+                        formArea
+                    ) : (
+                        <div className={"flex min-w-0 flex-1 flex-col bg-neutral-base"}>
+                            {showWizard ? null : <FormPaneHeader />}
+                            <CompareView className={"min-h-0"}>{formArea}</CompareView>
+                        </div>
+                    )}
                     {sidePanels}
                 </div>
                 <RevisionDrawer />
