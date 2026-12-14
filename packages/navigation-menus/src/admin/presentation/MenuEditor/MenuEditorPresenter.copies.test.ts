@@ -501,12 +501,14 @@ describe("MenuEditorPresenter language copies", () => {
 
         expect(deleteMenu).toHaveBeenCalledWith("main-de");
         expect(onMenuDeleted).not.toHaveBeenCalled();
+        expect(notifier.success).toHaveBeenCalledWith("Main menu (Deutsch) deleted.");
         expect(presenter.vm.languageOptions.map(option => option.menuId)).toEqual(["main"]);
 
         presenter.delete.requestRootDelete();
         await presenter.delete.confirmDelete();
 
         expect(deleteMenu).toHaveBeenCalledWith("main");
+        expect(notifier.success).toHaveBeenLastCalledWith("Main menu deleted.");
         expect(onMenuDeleted).toHaveBeenCalledTimes(1);
     });
 
@@ -523,6 +525,7 @@ describe("MenuEditorPresenter language copies", () => {
         });
         await presenter.delete.confirmDelete();
 
+        expect(notifier.success).toHaveBeenCalledWith("Main menu (Deutsch) deleted.");
         expect(onMenuDeleted).toHaveBeenCalledTimes(1);
     });
 

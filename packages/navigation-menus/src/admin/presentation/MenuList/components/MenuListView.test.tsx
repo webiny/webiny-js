@@ -616,6 +616,17 @@ describe("MenuListView", () => {
         expect(within(dialog).getByRole("button", { name: "Delete menu" })).toBeTruthy();
     });
 
+    it("shows a toast after a delete", async () => {
+        await renderView({ summaries: [footer] });
+
+        const items = await openRowMenu("Footer");
+        fireEvent.click(within(items[5]).getByText("Delete"));
+        const dialog = await screen.findByRole("dialog");
+        fireEvent.click(within(dialog).getByRole("button", { name: "Delete menu" }));
+
+        expect(await screen.findByText("Footer deleted.")).toBeTruthy();
+    });
+
     it("opens the blocked dialog for an original with copies", async () => {
         await renderView({ summaries: [main, mainDe, mainFr] });
 
@@ -627,11 +638,11 @@ describe("MenuListView", () => {
         expect(dialog.textContent).toContain(
             "Main menu is the original of 2 language copies. Delete each copy, or detach it to keep it as its own menu. Then delete Main menu."
         );
-        // The line's title is the language label; the status line follows.
+        // The line's title is the language label; it has no status line (answer 135).
         expect(within(dialog).getByText("de-DE")).toBeTruthy();
-        expect(within(dialog).getByText("Published")).toBeTruthy();
         expect(within(dialog).getByText("fr-FR")).toBeTruthy();
-        expect(within(dialog).getByText("Draft")).toBeTruthy();
+        expect(within(dialog).queryByText("Published")).toBeNull();
+        expect(within(dialog).queryByText("Draft")).toBeNull();
         expect(within(dialog).getAllByRole("button", { name: "Detach" })).toHaveLength(2);
         expect(within(dialog).getAllByRole("button", { name: "Delete" })).toHaveLength(2);
         expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();

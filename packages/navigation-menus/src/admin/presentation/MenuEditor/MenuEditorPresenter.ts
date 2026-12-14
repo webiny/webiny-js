@@ -1077,15 +1077,16 @@ class MenuEditorPresenterImpl
             slug: group.slug,
             languageLabel,
             copies,
-            onDeleted: deletedId => {
+            onDeleted: deleted => {
                 if (this.disposed) {
                     return;
                 }
-                if (deletedId === openMenuId) {
+                this.notifier?.success(deleted.text());
+                if (deleted.menuId === openMenuId) {
                     onMenuDeleted();
                     return;
                 }
-                this.copyRemoved(deletedId);
+                this.copyRemoved(deleted.menuId);
             }
         });
     }

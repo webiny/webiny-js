@@ -16,6 +16,7 @@ import { DuplicateMenuPresenter } from "../Lifecycle/DuplicateMenu/abstractions.
 import { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.js";
 import type { MenuDeleteBlockedCopy } from "../Lifecycle/DeleteMenu/abstractions.js";
 import { BlockedCopy } from "../Lifecycle/DeleteMenu/BlockedCopy.js";
+import type { DeletedMenu } from "../Lifecycle/DeleteMenu/DeletedMenu.js";
 import { MenuListPresenter as Abstraction } from "./abstractions.js";
 import type {
     IMenuListPresenter,
@@ -188,7 +189,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
         await this.listPresenter.actions.refresh();
     }
 
-    requestDelete(menuId: string): void {
+    requestDelete(menuId: string, onDeleted?: (menu: DeletedMenu) => void): void {
         const row = this.findRow(menuId);
         if (!row || !row.canDelete) {
             return;
@@ -214,11 +215,12 @@ class MenuListPresenterImpl implements IMenuListPresenter {
             slug: row.slug,
             languageLabel,
             copies,
-            onDeleted: deletedId => {
+            onDeleted: deleted => {
+                onDeleted?.(deleted);
                 if (this.disposed) {
                     return;
                 }
-                runInAction(() => this.dataSource?.hide(deletedId));
+                runInAction(() => this.dataSource?.hide(deleted.menuId));
                 void this.listPresenter.actions.refresh();
             },
             // A HasCopies answer: the server's ids, from the summaries the list loaded.

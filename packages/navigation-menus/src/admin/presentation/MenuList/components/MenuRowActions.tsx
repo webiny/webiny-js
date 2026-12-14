@@ -46,6 +46,12 @@ export const MenuRowActions = ({ row, presenter }: MenuRowActionsProps) => {
         toast.showSuccessToast({ title: REBUILD_STARTED });
     };
 
+    const deleteRow = () => {
+        presenter.requestDelete(row.id, menu => {
+            toast.showSuccessToast({ title: menu.text() });
+        });
+    };
+
     const trigger = (
         <IconButton
             icon={<MoreVerticalIcon />}
@@ -62,7 +68,7 @@ export const MenuRowActions = ({ row, presenter }: MenuRowActionsProps) => {
                 text={"Delete"}
                 variant={"destructive"}
                 disabled={!row.canDelete}
-                onClick={() => presenter.requestDelete(row.id)}
+                onClick={() => deleteRow()}
             />
         </OptionalDisabledReason>
     );

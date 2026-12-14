@@ -5,6 +5,7 @@ import { DomainError, Result } from "@webiny/feature/admin";
 import { NavigationMenuHasCopiesError } from "~/admin/domain/errors.js";
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
+import type { DeletedMenu } from "./DeletedMenu.js";
 import { DeleteMenuPresenter as Abstraction } from "./abstractions.js";
 import type { DeleteMenuOpenInput, MenuDeleteBlockedCopy } from "./abstractions.js";
 import { DeleteMenuPresenter } from "./DeleteMenuPresenter.js";
@@ -127,7 +128,10 @@ describe("DeleteMenuPresenter", () => {
 
             expect(deleteMenu).toHaveBeenCalledWith("main");
             expect(presenter.vm.dialog).toBeNull();
-            expect(onDeleted).toHaveBeenCalledWith("main");
+            expect(onDeleted).toHaveBeenCalledTimes(1);
+            const deleted: DeletedMenu = onDeleted.mock.calls[0][0];
+            expect(deleted.menuId).toBe("main");
+            expect(deleted.text()).toBe("Main menu deleted.");
         });
 
         it("keeps the dialog open with the error on a failure", async () => {
@@ -262,7 +266,12 @@ describe("DeleteMenuPresenter", () => {
             await presenter.confirmDelete();
 
             expect(deleteMenu).toHaveBeenCalledWith("main-de");
-            expect(onDeleted).toHaveBeenCalledWith("main-de");
+            expect(onDeleted).toHaveBeenCalledTimes(1);
+            const deleted: DeletedMenu = onDeleted.mock.calls[0][0];
+            expect(deleted.menuId).toBe("main-de");
+            expect(deleted.title).toBe("Hauptmenü");
+            expect(deleted.languageName).toBe("German");
+            expect(deleted.text()).toBe("Hauptmenü (German) deleted.");
             expect(blocked()).toEqual({
                 kind: "blocked",
                 menuId: "main",

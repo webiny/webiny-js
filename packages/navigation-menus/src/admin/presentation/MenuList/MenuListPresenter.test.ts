@@ -841,7 +841,8 @@ describe("MenuListPresenter", () => {
     describe("delete", () => {
         it("confirms, deletes, closes, and keeps the row hidden after the refresh", async () => {
             await setup();
-            presenter.requestDelete("footer");
+            const onDeleted = vi.fn();
+            presenter.requestDelete("footer", onDeleted);
             expect(presenter.delete.vm.dialog).toEqual({
                 kind: "confirm",
                 menuId: "footer",
@@ -856,6 +857,8 @@ describe("MenuListPresenter", () => {
             await presenter.delete.confirmDelete();
 
             expect(deleteMenu).toHaveBeenCalledWith("footer");
+            expect(onDeleted).toHaveBeenCalledTimes(1);
+            expect(onDeleted.mock.calls[0][0].text()).toBe("Footer deleted.");
             expect(presenter.delete.vm.dialog).toBeNull();
             await vi.waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
             await settle();
