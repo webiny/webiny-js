@@ -53,8 +53,8 @@ publish guards).
   still exits 0 and publishes an `index` that references the missing chunk ("Loading chunk n failed" in the admin).
   Redeploy fixes it. Root cause: `packages/project-aws/src/pulumi/utils/uploadFolderToS3.ts:172-180` (no retry, errors
   swallowed, `index.html` not uploaded last). Not fixed.
-- **Tests**: `api-workflows` full runs can show `EADDRINUSE :::8001` flakes when another test run holds the port
-  (including a subagent's leftover background run); re-run the failed files alone. Storage-backed suites:
+- **Tests**: `EADDRINUSE :::8001` means another ddb test run (another session or agent) holds the dynalite port; it is
+  not a test or setup bug. Re-run the failed files alone. Storage-backed suites:
   `WEBINY_STORAGE=sql` locally; CI runs `ddb` and `ddb-os,ddb`.
 - **Subagents**: architect agents are read-only and cannot write plan files (save their output yourself). Tell
   implementers to run tests in the foreground only and leave nothing running.
