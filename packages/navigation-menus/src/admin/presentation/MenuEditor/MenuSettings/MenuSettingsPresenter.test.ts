@@ -60,6 +60,7 @@ import { NodeFormPresenter } from "../NodeForm/NodeFormPresenter.js";
 import { RevisionsPresenter } from "../Revisions/RevisionsPresenter.js";
 import type { MenuSettingsPresenter as Abstraction } from "./abstractions.js";
 import { MenuSettingsPresenter } from "./MenuSettingsPresenter.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 interface ISetupOptions {
     canEdit?: boolean;
@@ -351,6 +352,7 @@ describe("MenuSettingsPresenter", () => {
             execute: vi.fn()
         } as unknown as DuplicateMenuGroupUseCase.Interface);
         container.register(DuplicateMenuPresenter);
+        PendingRevisionIssuesFeature.register(container);
         container.register(MenuEditorPresenter);
         editor = container.resolve(EditorAbstraction);
         editor.setSettingsFieldConfigs([CMS_FIELD, PER_MODEL_FIELD]);

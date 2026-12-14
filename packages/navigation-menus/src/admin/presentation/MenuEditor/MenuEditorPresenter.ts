@@ -26,6 +26,7 @@ import type {
 } from "~/admin/domain/MenuDetails.js";
 import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import type { NavigationMenuStaleErrorData } from "~/admin/domain/errors.js";
+import type { NavigationMenuValidationIssue } from "~/admin/domain/errors.js";
 import { canHaveChildren, canMoveTo } from "~/admin/domain/menuTree/canMoveTo.js";
 import type {
     EditorNode,
@@ -131,6 +132,8 @@ import { QuietReload } from "./QuietReload.js";
 import type { QuietReloadHost } from "./QuietReloadHost.js";
 import { RevisionWriteConfirmText } from "./RevisionWriteConfirmText.js";
 import { RevisionWrites } from "./RevisionWrites.js";
+import type { RevisionOpener } from "./RevisionOpener.js";
+import { PendingRevisionIssues } from "./PendingRevisionIssues/abstractions.js";
 import type { RevisionWritesHost } from "./RevisionWritesHost.js";
 import { searchNodes } from "./searchNodes.js";
 import { staleSaveText } from "./staleSaveText.js";
@@ -177,6 +180,7 @@ class MenuEditorPresenterImpl
         CopyEditorHost
 {
     notifier: EditorNotifier | null = null;
+    revisionOpener: RevisionOpener | null = null;
     private configs: NodeTypeConfig[] = [];
     /** The route params of the last `load`; a delete of the latest revision loads them again. */
     lastLoadInput: MenuEditorLoadInput | null = null;
@@ -213,6 +217,8 @@ class MenuEditorPresenterImpl
     private generalIssues: string[] = [];
     /** Bumped when a rejected write selects a flagged node: the form focuses its first error. */
     private focusErrors = 0;
+    /** The last load applied the issues kept for its revision; the node form focuses them once. */
+    private openedWithStoredIssues = false;
     menuIssues: MenuIssues = NO_MENU_ISSUES;
     saveWarnings: SettingsWarning[] = [];
     readonly draft: MenuDraft;
@@ -246,6 +252,7 @@ class MenuEditorPresenterImpl
         public readonly detach: DetachCopyPresenter.Interface,
         deletePresenter: DeleteMenuPresenter.Interface,
         public readonly copyEditor: CopyEditorPresenter.Interface,
+        private readonly pendingIssues: PendingRevisionIssues.Interface,
         private readonly listLanguages: ListLanguagesUseCase.Interface | undefined
     ) {
         this.delete = deletePresenter;
@@ -255,7 +262,8 @@ class MenuEditorPresenterImpl
             this,
             publishMenu,
             unpublishMenu,
-            deleteMenuRevision
+            deleteMenuRevision,
+            pendingIssues
         );
         this.editorCopies = new EditorCopies(this);
         makeAutoObservable<
@@ -284,10 +292,12 @@ class MenuEditorPresenterImpl
             | "unpublishMenu"
             | "deleteMenuRevision"
             | "localStorage"
+            | "pendingIssues"
             | "listLanguages"
         >(this, {
             vm: computed,
             notifier: false,
+            revisionOpener: false,
             configs: observableRef,
             lastLoadInput: false,
             disposed: false,
@@ -338,6 +348,7 @@ class MenuEditorPresenterImpl
             deleteMenuRevision: false,
             permissions: false,
             localStorage: false,
+            pendingIssues: false,
             listLanguages: false
         });
         // First: `vm` reads the copy filter, and the attaches below may observe `vm` at once.
@@ -351,6 +362,10 @@ class MenuEditorPresenterImpl
 
     get focusErrorRequest(): number {
         return this.focusErrors;
+    }
+
+    get openedWithIssues(): boolean {
+        return this.openedWithStoredIssues;
     }
 
     get vm(): MenuEditorVm {
@@ -418,6 +433,10 @@ class MenuEditorPresenterImpl
 
     setNotifier(notifier: EditorNotifier): void {
         this.notifier = notifier;
+    }
+
+    setRevisionOpener(open: RevisionOpener): void {
+        this.revisionOpener = open;
     }
 
     setNodeTypeConfigs(configs: NodeTypeConfig[]): void {
@@ -498,6 +517,10 @@ class MenuEditorPresenterImpl
                 hasPublished: details.token.publishedRevisionId !== null,
                 latest: !isRevisionView
             });
+            const storedIssues = this.pendingIssues.take(details.menu.id);
+            if (storedIssues !== null) {
+                this.openWithIssues(storedIssues);
+            }
         });
         this.copyEditor.start();
         this.buildEndReaction = reaction(
@@ -919,6 +942,7 @@ class MenuEditorPresenterImpl
             return false;
         }
         const saved = result.value;
+        this.pendingIssues.clear();
         runInAction(() => {
             this.saving = false;
             this.adoptSave(saved);
@@ -963,6 +987,7 @@ class MenuEditorPresenterImpl
             return;
         }
         const published = result.value;
+        this.pendingIssues.clear();
         runInAction(() => {
             this.saving = false;
             this.adoptPublish(published);
@@ -1347,6 +1372,7 @@ class MenuEditorPresenterImpl
         this.generalIssues = [];
         this.menuIssues = NO_MENU_ISSUES;
         this.saveWarnings = [];
+        this.openedWithStoredIssues = false;
         this.draft.reset();
     }
 
@@ -1477,18 +1503,10 @@ class MenuEditorPresenterImpl
     showWriteError(error: MenuWriteError): void {
         if (error.is("NavigationMenus/Menu/ValidationError")) {
             const issues = error.data?.issues;
-            const mapped = mapValidationIssues(Array.isArray(issues) ? issues : []);
-            this.nodeIssues = mapped.byNode;
-            this.generalIssues = mapped.general;
-            this.menuIssues = mapped.menu;
-            const firstNode = this.firstNodeWithIssues();
-            if (firstNode !== null) {
-                this.select(firstNode);
-                this.focusErrors++;
-            }
-            const hasSettingsErrors =
-                mapped.menu.title !== null || Object.keys(mapped.menu.settings).length > 0;
-            if (hasSettingsErrors) {
+            const revisionIssues = Array.isArray(issues) ? issues : [];
+            this.applyIssues(revisionIssues);
+            this.openedWithStoredIssues = false;
+            if (this.hasMenuIssues()) {
                 // The drawer does not open by itself: the toast offers it.
                 this.notifier?.errorWithAction(FIX_SETTINGS_ERRORS_TEXT, {
                     text: OPEN_SETTINGS_TEXT,
@@ -1521,6 +1539,35 @@ class MenuEditorPresenterImpl
             return;
         }
         this.notifier?.error(error.message);
+    }
+
+    /**
+     * Flags the issues' nodes, the general and the menu issues, and selects the first flagged
+     * node for the node form to focus.
+     */
+    private applyIssues(issues: NavigationMenuValidationIssue[]): void {
+        const mapped = mapValidationIssues(issues);
+        this.nodeIssues = mapped.byNode;
+        this.generalIssues = mapped.general;
+        this.menuIssues = mapped.menu;
+        const firstNode = this.firstNodeWithIssues();
+        if (firstNode !== null) {
+            this.select(firstNode);
+            this.focusErrors++;
+        }
+    }
+
+    /** Issues kept from a refused publish or rollback; with issues in settings only, those open. */
+    private openWithIssues(issues: NavigationMenuValidationIssue[]): void {
+        this.applyIssues(issues);
+        this.openedWithStoredIssues = true;
+        if (this.firstNodeWithIssues() === null && this.hasMenuIssues()) {
+            this.menuSettings.open();
+        }
+    }
+
+    private hasMenuIssues(): boolean {
+        return this.menuIssues.title !== null || Object.keys(this.menuIssues.settings).length > 0;
     }
 
     /** In tree order. */
@@ -1831,6 +1878,7 @@ export const MenuEditorPresenter = Abstraction.createImplementation({
         DetachCopyPresenter,
         DeleteMenuPresenter,
         CopyEditorPresenter,
+        PendingRevisionIssues,
         [ListLanguagesUseCase, { optional: true }]
     ]
 });

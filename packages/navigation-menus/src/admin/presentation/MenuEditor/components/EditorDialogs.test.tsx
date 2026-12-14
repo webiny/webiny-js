@@ -50,6 +50,7 @@ import { ListPreviewPresenter } from "../ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "../MenuSettings/MenuSettingsPresenter.js";
 import { moveInCopyStorageKey } from "../moveInCopyStorageKey.js";
 import { EditorDialogs } from "./EditorDialogs.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 /* No SVG transform in the test runner. */
 vi.mock("@webiny/icons/category.svg", () => ({ ReactComponent: () => null }));
@@ -293,6 +294,7 @@ const setup = async (options: ISetupOptions = {}): Promise<ISetup> => {
     container.register(LanguageCopiesPresenter);
     registerIdentifierFakes(container);
     container.register(DuplicateMenuPresenter);
+    PendingRevisionIssuesFeature.register(container);
     container.register(MenuEditorPresenter);
 
     const presenter = container.resolve(Abstraction);

@@ -49,6 +49,7 @@ import { NodeFormPresenter } from "../NodeForm/NodeFormPresenter.js";
 import { ListPreviewPresenter } from "../ListPreview/ListPreviewPresenter.js";
 import { MenuSettingsPresenter } from "../MenuSettings/MenuSettingsPresenter.js";
 import { NodeTreePanel } from "./NodeTreePanel.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 /* No SVG transform in the test runner. */
 vi.mock("@webiny/icons/category.svg", () => ({ ReactComponent: () => null }));
@@ -327,6 +328,7 @@ const createPresenter = async (options: ISetupOptions = {}): Promise<Abstraction
     container.register(LanguageCopiesPresenter);
     registerIdentifierFakes(container);
     container.register(DuplicateMenuPresenter);
+    PendingRevisionIssuesFeature.register(container);
     container.register(MenuEditorPresenter);
     const presenter = container.resolve(Abstraction);
     presenter.setNodeTypeConfigs(CONFIGS);
