@@ -29,7 +29,6 @@
     "@webiny/project-extensions": "0.0.0",
     "@webiny/utils": "0.0.0",
     "@webiny/workflows": "0.0.0",
-    "@webiny/workflows-cms": "0.0.0",
     "mobx": "^7.1.8",
     "react": "19.3.1"
   },

@@ -1,9 +1,9 @@
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { isCmsNamespace } from "@webiny/workflows-cms/api/utils/appName.js";
 import type { ReviewData } from "@webiny/workflows/api/domain/review/types.js";
 import { ActivityActor } from "~/api/domain/ActivityActor.js";
 import { CorrelationId } from "~/api/domain/CorrelationId.js";
 import { EntryTarget } from "~/api/domain/EntryTarget.js";
+import { ReviewNamespace } from "~/api/domain/ReviewNamespace.js";
 import type { ActivitySubject } from "~/api/domain/types.js";
 import { ActivityWriter } from "~/api/features/writeActivity/index.js";
 import { ReviewActivityRecorder as Abstraction } from "./abstractions.js";
@@ -28,7 +28,7 @@ class ReviewActivityRecorderImpl implements Abstraction.Interface {
         try {
             const { review } = params;
 
-            if (!isCmsNamespace(review.model)) {
+            if (!ReviewNamespace.from(review.model).isCmsEntry()) {
                 this.logger.info(
                     { action: params.action, model: review.model },
                     "[activity-log] Skipping review activity: only CMS entry reviews are recorded, Website Builder reviews are out of scope."
