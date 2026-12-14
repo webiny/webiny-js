@@ -7,6 +7,7 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { FormView } from "@webiny/app-admin";
 import { Alert } from "@webiny/admin-ui";
 import { Button } from "@webiny/admin-ui";
+import { cn } from "@webiny/admin-ui";
 import { IconButton } from "@webiny/admin-ui";
 import { Loader } from "@webiny/admin-ui";
 import { SegmentedControl } from "@webiny/admin-ui";
@@ -416,6 +417,7 @@ const CurrentPaneHeader = createReactiveComponent(() => {
 interface CompareViewProps {
     /** The open revision's form, in its scroll container. */
     children: React.ReactNode;
+    className?: string;
 }
 
 /**
@@ -424,14 +426,17 @@ interface CompareViewProps {
  * it shows the form alone. The form stays at the same place in the tree either way, so turning
  * compare mode on or off does not render it again from scratch.
  */
-export const CompareView = createReactiveComponent(({ children }: CompareViewProps) => {
+export const CompareView = createReactiveComponent(({ children, className }: CompareViewProps) => {
     const { presenter } = useFeature(CompareModeFeature);
     const comparing = presenter.vm.enabled;
     const { baselineRef, currentRef, onBaselineScroll } = useScrollTogether(presenter);
     useChangeShortcuts(presenter, comparing);
 
     return (
-        <div className={"flex min-w-0 flex-1 flex-col"} data-compare-view={comparing || undefined}>
+        <div
+            className={cn("flex min-w-0 flex-1 flex-col", className)}
+            data-compare-view={comparing || undefined}
+        >
             {comparing ? <CompareToolbar /> : null}
             <div className={"flex min-h-0 flex-1"}>
                 {comparing ? (

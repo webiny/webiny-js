@@ -18,6 +18,7 @@ import { usePreviewDomain } from "@webiny/frontend-settings/exports/admin.js";
 import { ContentEntryFormContent } from "~/presentation/contentEntries/views/layout/ContentEntryFormContent.js";
 import { useContentEntryFormPresenter } from "~/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { CompareModeFeature } from "~/presentation/contentEntries/compareMode/feature.js";
+import { CompareView } from "~/presentation/contentEntries/compareMode/CompareView.js";
 import { PreviewPane } from "./PreviewPane.js";
 import { PreviewDomainStatus } from "./PreviewDomainStatus.js";
 import { useLivePreviewPresenter } from "./useLivePreviewPresenter.js";
@@ -112,33 +113,35 @@ export const PreviewDecorator = ContentEntryFormContent.createDecorator(Original
                     onExpand={() => panes.open("form")}
                     className={"h-full bg-neutral-base"}
                 >
-                    <div className={"flex h-full flex-col bg-neutral-base"}>
-                        {/* In compare mode, the compare view puts its own header over the form. */}
-                        {comparing ? null : (
-                            <div className={"shrink-0 px-sm pt-sm"}>
-                                <CollapsibleSidePanelHeader
-                                    label={"Form"}
-                                    side={"left"}
-                                    icon={<FormIcon />}
-                                    onCollapse={() => panes.collapse("form")}
-                                    className={"px-sm"}
+                    <CompareView className={"h-full"}>
+                        <div className={"flex min-h-0 flex-1 flex-col bg-neutral-base"}>
+                            {/* In compare mode, the compare view puts its own header over the form. */}
+                            {comparing ? null : (
+                                <div className={"shrink-0 px-sm pt-sm"}>
+                                    <CollapsibleSidePanelHeader
+                                        label={"Form"}
+                                        side={"left"}
+                                        icon={<FormIcon />}
+                                        onCollapse={() => panes.collapse("form")}
+                                        className={"px-sm"}
+                                    />
+                                </div>
+                            )}
+                            <div className={"min-h-0 flex-1 overflow-y-auto bg-neutral-light"}>
+                                {/*
+                                 * The header stays white; the body is gray with the form as a white card
+                                 * in it. 16px around the card and 16px inside it at the sides, to leave
+                                 * the nested blocks room. The card is the last child; the notice above it
+                                 * keeps the card's outer width.
+                                 */}
+                                <Original
+                                    {...props}
+                                    width={"100%"}
+                                    className={"p-md [&>div:last-child]:px-md"}
                                 />
                             </div>
-                        )}
-                        <div className={"min-h-0 flex-1 overflow-y-auto bg-neutral-light"}>
-                            {/*
-                             * The header stays white; the body is gray with the form as a white card
-                             * in it. 16px around the card and 16px inside it at the sides, to leave
-                             * the nested blocks room. The card is the last child; the notice above it
-                             * keeps the card's outer width.
-                             */}
-                            <Original
-                                {...props}
-                                width={"100%"}
-                                className={"p-md [&>div:last-child]:px-md"}
-                            />
                         </div>
-                    </div>
+                    </CompareView>
                 </CollapsibleSidePanel>
             );
 

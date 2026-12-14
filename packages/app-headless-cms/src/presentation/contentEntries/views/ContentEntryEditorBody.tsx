@@ -20,6 +20,7 @@ import { LayoutPanel } from "./LayoutPanel.js";
 import { CompareModeFeature } from "../compareMode/feature.js";
 import { CurrentRevisionHighlight } from "../compareMode/CurrentRevisionHighlight.js";
 import { CompareView } from "../compareMode/CompareView.js";
+import { hasLivePreview } from "../preview/hasLivePreview.js";
 
 export interface ContentEntryEditorBodyProps {
     /** The revision to load, `"new"` for a new entry, or `null` for none. */
@@ -104,6 +105,13 @@ export const ContentEntryEditorBody = createReactiveComponent(
             );
         }
 
+        const formArea = (
+            <ScrollArea fullScreen={false} className={"min-w-0 flex-1"}>
+                {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
+                {content}
+            </ScrollArea>
+        );
+
         // The wizard takes the whole editor, so the panels beside the form wait for it.
         let sidePanels: React.ReactNode = null;
         if (!showWizard) {
@@ -129,12 +137,11 @@ export const ContentEntryEditorBody = createReactiveComponent(
                 />
                 <div className={fullScreen ? "flex h-main-content" : "flex min-h-0 flex-1"}>
                     {showWizard ? null : <LayoutPanel />}
-                    <CompareView>
-                        <ScrollArea fullScreen={false} className={"min-w-0 flex-1"}>
-                            {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
-                            {content}
-                        </ScrollArea>
-                    </CompareView>
+                    {/*
+                     * With a live preview, the preview puts the compare view around its form pane
+                     * only, so its rail keeps the full height beside the other panels.
+                     */}
+                    {hasLivePreview(vm.model) ? formArea : <CompareView>{formArea}</CompareView>}
                     {sidePanels}
                 </div>
                 <RevisionDrawer />
