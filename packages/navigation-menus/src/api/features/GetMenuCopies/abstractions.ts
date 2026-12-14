@@ -1,13 +1,12 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
 import type { NavigationMenuStatus } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuBuildError } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { TranslationFlagCounts } from "~/api/domain/translationFlags.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface MenuCopyStatus {
     menuId: string;

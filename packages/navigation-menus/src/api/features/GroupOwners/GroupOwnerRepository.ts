@@ -1,9 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import {
-    CreateEntryDataFactory,
-    UpdateEntryDataFactory
-} from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { CreateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { CreateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
@@ -11,17 +9,13 @@ import { GetLatestEntriesByIdsRepository } from "@webiny/api-headless-cms/featur
 import { NavigationMenuGroupOwnerTransformer } from "~/api/features/Transformers/NavigationMenuGroupOwnerTransformer/abstractions.js";
 import { GroupOwnerRepository as RepositoryAbstraction } from "./abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import {
-    NAVIGATION_MENU_GROUP_OWNER_MODEL_ID,
-    ENTRY_NOT_FOUND_CODE
-} from "~/api/domain/constants.js";
+import { NAVIGATION_MENU_GROUP_OWNER_MODEL_ID } from "~/api/domain/constants.js";
+import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
 import { groupOwnerRecordId } from "~/api/domain/recordIds.js";
-import type {
-    NavigationMenuBuildError,
-    NavigationMenuGroupOwner,
-    NavigationMenuGroupOwnerPatch,
-    NavigationMenuGroupOwnerValues
-} from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuBuildError } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupOwnerValues } from "~/api/domain/NavigationMenuGroupOwner.js";
 
 class GroupOwnerRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -79,10 +73,11 @@ class GroupOwnerRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
+            const recordIds = groupKeys.map(key => groupOwnerRecordId(key));
             const entriesResult =
                 await this.getLatestEntriesByIdsRepository.execute<NavigationMenuGroupOwnerValues>(
                     modelResult.value,
-                    groupKeys.map(key => groupOwnerRecordId(key))
+                    recordIds
                 );
             if (entriesResult.isFail()) {
                 return Result.fail(NavigationMenuPersistenceError.from(entriesResult.error));
@@ -117,9 +112,10 @@ class GroupOwnerRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(entryResult.error));
             }
 
-            const stored = entryResult.isOk()
-                ? this.transformer.fromStorage(entryResult.value)
-                : undefined;
+            let stored: NavigationMenuGroupOwner | undefined;
+            if (entryResult.isOk()) {
+                stored = this.transformer.fromStorage(entryResult.value);
+            }
 
             if (expectedOwnerToken !== undefined && stored?.ownerToken !== expectedOwnerToken) {
                 return Result.ok(null);
@@ -149,23 +145,36 @@ class GroupOwnerRepositoryImpl implements RepositoryAbstraction.Interface {
                 }
             }
 
+            let ownerToken = patch.ownerToken;
+            if (ownerToken === undefined) {
+                ownerToken = stored?.ownerToken;
+            }
+            let buildTaskId = patch.buildTaskId;
+            if (buildTaskId === undefined) {
+                buildTaskId = stored?.buildTaskId;
+            }
+            let heartbeatAt = patch.heartbeatAt;
+            if (heartbeatAt === undefined) {
+                heartbeatAt = stored?.heartbeatAt;
+            }
+            let handledRequestId = patch.handledRequestId;
+            if (handledRequestId === undefined) {
+                handledRequestId = stored?.handledRequestId;
+            }
+            let stoppedRequestId = patch.stoppedRequestId;
+            if (stoppedRequestId === undefined) {
+                stoppedRequestId = stored?.stoppedRequestId;
+            }
+
             const values = this.transformer.toStorage({
                 groupKey,
-                ownerToken: patch.ownerToken === undefined ? stored?.ownerToken : patch.ownerToken,
-                buildTaskId:
-                    patch.buildTaskId === undefined ? stored?.buildTaskId : patch.buildTaskId,
-                heartbeatAt:
-                    patch.heartbeatAt === undefined ? stored?.heartbeatAt : patch.heartbeatAt,
+                ownerToken,
+                buildTaskId,
+                heartbeatAt,
                 everBuilt: patch.everBuilt ?? stored?.everBuilt ?? false,
                 slugConflict: patch.slugConflict ?? stored?.slugConflict ?? false,
-                handledRequestId:
-                    patch.handledRequestId === undefined
-                        ? stored?.handledRequestId
-                        : patch.handledRequestId,
-                stoppedRequestId:
-                    patch.stoppedRequestId === undefined
-                        ? stored?.stoppedRequestId
-                        : patch.stoppedRequestId,
+                handledRequestId,
+                stoppedRequestId,
                 deletionsHandledAt: { ...stored?.deletionsHandledAt, ...patch.deletionsHandledAt },
                 buildErrors,
                 syncHandledAt: { ...stored?.syncHandledAt, ...patch.syncHandledAt },
@@ -173,10 +182,11 @@ class GroupOwnerRepositoryImpl implements RepositoryAbstraction.Interface {
             });
 
             if (!entryResult.isOk()) {
+                const createValues = values as NavigationMenuGroupOwnerValues;
                 const { entry } =
                     await this.createEntryDataFactory.create<NavigationMenuGroupOwnerValues>(
                         modelResult.value,
-                        { id, values: values as NavigationMenuGroupOwnerValues }
+                        { id, values: createValues }
                     );
                 const createResult = await this.createEntryRepository.execute(
                     modelResult.value,

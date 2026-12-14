@@ -4,10 +4,8 @@ import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissi
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { GroupMembersRepository } from "~/api/features/GroupMembers/abstractions.js";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 
 class GetMenuGroupDuplicateStatusUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

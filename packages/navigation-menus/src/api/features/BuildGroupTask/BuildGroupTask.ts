@@ -1,5 +1,6 @@
 import "@webiny/background-tasks/api/types.js";
-import { TaskDefinition, TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
+import { TaskDefinition } from "@webiny/api-core/exports/api/tasks.js";
+import { TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
 import { NotifyRecordChangeUseCase } from "@webiny/api-core/features/websockets/index.js";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
@@ -25,19 +26,19 @@ import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 import type { NavigationMenuBuildError } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuGroupRequest } from "~/api/domain/NavigationMenuGroupRequest.js";
-import type {
-    NavigationMenuBuild,
-    NavigationMenuBuildKey
-} from "~/api/domain/NavigationMenuBuild.js";
+import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
+import type { NavigationMenuBuildKey } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
-import type { BuildGroupTaskInput, BuildGroupTaskOutput } from "./types.js";
+import type { BuildGroupTaskInput } from "./types.js";
+import type { BuildGroupTaskOutput } from "./types.js";
 
 type IRunParams = TaskHandler.RunParams<BuildGroupTaskInput, BuildGroupTaskOutput>;
 type IController = IRunParams["controller"];
 
-/** Every menu of the pass is built, cleanup is done; the task goes on with step 7. */
+/** Every menu of the pass is built, cleanup is done; the task goes on to finish. */
 interface IPassFinished {
     status: "finished";
 }
@@ -147,7 +148,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         let lostOwnership = false;
 
         while (input.released !== true) {
-            // 1. Owner and request. The heartbeat update checks the token in the same read.
+            // Owner and request. The heartbeat update checks the token in the same read.
             const requestResult = await this.requests.get(groupKey);
             if (requestResult.isFail()) {
                 // A read or write failed: the next iteration retries with the same progress.
@@ -218,7 +219,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 });
             }
 
-            // 7. Finish, unless the request changed during the pass.
+            // Finish, unless the request changed during the pass.
             const latestResult = await this.requests.get(groupKey);
             if (latestResult.isFail()) {
                 // A read or write failed: the next iteration retries with the same progress.
@@ -265,9 +266,11 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             break;
         }
 
-        // The run ended (the group was released, or another task owns it now): the admin tabs of
-        // the identity that started the build read the group's build state back. Sent once per
-        // run; an iteration that only repeats the post-release check sent it already.
+        /*
+         * The run ended (the group was released, or another task owns it now): the admin tabs of
+         * the identity that started the build read the group's build state back. Sent once per
+         * run; an iteration that only repeats the post-release check sent it already.
+         */
         if (input.released !== true) {
             try {
                 await this.notifyRecordChange.execute({
@@ -287,9 +290,11 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return controller.response.done();
         }
 
-        // After the release. A request stored between the last check and the release found a
-        // live owner and started no task: start one for it. A failure here continues with
-        // `released: true`, so the next iteration repeats only this check.
+        /*
+         * After the release. A request stored between the last check and the release found a
+         * live owner and started no task: start one for it. A failure here continues with
+         * `released: true`, so the next iteration repeats only this check.
+         */
         const afterResult = await this.requests.get(groupKey);
         if (afterResult.isFail()) {
             return controller.response.continue({
@@ -330,11 +335,11 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         return controller.response.done();
     }
 
-    /** Steps 2 to 6 of one pass. */
+    /** One pass: reads, build and cleanup. */
     private async runPass(params: IPassParams): Promise<IPassOutcome> {
         const { groupKey, request } = params;
 
-        // 2. Every read of the pass, one call each.
+        // Every read of the pass, one call each.
         const groupResult = await this.groups.get(groupKey);
         if (groupResult.isFail()) {
             return { status: "failed", error: groupResult.error };
@@ -348,7 +353,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
         const listedBuilds = groupBuildsResult.value;
 
         if (!group) {
-            // 3. The root was deleted.
+            // The root was deleted.
             return this.removeGroup({ ...params, groupBuilds: listedBuilds });
         }
 
@@ -357,8 +362,10 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return { status: "failed", error: settingsResult.error };
         }
 
-        // The members are read by id, so a menu the group list still shows after it left the
-        // group is not built, and one the list has not caught up with is.
+        /*
+         * The members are read by id, so a menu the group list still shows after it left the
+         * group is not built, and one the list has not caught up with is.
+         */
         const membersResult = await this.groupMembers.execute(groupKey);
         if (membersResult.isFail()) {
             return { status: "failed", error: membersResult.error };
@@ -375,17 +382,17 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return { status: "failed", error: publishedResult.error };
         }
 
-        // The build list can lag (OpenSearch): the keys of the group's menus that are not
-        // published are read directly, so a stale build is found without the list.
+        /*
+         * The build list can lag (OpenSearch): the keys of the group's menus that are not
+         * published are read directly, so a stale build is found without the list.
+         */
         const publishedIds = new Set(publishedResult.value.map(menu => menu.menuId));
-        const publishedKeyIds = new Set(
-            publishedResult.value.map(menu =>
-                buildKeyRecordId({ slug: group.slug, language: menu.language })
-            )
+        const publishedKeyRecordIds = publishedResult.value.map(menu =>
+            buildKeyRecordId({ slug: group.slug, language: menu.language })
         );
-        const latestResult = await this.latestMenus.execute(
-            menuIds.filter(menuId => !publishedIds.has(menuId))
-        );
+        const publishedKeyIds = new Set(publishedKeyRecordIds);
+        const unpublishedMenuIds = menuIds.filter(menuId => !publishedIds.has(menuId));
+        const latestResult = await this.latestMenus.execute(unpublishedMenuIds);
         if (latestResult.isFail()) {
             return { status: "failed", error: latestResult.error };
         }
@@ -397,7 +404,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 candidateKeysById.set(id, key);
             }
         }
-        const candidatesResult = await this.builds.getMany(Array.from(candidateKeysById.values()));
+        const candidateKeys = Array.from(candidateKeysById.values());
+        const candidatesResult = await this.builds.getMany(candidateKeys);
         if (candidatesResult.isFail()) {
             return { status: "failed", error: candidatesResult.error };
         }
@@ -474,7 +482,7 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             statesById.set(state.menuId, state);
         }
 
-        // 4. A build is never saved over a build of another group.
+        // A build is never saved over a build of another group.
         const keysById = new Map<string, NavigationMenuBuildKey>();
         for (const menu of published) {
             const key: NavigationMenuBuildKey = { slug: group.slug, language: menu.language };
@@ -523,20 +531,23 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             }
         }
 
-        // 5. Build every published menu not built in this pass yet.
+        // Build every published menu not built in this pass yet.
+        const copyLatestEntries = sync.latest.map((menu): [string, NavigationMenu] => [
+            menu.menuId,
+            menu
+        ]);
         const built = await this.buildMenus({
             ...params,
             group,
             settings: settingsResult.value,
             published,
             statesById,
-            copyLatestById: new Map(sync.latest.map(menu => [menu.menuId, menu]))
+            copyLatestById: new Map(copyLatestEntries)
         });
         if (built.status !== "finished") {
             return built;
         }
 
-        // 6. Cleanup.
         return this.cleanUp({ ...params, keys, groupBuilds, menuIds, published, statesById });
     }
 
@@ -574,17 +585,23 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 if (savedResult.isFail()) {
                     failure = savedResult.error.message;
                 } else {
-                    // A copy also watches its latest tree, so a system-written draft that is
-                    // not published yet (flags of `publishWhenTranslated`) keeps its watch ids.
+                    /*
+                     * A copy also watches its latest tree, so a system-written draft that is
+                     * not published yet (flags of `publishWhenTranslated`) keeps its watch ids.
+                     */
                     const copyLatest = params.copyLatestById.get(menu.menuId);
+                    const watchIds = [
+                        ...collectWatchIds(menu.tree, type => this.nodeTypes.get(type)),
+                        ...output.generatedWatchIds
+                    ];
+                    if (copyLatest) {
+                        const copyWatchIds = collectWatchIds(copyLatest.tree, type =>
+                            this.nodeTypes.get(type)
+                        );
+                        watchIds.push(...copyWatchIds);
+                    }
                     const stateResult = await this.syncStates.update(menu.menuId, {
-                        systemWatchIds: unique([
-                            ...collectWatchIds(menu.tree, type => this.nodeTypes.get(type)),
-                            ...output.generatedWatchIds,
-                            ...(copyLatest
-                                ? collectWatchIds(copyLatest.tree, type => this.nodeTypes.get(type))
-                                : [])
-                        ])
+                        systemWatchIds: unique(watchIds)
                     });
                     if (stateResult.isFail()) {
                         failure = stateResult.error.message;
@@ -594,20 +611,20 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
                 failure = errorMessage(error);
             }
 
-            const ownerResult = await this.owners.update(
-                groupKey,
-                failure === null
-                    ? {
-                          buildErrors: { [menu.menuId]: null },
-                          everBuilt: true,
-                          heartbeatAt: now()
-                      }
-                    : {
-                          buildErrors: { [menu.menuId]: { message: failure, at: now() } },
-                          heartbeatAt: now()
-                      },
-                ownerToken
-            );
+            let ownerPatch: NavigationMenuGroupOwnerPatch;
+            if (failure === null) {
+                ownerPatch = {
+                    buildErrors: { [menu.menuId]: null },
+                    everBuilt: true,
+                    heartbeatAt: now()
+                };
+            } else {
+                ownerPatch = {
+                    buildErrors: { [menu.menuId]: { message: failure, at: now() } },
+                    heartbeatAt: now()
+                };
+            }
+            const ownerResult = await this.owners.update(groupKey, ownerPatch, ownerToken);
             if (ownerResult.isFail()) {
                 return { status: "failed", error: ownerResult.error };
             }
@@ -627,7 +644,8 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
     private async cleanUp(params: ICleanUpParams): Promise<IPassOutcome> {
         const { groupKey, ownerToken, request, owner, statesById } = params;
 
-        const passKeys = new Set(params.keys.map(key => buildKeyRecordId(key)));
+        const passKeyIds = params.keys.map(key => buildKeyRecordId(key));
+        const passKeys = new Set(passKeyIds);
         const staleBuilds = params.groupBuilds.filter(
             build => !passKeys.has(buildKeyRecordId(build))
         );
@@ -646,12 +664,16 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return { status: "failed", error: deletedBuildsResult.error };
         }
 
-        // A menu that still exists but has no build any more keeps its sync state, with nothing
-        // to watch.
+        /*
+         * A menu that still exists but has no build any more keeps its sync state, with nothing
+         * to watch.
+         */
         const deleted = request?.deletedMenuIds ?? {};
-        const publishedIds = new Set(params.published.map(menu => menu.menuId));
+        const publishedMenuIds = params.published.map(menu => menu.menuId);
+        const publishedIds = new Set(publishedMenuIds);
         const existingIds = new Set(params.menuIds);
-        const unbuiltIds = unique(staleBuilds.map(build => build.menuId)).filter(
+        const staleMenuIds = unique(staleBuilds.map(build => build.menuId));
+        const unbuiltIds = staleMenuIds.filter(
             menuId =>
                 existingIds.has(menuId) &&
                 !publishedIds.has(menuId) &&
@@ -668,8 +690,10 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             }
         }
 
-        // The error entries of menus that are not members of the group any more (deleted,
-        // moved or detached) go with them; a member's entry stays while its error lasts.
+        /*
+         * The error entries of menus that are not members of the group any more (deleted,
+         * moved or detached) go with them; a member's entry stays while its error lasts.
+         */
         const memberIds = new Set(params.menuIds);
         const staleErrors = (errors: Record<string, NavigationMenuBuildError>) => {
             const removals: Record<string, null> = {};
@@ -686,15 +710,15 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             Object.keys(buildErrors).length > 0 || Object.keys(syncErrors).length > 0;
 
         if (Object.keys(pending).length > 0 || hasStaleErrors) {
-            const handledResult = await this.owners.update(
-                groupKey,
-                {
-                    ...(Object.keys(pending).length > 0 ? { deletionsHandledAt: pending } : {}),
-                    ...(hasStaleErrors ? { buildErrors, syncErrors } : {}),
-                    heartbeatAt: now()
-                },
-                ownerToken
-            );
+            const handledPatch: NavigationMenuGroupOwnerPatch = { heartbeatAt: now() };
+            if (Object.keys(pending).length > 0) {
+                handledPatch.deletionsHandledAt = pending;
+            }
+            if (hasStaleErrors) {
+                handledPatch.buildErrors = buildErrors;
+                handledPatch.syncErrors = syncErrors;
+            }
+            const handledResult = await this.owners.update(groupKey, handledPatch, ownerToken);
             if (handledResult.isFail()) {
                 return { status: "failed", error: handledResult.error };
             }
@@ -720,11 +744,12 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return { status: "failed", error: deletedStatesResult.error };
         }
 
-        const deletedBuildsResult = await this.builds.deleteMany(
-            groupBuilds
-                .filter(build => Object.hasOwn(pending, build.menuId))
-                .map(build => ({ slug: build.slug, language: build.language }))
-        );
+        const pendingBuilds = groupBuilds.filter(build => Object.hasOwn(pending, build.menuId));
+        const pendingBuildKeys = pendingBuilds.map(build => ({
+            slug: build.slug,
+            language: build.language
+        }));
+        const deletedBuildsResult = await this.builds.deleteMany(pendingBuildKeys);
         if (deletedBuildsResult.isFail()) {
             return { status: "failed", error: deletedBuildsResult.error };
         }
@@ -757,9 +782,11 @@ class BuildGroupTaskHandlerImpl implements TaskHandler.Interface<
             return { status: "failed", error: deletedStatesResult.error };
         }
 
-        const deletedBuildsResult = await this.builds.deleteMany(
-            groupBuilds.map(build => ({ slug: build.slug, language: build.language }))
-        );
+        const groupBuildKeys = groupBuilds.map(build => ({
+            slug: build.slug,
+            language: build.language
+        }));
+        const deletedBuildsResult = await this.builds.deleteMany(groupBuildKeys);
         if (deletedBuildsResult.isFail()) {
             return { status: "failed", error: deletedBuildsResult.error };
         }

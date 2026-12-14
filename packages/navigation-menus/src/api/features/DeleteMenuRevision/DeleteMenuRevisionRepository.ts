@@ -4,12 +4,11 @@ import { GetRevisionsByEntryIdRepository } from "@webiny/api-headless-cms/featur
 import { DeleteEntryRevisionRepository } from "@webiny/api-headless-cms/features/contentEntry/DeleteEntryRevision/index.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
 import { DeleteMenuRevisionRepository as RepositoryAbstraction } from "./abstractions.js";
-import {
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
-import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
 class DeleteMenuRevisionRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -36,9 +35,9 @@ class DeleteMenuRevisionRepositoryImpl implements RepositoryAbstraction.Interfac
                 return Result.fail(NavigationMenuPersistenceError.from(revisionsResult.error));
             }
 
-            return Result.ok(
-                revisionsResult.value.map(entry => this.transformer.fromStorage(entry))
-            );
+            const menus = revisionsResult.value.map(entry => this.transformer.fromStorage(entry));
+
+            return Result.ok(menus);
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));
         }

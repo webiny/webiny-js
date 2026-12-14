@@ -1,7 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
-import { CreateMenuRepository, CreateMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { CreateMenuRepository } from "./abstractions.js";
+import { CreateMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { CreateMenuInputSchema } from "./schema.js";
 import { NavigationMenuAfterCreateEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
@@ -12,11 +13,9 @@ import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
 import { MenuSlugOwnerRepository } from "~/api/features/MenuSlugOwner/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuSlugTakenError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { mergeEditorSyncFields } from "~/api/domain/mergeEditorSyncFields.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
 import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
@@ -50,7 +49,7 @@ class CreateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const { title, slug } = parsed.data;
         const language = parsed.data.language || undefined;
-        const rawTree = (parsed.data.tree ?? []) as NavigationMenuNode[];
+        const rawTree: NavigationMenuNode[] = parsed.data.tree ?? [];
         const structureIssues = await this.validator.execute({ tree: rawTree, mode: "structure" });
         if (structureIssues.length > 0) {
             return Result.fail(new NavigationMenuValidationError(structureIssues));

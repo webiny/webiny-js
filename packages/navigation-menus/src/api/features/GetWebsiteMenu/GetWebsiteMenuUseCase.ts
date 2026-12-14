@@ -4,11 +4,10 @@ import { GetWebsiteMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError
-} from "~/api/domain/errors.js";
-import type { ResolvedNavigationMenu, ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import type { ResolvedNavigationMenu } from "~/api/domain/resolvedMenu.js";
+import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 import type { NodeFieldType } from "~/api/features/NodeFields/types.js";
 
 /** Whether a stored value fits the field's current type; a field's type can change after a build. */
@@ -57,9 +56,10 @@ class GetWebsiteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         const mapNode = (node: ResolvedNavigationNode): ResolvedNavigationNode => {
             const extensions: Record<string, unknown> = {};
             for (const field of fields) {
-                const value = Object.hasOwn(node.extensions, field.fieldId)
-                    ? node.extensions[field.fieldId]
-                    : null;
+                let value: unknown = null;
+                if (Object.hasOwn(node.extensions, field.fieldId)) {
+                    value = node.extensions[field.fieldId];
+                }
                 extensions[field.fieldId] = fitsFieldType(field.type, value) ? value : null;
             }
             return { ...node, extensions, children: node.children.map(mapNode) };

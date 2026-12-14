@@ -6,7 +6,8 @@ import { NavigationMenuTransformer } from "~/api/features/Transformers/Navigatio
 import { CreateMenuRepository as RepositoryAbstraction } from "./abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
-import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
 class CreateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -25,17 +26,17 @@ class CreateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
+            const storage = this.transformer.toStorage({
+                title: input.title,
+                language: input.language,
+                tree: input.tree,
+                settings: input.settings
+            });
+            const values = storage as NavigationMenuValues;
+
             const { entry } = await this.createEntryDataFactory.create<NavigationMenuValues>(
                 modelResult.value,
-                {
-                    id: input.id,
-                    values: this.transformer.toStorage({
-                        title: input.title,
-                        language: input.language,
-                        tree: input.tree,
-                        settings: input.settings
-                    }) as NavigationMenuValues
-                }
+                { id: input.id, values }
             );
 
             const createResult = await this.createEntryRepository.execute(modelResult.value, entry);

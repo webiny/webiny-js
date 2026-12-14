@@ -11,13 +11,11 @@ import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstra
 import { CreateMenuRepository } from "~/api/features/CreateMenu/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import type { DuplicateGroupTaskInput } from "~/api/features/DuplicateGroupTask/types.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError,
-    NavigationMenuSlugTakenError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import { NavigationMenuSlugTakenError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
 import { NAVIGATION_MENUS_DUPLICATE_GROUP_TASK } from "~/api/domain/constants.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
@@ -86,10 +84,12 @@ class DuplicateMenuGroupUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const groupId = mdbid();
 
-        // Write order: the root, its record, then the group. The group holds the slug and makes
-        // the root a visible `duplicating` root with Retry, so it is written last: a failure
-        // before it leaves a half-written root that holds no slug (listed without a group and
-        // deletable like a half-created menu); a failure after it is healed by Retry.
+        /*
+         * Write order: the root, its record, then the group. The group holds the slug and makes
+         * the root a visible `duplicating` root with Retry, so it is written last: a failure
+         * before it leaves a half-written root that holds no slug (listed without a group and
+         * deletable like a half-created menu); a failure after it is healed by Retry.
+         */
         const menuResult = await this.repository.execute({
             id: groupId,
             title,
