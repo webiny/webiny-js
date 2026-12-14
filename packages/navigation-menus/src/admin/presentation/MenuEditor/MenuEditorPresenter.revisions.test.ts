@@ -202,7 +202,11 @@ const createDetails = (
     const viewed = options.revision;
     const latestId = revisionId(menuId, LATEST_VERSION);
     const menu: IMenuOverrides = viewed
-        ? { id: viewed, version: Number(viewed.split("#")[1]) }
+        ? {
+              id: viewed,
+              version: Number(viewed.split("#")[1]),
+              status: publishedRevisionId === viewed ? "published" : "draft"
+          }
         : { status: publishedRevisionId === latestId ? "published" : "draft" };
     return {
         menu: createMenu(menuId, overrides.tree ?? options.tree ?? createTree(), {
@@ -876,6 +880,30 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.viewingRevision?.status).toBe("unpublished");
             expect(presenter.vm.tree).toBe(viewed);
             expect(presenter.vm.publishedRevisionId).toBeNull();
+        });
+
+        it("shows the viewed live revision as unpublished after another revision is published", async () => {
+            await setup({ revision: "main#0004", publishedRevisionId: "main#0004" });
+            publishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main",
+                        [node("x")],
+                        { publishedRevisionId: "main#0006" },
+                        { status: "published" }
+                    )
+                )
+            );
+            const viewed = presenter.vm.tree;
+
+            expect(presenter.vm.status).toBe("published");
+
+            await presenter.publishRevision("main#0006", 6);
+            await presenter.confirmRevisionWrite();
+
+            expect(presenter.vm.viewingRevision?.status).toBe("unpublished");
+            expect(presenter.vm.status).toBe("unpublished");
+            expect(presenter.vm.tree).toBe(viewed);
         });
 
         it("asks before publishing the latest revision from an older one and publishes it in place", async () => {
