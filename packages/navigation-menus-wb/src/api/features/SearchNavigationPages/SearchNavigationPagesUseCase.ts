@@ -1,7 +1,5 @@
-import {
-    SearchNavigationPagesRepository,
-    SearchNavigationPagesUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { SearchNavigationPagesRepository } from "./abstractions.js";
+import { SearchNavigationPagesUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 /** The picker shows the first matches only. */
 const DEFAULT_LIMIT = 10;

@@ -10,10 +10,8 @@ import { ListPagesUseCase } from "@webiny/api-website-builder/exports/api/websit
 import { NavigationPageView } from "~/api/domain/NavigationPageView.js";
 import { mapPageListWhere } from "~/api/domain/mapPageListWhere.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
-import {
-    SearchNavigationPagesRepository as RepositoryAbstraction,
-    type SearchNavigationPagesQuery
-} from "./abstractions.js";
+import { SearchNavigationPagesRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type SearchNavigationPagesQuery } from "./abstractions.js";
 
 class SearchNavigationPagesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -26,10 +24,12 @@ class SearchNavigationPagesRepositoryImpl implements RepositoryAbstraction.Inter
     ) {}
 
     async execute(query: SearchNavigationPagesQuery): RepositoryAbstraction.Return {
-        // Model fields at the root (`properties`), as Website Builder's `listPages` takes them: its
-        // repository maps them with the CMS where mapper.
+        /*
+         * Model fields at the root (`properties`), as Website Builder's `listPages` takes them: its
+         * repository maps them with the CMS where mapper.
+         */
         const pageWhere = mapPageListWhere(undefined, query.language ?? undefined);
-        const where = pageWhere as CmsEntryListWhere;
+        const where: CmsEntryListWhere = pageWhere;
         const params: ListPagesUseCase.Params = {
             where,
             sort: [],
@@ -51,9 +51,11 @@ class SearchNavigationPagesRepositoryImpl implements RepositoryAbstraction.Inter
             const model = await this.pageModelProvider.get();
 
             if (query.search !== null && pages.length < query.limit) {
-                // Pages whose published title matches: any identity finds the ids, the caller's
-                // identity then reads only the pages it may list. The limit applies before that
-                // access filter, so a search can return fewer pages than the limit.
+                /*
+                 * Pages whose published title matches: any identity finds the ids, the caller's
+                 * identity then reads only the pages it may list. The limit applies before that
+                 * access filter, so a search can return fewer pages than the limit.
+                 */
                 const publishedWhere = this.whereMapper.map({
                     fields: model.fields,
                     input: pageWhere
@@ -121,7 +123,8 @@ class SearchNavigationPagesRepositoryImpl implements RepositoryAbstraction.Inter
 
             return Result.ok(views);
         } catch (error) {
-            return Result.fail(new WbNavigationPagesError(error as Error));
+            const cause = error instanceof Error ? error : new Error(String(error));
+            return Result.fail(new WbNavigationPagesError(cause));
         }
     }
 }

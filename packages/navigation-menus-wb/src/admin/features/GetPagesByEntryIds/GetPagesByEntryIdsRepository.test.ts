@@ -1,13 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
-import {
-    GetPagesByEntryIdsGateway,
-    GetPagesByEntryIdsRepository as RepositoryAbstraction
-} from "./abstractions.js";
+import { GetPagesByEntryIdsGateway } from "./abstractions.js";
+import { GetPagesByEntryIdsRepository as RepositoryAbstraction } from "./abstractions.js";
 import { GetPagesByEntryIdsRepository } from "./GetPagesByEntryIdsRepository.js";
 import { GetPagesByEntryIdsFeature } from "./feature.js";
 
@@ -15,9 +16,13 @@ interface IFakeGateway extends GetPagesByEntryIdsGateway.Interface {
     execute: ReturnType<typeof vi.fn> & GetPagesByEntryIdsGateway.Interface["execute"];
 }
 
-const createRepository = (execute: ReturnType<typeof vi.fn>): RepositoryAbstraction.Interface => {
+const createFakeGateway = (execute: IFakeGateway["execute"]): IFakeGateway => {
+    return { execute };
+};
+
+const createRepository = (execute: IFakeGateway["execute"]): RepositoryAbstraction.Interface => {
     const container = new Container();
-    container.registerInstance(GetPagesByEntryIdsGateway, { execute } as IFakeGateway);
+    container.registerInstance(GetPagesByEntryIdsGateway, createFakeGateway(execute));
     container.register(GetPagesByEntryIdsRepository);
     return container.resolve(RepositoryAbstraction);
 };

@@ -6,7 +6,8 @@ export const mapPageListSort = (sort: PageListSort[]): CmsEntryListSort => {
     if (sort.length === 0) {
         return ["firstPublishedOn_DESC"];
     }
-    return sort.map(item => {
+    const mapped = sort.map(item => {
         return item.replace("publishedOn", "firstPublishedOn");
-    }) as CmsEntryListSort;
+    });
+    return mapped as CmsEntryListSort;
 };

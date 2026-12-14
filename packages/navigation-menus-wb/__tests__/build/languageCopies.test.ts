@@ -1,12 +1,13 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Result } from "@webiny/feature/api";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "@webiny/navigation-menus/api/contracts/index.js";
-import {
-    CreatePageUseCase,
-    PublishPageUseCase
-} from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { CreatePageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { PublishPageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
 import { TranslatePageUseCase } from "@webiny/api-website-builder/features/pages/TranslatePage/index.js";
 import { CreateMenuUseCase } from "@webiny/navigation-menus/api/features/CreateMenu/abstractions.js";
 import { CreateMenuCopyUseCase } from "@webiny/navigation-menus/api/features/CreateMenuCopy/abstractions.js";
@@ -60,7 +61,8 @@ describe("website builder nodes in language copies", () => {
     /** Runs every task started from `from` on. */
     const runTriggered = async (from: number) => {
         for (const task of tasks().triggered.slice(from)) {
-            await runBuildTask(context.container, { input: task.input as BuildGroupTaskInput });
+            const input = task.input as BuildGroupTaskInput;
+            await runBuildTask(context.container, { input });
         }
     };
 
