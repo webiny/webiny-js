@@ -265,43 +265,86 @@ const TestListLeadForm = (props: NodeDataFormProps) => {
     );
 };
 
+/** The loads the next mounted `TestConditionsForm` waits for; none: loaded at once. */
+interface IConditionsLoads {
+    /** After it the rows render, still disabled (the fields are described). */
+    describe: Promise<void>;
+    /** After it the rows are enabled (the folders are loaded). */
+    folders: Promise<void>;
+}
+
+let conditionsLoads: IConditionsLoads | null = null;
+
+interface IDeferredLoad {
+    promise: Promise<void>;
+    resolve(): void;
+}
+
+const deferred = (): IDeferredLoad => {
+    let resolve = (): void => undefined;
+    const promise = new Promise<void>(done => {
+        resolve = done;
+    });
+    return { promise, resolve };
+};
+
+type ConditionsStage = "loading" | "described" | "ready";
+
 /**
- * Two condition rows in the `where` wrapper, the second waiting for its value: reports `where` as
- * unfinished while mounted and marks the second row's value, as the list forms do.
+ * Two condition rows in the `where` wrapper, the second waiting for its value: once its loads
+ * settle it keeps `where` as unfinished, marks the second row's value, and shows what the editor
+ * handed back, as the list forms do.
  */
 const TestConditionsForm = (props: NodeDataFormProps) => {
-    const { onUnfinished } = props;
+    const { onKeep } = props;
+    const [stage, setStage] = useState<ConditionsStage>(conditionsLoads ? "loading" : "ready");
     useEffect(() => {
-        onUnfinished(["where"]);
-        return () => onUnfinished([]);
-    }, [onUnfinished]);
+        const loads = conditionsLoads;
+        if (!loads) {
+            return;
+        }
+        void loads.describe.then(() => setStage("described"));
+        void Promise.all([loads.describe, loads.folders]).then(() => setStage("ready"));
+    }, []);
+    useEffect(() => {
+        if (stage === "ready") {
+            onKeep({ unfinished: ["where"], state: "second row" });
+        }
+    }, [onKeep, stage]);
+    const disabled = stage !== "ready";
     return (
-        <div data-node-field={"where"}>
-            <div role={"group"} aria-label={"Condition 1"}>
-                <label>
-                    {"Field"}
-                    <input readOnly={true} value={"title"} />
-                </label>
-                <div>
-                    <label>
-                        {"Value"}
-                        <input readOnly={true} value={"A"} />
-                    </label>
-                </div>
-            </div>
-            <div role={"group"} aria-label={"Condition 2"}>
-                <label>
-                    {"Field"}
-                    <input readOnly={true} value={"price"} />
-                </label>
-                <div data-row-error={""}>
-                    <label>
-                        {"Value"}
-                        <input readOnly={true} value={""} />
-                    </label>
-                </div>
-            </div>
+        <div>
+            <span>{`Kept: ${String(props.kept)}`}</span>
+            <span>{`Show unfinished: ${String(props.showUnfinished)}`}</span>
             <span>{`Save attempt ${props.saveAttempt}`}</span>
+            {stage === "loading" ? null : (
+                <div data-node-field={"where"}>
+                    <div role={"group"} aria-label={"Condition 1"}>
+                        <label>
+                            {"Field"}
+                            <input readOnly={true} disabled={disabled} value={"title"} />
+                        </label>
+                        <div>
+                            <label>
+                                {"Value"}
+                                <input readOnly={true} disabled={disabled} value={"A"} />
+                            </label>
+                        </div>
+                    </div>
+                    <div role={"group"} aria-label={"Condition 2"}>
+                        <label>
+                            {"Field"}
+                            <input readOnly={true} disabled={disabled} value={"price"} />
+                        </label>
+                        <div data-row-error={""}>
+                            <label>
+                                {"Value"}
+                                <input readOnly={true} disabled={disabled} value={""} />
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
@@ -429,6 +472,7 @@ beforeAll(() => {
 afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    conditionsLoads = null;
 });
 
 const createPresenter = async (options: ISetupOptions = {}): Promise<ISetupResult> => {
@@ -1061,16 +1105,128 @@ describe("NodeFormPanel", () => {
             expect(form().getByText(`Save attempt ${presenter.saveAttempt}`)).toBeTruthy();
         });
 
-        it("forgets the unfinished keys when another node is selected", async () => {
+        it("keeps the unfinished row of a node while another node is selected", async () => {
             const { presenter } = await renderPanels({
                 extraNodes: [node("rules", "Rules", [], { type: "testConditions" })]
             });
             selectNode(presenter, "rules");
-            expect(presenter.vm.dirty).toBe(true);
 
             selectNode(presenter, "contact");
+            expect(presenter.vm.dirty).toBe(true);
+            expect(presenter.vm.incompleteIds).toEqual(["rules"]);
 
-            expect(presenter.vm.dirty).toBe(false);
+            selectNode(presenter, "rules");
+            expect(form().getByText("Kept: second row")).toBeTruthy();
+            expect(form().getByText("Show unfinished: false")).toBeTruthy();
+        });
+
+        it("tags a node with an unfinished row as incomplete, then as fix errors after a refused save", async () => {
+            const { presenter } = await renderPanels({
+                extraNodes: [node("rules", "Rules", [], { type: "testConditions" })]
+            });
+            selectNode(presenter, "rules");
+            selectNode(presenter, "contact");
+            const tree = () => within(screen.getByTestId("tree"));
+            expect(tree().getByText("Incomplete")).toBeTruthy();
+            expect(tree().queryByText("Fix errors")).toBeNull();
+
+            await act(async () => {
+                await presenter.save();
+            });
+
+            expect(presenter.vm.selectedId).toBe("rules");
+            expect(tree().getByText("Fix errors")).toBeTruthy();
+            expect(tree().queryByText("Incomplete")).toBeNull();
+            expect(form().getByText("Show unfinished: true")).toBeTruthy();
+        });
+
+        it("focuses the unfinished row of another node once its form has loaded", async () => {
+            const { presenter, updateMenu } = await renderPanels({
+                extraNodes: [node("rules", "Rules", [], { type: "testConditions" })]
+            });
+            selectNode(presenter, "rules");
+            selectNode(presenter, "contact");
+            const describeLoad = deferred();
+            const foldersLoad = deferred();
+            conditionsLoads = { describe: describeLoad.promise, folders: foldersLoad.promise };
+
+            await act(async () => {
+                await presenter.save();
+            });
+            expect(updateMenu).not.toHaveBeenCalled();
+            expect(formHeading().textContent).toBe("Rules");
+            expect(document.activeElement).toBe(document.body);
+
+            await act(async () => {
+                describeLoad.resolve();
+            });
+            expect(form().getByRole("group", { name: "Condition 2" })).toBeTruthy();
+            expect(document.activeElement).toBe(document.body);
+
+            await act(async () => {
+                foldersLoad.resolve();
+            });
+            const second = within(form().getByRole("group", { name: "Condition 2" }));
+            await vi.waitFor(() =>
+                expect(document.activeElement).toBe(second.getByRole("textbox", { name: "Value" }))
+            );
+        });
+
+        it("does not take the focus after a click in the form while it loads", async () => {
+            const { presenter } = await renderPanels({
+                extraNodes: [node("rules", "Rules", [], { type: "testConditions" })]
+            });
+            selectNode(presenter, "rules");
+            selectNode(presenter, "contact");
+            const describeLoad = deferred();
+            const foldersLoad = deferred();
+            conditionsLoads = { describe: describeLoad.promise, folders: foldersLoad.promise };
+            await act(async () => {
+                await presenter.save();
+            });
+
+            fireEvent.mouseDown(formHeading());
+            fireEvent.mouseDown(form().getByText("Kept: second row"));
+            await act(async () => {
+                describeLoad.resolve();
+                foldersLoad.resolve();
+            });
+
+            await act(async () => {
+                await new Promise(resolve => setTimeout(resolve, 0));
+            });
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        it("does not take the focus in another node selected while the form loads", async () => {
+            const { presenter } = await renderPanels({
+                extraNodes: [
+                    node("rules", "Rules", [], { type: "testConditions" }),
+                    node("more", "More rules", [], { type: "testConditions" })
+                ]
+            });
+            selectNode(presenter, "rules");
+            selectNode(presenter, "more");
+            selectNode(presenter, "contact");
+            const describeLoad = deferred();
+            const foldersLoad = deferred();
+            conditionsLoads = { describe: describeLoad.promise, folders: foldersLoad.promise };
+            await act(async () => {
+                await presenter.save();
+            });
+            expect(formHeading().textContent).toBe("Rules");
+
+            selectNode(presenter, "more");
+            await act(async () => {
+                describeLoad.resolve();
+                foldersLoad.resolve();
+            });
+
+            await act(async () => {
+                await new Promise(resolve => setTimeout(resolve, 0));
+            });
+            expect(formHeading().textContent).toBe("More rules");
+            expect(document.activeElement).toBe(document.body);
         });
 
         it("moves no focus in a read-only editor", async () => {

@@ -38,6 +38,7 @@ const input = (overrides: Partial<RowFlagsInput> = {}): RowFlagsInput => ({
     issues: [],
     queryError: null,
     hasValidationIssues: false,
+    incomplete: false,
     collapsedDescendants: null,
     collapsedGenerated: null,
     previewLoaded: false,
@@ -117,6 +118,18 @@ describe("rowFlags", () => {
 
     it("has no tags for a plain node", () => {
         expect(rowFlags(input())).toEqual([]);
+    });
+
+    it("tags a node with a condition without a value as incomplete", () => {
+        expect(rowFlags(input({ incomplete: true }))).toEqual([
+            { text: "Incomplete", variant: "warning-light", dismiss: null }
+        ]);
+    });
+
+    it("shows fix errors instead of incomplete on a node with validation issues", () => {
+        expect(texts(rowFlags(input({ incomplete: true, hasValidationIssues: true })))).toEqual([
+            "Fix errors"
+        ]);
     });
 
     it("tags validation issues", () => {

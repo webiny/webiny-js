@@ -1,5 +1,6 @@
 import type React from "react";
 import { createAbstraction } from "@webiny/feature/admin";
+import type { KeptFormState } from "~/admin/config/KeptFormState.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { SettingsFieldConfig } from "~/admin/config/types.js";
 import type { EditorNode, NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
@@ -174,6 +175,10 @@ export interface MenuEditorVm {
     /** Null when "Publish" is enabled. */
     publishDisabledReason: string | null;
     nodeIssues: Record<string, NodeValidationIssues>;
+    /** The nodes a refused save found with a condition without a value; their row shows "Fix errors". */
+    fixErrorIds: string[];
+    /** The nodes whose data form keeps a condition without a value, in tree order. */
+    incompleteIds: string[];
     /** Validation issues without a node or a menu field, shown above the tree. */
     generalIssues: string[];
     menuIssues: MenuIssues;
@@ -204,8 +209,10 @@ export interface IMenuEditorPresenter extends EditorHost {
     readonly focusErrorRequest: number;
     /** Bumped by every save, for the selected node's data form (`NodeDataFormProps.saveAttempt`). */
     readonly saveAttempt: number;
-    /** The selected node's data form reports its keys that are not ready to save. */
-    setUnfinished(keys: string[]): void;
+    /** A node's data form keeps its state (`NodeDataFormProps.onKeep`); refused in read-only. */
+    keepForm(nodeId: string, state: KeptFormState | null): void;
+    /** The `state` the node's data form last kept, `null` when none (`NodeDataFormProps.kept`). */
+    keptState(nodeId: string): unknown;
     /**
      * The load applied the issues kept for the opened revision: the node form, mounted after the
      * load, focuses the first field in error once.

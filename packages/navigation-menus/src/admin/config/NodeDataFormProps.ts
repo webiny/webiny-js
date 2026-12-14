@@ -1,4 +1,5 @@
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { KeptFormState } from "./KeptFormState.js";
 
 export interface NodeDataFormProps {
     node: EditorNode;
@@ -30,10 +31,15 @@ export interface NodeDataFormProps {
      */
     languageLabel: (code: string | null) => string;
     /**
-     * The data keys (for example `["where"]`) that are not ready to save, `[]` once they are; Save
-     * then refuses and focuses them. Call it with `[]` on unmount. Stable.
+     * Keeps what the form holds outside `data` (for example a condition row without its value)
+     * while the node is not selected; `null` when there is nothing to keep. Its `unfinished` keys
+     * block Save and are focused. Unmounting keeps the last call. Stable for one node.
      */
-    onUnfinished: (keys: string[]) => void;
+    onKeep: (state: KeptFormState | null) => void;
+    /** The `state` this node's form last kept, `null` when none. Read it on mount. */
+    kept: unknown;
+    /** A save refused this node: the form shows its errors for what it kept as soon as it mounts. */
+    showUnfinished: boolean;
     /** A new number on every save, so the form can show its own errors for what it reported. */
     saveAttempt: number;
 }

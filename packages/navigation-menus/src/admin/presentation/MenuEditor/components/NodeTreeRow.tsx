@@ -69,7 +69,9 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
         queryError: Object.hasOwn(generated.vm.queryErrors, node.id)
             ? generated.vm.queryErrors[node.id]
             : null,
-        hasValidationIssues: Object.hasOwn(vm.nodeIssues, node.id),
+        hasValidationIssues:
+            Object.hasOwn(vm.nodeIssues, node.id) || vm.fixErrorIds.includes(node.id),
+        incomplete: vm.incompleteIds.includes(node.id),
         // An unknown type names its descendants in its text, not in a count.
         collapsedDescendants:
             nodeType !== null && !expanded && node.children.length > 0

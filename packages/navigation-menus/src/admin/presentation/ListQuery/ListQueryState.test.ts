@@ -409,6 +409,17 @@ describe("ListQueryState", () => {
             expect(state.errorsFor({}).rows).toEqual({ [key]: text });
         });
 
+        it("shows the date text for a date-kind operator", () => {
+            const state = createState();
+            state.addRow();
+            const key = lastKey(state);
+            state.setField(key, "publishedOn");
+            state.setOperator(key, "gt");
+            state.revealEmpty();
+
+            expect(state.errorsFor({}).rows).toEqual({ [key]: "Choose a date." });
+        });
+
         it("lets a value the input refused keep its own error", () => {
             const state = createState();
             state.addRow();
@@ -480,6 +491,99 @@ describe("ListQueryState", () => {
             expect(state.match).toBe("all");
             expect(state.extra).toEqual({ folderId: "f1" });
             expect(state.written().where).toEqual({ AND: [{ folderId: "f1" }, { title: "A" }] });
+        });
+    });
+
+    describe("pending rows", () => {
+        it("are the edited rows without a value, with their place, in any mode", () => {
+            const state = createState();
+            state.sync({ AND: [{ title: "A" }, { price_gte: 10 }] });
+            state.addRow();
+            const key = lastKey(state);
+            state.setField(key, "category");
+            state.addRow();
+
+            expect(state.pendingRows).toEqual([
+                { index: 2, row: expect.objectContaining({ key, fieldId: "category" }) }
+            ]);
+            state.setMode("raw");
+            expect(state.pendingRows.map(item => item.row.key)).toEqual([key]);
+        });
+
+        it("keep a typed value the input refused", () => {
+            const state = createState();
+            state.addRow();
+            const key = lastKey(state);
+            state.setField(key, "price");
+            state.setOperator(key, "between");
+            state.setValue(key, ["3", ""]);
+
+            expect(state.pendingRows[0].row.input).toEqual(["3", ""]);
+        });
+
+        it("come back at their place, clamped to the rows there are", () => {
+            const first = createState();
+            first.sync({ AND: [{ title: "A" }, { price_gte: 10 }] });
+            first.addRow();
+            const middle = lastKey(first);
+            first.setField(middle, "category");
+            first.addRow();
+            const last = lastKey(first);
+            first.setField(last, "price");
+            first.setOperator(last, "between");
+            first.setValue(last, ["3", ""]);
+            const [middleRow, lastRow] = first.pendingRows;
+            const pending = [
+                { ...middleRow, index: 1 },
+                { ...lastRow, index: 9 }
+            ];
+
+            const state = createState();
+            state.sync({ AND: [{ title: "A" }, { price_gte: 10 }] });
+            state.restore(pending, false);
+
+            expect(state.rows.map(row => row.key)).toEqual([
+                state.rows[0].key,
+                middle,
+                state.rows[2].key,
+                last
+            ]);
+            expect(state.rows[2].fieldId).toBe("price");
+            expect(state.rows[3].input).toEqual(["3", ""]);
+            expect(state.unfinished).toEqual([middle, last]);
+            expect(state.written().where).toEqual({ AND: [{ title: "A" }, { price_gte: 10 }] });
+            expect(state.errorsFor({}).rows).toEqual({});
+        });
+
+        it("skip a row whose key is already shown", () => {
+            const state = createState();
+            state.addRow();
+            const key = lastKey(state);
+            state.setField(key, "price");
+            const pending = state.pendingRows;
+
+            state.restore(pending, false);
+
+            expect(state.rows.map(row => row.key)).toEqual([key]);
+        });
+
+        it("show their errors when revealed, once the fields are known", () => {
+            const first = createState();
+            first.addRow();
+            const key = lastKey(first);
+            first.setField(key, "publishedOn");
+            const pending = first.pendingRows;
+
+            const state = new ListQueryState(CMS);
+            state.sync(undefined);
+            state.restore(pending, true);
+            expect(state.unfinished).toEqual([]);
+            expect(state.errorsFor({}).rows).toEqual({});
+
+            state.setFields(createQueryFields());
+
+            expect(state.unfinished).toEqual([key]);
+            expect(state.errorsFor({}).rows).toEqual({ [key]: "Choose a date." });
         });
     });
 

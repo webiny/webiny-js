@@ -10,6 +10,7 @@ import { conditionsToWhere } from "~/admin/domain/listQuery/conditionsToWhere.js
 import { createRowKey } from "~/admin/domain/listQuery/createRowKey.js";
 import { EmptyValueText } from "~/admin/domain/listQuery/EmptyValueText.js";
 import { MAX_CONDITION_ROWS } from "~/admin/domain/listQuery/maxConditionRows.js";
+import type { PendingRow } from "~/admin/domain/listQuery/PendingRow.js";
 import { parseRawWhere } from "~/admin/domain/listQuery/parseRawWhere.js";
 import { readConditionKey } from "~/admin/domain/listQuery/readConditionKey.js";
 import { rowUnavailable } from "~/admin/domain/listQuery/rowUnavailable.js";
@@ -136,6 +137,20 @@ export class ListQueryState {
         return keys;
     }
 
+    /**
+     * The rows edited but not written (not filled, not untouched), in any mode and whether or not
+     * their field is known, with their place among the rows.
+     */
+    public get pendingRows(): PendingRow[] {
+        const pending: PendingRow[] = [];
+        this.rows.forEach((row, index) => {
+            if (!row.filled && !row.untouched) {
+                pending.push({ index, row });
+            }
+        });
+        return pending;
+    }
+
     public get rawNote(): string | null {
         return this.representable ? null : TOO_COMPLEX_TEXT;
     }
@@ -180,6 +195,30 @@ export class ListQueryState {
     public revealEmpty(): void {
         this.revealed = this.unfinished;
         this.rows = this.rows.filter(row => !row.untouched);
+    }
+
+    /**
+     * Puts kept rows back at their places (clamped to the rows there are), skipping a key already
+     * shown. With `reveal` their empty value errors show, once their fields are known.
+     */
+    public restore(pending: PendingRow[], reveal: boolean): void {
+        const ordered = [...pending].sort((a, b) => a.index - b.index);
+        const rows = [...this.rows];
+        const restored: string[] = [];
+        for (const item of ordered) {
+            if (rows.some(row => row.key === item.row.key)) {
+                continue;
+            }
+            const row = this.fields ? markRow(item.row, this.fields) : unmarkRow(item.row);
+            const start = Math.max(item.index, 0);
+            const index = Math.min(start, rows.length);
+            rows.splice(index, 0, row);
+            restored.push(row.key);
+        }
+        this.rows = rows;
+        if (reveal) {
+            this.revealed = restored;
+        }
     }
 
     public setFields(fields: QueryField[]): void {

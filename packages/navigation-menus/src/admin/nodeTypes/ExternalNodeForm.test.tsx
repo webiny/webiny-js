@@ -15,7 +15,9 @@ const createProps = (overrides: Partial<NodeDataFormProps> = {}): NodeDataFormPr
     language: null,
     onTargetTitle: vi.fn(),
     languageLabel: (code: string | null) => code ?? "Any language",
-    onUnfinished: () => undefined,
+    onKeep: () => undefined,
+    kept: null,
+    showUnfinished: false,
     saveAttempt: 0,
     ...overrides
 });

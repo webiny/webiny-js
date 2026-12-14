@@ -56,6 +56,7 @@ export const ConditionRow = (props: ConditionRowProps) => {
     const hasValueInput = field !== null && valueInputKind(field, row.operator) !== "none";
     const operatorValidation =
         props.error && !hasValueInput ? { isValid: false, message: props.error } : undefined;
+    const rowError = hasValueInput && (props.unfinished || props.error !== null);
 
     return (
         <div
@@ -84,10 +85,7 @@ export const ConditionRow = (props: ConditionRowProps) => {
                     onChange={(value: string) => props.onOperator(row.key, value)}
                 />
             </div>
-            <div
-                className={"flex-1"}
-                data-row-error={props.unfinished || props.error !== null ? "" : undefined}
-            >
+            <div className={"flex-1"} data-row-error={rowError ? "" : undefined}>
                 {field ? (
                     <ConditionValueInput
                         field={field}

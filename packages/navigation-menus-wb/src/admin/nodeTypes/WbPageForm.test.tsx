@@ -106,7 +106,9 @@ const setup = (options: ISetupOptions = {}): ISetup => {
         language: options.language === undefined ? "en" : options.language,
         onTargetTitle,
         languageLabel: code => (code === "de" ? "Deutsch" : (code ?? "Any language")),
-        onUnfinished: () => undefined,
+        onKeep: () => undefined,
+        kept: null,
+        showUnfinished: false,
         saveAttempt: 0
     };
     render(
