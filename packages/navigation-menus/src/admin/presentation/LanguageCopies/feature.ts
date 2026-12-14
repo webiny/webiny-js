@@ -8,7 +8,6 @@ export const LanguageCopiesPresenterFeature = createFeature({
     register(container) {
         // Transient: the menu list and the editor each inject their own.
         container.register(LanguageCopiesPresenter);
-        // The drawer's copy lines detach through their own dialog.
         DetachCopyPresenterFeature.register(container);
     },
     resolve(container) {

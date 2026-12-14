@@ -1,8 +1,6 @@
 import type { EditorNodeType } from "./abstractions.js";
 
-/** The server group listed first. */
 export const BASIC_GROUP = "Basic";
-/** Where the types without a server group go. */
 export const OTHER_APPS_GROUP = "Other apps";
 
 export interface NodeTypeGroup {

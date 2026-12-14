@@ -502,7 +502,6 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         return this.canEdit() ? this.draft : null;
     }
 
-    /** A changed row drops its save error and its save warnings. */
     private clearRowNotes(scopeId: string, key: string): void {
         const warnings = this.warnings[scopeId];
         if (warnings && Object.hasOwn(warnings, key)) {

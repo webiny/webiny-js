@@ -20,7 +20,6 @@ export interface NodeOverridesSectionProps {
     menuSettings: MenuSettingsPresenter.Interface;
 }
 
-/** The node form's URL overrides, after the data form; nothing without any. */
 export const NodeOverridesSection = observer(
     ({ nodeForm, menuSettings }: NodeOverridesSectionProps) => {
         const { goToRoute, getLink } = useRouter();
@@ -39,7 +38,6 @@ export const NodeOverridesSection = observer(
                 {OPEN_SETTINGS_TEXT}
             </Link>
         ) : null;
-        // "Why this value?" links a site-wide or language winner to its settings scope.
         let openLevel: OpenSettingsLevel = null;
         if (vm.canOpenSettings) {
             openLevel = scope => goToRoute(Routes.Settings, { scope });

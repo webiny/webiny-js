@@ -8,7 +8,6 @@ import type { MenuEditorVm } from "./abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { MenuWriteError } from "./MenuWriteError.js";
 
-/** What the copy editor reads from and writes to the editor presenter. */
 export interface CopyEditorHost {
     readonly vm: MenuEditorVm;
     /** The working tree, without tombstones. */

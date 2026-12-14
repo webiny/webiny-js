@@ -1,7 +1,6 @@
 import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
 import type { EditorNodeType } from "./abstractions.js";
 
-/** Types the server lists are known; anything else is unknown. */
 export const createNodeKinds = (nodeTypes: EditorNodeType[]): NodeKindResolver => {
     const byType = new Map(nodeTypes.map(nodeType => [nodeType.type, nodeType]));
     return {

@@ -13,7 +13,6 @@ export interface MenuSettingsLockedIdentifierProps {
     presenter: MenuSettingsPresenter.Interface;
 }
 
-/** The identifier after the first build, with its "Duplicate as new menu" link. */
 export const MenuSettingsLockedIdentifier = observer(
     ({ presenter }: MenuSettingsLockedIdentifierProps) => {
         const identifier = presenter.vm.identifier;

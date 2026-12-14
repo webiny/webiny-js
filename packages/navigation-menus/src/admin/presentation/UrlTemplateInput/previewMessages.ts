@@ -12,7 +12,6 @@ const REASON_TEXTS: Record<string, string> = {
     unsafeUrl: "The resulting URL is not safe."
 };
 
-/** The text of a preview that returned no URL. */
 export class PreviewMessage {
     static from(preview: SettingPreview): string {
         // An invalid template without its errors still says something.

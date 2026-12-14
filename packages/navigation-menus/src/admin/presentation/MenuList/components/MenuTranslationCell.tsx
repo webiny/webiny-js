@@ -7,7 +7,6 @@ export interface MenuTranslationCellProps {
     row: MenuListRow;
 }
 
-/** A root kept as context: the same states as text, muted. */
 const ContextTranslation = ({ row }: MenuTranslationCellProps) => {
     const translation = row.translation;
     let text: string;

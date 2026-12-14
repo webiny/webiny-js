@@ -11,7 +11,6 @@ import type {
     WbPagePickedState
 } from "./abstractions.js";
 
-/** After the last keystroke. */
 const DEBOUNCE_MS = 300;
 
 const noTitle = (): void => undefined;

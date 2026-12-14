@@ -4,7 +4,6 @@ const SITE_WIDE_TEXT = "site-wide";
 const THIS_MENU_TEXT = "this menu";
 const THIS_NODE_TEXT = "this node";
 
-/** The text of a settings level in the source tags and the "Why this value?" list. */
 export class SettingsLevelText {
     private constructor(
         private readonly level: SettingsLevelName,

@@ -9,7 +9,6 @@ import { SHARED_REASONS } from "../sharedReasons.js";
 import type { CreateCopyVm } from "./abstractions.js";
 
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
-// Placeholder: the languages read failed.
 const LANGUAGES_FAILED = "Couldn't load the languages.";
 
 /** The languages a copy can be created in, as the drawer has read them. */

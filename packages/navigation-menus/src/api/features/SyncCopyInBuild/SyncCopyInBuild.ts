@@ -36,7 +36,7 @@ const now = (): string => new Date().toISOString();
 
 const unique = (values: string[]): string[] => Array.from(new Set(values));
 
-/** A pending publish the copy's mode allows (spec 5.9); `latest` is the revision to publish. */
+/** A pending publish the copy's mode allows; `latest` is the revision to publish. */
 const shouldPublish = (
     mode: NavigationMenuSyncMode | undefined,
     latest: NavigationMenu,
@@ -215,7 +215,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             adoptRequestedAt > (turn.state?.adoptHandledAt ?? "");
         const tree = change?.changed ? change.tree : null;
 
-        // System write, in the write order of spec 5.9: (1) the next stamp (publishing modes),
+        // System write, in this order: (1) the next stamp (publishing modes),
         // (2) the revision, (3) the stamp pending, the adopt and the sync handled.
         if (turn.state && failure === null && (adoptPending || tree)) {
             const { write, done } = systemWrite({
@@ -330,8 +330,8 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         }
 
         // Completes the step (3) update after a crash between steps (2) and (3): the stamp is
-        // recorded as pending and the latest revision's `savedOn` as the last system write
-        //. An editor save between the crash and this heal is recorded as the system
+        // recorded as pending and the latest revision's `savedOn` as the last system write.
+        // An editor save between the crash and this heal is recorded as the system
         // write. A draft-mode crash after step (2) is not detectable (no next stamp) and not healed.
         if (
             turn.state &&

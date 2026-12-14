@@ -15,7 +15,6 @@ export interface DeleteNodeDialogProps {
     dialog: DeleteNodeDialogState;
 }
 
-/** Confirms the delete of a node with children. */
 export const DeleteNodeDialog = observer(({ presenter, dialog }: DeleteNodeDialogProps) => {
     return (
         <Dialog

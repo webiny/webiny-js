@@ -13,7 +13,6 @@ const PREVIOUS_FLAGGED_TEXT = "Previous flagged node";
 const NEXT_FLAGGED_TEXT = "Next flagged node";
 
 export interface NodeFlagHeaderProps {
-    /** Null in an original: only the walk shows. */
     copy: NodeCopyVm | null;
     /** "Node 2 of 5 flagged"; "" hides the walk. */
     flaggedText: string;

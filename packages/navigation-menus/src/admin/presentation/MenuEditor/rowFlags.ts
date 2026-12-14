@@ -53,7 +53,6 @@ const INLINE_LIST_TEXT = "List · in line";
 const HIDDEN_TEXT = "Hidden";
 const URL_OVERRIDE_TEXT = "URL override";
 
-/** The tag of a preview row. */
 export const PREVIEW_TAG: RowTag = { text: "Preview", variant: STATUS_LIGHT, dismiss: null };
 
 /**
@@ -100,7 +99,6 @@ const issueText = (issue: MenuNodeIssue, area: string | null): string | null => 
     }
 };
 
-/** The tags of one tree row, in display order. */
 export const rowFlags = (input: RowFlagsInput): RowTag[] => {
     const { node } = input;
     const tags: RowTag[] = [];

@@ -15,7 +15,6 @@ export interface CopyLineActionsMenuProps {
     line: CopyLineVm;
 }
 
-/** A copy block's ⋯ menu: Detach, with the menu list's rules; a detach shows a toast. */
 export const CopyLineActionsMenu = observer(({ presenter, line }: CopyLineActionsMenuProps) => {
     const toast = useToast();
 

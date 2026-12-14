@@ -16,7 +16,6 @@ export interface SourceChangesItemProps {
     line: CopyLineVm;
 }
 
-/** "What changed in <original language> since the last sync", loaded when it opens. */
 export const SourceChangesItem = observer(({ presenter, line }: SourceChangesItemProps) => {
     const changes = line.changes;
     if (!changes) {

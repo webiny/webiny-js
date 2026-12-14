@@ -58,7 +58,6 @@ export interface CopyLineInput {
     /** The original's language label, for the "What changed" title. */
     sourceLanguageLabel: string;
     permissions: CopyLinePermissions;
-    /** The host has unsaved changes of this copy. */
     dirty: boolean;
     /** The host saves: every write of the line waits. */
     saving: boolean;
@@ -66,7 +65,6 @@ export interface CopyLineInput {
     changes: SourceChangesState | null;
 }
 
-/** One copy line of the language copies drawer, with its tag and disable rules. */
 export class CopyLine {
     private constructor(private readonly input: CopyLineInput) {}
 
@@ -88,7 +86,6 @@ export class CopyLine {
     toVm(): CopyLineVm {
         const { copy, action } = this.input;
         const option = SYNC_MODE_OPTIONS.find(item => item.value === copy.syncMode);
-        // A drawer opens only for a group that is not duplicating.
         const subject: MenuActionSubject = {
             isRoot: false,
             duplicating: false,
@@ -192,7 +189,6 @@ export class CopyLine {
         return publishing.map(option => option.value);
     }
 
-    // A publishing option is disabled without the publish permission.
     private syncModeSelectOptions(known: boolean): SyncModeSelectOptionVm[] {
         if (!known) {
             const syncMode = this.input.copy.syncMode;

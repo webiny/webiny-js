@@ -461,7 +461,6 @@ describe("WbPageListFormPresenter", () => {
             expect(presenter.vm.errors.conditions.block).toBeNull();
         });
 
-        // Fixtures of the `PageListStates` artboard.
         describe("invalid states", () => {
             const company = { AND: [{ path_startsWith: "/company/" }, { title_contains: "Team" }] };
 

@@ -198,31 +198,24 @@ class MenuEditorPresenterImpl
     private serverNodeTypes: NodeTypeInfo[] = [];
     private nodeFields: NodeFieldsData = EMPTY_NODE_FIELDS;
     copies: MenuCopyItem[] = [];
-    /** The original as the load or the last copies answer names it. */
     copyRoot: MenuCopyRoot | null = null;
     /** The first build status read; the build status presenter starts with it. */
     private buildStatus: MenuBuildStatus | null = null;
     private languages: LanguageDto[] | null = null;
     tree: EditorNode[] = [];
     private loadedTree: EditorNode[] = [];
-    /** Excluded nodes of the loaded tree, kept apart. */
     tombstones: EditorNode[] = [];
     private selectedId: string | null = null;
     private expandedIds: string[] = [];
     private search = "";
     dialog: EditorDialog | null = null;
-    /** Validation issues by node id; editing a node clears its entry. */
     private nodeIssues: Record<string, NodeValidationIssues> = {};
     private generalIssues: string[] = [];
     /** Bumped when a rejected write selects a flagged node: the form focuses its first error. */
     private focusErrors = 0;
-    /** The menu title's and settings' issues; each setter clears its own entry. */
     menuIssues: MenuIssues = NO_MENU_ISSUES;
-    /** The last adopted save's warnings; a menu one goes when its key changes. */
     saveWarnings: SettingsWarning[] = [];
-    /** The menu's working title and settings. */
     readonly draft: MenuDraft;
-    /** Watches the build end for the quiet reload; one per load. */
     private buildEndReaction: IReactionDisposer | null = null;
     private readonly quietReload: QuietReload;
     readonly notBuiltMembers = new NotBuiltMembers(this);
@@ -1040,7 +1033,6 @@ class MenuEditorPresenterImpl
         this.delete.dispose();
     }
 
-    /** Opens the language copies drawer for the open menu. */
     openLanguageCopies(): void {
         this.editorCopies.open();
     }
@@ -1093,7 +1085,6 @@ class MenuEditorPresenterImpl
         });
     }
 
-    /** The open copy's Detach: a detach toasts and loads the menu again, as an original. */
     private openOwnDetach(menu: MenuRevisionData): void {
         if (!this.actionState().canDetach) {
             return;
@@ -1156,7 +1147,6 @@ class MenuEditorPresenterImpl
         this.copies = this.copies.filter(copy => copy.menuId !== menuId);
     }
 
-    /** The blocked delete dialog's lines of the open original's copies. */
     private blockedCopies(): MenuDeleteBlockedCopy[] {
         const slug = this.group?.slug ?? "";
         const duplicating = this.group?.duplicating ?? false;
@@ -1216,7 +1206,6 @@ class MenuEditorPresenterImpl
         return !this.isDirty() && !this.saving && this.dialog === null;
     }
 
-    /** The quiet reload's read replaces the menu, the token and both trees. */
     adoptQuietReload(details: MenuDetails): void {
         this.menu = details.menu;
         this.group = details.group;
@@ -1371,7 +1360,6 @@ class MenuEditorPresenterImpl
         return JSON.stringify(this.tree) !== JSON.stringify(this.loadedTree) || this.draft.dirty;
     }
 
-    /** The draft title, or the loaded title while the draft title is blank. */
     private title(): string {
         const loadedTitle = this.menu?.title ?? "";
         if (!this.menu || this.draft.title.trim() === "") {
@@ -1380,7 +1368,6 @@ class MenuEditorPresenterImpl
         return this.draft.title;
     }
 
-    /** A setting's own issue and its menu save warnings go. */
     private settingChanged(key: string): void {
         if (Object.hasOwn(this.menuIssues.settings, key)) {
             const settings = { ...this.menuIssues.settings };
@@ -1419,8 +1406,8 @@ class MenuEditorPresenterImpl
     }
 
     /**
-     * A save replaces the working tree and the draft; selection and open state are kept by id
-     *. Its warnings replace the last save's.
+     * A save replaces the working tree and the draft; selection and open state are kept by id.
+     * Its warnings replace the last save's.
      */
     private adoptSave(result: MenuWriteResult): void {
         this.token = result.token;
@@ -1576,7 +1563,6 @@ class MenuEditorPresenterImpl
         return searched ?? filtered?.ids ?? null;
     }
 
-    /** The search reason first. */
     private moveDisabledReason(): string | null {
         if (this.searchActive()) {
             return SEARCH_MOVE_REASON;
@@ -1811,7 +1797,6 @@ class MenuEditorPresenterImpl
         return LanguageOptionText.from(language, name).toString();
     }
 
-    /** The language name when known, else the code. */
     languageLabel(language: string | null): string {
         if (!language) {
             return ANY_LANGUAGE_LABEL;

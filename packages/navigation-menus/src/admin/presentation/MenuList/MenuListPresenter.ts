@@ -260,7 +260,6 @@ class MenuListPresenterImpl implements IMenuListPresenter {
                     void this.dataSource?.reloadQuietly();
                 }
             },
-            // A copy detached in the drawer leaves the list's group.
             copyDetached: detachedMenuId => {
                 if (!this.disposed) {
                     void this.detached(detachedMenuId);

@@ -17,7 +17,6 @@ interface MenuListTableRow extends MenuListRow {
     actions?: never;
 }
 
-/** A root kept only as context renders muted. */
 const MUTED = "text-neutral-strong";
 
 const getSubRows = (row: MenuListTableRow): MenuListTableRow[] => row.copies;
@@ -28,7 +27,6 @@ interface TitleCellProps {
 
 const TitleCell = ({ row }: TitleCellProps) => {
     const title = row.summary.isRoot ? <strong>{row.title}</strong> : row.title;
-    // The copies count is not shown.
     return <Text className={row.context ? MUTED : undefined}>{title}</Text>;
 };
 

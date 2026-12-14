@@ -12,7 +12,6 @@ export interface MenuSettingsEditableIdentifierProps {
     presenter: MenuSettingsPresenter.Interface;
 }
 
-/** The identifier of an unbuilt original: written at once, outside the editor's Save. */
 export const MenuSettingsEditableIdentifier = observer(
     ({ presenter }: MenuSettingsEditableIdentifierProps) => {
         const identifier = presenter.vm.identifier;

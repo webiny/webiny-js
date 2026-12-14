@@ -57,7 +57,6 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
     const nodeType = vm.nodeTypes.find(item => item.type === node.type) ?? null;
     const expanded = vm.expandedIds.includes(node.id);
     const { lastCounts } = generated.vm;
-    // A collapsed list node shows its last read's count.
     let collapsedGenerated: number | null = null;
     if (nodeType?.expands && !expanded && Object.hasOwn(lastCounts, node.id)) {
         collapsedGenerated = lastCounts[node.id];
@@ -71,7 +70,7 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
             ? generated.vm.queryErrors[node.id]
             : null,
         hasValidationIssues: Object.hasOwn(vm.nodeIssues, node.id),
-        // An unknown type names its descendants in its text (`Main` artboard), not in a count.
+        // An unknown type names its descendants in its text, not in a count.
         collapsedDescendants:
             nodeType !== null && !expanded && node.children.length > 0
                 ? countDescendants(node)
