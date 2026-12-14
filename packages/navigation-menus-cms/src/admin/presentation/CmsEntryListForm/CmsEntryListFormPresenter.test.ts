@@ -595,6 +595,22 @@ describe("CmsEntryListFormPresenter", () => {
             expect(query.rows.map(row => row.fieldId)).toEqual(["price"]);
         });
 
+        it("writes valid Raw JSON once typing pauses, before any blur", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, { ...STORED, where: { title_contains: "a" } });
+            await flush();
+            const query = presenter.vm.query;
+            vi.useFakeTimers();
+
+            query.setMode("raw");
+            query.setRawText(JSON.stringify({ price_gt: 5 }));
+            expect(form.onChange).not.toHaveBeenCalled();
+
+            vi.advanceTimersByTime(400);
+            vi.useRealTimers();
+            expect(form.data.where).toEqual({ price_gt: 5 });
+        });
+
         it("opens a where it cannot show as rows in Raw, untouched", async () => {
             const { presenter } = setup();
             const where = { AND: [{ OR: [{ title: "a" }, { title: "b" }] }, { price_gt: 1 }] };

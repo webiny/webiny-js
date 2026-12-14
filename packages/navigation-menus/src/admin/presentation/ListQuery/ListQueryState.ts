@@ -25,6 +25,8 @@ export interface ListQueryStateOptions {
     extractFolder: boolean;
     /** `"all"`: only `all` is offered and a stored `{ OR: [...] }` opens Raw (the page list). */
     matchFixed: "all" | null;
+    /** Runs after typing in Raw paused on text that parses and was applied. */
+    onRawCommit?: () => void;
 }
 
 type Where = Record<string, unknown> | undefined;
@@ -313,11 +315,19 @@ export class ListQueryState {
         this.rawTimer = setTimeout(() => this.validateRaw(), RAW_VALIDATION_DELAY);
     }
 
-    /** Sets `rawError` from the raw text; never applies the `where`. */
+    /** Text that parses is applied and reported to `onRawCommit`; invalid text only sets `rawError`. */
     public validateRaw(): void {
         this.rawTimer = null;
         const result = parseRawWhere(this.rawText);
-        this.rawError = result.ok ? null : result.error;
+        if (!result.ok) {
+            this.rawError = result.error;
+            return;
+        }
+        this.rawError = null;
+        this.inputErrors = {};
+        this.apply(result.where);
+        this.remember();
+        this.options.onRawCommit?.();
     }
 
     /** Cancels the pending validation. */

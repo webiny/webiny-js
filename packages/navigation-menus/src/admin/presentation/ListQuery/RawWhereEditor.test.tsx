@@ -92,7 +92,7 @@ describe("RawWhereEditor", () => {
             </AdminUiProvider>
         ));
 
-        it("shows the parse error 400 ms after typing without blur; applies only on blur", () => {
+        it("shows the parse error 400 ms after typing and applies valid text once typing pauses", () => {
             const state = new ListQueryState({ extractFolder: false, matchFixed: null });
             state.sync({ title: "A" });
             state.setMode("raw");
@@ -110,9 +110,6 @@ describe("RawWhereEditor", () => {
                 vi.advanceTimersByTime(400);
             });
             expect(screen.queryByText("This is not valid JSON.")).toBeNull();
-            expect(state.written().where).toEqual({ title: "A" });
-
-            fireEvent.blur(textarea());
             expect(state.written().where).toEqual({ price_gte: 5 });
         });
     });
