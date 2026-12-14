@@ -12,7 +12,7 @@ import { WriteMenuBySystemUseCase } from "~/api/features/WriteMenuBySystem/abstr
 import { SystemPublishMenuUseCase } from "~/api/features/SystemPublishMenu/abstractions.js";
 import { NavigationMenuChangedError } from "~/api/domain/errors.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import { generateNodeId } from "~/api/domain/generateNodeId.js";
+import { MenuNodeId } from "~/shared/MenuNodeId.js";
 import { DEFAULT_SYNC_MODE } from "~/api/domain/defaultSyncMode.js";
 import { CopyPublish } from "~/api/domain/CopyPublish.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
@@ -174,7 +174,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                     .list()
                     .filter(field => field.translatable)
                     .map(field => field.fieldId),
-                createNodeId: generateNodeId
+                createNodeId: MenuNodeId.generate
             });
         }
 

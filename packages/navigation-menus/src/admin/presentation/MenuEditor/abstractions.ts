@@ -5,7 +5,7 @@ import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { SettingsFieldConfig } from "~/admin/config/types.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
-import type { UnsavedEdit } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
+import type { UnsavedEdit } from "~/admin/domain/menuTree/UnsavedEdits.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { OverridableSetting } from "~/admin/domain/OverridableSetting.js";
 import type { BuildStatusPresenter } from "./BuildStatus/abstractions.js";

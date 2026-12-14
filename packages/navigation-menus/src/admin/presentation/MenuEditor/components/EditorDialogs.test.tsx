@@ -23,7 +23,7 @@ import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLangu
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
-import { unsavedEditsAsText } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
+import { UnsavedEdits } from "~/admin/domain/menuTree/UnsavedEdits.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
@@ -466,7 +466,7 @@ describe("EditorDialogs", () => {
             await act(async () => {
                 fireEvent.click(button("Copy my edits"));
             });
-            expect(notifier.copyText).toHaveBeenCalledWith(unsavedEditsAsText(edits));
+            expect(notifier.copyText).toHaveBeenCalledWith(UnsavedEdits.asText(edits));
             expect(presenter.vm.dialog?.kind).toBe("stale");
 
             const loads = getMenu.mock.calls.length;

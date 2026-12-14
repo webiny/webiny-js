@@ -1,4 +1,4 @@
-import { isValidSettingsKey } from "~/api/contracts/index.js";
+import { SettingsKey } from "~/api/contracts/index.js";
 import type { NavigationSettingsField } from "~/api/contracts/index.js";
 import { SettingsValidator as ValidatorAbstraction } from "./abstractions.js";
 import type { SettingsKeyIssue } from "./abstractions.js";
@@ -29,7 +29,7 @@ class SettingsValidatorImpl implements ValidatorAbstraction.Interface {
                 ) {
                     continue;
                 }
-                if (!isValidSettingsKey(key)) {
+                if (!SettingsKey.isValid(key)) {
                     issues.push({
                         ref: map.ref,
                         key,

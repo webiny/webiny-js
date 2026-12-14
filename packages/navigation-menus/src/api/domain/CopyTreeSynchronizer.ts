@@ -7,7 +7,7 @@ import { MenuNodeSyncFields } from "./MenuNodeSyncFields.js";
 import { MenuTree } from "./MenuTree.js";
 import { MenuTreeCloner } from "./MenuTreeCloner.js";
 import { MenuValue } from "./MenuValue.js";
-import { movedNodeIds } from "./movedNodeIds.js";
+import { MovedNodeIds } from "~/shared/MovedNodeIds.js";
 import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 
 export interface SyncCopyTreeInput {
@@ -232,7 +232,7 @@ export class CopyTreeSynchronizer {
 
     /** Source-positioned nodes that moved relative to the copy get `changedBySync`. */
     private flagMovedNodes(tree: NavigationMenuNode[]): void {
-        const moved = movedNodeIds(tree, this.input.copyTree);
+        const moved = MovedNodeIds.between(tree, this.input.copyTree);
         MenuTree.walk(tree, node => {
             if (this.sourcePlaced.has(node.id) && moved.has(node.id)) {
                 node.changedBySync = true;

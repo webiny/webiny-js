@@ -5,7 +5,7 @@ import { Text } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
-import type { ConditionErrors } from "~/admin/domain/listQuery/conditionErrors.js";
+import type { ConditionErrors } from "~/admin/domain/listQuery/ConditionErrors.js";
 import { MAX_CONDITION_ROWS } from "~/admin/domain/listQuery/maxConditionRows.js";
 import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
 import { ConditionRow } from "./ConditionRow.js";

@@ -13,7 +13,7 @@ import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
+import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
@@ -185,7 +185,7 @@ describe("MenuEditorPresenter type change", () => {
     let presenter: Abstraction.Interface;
     let previewListNodes: Mock<(menuId: string, nodes: EditorNode[]) => Promise<unknown>>;
 
-    const find = (id: string): EditorNode | null => findNode(presenter.vm.tree, id);
+    const find = (id: string): EditorNode | null => EditorTree.findNode(presenter.vm.tree, id);
 
     const setup = async (tree: EditorNode[], copy = false): Promise<void> => {
         vi.restoreAllMocks();

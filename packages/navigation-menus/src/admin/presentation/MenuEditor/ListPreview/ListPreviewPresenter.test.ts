@@ -15,8 +15,8 @@ import type { ListNodePreviewIssue } from "~/admin/domain/ListNodePreview.js";
 import type { ListPreviewNode } from "~/admin/domain/ListNodePreview.js";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
-import { updateNode } from "~/admin/domain/menuTree/treeEdits.js";
+import type { EditorNodePatch } from "~/admin/domain/menuTree/EditorTreeEdits.js";
+import { EditorTreeEdits } from "~/admin/domain/menuTree/EditorTreeEdits.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
 import type { EditorNodeType } from "../abstractions.js";
 import type { MenuEditorVm } from "../abstractions.js";
@@ -231,7 +231,7 @@ class FakeEditorHost implements EditorHost {
     }
 
     updateNode(id: string, patch: EditorNodePatch): void {
-        this.tree = updateNode(this.tree, id, patch);
+        this.tree = EditorTreeEdits.updateNode(this.tree, id, patch);
     }
 
     changeNodeType(): string | null {

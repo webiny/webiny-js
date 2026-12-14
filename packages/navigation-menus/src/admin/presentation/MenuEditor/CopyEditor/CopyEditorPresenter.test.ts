@@ -16,8 +16,8 @@ import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { updateNode } from "~/admin/domain/menuTree/treeEdits.js";
-import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
+import { EditorTreeEdits } from "~/admin/domain/menuTree/EditorTreeEdits.js";
+import type { EditorNodePatch } from "~/admin/domain/menuTree/EditorTreeEdits.js";
 import { NavigationMenuStaleError } from "~/admin/domain/errors.js";
 import { NavigationMenuValidationError } from "~/admin/domain/errors.js";
 import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
@@ -202,7 +202,7 @@ describe("CopyEditorPresenter", () => {
             patchNodes: vi.fn((ids: string[], patch: EditorNodePatch) => {
                 let tree = state.tree;
                 for (const id of ids) {
-                    tree = updateNode(tree, id, patch);
+                    tree = EditorTreeEdits.updateNode(tree, id, patch);
                 }
                 state.tree = tree;
             }),

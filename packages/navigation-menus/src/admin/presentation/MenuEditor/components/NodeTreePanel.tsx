@@ -19,9 +19,9 @@ import type { NodeDto } from "@webiny/admin-ui";
 import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { toTreeNodes } from "~/admin/domain/menuTree/toTreeNodes.js";
-import type { EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
-import { countNodes } from "~/admin/domain/menuTree/treeQueries.js";
+import { EditorTreeRows } from "~/admin/domain/menuTree/EditorTreeRows.js";
+import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.js";
+import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { createNodeKinds } from "../editorNodeKinds.js";
@@ -97,7 +97,7 @@ export const NodeTreePanel = createReactiveComponent(({ presenter }: NodeTreePan
     const { vm, generated, copyEditor } = presenter;
     const kinds = createNodeKinds(vm.nodeTypes);
     const previewStates = listPreviewStates(generated.vm, formatReadTime);
-    const rows = toTreeNodes({
+    const rows = EditorTreeRows.from({
         tree: vm.tree,
         kinds,
         selectedId: vm.selectedId,
@@ -244,7 +244,7 @@ export const NodeTreePanel = createReactiveComponent(({ presenter }: NodeTreePan
                     {"Nodes"}
                 </Heading>
             }
-            description={countText(countNodes(vm.tree))}
+            description={countText(EditorTree.countNodes(vm.tree))}
             elevation={"none"}
         >
             <Grid gap={"small"}>

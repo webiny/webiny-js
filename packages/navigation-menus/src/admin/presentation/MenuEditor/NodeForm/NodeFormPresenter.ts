@@ -9,8 +9,7 @@ import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js"
 import type { IFormModel } from "@webiny/app-admin/features/formModel/index.js";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
-import { nodePath } from "~/admin/domain/menuTree/treeQueries.js";
+import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { OverridableSetting } from "~/admin/domain/OverridableSetting.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
@@ -190,7 +189,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         if (host.vm.isCopy && node.sourceNodeId && (config?.form || nodeType?.expands)) {
             copyNote = copyNoteText(host.vm.sourceLanguageLabel ?? "");
         }
-        const breadcrumb = nodePath(host.vm.tree, node.id)
+        const breadcrumb = EditorTree.nodePath(host.vm.tree, node.id)
             .map(ancestor => ancestor.title || this.typeLabel(ancestor.type))
             .join(PATH_SEPARATOR);
         return {
@@ -273,7 +272,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
     }
 
     setTargetTitle(nodeId: string, title: string | null): void {
-        const node = this.host ? findNode(this.host.vm.tree, nodeId) : null;
+        const node = this.host ? EditorTree.findNode(this.host.vm.tree, nodeId) : null;
         if (!node) {
             return;
         }
@@ -469,7 +468,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             return;
         }
         const definition = host.vm.nodeFields.fields.find(item => item.fieldId === fieldId);
-        const node = findNode(host.vm.tree, nodeId);
+        const node = EditorTree.findNode(host.vm.tree, nodeId);
         if (!definition || !node) {
             return;
         }
@@ -696,7 +695,7 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
         if (!host || id === null) {
             return null;
         }
-        return findNode(host.vm.tree, id);
+        return EditorTree.findNode(host.vm.tree, id);
     }
 
     private kind(nodeType: EditorNodeType | null): NodeFormKind {

@@ -9,7 +9,7 @@ import { SettingsFieldRegistry } from "~/api/features/SettingsFieldRegistry/abst
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
-import { isValidSettingsKey } from "~/api/contracts/index.js";
+import { SettingsKey } from "~/api/contracts/index.js";
 
 interface IUpdateSettingsArgs {
     input: UpdateNavigationSettingsUseCase.Input;
@@ -236,7 +236,7 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
                     ) {
                         return new ErrorResponse(new NavigationMenuNotAuthorizedError());
                     }
-                    const field = isValidSettingsKey(args.key) ? fields.find(args.key) : undefined;
+                    const field = SettingsKey.isValid(args.key) ? fields.find(args.key) : undefined;
                     if (!field?.placeholders) {
                         return new ErrorResponse(new NavigationMenuNotFoundError(args.key));
                     }
@@ -272,7 +272,7 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
                     ) {
                         return new ErrorResponse(new NavigationMenuNotAuthorizedError());
                     }
-                    const field = isValidSettingsKey(args.key) ? fields.find(args.key) : undefined;
+                    const field = SettingsKey.isValid(args.key) ? fields.find(args.key) : undefined;
                     if (!field?.preview) {
                         return new ErrorResponse(new NavigationMenuNotFoundError(args.key));
                     }
