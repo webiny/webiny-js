@@ -6,6 +6,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
+import type { Mock } from "vitest";
 import { act } from "@testing-library/react";
 import { cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
@@ -134,11 +135,13 @@ interface IViewProps {
     drawer?: "settings" | null;
 }
 
+type UpdateMenuFn = (input: UpdateMenuInput) => Promise<unknown>;
+
 interface ISetupResult {
     presenter: () => IMenuEditorPresenter;
     router: FakeRouter;
     getMenu: ReturnType<typeof vi.fn>;
-    updateMenu: ReturnType<typeof vi.fn>;
+    updateMenu: Mock<UpdateMenuFn>;
     publishMenu: ReturnType<typeof vi.fn>;
     rebuildMenu: ReturnType<typeof vi.fn>;
     loadMenuSettings: ReturnType<typeof vi.fn>;
