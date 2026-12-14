@@ -3,7 +3,10 @@ import { CorePulumi } from "@webiny/project-extensions-aws/abstractions/features
 import type { CorePulumiApp } from "~/pulumi/apps/core/createCorePulumiApp.js";
 import { CoreVpc } from "~/pulumi/apps/core/CoreVpc.js";
 import { CorePostgres, type PostgresNetwork } from "~/pulumi/apps/core/CorePostgres.js";
-import { getPostgresConfigFromExtension } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
+import {
+    getPostgresConfigFromExtension,
+    SupabaseDatabaseConfig
+} from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
 import { getVpcConfigFromExtension } from "~/pulumi/apps/extensions/getVpcConfigFromExtension.js";
 import type { VpcExtensionConfig } from "~/pulumi/apps/extensions/isVpcEnabled.js";
 
@@ -54,7 +57,8 @@ export class AddCorePostgresImpl implements CorePulumi.Interface {
     async execute(app: CorePulumiApp) {
         const projectConfig = await this.getProjectConfigService.execute();
         const postgres = getPostgresConfigFromExtension(projectConfig);
-        if (!postgres) {
+        // `<Infra.Supabase />` runs on a database outside AWS: there's no cluster to add.
+        if (!postgres || postgres instanceof SupabaseDatabaseConfig) {
             return;
         }
 

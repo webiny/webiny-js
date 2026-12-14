@@ -46,6 +46,7 @@ import { DynamoDbPitr } from "@webiny/project-extensions-aws/extensions/index.js
 import { OpenSearch } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
+import { Supabase } from "@webiny/project-extensions-aws/extensions/index.js";
 import { S3BucketVersioning } from "@webiny/project-extensions-aws/extensions/index.js";
 import { Vpc } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AdminUrl } from "@webiny/project-extensions-standalone/extensions/index.js";
@@ -108,6 +109,8 @@ export const Infra = {
     Vpc,
     // Postgres on AWS: an Aurora cluster Webiny creates. Standalone connects with `Infra.Postgres`.
     AuroraPostgres,
+    // Postgres on AWS, in a Supabase project: through its shared pooler, with no VPC.
+    Supabase,
     BlueGreenDeployments,
     // Kept top-level for backward compatibility (prefer Infra.Core.OpenSearch going forward).
     OpenSearch,

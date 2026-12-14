@@ -10,9 +10,11 @@ import { ServiceDiscovery } from "@webiny/api-core/features/serviceDiscovery/ind
 import {
     createAwsPgApiHandler,
     createLambdaPgConnection,
+    getLambdaPgKnex,
     SQL_SCHEMA_SETUP_EVENT_IDENTIFIER,
     type ISqlSchemaSetupResult
 } from "~/index.js";
+import { getSchemaSetupPgConnectionOptions } from "~/connection/schemaSetupPgEnv.js";
 import { postgresModules } from "../startPglite.js";
 
 /**
@@ -393,6 +395,182 @@ describe.skipIf(!settings)("Supabase: the Lambda handler on Supabase's poolers",
         expect((postgres?.rolconfig ?? []).join(",")).not.toMatch(/idle_session_timeout/);
     }, 60_000);
 });
+
+/**
+ * The same handler with the settings `<Infra.Supabase />` deploys, and nothing injected: it runs
+ * only when `WEBINY_TEST_SUPABASE_COMPONENT` is set, and then reads every connection setting from
+ * the process env, as a deployed function does. The wrapper sets that env to the component's
+ * (`getSupabaseLambdaEnv` plus the schema-setup function's `getSupabaseSchemaSetupEnv`), with the
+ * CA at its local path instead of `/var/task`.
+ */
+describe.skipIf(!process.env.WEBINY_TEST_SUPABASE_COMPONENT)(
+    "Supabase: the handler with <Infra.Supabase />'s env",
+    () => {
+        afterEach(() => {
+            ServiceDiscovery.clear();
+        });
+
+        afterAll(async () => {
+            await getLambdaPgKnex().destroy();
+        });
+
+        it("runs the schema-setup event on its own connection, as webiny_migrator through the session pooler", async () => {
+            const setup = getSchemaSetupPgConnectionOptions();
+            report("setup connection settings", {
+                host: setup.host,
+                port: setup.env.WEBINY_PG_PORT,
+                user: setup.env.WEBINY_PG_USER
+            });
+
+            const handler = createAwsPgApiHandler({ extensions: () => postgresModules });
+            const started = Date.now();
+            const result = (await handler({
+                [SQL_SCHEMA_SETUP_EVENT_IDENTIFIER]: {
+                    serviceManifests: Object.entries(MANIFESTS).map(([name, manifest]) => ({
+                        name,
+                        manifest
+                    }))
+                }
+            })) as ISqlSchemaSetupResult;
+            report("schema setup", { result, ms: Date.now() - started });
+
+            expect(result).toEqual({
+                ok: true,
+                // No `idle_session_timeout` line: the setup leaves the roles' settings alone.
+                done: [
+                    "core",
+                    "auditLogs",
+                    "websockets",
+                    "cms",
+                    "aco",
+                    "service manifests: core, api"
+                ]
+            });
+
+            const inspector = createLambdaPgConnection(setup);
+            try {
+                const connection = await describeConnection(inspector);
+                report("setup connection", connection);
+                expect(connection.current_user).toBe("webiny_migrator");
+                expect(connection.tls.authorized).toBe(true);
+
+                const tables = (await readCatalog(inspector)).filter(item =>
+                    item.startsWith("table ")
+                );
+                report("tables", tables);
+                expect(tables.length).toBeGreaterThan(0);
+                expect(tables.filter(item => !item.endsWith("owner=webiny_migrator"))).toEqual([]);
+            } finally {
+                await inspector.destroy();
+            }
+        }, 600_000);
+
+        it("serves a CMS create and read as webiny_app through the transaction pooler", async () => {
+            // The API's functions don't get the setup's settings.
+            for (const name of Object.keys(process.env)) {
+                if (name.startsWith("WEBINY_PG_SETUP_") || name.startsWith("WEBINY_PG_SET_")) {
+                    delete process.env[name];
+                }
+            }
+
+            const knex = getLambdaPgKnex();
+            const connection = await describeConnection(knex);
+            report("api connection", { port: process.env.WEBINY_PG_PORT, ...connection });
+            expect(connection.current_user).toBe("webiny_app");
+            expect(process.env.WEBINY_PG_PORT).toBe("6543");
+            expect(connection.tls.authorized).toBe(true);
+
+            const statements = recordStatements(knex);
+            const failures: unknown[] = [];
+            let requestId = 0;
+            const send = async (
+                path: string,
+                query: string,
+                variables: Record<string, unknown> = {}
+            ) => {
+                requestId++;
+                // The handler's own connection (`getLambdaPgKnex`), from the env.
+                const handler = createAwsPgApiHandler({
+                    extensions: () => [...postgresModules, grantFullAccess]
+                });
+                const result = await handler({
+                    httpMethod: "POST",
+                    path,
+                    headers: {
+                        "content-type": "application/json",
+                        "x-tenant": "root",
+                        authorization: "Bearer supabase-harness"
+                    },
+                    requestContext: { requestId: `supabase-component-${requestId}` },
+                    body: JSON.stringify({ query, variables }),
+                    isBase64Encoded: false
+                } as never);
+                const body = JSON.parse(String(result.body));
+                if (result.statusCode !== 200 || body.errors) {
+                    failures.push({ path, status: result.statusCode, errors: body.errors });
+                }
+                return body.data;
+            };
+
+            const install = await send("/graphql", INSTALL, { installationInput: [] });
+            expect(install.system.installSystem).toEqual({ data: true, error: null });
+            await send("/cms/manage", CREATE_GROUP, {
+                data: {
+                    name: "Notes",
+                    slug: "notes",
+                    icon: { type: "emoji", name: "note", value: "📝" },
+                    description: "Notes"
+                }
+            });
+            const model = await send("/cms/manage", CREATE_MODEL, {
+                data: {
+                    name: "Note",
+                    modelId: "note",
+                    singularApiName: "Note",
+                    pluralApiName: "Notes",
+                    group: "notes",
+                    fields: [
+                        {
+                            id: "title",
+                            fieldId: "title",
+                            storageId: "text@title",
+                            type: "text",
+                            label: "Title",
+                            renderer: { name: "text-input" }
+                        }
+                    ],
+                    layout: [["title"]],
+                    titleFieldId: "title"
+                }
+            });
+            expect(model.createContentModel.error).toBeNull();
+            const created = await send("/cms/manage", CREATE_NOTE, {
+                data: { values: { title: "Through Infra.Supabase" } }
+            });
+            expect(created.createNote.error).toBeNull();
+            const published = await send("/cms/manage", PUBLISH_NOTE, {
+                revision: created.createNote.data.id
+            });
+            expect(published.publishNote.error).toBeNull();
+            const read = await send("/cms/read", LIST_NOTES);
+
+            report("cms", {
+                requests: requestId,
+                statements: statements.length,
+                ddl: statements.filter(sql => DDL.test(sql)),
+                read: read.listNotes.data.map(
+                    (note: { values: { title: string } }) => note.values.title
+                ),
+                failures
+            });
+            expect(failures).toEqual([]);
+            expect(statements.filter(sql => DDL.test(sql))).toEqual([]);
+            expect(
+                read.listNotes.data.map((note: { values: { title: string } }) => note.values.title)
+            ).toEqual(["Through Infra.Supabase"]);
+        }, 600_000);
+    }
+);
 
 const IS_INSTALLED = /* GraphQL */ `
     query IsInstalled {

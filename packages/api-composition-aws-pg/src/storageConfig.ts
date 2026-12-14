@@ -9,6 +9,7 @@ import {
     createLambdaPgConnection,
     getLambdaPgKnex
 } from "~/connection/createLambdaPgConnection.js";
+import { getSchemaSetupPgConnectionOptions } from "~/connection/schemaSetupPgEnv.js";
 import { SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
 import { SqlSchemaSetupFeature } from "~/schemaSetup/feature.js";
 
@@ -24,8 +25,9 @@ export interface CreateAwsPgApiHandlerConfig extends Pick<BaseConfig, "extension
     /**
      * Opens the connection the schema-setup event runs on; the handler closes it when it's done.
      * Defaults to a connection to `WEBINY_PG_WRITER_HOST`, else `WEBINY_PG_HOST`: schema changes go
-     * to the cluster's writer, not through RDS Proxy. Injectable so tests can point it at a local
-     * Postgres.
+     * to the cluster's writer, not through RDS Proxy. `WEBINY_PG_SETUP_HOST`, `_PORT`, `_USER`,
+     * `_PASSWORD` and `_SECRET_ARN` replace the API's settings for it (Supabase: the session pooler,
+     * as the role that owns the schema). Injectable so tests can point it at a local Postgres.
      */
     createSetupKnex?: () => Knex;
     /**
@@ -43,10 +45,12 @@ export interface CreateAwsPgApiHandlerConfig extends Pick<BaseConfig, "extension
     tenantStorages?: AwsTenantStorages;
 }
 
-const openWriterConnection = (): Knex => {
-    return createLambdaPgConnection({
-        host: process.env.WEBINY_PG_WRITER_HOST || process.env.WEBINY_PG_HOST
-    });
+/*
+ * The writer, as the API's user, by default. `WEBINY_PG_SETUP_*` give the setup its own host, port,
+ * user and password (see `getSchemaSetupPgConnectionOptions`).
+ */
+const openSchemaSetupConnection = (): Knex => {
+    return createLambdaPgConnection(getSchemaSetupPgConnectionOptions());
 };
 
 /* The API's own connection settings, for the setup to wait on, when they point elsewhere. */
@@ -86,7 +90,7 @@ export function storageConfig(
             container.registerInstance(SqlSchemaSetupConnection, {
                 storage: storage.id,
                 tableNamePrefix,
-                open: config.createSetupKnex ?? openWriterConnection,
+                open: config.createSetupKnex ?? openSchemaSetupConnection,
                 openApi: config.createApiKnex ?? apiConnectionToWaitFor()
             });
 

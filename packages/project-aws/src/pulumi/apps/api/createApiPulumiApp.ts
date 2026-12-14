@@ -33,7 +33,10 @@ import { getVpcConfigFromExtension } from "~/pulumi/apps/extensions/getVpcConfig
 import { isVpcEnabled } from "~/pulumi/apps/extensions/isVpcEnabled.js";
 import { isWebFunctionEnabled } from "~/pulumi/apps/extensions/isWebFunctionEnabled.js";
 import { getOsConfigFromExtension } from "~/pulumi/apps/extensions/getOsConfigFromExtension.js";
-import { getPostgresConfigFromExtension } from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
+import {
+    getPostgresConfigFromExtension,
+    SupabaseDatabaseConfig
+} from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
 import { projectUsesPostgres } from "~/pulumi/apps/extensions/projectUsesPostgres.js";
 import {
     ApiSchemaSetup,
@@ -71,6 +74,9 @@ export const createApiPulumiApp = () => {
             const openSearchExtensionConfig = getOsConfigFromExtension(projectConfig);
             const postgresConfig = getPostgresConfigFromExtension(projectConfig);
             const usesPostgres = Boolean(postgresConfig);
+            // `<Infra.Supabase />`: Postgres outside AWS, which the core app has no outputs for.
+            const supabase =
+                postgresConfig instanceof SupabaseDatabaseConfig ? postgresConfig : undefined;
             // `<Infra.TenantStorage.AuroraPostgres>`: Postgres storages tenants can be placed on.
             const hasTenantStorages = getTenantStoragesFromExtension(projectConfig).length > 0;
 
@@ -223,9 +229,14 @@ export const createApiPulumiApp = () => {
                 // TODO: move to okta plugin
                 OKTA_ISSUER: process.env["OKTA_ISSUER"],
 
-                // With `<Infra.AuroraPostgres />`: the database the API runs on. The
-                // background-task, fm-download and schema-setup functions copy this function's env.
-                ...(usesPostgres ? getPostgresLambdaEnvFromCore(core) : {}),
+                // With `<Infra.AuroraPostgres />` or `<Infra.Supabase />`: the database the API runs
+                // on. The background-task, fm-download and schema-setup functions copy this
+                // function's env.
+                ...(supabase
+                    ? supabase.toLambdaEnv()
+                    : usesPostgres
+                      ? getPostgresLambdaEnvFromCore(core)
+                      : {}),
 
                 // With `<Infra.TenantStorage.AuroraPostgres>`: the clusters tenants can run on.
                 ...(hasTenantStorages ? getTenantStoragesLambdaEnvFromCore(core) : {})
@@ -296,15 +307,17 @@ export const createApiPulumiApp = () => {
             const backgroundTask = app.addModule(ApiBackgroundTask);
             const scheduler = app.addModule(ApiScheduler);
 
-            // With `<Infra.AuroraPostgres />`, every deploy sets the database up and stores the
-            // service manifests: the core's (from its stack output), then the api's own: `api` and
-            // `scheduler` (see below) and any an extension adds with `addServiceManifest`. With a
+            // With `<Infra.AuroraPostgres />` or `<Infra.Supabase />`, every deploy sets the database
+            // up and stores the service manifests: the core's (from its stack output), then the
+            // api's own: `api` and `scheduler` (see below) and any an extension adds with
+            // `addServiceManifest`. With a
             // `<Infra.TenantStorage.AuroraPostgres>`, it sets every storage's cluster up too; on a
             // DynamoDB default the manifests stay in DynamoDB.
             const schemaSetup =
                 usesPostgres || hasTenantStorages
                     ? app.addModule(ApiSchemaSetup, {
-                          postgres: usesPostgres ? core : undefined,
+                          postgres: usesPostgres && !supabase ? core : undefined,
+                          supabase,
                           tenantStorages: hasTenantStorages
                               ? core.apply(output => output.storages)
                               : undefined,

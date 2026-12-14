@@ -1,0 +1,86 @@
+import {
+    SUPABASE_DEFAULT_APP_ROLE,
+    SUPABASE_DEFAULT_DATABASE,
+    SUPABASE_DEFAULT_MIGRATOR_ROLE,
+    SUPABASE_DEFAULT_POOL_SIZE,
+    SUPABASE_SESSION_POOLER_PORT,
+    SUPABASE_TRANSACTION_POOLER_PORT,
+    type SupabaseParams
+} from "@webiny/project-extensions-aws/extensions/Supabase.js";
+import { LAMBDA_SUPABASE_CA } from "~/extensions/Supabase/supabaseCa.js";
+
+/**
+ * The Supabase database `<Infra.Supabase />` renders, with its defaults filled in, and how the API
+ * functions connect to it.
+ */
+export class SupabaseDatabaseConfig {
+    private constructor(
+        public readonly poolerHost: string,
+        public readonly projectRef: string,
+        public readonly database: string,
+        public readonly appRole: string,
+        public readonly appSecretArn: string,
+        public readonly migratorRole: string,
+        public readonly migratorSecretArn: string,
+        /** The web function's connection pool size. */
+        public readonly poolSize: number
+    ) {}
+
+    static fromExtension(params: SupabaseParams): SupabaseDatabaseConfig {
+        return new SupabaseDatabaseConfig(
+            params.poolerHost,
+            params.projectRef,
+            params.database ?? SUPABASE_DEFAULT_DATABASE,
+            params.appRole ?? SUPABASE_DEFAULT_APP_ROLE,
+            params.appSecretArn,
+            params.migratorRole ?? SUPABASE_DEFAULT_MIGRATOR_ROLE,
+            params.migratorSecretArn,
+            params.poolSize ?? SUPABASE_DEFAULT_POOL_SIZE
+        );
+    }
+
+    /** The `<role>.<ref>` user the shared pooler routes a login by. */
+    poolerUser(role: string): string {
+        return `${role}.${this.projectRef}`;
+    }
+
+    /** Every secret the deploy's functions read a password from: the API's and the schema setup's. */
+    get secretArns(): string[] {
+        return [this.appSecretArn, this.migratorSecretArn];
+    }
+
+    /**
+     * The env an API function connects with: the project's transaction pooler (6543) as
+     * `<appRole>.<ref>`, over TLS verified against Supabase's root CA, which the api build puts into
+     * every function's code (`CopySupabaseCaAfterApiBuild`). No password: the functions read it from
+     * the `appSecretArn` secret. No writer host: the schema setup gets its own settings
+     * (`toSchemaSetupEnv`).
+     */
+    toLambdaEnv(): Record<string, string> {
+        return {
+            WEBINY_PG_HOST: this.poolerHost,
+            WEBINY_PG_PORT: String(SUPABASE_TRANSACTION_POOLER_PORT),
+            WEBINY_PG_DATABASE: this.database,
+            WEBINY_PG_USER: this.poolerUser(this.appRole),
+            WEBINY_PG_SECRET_ARN: this.appSecretArn,
+            WEBINY_PG_SSL: "true",
+            WEBINY_PG_SSL_CA: LAMBDA_SUPABASE_CA
+        };
+    }
+
+    /**
+     * The env only the schema-setup function gets, on top of the API's: the session pooler (5432),
+     * which keeps one database connection for the whole setup, as `<migratorRole>.<ref>`, the role
+     * that owns the schema, with the `migratorSecretArn` secret. The setup leaves the roles' settings
+     * alone (`WEBINY_PG_SET_IDLE_SESSION_TIMEOUT=false`): behind the pooler `idle_session_timeout`
+     * would only end the pooler's own connections.
+     */
+    toSchemaSetupEnv(): Record<string, string> {
+        return {
+            WEBINY_PG_SETUP_PORT: String(SUPABASE_SESSION_POOLER_PORT),
+            WEBINY_PG_SETUP_USER: this.poolerUser(this.migratorRole),
+            WEBINY_PG_SETUP_SECRET_ARN: this.migratorSecretArn,
+            WEBINY_PG_SET_IDLE_SESSION_TIMEOUT: "false"
+        };
+    }
+}

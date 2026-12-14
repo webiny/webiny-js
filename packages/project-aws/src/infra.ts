@@ -33,6 +33,7 @@ import {
 import { OpenSearch } from "./extensions/OpenSearch.js";
 import { AuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/index.js";
+import { Supabase } from "@webiny/project-extensions-aws/extensions/index.js";
 import { AdminStackOutputValue } from "@webiny/project-extensions-aws/extensions/index.js";
 import { ApiStackOutputValue } from "@webiny/project-extensions-aws/extensions/index.js";
 import { CoreStackOutputValue } from "@webiny/project-extensions-aws/extensions/index.js";
@@ -74,6 +75,7 @@ export const Infra = {
     Encryption,
     Vpc,
     AuroraPostgres,
+    Supabase,
     /*
      * Extra storages tenants can be placed on. Anything under `TenantStorage` is an extra storage;
      * any other database component (or none: DynamoDB) is the default storage, root's.

@@ -25,5 +25,6 @@ export * from "./PulumiOpenSearch.js";
 export * from "./PulumiResourceNamePrefix.js";
 export * from "./pulumiSrcParamsSchema.js";
 export * from "./S3BucketVersioning.js";
+export * from "./Supabase.js";
 export * from "./TenantStorageAuroraPostgres.js";
 export * from "./Vpc.js";
