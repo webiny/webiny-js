@@ -96,7 +96,7 @@ export const WbPageListForm = observer((props: NodeDataFormProps) => {
                 onChange={onMode}
             />
             {query.mode === "conditions" ? (
-                <div className={"flex flex-col gap-sm"}>
+                <div data-node-field={"where"} className={"flex flex-col gap-sm"}>
                     <Label text={"Conditions"} description={"Pages matching all of these"} />
                     <ConditionBuilder
                         fields={vm.fields}
@@ -123,39 +123,45 @@ export const WbPageListForm = observer((props: NodeDataFormProps) => {
                     />
                 </div>
             ) : (
-                <RawWhereEditor
-                    text={query.rawText}
-                    error={query.rawError}
-                    serverErrors={vm.errors.raw}
-                    readOnly={readOnly}
-                    note={query.rawNote}
-                    onChange={text => query.setRawText(text)}
-                    onBlur={() => {
-                        query.commitRaw();
-                        presenter.writeQuery();
+                <div data-node-field={"where"}>
+                    <RawWhereEditor
+                        text={query.rawText}
+                        error={query.rawError}
+                        serverErrors={vm.errors.raw}
+                        readOnly={readOnly}
+                        note={query.rawNote}
+                        onChange={text => query.setRawText(text)}
+                        onBlur={() => {
+                            query.commitRaw();
+                            presenter.writeQuery();
+                        }}
+                    />
+                </div>
+            )}
+            <div data-node-field={"sort"}>
+                <SegmentedControl
+                    label={"Order"}
+                    description={"By first published date"}
+                    items={ORDER_ITEMS}
+                    value={vm.sort ?? ""}
+                    validation={invalid(vm.errors.sort)}
+                    disabled={readOnly}
+                    onChange={(value: string) => {
+                        if (isSort(value)) {
+                            presenter.setSort(value);
+                        }
                     }}
                 />
-            )}
-            <SegmentedControl
-                label={"Order"}
-                description={"By first published date"}
-                items={ORDER_ITEMS}
-                value={vm.sort ?? ""}
-                validation={invalid(vm.errors.sort)}
-                disabled={readOnly}
-                onChange={(value: string) => {
-                    if (isSort(value)) {
-                        presenter.setSort(value);
-                    }
-                }}
-            />
-            <ListLimitField
-                value={vm.limitText}
-                maxLimit={vm.maxLimit}
-                error={vm.errors.limit}
-                readOnly={readOnly}
-                onChange={text => presenter.setLimit(text)}
-            />
+            </div>
+            <div data-node-field={"limit"}>
+                <ListLimitField
+                    value={vm.limitText}
+                    maxLimit={vm.maxLimit}
+                    error={vm.errors.limit}
+                    readOnly={readOnly}
+                    onChange={text => presenter.setLimit(text)}
+                />
+            </div>
         </div>
     );
 });

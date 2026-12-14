@@ -129,60 +129,64 @@ export const CmsEntryListForm = observer((props: NodeDataFormProps) => {
                         readOnly={readOnly}
                         onChange={onMode}
                     />
-                    {query.mode === "conditions" ? (
-                        <ConditionBuilder
-                            fields={vm.fields}
-                            rows={query.rows}
-                            errors={vm.errors.conditions}
-                            readOnly={readOnly || vm.loading}
-                            note={CONDITIONS_NOTE}
-                            onAdd={() => query.addRow()}
-                            onRemove={key => {
-                                query.removeRow(key);
-                                presenter.writeQuery();
-                            }}
-                            onField={(key, fieldId) => {
-                                query.setField(key, fieldId);
-                                presenter.writeQuery();
-                            }}
-                            onOperator={(key, operator) => {
-                                query.setOperator(key, operator);
-                                presenter.writeQuery();
-                            }}
-                            onValue={(key, input) => {
-                                query.setValue(key, input);
-                                presenter.writeQuery();
-                            }}
-                        />
-                    ) : (
-                        <RawWhereEditor
-                            text={query.rawText}
-                            error={query.rawError}
-                            serverErrors={vm.errors.raw}
-                            readOnly={readOnly}
-                            note={query.rawNote}
-                            onChange={text => query.setRawText(text)}
-                            onBlur={() => {
-                                query.commitRaw();
-                                presenter.writeQuery();
-                            }}
-                        />
-                    )}
+                    <div data-node-field={"where"}>
+                        {query.mode === "conditions" ? (
+                            <ConditionBuilder
+                                fields={vm.fields}
+                                rows={query.rows}
+                                errors={vm.errors.conditions}
+                                readOnly={readOnly || vm.loading}
+                                note={CONDITIONS_NOTE}
+                                onAdd={() => query.addRow()}
+                                onRemove={key => {
+                                    query.removeRow(key);
+                                    presenter.writeQuery();
+                                }}
+                                onField={(key, fieldId) => {
+                                    query.setField(key, fieldId);
+                                    presenter.writeQuery();
+                                }}
+                                onOperator={(key, operator) => {
+                                    query.setOperator(key, operator);
+                                    presenter.writeQuery();
+                                }}
+                                onValue={(key, input) => {
+                                    query.setValue(key, input);
+                                    presenter.writeQuery();
+                                }}
+                            />
+                        ) : (
+                            <RawWhereEditor
+                                text={query.rawText}
+                                error={query.rawError}
+                                serverErrors={vm.errors.raw}
+                                readOnly={readOnly}
+                                note={query.rawNote}
+                                onChange={text => query.setRawText(text)}
+                                onBlur={() => {
+                                    query.commitRaw();
+                                    presenter.writeQuery();
+                                }}
+                            />
+                        )}
+                    </div>
                     {vm.foldersError ? (
                         <Alert type={"danger"} variant={"subtle"} size={"sm"}>
                             {vm.foldersError}
                         </Alert>
                     ) : null}
                     <Separator>{"Order and size"}</Separator>
-                    <Select
-                        label={"Sort by"}
-                        displayResetAction={false}
-                        options={sortOptions(vm)}
-                        value={vm.sortField ?? undefined}
-                        validation={invalid(vm.errors.sort)}
-                        disabled={readOnly}
-                        onChange={(value: string) => presenter.setSortField(value)}
-                    />
+                    <div data-node-field={"sort"}>
+                        <Select
+                            label={"Sort by"}
+                            displayResetAction={false}
+                            options={sortOptions(vm)}
+                            value={vm.sortField ?? undefined}
+                            validation={invalid(vm.errors.sort)}
+                            disabled={readOnly}
+                            onChange={(value: string) => presenter.setSortField(value)}
+                        />
+                    </div>
                     <Select
                         label={"Order"}
                         displayResetAction={false}
@@ -193,13 +197,15 @@ export const CmsEntryListForm = observer((props: NodeDataFormProps) => {
                             presenter.setSortDirection(value === "ASC" ? "ASC" : "DESC")
                         }
                     />
-                    <ListLimitField
-                        value={vm.limitText}
-                        maxLimit={vm.maxLimit}
-                        error={vm.errors.limit}
-                        readOnly={readOnly}
-                        onChange={text => presenter.setLimit(text)}
-                    />
+                    <div data-node-field={"limit"}>
+                        <ListLimitField
+                            value={vm.limitText}
+                            maxLimit={vm.maxLimit}
+                            error={vm.errors.limit}
+                            readOnly={readOnly}
+                            onChange={text => presenter.setLimit(text)}
+                        />
+                    </div>
                 </>
             ) : null}
         </div>
