@@ -71,7 +71,7 @@ describe("NodeFlagHeader", () => {
         expect(next.querySelector("[data-testid='arrow_downward']")).not.toBeNull();
     });
 
-    it("walks in an original without marks (A93)", () => {
+    it("walks in an original without marks", () => {
         const selectFlagged = vi.fn();
         const copyEditor = { selectFlagged } as unknown as CopyEditorPresenter.Interface;
         render(

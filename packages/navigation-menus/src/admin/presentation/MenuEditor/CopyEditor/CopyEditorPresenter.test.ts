@@ -311,7 +311,7 @@ describe("CopyEditorPresenter", () => {
         });
     });
 
-    describe("an original (A93)", () => {
+    describe("an original", () => {
         // A Broken node and a stale translation flag the original does not count.
         const showOriginal = (): void => {
             host.state.vm = { ...host.state.vm, isCopy: false, sourceLanguageLabel: null };

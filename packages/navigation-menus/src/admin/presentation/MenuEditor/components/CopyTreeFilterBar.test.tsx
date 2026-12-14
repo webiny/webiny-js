@@ -62,7 +62,7 @@ describe("CopyTreeFilterBar", () => {
         expect(screen.queryByText("Flagged")).toBeNull();
     });
 
-    it("offers All and Flagged only in an original (A93)", () => {
+    it("offers All and Flagged only in an original", () => {
         const presenter = renderBar(
             vmOf({
                 active: false,

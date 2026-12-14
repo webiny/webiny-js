@@ -79,7 +79,7 @@ describe("CopyProgressStrip", () => {
         expect(screen.queryByRole("button", { name: /Next flagged/ })).toBeNull();
     });
 
-    it("shows the flag Tags and Next flagged in an original, without bar or note (A93)", () => {
+    it("shows the flag Tags and Next flagged in an original, without bar or note", () => {
         const presenter = renderStrip(originalVm());
 
         expect(screen.getByText("Broken · 1")).toBeTruthy();
