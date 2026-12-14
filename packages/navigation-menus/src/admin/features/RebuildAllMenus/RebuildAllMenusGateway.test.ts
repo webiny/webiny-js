@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -9,9 +12,9 @@ interface IFakeClient extends MainGraphQLClient.Interface {
     execute: ReturnType<typeof vi.fn> & MainGraphQLClient.Interface["execute"];
 }
 
-const createGateway = (execute: ReturnType<typeof vi.fn>): GatewayAbstraction.Interface => {
+const createGateway = (execute: IFakeClient["execute"]): GatewayAbstraction.Interface => {
     const container = new Container();
-    container.registerInstance(MainGraphQLClient, { execute } as IFakeClient);
+    container.registerInstance(MainGraphQLClient, { execute });
     container.register(RebuildAllMenusGateway);
     return container.resolve(GatewayAbstraction);
 };
@@ -44,10 +47,13 @@ describe("RebuildAllMenusGateway", () => {
 
         const error = await createGateway(execute)
             .execute()
-            .catch(e => e as GatewayError);
+            .catch((e: unknown) => e);
 
         expect(error).toBeInstanceOf(GatewayError);
-        expect((error as GatewayError).code).toBe("NavigationMenus/Menu/NotAuthorized");
-        expect((error as GatewayError).data).toEqual({ a: 1 });
+        if (!(error instanceof GatewayError)) {
+            throw error;
+        }
+        expect(error.code).toBe("NavigationMenus/Menu/NotAuthorized");
+        expect(error.data).toEqual({ a: 1 });
     });
 });

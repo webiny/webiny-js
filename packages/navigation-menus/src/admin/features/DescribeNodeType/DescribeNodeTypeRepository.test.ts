@@ -1,13 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import { MenuEditorPresenterFeature } from "~/admin/presentation/MenuEditor/feature.js";
-import {
-    DescribeNodeTypeGateway,
-    DescribeNodeTypeRepository as RepositoryAbstraction,
-    DescribeNodeTypeUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { DescribeNodeTypeGateway } from "./abstractions.js";
+import { DescribeNodeTypeRepository as RepositoryAbstraction } from "./abstractions.js";
+import { DescribeNodeTypeUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { DescribeNodeTypeRepository } from "./DescribeNodeTypeRepository.js";
 import { DescribeNodeTypeUseCase } from "./DescribeNodeTypeUseCase.js";
 
@@ -20,8 +21,8 @@ interface IDeferred {
     resolve: (value: unknown) => void;
 }
 
-const createGateway = (execute: ReturnType<typeof vi.fn>): IFakeGateway => {
-    return { execute } as IFakeGateway;
+const createGateway = (execute: IFakeGateway["execute"]): IFakeGateway => {
+    return { execute };
 };
 
 const createRepository = (gateway: IFakeGateway): RepositoryAbstraction.Interface => {
