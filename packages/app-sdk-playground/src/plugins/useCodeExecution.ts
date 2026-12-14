@@ -2,7 +2,6 @@ import { useSnackbar, useTenantContext } from "@webiny/app-admin";
 import { AuthenticationContextFeature } from "@webiny/app-admin/features/security/AuthenticationContext/feature.js";
 import { useFeature } from "@webiny/app";
 import { EnvConfigFeature } from "@webiny/app/features/envConfig/feature.js";
-import { config as appConfig } from "@webiny/app/config.js";
 import { Webiny } from "@webiny/sdk";
 import type { editor } from "monaco-editor";
 import type { MutableRefObject } from "react";
@@ -22,7 +21,7 @@ export function useCodeExecution(
     const envConfig = useFeature(EnvConfigFeature);
 
     const handleRun = useCallback(async () => {
-        const apiUrl = appConfig.getKey("API_URL", envConfig.get("apiUrl"));
+        const apiUrl = envConfig.get("apiUrl");
         if (!apiUrl) {
             showSnackbar("API URL is not configured");
             return;

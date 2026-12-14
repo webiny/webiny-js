@@ -39,12 +39,18 @@ const MIME = {
   Never cached: the URL stays the same while the values change.
 */
 const RUNTIME_CONFIG_PATH = "/config.json";
+/*
+  Same rule as `isAdminEnvVar` in @webiny/build-tools' `getRuntimeConfig.js`. This file is copied
+  into the workspace and can't import it, so change both together.
+*/
 const isAdminEnvVar = key => /^REACT_APP_/i.test(key) || /^WEBINY_ADMIN_/i.test(key);
 
 function sendRuntimeConfig(res) {
   let config = {};
   try {
-    config = JSON.parse(fs.readFileSync(path.join(root, RUNTIME_CONFIG_PATH), "utf8"));
+    const filePath = path.join(root, RUNTIME_CONFIG_PATH);
+    const json = fs.readFileSync(filePath, "utf8");
+    config = JSON.parse(json);
   } catch {
     // An admin built before `config.json` existed: the env below is all there is.
   }
@@ -60,7 +66,8 @@ function sendRuntimeConfig(res) {
     "Content-Type": MIME[".json"],
     "Cache-Control": "no-store"
   });
-  res.end(JSON.stringify(config));
+  const body = JSON.stringify(config);
+  res.end(body);
 }
 
 function send(res, status, filePath) {

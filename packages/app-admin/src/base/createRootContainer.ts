@@ -35,7 +35,7 @@ export function createRootContainer() {
 
     const trashBinRetention = config.get("WEBINY_ADMIN_TRASH_BIN_RETENTION_PERIOD_DAYS");
     // Kept as the string "undefined" when unset: it has always been the local storage prefix.
-    const deploymentId = String(config.get("WEBINY_ADMIN_DEPLOYMENT_ID"));
+    const deploymentId = config.get("WEBINY_ADMIN_DEPLOYMENT_ID") ?? "undefined";
 
     EnvConfigFeature.register(container, {
         deploymentId,

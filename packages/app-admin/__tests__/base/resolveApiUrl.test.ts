@@ -1,17 +1,27 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { DefaultRuntimeConfig } from "@webiny/app/features/runtimeConfig/index.js";
-import {
-    resolveApiUrl as resolveApiUrlFrom,
-    resolveGraphqlUrl as resolveGraphqlUrlFrom,
-    resolveWebsocketUrl as resolveWebsocketUrlFrom
-} from "~/base/resolveApiUrl.js";
+import { resolveApiUrl as resolveApiUrlFrom } from "~/base/resolveApiUrl.js";
+import { resolveGraphqlUrl as resolveGraphqlUrlFrom } from "~/base/resolveApiUrl.js";
+import { resolveWebsocketUrl as resolveWebsocketUrlFrom } from "~/base/resolveApiUrl.js";
 
 /** The `config.json` values each test sets. */
 let values: Record<string, string> = {};
 
-const resolveApiUrl = () => resolveApiUrlFrom(new DefaultRuntimeConfig(values));
-const resolveGraphqlUrl = () => resolveGraphqlUrlFrom(new DefaultRuntimeConfig(values));
-const resolveWebsocketUrl = () => resolveWebsocketUrlFrom(new DefaultRuntimeConfig(values));
+const resolveApiUrl = () => {
+    const config = new DefaultRuntimeConfig(values);
+    return resolveApiUrlFrom(config);
+};
+const resolveGraphqlUrl = () => {
+    const config = new DefaultRuntimeConfig(values);
+    return resolveGraphqlUrlFrom(config);
+};
+const resolveWebsocketUrl = () => {
+    const config = new DefaultRuntimeConfig(values);
+    return resolveWebsocketUrlFrom(config);
+};
 
 /** jsdom serves the page from here, which is what a relative API URL resolves against. */
 const ORIGIN = "http://localhost:3000";
@@ -22,8 +32,10 @@ describe("resolveApiUrl", () => {
     });
 
     it("resolves a relative API URL against the page origin", () => {
-        // This is what the dev proxy sets. Keeping it relative is what lets one build run on
-        // localhost, on a portless domain, and behind a reverse proxy without being rebuilt.
+        /*
+         * This is what the dev proxy sets. Keeping it relative is what lets one build run on
+         * localhost, on a portless domain, and behind a reverse proxy without being rebuilt.
+         */
         values.WEBINY_ADMIN_API_URL = "/api";
 
         expect(resolveApiUrl()).toBe(`${ORIGIN}/api`);

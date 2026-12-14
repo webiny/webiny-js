@@ -130,6 +130,7 @@
     "./admin/graphql-client": "./admin/graphql-client.js",
     "./admin/local-storage": "./admin/local-storage.js",
     "./admin/router": "./admin/router.js",
+    "./admin/runtime-config": "./admin/runtime-config.js",
     "./admin/security": "./admin/security.js",
     "./admin": "./admin.js",
     "./admin/aco": "./admin/aco.js",

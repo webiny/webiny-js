@@ -1,6 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { DefaultRuntimeConfig } from "./RuntimeConfig.js";
-import { readRuntimeConfig, RUNTIME_CONFIG_GLOBAL } from "./readRuntimeConfig.js";
+
+const values = (config: DefaultRuntimeConfig) => config.getAll();
 
 describe("RuntimeConfig", () => {
     afterEach(() => {
@@ -24,14 +29,15 @@ describe("RuntimeConfig", () => {
 
     it("reads what the bootstrap stored, and nothing when it stored nothing", () => {
         // Outside a browser.
-        expect(readRuntimeConfig()).toEqual({});
+        expect(values(DefaultRuntimeConfig.fromWindow())).toEqual({});
 
         vi.stubGlobal("window", {});
-        expect(readRuntimeConfig()).toEqual({});
+        expect(values(DefaultRuntimeConfig.fromWindow())).toEqual({});
 
         vi.stubGlobal("window", {
-            [RUNTIME_CONFIG_GLOBAL]: { WEBINY_ADMIN_API_URL: "https://api.example.com" }
+            __WEBINY_CONFIG__: { WEBINY_ADMIN_API_URL: "https://api.example.com" }
         });
-        expect(readRuntimeConfig()).toEqual({ WEBINY_ADMIN_API_URL: "https://api.example.com" });
+        const config = DefaultRuntimeConfig.fromWindow();
+        expect(config.get("WEBINY_ADMIN_API_URL")).toBe("https://api.example.com");
     });
 });

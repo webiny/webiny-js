@@ -7,14 +7,16 @@ import { OktaFeature } from "./features/Okta/feature.js";
 
 export const Extension = () => {
     const config = useFeature(RuntimeConfigFeature);
+    const issuer = config.get("REACT_APP_OKTA_ISSUER") || "";
+    const clientId = config.get("REACT_APP_OKTA_CLIENT_ID") || "";
 
     return (
         <>
             <RegisterFeature feature={OktaFeature} />
             <Okta
                 okta={{
-                    issuer: String(config.get("REACT_APP_OKTA_ISSUER")),
-                    clientId: String(config.get("REACT_APP_OKTA_CLIENT_ID"))
+                    issuer,
+                    clientId
                 }}
             />
         </>

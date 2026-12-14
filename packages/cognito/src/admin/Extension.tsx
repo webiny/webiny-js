@@ -10,6 +10,7 @@ export const Extension = () => {
     const region = config.get("REACT_APP_USER_POOL_REGION") || "";
     const userPoolId = config.get("REACT_APP_USER_POOL_ID") || "";
     const clientId = config.get("REACT_APP_USER_POOL_WEB_CLIENT_ID") || "";
+    const domain = config.get("REACT_APP_USER_POOL_DOMAIN");
 
     return (
         <>
@@ -18,7 +19,8 @@ export const Extension = () => {
                 login={{
                     region,
                     userPoolId,
-                    clientId
+                    clientId,
+                    domain
                 }}
             />
         </>

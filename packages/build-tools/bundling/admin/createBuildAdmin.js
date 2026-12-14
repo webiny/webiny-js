@@ -1,4 +1,5 @@
-import { createRsbuildConfig, writeRuntimeConfig } from "./createRsbuildConfig.js";
+import { createRsbuildConfig } from "./createRsbuildConfig.js";
+import { writeRuntimeConfig } from "./writeRuntimeConfig.js";
 import { printBuildStats } from "../printBuildStats.js";
 
 export const createBuildAdmin =
@@ -16,5 +17,5 @@ export const createBuildAdmin =
 
         await rsbuild.build();
 
-        writeRuntimeConfig({ cwd });
+        writeRuntimeConfig({ outputFolder: rsbuildConfig.output.distPath.root });
     };

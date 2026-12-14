@@ -101,7 +101,8 @@ export const Admin = ({ children, createLegacyPlugins }: AdminProps) => {
      * Here because the install wizard's admin step needs it, and the wizard renders before any
      * identity provider extension is mounted. The user forms and the login screens use it too.
      */
-    const passwordPolicyRules = readPasswordPolicyRules(RuntimeConfigFeature.resolve(container));
+    const runtimeConfig = RuntimeConfigFeature.resolve(container);
+    const passwordPolicyRules = readPasswordPolicyRules(runtimeConfig);
     PasswordPolicyFeature.register(container, passwordPolicyRules);
 
     const UIProviders = createUiProviders();

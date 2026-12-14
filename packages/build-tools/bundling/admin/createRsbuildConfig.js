@@ -1,6 +1,8 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { getRuntimeConfig } from "./getRuntimeConfig.js";
+import { RUNTIME_CONFIG_PATH } from "./getRuntimeConfig.js";
 import { pluginReact } from "@rsbuild/plugin-react";
 import { pluginSass } from "@rsbuild/plugin-sass";
 import { pluginTypeCheck } from "@rsbuild/plugin-type-check";
@@ -75,7 +77,8 @@ export const createRsbuildConfig = ({ cwd }) => {
                 server.middlewares.use(RUNTIME_CONFIG_PATH, (req, res) => {
                     res.setHeader("Content-Type", "application/json");
                     res.setHeader("Cache-Control", "no-store");
-                    res.end(JSON.stringify(getRuntimeConfig()));
+                    const config = getRuntimeConfig();
+                    res.end(JSON.stringify(config));
                 });
             }
         },
@@ -176,69 +179,21 @@ const createStripTailwindSourceLeftoverPlugin = () => ({
     }
 });
 
-const BOOTSTRAP_FILE_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), "bootstrap.js");
-
-// Where the bootstrap fetches the config from, and where the build writes it.
-const RUNTIME_CONFIG_PATH = "/config.json";
-
-const isAdminEnvVar = key => /^REACT_APP_/i.test(key) || /^WEBINY_ADMIN_/i.test(key);
-
-/**
- * The values for `config.json`: every `REACT_APP_*` and `WEBINY_ADMIN_*` env var, the same set the
- * bundle has always been given. The admin reads them when the page loads, through `RuntimeConfig`.
- */
-export const getRuntimeConfig = () => {
-    const config = {};
-    for (const key of Object.keys(process.env).sort()) {
-        // WEBINY_ADMIN_PORT is the dev server's own port, not something the admin reads.
-        if (isAdminEnvVar(key) && key !== "WEBINY_ADMIN_PORT" && process.env[key] !== undefined) {
-            config[key] = process.env[key];
-        }
-    }
-    return config;
-};
-
-/**
- * Writes `config.json` into the build output, from the build's own env. A deploy to another
- * environment replaces the file and keeps the bundle.
- */
-export const writeRuntimeConfig = ({ cwd }) => {
-    const filePath = path.join(getPaths(cwd).admin.outputFolder, RUNTIME_CONFIG_PATH);
-    fs.writeFileSync(filePath, JSON.stringify(getRuntimeConfig(), null, 4));
-};
+const currentFolderPath = path.dirname(fileURLToPath(import.meta.url));
+const BOOTSTRAP_FILE_PATH = path.join(currentFolderPath, "bootstrap.js");
 
 /*
-    Still bakes the same vars into the bundle as `process.env.*`, so project extensions that read
-    `process.env.REACT_APP_*` keep working. Webiny's own code reads the per-environment ones from
-    `config.json` instead.
+    Only NODE_ENV is baked into the bundle: it switches React into the right mode and lets the
+    minifier drop development-only code. Every other value comes from `config.json` at runtime, so
+    `process.env.*` is empty in admin code.
 */
 const getEnvVars = () => {
-    const raw = Object.keys(process.env)
-        .filter(isAdminEnvVar)
-        .reduce(
-            (env, key) => {
-                env[key] = process.env[key];
-                return env;
-            },
-            {
-                // Useful for determining whether we're running in production mode.
-                // Most importantly, it switches React into the correct mode.
-                NODE_ENV: process.env.NODE_ENV || "development"
-            }
-        );
+    const nodeEnv = process.env.NODE_ENV || "development";
 
-    // Stringify all values so we can feed into Webpack DefinePlugin.
-    // Provide values one by one, not as a single process.env object,
-    // because otherwise plugin will put a big JSON object every time process.env is used in code.
-    // This way minifier also removes redundant code on prod (like if(process.env.NODE_ENV === 'development')).
-    const envVarsAsStrings = {
-        "process.env": "{}"
+    return {
+        "process.env": "{}",
+        "process.env.NODE_ENV": JSON.stringify(nodeEnv)
     };
-    for (const key of Object.keys(raw)) {
-        envVarsAsStrings[`process.env.${key}`] = JSON.stringify(raw[key]);
-    }
-
-    return envVarsAsStrings;
 };
 
 const getMode = () => {
