@@ -18,7 +18,6 @@ import type { SyncModeSelectOptionVm } from "./abstractions.js";
 
 const SYNC_PENDING_REASON = "A sync is already requested.";
 
-// The kind texts are from Decision 6; the variants are a designer question.
 const CHANGE_KINDS: Record<MenuSourceChangeKind, CopyTagVm> = {
     added: { text: "Added", variant: "success-light", tooltip: null },
     moved: { text: "Moved", variant: "neutral-muted", tooltip: null },
@@ -59,7 +58,7 @@ export interface CopyLineInput {
     /** The original's language label, for the "What changed" title. */
     sourceLanguageLabel: string;
     permissions: CopyLinePermissions;
-    /** The host has unsaved changes of this copy (Decision 6, I3). */
+    /** The host has unsaved changes of this copy. */
     dirty: boolean;
     /** The host saves: every write of the line waits. */
     saving: boolean;
@@ -67,7 +66,7 @@ export interface CopyLineInput {
     changes: SourceChangesState | null;
 }
 
-/** One copy line of the language copies drawer, with the Decision 6 tag and disable rules. */
+/** One copy line of the language copies drawer, with its tag and disable rules. */
 export class CopyLine {
     private constructor(private readonly input: CopyLineInput) {}
 
@@ -89,7 +88,7 @@ export class CopyLine {
     toVm(): CopyLineVm {
         const { copy, action } = this.input;
         const option = SYNC_MODE_OPTIONS.find(item => item.value === copy.syncMode);
-        // A drawer opens only for a group that is not duplicating (Decision 12).
+        // A drawer opens only for a group that is not duplicating.
         const subject: MenuActionSubject = {
             isRoot: false,
             duplicating: false,
@@ -146,7 +145,7 @@ export class CopyLine {
         if (copy.publishPending) {
             tags.push({ text: "Publish pending", variant: "neutral-muted", tooltip: null });
         }
-        // The live tree is the flagged one whatever the mode (Decision 6, answer 16); the tag goes last.
+        // The live tree is the flagged one whatever the mode; the tag goes last.
         if (copy.status === "published" && copy.flags.needsTranslation > 0) {
             const count = copy.flags.needsTranslation;
             const noun = count === 1 ? "title" : "titles";
@@ -184,7 +183,7 @@ export class CopyLine {
         return null;
     }
 
-    // Only the unsaved-changes state blocks a pick; the options stay enabled and the note says why (Decision 7).
+    // Only the unsaved-changes state blocks a pick; the options stay enabled and the note says why.
     private blockedSyncModes(): SyncMode[] {
         if (this.publishingStateReason() === null) {
             return [];
@@ -193,7 +192,7 @@ export class CopyLine {
         return publishing.map(option => option.value);
     }
 
-    // A publishing option is disabled without the publish permission (answer 120).
+    // A publishing option is disabled without the publish permission.
     private syncModeSelectOptions(known: boolean): SyncModeSelectOptionVm[] {
         if (!known) {
             const syncMode = this.input.copy.syncMode;

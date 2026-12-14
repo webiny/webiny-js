@@ -3,7 +3,6 @@ import { observer } from "mobx-react-lite";
 import { Button, Checkbox, Dialog, Text } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter, MoveInCopyDialogState } from "../abstractions.js";
 
-// Decision 10.
 const DONT_ASK_TEXT = "Don't ask again in this menu";
 const MOVE_TEXT = "Move anyway";
 
@@ -17,7 +16,7 @@ export interface MoveInCopyDialogProps {
     dialog: MoveInCopyDialogState;
 }
 
-/** Asks before moving a synced node of a copy (Decision 10). */
+/** Asks before moving a synced node of a copy. */
 export const MoveInCopyDialog = observer(({ presenter, dialog }: MoveInCopyDialogProps) => {
     const [dontAskAgain, setDontAskAgain] = useState(false);
 

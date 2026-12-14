@@ -1,5 +1,5 @@
 /**
- * The body of the confirm of a node type change (Plan 9 Decisions 2 and 19): what the change
+ * The body of the confirm of a node type change: what the change
  * clears and which child nodes move up. `loses`: a field would be lost.
  */
 export class TypeChangeText {

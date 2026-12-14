@@ -13,7 +13,7 @@ export type BuildStatusKind =
 
 export type BuildLanguageState = "live" | "failed" | "notBuilt";
 
-/** One line of the build details dialog (Decision 14). */
+/** One line of the build details dialog. */
 export interface BuildLanguageLine {
     menuId: string;
     label: string;
@@ -36,7 +36,7 @@ export interface BuildStatusVm {
     liveCount: number;
     totalCount: number;
     detailsOpen: boolean;
-    /** Empty in a revision view (Decision 16). */
+    /** Empty in a revision view. */
     nodeIssues: Record<string, MenuNodeIssue[]>;
     canRebuild: boolean;
     canStop: boolean;
@@ -61,7 +61,7 @@ export interface BuildStatusStartInput {
 
 export interface IBuildStatusPresenter {
     vm: BuildStatusVm;
-    /** Called by the editor presenter's constructor (Decision 22). */
+    /** Called by the editor presenter's constructor. */
     attach(host: EditorHost): void;
     /**
      * Takes the load's status and listens for the group's build messages; while building, a

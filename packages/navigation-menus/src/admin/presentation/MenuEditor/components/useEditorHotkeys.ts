@@ -33,13 +33,13 @@ const flaggedDirection = (event: KeyboardEvent): FlaggedDirection | null => {
 };
 
 /**
- * `mod+s` saves (Decision 10). Its own `keydown` listener on `window`, not `useHotkeys`: that runs
+ * `mod+s` saves. Its own `keydown` listener on `window`, not `useHotkeys`: that runs
  * only the highest layer, so the admin command palette's layer (`zIndex` 90) neither blocks it nor
  * is blocked by it. The browser's save dialog is always prevented; the open state is read at
  * event time, so a dialog, the build details or the revisions drawer opening applies at once.
  * Read-only and saving are refused by `save()` itself; while saving, the key is only prevented
  * (also with a drawer open) and `j` does nothing. `j` selects the next flagged node and Shift+`j`
- * the previous one, in a copy and in an original (7f Decision 5, A93): not with Ctrl, Meta or Alt,
+ * the previous one, in a copy and in an original: not with Ctrl, Meta or Alt,
  * while typing, inside a dialog or a menu, after another handler took the key, with a dialog or the
  * menu settings or language copies drawer open, or outside review mode (a revision view).
  */

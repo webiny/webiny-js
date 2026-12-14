@@ -20,7 +20,6 @@ import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { STATUS_STRONG } from "../../statusTag.js";
 import { STATUS_TAGS } from "../../statusTag.js";
 
-// Decision 11 (placeholders except the confirm texts, which Decision 11 gives).
 const DRAWER_TITLE = "Revisions";
 const ACTIONS_LABEL = "Revision actions";
 const OPEN_TEXT = "Open";
@@ -151,7 +150,7 @@ const RevisionItem = ({ presenter, row, onDelete }: ActionsProps) => {
     );
 };
 
-/** The revisions drawer (Decision 11), opened by the toolbar's "Revisions" button. */
+/** The revisions drawer, opened by the toolbar's "Revisions" button. */
 export const RevisionsDrawer = observer(({ presenter }: DrawerProps) => {
     const [pending, setPending] = useState<RevisionRow | null>(null);
     const { vm } = presenter.revisions;

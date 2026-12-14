@@ -9,7 +9,7 @@ import { SHARED_REASONS } from "../sharedReasons.js";
 import type { CreateCopyVm } from "./abstractions.js";
 
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
-// Placeholder: the languages read failed (final review M5).
+// Placeholder: the languages read failed.
 const LANGUAGES_FAILED = "Couldn't load the languages.";
 
 /** The languages a copy can be created in, as the drawer has read them. */
@@ -25,7 +25,7 @@ export interface CreateCopyFormInput {
 }
 
 /**
- * The "Create language copy" dialog (Decision 7), built with `new` by the language copies
+ * The "Create language copy" dialog, built with `new` by the language copies
  * presenter. One `previewMenuCopy` per language pick; a newer pick drops an older answer.
  */
 export class CreateCopyForm {
@@ -168,7 +168,6 @@ export class CreateCopyForm {
         return languageOptions.find(option => option.code === language)?.label ?? language ?? "";
     }
 
-    // Placeholder wording (Decision 7).
     private preflight(label: string): string | null {
         const preview = this.preview;
         if (!preview || preview.languageTaken) {

@@ -4,7 +4,6 @@ import { Button, Dialog, List, Tag } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter, StaleDialogState } from "../abstractions.js";
 import { TextWithTimeView } from "./TextWithTimeView.js";
 
-// Decision 7.
 const UNSAVED_TEXT = "Unsaved";
 const CANCEL_TEXT = "Cancel";
 const COPY_TEXT = "Copy my edits";
@@ -16,9 +15,9 @@ export interface StaleSaveDialogProps {
 }
 
 /**
- * A save or publish refused as stale (Decision 7). With unsaved edits it cannot be dismissed:
+ * A save or publish refused as stale. With unsaved edits it cannot be dismissed:
  * Escape, the overlay and a close button do nothing, so the edits stay listed until "Reload menu".
- * Without edits it is dismissible: Cancel, Escape and the close button close it (Decision 13).
+ * Without edits it is dismissible: Cancel, Escape and the close button close it.
  */
 export const StaleSaveDialog = observer(({ presenter, dialog }: StaleSaveDialogProps) => {
     const hasEdits = dialog.edits.length > 0;

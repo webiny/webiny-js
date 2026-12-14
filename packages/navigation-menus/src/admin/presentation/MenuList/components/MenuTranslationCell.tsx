@@ -7,7 +7,7 @@ export interface MenuTranslationCellProps {
     row: MenuListRow;
 }
 
-/** A root kept as context: the same states as text, muted (designer answer 5). */
+/** A root kept as context: the same states as text, muted. */
 const ContextTranslation = ({ row }: MenuTranslationCellProps) => {
     const translation = row.translation;
     let text: string;
@@ -50,7 +50,7 @@ export const MenuTranslationCell = ({ row }: MenuTranslationCellProps) => {
         case "broken":
             return <Tag variant={"destructive-light"} content={`${translation.count} broken`} />;
         default:
-            // Also a live publish-mode copy with untranslated titles (designer answer 16).
+            // Also a live publish-mode copy with untranslated titles.
             return (
                 <>
                     <ProgressBar value={translation.percent} />

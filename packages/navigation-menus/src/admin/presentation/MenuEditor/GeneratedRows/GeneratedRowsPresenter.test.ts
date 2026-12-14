@@ -286,7 +286,7 @@ describe("GeneratedRowsPresenter", () => {
         presenter.drop("news");
         presenter.drop("posts");
 
-        // The count stays for the collapsed node's row (plan 9 Decision 15).
+        // The count stays for the collapsed node's row.
         expect(presenter.vm).toEqual({
             rows: {},
             queryErrors: {},

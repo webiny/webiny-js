@@ -26,9 +26,7 @@ import { NodeActionsMenu } from "./NodeActionsMenu.js";
 const ROW_ACTIONS_LABEL = "Row actions";
 const MUTED = "text-neutral-strong";
 const ADD_CHILD_LABEL = "Add child node";
-// Placeholder (7g, answer 76).
 const MARK_REVIEWED_TEXT = "Mark as reviewed";
-// Placeholder (designer list, plan 7c Task 15).
 const REFRESH_TEXT = "Refresh";
 
 export interface NodeTreeRowProps {
@@ -59,7 +57,7 @@ const HandMadeRow = observer(({ presenter, node }: HandMadeRowProps) => {
     const nodeType = vm.nodeTypes.find(item => item.type === node.type) ?? null;
     const expanded = vm.expandedIds.includes(node.id);
     const { lastCounts } = generated.vm;
-    // A collapsed list node shows its last read's count (plan 9 Decision 15).
+    // A collapsed list node shows its last read's count.
     let collapsedGenerated: number | null = null;
     if (nodeType?.expands && !expanded && Object.hasOwn(lastCounts, node.id)) {
         collapsedGenerated = lastCounts[node.id];

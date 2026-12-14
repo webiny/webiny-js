@@ -11,8 +11,8 @@ export interface LanguageSwitcherProps {
 }
 
 /**
- * The original and its copies (Decision 18); picking another opens its editor, through the leave
- * guard. The editor loads it again on the new route params (Decision 22).
+ * The original and its copies; picking another opens its editor, through the leave
+ * guard. The editor loads it again on the new route params.
  */
 export const LanguageSwitcher = observer(({ presenter }: LanguageSwitcherProps) => {
     const { goToRoute } = useRouter();

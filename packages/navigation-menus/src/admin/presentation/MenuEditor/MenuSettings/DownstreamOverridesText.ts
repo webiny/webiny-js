@@ -1,8 +1,8 @@
 const MAX_TITLES = 3;
 
 /**
- * The drawer row's line about the nodes that override the setting further (Decision 9,
- * placeholder): "1 node overrides this further: <title>", "<n> nodes override this further:
+ * The drawer row's line about the nodes that override the setting further:
+ * "1 node overrides this further: <title>", "<n> nodes override this further:
  * <first 3 titles> and <n> more".
  */
 export class DownstreamOverridesText {

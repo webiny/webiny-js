@@ -3,7 +3,7 @@ import type { ListNodePreview, ListNodeQueryError } from "~/admin/domain/ListNod
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { GeneratedRows } from "~/admin/domain/menuTree/toTreeNodes.js";
 
-/** Rows shown under a list node before "Show all (n)" (Decision 15). */
+/** Rows shown under a list node before "Show all (n)". */
 export const PREVIEW_ROWS = 5;
 
 export interface GeneratedRowsLoadInput {
@@ -26,7 +26,7 @@ export interface GeneratedRowsVm {
     failedIds: string[];
     /**
      * List node id to the generated count of its last read (`showAllCount ?? rows.length`); kept
-     * when a collapse drops the rows (plan 9 Decision 15).
+     * when a collapse drops the rows.
      */
     lastCounts: Record<string, number>;
 }
@@ -49,7 +49,7 @@ export interface IGeneratedRowsPresenter {
     showAll(listNodeId: string): void;
     /**
      * The list preview's answer for the sent node replaces its entry, expanded or not; a load of
-     * the node started before keeps it (7c review I6b).
+     * the node started before keeps it.
      */
     adopt(node: EditorNode, preview: ListNodePreview): void;
     /**

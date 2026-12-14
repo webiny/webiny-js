@@ -4,7 +4,6 @@ import { Alert, Button } from "@webiny/admin-ui";
 import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 
-// 7e Decision 13; the description is the 7d text.
 const IDENTIFIER_LABEL = "Identifier";
 const IDENTIFIER_DESCRIPTION = "The website loads this menu by its identifier.";
 const CHANGE_IDENTIFIER_TEXT = "Change identifier";
@@ -13,7 +12,7 @@ export interface MenuSettingsEditableIdentifierProps {
     presenter: MenuSettingsPresenter.Interface;
 }
 
-/** The identifier of an unbuilt original: written at once, outside the editor's Save (Decision 13). */
+/** The identifier of an unbuilt original: written at once, outside the editor's Save. */
 export const MenuSettingsEditableIdentifier = observer(
     ({ presenter }: MenuSettingsEditableIdentifierProps) => {
         const identifier = presenter.vm.identifier;

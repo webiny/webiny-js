@@ -51,7 +51,7 @@ export interface CopyEditorVm {
     /** The open menu is a copy's latest revision. */
     active: boolean;
     /**
-     * Any menu's latest revision (A93): the flag Tags, "Next flagged" and the filter. An original
+     * Any menu's latest revision: the flag Tags, "Next flagged" and the filter. An original
      * has no bar, mode note, sync kinds or checkboxes.
      */
     reviewActive: boolean;
@@ -86,8 +86,8 @@ export interface CopyEditorVm {
 }
 
 /**
- * The review of a copy: flags, filter, selection, marks, sync mode and restore (7f Decision 14);
- * an original gets the flags, the walk and the filter only (A93).
+ * The review of a copy: flags, filter, selection, marks, sync mode and restore;
+ * an original gets the flags, the walk and the filter only.
  */
 export interface ICopyEditorPresenter {
     vm: CopyEditorVm;

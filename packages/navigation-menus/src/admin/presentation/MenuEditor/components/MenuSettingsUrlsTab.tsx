@@ -5,7 +5,6 @@ import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 import { SettingsSectionsView } from "../../Settings/components/SettingsSectionsView.js";
 import type { OpenSettingsLevel } from "../../Settings/OpenSettingsLevel.js";
 
-// Placeholders (Decision 9).
 const BASE_URL_TEXT = "Base URL is not set, so menu URLs are relative.";
 const TRY_AGAIN_TEXT = "Try again";
 

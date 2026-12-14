@@ -15,7 +15,6 @@ import { notAvailableOptions } from "./notAvailableOptions.js";
 
 const MAX_TEXT_LENGTH = 200;
 const VALUE_LABEL = "Value";
-// Placeholder (Decision 8).
 const NOT_AVAILABLE_TEXT = "(not available)";
 const BOOLEAN_OPTIONS: SelectOptionDto[] = [
     { label: "Yes", value: "true" },

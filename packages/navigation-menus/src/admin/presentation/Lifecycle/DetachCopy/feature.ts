@@ -5,7 +5,7 @@ import { DetachCopyPresenter } from "./DetachCopyPresenter.js";
 export const DetachCopyPresenterFeature = createFeature({
     name: "NavigationMenus/DetachCopyPresenter",
     register(container) {
-        // Transient: the menu list, the editor and the copies drawer each inject their own (A63).
+        // Transient: the menu list, the editor and the copies drawer each inject their own.
         container.register(DetachCopyPresenter);
     },
     resolve(container) {

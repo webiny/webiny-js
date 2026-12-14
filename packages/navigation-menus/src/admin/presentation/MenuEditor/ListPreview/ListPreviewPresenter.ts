@@ -27,7 +27,7 @@ import type {
     QueryInvalidPreviewSignal
 } from "./abstractions.js";
 
-/** After the last change of the trigger key (Decision 9). */
+/** After the last change of the trigger key. */
 const DEBOUNCE_MS = 600;
 const TITLE_REQUIRED = "titleRequired";
 const DATA_PATH = "data";
@@ -65,7 +65,7 @@ interface PreviewAnswer {
 
 /**
  * What the reaction follows: the selection, and the trigger key of the selected node (its `data`,
- * `expandPlacement` and whether its title is empty; review I6a).
+ * `expandPlacement` and whether its title is empty).
  */
 interface WatchKey {
     nodeId: string | null;
@@ -99,7 +99,7 @@ const isMissing = (value: unknown): boolean =>
 
 /**
  * Not ready when every issue is `titleRequired` or names a `data` key the sent node lacks (a new
- * list without a model or a title; check N4).
+ * list without a model or a title).
  */
 const notReadyOf = (answer: PreviewAnswer): ListPreviewNotReady | null => {
     const { node, preview } = answer;
@@ -405,7 +405,7 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
             this.loading = false;
             this.failed = false;
         });
-        // The tree's preview rows follow the widget with no extra call (review I6b), expanded or not.
+        // The tree's preview rows follow the widget with no extra call, expanded or not.
         this.host?.generated.adopt(node, preview);
     }
 

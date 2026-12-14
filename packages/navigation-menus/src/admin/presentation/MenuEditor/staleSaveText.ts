@@ -14,7 +14,6 @@ export interface StaleSaveText {
     description: TextWithTime;
 }
 
-// Decision 7; the "This menu changed" variant and the fallbacks are placeholders.
 const TITLE_WITH_EDITS = "Your changes weren't saved";
 const TITLE_WITHOUT_EDITS = "This menu changed";
 const EDITS_ENDING =

@@ -136,9 +136,7 @@ import { staleSaveText } from "./staleSaveText.js";
 import { adoptsWriteMenu } from "./writeAdoption.js";
 
 const ANY_LANGUAGE_LABEL = "Any language";
-// Placeholders (Decisions 10, 19, 20).
 const SEARCH_MOVE_REASON = "Clear the search to move nodes.";
-// Placeholder (7f Decision 6).
 const FILTER_MOVE_REASON = "Show all nodes to move them.";
 const LIST_CHILDREN_REASON = "List nodes get their children from their list.";
 const UNKNOWN_TYPE_REASON = "Unknown types can't be edited.";
@@ -151,12 +149,10 @@ const NO_MENU_ISSUES: MenuIssues = { title: null, settings: {} };
 const MENU_WARNING_LEVEL = "menu";
 const NODE_WARNING_LEVEL = "node";
 const STALE_CAUSES: StaleCause[] = ["sync", "editor", "publish"];
-// Decision 6; the texts other than the permission one are placeholders.
 const PUBLISH_BUILDING_REASON = "A build is running. Publish when it finishes.";
 const PUBLISH_REVISION_REASON = "Open the latest revision to publish.";
 const PUBLISH_SAVING_REASON = "Wait for the save to finish.";
 const NOTHING_TO_PUBLISH_REASON = "Nothing to publish: the latest revision is live.";
-// Placeholders (Decisions 7, 9).
 const SAVED_TEXT = "Menu saved.";
 // Placeholders: the loader over the editor while a write runs.
 const SAVING_TEXT = "Saving…";
@@ -167,7 +163,6 @@ const FIX_SETTINGS_ERRORS_TEXT = "Fix the errors in Menu settings before saving.
 const OPEN_SETTINGS_TEXT = "Open";
 const EDITS_COPIED_TEXT = "Edits copied.";
 const EDITS_NOT_COPIED_TEXT = "Couldn't copy your edits.";
-// Decision 20.
 const listLimitRefusal = (listNodeCount: number): string =>
     `Unavailable: this menu has ${listNodeCount} of ${MAX_LIST_NODES} list nodes. Remove one to add another.`;
 const changeTypeTitle = (typeLabel: string): string => `Change to ${typeLabel}?`;
@@ -186,7 +181,7 @@ class MenuEditorPresenterImpl
     /** The route params of the last `load`; a delete of the latest revision loads them again. */
     lastLoadInput: MenuEditorLoadInput | null = null;
     /**
-     * Set when the view goes away. One presenter serves one route (Decision 22), so a load or a
+     * Set when the view goes away. One presenter serves one route, so a load or a
      * quiet reload that ends later has nothing to show and must start nothing.
      */
     disposed = false;
@@ -203,31 +198,31 @@ class MenuEditorPresenterImpl
     private serverNodeTypes: NodeTypeInfo[] = [];
     private nodeFields: NodeFieldsData = EMPTY_NODE_FIELDS;
     copies: MenuCopyItem[] = [];
-    /** The original as the load or the last copies answer names it (M9). */
+    /** The original as the load or the last copies answer names it. */
     copyRoot: MenuCopyRoot | null = null;
     /** The first build status read; the build status presenter starts with it. */
     private buildStatus: MenuBuildStatus | null = null;
     private languages: LanguageDto[] | null = null;
     tree: EditorNode[] = [];
     private loadedTree: EditorNode[] = [];
-    /** Excluded nodes of the loaded tree, kept apart for 7e (Decision 3). */
+    /** Excluded nodes of the loaded tree, kept apart. */
     tombstones: EditorNode[] = [];
     private selectedId: string | null = null;
     private expandedIds: string[] = [];
     private search = "";
     dialog: EditorDialog | null = null;
-    /** Validation issues by node id; editing a node clears its entry (Decision 9). */
+    /** Validation issues by node id; editing a node clears its entry. */
     private nodeIssues: Record<string, NodeValidationIssues> = {};
     private generalIssues: string[] = [];
     /** Bumped when a rejected write selects a flagged node: the form focuses its first error. */
     private focusErrors = 0;
-    /** The menu title's and settings' issues; each setter clears its own entry (Decision 9). */
+    /** The menu title's and settings' issues; each setter clears its own entry. */
     menuIssues: MenuIssues = NO_MENU_ISSUES;
-    /** The last adopted save's warnings; a menu one goes when its key changes (Decision 17). */
+    /** The last adopted save's warnings; a menu one goes when its key changes. */
     saveWarnings: SettingsWarning[] = [];
-    /** The menu's working title and settings (Decision 9). */
+    /** The menu's working title and settings. */
     readonly draft: MenuDraft;
-    /** Watches the build end for the quiet reload (Decision 5); one per load. */
+    /** Watches the build end for the quiet reload; one per load. */
     private buildEndReaction: IReactionDisposer | null = null;
     private readonly quietReload: QuietReload;
     readonly notBuiltMembers = new NotBuiltMembers(this);
@@ -655,7 +650,7 @@ class MenuEditorPresenterImpl
             !compareStructural(node.data, oldDefaultData) ||
             node.overrides !== undefined ||
             node.expandPlacement !== undefined;
-        // A type that expands holds no children: they move up one level (Decision 2).
+        // A type that expands holds no children: they move up one level.
         const liftedChildren = nodeType.expands ? node.children.length : 0;
         if (loses || liftedChildren > 0) {
             const oldTypeLabel = this.typeLabel(node.type);
@@ -792,7 +787,7 @@ class MenuEditorPresenterImpl
             return;
         }
         this.tree = updateTreeNode(this.tree, id, patch);
-        // A list node's count is of its old query (plan 9 Decision 15); a type change passes here.
+        // A list node's count is of its old query; a type change passes here.
         if (Object.hasOwn(patch, "data")) {
             this.generated.clearCounts([id]);
         }
@@ -803,7 +798,7 @@ class MenuEditorPresenterImpl
         }
     }
 
-    /** One tree change for every id; the nodes' validation issues stay (7f Decision 8). */
+    /** One tree change for every id; the nodes' validation issues stay. */
     patchNodes(ids: string[], patch: EditorNodePatch): void {
         if (this.editingBlocked()) {
             return;
@@ -1045,7 +1040,7 @@ class MenuEditorPresenterImpl
         this.delete.dispose();
     }
 
-    /** Opens the language copies drawer for the open menu (Decision 5). */
+    /** Opens the language copies drawer for the open menu. */
     openLanguageCopies(): void {
         this.editorCopies.open();
     }
@@ -1098,7 +1093,7 @@ class MenuEditorPresenterImpl
         });
     }
 
-    /** The open copy's Detach: a detach toasts and loads the menu again, as an original (A63). */
+    /** The open copy's Detach: a detach toasts and loads the menu again, as an original. */
     private openOwnDetach(menu: MenuRevisionData): void {
         if (!this.actionState().canDetach) {
             return;
@@ -1161,7 +1156,7 @@ class MenuEditorPresenterImpl
         this.copies = this.copies.filter(copy => copy.menuId !== menuId);
     }
 
-    /** The blocked delete dialog's lines of the open original's copies (Decision 1). */
+    /** The blocked delete dialog's lines of the open original's copies. */
     private blockedCopies(): MenuDeleteBlockedCopy[] {
         const slug = this.group?.slug ?? "";
         const duplicating = this.group?.duplicating ?? false;
@@ -1189,7 +1184,7 @@ class MenuEditorPresenterImpl
 
     /**
      * The duplicate copies the saved latest revisions: a dirty editor saves first and a revision
-     * view opens the latest first (7e Decisions 11, 13).
+     * view opens the latest first.
      */
     openDuplicate(): void {
         const menu = this.menu;
@@ -1221,7 +1216,7 @@ class MenuEditorPresenterImpl
         return !this.isDirty() && !this.saving && this.dialog === null;
     }
 
-    /** The quiet reload's read replaces the menu, the token and both trees (Decision 5). */
+    /** The quiet reload's read replaces the menu, the token and both trees. */
     adoptQuietReload(details: MenuDetails): void {
         this.menu = details.menu;
         this.group = details.group;
@@ -1289,14 +1284,14 @@ class MenuEditorPresenterImpl
         return new Set(Object.keys(this.nodeIssues));
     }
 
-    /** The search ∩ the copy filter (7f Decision 6); reads no view model. */
+    /** The search ∩ the copy filter; reads no view model. */
     shownIds(): ReadonlySet<string> | null {
         const ids = this.filterIds();
         return ids === null ? null : new Set(ids);
     }
 
     /**
-     * The list's action rules for the open menu, plus its unsaved changes (A63, Decision 1); an
+     * The list's action rules for the open menu, plus its unsaved changes; an
      * original has nothing to detach.
      */
     private actionState(): MenuActionState {
@@ -1366,7 +1361,7 @@ class MenuEditorPresenterImpl
         this.draft.reset();
     }
 
-    /** Read-only, saving or restoring nodes of a copy: the tree commands and Save are off (Decision 17). */
+    /** Read-only, saving or restoring nodes of a copy: the tree commands and Save are off. */
     private editingBlocked(): boolean {
         return this.readOnlyReason() !== null || this.saving || this.copyEditor.isRestoring();
     }
@@ -1376,7 +1371,7 @@ class MenuEditorPresenterImpl
         return JSON.stringify(this.tree) !== JSON.stringify(this.loadedTree) || this.draft.dirty;
     }
 
-    /** The draft title, or the loaded title while the draft title is blank (Decision 9). */
+    /** The draft title, or the loaded title while the draft title is blank. */
     private title(): string {
         const loadedTitle = this.menu?.title ?? "";
         if (!this.menu || this.draft.title.trim() === "") {
@@ -1385,7 +1380,7 @@ class MenuEditorPresenterImpl
         return this.draft.title;
     }
 
-    /** A setting's own issue and its menu save warnings go (Decisions 9, 17). */
+    /** A setting's own issue and its menu save warnings go. */
     private settingChanged(key: string): void {
         if (Object.hasOwn(this.menuIssues.settings, key)) {
             const settings = { ...this.menuIssues.settings };
@@ -1400,7 +1395,6 @@ class MenuEditorPresenterImpl
         }
     }
 
-    /** Decision 6. */
     private publishDisabledReason(): string | null {
         if (!this.permissions.canPublish("menu")) {
             return SHARED_REASONS.notAllowedToPublish;
@@ -1426,7 +1420,7 @@ class MenuEditorPresenterImpl
 
     /**
      * A save replaces the working tree and the draft; selection and open state are kept by id
-     * (Decision 5). Its warnings replace the last save's (Decision 17).
+     *. Its warnings replace the last save's.
      */
     private adoptSave(result: MenuWriteResult): void {
         this.token = result.token;
@@ -1442,7 +1436,7 @@ class MenuEditorPresenterImpl
     /** Working and loaded trees become the given one; selection and open state kept by id. */
     private replaceTree(menuTree: EditorNode[]): void {
         const { tree, tombstones } = splitTombstones(menuTree);
-        // A count is of the read data: it goes when the node left or its data changed (Decision 15).
+        // A count is of the read data: it goes when the node left or its data changed.
         const previous = this.tree;
         const staleCounts = Object.keys(this.generated.vm.lastCounts).filter(id => {
             const next = findNode(tree, id);
@@ -1468,7 +1462,7 @@ class MenuEditorPresenterImpl
     /**
      * Publish, rollback and unpublish keep the working tree and the draft's working values; the
      * loaded tree and the draft's loaded values follow only a write to the latest revision, and
-     * never in a revision view (its tree is the viewed revision's; Decision 9).
+     * never in a revision view (its tree is the viewed revision's).
      */
     adoptPublish(result: MenuWriteResult): void {
         this.token = result.token;
@@ -1557,7 +1551,7 @@ class MenuEditorPresenterImpl
         return walk(this.tree);
     }
 
-    /** Draft edits first (Decision 9); a setting is named by its field label, else its key. */
+    /** Draft edits first; a setting is named by its field label, else its key. */
     private unsavedEdits(): UnsavedEdit[] {
         const fields = this.nodeFields.fields;
         const draftEdits = this.draft.edits(key => this.menuSettings.fieldFor(key)?.label ?? key);
@@ -1574,7 +1568,7 @@ class MenuEditorPresenterImpl
         return this.search.trim() !== "";
     }
 
-    /** The search, the copy filter or both (7f Decision 6); the filter reads no view model. */
+    /** The search, the copy filter or both; the filter reads no view model. */
     private filterIds(): string[] | null {
         const filtered = this.copyEditor.filter();
         const only = filtered === null ? null : new Set(filtered.matchIds);
@@ -1582,7 +1576,7 @@ class MenuEditorPresenterImpl
         return searched ?? filtered?.ids ?? null;
     }
 
-    /** The search reason first (7f Decision 6). */
+    /** The search reason first. */
     private moveDisabledReason(): string | null {
         if (this.searchActive()) {
             return SEARCH_MOVE_REASON;
@@ -1773,7 +1767,7 @@ class MenuEditorPresenterImpl
         });
     }
 
-    /** The original's language: the copies data's (M9), else its build status entry (Decision 18). */
+    /** The original's language: the copies data's, else its build status entry. */
     rootLanguage(): string | null {
         const group = this.group;
         if (!group) {
@@ -1817,7 +1811,7 @@ class MenuEditorPresenterImpl
         return LanguageOptionText.from(language, name).toString();
     }
 
-    /** The language name when known, else the code (Decision 18). */
+    /** The language name when known, else the code. */
     languageLabel(language: string | null): string {
         if (!language) {
             return ANY_LANGUAGE_LABEL;

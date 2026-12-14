@@ -14,7 +14,7 @@ import { BlockedCopy } from "./BlockedCopy.js";
 import { DeletedMenu } from "./DeletedMenu.js";
 
 /**
- * The delete dialogs of a menu (Decision 1): the confirm, and for an original with copies the
+ * The delete dialogs of a menu: the confirm, and for an original with copies the
  * blocked dialog with each copy's own delete. The list and the editor each inject their own.
  */
 class DeleteMenuPresenterImpl implements IDeleteMenuPresenter {

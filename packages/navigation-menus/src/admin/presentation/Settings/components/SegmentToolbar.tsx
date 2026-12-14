@@ -3,7 +3,6 @@ import { Icon, Input, SegmentedControl } from "@webiny/admin-ui";
 import { ReactComponent as SearchIcon } from "@webiny/icons/search.svg";
 import type { SegmentFilter } from "../SegmentFilter.js";
 
-// Placeholders (settings CMS URL patterns plan, Decision 8).
 interface FilterItem {
     label: string;
     value: SegmentFilter;

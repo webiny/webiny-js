@@ -5,7 +5,6 @@ import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import { CopyTreeReview } from "../CopyEditor/CopyTreeReview.js";
 import type { CopyTreeFilter } from "../CopyEditor/CopyTreeReview.js";
 
-// Placeholders (7f Decisions 6, 7, 15; brief: All / Flagged / Changed by sync).
 const FILTER_LABELS: Record<CopyTreeFilter, string> = {
     all: "All",
     flagged: "Flagged",
@@ -17,8 +16,8 @@ export interface CopyTreeFilterBarProps {
 }
 
 /**
- * The tree filter beside the search, and "Select all (n)" under a filter (7f Decisions 6, 7); an
- * original offers All and Flagged, and only with flags (A93).
+ * The tree filter beside the search, and "Select all (n)" under a filter; an
+ * original offers All and Flagged, and only with flags.
  */
 export const CopyTreeFilterBar = observer(({ presenter }: CopyTreeFilterBarProps) => {
     const { vm } = presenter;

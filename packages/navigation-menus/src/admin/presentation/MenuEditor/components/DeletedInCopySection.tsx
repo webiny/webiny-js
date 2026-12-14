@@ -6,18 +6,16 @@ import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import { STATUS_STRONG } from "../../statusTag.js";
 
 const MUTED = "text-neutral-strong";
-// Placeholders (7f Decisions 13, 15; brief: "Deleted in this copy (struck through + Restore)").
 const SECTION_TEXT = "Deleted in this copy";
 const RESTORE_TEXT = "Restore";
 const RESTORE_ALL_TEXT = "Restore all";
-// Placeholder (7g Decision 13, answer 85; plan 8 Decision 7).
 const RESTORE_PENDING_TEXT = "Restore pending";
 
 export interface DeletedInCopySectionProps {
     presenter: CopyEditorPresenter.Interface;
 }
 
-/** The nodes deleted in the copy, below the tree, with Restore (7f Decision 13). */
+/** The nodes deleted in the copy, below the tree, with Restore. */
 export const DeletedInCopySection = observer(({ presenter }: DeletedInCopySectionProps) => {
     const { vm } = presenter;
     if (!vm.active || vm.tombstones.length === 0) {

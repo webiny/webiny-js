@@ -32,9 +32,9 @@ const hasChildRows = (presenter: IMenuEditorPresenter, id: string): boolean => {
 };
 
 /**
- * The tree's focus target (Decision 10): admin-ui `Tree` takes no aria-label and its rows take no
+ * The tree's focus target: admin-ui `Tree` takes no aria-label and its rows take no
  * focus, so this wrapper does, and its `onKeyDown` runs the tree keys on the selected row. Keys
- * act only when the wrapper itself has the event (controller ruling P5): a key pressed on a row
+ * act only when the wrapper itself has the event: a key pressed on a row
  * button or a menu inside it is that control's.
  */
 export const NodeTreeFocusArea = observer(
@@ -47,7 +47,7 @@ export const NodeTreeFocusArea = observer(
                 return;
             }
             // Alt+arrows always prevent the default, even when nothing moves, so the browser's
-            // Back / Forward never fires from the tree (plan 9 Decision 16). Tab is not a tree key:
+            // Back / Forward never fires from the tree. Tab is not a tree key:
             // focus leaves the tree.
             const altMove = event.altKey && ARROW_KEYS.includes(event.key);
             const { vm } = presenter;

@@ -4,7 +4,6 @@ import { Button, Input } from "@webiny/admin-ui";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 
-// 7e Decisions 11 and 13; the note is a placeholder.
 const IDENTIFIER_LABEL = "Identifier";
 const LOCKED_NOTE =
     "Locked since the first build, so website code that loads this menu keeps working.";
@@ -14,7 +13,7 @@ export interface MenuSettingsLockedIdentifierProps {
     presenter: MenuSettingsPresenter.Interface;
 }
 
-/** The identifier after the first build, with its "Duplicate as new menu" link (Decision 13). */
+/** The identifier after the first build, with its "Duplicate as new menu" link. */
 export const MenuSettingsLockedIdentifier = observer(
     ({ presenter }: MenuSettingsLockedIdentifierProps) => {
         const identifier = presenter.vm.identifier;

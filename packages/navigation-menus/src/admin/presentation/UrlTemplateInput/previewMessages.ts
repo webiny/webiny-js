@@ -2,7 +2,6 @@ import type { SettingPreview } from "~/admin/domain/settings/SettingPreview.js";
 
 export const PREVIEW_FAILED_TEXT = "Couldn't load the preview.";
 export const PLACEHOLDERS_FAILED_TEXT = "Couldn't load the placeholders.";
-// Decision 7 (placeholder).
 export const PREVIEW_LINE_PREFIX = "Preview: ";
 
 const REASON_TEXTS: Record<string, string> = {
@@ -13,7 +12,7 @@ const REASON_TEXTS: Record<string, string> = {
     unsafeUrl: "The resulting URL is not safe."
 };
 
-/** The text of a preview that returned no URL (Decision 7). */
+/** The text of a preview that returned no URL. */
 export class PreviewMessage {
     static from(preview: SettingPreview): string {
         // An invalid template without its errors still says something.

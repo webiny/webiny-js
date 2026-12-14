@@ -12,7 +12,6 @@ import type {
 } from "../ListPreview/abstractions.js";
 
 const MUTED = "text-neutral-strong";
-// Placeholders (Decision 9; designer question: no artboard for the states).
 const TITLE = "Preview";
 const ICON_LABEL = "Preview icon";
 const REFRESH_LABEL = "Refresh preview";
@@ -52,7 +51,7 @@ const matchingText = (vm: ListPreviewVm): string =>
         ? `${vm.shown} matching · read only`
         : `${vm.shown} of ${vm.total} matching · read only`;
 
-/** One state at a time: loading, failed, not ready, issues, query error, rows (Decision 9). */
+/** One state at a time: loading, failed, not ready, issues, query error, rows. */
 const PreviewBody = observer(({ preview, vm }: PreviewBodyProps) => {
     if (vm.loading) {
         return <Loader size={"sm"} aria-label={LOADING_LABEL} />;
@@ -111,7 +110,7 @@ const PreviewBody = observer(({ preview, vm }: PreviewBodyProps) => {
     );
 });
 
-/** The selected list node's preview beside its form (Decision 9, `NodeList` artboard). */
+/** The selected list node's preview beside its form. */
 export const ListPreviewWidget = observer(({ preview, hideLoad }: ListPreviewWidgetProps) => {
     const { vm } = preview;
     if (!vm.visible) {

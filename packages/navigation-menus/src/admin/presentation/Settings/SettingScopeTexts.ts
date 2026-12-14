@@ -2,7 +2,7 @@ import { STATUS_LIGHT } from "../statusTag.js";
 import type { SettingSourceVm } from "./SettingSourceVm.js";
 import type { SettingsScope } from "./SettingsScope.js";
 
-/** The row texts per scope (plan 7d Decision 7). */
+/** The row texts per scope. */
 export class SettingScopeTexts {
     private constructor(private readonly scope: SettingsScope) {}
 

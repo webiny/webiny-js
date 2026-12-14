@@ -44,7 +44,6 @@ import { EffectiveBaseUrl } from "~/admin/domain/settings/EffectiveBaseUrl.js";
 const SITE_WIDE_TEXT = "site-wide";
 const SITE_WIDE_LABEL = "Site-wide";
 const TITLE_PREFIX = "Navigation settings";
-// Placeholders (plan 7d Decision 10).
 const SAVED_TEXT = "Settings saved. Menus rebuild in the background.";
 const FIX_ERRORS_TEXT = "Fix the errors before saving.";
 const REBUILD_STARTED_TEXT = "Rebuild started.";
@@ -503,7 +502,7 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         return this.canEdit() ? this.draft : null;
     }
 
-    /** A changed row drops its save error and its save warnings (Decision 17). */
+    /** A changed row drops its save error and its save warnings. */
     private clearRowNotes(scopeId: string, key: string): void {
         const warnings = this.warnings[scopeId];
         if (warnings && Object.hasOwn(warnings, key)) {

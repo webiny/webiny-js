@@ -7,14 +7,13 @@ import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import type { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import type { NodeCopyVm } from "../NodeForm/NodeCopyVm.js";
 
-// Placeholders (7f Decisions 5, 8, 11).
 const MARK_TRANSLATED_TEXT = "Mark as translated";
 const MARK_REVIEWED_TEXT = "Mark as reviewed";
 const PREVIOUS_FLAGGED_TEXT = "Previous flagged node";
 const NEXT_FLAGGED_TEXT = "Next flagged node";
 
 export interface NodeFlagHeaderProps {
-    /** Null in an original: only the walk shows (A93). */
+    /** Null in an original: only the walk shows. */
     copy: NodeCopyVm | null;
     /** "Node 2 of 5 flagged"; "" hides the walk. */
     flaggedText: string;
@@ -39,7 +38,7 @@ const MarkButton = ({ copy, children }: MarkButtonProps) => {
 
 /**
  * The node form header's walk over the flagged nodes, in any menu, and a copy's marks of the node
- * (A93: an original gets the walk only).
+ * (an original gets the walk only).
  */
 export const NodeFlagHeader = observer(
     ({ copy, flaggedText, nodeId, copyEditor, showMarks = true }: NodeFlagHeaderProps) => {

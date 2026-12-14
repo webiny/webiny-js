@@ -23,7 +23,6 @@ export interface NotBuiltReasonInput extends NotBuiltMember {
     stopped: boolean;
 }
 
-// Placeholders, designer list.
 const UNPUBLISHED = "This menu is unpublished, so the website no longer gets it.";
 const ONLY_PUBLISHED = "Only published menus are built.";
 const AFTER_SYNC = `${ONLY_PUBLISHED} This copy publishes by itself after its next sync. Publish it to build it now.`;

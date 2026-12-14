@@ -249,7 +249,7 @@ class CmsEntryListFormPresenterImpl implements ICmsEntryListFormPresenter {
     }
 
     /**
-     * The prop errors on their fields, with the editor's own wording (Decision 10) where it
+     * The prop errors on their fields, with the editor's own wording where it
      * knows the cause: an unavailable row, an order or a limit the description no longer allows.
      */
     private formErrors(fields: QueryField[]): CmsEntryListErrors {

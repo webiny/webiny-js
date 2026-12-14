@@ -7,7 +7,7 @@ const TITLE_EDIT_TITLE = "Menu title";
 const SETTINGS_EDIT_TITLE = "Menu settings";
 
 /**
- * The menu's title and settings in the editor (Decision 9): the working values and the loaded
+ * The menu's title and settings in the editor: the working values and the loaded
  * ones. `adopt` takes both from a menu, `adoptLoaded` only the loaded ones, so a publish, a
  * rollback or an unpublish keeps the unsaved edits as it keeps the working tree.
  */
