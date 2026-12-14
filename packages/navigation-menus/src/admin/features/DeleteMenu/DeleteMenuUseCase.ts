@@ -1,4 +1,5 @@
-import { DeleteMenuRepository, DeleteMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { DeleteMenuRepository } from "./abstractions.js";
+import { DeleteMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class DeleteMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: DeleteMenuRepository.Interface) {}

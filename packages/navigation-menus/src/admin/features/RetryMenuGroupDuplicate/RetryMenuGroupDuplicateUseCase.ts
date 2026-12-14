@@ -1,7 +1,5 @@
-import {
-    RetryMenuGroupDuplicateRepository,
-    RetryMenuGroupDuplicateUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { RetryMenuGroupDuplicateRepository } from "./abstractions.js";
+import { RetryMenuGroupDuplicateUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class RetryMenuGroupDuplicateUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: RetryMenuGroupDuplicateRepository.Interface) {}

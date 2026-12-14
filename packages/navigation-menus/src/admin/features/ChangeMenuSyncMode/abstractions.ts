@@ -2,16 +2,12 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotACopyError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuValidationError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuNotACopyError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/admin/domain/errors.js";
 import type { MenuRecordData } from "~/admin/domain/MenuDetails.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
-
-// Gateway
 
 export interface IChangeMenuSyncModeGateway {
     execute(menuId: string, syncMode: SyncMode): Promise<MenuRecordData>;
@@ -27,8 +23,6 @@ export namespace ChangeMenuSyncModeGateway {
     export type Error = GatewayError;
     export type Return = Promise<MenuRecordData>;
 }
-
-// Repository
 
 export interface IChangeMenuSyncModeRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -54,8 +48,6 @@ export namespace ChangeMenuSyncModeRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<MenuRecordData, RepositoryError>>;
 }
-
-// Use Case
 
 export interface IChangeMenuSyncModeErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;

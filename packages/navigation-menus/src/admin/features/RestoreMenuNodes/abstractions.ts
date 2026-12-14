@@ -2,22 +2,19 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError,
-    NavigationMenuStaleError,
-    NavigationMenuValidationError
-} from "~/admin/domain/errors.js";
-import type { MenuEditToken, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/admin/domain/errors.js";
+import type { NavigationMenuStaleError } from "~/admin/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/admin/domain/errors.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 
 export interface RestoreMenuNodesInput {
     menuId: string;
     nodeIds: string[];
     token: MenuEditToken;
 }
-
-// Gateway
 
 export interface IRestoreMenuNodesGateway {
     execute(input: RestoreMenuNodesInput): Promise<MenuWriteResult>;
@@ -34,8 +31,6 @@ export namespace RestoreMenuNodesGateway {
     export type Error = GatewayError;
     export type Return = Promise<MenuWriteResult>;
 }
-
-// Repository
 
 export interface IRestoreMenuNodesRepositoryErrors {
     notFound: NavigationMenuNotFoundError;
@@ -62,8 +57,6 @@ export namespace RestoreMenuNodesRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<MenuWriteResult, RepositoryError>>;
 }
-
-// Use Case
 
 export interface IRestoreMenuNodesErrors {
     notFound: NavigationMenuNotFoundError;

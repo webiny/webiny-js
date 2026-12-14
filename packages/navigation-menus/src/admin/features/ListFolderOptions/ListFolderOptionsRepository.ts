@@ -2,10 +2,8 @@ import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { FolderOption } from "~/admin/domain/FolderOption.js";
 import { folderPaths } from "~/admin/domain/folderPaths.js";
-import {
-    ListFolderOptionsGateway,
-    ListFolderOptionsRepository as RepositoryAbstraction
-} from "./abstractions.js";
+import { ListFolderOptionsGateway } from "./abstractions.js";
+import { ListFolderOptionsRepository as RepositoryAbstraction } from "./abstractions.js";
 
 /**
  * Registered in the editor's child container (`MenuEditorPresenterFeature`), so the folders of a
@@ -37,7 +35,8 @@ class ListFolderOptionsRepositoryImpl implements RepositoryAbstraction.Interface
     private async load(type: string): RepositoryAbstraction.Return {
         let options: FolderOption[];
         try {
-            options = folderPaths(await this.gateway.execute(type));
+            const paths = await this.gateway.execute(type);
+            options = folderPaths(paths);
         } catch (error) {
             return Result.fail(DomainError.from(error));
         }

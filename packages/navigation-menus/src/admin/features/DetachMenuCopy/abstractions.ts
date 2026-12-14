@@ -2,17 +2,13 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuDuplicatingError,
-    NavigationMenuNotACopyError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuSlugTakenError,
-    NavigationMenuValidationError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuDuplicatingError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotACopyError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
+import type { NavigationMenuSlugTakenError } from "~/admin/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/admin/domain/errors.js";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
-
-// Gateway
 
 export interface IDetachMenuCopyGateway {
     execute(menuId: string, slug: string): Promise<MenuGroupData>;
@@ -28,8 +24,6 @@ export namespace DetachMenuCopyGateway {
     export type Error = GatewayError;
     export type Return = Promise<MenuGroupData>;
 }
-
-// Repository
 
 export interface IDetachMenuCopyRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -56,8 +50,6 @@ export namespace DetachMenuCopyRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<MenuGroupData, RepositoryError>>;
 }
-
-// Use Case
 
 export interface IDetachMenuCopyErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;

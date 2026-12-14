@@ -1,17 +1,16 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    UpdateNavigationSettingsGateway,
-    UpdateNavigationSettingsRepository as RepositoryAbstraction,
-    type UpdateNavigationSettingsInput
-} from "./abstractions.js";
+import { UpdateNavigationSettingsGateway } from "./abstractions.js";
+import { UpdateNavigationSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type UpdateNavigationSettingsInput } from "./abstractions.js";
 
 class UpdateNavigationSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: UpdateNavigationSettingsGateway.Interface) {}
 
     async execute(input: UpdateNavigationSettingsInput): RepositoryAbstraction.Return {
         try {
-            return Result.ok(await this.gateway.execute(input));
+            const dto = await this.gateway.execute(input);
+            return Result.ok(dto);
         } catch (error) {
             return Result.fail(DomainError.from(error));
         }

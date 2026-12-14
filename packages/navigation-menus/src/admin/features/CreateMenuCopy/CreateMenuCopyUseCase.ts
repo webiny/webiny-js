@@ -1,8 +1,6 @@
 import type { CreateMenuCopyInput } from "./abstractions.js";
-import {
-    CreateMenuCopyRepository,
-    CreateMenuCopyUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { CreateMenuCopyRepository } from "./abstractions.js";
+import { CreateMenuCopyUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class CreateMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: CreateMenuCopyRepository.Interface) {}

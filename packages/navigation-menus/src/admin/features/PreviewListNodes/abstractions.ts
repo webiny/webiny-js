@@ -2,16 +2,12 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError,
-    NavigationMenuValidationError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/admin/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/admin/domain/errors.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
-
-// Gateway
 
 export interface IPreviewListNodesGateway {
     execute(menuId: string, nodes: EditorNode[]): Promise<ListNodePreview[]>;
@@ -27,8 +23,6 @@ export namespace PreviewListNodesGateway {
     export type Error = GatewayError;
     export type Return = Promise<ListNodePreview[]>;
 }
-
-// Repository
 
 export interface IPreviewListNodesRepositoryErrors {
     notFound: NavigationMenuNotFoundError;
@@ -56,8 +50,6 @@ export namespace PreviewListNodesRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<ListNodePreview[], RepositoryError>>;
 }
-
-// Use Case
 
 export interface IPreviewListNodesErrors {
     notFound: NavigationMenuNotFoundError;

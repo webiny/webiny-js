@@ -1,16 +1,15 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    DeleteMenuRevisionGateway,
-    DeleteMenuRevisionRepository as RepositoryAbstraction
-} from "./abstractions.js";
+import { DeleteMenuRevisionGateway } from "./abstractions.js";
+import { DeleteMenuRevisionRepository as RepositoryAbstraction } from "./abstractions.js";
 
 class DeleteMenuRevisionRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: DeleteMenuRevisionGateway.Interface) {}
 
     async execute(revisionId: string): RepositoryAbstraction.Return {
         try {
-            return Result.ok(await this.gateway.execute(revisionId));
+            const dto = await this.gateway.execute(revisionId);
+            return Result.ok(dto);
         } catch (error) {
             return Result.fail(DomainError.from(error));
         }
