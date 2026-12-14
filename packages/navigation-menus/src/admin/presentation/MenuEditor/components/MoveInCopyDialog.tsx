@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Button, Checkbox, Dialog, Text } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter, MoveInCopyDialogState } from "../abstractions.js";
 
@@ -16,35 +16,37 @@ export interface MoveInCopyDialogProps {
     dialog: MoveInCopyDialogState;
 }
 
-export const MoveInCopyDialog = observer(({ presenter, dialog }: MoveInCopyDialogProps) => {
-    const [dontAskAgain, setDontAskAgain] = useState(false);
+export const MoveInCopyDialog = createReactiveComponent(
+    ({ presenter, dialog }: MoveInCopyDialogProps) => {
+        const [dontAskAgain, setDontAskAgain] = useState(false);
 
-    return (
-        <Dialog
-            open={true}
-            onOpenChange={open => {
-                if (!open) {
-                    presenter.cancelDialog();
+        return (
+            <Dialog
+                open={true}
+                onOpenChange={open => {
+                    if (!open) {
+                        presenter.cancelDialog();
+                    }
+                }}
+                title={titleText(dialog.sourceLanguageLabel)}
+                actions={
+                    <>
+                        <Dialog.CancelAction />
+                        <Button
+                            variant={"primary"}
+                            text={MOVE_TEXT}
+                            onClick={() => presenter.confirmMoveInCopy(dontAskAgain)}
+                        />
+                    </>
                 }
-            }}
-            title={titleText(dialog.sourceLanguageLabel)}
-            actions={
-                <>
-                    <Dialog.CancelAction />
-                    <Button
-                        variant={"primary"}
-                        text={MOVE_TEXT}
-                        onClick={() => presenter.confirmMoveInCopy(dontAskAgain)}
-                    />
-                </>
-            }
-        >
-            <Text as={"div"}>{bodyText(dialog.sourceLanguageLabel)}</Text>
-            <Checkbox
-                label={DONT_ASK_TEXT}
-                checked={dontAskAgain}
-                onChange={(checked: boolean) => setDontAskAgain(checked)}
-            />
-        </Dialog>
-    );
-});
+            >
+                <Text as={"div"}>{bodyText(dialog.sourceLanguageLabel)}</Text>
+                <Checkbox
+                    label={DONT_ASK_TEXT}
+                    checked={dontAskAgain}
+                    onChange={(checked: boolean) => setDontAskAgain(checked)}
+                />
+            </Dialog>
+        );
+    }
+);

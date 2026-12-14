@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Button } from "@webiny/admin-ui";
 import { ButtonGroup } from "@webiny/admin-ui";
 import { HeaderBar } from "@webiny/admin-ui";
@@ -31,7 +31,7 @@ export interface EditorToolbarProps {
     presenter: IMenuEditorPresenter;
 }
 
-const LanguageCopiesButton = observer(({ presenter }: EditorToolbarProps) => {
+const LanguageCopiesButton = createReactiveComponent(({ presenter }: EditorToolbarProps) => {
     const duplicating = presenter.vm.duplicating;
     const button = (
         <Button
@@ -49,7 +49,7 @@ const LanguageCopiesButton = observer(({ presenter }: EditorToolbarProps) => {
     return <DisabledWithReason reason={SHARED_REASONS.duplicating}>{button}</DisabledWithReason>;
 });
 
-const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
+const PublishButton = createReactiveComponent(({ presenter }: EditorToolbarProps) => {
     const reason = presenter.vm.publishDisabledReason;
     const button = (
         <Button
@@ -66,7 +66,7 @@ const PublishButton = observer(({ presenter }: EditorToolbarProps) => {
     return <DisabledWithReason reason={reason}>{button}</DisabledWithReason>;
 });
 
-export const EditorToolbar = observer(({ presenter }: EditorToolbarProps) => {
+export const EditorToolbar = createReactiveComponent(({ presenter }: EditorToolbarProps) => {
     const { goToRoute } = useRouter();
     const { vm } = presenter;
     const { errorCount, errorCountText } = presenter.menuSettings.vm;

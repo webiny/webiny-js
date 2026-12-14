@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Button } from "@webiny/admin-ui";
 import { IdentifierField } from "../../IdentifierCheck/components/IdentifierField.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
@@ -12,7 +12,7 @@ export interface MenuSettingsEditableIdentifierProps {
     presenter: MenuSettingsPresenter.Interface;
 }
 
-export const MenuSettingsEditableIdentifier = observer(
+export const MenuSettingsEditableIdentifier = createReactiveComponent(
     ({ presenter }: MenuSettingsEditableIdentifierProps) => {
         const identifier = presenter.vm.identifier;
         const checkError = identifier.state.kind === "error" ? identifier.state.message : null;

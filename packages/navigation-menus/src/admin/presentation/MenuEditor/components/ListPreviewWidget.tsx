@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Button, IconButton, Link, List, Loader, Text, Widget } from "@webiny/admin-ui";
 import { ReactComponent as VisibilityIcon } from "@webiny/icons/visibility.svg";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
@@ -51,7 +51,7 @@ const matchingText = (vm: ListPreviewVm): string =>
         ? `${vm.shown} matching · read only`
         : `${vm.shown} of ${vm.total} matching · read only`;
 
-const PreviewBody = observer(({ preview, vm }: PreviewBodyProps) => {
+const PreviewBody = createReactiveComponent(({ preview, vm }: PreviewBodyProps) => {
     if (vm.loading) {
         return <Loader size={"sm"} aria-label={LOADING_LABEL} />;
     }
@@ -109,13 +109,34 @@ const PreviewBody = observer(({ preview, vm }: PreviewBodyProps) => {
     );
 });
 
-export const ListPreviewWidget = observer(({ preview, hideLoad }: ListPreviewWidgetProps) => {
-    const { vm } = preview;
-    if (!vm.visible) {
-        return null;
-    }
-    // Nothing loads until the user asks (user decision 2026-12-07).
-    if (!vm.requested) {
+export const ListPreviewWidget = createReactiveComponent(
+    ({ preview, hideLoad }: ListPreviewWidgetProps) => {
+        const { vm } = preview;
+        if (!vm.visible) {
+            return null;
+        }
+        // Nothing loads until the user asks (user decision 2026-12-07).
+        if (!vm.requested) {
+            return (
+                <Widget
+                    variant={"base"}
+                    outline
+                    padding={"sm"}
+                    title={TITLE}
+                    icon={<Widget.Icon icon={<VisibilityIcon />} label={ICON_LABEL} />}
+                    description={IDLE_TEXT}
+                >
+                    {hideLoad ? null : (
+                        <Button
+                            variant={"secondary"}
+                            size={"sm"}
+                            text={LOAD_TEXT}
+                            onClick={() => preview.load()}
+                        />
+                    )}
+                </Widget>
+            );
+        }
         return (
             <Widget
                 variant={"base"}
@@ -123,39 +144,20 @@ export const ListPreviewWidget = observer(({ preview, hideLoad }: ListPreviewWid
                 padding={"sm"}
                 title={TITLE}
                 icon={<Widget.Icon icon={<VisibilityIcon />} label={ICON_LABEL} />}
-                description={IDLE_TEXT}
-            >
-                {hideLoad ? null : (
-                    <Button
-                        variant={"secondary"}
+                description={showsRows(vm) ? matchingText(vm) : undefined}
+                headerActions={
+                    <IconButton
+                        icon={<RefreshIcon />}
+                        variant={"ghost"}
                         size={"sm"}
-                        text={LOAD_TEXT}
+                        aria-label={REFRESH_LABEL}
                         onClick={() => preview.load()}
                     />
-                )}
+                }
+            >
+                <PreviewBody preview={preview} vm={vm} />
+                <ListPreviewDialog preview={preview} vm={vm} />
             </Widget>
         );
     }
-    return (
-        <Widget
-            variant={"base"}
-            outline
-            padding={"sm"}
-            title={TITLE}
-            icon={<Widget.Icon icon={<VisibilityIcon />} label={ICON_LABEL} />}
-            description={showsRows(vm) ? matchingText(vm) : undefined}
-            headerActions={
-                <IconButton
-                    icon={<RefreshIcon />}
-                    variant={"ghost"}
-                    size={"sm"}
-                    aria-label={REFRESH_LABEL}
-                    onClick={() => preview.load()}
-                />
-            }
-        >
-            <PreviewBody preview={preview} vm={vm} />
-            <ListPreviewDialog preview={preview} vm={vm} />
-        </Widget>
-    );
-});
+);

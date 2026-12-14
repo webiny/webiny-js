@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Grid, Link, Loader, Separator } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app/router.js";
 import { Routes } from "~/admin/routes.js";
@@ -20,7 +20,7 @@ export interface NodeOverridesSectionProps {
     menuSettings: MenuSettingsPresenter.Interface;
 }
 
-export const NodeOverridesSection = observer(
+export const NodeOverridesSection = createReactiveComponent(
     ({ nodeForm, menuSettings }: NodeOverridesSectionProps) => {
         const { goToRoute, getLink } = useRouter();
         const vm = nodeForm.vm.overrides;

@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Button, Link, Tag, Tooltip } from "@webiny/admin-ui";
 import type { ButtonProps, TagProps } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter } from "../abstractions.js";
@@ -52,61 +52,68 @@ const BuildAction = ({ enabled, reason, children }: BuildActionProps) => {
     return <DisabledWithReason reason={reason}>{children}</DisabledWithReason>;
 };
 
-export const BuildStatusControl = observer(({ presenter }: BuildStatusControlProps) => {
-    const { build } = presenter;
-    const { vm } = build;
+export const BuildStatusControl = createReactiveComponent(
+    ({ presenter }: BuildStatusControlProps) => {
+        const { build } = presenter;
+        const { vm } = build;
 
-    if (vm.kind === "building") {
+        if (vm.kind === "building") {
+            return (
+                <>
+                    {/* One-line Tag, as in the menu list: the Loader stacked its text and grew the toolbar. */}
+                    <Tag variant={"neutral-muted"} content={BUILDING_TEXT} />
+                    <BuildAction enabled={vm.canStop} reason={vm.rebuildDisabledReason}>
+                        <Button
+                            variant={"ghost"}
+                            size={"sm"}
+                            text={STOP_TEXT}
+                            disabled={!vm.canStop}
+                            onClick={() => void build.stop()}
+                        />
+                    </BuildAction>
+                </>
+            );
+        }
+
+        const rebuildVariant = REBUILD_VARIANTS[vm.kind];
+        let tag: React.ReactNode = null;
+        if (vm.tag) {
+            tag = (
+                <Tag
+                    variant={TAG_VARIANTS[vm.kind]}
+                    content={<TextWithTimeView value={vm.tag} />}
+                />
+            );
+            if (vm.notBuiltReason) {
+                tag = <Tooltip content={vm.notBuiltReason} trigger={tag} />;
+            }
+        }
         return (
             <>
-                {/* One-line Tag, as in the menu list: the Loader stacked its text and grew the toolbar. */}
-                <Tag variant={"neutral-muted"} content={BUILDING_TEXT} />
-                <BuildAction enabled={vm.canStop} reason={vm.rebuildDisabledReason}>
-                    <Button
-                        variant={"ghost"}
-                        size={"sm"}
-                        text={STOP_TEXT}
-                        disabled={!vm.canStop}
-                        onClick={() => void build.stop()}
-                    />
-                </BuildAction>
+                {tag}
+                {vm.kind === "failed" ? (
+                    <Link
+                        to={""}
+                        onClick={event => {
+                            event.preventDefault();
+                            build.openDetails();
+                        }}
+                    >
+                        {DETAILS_TEXT}
+                    </Link>
+                ) : null}
+                {rebuildVariant ? (
+                    <BuildAction enabled={vm.canRebuild} reason={vm.rebuildDisabledReason}>
+                        <Button
+                            variant={rebuildVariant}
+                            size={"sm"}
+                            text={REBUILD_TEXT}
+                            disabled={!vm.canRebuild}
+                            onClick={() => void build.rebuild()}
+                        />
+                    </BuildAction>
+                ) : null}
             </>
         );
     }
-
-    const rebuildVariant = REBUILD_VARIANTS[vm.kind];
-    let tag: React.ReactNode = null;
-    if (vm.tag) {
-        tag = <Tag variant={TAG_VARIANTS[vm.kind]} content={<TextWithTimeView value={vm.tag} />} />;
-        if (vm.notBuiltReason) {
-            tag = <Tooltip content={vm.notBuiltReason} trigger={tag} />;
-        }
-    }
-    return (
-        <>
-            {tag}
-            {vm.kind === "failed" ? (
-                <Link
-                    to={""}
-                    onClick={event => {
-                        event.preventDefault();
-                        build.openDetails();
-                    }}
-                >
-                    {DETAILS_TEXT}
-                </Link>
-            ) : null}
-            {rebuildVariant ? (
-                <BuildAction enabled={vm.canRebuild} reason={vm.rebuildDisabledReason}>
-                    <Button
-                        variant={rebuildVariant}
-                        size={"sm"}
-                        text={REBUILD_TEXT}
-                        disabled={!vm.canRebuild}
-                        onClick={() => void build.rebuild()}
-                    />
-                </BuildAction>
-            ) : null}
-        </>
-    );
-});
+);

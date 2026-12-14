@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Button, Heading, List, Tag, Text } from "@webiny/admin-ui";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
@@ -15,73 +15,81 @@ export interface DeletedInCopySectionProps {
     presenter: CopyEditorPresenter.Interface;
 }
 
-export const DeletedInCopySection = observer(({ presenter }: DeletedInCopySectionProps) => {
-    const { vm } = presenter;
-    if (!vm.active || vm.tombstones.length === 0) {
-        return null;
-    }
-    // While saving or restoring there is no reason: the buttons are disabled on their own.
-    const disabled = !vm.editable || vm.restoring || vm.restoreDisabledReason !== null;
-    // A restore-pending node waits for the next sync; Restore all leaves it out.
-    const restorableIds = vm.tombstones.filter(item => !item.restorePending).map(item => item.id);
-
-    const withReason = (button: React.ReactElement): React.ReactElement => {
-        if (!vm.restoreDisabledReason) {
-            return button;
+export const DeletedInCopySection = createReactiveComponent(
+    ({ presenter }: DeletedInCopySectionProps) => {
+        const { vm } = presenter;
+        if (!vm.active || vm.tombstones.length === 0) {
+            return null;
         }
-        return <DisabledWithReason reason={vm.restoreDisabledReason}>{button}</DisabledWithReason>;
-    };
+        // While saving or restoring there is no reason: the buttons are disabled on their own.
+        const disabled = !vm.editable || vm.restoring || vm.restoreDisabledReason !== null;
+        // A restore-pending node waits for the next sync; Restore all leaves it out.
+        const restorableIds = vm.tombstones
+            .filter(item => !item.restorePending)
+            .map(item => item.id);
 
-    const restoreAll = (
-        <Button
-            variant={"ghost"}
-            size={"sm"}
-            text={RESTORE_ALL_TEXT}
-            disabled={disabled}
-            onClick={() => void presenter.restore(restorableIds)}
-        />
-    );
+        const withReason = (button: React.ReactElement): React.ReactElement => {
+            if (!vm.restoreDisabledReason) {
+                return button;
+            }
+            return (
+                <DisabledWithReason reason={vm.restoreDisabledReason}>{button}</DisabledWithReason>
+            );
+        };
 
-    return (
-        <div className={"flex flex-col gap-sm"}>
-            <div className={"flex items-center gap-sm"}>
-                <Heading level={6}>{`${SECTION_TEXT} (${vm.tombstones.length})`}</Heading>
-                {restorableIds.length > 1 ? withReason(restoreAll) : null}
-            </div>
-            <List>
-                {vm.tombstones.map(item => {
-                    let actions: React.ReactElement;
-                    if (item.restorePending) {
-                        actions = <Tag content={RESTORE_PENDING_TEXT} variant={STATUS_STRONG} />;
-                    } else {
-                        actions = (
-                            <>
-                                <Tag content={SECTION_TEXT} variant={"neutral-muted"} />
-                                {withReason(
-                                    <Button
-                                        variant={"ghost"}
-                                        size={"sm"}
-                                        text={RESTORE_TEXT}
-                                        disabled={disabled}
-                                        onClick={() => void presenter.restore([item.id])}
-                                    />
-                                )}
-                            </>
+        const restoreAll = (
+            <Button
+                variant={"ghost"}
+                size={"sm"}
+                text={RESTORE_ALL_TEXT}
+                disabled={disabled}
+                onClick={() => void presenter.restore(restorableIds)}
+            />
+        );
+
+        return (
+            <div className={"flex flex-col gap-sm"}>
+                <div className={"flex items-center gap-sm"}>
+                    <Heading level={6}>{`${SECTION_TEXT} (${vm.tombstones.length})`}</Heading>
+                    {restorableIds.length > 1 ? withReason(restoreAll) : null}
+                </div>
+                <List>
+                    {vm.tombstones.map(item => {
+                        let actions: React.ReactElement;
+                        if (item.restorePending) {
+                            actions = (
+                                <Tag content={RESTORE_PENDING_TEXT} variant={STATUS_STRONG} />
+                            );
+                        } else {
+                            actions = (
+                                <>
+                                    <Tag content={SECTION_TEXT} variant={"neutral-muted"} />
+                                    {withReason(
+                                        <Button
+                                            variant={"ghost"}
+                                            size={"sm"}
+                                            text={RESTORE_TEXT}
+                                            disabled={disabled}
+                                            onClick={() => void presenter.restore([item.id])}
+                                        />
+                                    )}
+                                </>
+                            );
+                        }
+                        return (
+                            <List.Item
+                                key={item.id}
+                                title={
+                                    <Text className={item.titleIsTypeLabel ? MUTED : undefined}>
+                                        {item.title}
+                                    </Text>
+                                }
+                                actions={actions}
+                            />
                         );
-                    }
-                    return (
-                        <List.Item
-                            key={item.id}
-                            title={
-                                <Text className={item.titleIsTypeLabel ? MUTED : undefined}>
-                                    {item.title}
-                                </Text>
-                            }
-                            actions={actions}
-                        />
-                    );
-                })}
-            </List>
-        </div>
-    );
-});
+                    })}
+                </List>
+            </div>
+        );
+    }
+);

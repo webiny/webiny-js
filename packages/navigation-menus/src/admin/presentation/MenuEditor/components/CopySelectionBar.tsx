@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Button, Text } from "@webiny/admin-ui";
 import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 
@@ -11,7 +11,7 @@ export interface CopySelectionBarProps {
     presenter: CopyEditorPresenter.Interface;
 }
 
-export const CopySelectionBar = observer(({ presenter }: CopySelectionBarProps) => {
+export const CopySelectionBar = createReactiveComponent(({ presenter }: CopySelectionBarProps) => {
     const { vm } = presenter;
     if (!vm.active || vm.selectedIds.length === 0) {
         return null;

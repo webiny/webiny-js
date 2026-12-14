@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { DropdownMenu, IconButton, useToast } from "@webiny/admin-ui";
 import { ReactComponent as MoreIcon } from "@webiny/icons/more_horiz.svg";
 import { ReactComponent as MoreVerticalIcon } from "@webiny/icons/more_vert.svg";
@@ -39,7 +39,7 @@ const MARK_REVIEWED_TEXT = "Mark as reviewed";
 const ItemWithReason = ({ reason, children }: ItemWithReasonProps) =>
     reason ? <DisabledWithReason reason={reason}>{children}</DisabledWithReason> : children;
 
-export const NodeActionsMenu = observer(
+export const NodeActionsMenu = createReactiveComponent(
     ({ presenter, nodeId, placement = "row" }: NodeActionsMenuProps) => {
         const { vm } = presenter;
         const readOnlyReason = vm.readOnlyActionReason;

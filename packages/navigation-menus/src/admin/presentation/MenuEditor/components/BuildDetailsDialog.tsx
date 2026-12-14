@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Button, Dialog, List, Tag, Text, TimeAgo } from "@webiny/admin-ui";
 import type { TagProps } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter } from "../abstractions.js";
@@ -62,59 +62,64 @@ const LanguageLineText = ({ line }: LanguageLineTextProps) => {
 /**
  * The build status per group language; "Rebuild menu" (tertiary) closes it and rebuilds.
  */
-export const BuildDetailsDialog = observer(({ presenter }: BuildDetailsDialogProps) => {
-    const { build } = presenter;
-    const { vm } = build;
+export const BuildDetailsDialog = createReactiveComponent(
+    ({ presenter }: BuildDetailsDialogProps) => {
+        const { build } = presenter;
+        const { vm } = build;
 
-    const rebuild = (
-        <Button
-            variant={"tertiary"}
-            size={"sm"}
-            text={REBUILD_TEXT}
-            disabled={!vm.canRebuild}
-            onClick={() => {
-                build.closeDetails();
-                void build.rebuild();
-            }}
-        />
-    );
-
-    return (
-        <Dialog
-            open={true}
-            onOpenChange={open => {
-                if (!open) {
+        const rebuild = (
+            <Button
+                variant={"tertiary"}
+                size={"sm"}
+                text={REBUILD_TEXT}
+                disabled={!vm.canRebuild}
+                onClick={() => {
                     build.closeDetails();
+                    void build.rebuild();
+                }}
+            />
+        );
+
+        return (
+            <Dialog
+                open={true}
+                onOpenChange={open => {
+                    if (!open) {
+                        build.closeDetails();
+                    }
+                }}
+                title={TITLE}
+                actions={
+                    vm.canRebuild || !vm.rebuildDisabledReason ? (
+                        rebuild
+                    ) : (
+                        <DisabledWithReason reason={vm.rebuildDisabledReason}>
+                            {rebuild}
+                        </DisabledWithReason>
+                    )
                 }
-            }}
-            title={TITLE}
-            actions={
-                vm.canRebuild || !vm.rebuildDisabledReason ? (
-                    rebuild
-                ) : (
-                    <DisabledWithReason reason={vm.rebuildDisabledReason}>
-                        {rebuild}
-                    </DisabledWithReason>
-                )
-            }
-        >
-            <List>
-                {vm.languages.map(line => (
-                    <List.Item
-                        key={line.menuId}
-                        title={line.label}
-                        description={<LanguageLineText line={line} />}
-                        actions={
-                            <Tag variant={TAG_VARIANTS[line.state]} content={TAGS[line.state]} />
-                        }
-                    />
-                ))}
-            </List>
-            {vm.failedLabels.length > 0 ? (
-                <Text as={"div"} size={"sm"}>
-                    {explanationText(vm.failedLabels)}
-                </Text>
-            ) : null}
-        </Dialog>
-    );
-});
+            >
+                <List>
+                    {vm.languages.map(line => (
+                        <List.Item
+                            key={line.menuId}
+                            title={line.label}
+                            description={<LanguageLineText line={line} />}
+                            actions={
+                                <Tag
+                                    variant={TAG_VARIANTS[line.state]}
+                                    content={TAGS[line.state]}
+                                />
+                            }
+                        />
+                    ))}
+                </List>
+                {vm.failedLabels.length > 0 ? (
+                    <Text as={"div"} size={"sm"}>
+                        {explanationText(vm.failedLabels)}
+                    </Text>
+                ) : null}
+            </Dialog>
+        );
+    }
+);

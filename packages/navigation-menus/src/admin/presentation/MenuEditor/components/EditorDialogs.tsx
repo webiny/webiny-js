@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import type { EditorDialog, IMenuEditorPresenter } from "../abstractions.js";
 import { AddNodeDialog } from "./AddNodeDialog.js";
 import { BuildDetailsDialog } from "./BuildDetailsDialog.js";
@@ -36,7 +36,7 @@ const EditorDialogView = ({ presenter, dialog }: EditorDialogViewProps) => {
 };
 
 /** The editor's dialogs, rendered from `vm.dialog` and the build details' open state. */
-export const EditorDialogs = observer(({ presenter }: EditorDialogsProps) => {
+export const EditorDialogs = createReactiveComponent(({ presenter }: EditorDialogsProps) => {
     const { dialog } = presenter.vm;
     return (
         <>
