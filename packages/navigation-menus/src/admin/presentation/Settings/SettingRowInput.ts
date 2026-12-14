@@ -1,4 +1,5 @@
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
+import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingsScope } from "./SettingsScope.js";
@@ -18,6 +19,8 @@ export interface SettingRowInput {
     valueLabels: Record<string, string> | null;
     /** The effective base URL of the row's scope, for the preview; null without one. */
     baseUrl: string | null;
+    /** The effective trailing-slash mode of the row's scope, for the preview; null without one. */
+    trailingSlash: TrailingSlashMode | null;
     error: string | null;
     warnings: string[];
     readOnly: boolean;

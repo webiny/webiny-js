@@ -1,17 +1,20 @@
-// Mirrors the API's `ABSOLUTE_PATTERN` (`src/api/domain/urls.ts`): such values are used as entered.
-const ABSOLUTE_PATTERN = /^(?:https?:|mailto:|tel:|\/\/|#|\?)/i;
+import { buildMenuUrl } from "~/shared/menuUrl.js";
+import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 
-/** The preview of a URL template: the scope's base URL and the rendered path, one slash between. */
+/** The preview of a URL template, built by the same rule as the API's menu URLs. */
 export class PreviewUrl {
     private constructor(private readonly value: string) {}
 
-    static from(baseUrl: string | null, path: string): PreviewUrl {
-        if (!baseUrl || ABSOLUTE_PATTERN.test(path)) {
-            return new PreviewUrl(path);
-        }
-        const base = baseUrl.replace(/\/+$/, "");
-        const rest = path.replace(/^\/+/, "");
-        return new PreviewUrl(`${base}/${rest}`);
+    static from(
+        baseUrl: string | null,
+        path: string,
+        trailingSlash: TrailingSlashMode | null
+    ): PreviewUrl {
+        const url = buildMenuUrl(path, {
+            baseUrl: baseUrl ?? undefined,
+            trailingSlash: trailingSlash ?? undefined
+        });
+        return new PreviewUrl(url ?? path);
     }
 
     text(): string {

@@ -7,6 +7,7 @@ import type { ResolvedSetting } from "~/admin/domain/settings/ResolvedSetting.js
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
+import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
 import type { SettingsSectionVm } from "../../Settings/SettingsSectionVm.js";
 import type { EditorHost } from "../EditorHost.js";
@@ -115,6 +116,8 @@ export interface IMenuSettingsPresenter {
      * (working draft, language, site-wide); null when none is set.
      */
     baseUrlFor(node: EditorNode | null): string | null;
+    /** The effective trailing-slash mode for a URL preview, along the same cascade as `baseUrlFor`. */
+    trailingSlashFor(node: EditorNode | null): TrailingSlashMode | null;
     dispose(): void;
 }
 

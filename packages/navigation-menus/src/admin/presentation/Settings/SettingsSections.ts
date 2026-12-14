@@ -186,6 +186,7 @@ export class SettingsSections {
             levelLabel: level => input.levelLabel(level),
             valueLabels: input.valueLabels(key),
             baseUrl: input.baseUrl,
+            trailingSlash: input.trailingSlash,
             error: input.errors[key] ?? null,
             warnings: input.warnings[key] ?? [],
             readOnly: input.readOnly

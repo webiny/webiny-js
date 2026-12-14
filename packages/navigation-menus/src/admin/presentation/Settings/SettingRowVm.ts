@@ -1,4 +1,5 @@
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
+import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 import type { SettingSourceVm } from "./SettingSourceVm.js";
 
 export interface SettingRowVm {
@@ -21,6 +22,8 @@ export interface SettingRowVm {
     valueLabels: Record<string, string> | null;
     /** The effective base URL of the row's scope, for the preview; null without one. */
     baseUrl: string | null;
+    /** The effective trailing-slash mode of the row's scope, for the preview; null without one. */
+    trailingSlash: TrailingSlashMode | null;
     error: string | null;
     warnings: string[];
     readOnly: boolean;
