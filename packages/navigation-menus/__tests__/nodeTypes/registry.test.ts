@@ -124,6 +124,21 @@ describe("NodeTypeRegistry", () => {
         expect(schema.safeParse({ url: "x", extra: 1 }).success).toBe(false);
     });
 
+    it("gives one plain message for a missing or empty external url", async () => {
+        const registry = await getRegistry();
+        const schema = registry.get("external")!.dataSchema;
+        const inputs = [{}, { url: "" }];
+
+        for (const input of inputs) {
+            const result = schema.safeParse(input);
+
+            expect(result.success).toBe(false);
+            expect(result.error!.issues.map(issue => [issue.path, issue.message])).toEqual([
+                [["url"], "Enter a URL."]
+            ]);
+        }
+    });
+
     it("rejects unsafe external urls", async () => {
         const registry = await getRegistry();
         const schema = registry.get("external")!.dataSchema;

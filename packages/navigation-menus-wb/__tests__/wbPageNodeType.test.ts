@@ -113,6 +113,20 @@ describe("wbPage node type", () => {
         expect(dataSchema.safeParse({ entryId: "a", rootEntryId: "a", x: 1 }).success).toBe(false);
     });
 
+    it("should give one plain message for a missing or empty page", () => {
+        const { dataSchema } = getNodeType();
+        const inputs = [{ rootEntryId: "a" }, { entryId: "", rootEntryId: "a" }];
+
+        for (const input of inputs) {
+            const result = dataSchema.safeParse(input);
+
+            expect(result.success).toBe(false);
+            expect(result.error!.issues.map(issue => [issue.path, issue.message])).toEqual([
+                [["entryId"], "Choose a page."]
+            ]);
+        }
+    });
+
     it("should return one watch id for a root page", () => {
         expect(getNodeType().watchIds(createNode("n", "a"))).toEqual(["wbPage:a"]);
     });

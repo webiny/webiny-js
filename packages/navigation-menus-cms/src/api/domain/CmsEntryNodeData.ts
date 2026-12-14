@@ -2,10 +2,15 @@ import { z } from "zod";
 
 export const cmsEntryNodeDataSchema = z
     .object({
-        modelId: z.string().min(1).max(100),
+        modelId: z
+            .string({ error: issue => (issue.input === undefined ? "Choose a model." : undefined) })
+            .min(1, { error: "Choose a model." })
+            .max(100),
         entryId: z
-            .string()
-            .min(1)
+            .string({
+                error: issue => (issue.input === undefined ? "Choose an entry." : undefined)
+            })
+            .min(1, { error: "Choose an entry.", abort: true })
             .max(100)
             .regex(/^[^#]+$/)
     })

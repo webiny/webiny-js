@@ -170,6 +170,20 @@ describe("cmsEntryList node type", () => {
         );
     });
 
+    it("should give one plain message for a missing or empty model", () => {
+        const { dataSchema } = getNodeType();
+        const inputs = [{}, { modelId: "" }];
+
+        for (const input of inputs) {
+            const result = dataSchema.safeParse(input);
+
+            expect(result.success).toBe(false);
+            expect(result.error!.issues.map(issue => [issue.path, issue.message])).toEqual([
+                [["modelId"], "Choose a model."]
+            ]);
+        }
+    });
+
     describe("describe", () => {
         it("should return the list fields and the max limit", async () => {
             const result = await getNodeType().describe!({ modelId: "article" });
