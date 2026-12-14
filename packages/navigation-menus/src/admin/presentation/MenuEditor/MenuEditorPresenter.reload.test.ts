@@ -42,6 +42,7 @@ import { DuplicateMenuPresenter } from "~/admin/presentation/Lifecycle/Duplicate
 import { registerIdentifierFakes } from "~/admin/testing/registerIdentifierFakes.js";
 import { LanguageCopiesPresenter } from "../LanguageCopies/LanguageCopiesPresenter.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 interface IDeferred<T> {
     promise: Promise<T>;
@@ -250,6 +251,7 @@ describe("MenuEditorPresenter quiet reload", () => {
         container.register(LanguageCopiesPresenter);
         registerIdentifierFakes(container);
         container.register(DuplicateMenuPresenter);
+        PendingRevisionIssuesFeature.register(container);
         container.register(MenuEditorPresenter);
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);
         presenter = container.resolve(Abstraction);

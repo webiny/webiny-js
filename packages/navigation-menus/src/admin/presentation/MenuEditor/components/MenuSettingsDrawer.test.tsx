@@ -54,6 +54,7 @@ import { MenuSettingsPresenter } from "../MenuSettings/MenuSettingsPresenter.js"
 import { NodeFormPresenter } from "../NodeForm/NodeFormPresenter.js";
 import { RevisionsPresenter } from "../Revisions/RevisionsPresenter.js";
 import { MenuSettingsDrawer } from "./MenuSettingsDrawer.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 /* No SVG transform in the test runner. */
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
@@ -274,6 +275,7 @@ const renderDrawer = async (options: ISetupOptions = {}): Promise<ISetupResult> 
         execute: vi.fn()
     } as unknown as DuplicateMenuGroupUseCase.Interface);
     container.register(DuplicateMenuPresenter);
+    PendingRevisionIssuesFeature.register(container);
     container.register(MenuEditorPresenter);
     const presenter = container.resolve(Abstraction);
     presenter.setSettingsFieldConfigs([

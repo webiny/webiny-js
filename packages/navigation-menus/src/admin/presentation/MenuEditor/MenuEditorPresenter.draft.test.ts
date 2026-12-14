@@ -52,6 +52,7 @@ import type { GatewayValidationIssue } from "./mapValidationIssues.js";
 import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 interface ISetupOptions {
     canEdit?: boolean;
@@ -289,6 +290,7 @@ describe("MenuEditorPresenter menu draft", () => {
         container.register(LanguageCopiesPresenter);
         registerIdentifierFakes(container);
         container.register(DuplicateMenuPresenter);
+        PendingRevisionIssuesFeature.register(container);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);

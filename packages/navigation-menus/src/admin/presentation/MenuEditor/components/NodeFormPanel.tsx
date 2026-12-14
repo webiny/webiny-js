@@ -478,7 +478,12 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
     const fields = useRef<HTMLDivElement>(null);
     const focusErrorRequest = presenter.focusErrorRequest;
     // The request at mount counts as handled: selecting a node or a remount never moves the focus.
-    const handledRequest = useRef(focusErrorRequest);
+    // A load that applied kept issues leaves its request open, so the first mount focuses them.
+    let initialRequest = focusErrorRequest;
+    if (presenter.openedWithIssues) {
+        initialRequest = focusErrorRequest - 1;
+    }
+    const handledRequest = useRef(initialRequest);
     // After a rejected save selected the first flagged node: its first wrapper with an issue, in
     // DOM order, takes the focus. No wrapper with an issue, no focus.
     useEffect(() => {

@@ -12,6 +12,7 @@ import type { RevisionsPresenter } from "./Revisions/abstractions.js";
 import type { EditorDialog, MenuEditorLoadInput, ViewedRevision } from "./abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { MenuWriteError } from "./MenuWriteError.js";
+import type { RevisionOpener } from "./RevisionOpener.js";
 
 /** What the revision writes read from and write to the editor presenter. */
 export interface RevisionWritesHost {
@@ -30,6 +31,8 @@ export interface RevisionWritesHost {
     readonly revisions: RevisionsPresenter.Interface;
     readonly build: BuildStatusPresenter.Interface;
     readonly notifier: EditorNotifier | null;
+    /** Set by the view through `setRevisionOpener`; null before. */
+    readonly revisionOpener: RevisionOpener | null;
     readonly permissions: NavigationMenuPermissions.Interface;
     publish(): Promise<void>;
     load(input: MenuEditorLoadInput): Promise<void>;

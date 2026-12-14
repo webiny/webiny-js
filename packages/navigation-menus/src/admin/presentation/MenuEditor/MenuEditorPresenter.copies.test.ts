@@ -71,6 +71,7 @@ import { MenuEditorPresenter } from "./MenuEditorPresenter.js";
 import { MenuSettingsPresenter } from "./MenuSettings/MenuSettingsPresenter.js";
 import { NodeFormPresenter } from "./NodeForm/NodeFormPresenter.js";
 import { RevisionsPresenter } from "./Revisions/RevisionsPresenter.js";
+import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
 interface ISetupOptions {
     /** Opens the German copy instead of the original. */
@@ -431,6 +432,7 @@ describe("MenuEditorPresenter language copies", () => {
         container.register(DeleteMenuPresenter);
         container.register(DuplicateMenuPresenter);
         container.register(CopyEditorPresenter);
+        PendingRevisionIssuesFeature.register(container);
         container.register(MenuEditorPresenter);
         presenter = container.resolve(Abstraction);
         buildMessages = container.resolve(MenuBuildMessagesAbstraction);
