@@ -1185,7 +1185,6 @@ describe("NodeFormPanel", () => {
                 await presenter.save();
             });
 
-            fireEvent.mouseDown(formHeading());
             fireEvent.mouseDown(form().getByText("Kept: second row"));
             await act(async () => {
                 describeLoad.resolve();
@@ -1195,6 +1194,32 @@ describe("NodeFormPanel", () => {
             await act(async () => {
                 await new Promise(resolve => setTimeout(resolve, 0));
             });
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        it("does not take the focus after a click on the form heading while it loads", async () => {
+            const { presenter } = await renderPanels({
+                extraNodes: [node("rules", "Rules", [], { type: "testConditions" })]
+            });
+            selectNode(presenter, "rules");
+            selectNode(presenter, "contact");
+            const describeLoad = deferred();
+            const foldersLoad = deferred();
+            conditionsLoads = { describe: describeLoad.promise, folders: foldersLoad.promise };
+            await act(async () => {
+                await presenter.save();
+            });
+
+            fireEvent.mouseDown(formHeading());
+            await act(async () => {
+                describeLoad.resolve();
+                foldersLoad.resolve();
+            });
+
+            await act(async () => {
+                await new Promise(resolve => setTimeout(resolve, 0));
+            });
+            expect(form().getByRole("group", { name: "Condition 2" })).toBeTruthy();
             expect(document.activeElement).toBe(document.body);
         });
 

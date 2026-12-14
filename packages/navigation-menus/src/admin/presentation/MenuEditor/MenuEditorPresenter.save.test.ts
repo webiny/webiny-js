@@ -734,20 +734,39 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(notifier.copyText).toHaveBeenCalledWith("Group — Condition without a value");
         });
 
-        it("forgets the kept forms after a successful save", async () => {
+        it("clears the flagged nodes after a successful save and keeps the kept forms", async () => {
             await setup();
             echoSave({ savedOn: SAVED_ON });
             presenter.keepForm("e", UNFINISHED);
             await presenter.save();
+            expect(presenter.vm.fixErrorIds).toEqual(["e"]);
             presenter.keepForm("e", STATE_ONLY);
             presenter.updateNode("a", { title: "Start" });
 
             expect(await presenter.save()).toBe(true);
 
             expect(updateMenu).toHaveBeenCalledTimes(1);
-            expect(presenter.keptState("e")).toBeNull();
+            expect(presenter.keptState("e")).toEqual(STATE_ONLY.state);
             expect(presenter.vm.fixErrorIds).toEqual([]);
             expect(presenter.vm.dirty).toBe(false);
+        });
+
+        it("gives back a Raw-mode node's rows after a save, incomplete again once back in conditions", async () => {
+            await setup();
+            echoSave({ savedOn: SAVED_ON });
+            presenter.select("e");
+            presenter.keepForm("e", STATE_ONLY);
+            presenter.select("a");
+            presenter.updateNode("a", { title: "Start" });
+            expect(await presenter.save()).toBe(true);
+
+            presenter.select("e");
+            expect(presenter.keptState("e")).toEqual(STATE_ONLY.state);
+            presenter.keepForm("e", UNFINISHED);
+
+            expect(presenter.vm.incompleteIds).toEqual(["e"]);
+            expect(presenter.isIncomplete("e")).toBe(true);
+            expect(presenter.vm.dirty).toBe(true);
         });
 
         it("forgets what a node kept when its type changes", async () => {

@@ -642,6 +642,39 @@ describe("WbPageListFormPresenter", () => {
             expect(lastKept(form)).toBeNull();
         });
 
+        it("keeps a typed but refused value with its row", async () => {
+            const { presenter } = setup({
+                describe: async () =>
+                    Result.ok(
+                        description({
+                            title: { valueType: "number", operators: ["eq", "between"] }
+                        })
+                    )
+            });
+            const form = open(presenter, {});
+            await flush();
+            const { query } = presenter.vm;
+            query.addRow();
+            const key = query.rows[0].key;
+            query.setField(key, "title");
+            query.setOperator(key, "between");
+
+            query.setValue(key, ["3", ""]);
+
+            const kept = lastKept(form);
+            expect(kept?.state).toEqual([
+                { index: 0, row: expect.objectContaining({ key, input: ["3", ""] }) }
+            ]);
+        });
+
+        it("ignores a kept state that is not rows", async () => {
+            const { presenter } = setup();
+            open(presenter, { where: { path: "/a" } }, {}, { rows: "x" });
+            await flush();
+
+            expect(presenter.vm.query.rows).toHaveLength(1);
+        });
+
         it("keeps nothing before the fields and folders load", async () => {
             const answer = deferred<FoldersResult>();
             const { presenter } = setup({ folders: () => answer.promise });

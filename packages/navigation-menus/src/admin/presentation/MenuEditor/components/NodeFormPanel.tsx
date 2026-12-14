@@ -224,7 +224,7 @@ const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
             languageLabel={languageLabel}
             onKeep={onKeep}
             kept={presenter.keptState(nodeId)}
-            showUnfinished={presenter.vm.fixErrorIds.includes(nodeId)}
+            showUnfinished={presenter.showsUnfinished(nodeId)}
             saveAttempt={presenter.saveAttempt}
         />
     );
@@ -532,7 +532,7 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
         pending.current = { nodeId, request: focusErrorRequest };
         focusPending();
     }, [presenter, focusErrorRequest, nodeId, focusPending]);
-    // Another node, an interaction inside the form or unmounting ends a pending focus.
+    // Another node, any click or focus change, or unmounting ends a pending focus.
     useEffect(() => {
         if (pending.current && pending.current.nodeId !== nodeId) {
             pending.current = null;
@@ -546,12 +546,12 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
         const drop = (): void => {
             pending.current = null;
         };
-        container.addEventListener("focusin", drop);
-        container.addEventListener("mousedown", drop);
+        document.addEventListener("focusin", drop, true);
+        document.addEventListener("mousedown", drop, true);
         return () => {
             retry.disconnect();
-            container.removeEventListener("focusin", drop);
-            container.removeEventListener("mousedown", drop);
+            document.removeEventListener("focusin", drop, true);
+            document.removeEventListener("mousedown", drop, true);
         };
     }, [nodeId, focusPending]);
     if (!node) {
