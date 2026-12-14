@@ -10,7 +10,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
     <DropdownMenuPrimitive.SubTrigger
         ref={ref}
         className={cn(
-            "group flex cursor-pointer select-none items-center rounded-sm px-xs-plus text-md outline-none",
+            "group flex cursor-default select-none items-center rounded-sm px-xs-plus text-md outline-none",
             className
         )}
         {...props}

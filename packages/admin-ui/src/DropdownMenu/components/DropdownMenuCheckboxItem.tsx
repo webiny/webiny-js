@@ -16,7 +16,7 @@ const DropdownMenuCheckboxItemBase = React.forwardRef<
     <DropdownMenuPrimitive.CheckboxItem
         ref={ref}
         className={cn(
-            "group relative cursor-pointer select-none items-center rounded-sm px-xs-plus outline-none transition-colors",
+            "group relative cursor-default select-none items-center rounded-sm px-xs-plus outline-none transition-colors",
             "[&_svg]:fill-neutral-xstrong [&_svg]:pointer-events-none [&_svg]:size-md [&_svg]:shrink-0",
             "data-disabled:pointer-events-none data-disabled:text-neutral-disabled",
             className
