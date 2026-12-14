@@ -416,7 +416,7 @@ describe("BuildGroupTask", () => {
         expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
         expect((await ctx.builds.get({ slug: "main" })).value).not.toBeNull();
         const after = (await ctx.syncStates.getMany([copy.menuId])).value!;
-        expect(after).toEqual([{ menuId: copy.menuId, systemWatchIds: [] }]);
+        expect(after).toEqual([{ menuId: copy.menuId, systemWatchIds: [], systemWrites: {} }]);
     });
 
     it("deletes the build of an unpublished menu when the group's build list lags", async () => {
@@ -436,7 +436,7 @@ describe("BuildGroupTask", () => {
         expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
         expect((await ctx.builds.get({ slug: "main" })).value).not.toBeNull();
         const after = (await ctx.syncStates.getMany([copy.menuId])).value!;
-        expect(after).toEqual([{ menuId: copy.menuId, systemWatchIds: [] }]);
+        expect(after).toEqual([{ menuId: copy.menuId, systemWatchIds: [], systemWrites: {} }]);
     });
 
     it("stores the published tree's watch ids even after a newer draft removed the node", async () => {

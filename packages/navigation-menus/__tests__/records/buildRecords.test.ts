@@ -229,7 +229,7 @@ describe("build records", () => {
 
         const found = await syncStates.listByWatchIds(["wbPage:1"]);
         expect(found.value).toEqual([
-            { menuId: "menu-aaaaaa", systemWatchIds: ["wbPage:1", "wbPage:3"] }
+            { menuId: "menu-aaaaaa", systemWatchIds: ["wbPage:1", "wbPage:3"], systemWrites: {} }
         ]);
         expect((await syncStates.listByWatchIds([])).value).toEqual([]);
 
