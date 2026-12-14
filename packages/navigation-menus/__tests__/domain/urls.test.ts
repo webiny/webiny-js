@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildMenuUrl } from "~/api/domain/urls.js";
-import type { TrailingSlashMode } from "~/api/domain/settings.js";
+import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 
 type Row = [string, string | undefined, TrailingSlashMode | undefined, string | undefined];
 

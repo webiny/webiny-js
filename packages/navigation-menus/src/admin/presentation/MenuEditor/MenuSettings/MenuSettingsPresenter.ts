@@ -15,6 +15,8 @@ import type { MenuSettingsContext } from "~/admin/domain/settings/MenuSettingsCo
 import type { ResolvedSetting } from "~/admin/domain/settings/ResolvedSetting.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
 import { EffectiveBaseUrl } from "~/admin/domain/settings/EffectiveBaseUrl.js";
+import { EffectiveTrailingSlash } from "~/admin/domain/settings/EffectiveTrailingSlash.js";
+import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 import { SettingsLevelChain } from "~/admin/domain/settings/SettingsLevelChain.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import type { SettingsLevelName } from "~/admin/domain/settings/SettingsLevelValues.js";
@@ -384,6 +386,19 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         return EffectiveBaseUrl.from(values).value();
     }
 
+    trailingSlashFor(node: EditorNode | null): TrailingSlashMode | null {
+        if (!this.context) {
+            return null;
+        }
+        let keys = this.menuCascadeKeys(EffectiveTrailingSlash.KEY);
+        if (node) {
+            keys = this.nodeCascadeKeys(node, EffectiveTrailingSlash.KEY);
+        }
+        const entries = SettingsLevelChain.from(this.menuLevels()).entries(keys);
+        const values = entries.filter(entry => entry.key !== null).map(entry => entry.value);
+        return EffectiveTrailingSlash.from(values).value();
+    }
+
     nodeEmptyValue(settingKey: string): unknown {
         return this.registry.emptyValue(settingKey);
     }
@@ -569,6 +584,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
             cascadeKeys: key => this.menuCascadeKeys(key),
             valueLabels: key => this.registry.valueLabelsFor(key),
             baseUrl: this.baseUrlFor(null),
+            trailingSlash: this.trailingSlashFor(null),
             // The drawer shows the segment items as plain rows: no open item.
             changedItemKey: null,
             levelLabel: level => this.levelLabel(level),

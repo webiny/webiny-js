@@ -121,6 +121,7 @@ const createRow = (options: IRowOptions = {}): SettingRowVm => {
         levelLabel: labelFor,
         valueLabels: null,
         baseUrl: null,
+        trailingSlash: null,
         error: options.error ?? null,
         warnings: options.warnings ?? [],
         readOnly: options.readOnly ?? false

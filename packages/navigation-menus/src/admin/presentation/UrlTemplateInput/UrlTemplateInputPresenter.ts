@@ -1,4 +1,5 @@
 import { makeAutoObservable, observableRef } from "mobx";
+import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 import type { SettingPlaceholder } from "~/admin/domain/settings/SettingPlaceholder.js";
 import type { SettingPreview } from "~/admin/domain/settings/SettingPreview.js";
 import { ListSettingPlaceholdersUseCase } from "~/admin/features/ListSettingPlaceholders/abstractions.js";
@@ -30,6 +31,7 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
     private context: Context = null;
     private readOnly = false;
     private baseUrl: string | null = null;
+    private trailingSlash: TrailingSlashMode | null = null;
     private onChange: (value: string) => void = () => undefined;
 
     private focused = false;
@@ -99,7 +101,7 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
 
     private get previewLine(): string | null {
         if (this.previewUrl) {
-            const url = PreviewUrl.from(this.baseUrl, this.previewUrl);
+            const url = PreviewUrl.from(this.baseUrl, this.previewUrl, this.trailingSlash);
             return `${PREVIEW_LINE_PREFIX}${url.text()}`;
         }
         return this.previewMessage;
@@ -117,6 +119,7 @@ class UrlTemplateInputPresenterImpl implements IUrlTemplateInputPresenter {
         }
         this.readOnly = input.readOnly;
         this.baseUrl = input.baseUrl;
+        this.trailingSlash = input.trailingSlash;
         this.onChange = input.onChange;
 
         if (!sameScope) {

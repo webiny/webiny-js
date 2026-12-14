@@ -1,4 +1,5 @@
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
+import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 import type { SettingsLevelValues } from "~/admin/domain/settings/SettingsLevelValues.js";
 import type { SettingKeySegment } from "~/admin/domain/settings/SettingKeySegment.js";
 import type { SettingsScope } from "./SettingsScope.js";
@@ -25,6 +26,8 @@ export interface SettingsSectionsInput {
     valueLabels(key: string): Record<string, string> | null;
     /** The effective base URL of the scope, for the URL previews; null without one. */
     baseUrl: string | null;
+    /** The effective trailing-slash mode of the scope, for the URL previews; null without one. */
+    trailingSlash: TrailingSlashMode | null;
     /** The key of the open segment item when its values changed since it opened, else null. */
     changedItemKey: string | null;
     levelLabel(level: SettingsLevelValues): string;

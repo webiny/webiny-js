@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 import type { SettingPlaceholder } from "~/admin/domain/settings/SettingPlaceholder.js";
 
 export interface UrlTemplateInputInit {
@@ -10,6 +11,8 @@ export interface UrlTemplateInputInit {
     readOnly: boolean;
     /** The effective base URL of the field's scope, put before the previewed path; null: none. */
     baseUrl: string | null;
+    /** The effective trailing-slash mode of the field's scope, applied to the preview; null: none. */
+    trailingSlash: TrailingSlashMode | null;
     onChange(value: string): void;
 }
 

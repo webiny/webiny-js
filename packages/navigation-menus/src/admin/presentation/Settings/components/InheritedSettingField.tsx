@@ -93,6 +93,7 @@ export const InheritedSettingField = ({
             note={fieldNote}
             context={context}
             baseUrl={row.baseUrl}
+            trailingSlash={row.trailingSlash}
             onChange={value => onChange(row.key, value)}
         />
     );

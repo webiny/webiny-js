@@ -44,6 +44,7 @@ const row = (
         levelLabel,
         valueLabels,
         baseUrl: null,
+        trailingSlash: null,
         error,
         warnings: [],
         readOnly: false

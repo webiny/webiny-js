@@ -70,6 +70,7 @@ describe("UrlTemplateInputPresenter", () => {
         context: CONTEXT,
         readOnly: false,
         baseUrl: null,
+        trailingSlash: null,
         onChange: onChange as unknown as (value: string) => void,
         ...overrides
     });
@@ -401,6 +402,14 @@ describe("UrlTemplateInputPresenter", () => {
             presenter.focus();
             await vi.advanceTimersByTimeAsync(0);
             expect(presenter.vm.previewLine).toBe("Preview: https://site.com/blog/hello");
+        });
+
+        it("applies the trailing-slash mode to the preview", async () => {
+            previewUseCase.mockResolvedValueOnce(Result.ok(preview({ url: "/blog/hello" })));
+            presenter.init(input({ baseUrl: "https://site.com", trailingSlash: "add" }));
+            presenter.focus();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(presenter.vm.previewLine).toBe("Preview: https://site.com/blog/hello/");
         });
 
         it("shows the path alone without a base URL", async () => {

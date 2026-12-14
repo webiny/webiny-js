@@ -7,8 +7,6 @@ export const MAX_SETTINGS_KEYS = 500;
 
 export const MAX_SETTINGS_KEYS_MESSAGE = `At most ${MAX_SETTINGS_KEYS} settings per level.`;
 
-export type TrailingSlashMode = "leave" | "add" | "remove";
-
 export interface NavigationSettingsWarning {
     level: NavigationSettingsLevel;
     language?: string;

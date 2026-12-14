@@ -80,6 +80,7 @@ const createRow = (overrides: Partial<SettingRowVm> = {}): SettingRowVm => ({
     chain,
     valueLabels: null,
     baseUrl: null,
+    trailingSlash: null,
     error: null,
     warnings: [],
     readOnly: false,

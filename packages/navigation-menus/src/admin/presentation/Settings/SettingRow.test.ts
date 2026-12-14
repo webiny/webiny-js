@@ -61,6 +61,7 @@ const input = (
         levelLabel: labels,
         valueLabels: null,
         baseUrl: null,
+        trailingSlash: null,
         error: null,
         warnings: [],
         readOnly: false,
@@ -224,6 +225,12 @@ describe("SettingRow", () => {
         const rowInput = input(menuScope, [levels.menu({})], { baseUrl: "https://a.b" });
         const vm = SettingRow.from(rowInput).toVm();
         expect(vm.baseUrl).toBe("https://a.b");
+    });
+
+    it("carries the trailing-slash mode into the row", () => {
+        const rowInput = input(menuScope, [levels.menu({})], { trailingSlash: "add" });
+        const vm = SettingRow.from(rowInput).toVm();
+        expect(vm.trailingSlash).toBe("add");
     });
 
     it("carries the value labels and prints the fallback value as its label", () => {
