@@ -17,14 +17,15 @@ State as of 2026-12-14, for the next session.
 
 ## Next steps
 
-1. Deploy and smoke test (C1 section 7).
-2. C2: [C2-activity-log-engine-only.md](./C2-activity-log-engine-only.md) — activity log drops the CMS bridge dependency
-   (owner decided: no bridge package).
-3. C3: [C3-shared-api-admin-contracts.md](./C3-shared-api-admin-contracts.md) — one copy of API/Admin contracts in
-   `src/shared/`; reviewed, owner decisions recorded at the end.
-4. Optional: rename the `…Impl` GraphQL schema keys outside workflows (owner asked not to allow such names; not yet
-   decided whether to sweep the repo).
-5. Then the plans in [README.md](./README.md); their paths are already rewritten to the new packages.
+C1, C2 (`86599e237c`) and C3 (`0a90a294f5` engine, `eb18718b8b` bridges) are done, deployed to dev and smoke-tested
+in the UI (2026-12-14). C3 added `src/shared/` to all three packages; the only deliberate behaviour change is
+`ExclusionPeriod` treating an empty `endsOn` as no end.
+
+1. Deeper test pass (owner deferred): `test:ddb`/`test:sql`/pg on all three packages, ai-powerups, activity-log.
+2. Optional: rename the `…Impl` GraphQL schema keys outside workflows (owner dislikes them; scope not decided).
+3. Report to owner: `workflows-cms/src/admin/utils/isReviewableModel.ts` checks only singletons (third variant of
+   the bindable-model rule).
+4. Then the plans in [README.md](./README.md); their paths are already rewritten to the new packages.
 
 ## Waiting on owner decisions
 
