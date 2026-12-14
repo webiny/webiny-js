@@ -7,7 +7,7 @@ import { getCmsEntryReviewContext } from "~/admin/presentation/getCmsEntryReview
 import { CmsEntryContentReloader } from "~/admin/presentation/CmsEntryContentReloader.js";
 import { CmsEntryUnsavedChanges } from "~/admin/presentation/CmsEntryUnsavedChanges.js";
 import { getCmsEntryReviewInitParams } from "~/admin/presentation/getCmsEntryReviewInitParams.js";
-import { isReviewableModel } from "~/admin/utils/isReviewableModel.js";
+import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 
 /*
  * idle: the form is not tied to a review (new entry before its first save, singleton model,
@@ -66,7 +66,7 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
     async loadRevision(id: string): Promise<void> {
         const model = this.original.vm.model;
 
-        if (!isReviewableModel(model)) {
+        if (!ReviewableModel.from(model).isReviewable()) {
             this.setPhase("idle", null);
             await this.original.loadRevision(id);
             return;
@@ -117,7 +117,7 @@ class CmsEntryFormPresenterWithReview implements ContentEntryFormPresenter.Inter
             // The first save of a new entry creates it without a revision load: the review is
             // tracked from here, so the new draft gets its review bar and "Save & Publish" asks
             // the review status before publishing.
-            if (!saved || !entry || !isReviewableModel(model)) {
+            if (!saved || !entry || !ReviewableModel.from(model).isReviewable()) {
                 return saved;
             }
 

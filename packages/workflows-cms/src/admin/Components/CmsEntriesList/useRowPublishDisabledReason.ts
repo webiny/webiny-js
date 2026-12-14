@@ -5,7 +5,7 @@ import { useModel } from "@webiny/app-headless-cms/admin/components/ModelProvide
 import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
 import { getRowPublishDisabledReason } from "@webiny/workflows/admin/review/presentation/listActions/getRowPublishDisabledReason.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
-import { isReviewableModel } from "~/admin/utils/isReviewableModel.js";
+import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 import { toListPublishRow } from "./toListPublishRow.js";
 
 /*
@@ -23,7 +23,7 @@ export const useRowPublishDisabledReason = (): string | null => {
         void presenter.load(namespace);
     }, [presenter, namespace]);
 
-    if (!isReviewableModel(model)) {
+    if (!ReviewableModel.from(model).isReviewable()) {
         return null;
     }
 

@@ -7,7 +7,7 @@ import { ContentEntryForm } from "@webiny/app-headless-cms/presentation/contentE
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { useCmsEntryReview } from "~/admin/features/editorReview/useCmsEntryReview.js";
 import { CmsEntryFormFieldLockFeature } from "~/admin/features/formFieldLock/feature.js";
-import { isReviewableModel } from "~/admin/utils/isReviewableModel.js";
+import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 
 interface FormLockProps {
     isLocked: boolean;
@@ -42,7 +42,7 @@ export const CmsEntryReviewFormLock = ContentEntryForm.createDecorator(Original 
         const formPresenter = useContentEntryFormPresenter();
         const session = useCmsEntryReview();
         const { entry, model } = formPresenter.vm;
-        const isReviewed = entry !== null && isReviewableModel(model);
+        const isReviewed = entry !== null && ReviewableModel.from(model).isReviewable();
         const isLocked = isReviewed && !session.presenter.vm.allowsEditing;
         const { fieldLock } = useFeature(CmsEntryFormFieldLockFeature);
 

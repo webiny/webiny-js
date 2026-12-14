@@ -7,7 +7,7 @@ import { useIsModelPublishable } from "@webiny/app-headless-cms/admin/hooks/useI
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { RevisionsListFeature } from "@webiny/app-headless-cms/presentation/contentEntries/revisionsList/feature.js";
 import { useCmsEntryReview } from "~/admin/features/editorReview/useCmsEntryReview.js";
-import { isReviewableModel } from "~/admin/utils/isReviewableModel.js";
+import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 
 export interface CreateNewRevision {
     // False when the user cannot edit the entry or the model cannot publish (no revisions).
@@ -35,7 +35,7 @@ export const useCreateNewRevision = (): CreateNewRevision => {
     const { entry, model } = formPresenter.vm;
     const status = session.presenter.vm.status;
     const isStatusUnknown = status === "loading" || status === "failed";
-    const isBlocked = isReviewableModel(model) && isStatusUnknown;
+    const isBlocked = ReviewableModel.from(model).isReviewable() && isStatusUnknown;
 
     const create = useCallback(async () => {
         if (!entry) {

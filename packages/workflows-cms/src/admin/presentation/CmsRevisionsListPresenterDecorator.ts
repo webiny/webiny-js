@@ -4,7 +4,7 @@ import { CmsModelContext } from "@webiny/app-headless-cms/features/contentEntry/
 import { RevisionsListPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/revisionsList/abstractions.js";
 import type { IUnpublishRevisionResult } from "@webiny/app-headless-cms/presentation/contentEntries/revisionsList/abstractions.js";
 import { CmsEntryReview } from "~/admin/features/editorReview/abstractions.js";
-import { isReviewableModel } from "~/admin/utils/isReviewableModel.js";
+import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 
 /*
  * Publishing a revision straight from the revisions drawer would bypass the review: on a
@@ -27,7 +27,7 @@ class CmsRevisionsListPresenterWithReview implements RevisionsListPresenter.Inte
 
     public get vm(): RevisionsListPresenter.ViewModel {
         const vm = this.decoratee.vm;
-        if (!isReviewableModel(this.modelContext.getModel())) {
+        if (!ReviewableModel.from(this.modelContext.getModel()).isReviewable()) {
             return vm;
         }
         const noWorkflow = this.session.presenter.vm.status === "noWorkflow";

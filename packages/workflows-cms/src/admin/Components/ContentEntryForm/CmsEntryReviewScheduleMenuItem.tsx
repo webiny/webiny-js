@@ -3,7 +3,7 @@ import { createReactiveComponent } from "@webiny/app-admin";
 import { ContentEntryEditorConfig } from "@webiny/app-headless-cms/admin/config/contentEntries/index.js";
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { useCmsEntryReview } from "~/admin/features/editorReview/useCmsEntryReview.js";
-import { isReviewableModel } from "~/admin/utils/isReviewableModel.js";
+import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 
 const { Actions } = ContentEntryEditorConfig;
 const { MenuItemAction } = Actions;
@@ -16,7 +16,7 @@ const ReviewGatedMenuItem = createReactiveComponent((props: ReviewGatedMenuItemP
     const formPresenter = useContentEntryFormPresenter();
     const session = useCmsEntryReview();
     const { entry, model } = formPresenter.vm;
-    const isReviewed = entry !== null && isReviewableModel(model);
+    const isReviewed = entry !== null && ReviewableModel.from(model).isReviewable();
     // A published entry offers "Schedule unpublish", which no review blocks.
     const schedulesPublish = entry?.meta.status !== "published";
 

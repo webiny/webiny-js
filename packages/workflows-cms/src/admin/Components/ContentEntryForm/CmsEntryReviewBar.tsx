@@ -6,7 +6,7 @@ import { ContentEntryFormContent } from "@webiny/app-headless-cms/presentation/c
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { useCmsEntryReview } from "~/admin/features/editorReview/useCmsEntryReview.js";
 import { Routes } from "~/admin/routes.js";
-import { isReviewableModel } from "~/admin/utils/isReviewableModel.js";
+import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 import { getModelFieldLabels } from "./getModelFieldLabels.js";
 
 export const CmsEntryReviewBar = ContentEntryFormContent.createDecorator(Original => {
@@ -14,7 +14,7 @@ export const CmsEntryReviewBar = ContentEntryFormContent.createDecorator(Origina
         const formPresenter = useContentEntryFormPresenter();
         const session = useCmsEntryReview();
         const { entry, model } = formPresenter.vm;
-        const hasEntry = entry !== null && isReviewableModel(model);
+        const hasEntry = entry !== null && ReviewableModel.from(model).isReviewable();
         const showsBar = hasEntry && session.presenter.vm.status !== "noWorkflow";
         const fieldLabels = useMemo(() => getModelFieldLabels(model), [model]);
 

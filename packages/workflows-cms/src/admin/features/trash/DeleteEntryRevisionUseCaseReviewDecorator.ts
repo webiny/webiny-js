@@ -1,5 +1,5 @@
 import { DeleteEntryRevisionUseCase } from "@webiny/app-headless-cms/features/contentEntry/deleteEntryRevision/abstractions.js";
-import { isReviewableModel } from "~/admin/utils/isReviewableModel.js";
+import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 import { ActiveReviewGuard } from "@webiny/workflows/admin/review/trash/ActiveReviewGuard/abstractions.js";
 import { EntryActionCancelledError } from "@webiny/app-headless-cms/domain/contentEntry/errors.js";
 
@@ -12,7 +12,7 @@ class DeleteEntryRevisionUseCaseReviewDecoratorImpl
     ) {}
 
     async execute(params: DeleteEntryRevisionUseCase.Params): DeleteEntryRevisionUseCase.Return {
-        if (!isReviewableModel(params.model)) {
+        if (!ReviewableModel.from(params.model).isReviewable()) {
             return this.decoratee.execute(params);
         }
 

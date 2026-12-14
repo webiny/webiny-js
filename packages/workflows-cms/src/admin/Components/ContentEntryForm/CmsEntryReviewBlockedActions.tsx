@@ -6,7 +6,7 @@ import { usePermission } from "@webiny/app-headless-cms/admin/hooks/usePermissio
 import { useContentEntryFormPresenter } from "@webiny/app-headless-cms/presentation/contentEntries/form/useContentEntryFormPresenter.js";
 import { ReviewTooltip } from "@webiny/workflows/admin/review/presentation/targetReview/components/ReviewTooltip.js";
 import { useCmsEntryReview } from "~/admin/features/editorReview/useCmsEntryReview.js";
-import { isReviewableModel } from "~/admin/utils/isReviewableModel.js";
+import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 import { ignoreAction } from "../ignoreAction.js";
 
 const { Actions } = InternalContentEntryEditorConfig;
@@ -19,7 +19,11 @@ const BlockedActions = createReactiveComponent(() => {
     const { entry, model, canSave, canPublish: canPublishNow } = formPresenter.vm;
     const review = session.presenter.vm;
 
-    if (entry === null || !isReviewableModel(model) || review.publishDisabledReason === null) {
+    if (
+        entry === null ||
+        !ReviewableModel.from(model).isReviewable() ||
+        review.publishDisabledReason === null
+    ) {
         return null;
     }
 

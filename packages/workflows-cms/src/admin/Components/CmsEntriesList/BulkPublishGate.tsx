@@ -7,7 +7,7 @@ import { usePermission } from "@webiny/app-headless-cms/admin/hooks/usePermissio
 import { BoundWorkflowFeature } from "@webiny/workflows/admin/review/presentation/boundWorkflow/feature.js";
 import { getSelectionPublishDisabledReason } from "@webiny/workflows/admin/review/presentation/listActions/getSelectionPublishDisabledReason.js";
 import { CmsNamespace } from "~/shared/CmsNamespace.js";
-import { isReviewableModel } from "~/admin/utils/isReviewableModel.js";
+import { ReviewableModel } from "~/admin/utils/ReviewableModel.js";
 import { BulkPublishBlocked } from "./BulkPublishBlocked.js";
 import { toListPublishRow } from "./toListPublishRow.js";
 
@@ -30,7 +30,7 @@ export const BulkPublishGate = createReactiveComponent((props: BulkPublishGatePr
         void presenter.load(namespace);
     }, [presenter, namespace]);
 
-    if (!isReviewableModel(model) || !canPublish("cms.contentEntry")) {
+    if (!ReviewableModel.from(model).isReviewable() || !canPublish("cms.contentEntry")) {
         return <>{props.children}</>;
     }
 
