@@ -1,36 +1,19 @@
-import { useEffect } from "react";
+import React from "react";
+import { Text } from "@webiny/admin-ui";
 import { ForcePublishApp as AppAbstraction } from "@webiny/app-workflows/settings/apps/abstractions.js";
 
-// Pages are the only target of the Website Builder.
-const PAGE_TARGET = "page";
-const PAGES_LABEL = "Pages";
-
-const isPageTarget = (value: string[]): boolean => {
-    return value.length === 1 && value[0] === PAGE_TARGET;
-};
-
 /*
- * The Website Builder has no targets to pick: choosing it writes `["page"]`. The renderer shows
- * nothing and sets that value as soon as the dialog holds anything else.
+ * The Website Builder has no targets to pick: pages are its only target, so `["*"]` already means
+ * pages. The renderer only says so and never writes the value.
  */
-const WbForcePublishTargets = ({ value, onChange }: AppAbstraction.RendererProps) => {
-    useEffect(() => {
-        if (!isPageTarget(value)) {
-            onChange([PAGE_TARGET]);
-        }
-    }, [value, onChange]);
-
-    return null;
+const WbForcePublishTargets = () => {
+    return <Text size={"sm"}>{"All pages."}</Text>;
 };
 
 class WbForcePublishAppImpl implements AppAbstraction.Interface {
     public readonly id = "wb";
     public readonly label = "Website Builder";
     public readonly TargetsRenderer = WbForcePublishTargets;
-
-    describeTargets(): string {
-        return PAGES_LABEL;
-    }
 }
 
 export const WbForcePublishApp = AppAbstraction.createImplementation({

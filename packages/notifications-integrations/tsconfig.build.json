@@ -7,7 +7,8 @@
     { "path": "../collaboration/tsconfig.build.json" },
     { "path": "../feature/tsconfig.build.json" },
     { "path": "../notifications/tsconfig.build.json" },
-    { "path": "../project-extensions/tsconfig.build.json" }
+    { "path": "../project-extensions/tsconfig.build.json" },
+    { "path": "../utils/tsconfig.build.json" }
   ],
   "compilerOptions": {
     "rootDir": "./src",
@@ -27,7 +28,9 @@
       "@webiny/notifications/*": ["../notifications/src/*"],
       "@webiny/notifications": ["../notifications/src"],
       "@webiny/project-extensions/*": ["../project-extensions/src/*"],
-      "@webiny/project-extensions": ["../project-extensions/src"]
+      "@webiny/project-extensions": ["../project-extensions/src"],
+      "@webiny/utils/*": ["../utils/src/*"],
+      "@webiny/utils": ["../utils/src"]
     }
   }
 }

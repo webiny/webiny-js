@@ -58,8 +58,7 @@ class ListAutomationDefinitionsUseCaseImpl implements UseCase.Interface {
                 );
             }
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            return Result.fail(new WorkflowPersistenceError(cause));
+            return Result.fail(new WorkflowPersistenceError(error));
         }
         rows.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
         return Result.ok(rows);

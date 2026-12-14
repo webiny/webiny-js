@@ -57,7 +57,9 @@ jobs:
           push: true
           tags: ghcr.io/${{ github.repository }}/api:staging
 
-      - name: Build & push Admin image # Admin bakes the public API URL at build time.
+      # The Admin calls the API at /api on its own domain, so it needs no URL either. Only when
+      # the API has a domain of its own, pass it as the WEBINY_ADMIN_API_URL build arg.
+      - name: Build & push Admin image
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -65,8 +67,6 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ghcr.io/${{ github.repository }}/admin:staging
-          build-args: |
-            WEBINY_API_URL=${{ secrets.STAGING_WEBINY_API_URL }}
 
       # Deploy: tell your container platform to pull the new images. This step is platform-specific;
       # uncomment/adapt one of the following (or add your own):

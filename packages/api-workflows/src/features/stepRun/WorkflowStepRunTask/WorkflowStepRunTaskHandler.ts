@@ -29,7 +29,7 @@ import type { StepRunner } from "../StepRunner/index.js";
 import { StepRunScope } from "../StepRunScope/index.js";
 import { StepRunnerRegistryService } from "../StepRunnerRegistryService/index.js";
 import type { StepRunTaskInput } from "../types.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import { toStepRunTaskError } from "./toStepRunTaskError.js";
 
 type RunParams = TaskHandler.RunParams<StepRunTaskInput>;
@@ -65,7 +65,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
         if (loaded.isFail() && !(loaded.error instanceof ReviewNotFoundError)) {
             this.logger.error(
                 {
-                    err: hasErrorSource(loaded.error) ? loaded.error.source : loaded.error,
+                    err: PersistenceError.sourceOf(loaded.error),
                     taskId: task.id,
                     reviewId,
                     stepId
@@ -179,7 +179,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                 if (after.isFail()) {
                     this.logger.error(
                         {
-                            err: hasErrorSource(after.error) ? after.error.source : after.error,
+                            err: PersistenceError.sourceOf(after.error),
                             taskId: task.id,
                             reviewId,
                             stepId
@@ -214,9 +214,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                         if (approved.isFail()) {
                             this.logger.error(
                                 {
-                                    err: hasErrorSource(approved.error)
-                                        ? approved.error.source
-                                        : approved.error,
+                                    err: PersistenceError.sourceOf(approved.error),
                                     taskId: task.id,
                                     reviewId,
                                     stepId
@@ -243,9 +241,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                         if (rejected.isFail()) {
                             this.logger.error(
                                 {
-                                    err: hasErrorSource(rejected.error)
-                                        ? rejected.error.source
-                                        : rejected.error,
+                                    err: PersistenceError.sourceOf(rejected.error),
                                     taskId: task.id,
                                     reviewId,
                                     stepId
@@ -293,9 +289,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                 if (current.isFail()) {
                     this.logger.error(
                         {
-                            err: hasErrorSource(current.error)
-                                ? current.error.source
-                                : current.error,
+                            err: PersistenceError.sourceOf(current.error),
                             taskId: task.id,
                             reviewId,
                             stepId
@@ -330,7 +324,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                 if (failed.isFail()) {
                     this.logger.error(
                         {
-                            err: hasErrorSource(failed.error) ? failed.error.source : failed.error,
+                            err: PersistenceError.sourceOf(failed.error),
                             taskId: task.id,
                             reviewId,
                             stepId
@@ -343,7 +337,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                 if (saved.isFail()) {
                     this.logger.error(
                         {
-                            err: hasErrorSource(saved.error) ? saved.error.source : saved.error,
+                            err: PersistenceError.sourceOf(saved.error),
                             taskId: task.id,
                             reviewId,
                             stepId
@@ -385,7 +379,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                 }
                 this.logger.error(
                     {
-                        err: hasErrorSource(loaded.error) ? loaded.error.source : loaded.error,
+                        err: PersistenceError.sourceOf(loaded.error),
                         taskId: task.id,
                         reviewId
                     },
@@ -420,7 +414,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
             if (failed.isFail()) {
                 this.logger.error(
                     {
-                        err: hasErrorSource(failed.error) ? failed.error.source : failed.error,
+                        err: PersistenceError.sourceOf(failed.error),
                         taskId: task.id,
                         reviewId,
                         stepId
@@ -433,7 +427,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
             if (saved.isFail()) {
                 this.logger.error(
                     {
-                        err: hasErrorSource(saved.error) ? saved.error.source : saved.error,
+                        err: PersistenceError.sourceOf(saved.error),
                         taskId: task.id,
                         reviewId,
                         stepId
@@ -467,7 +461,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                 }
                 this.logger.error(
                     {
-                        err: hasErrorSource(loaded.error) ? loaded.error.source : loaded.error,
+                        err: PersistenceError.sourceOf(loaded.error),
                         taskId: task.id,
                         reviewId
                     },
@@ -499,7 +493,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
             if (failed.isFail()) {
                 this.logger.error(
                     {
-                        err: hasErrorSource(failed.error) ? failed.error.source : failed.error,
+                        err: PersistenceError.sourceOf(failed.error),
                         taskId: task.id,
                         reviewId,
                         stepId
@@ -512,7 +506,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
             if (saved.isFail()) {
                 this.logger.error(
                     {
-                        err: hasErrorSource(saved.error) ? saved.error.source : saved.error,
+                        err: PersistenceError.sourceOf(saved.error),
                         taskId: task.id,
                         reviewId,
                         stepId
@@ -546,7 +540,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
                 }
                 this.logger.error(
                     {
-                        err: hasErrorSource(loaded.error) ? loaded.error.source : loaded.error,
+                        err: PersistenceError.sourceOf(loaded.error),
                         taskId: task.id,
                         reviewId
                     },
@@ -575,7 +569,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
             if (failed.isFail()) {
                 this.logger.error(
                     {
-                        err: hasErrorSource(failed.error) ? failed.error.source : failed.error,
+                        err: PersistenceError.sourceOf(failed.error),
                         taskId: task.id,
                         reviewId,
                         stepId
@@ -588,7 +582,7 @@ class WorkflowStepRunTaskHandlerImpl implements TaskHandler.Interface<StepRunTas
             if (saved.isFail()) {
                 this.logger.error(
                     {
-                        err: hasErrorSource(saved.error) ? saved.error.source : saved.error,
+                        err: PersistenceError.sourceOf(saved.error),
                         taskId: task.id,
                         reviewId,
                         stepId

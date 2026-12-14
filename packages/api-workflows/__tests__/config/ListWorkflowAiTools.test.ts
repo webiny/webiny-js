@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { Container } from "@webiny/feature/api";
 import type { CmsTestHandlerParams } from "@webiny/api-headless-cms-testing";
 import {
     AnonymousIdentity,
@@ -8,36 +7,15 @@ import {
 import { createContextHandler } from "~tests/__helpers/handler.js";
 import { expectOk } from "~tests/__helpers/fixtures.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
-import {
-    registerTestAiTool,
-    TEST_AI_TOOL_NAME,
-    testAiToolInputSchema
-} from "~tests/__helpers/TestWorkflowAiTool.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
+import { registerTestAiTool } from "~tests/__helpers/TestWorkflowAiTool.js";
+import { TEST_AI_TOOL_NAME } from "~tests/__helpers/TestWorkflowAiTool.js";
 import { WorkflowsPermissions } from "~/features/permissions/WorkflowsPermissions/index.js";
 import { BUILT_IN_AI_TOOL_NAMES } from "~tests/__helpers/withoutBuiltInAiTools.js";
 import { READ_TARGET_TOOL_NAME } from "~/features/aiTools/constants.js";
 import { UPDATE_TARGET_FIELDS_TOOL_NAME } from "~/features/aiTools/constants.js";
 import { withoutBuiltInAiTools } from "~tests/__helpers/withoutBuiltInAiTools.js";
-import { WorkflowAiTool } from "~/features/aiTools/WorkflowAiTool/index.js";
-import { WorkflowAiToolRegistryService } from "~/features/aiTools/WorkflowAiToolRegistryService/index.js";
 import { ListWorkflowAiToolsUseCase } from "~/features/config/ListWorkflowAiTools/index.js";
-
-const FIXED_MESSAGE = "The workflow could not be read or saved.";
-
-const expectFixedFailure = (
-    result: Awaited<ReturnType<ListWorkflowAiToolsUseCase.Interface["execute"]>>,
-    rawText: string
-) => {
-    expect(result.error.code).toBe("Workflows/Workflow/Persistence");
-    expect(result.error.message).toBe(FIXED_MESSAGE);
-    expect(
-        JSON.stringify({ message: result.error.message, data: result.error.data })
-    ).not.toContain(rawText);
-    // The cause travels on the error and the resolver logs it once; the use case logs nothing.
-    expect(hasErrorSource(result.error) && result.error.source.message).toBe(rawText);
-    expect(loggedErrors).toEqual([]);
-};
 
 const throwing = async (): Promise<never> => {
     throw new Error("Permissions are down.");
@@ -223,6 +201,7 @@ describe("ListWorkflowAiToolsUseCase (R167, R176)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }
@@ -232,55 +211,9 @@ describe("ListWorkflowAiToolsUseCase (R167, R176)", () => {
 
         expect(result.error.code).toBe("Workflows/Workflow/Lookup");
         expect(result.error.message).toBe("A lookup the workflow editor needs failed.");
-        expect(hasErrorSource(result.error) && result.error.source.message).toBe(
+        expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "Permissions are down."
         );
         expect(loggedErrors).toEqual([]);
-    });
-
-    it("returns the workflow persistence error when the tool list throws (R87)", async () => {
-        const { listAiTools } = await createListContext({
-            setup: (container: Container) => {
-                captureLoggedErrors(container);
-                container.registerInstance(WorkflowAiToolRegistryService, {
-                    get: () => null,
-                    list: () => {
-                        throw new Error("The tool list is down.");
-                    }
-                });
-            }
-        });
-
-        const result = await listAiTools.execute();
-
-        expectFixedFailure(result, "The tool list is down.");
-    });
-
-    it("returns the workflow persistence error when a tool getter throws (R87)", async () => {
-        class BrokenTool implements WorkflowAiTool.Interface {
-            public readonly name = "brokenTool";
-            public readonly description = "Broken.";
-            public readonly label = "Broken";
-            public readonly summary = "Broken.";
-            public readonly inputSchema = testAiToolInputSchema;
-
-            public get title(): string {
-                throw new Error("The title is down.");
-            }
-
-            public async execute(): Promise<WorkflowAiTool.Result> {
-                return { ok: true };
-            }
-        }
-        const { listAiTools } = await createListContext({
-            setup: container => {
-                captureLoggedErrors(container);
-                container.registerInstance(WorkflowAiTool, new BrokenTool());
-            }
-        });
-
-        const result = await listAiTools.execute();
-
-        expectFixedFailure(result, "The title is down.");
     });
 });

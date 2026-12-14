@@ -20,8 +20,7 @@ class WorkflowEditorAccessImpl implements Abstraction.Interface {
         try {
             canEdit = await this.permissions.canEdit();
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            return Result.fail(new WorkflowLookupError(cause));
+            return Result.fail(new WorkflowLookupError(error));
         }
         if (!canEdit) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action }));

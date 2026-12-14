@@ -1,11 +1,15 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import Helmet from "react-helmet";
 import { AdminConfig } from "@webiny/app-admin";
 import { AdminLayout } from "@webiny/app-admin";
+import { OverlayLoader } from "@webiny/admin-ui";
 import { useRouter } from "@webiny/app-admin";
 import { useWorkflowsPermission } from "~/presentation/permissions/useWorkflowsPermission.js";
-import { ExclusionsPage } from "~/settings/presentation/exclusionsPage/components/ExclusionsPage.js";
 import { ExclusionsRoute } from "~/settings/routes.js";
+
+const ExclusionsScreen = lazy(
+    () => import(/* webpackChunkName: "workflow-exclusions" */ "./ExclusionsScreen.js")
+);
 
 /*
  * The Reviewer exclusions route and its Settings menu entries (R330). The route is registered
@@ -60,7 +64,9 @@ export const ExclusionsSettings = () => {
                             name="settings.workflows.exclusions"
                             label="Reviewer exclusions"
                         />
-                        <ExclusionsPage />
+                        <Suspense fallback={<OverlayLoader />}>
+                            <ExclusionsScreen />
+                        </Suspense>
                     </AdminLayout>
                 }
             />

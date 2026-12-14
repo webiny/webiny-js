@@ -1,6 +1,8 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import { autorun } from "mobx";
+import { observable } from "mobx";
 import type { Editor } from "@webiny/app-website-builder/editorSdk/Editor.js";
 import type { IPageEditorDocument } from "~/Components/PageEditor/pageEditorDocument.js";
 import { WbPageUnsavedChanges } from "./WbPageUnsavedChanges.js";
@@ -35,5 +37,26 @@ describe("WbPageUnsavedChanges", () => {
         state.autoSaving = false;
 
         expect(unsavedChanges.getRequestBlockReason()).toBeNull();
+    });
+
+    it("does not re-run observers when the editor state changes but autoSaving does not", () => {
+        const state = observable.box<FakeEditorState>({ autoSaving: false }, { deep: false });
+        const editor = {
+            getEditorState: () => ({ read: () => state.get() })
+        } as unknown as Editor<IPageEditorDocument>;
+        const unsavedChanges = new WbPageUnsavedChanges(editor);
+        let runs = 0;
+        const dispose = autorun(() => {
+            unsavedChanges.getRequestBlockReason();
+            runs++;
+        });
+
+        state.set({ autoSaving: false });
+        expect(runs).toBe(1);
+
+        state.set({ autoSaving: true });
+        expect(runs).toBe(2);
+
+        dispose();
     });
 });

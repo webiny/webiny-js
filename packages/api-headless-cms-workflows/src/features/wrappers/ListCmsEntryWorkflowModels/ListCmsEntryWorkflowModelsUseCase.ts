@@ -44,11 +44,7 @@ class ListCmsEntryWorkflowModelsUseCaseImpl implements UseCase.Interface {
         try {
             canEdit = await this.permissions.canEdit();
         } catch (error) {
-            return Result.fail(
-                new WorkflowPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new WorkflowPersistenceError(error));
         }
         if (!canEdit) {
             return Result.fail(new WorkflowsNotAuthorizedError({ action: "manage workflows" }));
@@ -63,11 +59,7 @@ class ListCmsEntryWorkflowModelsUseCaseImpl implements UseCase.Interface {
         try {
             models = await this.listModels.execute({ includePrivate: false, includePlugins: true });
         } catch (error) {
-            return Result.fail(
-                new WorkflowPersistenceError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new WorkflowPersistenceError(error));
         }
         if (models.isFail() && models.error.code !== MODEL_NOT_AUTHORIZED) {
             return Result.fail(new WorkflowPersistenceError(models.error));

@@ -47,21 +47,14 @@ class ListWorkflowStepTypesUseCaseImpl implements UseCase.Interface {
                 });
             }
         } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            return Result.fail(new WorkflowPersistenceError(cause));
+            return Result.fail(new WorkflowPersistenceError(error));
         }
 
         // While no `ai` type is registered (ai-powerups registers it only when `aiPowerups` and
         // `advancedPublishingWorkflow` are both on, R177), the row stays, as it was before the
         // registry: AI steps need the AI powerups entitlement (D130, R132, R166).
         if (!rowsByType.has(AI_STEP_TYPE)) {
-            let aiAvailable: boolean;
-            try {
-                aiAvailable = this.featureFlags.get().isEnabled("aiPowerups");
-            } catch (error) {
-                const cause = error instanceof Error ? error : new Error(String(error));
-                return Result.fail(new WorkflowPersistenceError(cause));
-            }
+            const aiAvailable = this.featureFlags.get().isEnabled("aiPowerups");
             rowsByType.set(AI_STEP_TYPE, {
                 type: AI_STEP_TYPE,
                 title: "AI",

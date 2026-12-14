@@ -90,9 +90,13 @@ export const ContentEntryEditorBody = createReactiveComponent(
         } else if (showWizard) {
             content = newEntryWizard;
         } else {
+            const notice = <OlderRevisionAlert />;
             content = (
                 // Compare mode gives the form half the width, so the form takes all of its pane.
-                <ContentEntryFormContent width={compareMode.vm.enabled ? "100%" : width}>
+                <ContentEntryFormContent
+                    width={compareMode.vm.enabled ? "100%" : width}
+                    notice={notice}
+                >
                     <CurrentRevisionHighlight>
                         <ContentEntryForm />
                     </CurrentRevisionHighlight>
@@ -128,7 +132,6 @@ export const ContentEntryEditorBody = createReactiveComponent(
                     <CompareView>
                         <ScrollArea fullScreen={false} className={"min-w-0 flex-1"}>
                             {vm.loading ? <OverlayLoader text={vm.loading} /> : null}
-                            <OlderRevisionAlert />
                             {content}
                         </ScrollArea>
                     </CompareView>

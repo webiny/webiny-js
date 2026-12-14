@@ -123,6 +123,10 @@ describe("CmsEntryFormPresenterReviewDecorator", () => {
     });
 
     it("initialises the shared presenter with the revision that was loaded", async () => {
+        base.loadRevision.mockImplementation(async () => {
+            base.vm = loadedVm({ entry: createEntry({ system: { workflow: null } } as object) });
+        });
+
         await presenter.loadRevision("entry-1#0001");
 
         expect(base.loadRevision).toHaveBeenCalledWith("entry-1#0001");
@@ -133,8 +137,19 @@ describe("CmsEntryFormPresenterReviewDecorator", () => {
             unsavedChanges: expect.any(CmsEntryUnsavedChanges),
             canRequest: true,
             isPublished: false,
-            isUnpublished: false
+            isUnpublished: false,
+            storedWorkflow: null
         });
+    });
+
+    it("reads a selected but empty system as a revision with no stored review", async () => {
+        base.loadRevision.mockImplementation(async () => {
+            base.vm = loadedVm({ entry: createEntry({ system: null } as object) });
+        });
+
+        await presenter.loadRevision("entry-1#0001");
+
+        expect(fake.presenter.init.mock.calls[0][0].storedWorkflow).toBeNull();
     });
 
     it("passes the original canSave as canRequest and the published flag", async () => {

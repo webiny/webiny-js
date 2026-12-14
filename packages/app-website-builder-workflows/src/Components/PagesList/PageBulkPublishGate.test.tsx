@@ -1,4 +1,3 @@
-import { Result } from "@webiny/feature/admin";
 import React from "react";
 import { cleanup } from "@testing-library/react";
 import { render } from "@testing-library/react";
@@ -10,6 +9,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import { Container } from "@webiny/di";
+import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { DiContainerProvider } from "@webiny/app";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { Page } from "@webiny/app-website-builder/domain/Page/index.js";
@@ -19,7 +19,7 @@ import type { ReviewStateValue } from "@webiny/app-workflows/review/domain/Revie
 import { StepState } from "@webiny/app-workflows/review/domain/StepState.js";
 import type { ReviewWorkflow } from "@webiny/app-workflows/review/domain/types.js";
 import { GetBoundWorkflowUseCase } from "@webiny/app-workflows/review/useCases/getBoundWorkflow/abstractions.js";
-import { PublishingOverridesRepository } from "@webiny/app-workflows/review/publishingOverrides/repository/abstractions.js";
+import { createWorkflowsIdentityContext } from "@webiny/app-workflows/review/testing/createWorkflowsIdentityContext.js";
 import { BoundWorkflowFeature } from "@webiny/app-workflows/review/presentation/boundWorkflow/feature.js";
 import "~/types.js";
 import { PageBulkPublishGate } from "./PageBulkPublishGate.js";
@@ -91,11 +91,10 @@ const mountGate = (params: MountParams) => {
     execute.mockResolvedValue(boundWorkflowResult(params.workflow, "wb.page"));
     container.registerInstance(GetBoundWorkflowUseCase, { execute });
     BoundWorkflowFeature.register(container);
-    container.registerInstance(PublishingOverridesRepository, {
-        load: async () => Result.ok(),
-        reset: () => undefined,
-        canForcePublish: () => params.listedUser ?? false
-    });
+    const permissions = params.listedUser
+        ? [{ name: "workflows", forcePublish: [{ app: "wb", targets: ["*"] }] }]
+        : [];
+    container.registerInstance(IdentityContext, createWorkflowsIdentityContext({ permissions }));
 
     render(
         <AdminUiProvider>
@@ -132,7 +131,7 @@ describe("PageBulkPublishGate", () => {
         expect(screen.queryByTestId("bulk-publish")).toBeNull();
     });
 
-    it("keeps the bulk Publish blocked for a listed user: the lists do not force publish", async () => {
+    it("keeps the bulk Publish blocked for a user who may force publish: the lists do not force publish", async () => {
         mountGate({
             rows: [createPage("a", ReviewState.Approved), createPage("b", null)],
             workflow: WORKFLOW,

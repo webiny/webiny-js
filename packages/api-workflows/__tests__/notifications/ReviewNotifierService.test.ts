@@ -18,7 +18,7 @@ import { FakeWebsocketConnections } from "~tests/__helpers/FakeWebsocketConnecti
 import { RecordingWebsocketsSend } from "~tests/__helpers/RecordingWebsocketsSend.js";
 import { RecordingReviewWebsocketSender } from "~tests/__helpers/RecordingReviewWebsocketSender.js";
 import { RecordingNotificationTransport } from "~tests/__helpers/RecordingNotificationTransport.js";
-import { FakeWorkflowsAdminUrl } from "~tests/__helpers/FakeWorkflowsAdminUrl.js";
+import { FakePublicUrls } from "~tests/__helpers/FakePublicUrls.js";
 import { FakeReviewTargetLink } from "~tests/__helpers/FakeReviewTargetLink.js";
 import { readableTeams } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
 import { readableUsers } from "~tests/__helpers/FakeReviewTargetReadAccess.js";
@@ -39,7 +39,7 @@ import type { ReviewData } from "~/domain/review/types.js";
 import { NotificationTransport } from "~/features/notifications/NotificationTransport/index.js";
 import { NotificationRecipientService } from "~/features/notifications/NotificationRecipientService/index.js";
 import { NotificationRecipientServiceFeature } from "~/features/notifications/NotificationRecipientService/feature.js";
-import { WorkflowsAdminUrlService } from "~/features/notifications/WorkflowsAdminUrlService/index.js";
+import { PublicUrls } from "@webiny/api-core/features/publicUrls/index.js";
 import { ReviewTargetLink } from "~/features/notifications/ReviewTargetLink/index.js";
 import { ReviewTargetLinkService } from "~/features/notifications/ReviewTargetLinkService/index.js";
 import { ReviewTargetLinkServiceFeature } from "~/features/notifications/ReviewTargetLinkService/feature.js";
@@ -180,7 +180,7 @@ const setup = async (params: SetupParams = {}) => {
     const sends = new RecordingWebsocketsSend();
     const chat = new RecordingNotificationTransport("chat", order);
     const chatB = new RecordingNotificationTransport("chat-b", order);
-    const adminUrl = new FakeWorkflowsAdminUrl();
+    const adminUrl = new FakePublicUrls();
     const link = new FakeReviewTargetLink();
     const users = new FakeListUsers(params.directory ?? USERS);
     const { context } = await createContextHandler({
@@ -192,7 +192,7 @@ const setup = async (params: SetupParams = {}) => {
             container.registerInstance(WebsocketsSendToConnectionsUseCase, sends);
             container.registerInstance(NotificationTransport, chat);
             container.registerInstance(NotificationTransport, chatB);
-            container.registerInstance(WorkflowsAdminUrlService, adminUrl);
+            container.registerInstance(PublicUrls, adminUrl);
             container.registerInstance(ReviewTargetLink, link);
             container.registerInstance(ListUsersUseCase, params.users ?? users);
             NotificationRecipientServiceFeature.register(container);

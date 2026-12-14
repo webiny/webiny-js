@@ -122,8 +122,7 @@ describe("RemoveExclusionDialogPresenter (R318, R326, R327)", () => {
     it("hands the saved record to the page, toasts Exclusion removed and closes (R327)", async () => {
         const source = openRemove(setup, "user-ben");
         const saved = {
-            exclusions: [createAnaExclusion(), createCidExclusion()],
-            publishingOverrides: []
+            exclusions: [createAnaExclusion(), createCidExclusion()]
         };
         setup.updateWorkflowSettings.execute.mockResolvedValueOnce(Result.ok(saved));
 
@@ -202,8 +201,7 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
         expect(setup.presenter.vm.removing).toBe(true);
         pending.resolve(
             Result.ok({
-                exclusions: [createAnaExclusion(), createCidExclusion()],
-                publishingOverrides: []
+                exclusions: [createAnaExclusion(), createCidExclusion()]
             })
         );
         await confirm;
@@ -220,8 +218,7 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
         expect(setup.updateWorkflowSettings.execute).toHaveBeenCalledTimes(1);
         pending.resolve(
             Result.ok({
-                exclusions: [createAnaExclusion(), createCidExclusion()],
-                publishingOverrides: []
+                exclusions: [createAnaExclusion(), createCidExclusion()]
             })
         );
         await Promise.all([first, second]);
@@ -253,8 +250,7 @@ describe("RemoveExclusionDialogPresenter: failures (R325, QBZ-74, Review Focus 7
         setup.presenter.dispose();
         pending.resolve(
             Result.ok({
-                exclusions: [createAnaExclusion(), createCidExclusion()],
-                publishingOverrides: []
+                exclusions: [createAnaExclusion(), createCidExclusion()]
             })
         );
         await confirm;

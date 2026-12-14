@@ -1,12 +1,16 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import Helmet from "react-helmet";
 import { AdminConfig } from "@webiny/app-admin";
 import { AdminLayout } from "@webiny/app-admin";
+import { OverlayLoader } from "@webiny/admin-ui";
 import type { Route } from "@webiny/app/features/router/Route.js";
 import type { WorkflowEditorAppAdapter } from "~/editor/WorkflowEditorAppAdapter.js";
-import { WorkflowEditorRouteView } from "./WorkflowEditorRouteView.js";
 import { EditorNoPermission } from "~/editor/presentation/editor/components/EditorNoPermission.js";
 import { useWorkflowsPermission } from "~/presentation/permissions/useWorkflowsPermission.js";
+
+const WorkflowEditorScreen = lazy(
+    () => import(/* webpackChunkName: "workflow-editor" */ "./WorkflowEditorScreen.js")
+);
 
 export interface WorkflowEditorRouteProps {
     route: Route<any>;
@@ -28,11 +32,13 @@ export const WorkflowEditorRoute = (props: WorkflowEditorRouteProps) => {
     let content: React.ReactNode = <EditorNoPermission />;
     if (permission.editor) {
         content = (
-            <WorkflowEditorRouteView
-                route={props.route}
-                app={props.app}
-                breadcrumbName={props.breadcrumbName}
-            />
+            <Suspense fallback={<OverlayLoader />}>
+                <WorkflowEditorScreen
+                    route={props.route}
+                    app={props.app}
+                    breadcrumbName={props.breadcrumbName}
+                />
+            </Suspense>
         );
     }
 

@@ -5,6 +5,8 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { vi } from "vitest";
 import type { Mock } from "vitest";
+import { Container } from "@webiny/di";
+import { DiContainerProvider } from "@webiny/app";
 import { fireEvent } from "@testing-library/react";
 import { screen } from "@testing-library/react";
 import { PermissionRenderer } from "@webiny/app-admin";
@@ -61,10 +63,12 @@ const RoleFormHarness = ({ initial, onChange }: RoleFormHarnessProps) => {
 
     return (
         <form>
-            <PermissionValueProvider value={value} onChange={change}>
-                <PermissionRenderer schema={OTHER_SCHEMA} />
-                <WorkflowsRolePermissions />
-            </PermissionValueProvider>
+            <DiContainerProvider container={new Container()}>
+                <PermissionValueProvider value={value} onChange={change}>
+                    <PermissionRenderer schema={OTHER_SCHEMA} />
+                    <WorkflowsRolePermissions />
+                </PermissionValueProvider>
+            </DiContainerProvider>
         </form>
     );
 };

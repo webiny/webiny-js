@@ -27,9 +27,7 @@ class ReviewRecipientReadFilterImpl implements Abstraction.Interface {
         }
 
         // The last registered adapter for the namespace answers; none means nobody reads (R50).
-        const readAccess = [...this.readAccesses]
-            .reverse()
-            .find(item => item.canHandle(review.model));
+        const readAccess = this.readAccesses.findLast(item => item.canHandle(review.model));
         if (!readAccess) {
             this.logger.error({ reviewId: review.id, model: review.model }, NO_ADAPTER_TEXT);
             return [];

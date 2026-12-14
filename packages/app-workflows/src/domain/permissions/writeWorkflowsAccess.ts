@@ -3,7 +3,7 @@ import type { WorkflowsAccess } from "./WorkflowsAccess.js";
 
 const WORKFLOWS_FULL_ACCESS_NAME = "workflows.*";
 const WORKFLOWS_PERMISSION_NAME = "workflows";
-const OWNED_KEYS = ["name", "editor", "reassign"];
+const OWNED_KEYS = ["name", "editor", "reassign", "forcePublish"];
 
 const isOwnedEntry = (entry: Permission): boolean => {
     return entry.name === WORKFLOWS_PERMISSION_NAME || entry.name === WORKFLOWS_FULL_ACCESS_NAME;
@@ -14,7 +14,7 @@ const isOwnedEntry = (entry: Permission): boolean => {
  * `workflows` and `workflows.*` entries: they are removed, every other entry (also `*`) stays in
  * order, and the new entry is appended. Full is exactly `{ name: "workflows.*" }`. Custom is one
  * `workflows` entry that keeps every other key of the first existing `workflows` entry and carries
- * `editor: true` / `reassign: true` only for ticked boxes, so Custom with nothing ticked is
+ * `editor: true` / `reassign: true` only for ticked boxes and `forcePublish` only when ticked, so Custom with nothing ticked is
  * `{ name: "workflows" }` and reads back as Custom (QBZ-77). A locked access (`*` or another
  * pattern entry the server matches) writes nothing. A value that is not an array starts from an
  * empty list. The input is never mutated. Pure.
@@ -57,6 +57,9 @@ export const writeWorkflowsAccess = (
     }
     if (access.reassign) {
         entry.reassign = true;
+    }
+    if (access.forcePublish !== null) {
+        entry.forcePublish = access.forcePublish;
     }
     result.push(entry);
 

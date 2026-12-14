@@ -2,7 +2,7 @@ import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import type { Team } from "@webiny/api-core/types/security.js";
 import { ReviewPersistenceError } from "~/domain/review/errors.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import { ReviewTeamLoader } from "~/features/identity/ReviewTeamLoader/index.js";
 import { ListReviewCandidateTeamsUseCase as ListReviewCandidateTeamsUseCaseAbstraction } from "./abstractions.js";
 import type { ReviewCandidateTeam } from "./abstractions.js";
@@ -29,18 +29,16 @@ class ListReviewCandidateTeamsUseCaseImpl
         try {
             loaded = await this.teamLoader.load(teamIds);
         } catch (error) {
-            const message = String(error);
-            const cause = error instanceof Error ? error : new Error(message);
             this.logger.error(
-                { err: cause, teamIds },
+                { err: error, teamIds },
                 "Could not look up the candidate teams of a review."
             );
-            return Result.fail(new ReviewPersistenceError(cause));
+            return Result.fail(new ReviewPersistenceError(error));
         }
         if (loaded.isFail()) {
             this.logger.error(
                 {
-                    err: hasErrorSource(loaded.error) ? loaded.error.source : loaded.error,
+                    err: PersistenceError.sourceOf(loaded.error),
                     teamIds
                 },
                 "Could not look up the candidate teams of a review."

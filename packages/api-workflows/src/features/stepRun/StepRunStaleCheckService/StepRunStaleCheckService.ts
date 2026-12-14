@@ -4,7 +4,7 @@ import { ReviewRepository } from "~/domain/review/abstractions/ReviewRepository.
 import { ReviewNotFoundError, ReviewPersistenceError } from "~/domain/review/errors.js";
 import { getStaleStepRunReason } from "~/domain/review/getStaleStepRunReason.js";
 import { StepRunStaleCheckService as Abstraction } from "./abstractions.js";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 
 class StepRunStaleCheckServiceImpl implements Abstraction.Interface {
     public constructor(
@@ -26,7 +26,7 @@ class StepRunStaleCheckServiceImpl implements Abstraction.Interface {
                 // Fail-closed: a failed read must not read as "not stale" for a caller that writes.
                 this.logger.error(
                     {
-                        err: hasErrorSource(current.error) ? current.error.source : current.error,
+                        err: PersistenceError.sourceOf(current.error),
                         taskId: task.id,
                         reviewId,
                         stepId

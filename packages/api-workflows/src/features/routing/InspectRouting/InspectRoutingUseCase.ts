@@ -86,11 +86,7 @@ class InspectRoutingUseCaseImpl implements UseCase.Interface {
                 explain: true
             });
         } catch (error) {
-            return Result.fail(
-                new RoutingDependencyError(
-                    error instanceof Error ? error : new Error(String(error))
-                )
-            );
+            return Result.fail(new RoutingDependencyError(error));
         }
         if (evaluated.isFail()) {
             return Result.fail(evaluated.error);

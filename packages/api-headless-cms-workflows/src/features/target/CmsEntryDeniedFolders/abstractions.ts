@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { FolderReadRule } from "../FolderReadRule.js";
+import type { FolderReadRule } from "@webiny/api-workflows/features/identity/FolderReadRule.js";
 
 export interface ICmsEntryDeniedFolders {
     /**

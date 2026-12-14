@@ -4,7 +4,7 @@ import { FolderLevelPermissions } from "@webiny/api-aco/features/flp/FolderLevel
 import { ROOT_FOLDER } from "@webiny/api-headless-cms/constants.js";
 import { getModelIdFromAppName } from "~/utils/appName.js";
 import type { CmsEntryTarget } from "../CmsEntryTargetReader/abstractions.js";
-import type { FolderReadRule } from "../FolderReadRule.js";
+import type { FolderReadRule } from "@webiny/api-workflows/features/identity/FolderReadRule.js";
 import { CmsEntryAccess as Abstraction } from "./abstractions.js";
 import { UNREADABLE_CODES } from "./unreadableCodes.js";
 import { CmsModelGroupService } from "../CmsModelGroupService/index.js";

@@ -41,6 +41,10 @@ Determine the developer's intent, then load the matching specialist:
   SSO, or authentication flows?
   → `get_webiny_agent('auth-specialist')`
 
+- **Reviewing a change** — reviewing a pull request, a branch, or uncommitted work
+  in this repository?
+  → `get_webiny_agent('code-reviewer')`
+
 ## Direct Skill Fallbacks
 
 If none of the specialists match, load the skill directly:

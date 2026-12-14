@@ -22,7 +22,7 @@ import { GetEntryGraphQLFieldSelection } from "@webiny/app-headless-cms/exports/
 import { ListEntriesGraphQLFieldSelection } from "@webiny/app-headless-cms/exports/admin/cms/entry/list.js";
 import { TableRowMapper } from "@webiny/app-headless-cms/exports/admin/cms/entry/list.js";
 import type { CmsContentEntry } from "@webiny/app-headless-cms-common/types/index.js";
-import { toSystemWorkflow } from "@webiny/app-workflows/review/domain/toSystemWorkflow.js";
+import { SystemWorkflow } from "@webiny/app-workflows/review/domain/SystemWorkflow.js";
 import { ReviewChangedEvent } from "@webiny/app-workflows/review/events/ReviewChangedEvent.js";
 import { ReviewChangedHandler } from "@webiny/app-workflows/review/events/ReviewChangedHandler.js";
 import { createReview } from "@webiny/app-workflows/review/testing/reviewFixtures.js";
@@ -180,7 +180,7 @@ describe("CmsWorkflows list and cache wiring", () => {
                 review
             })
         );
-        expect(getCachedSystem(container)).toEqual({ workflow: toSystemWorkflow(review) });
+        expect(getCachedSystem(container)).toEqual({ workflow: SystemWorkflow.fromReview(review) });
     });
 
     it("registers none of it with the flag off", async () => {

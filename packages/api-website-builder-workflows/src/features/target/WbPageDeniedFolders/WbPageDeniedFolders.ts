@@ -2,7 +2,7 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { FolderLevelPermissions } from "@webiny/api-aco/features/flp/FolderLevelPermissions/index.js";
 import { ROOT_FOLDER } from "@webiny/api-aco/constants.js";
 import { WB_PAGE_FOLDER_TYPE } from "~/constants.js";
-import type { FolderReadRule } from "@webiny/api-headless-cms-workflows/features/target/FolderReadRule.js";
+import type { FolderReadRule } from "@webiny/api-workflows/features/identity/FolderReadRule.js";
 import { WbPageDeniedFolders as Abstraction } from "./abstractions.js";
 
 /**

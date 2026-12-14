@@ -9,7 +9,7 @@ class NotBetweenImpl implements OpenSearchQueryBuilderOperator.Interface {
         query: OpenSearchQueryBuilderOperator.Query,
         params: OpenSearchQueryBuilderOperator.Params
     ): void {
-        const { value, basePath, name } = params;
+        const { value, path, name } = params;
         if (Array.isArray(value) === false) {
             throw new Error(
                 `You cannot filter field path "${name}" with "not_between" query and not send an array of values.`
@@ -22,7 +22,7 @@ class NotBetweenImpl implements OpenSearchQueryBuilderOperator.Interface {
         const [gte, lte] = value;
         query.must_not.push({
             range: {
-                [basePath]: {
+                [path]: {
                     lte,
                     gte
                 }

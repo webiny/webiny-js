@@ -1,5 +1,4 @@
 import type { AssignmentDecision } from "~/domain/assignment/types.js";
-import type { PersistenceErrorSource } from "~/domain/PersistenceErrorSource.js";
 import { PersistenceError } from "~/domain/PersistenceError.js";
 
 /**
@@ -23,18 +22,14 @@ export class RoutingDependencyError extends PersistenceError {
     override readonly code = "Workflows/Routing/Dependency" as const;
     public readonly decided: RoutingDecidedSoFar | null;
 
-    /** Pass another `RoutingDependencyError` to keep its cause and add what was decided. */
-    constructor(
-        error: PersistenceErrorSource | RoutingDependencyError,
-        decided: RoutingDecidedSoFar | null = null
-    ) {
-        // Another routing error passes on the cause it reports, other persistence errors their own
-        // code.
-        super(
-            "A lookup needed for routing failed.",
-            error,
-            error instanceof RoutingDependencyError ? error.data.cause.code : error.code
-        );
+    // Pass another `RoutingDependencyError` to keep its cause and add what was decided.
+    constructor(error: unknown, decided: RoutingDecidedSoFar | null = null) {
+        // Another routing error passes on the cause it reports; any other error its own code.
+        let causeCode: string | undefined;
+        if (error instanceof RoutingDependencyError) {
+            causeCode = error.data.cause.code;
+        }
+        super("A lookup needed for routing failed.", error, causeCode);
         this.decided = decided
             ? {
                   candidateTeamIds: [...decided.candidateTeamIds],

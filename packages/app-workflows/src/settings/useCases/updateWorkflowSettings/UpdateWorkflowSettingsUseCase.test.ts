@@ -17,8 +17,7 @@ import { UpdateWorkflowSettingsUseCase as UseCaseAbstraction } from "./abstracti
 import { UpdateWorkflowSettingsUseCase } from "./UpdateWorkflowSettingsUseCase.js";
 
 const SAVED: WorkflowSettings = {
-    exclusions: [createExclusion({ userId: "user-1", reason: "On leave" })],
-    publishingOverrides: []
+    exclusions: [createExclusion({ userId: "user-1", reason: "On leave" })]
 };
 
 describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
@@ -59,7 +58,7 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
             ]
         });
         expect(gateway.getSettings).not.toHaveBeenCalled();
-        expect(result).toEqual({ ...settings, publishingOverrides: [] });
+        expect(result).toEqual(settings);
         expect(result).not.toBe(settings);
     });
 
@@ -69,7 +68,7 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
         const result = (await useCase.execute({ exclusions: [] })).value;
 
         expect(gateway.updateSettings).toHaveBeenCalledWith({ exclusions: [] });
-        expect(result).toEqual({ exclusions: [], publishingOverrides: [] });
+        expect(result).toEqual({ exclusions: [] });
     });
 
     it("returns a validation error of a save with its code, message and data", async () => {
@@ -99,25 +98,5 @@ describe("UpdateWorkflowSettingsUseCase (R317, R318, A108)", () => {
         const failureFailure = (await useCase.execute(SAVED)).error;
         expect(failureFailure).toBeInstanceOf(DomainError);
         expect((failureFailure as DomainError).reason).toBe(failure);
-    });
-
-    it("sends only publishingOverrides when only they are given, and maps them back", async () => {
-        gateway.updateSettings.mockResolvedValue({
-            exclusions: [],
-            publishingOverrides: [{ userId: "user-1", app: "cms", targets: ["*"] }]
-        });
-
-        const result = (
-            await useCase.execute({
-                publishingOverrides: [{ userId: "user-1", app: "cms", targets: ["*"] }]
-            })
-        ).value;
-
-        expect(gateway.updateSettings).toHaveBeenCalledWith({
-            publishingOverrides: [{ userId: "user-1", app: "cms", targets: ["*"] }]
-        });
-        expect(result.publishingOverrides).toEqual([
-            { userId: "user-1", app: "cms", targets: ["*"] }
-        ]);
     });
 });

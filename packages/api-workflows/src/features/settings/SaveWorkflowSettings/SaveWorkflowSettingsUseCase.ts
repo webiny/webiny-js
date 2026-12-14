@@ -13,8 +13,7 @@ class SaveWorkflowSettingsUseCaseImpl implements UseCase.Interface {
             return Result.fail(stored.error);
         }
         const validation = WorkflowSettingsValidator.validate({
-            exclusions: input.exclusions ?? stored.value.exclusions,
-            publishingOverrides: input.publishingOverrides ?? stored.value.publishingOverrides
+            exclusions: input.exclusions ?? stored.value.exclusions
         });
         if (validation.isFail()) {
             return Result.fail(validation.error);

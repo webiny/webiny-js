@@ -10,8 +10,8 @@ import { CreateEntryUseCase } from "@webiny/api-headless-cms/features/contentEnt
 import { CreateEntryRevisionFromUseCase } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
 import { createAuthorEntry, expectOk, getAuthorModel } from "~tests/__helpers/entries.js";
 import { createTestContext } from "~tests/__helpers/testContext.js";
+import { CMS_PUBLISHER, WORKFLOWS_EDITOR } from "~tests/__helpers/permissions.js";
 import { countEngineCalls, engineCalls } from "~tests/__helpers/CountingEngineCalls.js";
-import { failListWorkflows } from "~tests/__helpers/FailingListWorkflows.js";
 import { failGetBoundWorkflow } from "~tests/__helpers/FailingGetBoundWorkflow.js";
 import { failGetActiveTargetReview } from "~tests/__helpers/FailingGetActiveTargetReview.js";
 import { failListTargetReviews } from "~tests/__helpers/FailingListTargetReviews.js";
@@ -22,6 +22,19 @@ import {
     rejectEntryReview,
     requestEntryReview
 } from "~tests/__helpers/engine.js";
+
+/* A non-full-access identity: full access force publishes past an unapproved review. */
+const WITHOUT_FORCE_PUBLISH = { permissions: [...CMS_PUBLISHER, WORKFLOWS_EDITOR] };
+
+/* May publish and unpublish, but has no force publish. */
+const PUBLISH_AND_UNPUBLISH = {
+    permissions: [
+        { name: "cms.contentModelGroup", rwd: "r" },
+        { name: "cms.contentModel", rwd: "r" },
+        { name: "cms.contentEntry", rwd: "rwd", pw: "pu" },
+        WORKFLOWS_EDITOR
+    ]
+};
 
 const publish = async (context: CmsContext, entry: CmsEntry) => {
     const model = await getAuthorModel(context);
@@ -57,7 +70,7 @@ describe("CMS publish rule (D79, D121)", () => {
     });
 
     it("blocks publishing after the review was cancelled", async () => {
-        const context = await createTestContext();
+        const context = await createTestContext(WITHOUT_FORCE_PUBLISH);
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await cancelEntryReview(context, await requestEntryReview(context, entry));
 
@@ -77,7 +90,7 @@ describe("CMS publish rule (D79, D121)", () => {
     });
 
     it("blocks publishing without a review", async () => {
-        const context = await createTestContext();
+        const context = await createTestContext(WITHOUT_FORCE_PUBLISH);
         const entry = await createAuthorEntry(context, { name: "Ann" });
 
         const blocked = await publish(context, entry);
@@ -93,7 +106,7 @@ describe("CMS publish rule (D79, D121)", () => {
     });
 
     it("blocks publishing while the review is in progress or rejected", async () => {
-        const context = await createTestContext();
+        const context = await createTestContext(WITHOUT_FORCE_PUBLISH);
         const inProgress = await createAuthorEntry(context, { name: "In progress" });
         const rejected = await createAuthorEntry(context, { name: "Rejected" });
         await requestEntryReview(context, inProgress);
@@ -124,7 +137,7 @@ describe("CMS publish rule (D79, D121)", () => {
 
     it("blocks publishing when the workflow lookup fails (fail closed)", async () => {
         const context = await createTestContext({
-            legacyPlugins: [failListWorkflows],
+            legacyPlugins: [failGetBoundWorkflow],
             withWorkflow: false
         });
         const entry = await createAuthorEntry(context, { name: "Ann" });
@@ -135,8 +148,46 @@ describe("CMS publish rule (D79, D121)", () => {
         expect(blocked.error.code).toBe("Workflows/Workflow/Persistence");
     });
 
-    it("creates entries and revisions as published on a bound model without a review (D134, R83)", async () => {
-        const context = await createTestContext();
+    it("refuses creating as published on a bound model without force publish", async () => {
+        const context = await createTestContext(WITHOUT_FORCE_PUBLISH);
+        const model = await getAuthorModel(context);
+        const draft = await createAuthorEntry(context, { name: "Draft" });
+
+        const created = await context.container.resolve(CreateEntryUseCase).execute(model, {
+            values: { name: "Imported" },
+            status: "published",
+            location: { folderId: "root" }
+        });
+        const revision = await context.container
+            .resolve(CreateEntryRevisionFromUseCase)
+            .execute(model, draft.id, { values: {}, status: "published" });
+
+        expect(created.isFail()).toBe(true);
+        expect(created.error.code).toBe("Workflows/Review/PublishBlocked");
+        expect(revision.isFail()).toBe(true);
+        expect(revision.error.code).toBe("Workflows/Review/PublishBlocked");
+    });
+
+    it("creates entries and revisions as unpublished on a bound model without force publish", async () => {
+        const context = await createTestContext(PUBLISH_AND_UNPUBLISH);
+        const model = await getAuthorModel(context);
+        const draft = await createAuthorEntry(context, { name: "Draft" });
+
+        const created = await context.container.resolve(CreateEntryUseCase).execute(model, {
+            values: { name: "Imported" },
+            status: "unpublished",
+            location: { folderId: "root" }
+        });
+        const revision = await context.container
+            .resolve(CreateEntryRevisionFromUseCase)
+            .execute(model, draft.id, { values: {}, status: "unpublished" });
+
+        expect(created.isOk()).toBe(true);
+        expect(revision.isOk()).toBe(true);
+    });
+
+    it("creates entries and revisions as published with force publish", async () => {
+        const context = await createTestContext({ legacyPlugins: [countEngineCalls] });
         const model = await getAuthorModel(context);
 
         const created = expectOk(
@@ -154,6 +205,8 @@ describe("CMS publish rule (D79, D121)", () => {
 
         expect(created.status).toBe("published");
         expect(revision.status).toBe("published");
+        // A revision being created has no review, so its lookup is skipped.
+        expect(engineCalls).not.toContain("GetActiveTargetReview");
     });
 
     it("ignores private models such as Website Builder pages (R52)", async () => {
@@ -186,7 +239,7 @@ const update = async (context: CmsContext, revisionId: string, params: UpdatePar
 
 describe("CMS republish rule (D79, R53)", () => {
     it("refuses to republish an unreviewed draft on a bound model", async () => {
-        const context = await createTestContext();
+        const context = await createTestContext(WITHOUT_FORCE_PUBLISH);
         const entry = await createAuthorEntry(context, { name: "Ann" });
 
         const blocked = await republish(context, entry);
@@ -203,7 +256,7 @@ describe("CMS republish rule (D79, R53)", () => {
     });
 
     it("refuses to republish a draft whose review is in progress", async () => {
-        const context = await createTestContext();
+        const context = await createTestContext(WITHOUT_FORCE_PUBLISH);
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await requestEntryReview(context, entry);
 
@@ -226,7 +279,7 @@ describe("CMS republish rule (D79, R53)", () => {
     it("republishes an already published revision (refresh)", async () => {
         const context = await createTestContext();
         const model = await getAuthorModel(context);
-        // Created as published without a review (D134 point 2, R83).
+        // Created as published by a force publisher.
         const created = expectOk(
             await context.container.resolve(CreateEntryUseCase).execute(model, {
                 values: { name: "Imported" },

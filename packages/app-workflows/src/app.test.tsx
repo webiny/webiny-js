@@ -67,8 +67,6 @@ import { ActiveReviewWarningPresenter } from "~/review/trash/ActiveReviewWarning
 import { ExclusionsPagePresenter } from "~/settings/presentation/exclusionsPage/abstractions.js";
 import { ExclusionDialogPresenter } from "~/settings/presentation/exclusionDialog/abstractions.js";
 import { RemoveExclusionDialogPresenter } from "~/settings/presentation/removeDialog/abstractions.js";
-import { RemoveForcePublishDialogPresenter } from "~/settings/presentation/removeForcePublishDialog/abstractions.js";
-import { ForcePublishDialogPresenter } from "~/settings/presentation/forcePublishDialog/abstractions.js";
 import { WorkflowConfigRepository } from "~/config/repository/abstractions.js";
 
 const flags = vi.hoisted(() => {
@@ -106,16 +104,6 @@ vi.mock("~/settings/mounting/ExclusionsSettings.js", async () => {
     return {
         ExclusionsSettings: () => {
             return react.createElement("div", { "data-testid": "exclusions-settings" });
-        }
-    };
-});
-
-// The real component needs `useWorkflowsPermission` and `useRouter`.
-vi.mock("~/settings/mounting/ForcePublishSettings.js", async () => {
-    const react = await import("react");
-    return {
-        ForcePublishSettings: () => {
-            return react.createElement("div", { "data-testid": "force-publish-settings" });
         }
     };
 });
@@ -405,7 +393,7 @@ describe("WorkflowsAdminApp workflow settings services", () => {
     });
 });
 
-describe("WorkflowsAdminApp workflow editor presenter", () => {
+describe("WorkflowsAdminApp lazy screens", () => {
     beforeEach(() => {
         flags.isEnabled.mockReset();
     });
@@ -414,19 +402,14 @@ describe("WorkflowsAdminApp workflow editor presenter", () => {
         cleanup();
     });
 
-    it("registers the editor presenter transient when the flag is on", () => {
+    it("registers none of the editor or exclusions presenters; the lazy screens do", () => {
         const container = mount(true);
 
-        const first = container.resolve(WorkflowEditorPresenter);
-        const second = container.resolve(WorkflowEditorPresenter);
-        expect(first).toBeDefined();
-        expect(first).not.toBe(second);
-    });
-
-    it("registers no editor presenter when the flag is off (R211, Review Focus 10)", () => {
-        const container = mount(false);
-
         expect(() => container.resolve(WorkflowEditorPresenter)).toThrow();
+        expect(() => container.resolve(StepDrawerPresenter)).toThrow();
+        expect(() => container.resolve(ExclusionsPagePresenter)).toThrow();
+        expect(() => container.resolve(ExclusionDialogPresenter)).toThrow();
+        expect(() => container.resolve(RemoveExclusionDialogPresenter)).toThrow();
     });
 });
 
@@ -439,7 +422,7 @@ describe("WorkflowsAdminApp editor config", () => {
         cleanup();
     });
 
-    it("mounts the editor config (field renderers) when the flag is on", () => {
+    it("mounts the editor config (field renderers) at the root when the flag is on", () => {
         mount(true);
 
         expect(screen.getByTestId("workflow-editor-config")).toBeDefined();
@@ -452,104 +435,6 @@ describe("WorkflowsAdminApp editor config", () => {
     });
 });
 
-describe("WorkflowsAdminApp step drawer", () => {
-    beforeEach(() => {
-        flags.isEnabled.mockReset();
-    });
-
-    afterEach(() => {
-        cleanup();
-    });
-
-    it("registers the step drawer presenter as a singleton when the flag is on", () => {
-        const container = mount(true);
-
-        const first = container.resolve(StepDrawerPresenter);
-        expect(first).toBeDefined();
-        expect(first).toBe(container.resolve(StepDrawerPresenter));
-    });
-
-    it("registers nothing of it when the flag is off (R211)", () => {
-        const container = mount(false);
-
-        expect(() => container.resolve(StepDrawerPresenter)).toThrow();
-    });
-});
-
-describe("WorkflowsAdminApp exclusions page presenter", () => {
-    beforeEach(() => {
-        flags.isEnabled.mockReset();
-    });
-
-    afterEach(() => {
-        cleanup();
-    });
-
-    it("registers the exclusions page presenter transient when the flag is on", () => {
-        const container = mount(true);
-
-        const first = container.resolve(ExclusionsPagePresenter);
-        const second = container.resolve(ExclusionsPagePresenter);
-        expect(first).toBeDefined();
-        expect(first).not.toBe(second);
-    });
-
-    it("registers no exclusions page presenter when the flag is off (R211)", () => {
-        const container = mount(false);
-
-        expect(() => container.resolve(ExclusionsPagePresenter)).toThrow();
-    });
-});
-
-describe("WorkflowsAdminApp exclusion dialog presenter", () => {
-    beforeEach(() => {
-        flags.isEnabled.mockReset();
-    });
-
-    afterEach(() => {
-        cleanup();
-    });
-
-    it("registers the exclusion dialog presenter transient when the flag is on", () => {
-        const container = mount(true);
-
-        const first = container.resolve(ExclusionDialogPresenter);
-        const second = container.resolve(ExclusionDialogPresenter);
-        expect(first).toBeDefined();
-        expect(first).not.toBe(second);
-    });
-
-    it("registers no exclusion dialog presenter when the flag is off (R211)", () => {
-        const container = mount(false);
-
-        expect(() => container.resolve(ExclusionDialogPresenter)).toThrow();
-    });
-});
-
-describe("WorkflowsAdminApp remove exclusion dialog presenter", () => {
-    beforeEach(() => {
-        flags.isEnabled.mockReset();
-    });
-
-    afterEach(() => {
-        cleanup();
-    });
-
-    it("registers the remove exclusion dialog presenter transient when the flag is on", () => {
-        const container = mount(true);
-
-        const first = container.resolve(RemoveExclusionDialogPresenter);
-        const second = container.resolve(RemoveExclusionDialogPresenter);
-        expect(first).toBeDefined();
-        expect(first).not.toBe(second);
-    });
-
-    it("registers no remove exclusion dialog presenter when the flag is off (R211)", () => {
-        const container = mount(false);
-
-        expect(() => container.resolve(RemoveExclusionDialogPresenter)).toThrow();
-    });
-});
 describe("WorkflowsAdminApp exclusions settings (R330)", () => {
     beforeEach(() => {
         flags.isEnabled.mockReset();
@@ -670,38 +555,5 @@ describe("WorkflowsAdminApp workflow editor data layer", () => {
         expect(() => container.resolve(DeleteWorkflowUseCase)).toThrow();
         expect(() => container.resolve(InspectRoutingUseCase)).toThrow();
         expect(() => container.resolve(FolderExistsUseCase)).toThrow();
-    });
-});
-
-describe("WorkflowsAdminApp force publish settings", () => {
-    beforeEach(() => {
-        flags.isEnabled.mockReset();
-    });
-
-    afterEach(() => {
-        cleanup();
-    });
-
-    it("mounts the force publish route and menu when the flag is on", () => {
-        mount(true);
-
-        expect(screen.getByTestId("force-publish-settings")).toBeDefined();
-    });
-
-    it("mounts nothing of it when the flag is off (R211)", () => {
-        mount(false);
-
-        expect(screen.queryByTestId("force-publish-settings")).toBeNull();
-    });
-
-    it("registers the force publish dialog presenters transient when the flag is on", () => {
-        const container = mount(true);
-
-        expect(container.resolve(ForcePublishDialogPresenter)).not.toBe(
-            container.resolve(ForcePublishDialogPresenter)
-        );
-        expect(container.resolve(RemoveForcePublishDialogPresenter)).not.toBe(
-            container.resolve(RemoveForcePublishDialogPresenter)
-        );
     });
 });

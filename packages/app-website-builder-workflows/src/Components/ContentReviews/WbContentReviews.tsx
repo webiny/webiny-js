@@ -9,9 +9,10 @@ import { Routes } from "~/routes.js";
 
 const NAMESPACES = [WB_PAGE_APP];
 
-// Pages need nothing loaded: one fixed namespace and no content types.
+// Pages need nothing loaded: one fixed namespace, no content types and nothing to load.
 const CONTENT_TYPES: IReviewContentTypesSource = {
-    vm: { loading: false, namespaces: NAMESPACES, options: [] }
+    vm: { loading: false, namespaces: NAMESPACES, options: [] },
+    init: () => Promise.resolve()
 };
 
 /*

@@ -1,5 +1,5 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { FolderReadRule } from "@webiny/api-headless-cms-workflows/features/target/FolderReadRule.js";
+import type { FolderReadRule } from "@webiny/api-workflows/features/identity/FolderReadRule.js";
 
 export interface IWbPageDeniedFolders {
     /**

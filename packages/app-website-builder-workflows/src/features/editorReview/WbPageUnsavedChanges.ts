@@ -1,3 +1,4 @@
+import { computed } from "mobx";
 import type { Editor } from "@webiny/app-website-builder/editorSdk/Editor.js";
 import type { IReviewUnsavedChanges } from "@webiny/app-workflows/review/content/IReviewUnsavedChanges.js";
 import type { IPageEditorDocument } from "~/Components/PageEditor/pageEditorDocument.js";
@@ -10,8 +11,13 @@ import type { IPageEditorDocument } from "~/Components/PageEditor/pageEditorDocu
 export class WbPageUnsavedChanges implements IReviewUnsavedChanges {
     constructor(private readonly editor: Editor<IPageEditorDocument>) {}
 
+    // Boxed: the editor state changes on every update, "autoSaving" rarely does.
+    private readonly autoSaving = computed(
+        () => this.editor.getEditorState().read().autoSaving === true
+    );
+
     getRequestBlockReason(): string | null {
-        if (this.editor.getEditorState().read().autoSaving === true) {
+        if (this.autoSaving.get()) {
             return "Your changes are still saving. Try again in a moment.";
         }
         return null;

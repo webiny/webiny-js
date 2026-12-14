@@ -136,7 +136,7 @@ const contentTypes = (
     options: ReviewContentTypeOption[] = [],
     loading = false
 ): IReviewContentTypesSource => {
-    return { vm: { loading, namespaces, options } };
+    return { vm: { loading, namespaces, options }, init: () => Promise.resolve() };
 };
 
 describe("ReviewContentReviewsRoute", () => {

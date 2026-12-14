@@ -1,5 +1,5 @@
 import { beforeEach } from "vitest";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
@@ -258,7 +258,7 @@ describe("ListReviewCandidateTeamsUseCase (R208, A68, A69)", () => {
 
         expect(result.isFail()).toBe(true);
         expect(result.isFail() && result.error).toBeInstanceOf(ReviewPersistenceError);
-        expect(hasErrorSource(result.error) && result.error.source.message).toBe(
+        expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "Storage is not available."
         );
         expect(loggedErrors).toHaveLength(1);

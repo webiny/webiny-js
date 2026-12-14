@@ -184,7 +184,7 @@ describe("ExclusionsPagePresenter: rows (R322, R323)", () => {
         const exclusions = [...createThree(), { userId: "user-zed", reason: null, endsOn: null }];
 
         presenter.applySaved({
-            settings: { exclusions, publishingOverrides: [] },
+            settings: { exclusions },
             change: "add",
             user: zed
         });

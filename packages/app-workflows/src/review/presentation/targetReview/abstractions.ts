@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { ReviewTarget } from "~/review/domain/types.js";
+import type { SystemWorkflowValue } from "~/review/domain/types.js";
 import type { IReviewUnsavedChanges } from "~/review/content/IReviewUnsavedChanges.js";
 import type { IReviewContentReloader } from "~/review/content/IReviewContentReloader.js";
 
@@ -149,6 +150,11 @@ export interface TargetReviewInitParams extends TargetReviewContext {
     contentReloader: IReviewContentReloader | null;
     // Why Request review is blocked (unsaved edits, an auto-save in flight); `null` for none.
     unsavedChanges: IReviewUnsavedChanges | null;
+    /*
+     * The review summary stored on the loaded revision: `null` says it has no review, so the first
+     * load skips the review lookup. `undefined` when the caller doesn't know.
+     */
+    storedWorkflow?: SystemWorkflowValue | null;
 }
 
 export interface ITargetReviewPresenter {

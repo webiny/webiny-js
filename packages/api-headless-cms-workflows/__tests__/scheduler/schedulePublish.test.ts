@@ -8,9 +8,10 @@ import {
     type ScheduledActionType
 } from "@webiny/api-scheduler/exports/api/scheduler.js";
 import { PublishEntryUseCase } from "@webiny/api-headless-cms/features/contentEntry/PublishEntry/index.js";
-import { ScheduledPublishRun } from "~/features/publishRule/ScheduledPublishRun/index.js";
+import { ScheduledPublishRun } from "@webiny/api-workflows/features/publishRule/ScheduledPublishRun/index.js";
 import { getAuthorModel } from "~tests/__helpers/entries.js";
 import { ADMIN } from "~tests/__helpers/identities.js";
+import { CMS_FORCE_PUBLISHER } from "~tests/__helpers/permissions.js";
 import { createAuthorEntry } from "~tests/__helpers/entries.js";
 import { createTestContext } from "~tests/__helpers/testContext.js";
 import {
@@ -24,8 +25,7 @@ import {
     cancelEntryReview,
     readEntry,
     rejectEntryReview,
-    requestEntryReview,
-    savePublishingOverrides
+    requestEntryReview
 } from "~tests/__helpers/engine.js";
 
 const schedule = async (
@@ -206,14 +206,12 @@ describe("CMS schedule publish rule", () => {
         expect(engineCalls).toEqual([]);
     });
 
-    it("refuses to schedule for a listed user while the review is in progress", async () => {
+    it("refuses to schedule for a force publisher while the review is in progress", async () => {
         const context = await createTestContext({
             identity: ADMIN,
+            permissions: CMS_FORCE_PUBLISHER,
             legacyPlugins: [recordScheduleAction]
         });
-        await savePublishingOverrides(context, [
-            { userId: ADMIN.id, app: "cms", targets: ["author"] }
-        ]);
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await requestEntryReview(context, entry);
 
@@ -226,11 +224,9 @@ describe("CMS schedule publish rule", () => {
     it("refuses the override during a scheduled run", async () => {
         const context = await createTestContext({
             identity: ADMIN,
+            permissions: CMS_FORCE_PUBLISHER,
             legacyPlugins: [fakeExecuteScheduledAction]
         });
-        await savePublishingOverrides(context, [
-            { userId: ADMIN.id, app: "cms", targets: ["author"] }
-        ]);
         const entry = await createAuthorEntry(context, { name: "Ann" });
         await requestEntryReview(context, entry);
         scheduledRun.target = { model: await getAuthorModel(context), revisionId: entry.id };

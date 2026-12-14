@@ -54,11 +54,6 @@ const SETTINGS_FIELDS = /* GraphQL */ `
             reason
             endsOn
         }
-        publishingOverrides {
-            userId
-            app
-            targets
-        }
     }
     ${ERROR_FIELDS}
 `;
@@ -198,15 +193,8 @@ interface ExclusionRow {
     endsOn: string | null;
 }
 
-interface PublishingOverrideRow {
-    userId: string;
-    app: string;
-    targets: string[];
-}
-
 interface SettingsRow {
     exclusions: ExclusionRow[];
-    publishingOverrides: PublishingOverrideRow[];
 }
 
 interface SettingsEnvelope {
@@ -425,7 +413,7 @@ describe("workflows GraphQL root", () => {
 
         const [initial] = await api.getSettings();
         expect(initial.data.workflows.getSettings).toEqual({
-            data: { exclusions: [], publishingOverrides: [] },
+            data: { exclusions: [] },
             error: null
         });
 
@@ -442,16 +430,14 @@ describe("workflows GraphQL root", () => {
                 exclusions: [
                     { userId: "user-a", reason: "On leave", endsOn: FUTURE },
                     { userId: "user-b", reason: null, endsOn: PAST }
-                ],
-                publishingOverrides: []
+                ]
             },
             error: null
         });
 
         const [active] = await api.getSettings();
         expect(active.data.workflows.getSettings.data).toEqual({
-            exclusions: [{ userId: "user-a", reason: "On leave", endsOn: FUTURE }],
-            publishingOverrides: []
+            exclusions: [{ userId: "user-a", reason: "On leave", endsOn: FUTURE }]
         });
 
         const [all] = await api.getSettings({ includeExpired: true });
@@ -459,37 +445,6 @@ describe("workflows GraphQL root", () => {
             "user-a",
             "user-b"
         ]);
-    });
-
-    it("saves one list and keeps the other, expired exclusions included", async () => {
-        const api = await createApi({ permissions: EDITOR });
-        const publishingOverrides = [{ userId: "user-a", app: "cms", targets: ["article"] }];
-        await api.updateSettings({
-            data: {
-                exclusions: [
-                    { userId: "user-a", endsOn: FUTURE },
-                    { userId: "user-b", endsOn: PAST }
-                ]
-            }
-        });
-
-        const [afterOverrides] = await api.updateSettings({ data: { publishingOverrides } });
-        expect(afterOverrides.data.workflows.updateSettings.error).toBeNull();
-        const [all] = await api.getSettings({ includeExpired: true });
-        expect(all.data.workflows.getSettings.data?.exclusions.map(row => row.userId)).toEqual([
-            "user-a",
-            "user-b"
-        ]);
-        expect(all.data.workflows.getSettings.data?.publishingOverrides).toEqual(
-            publishingOverrides
-        );
-
-        await api.updateSettings({ data: { exclusions: [] } });
-        const [rest] = await api.getSettings({ includeExpired: true });
-        expect(rest.data.workflows.getSettings.data).toEqual({
-            exclusions: [],
-            publishingOverrides
-        });
     });
 
     it("refuses the settings to a user without editor, with code and data", async () => {
@@ -510,8 +465,7 @@ describe("workflows GraphQL root", () => {
         const editor = await createApi({ permissions: EDITOR });
         const [stored] = await editor.getSettings({ includeExpired: true });
         expect(stored.data.workflows.getSettings.data).toEqual({
-            exclusions: [],
-            publishingOverrides: []
+            exclusions: []
         });
     });
 
@@ -969,7 +923,6 @@ describe("workflows GraphQL root", () => {
         expect(memberNames(types, "Mutation")).toContain("workflows");
         expect(memberNames(types, "WorkflowsQuery")).toEqual([
             "getSettings",
-            "listMyPublishingOverrides",
             "listStepTypes",
             "listAutomationDefinitions",
             "listAiTools",

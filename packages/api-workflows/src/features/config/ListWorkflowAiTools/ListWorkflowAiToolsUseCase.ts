@@ -1,5 +1,4 @@
 import { Result } from "@webiny/feature/api";
-import { WorkflowPersistenceError } from "~/domain/workflow/errors.js";
 import type { WorkflowAiToolInfo } from "~/domain/config/types.js";
 import { WorkflowAiToolRegistryService } from "~/features/aiTools/WorkflowAiToolRegistryService/index.js";
 import { WorkflowEditorAccess } from "~/features/permissions/WorkflowEditorAccess/index.js";
@@ -17,22 +16,16 @@ class ListWorkflowAiToolsUseCaseImpl implements UseCase.Interface {
             return Result.fail(access.error);
         }
 
-        let rows: WorkflowAiToolInfo[];
-        try {
-            rows = this.tools.list().map(tool => {
-                return {
-                    name: tool.name,
-                    title: tool.title,
-                    description: tool.description,
-                    label: tool.label,
-                    summary: tool.summary,
-                    changesContent: tool.changesContent ?? false
-                };
-            });
-        } catch (error) {
-            const cause = error instanceof Error ? error : new Error(String(error));
-            return Result.fail(new WorkflowPersistenceError(cause));
-        }
+        const rows: WorkflowAiToolInfo[] = this.tools.list().map(tool => {
+            return {
+                name: tool.name,
+                title: tool.title,
+                description: tool.description,
+                label: tool.label,
+                summary: tool.summary,
+                changesContent: tool.changesContent ?? false
+            };
+        });
         rows.sort((a, b) => a.title.localeCompare(b.title) || a.name.localeCompare(b.name));
         return Result.ok(rows);
     }

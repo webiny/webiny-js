@@ -36,8 +36,8 @@ Our architecture combines:
 errors, record types and constants, and never exports a function. Generation, parsing, validation,
 defaults, conversion, formatting and predicates about a concept are methods or static factories on
 that concept's class (`UserCode.generate()`, `Scope.parse(raw)`, `grant.isUsable(now)`), never
-`createX()` / `parseX()` / `isX()` functions in `domain/`, `utils/` or `helpers/`. See
-`ai-context/code-style/domain-is-objects-not-helpers.md` and the `webiny-api-architect` skill.
+`createX()` / `parseX()` / `isX()` functions in `domain/`, `utils/` or `helpers/`. See the
+`webiny-api-architect` skill ("A `domain/` folder of exported functions").
 
 ## Folder Structure
 

@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.build.json",
   "include": ["src"],
   "references": [
+    { "path": "../activity-log/tsconfig.build.json" },
     { "path": "../ai-powerups/tsconfig.build.json" },
     { "path": "../bug-reporter/tsconfig.build.json" },
     { "path": "../collaboration/tsconfig.build.json" },
@@ -21,6 +22,8 @@
     "paths": {
       "~/*": ["./src/*"],
       "~tests/*": ["./__tests__/*"],
+      "@webiny/activity-log/*": ["../activity-log/src/*"],
+      "@webiny/activity-log": ["../activity-log/src"],
       "@webiny/ai-powerups/*": ["../ai-powerups/src/*"],
       "@webiny/ai-powerups": ["../ai-powerups/src"],
       "@webiny/bug-reporter/*": ["../bug-reporter/src/*"],

@@ -12,8 +12,7 @@ export interface FakeUpdateWorkflowSettingsUseCase extends UpdateWorkflowSetting
 // The server returns the saved record (A108); the fake answers the list it was sent.
 const echoSettings = (settings: WorkflowSettingsUpdate): UpdateWorkflowSettingsUseCase.Return => {
     const saved: WorkflowSettings = {
-        exclusions: settings.exclusions ?? [],
-        publishingOverrides: settings.publishingOverrides ?? []
+        exclusions: settings.exclusions ?? []
     };
     return Promise.resolve(Result.ok(saved));
 };

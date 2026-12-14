@@ -3,6 +3,7 @@ import type { CmsModel } from "@webiny/app-headless-cms-common/types/index.js";
 import type { IReviewContentReloader } from "@webiny/app-workflows/review/content/IReviewContentReloader.js";
 import type { IReviewUnsavedChanges } from "@webiny/app-workflows/review/content/IReviewUnsavedChanges.js";
 import type { TargetReviewInitParams } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
+import type { ICmsEntryMetaWithReview } from "~/types.js";
 import { createAppName } from "~/utils/appName.js";
 import { getCmsEntryReviewContext } from "./getCmsEntryReviewContext.js";
 
@@ -20,10 +21,18 @@ export function getCmsEntryReviewInitParams(
     const { model, entry, canRequest, contentReloader, unsavedChanges } = input;
     const context = getCmsEntryReviewContext(model, entry, canRequest);
 
-    return {
+    const params: TargetReviewInitParams = {
         ...context,
         target: { namespace: createAppName(model), targetRevisionId: entry.id },
         contentReloader,
         unsavedChanges
     };
+
+    // Not selected leaves it unset; a selected entry with no stored review reads as `null`.
+    const meta: ICmsEntryMetaWithReview = entry.meta;
+    if (meta.system !== undefined) {
+        params.storedWorkflow = meta.system?.workflow ?? null;
+    }
+
+    return params;
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { hasErrorSource } from "~/domain/hasErrorSource.js";
+import { PersistenceError } from "~/domain/PersistenceError.js";
 import {
     TaskDataStatus,
     type TaskService
@@ -252,7 +252,7 @@ describe("GetReviewStepRunUseCase (R257, A92)", () => {
         });
 
         expect(result.error?.code).toBe("Workflows/Review/Persistence");
-        expect(hasErrorSource(result.error) && result.error.source.message).toBe(
+        expect(PersistenceError.hasSource(result.error) && result.error.source.message).toBe(
             "The task store is down."
         );
     });

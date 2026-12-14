@@ -20,6 +20,10 @@ class ThrowingWorkflowsPermissionsImpl implements WorkflowsPermissions.Interface
         return fail();
     }
 
+    public async canForcePublish(): Promise<boolean> {
+        return fail();
+    }
+
     public async getPermissionSet(): Promise<WorkflowsPermissionSet> {
         return fail();
     }

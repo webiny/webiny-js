@@ -78,7 +78,7 @@ export interface ReviewTakeOverParams extends ReviewActorParams {
     notifyPreviousOwner?: boolean;
 }
 
-/** `actorTeamIds` is not read by approve or reject: only the owner decides (spec 5.1). */
+/** A user owner must still be in one of the step's candidate teams (`actorTeamIds`); AI and automation owners have none. */
 export interface ReviewDecisionParams extends ReviewActorParams {
     comment: string | null;
     /** The findings of an AI decision, stored on the step (R171); omitted means none. */
@@ -161,7 +161,8 @@ export type ReviewTakeOverError =
 export type ReviewDecisionError =
     | ReviewInvalidStateError
     | ReviewStepNotCurrentError
-    | ReviewNotOwnerError;
+    | ReviewNotOwnerError
+    | ReviewNotCandidateError;
 
 /** Reject adds the comment rule (D100) to the decision rules. */
 export type ReviewRejectError = ReviewDecisionError | ReviewValidationError;
@@ -1110,6 +1111,17 @@ export class Review {
             return Result.fail(
                 new ReviewNotOwnerError({ reviewId: this.data.id, stepId: step.id })
             );
+        }
+        // A user owner who left every candidate team can no longer decide (spec 5.1); AI and automation owners have no teams.
+        if (actor.type === "user") {
+            const isCandidate = params.actorTeamIds.some(teamId =>
+                step.candidateTeamIds.includes(teamId)
+            );
+            if (!isCandidate) {
+                return Result.fail(
+                    new ReviewNotCandidateError({ reviewId: this.data.id, stepId: step.id })
+                );
+            }
         }
         return Result.ok(step);
     }

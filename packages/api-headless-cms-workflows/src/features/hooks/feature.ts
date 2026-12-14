@@ -3,6 +3,8 @@ import { NullReviewStateOnRevisionCreate } from "./NullReviewStateOnRevisionCrea
 import { BlockUpdateWhileInReview } from "./BlockUpdateWhileInReview.js";
 import { RequireApprovedReviewOnPublish } from "./RequireApprovedReviewOnPublish.js";
 import { RequireApprovedReviewOnRepublish } from "./RequireApprovedReviewOnRepublish.js";
+import { RequireApprovedReviewOnCreatePublished } from "./RequireApprovedReviewOnCreatePublished.js";
+import { RequireApprovedReviewOnRevisionCreatePublished } from "./RequireApprovedReviewOnRevisionCreatePublished.js";
 import { OverrideReviewOnForcedPublish } from "./OverrideReviewOnForcedPublish.js";
 import { OverrideReviewOnForcedRepublish } from "./OverrideReviewOnForcedRepublish.js";
 import { BlockMoveWhileInReview } from "./BlockMoveWhileInReview.js";
@@ -18,13 +20,9 @@ import { DeleteReviewsOnEntriesDeleteMultiple } from "./DeleteReviewsOnEntriesDe
 import { DeleteModelBoundToWorkflowDecorator } from "./DeleteModelBoundToWorkflowDecorator.js";
 import { FullyDeleteModelBoundToWorkflowDecorator } from "./FullyDeleteModelBoundToWorkflowDecorator.js";
 import { DeleteModelTaskBoundToWorkflowDecorator } from "./DeleteModelTaskBoundToWorkflowDecorator.js";
-import { ApprovedReviewPublishRule } from "~/features/publishRule/ApprovedReviewPublishRule/ApprovedReviewPublishRule.js";
-import { ForcePublishMarkers } from "~/features/publishRule/ForcePublishMarkers/ForcePublishMarkers.js";
-import { ScheduledPublishRun } from "~/features/publishRule/ScheduledPublishRun/ScheduledPublishRun.js";
 import { OpenForcePublishScopeOnPublishDecorator } from "~/features/publishRule/OpenForcePublishScopeOnPublishDecorator.js";
 import { OpenForcePublishScopeOnRepublishDecorator } from "~/features/publishRule/OpenForcePublishScopeOnRepublishDecorator.js";
 import { RequireApprovedReviewOnSchedulePublishDecorator } from "~/features/scheduler/RequireApprovedReviewOnSchedulePublishDecorator.js";
-import { DisableForcePublishOnScheduledRunDecorator } from "~/features/scheduler/DisableForcePublishOnScheduledRunDecorator.js";
 
 /**
  * Workflow handlers on CMS events (spec 9.2). The single handlers cover every CMS model with a
@@ -38,13 +36,6 @@ export const CmsHooksFeature = createFeature({
         container.register(NullReviewStateOnRevisionCreate);
         container.register(BlockUpdateWhileInReview);
 
-        // The publish rule, shared by the publish hooks and the scheduler guards (also the Website
-        // Builder ones).
-        container.register(ApprovedReviewPublishRule);
-        // Force publish call-chain state: one instance per request container, so the rule, the
-        // scope decorators and the after-publish handlers share it.
-        container.register(ForcePublishMarkers).inSingletonScope();
-        container.register(ScheduledPublishRun).inSingletonScope();
         // The marker scope spans the whole publish, so the after-publish handlers see the marker
         // the rule writes in the before-publish handler.
         container.registerDecorator(OpenForcePublishScopeOnPublishDecorator);
@@ -57,6 +48,8 @@ export const CmsHooksFeature = createFeature({
         // `cms.*` adapter rules (public CMS models only, R52)
         container.register(RequireApprovedReviewOnPublish);
         container.register(RequireApprovedReviewOnRepublish);
+        container.register(RequireApprovedReviewOnCreatePublished);
+        container.register(RequireApprovedReviewOnRevisionCreatePublished);
         container.register(BlockMoveWhileInReview);
         container.register(BlockFolderChangeWhileInReview);
         // After a move or a folder-changing update, the reviews follow the entry's folder.
@@ -81,7 +74,5 @@ export const CmsHooksFeature = createFeature({
         // Scheduling a publish needs what publishing needs; without the scheduler nothing is
         // decorated.
         container.registerDecorator(RequireApprovedReviewOnSchedulePublishDecorator);
-        // A scheduled run never gets the force publish override (decision 7).
-        container.registerDecorator(DisableForcePublishOnScheduledRunDecorator);
     }
 });
