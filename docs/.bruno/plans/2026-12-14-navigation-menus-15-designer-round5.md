@@ -43,6 +43,40 @@ Tests: `EmptyValueText` per kind; `ListQueryState`: untouched is not unfinished,
 
 Commit: `feat(navigation-menus): block save on empty condition values`.
 
+
+## Task 1b: keep incomplete rows across node switches (answer 145)
+
+Spec: answer 145 in `docs/.bruno/specs/2026-12-14-navigation-menus-designer-answers-round5.md`. Feasible without a block: the editor keeps each node's incomplete rows and gives them back when the form mounts again; nothing goes into node data (the tree goes straight to the API, the dirty check, the unsaved-edits text and the previews).
+
+Decisions (file refs from the 145 design note; `MEP` = `nm/MenuEditor/MenuEditorPresenter.ts`):
+1. **Owner.** `MEP` keeps a private `keptForms: Record<nodeId, KeptFormState>` (observable ref) and `fixErrorIds: string[]`; no new DI scope; both reset with the editor.
+2. **Props.** `NodeDataFormProps` (`~32-38`): `onUnfinished(keys)` becomes `onKeep(state: KeptFormState | null)` with `KeptFormState { unfinished: string[]; state: unknown }` (named types); new props `kept: unknown` (this node's stored state) and `showUnfinished: boolean` (the node is in `fixErrorIds`); `saveAttempt` stays. The editor treats `state` as opaque.
+3. **Stored.** `ListQueryState.pendingRows(): PendingRow[]` with `PendingRow { index; row: QueryRow }`: every row that is not filled and not untouched, any mode, with key, field, operator and typed input. Not stored: mode, raw text, untouched rows.
+4. **Restore.** List presenter `init`: `follow()` (saved `where`), then `query.restore(pending, reveal)`: rows back at their stored index (clamped), skipped if the key exists; `revealed` set from the restored keys when `reveal` (fields may still be loading).
+5. **Shared reporting class.** One class in `nm/ListQuery/` (e.g. `KeptRowsReport`) owns the reaction over `{ unfinished, pendingRows }` that calls `onKeep`, the `saveAttempt` compare and `revealEmpty`, and the restore; both CMS and WB presenters own an instance (replaces the duplicated Task 1 block). It reports only after the fields are first set; until then the stored entry stands. `dispose` never clears.
+6. **Editor reads.** Entry deleted when both `unfinished` and `state` are empty; a node leaves `fixErrorIds` when its `unfinished` is empty. `unfinishedKeys` (EditorHost, `NodeFormPresenter.issueKeys`) is the selected node's entry. `isDirty` counts any entry with `unfinished` keys.
+7. **Tree tags.** `rowFlags.ts`: `INCOMPLETE_TEXT = "Incomplete"` (warning), input `incomplete: boolean`, shown only when the row has no validation issues. `NodeTreeRow` passes `hasValidationIssues: nodeIssues has id || fixErrorIds includes id` and `incomplete` from `keptForms`. `validationIds()` (`MEP ~1320`) returns `nodeIssues` ∪ `fixErrorIds`, so "Fix errors" counts and "Next flagged" reaches them; "Incomplete" stays out of the flag kinds.
+8. **Unsaved edits.** `unsavedEdits()` (`MEP ~1628`) appends one entry per node with `unfinished` keys, in tree order: title `node.title || typeLabel`, description "Condition without a value". The dialog shows "<title> · Condition without a value"; the copied text keeps its existing separator.
+9. **Save across nodes.** `save()` after `saveAttempts++`: if any entry has `unfinished`: set `fixErrorIds` to those ids, select the first in tree order (generalise `firstNodeWithIssues` to take a set), bump the focus request, toast "Fix the errors before saving.", return false.
+10. **Focus after an async form.** The newly selected form is disabled while its fields load, so the focus request stays pending until a control takes focus: the NodeFormPanel effect also depends on the selected node's `keptForms` entry (the post-load report re-runs it); the pending request is scoped to the node `save()` selected and dropped when the user selects another node.
+11. **Clearing.** `reset()` (reload, discard, revision view, copy switch) clears both; a successful save clears both; type change and node removal drop entries for that node or subtree; read-only forms never report.
+12. **Task 1 leftovers.** Remove `setUnfinished`, the `unfinishedKeys` field, `ListFormInput.onUnfinished`, the `onUnfinished([])` in both `dispose`, and its `DataForm` wiring. Keep `EmptyValueText` (make `text` a getter), `untouched`, `revealEmpty`, `saveAttempt`, `data-row-error` (set only when the row has a value control), the toast and focus selectors. Rewrite the test "forgets the unfinished keys when another node is selected" to the kept behaviour. Add a `ListQueryState` case for a date-kind field.
+
+Review fixes (2026-12-14, architect; they override the decisions above where they differ):
+- Focus (replaces 10): NodeFormPanel keeps a pending ref `{ nodeId, request }`; it retries focus from a `MutationObserver` on the form container (childList, subtree, `disabled` attribute), not from a `keptForms` dependency. The pending ref clears on the first successful focus, on node change, on unmount, and on any focusin or mousedown inside the panel (no late focus stealing). The CMS `where` wrapper renders only when fields are described and folders loaded, and the two loads finish independently, so only a DOM-based retry is reliable.
+- Report gate (replaces 5's "after fields first set"): report once the load has settled (success or failure, or no model): `unfinished` needs fields, so on describe failure, empty model or a model change report `unfinished: []` with the state kept (a model change reports empty at once). Same for WB (`loadFields`, `loadFolders`). Never a stale entry that blocks Save with no visible rows.
+- The reaction uses `equals: comparer.structural`; `pendingRows` is a getter next to `unfinished`; the editor skips a write when the entry is structurally equal.
+- "Incomplete" (7) means the entry has `unfinished` keys, not that an entry exists (Raw-mode or field-gone rows are state only: no tag, not dirty).
+- Reuse `MenuEditorPresenter.nodeTitle(node)` for 8; generalise `firstNodeWithIssues` to `firstNodeIn(ids: ReadonlySet<string>)` and use it from `applyIssues` and `save()`.
+- `fixErrorIds` and the incomplete ids are exposed through the editor VM and `abstractions.ts` (`NodeTreeRow` reads the VM); `fixErrorIds` and `keptForms` are observable refs (`CopyEditorPresenter` and `NodeFormPresenter` read them reactively).
+- `state` / `kept` are checked with a type guard (e.g. `isPendingRowsState`), never cast. `KeptFormState`, `PendingRow` and `KeptRowsReport` each in its own file.
+- `isDirty` counts only entries whose node `findNode` finds (or prune in `replaceTree`).
+- Copy menus use the same list forms: "Fix errors" counts in the copy review and the flagged walk reaches it; "Incomplete" stays out of `FLAG_KINDS`.
+
+Tests: `ListQueryState` `pendingRows` / `restore` (index clamp, duplicate key, typed input kept, reveal before fields load); `KeptRowsReport`; CMS and WB presenters: remount with `kept` brings rows back, no report before fields load, dispose does not clear; `MEP.save`: blocked save on a non-selected node selects the first in tree order and fills `fixErrorIds`; unsaved edits list "Condition without a value"; reset, type change and delete clear entries; `rowFlags` "Incomplete" vs "Fix errors"; the flag walk includes `fixErrorIds`; `NodeFormPanel` focus lands after an async field load; switching nodes and back keeps the row (editor + form level); describe failure, empty model and model change clear `unfinished`; an unrelated change causes no report; pending focus is not stolen after a click elsewhere or a node switch and survives folders loading after describe; `publish()` and the leave guard with entries on non-selected nodes; a successful save clears `keptForms` and `fixErrorIds`; an entry for a deleted node does not count toward dirty; a copy-menu node with "Fix errors" counts in the review and the walk reaches it; WB parity for every presenter case; a Raw-mode state-only entry shows no "Incomplete" and is not dirty; `unsavedEdits()` built directly includes the entry.
+
+Commit: `feat(navigation-menus): keep incomplete condition rows across nodes`.
+
 ## Task 2: back to latest and disabled menu actions (Decisions 2, 3)
 
 Files: `nm/MenuEditor/components/EditorToolbar.tsx`, `nm/MenuEditor/components/MenuEditorView.tsx` (banner action), `nm/MenuEditor/components/MenuActionsMenu.tsx`, `menuActionState.ts` (+ subject), `sharedReasons.ts`, `MenuEditorPresenter.actionState()`, `NodeFormPanel.tsx` header, `NodeActionsMenu.tsx` reasons, tests.
@@ -64,3 +98,6 @@ My own sweep of touched test files, static chain, build, deploy admin to dev, br
 - Permission reasons win over the viewing reason.
 
 Review (2026-12-14, architect opus): Needs fixes; applied (single unfinished list for the selected node, node-switch loss to designer q145, saveAttempt on every save, isDirty wiring, reaction reporting, revealed error follows row, menuActionState explicit order, read-only node action reason, banner cleanup, tests).
+
+Addition (2026-12-14): Task 1b for answer 145 (design by architect opus, feasible).
+Task 1b review (architect): Needs fixes; applied (DOM-retry focus, settled-load gate, structural reaction, incomplete = unfinished keys, VM exposure, type guard, dirty prune, tests).
