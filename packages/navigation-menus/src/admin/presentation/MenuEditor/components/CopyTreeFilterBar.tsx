@@ -1,6 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, SegmentedControl } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { SegmentedControl } from "@webiny/admin-ui";
 import { CopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import { CopyTreeReview } from "../CopyEditor/CopyTreeReview.js";
 import type { CopyTreeFilter } from "../CopyEditor/CopyTreeReview.js";

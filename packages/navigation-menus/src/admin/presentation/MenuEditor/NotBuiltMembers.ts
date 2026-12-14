@@ -1,4 +1,5 @@
-import type { MenuCopyItem, MenuCopyRoot } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuCopyRoot } from "~/admin/domain/MenuCopyItem.js";
 import { NotBuiltReason } from "../NotBuiltReason.js";
 import type { NotBuiltMember } from "../NotBuiltReason.js";
 import type { NotBuiltMembersHost } from "./NotBuiltMembersHost.js";

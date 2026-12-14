@@ -1,7 +1,9 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Dialog, List } from "@webiny/admin-ui";
-import type { ListPreviewPresenter, ListPreviewVm } from "../ListPreview/abstractions.js";
+import { Dialog } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
+import type { ListPreviewVm } from "../ListPreview/abstractions.js";
 import { ListPreviewRowItem } from "./ListPreviewRowItem.js";
 
 const titleText = (title: string): string => `${title} · preview`;

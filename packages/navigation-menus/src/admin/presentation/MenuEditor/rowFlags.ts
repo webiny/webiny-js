@@ -79,9 +79,10 @@ const queryInvalidText = (
         return `${RULE_INVALID_TEXT}: field${name} changed type`;
     }
     if (reason === "operatorNotAllowed") {
-        return field
-            ? `${RULE_INVALID_TEXT}: operator not allowed on ${field}`
-            : `${RULE_INVALID_TEXT}: operator not allowed`;
+        if (field) {
+            return `${RULE_INVALID_TEXT}: operator not allowed on ${field}`;
+        }
+        return `${RULE_INVALID_TEXT}: operator not allowed`;
     }
     return RULE_INVALID_TEXT;
 };

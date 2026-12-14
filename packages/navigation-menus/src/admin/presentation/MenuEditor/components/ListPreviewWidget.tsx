@@ -1,15 +1,20 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Button, IconButton, Link, List, Loader, Text, Widget } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Link } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Loader } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { Widget } from "@webiny/admin-ui";
 import { ReactComponent as VisibilityIcon } from "@webiny/icons/visibility.svg";
 import { ReactComponent as RefreshIcon } from "@webiny/icons/refresh.svg";
 import { ListPreviewRowItem } from "./ListPreviewRowItem.js";
 import { ListPreviewDialog } from "./ListPreviewDialog.js";
-import type {
-    ListPreviewNotReady,
-    ListPreviewPresenter,
-    ListPreviewVm
-} from "../ListPreview/abstractions.js";
+import type { ListPreviewNotReady } from "../ListPreview/abstractions.js";
+import type { ListPreviewPresenter } from "../ListPreview/abstractions.js";
+import type { ListPreviewVm } from "../ListPreview/abstractions.js";
 
 const MUTED = "text-neutral-strong";
 const TITLE = "Preview";
@@ -46,10 +51,12 @@ const showsRows = (vm: ListPreviewVm): boolean =>
     vm.issues.length === 0 &&
     vm.queryError === null;
 
-const matchingText = (vm: ListPreviewVm): string =>
-    vm.total === null
-        ? `${vm.shown} matching · read only`
-        : `${vm.shown} of ${vm.total} matching · read only`;
+const matchingText = (vm: ListPreviewVm): string => {
+    if (vm.total === null) {
+        return `${vm.shown} matching · read only`;
+    }
+    return `${vm.shown} of ${vm.total} matching · read only`;
+};
 
 const PreviewBody = createReactiveComponent(({ preview, vm }: PreviewBodyProps) => {
     if (vm.loading) {
@@ -115,7 +122,7 @@ export const ListPreviewWidget = createReactiveComponent(
         if (!vm.visible) {
             return null;
         }
-        // Nothing loads until the user asks (user decision 2026-12-07).
+        // Nothing loads until the user asks.
         if (!vm.requested) {
             return (
                 <Widget

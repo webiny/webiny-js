@@ -1,5 +1,8 @@
-import React, { useMemo } from "react";
-import { Button, Toast, useToast } from "@webiny/admin-ui";
+import React from "react";
+import { useMemo } from "react";
+import { Button } from "@webiny/admin-ui";
+import { Toast } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
 import type { EditorNotifier } from "../EditorNotifier.js";
 
 /** The editor's toasts and clipboard (the presenter holds no browser globals). */

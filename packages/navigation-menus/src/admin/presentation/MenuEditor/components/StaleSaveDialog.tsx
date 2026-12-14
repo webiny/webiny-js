@@ -1,7 +1,11 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, Dialog, List, Tag } from "@webiny/admin-ui";
-import type { IMenuEditorPresenter, StaleDialogState } from "../abstractions.js";
+import { Button } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import type { IMenuEditorPresenter } from "../abstractions.js";
+import type { StaleDialogState } from "../abstractions.js";
 import { TextWithTimeView } from "./TextWithTimeView.js";
 
 const UNSAVED_TEXT = "Unsaved";

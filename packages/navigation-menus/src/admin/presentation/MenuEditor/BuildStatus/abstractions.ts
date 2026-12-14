@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { MenuBuildStatus, MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
+import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { TextWithTime } from "~/admin/domain/TextWithTime.js";
 import type { EditorHost } from "../EditorHost.js";
 

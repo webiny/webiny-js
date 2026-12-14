@@ -1,6 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, Input } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 

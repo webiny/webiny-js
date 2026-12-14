@@ -1,17 +1,13 @@
-import {
-    makeAutoObservable,
-    compareStructural,
-    computed,
-    observableRef,
-    reaction,
-    runInAction
-} from "mobx";
+import { makeAutoObservable } from "mobx";
+import { compareStructural } from "mobx";
+import { computed } from "mobx";
+import { observableRef } from "mobx";
+import { reaction } from "mobx";
+import { runInAction } from "mobx";
 import type { IReactionDisposer } from "mobx";
-import type {
-    ListNodePreview,
-    ListNodePreviewIssue,
-    ListPreviewNode
-} from "~/admin/domain/ListNodePreview.js";
+import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
+import type { ListNodePreviewIssue } from "~/admin/domain/ListNodePreview.js";
+import type { ListPreviewNode } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
@@ -19,13 +15,11 @@ import type { EditorHost } from "../EditorHost.js";
 import { PREVIEW_ROWS } from "../GeneratedRows/abstractions.js";
 import { mapValidationIssues } from "../mapValidationIssues.js";
 import { ListPreviewPresenter as Abstraction } from "./abstractions.js";
-import type {
-    IListPreviewPresenter,
-    ListPreviewNotReady,
-    ListPreviewRow,
-    ListPreviewVm,
-    QueryInvalidPreviewSignal
-} from "./abstractions.js";
+import type { IListPreviewPresenter } from "./abstractions.js";
+import type { ListPreviewNotReady } from "./abstractions.js";
+import type { ListPreviewRow } from "./abstractions.js";
+import type { ListPreviewVm } from "./abstractions.js";
+import type { QueryInvalidPreviewSignal } from "./abstractions.js";
 
 const DEBOUNCE_MS = 600;
 const TITLE_REQUIRED = "titleRequired";
@@ -128,7 +122,7 @@ const notReadyOf = (answer: PreviewAnswer): ListPreviewNotReady | null => {
     return title ? "title" : "data";
 };
 
-/** The messages of issues that map to no field (preflight F6). */
+/** The messages of issues that map to no field. */
 const generalIssuesOf = (nodeId: string, issues: ListNodePreviewIssue[]): string[] => {
     const mapped = mapValidationIssues(issues.map(item => ({ ...item, nodeId })));
     return mapped.byNode[nodeId]?.other ?? [];
@@ -389,9 +383,10 @@ class ListPreviewPresenterImpl implements IListPreviewPresenter {
         if (sequence !== this.sequence) {
             return;
         }
-        const preview = result.isFail()
-            ? null
-            : (result.value.find(item => item.nodeId === node.id) ?? null);
+        let preview: ListNodePreview | null = null;
+        if (result.isOk()) {
+            preview = result.value.find(item => item.nodeId === node.id) ?? null;
+        }
         if (!preview) {
             runInAction(() => {
                 this.loading = false;

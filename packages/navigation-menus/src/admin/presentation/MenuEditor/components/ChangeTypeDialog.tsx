@@ -1,7 +1,10 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, Dialog, Text } from "@webiny/admin-ui";
-import type { ChangeTypeDialogState, IMenuEditorPresenter } from "../abstractions.js";
+import { Button } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import type { ChangeTypeDialogState } from "../abstractions.js";
+import type { IMenuEditorPresenter } from "../abstractions.js";
 
 const CHANGE_TYPE_TEXT = "Change type";
 

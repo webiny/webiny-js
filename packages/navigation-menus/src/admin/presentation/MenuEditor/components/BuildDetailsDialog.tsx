@@ -1,9 +1,15 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, Dialog, List, Tag, Text, TimeAgo } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { TimeAgo } from "@webiny/admin-ui";
 import type { TagProps } from "@webiny/admin-ui";
 import type { IMenuEditorPresenter } from "../abstractions.js";
-import type { BuildLanguageLine, BuildLanguageState } from "../BuildStatus/abstractions.js";
+import type { BuildLanguageLine } from "../BuildStatus/abstractions.js";
+import type { BuildLanguageState } from "../BuildStatus/abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 
 const TITLE = "Build details";

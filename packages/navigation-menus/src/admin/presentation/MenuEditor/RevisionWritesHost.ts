@@ -1,15 +1,15 @@
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
-import type {
-    MenuEditToken,
-    MenuGroupData,
-    MenuRecordData,
-    MenuRevisionData,
-    MenuWriteResult
-} from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
+import type { MenuRecordData } from "~/admin/domain/MenuDetails.js";
+import type { MenuRevisionData } from "~/admin/domain/MenuDetails.js";
+import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import type { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
 import type { RevisionsPresenter } from "./Revisions/abstractions.js";
-import type { EditorDialog, MenuEditorLoadInput, ViewedRevision } from "./abstractions.js";
+import type { EditorDialog } from "./abstractions.js";
+import type { MenuEditorLoadInput } from "./abstractions.js";
+import type { ViewedRevision } from "./abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";
 import type { MenuWriteError } from "./MenuWriteError.js";
 import type { RevisionOpener } from "./RevisionOpener.js";

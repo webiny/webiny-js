@@ -3,7 +3,8 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { KeptFormState } from "~/admin/config/KeptFormState.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { SettingsFieldConfig } from "~/admin/config/types.js";
-import type { EditorNode, NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
 import type { UnsavedEdit } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { OverridableSetting } from "~/admin/domain/OverridableSetting.js";
@@ -114,7 +115,7 @@ export interface RevisionWriteDialogState {
     version: number | null;
 }
 
-/** Confirms a type change that clears the node's settings or moves its children up (C8). */
+/** Confirms a type change that clears the node's settings or moves its children up. */
 export interface ChangeTypeDialogState {
     kind: "changeType";
     nodeId: string;
