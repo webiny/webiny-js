@@ -43,7 +43,6 @@ export class RevisionWrites {
         let action: RevisionWriteAction = "rollback";
         let text: RevisionWriteConfirmText;
         if (isLatest) {
-            // A viewed revision is read-only, so there is nothing to save before.
             action = "publish";
             text = RevisionWriteConfirmText.publish(version);
         } else {
@@ -187,7 +186,6 @@ export class RevisionWrites {
         return this.host.copies.some(copy => copy.status === PUBLISHED_STATUS);
     }
 
-    /** A write to a revision other than the one open in a revision view. */
     private writesAnotherRevision(revisionId: string | null): boolean {
         const viewing = this.host.viewingRevision;
         return viewing !== null && revisionId !== viewing.id;
