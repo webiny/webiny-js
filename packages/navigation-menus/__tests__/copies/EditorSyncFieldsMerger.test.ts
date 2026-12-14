@@ -2,8 +2,8 @@ import { describe } from "vitest";
 import { it } from "vitest";
 import { expect } from "vitest";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
-import { mergeEditorSyncFields } from "~/api/domain/mergeEditorSyncFields.js";
-import { findNode } from "~/api/domain/tree.js";
+import { EditorSyncFieldsMerger } from "~/api/domain/EditorSyncFieldsMerger.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
 
 interface NodeInput extends Partial<NavigationMenuNode> {
     id: string;
@@ -28,17 +28,22 @@ const merge = (
     previousTree: NavigationMenuNode[],
     isCopy = true
 ): NavigationMenuNode[] =>
-    mergeEditorSyncFields({ tree, previousTree, isCopy, translatableFieldIds: ["seoTitle"] });
+    EditorSyncFieldsMerger.merge({
+        tree,
+        previousTree,
+        isCopy,
+        translatableFieldIds: ["seoTitle"]
+    });
 
 const get = (tree: NavigationMenuNode[], id: string): NavigationMenuNode => {
-    const found = findNode(tree, id);
+    const found = MenuTree.find(tree, id);
     if (!found) {
         throw new Error(`Node "${id}" not found.`);
     }
     return found;
 };
 
-describe("mergeEditorSyncFields", () => {
+describe("EditorSyncFieldsMerger", () => {
     it("ignores sourceNodeId, sourceTextHash and excludedFromSync sent by the client", () => {
         const previous = [linked({ id: "a", title: "A" })];
         const result = merge(

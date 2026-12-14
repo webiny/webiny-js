@@ -18,7 +18,7 @@ import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
 import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
-import { mergeEditorSyncFields } from "~/api/domain/mergeEditorSyncFields.js";
+import { EditorSyncFieldsMerger } from "~/api/domain/EditorSyncFieldsMerger.js";
 import { countTranslationFlags } from "~/api/domain/translationFlags.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
 import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
@@ -105,7 +105,7 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
                 .list()
                 .filter(field => field.translatable)
                 .map(field => field.fieldId);
-            inputTree = mergeEditorSyncFields({
+            inputTree = EditorSyncFieldsMerger.merge({
                 tree: rawTree,
                 previousTree: original.tree,
                 isCopy: !!record.source,

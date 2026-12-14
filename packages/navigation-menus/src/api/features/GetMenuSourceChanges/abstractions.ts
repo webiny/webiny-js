@@ -1,6 +1,6 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { Result } from "@webiny/feature/api";
-import type { MenuSourceChange } from "~/api/domain/diffSourceChanges.js";
+import type { MenuSourceChange } from "~/api/domain/MenuSourceChanges.js";
 import type { NavigationMenuNotACopyError } from "~/api/domain/errors.js";
 import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
 import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";

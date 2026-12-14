@@ -9,7 +9,7 @@ import { countTranslationFlags } from "~/api/domain/translationFlags.js";
 import { isPublishPending } from "~/api/domain/isPublishPending.js";
 import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
 import { generateNodeId } from "~/api/domain/generateNodeId.js";
-import { toSourceTree } from "~/api/domain/sourceTree.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
 import { syncErrorMessage } from "~/api/domain/syncErrorMessage.js";
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
@@ -123,7 +123,7 @@ describe("copy domain helpers", () => {
         expect(generateNodeId()).not.toBe(id);
     });
 
-    it("toSourceTree drops tombstones and strips sync fields", () => {
+    it("MenuTree.toSourceTree drops tombstones and strips sync fields", () => {
         const tree = [
             node("a", [node("a1", [], { sourceNodeId: "x", movedBySync: true })], {
                 sourceNodeId: "s",
@@ -135,7 +135,7 @@ describe("copy domain helpers", () => {
             }),
             node("t", [node("t1")], { excludedFromSync: true })
         ];
-        expect(toSourceTree(tree)).toEqual([node("a", [node("a1")])]);
+        expect(MenuTree.toSourceTree(tree)).toEqual([node("a", [node("a1")])]);
     });
 
     it("collectWatchIds skips tombstones", () => {

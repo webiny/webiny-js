@@ -17,12 +17,11 @@ import { DEFAULT_SYNC_MODE } from "~/api/domain/defaultSyncMode.js";
 import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
 import { isPublishPending } from "~/api/domain/isPublishPending.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
-import type { CopyTreeChange } from "~/api/domain/syncCopyTree.js";
+import type { CopyTreeChange } from "~/api/domain/CopyTreeChange.js";
+import { CopyTreeUpdater } from "~/api/domain/CopyTreeUpdater.js";
+import type { CopyTreeRemap } from "~/api/domain/CopyTreeUpdater.js";
+import type { CopyTreeSync } from "~/api/domain/CopyTreeUpdater.js";
 import { syncErrorMessage } from "~/api/domain/syncErrorMessage.js";
-import { copyTreeNodesToMap } from "~/api/domain/updateCopyTree.js";
-import { updateCopyTree } from "~/api/domain/updateCopyTree.js";
-import type { CopyTreeRemap } from "~/api/domain/updateCopyTree.js";
-import type { CopyTreeSync } from "~/api/domain/updateCopyTree.js";
 import { countTranslationFlags } from "~/api/domain/translationFlags.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
@@ -182,7 +181,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             : null;
         let change: CopyTreeChange | null = null;
         const canMap = turn.state && failure === null;
-        const toMap = canMap ? copyTreeNodesToMap(latest.tree, sync, remapping) : null;
+        const toMap = canMap ? CopyTreeUpdater.nodesToMap(latest.tree, sync, remapping) : null;
         let mapped: MappedNodeData = new Map();
         if (toMap) {
             const mappedResult = await this.mapper.execute(toMap, latest.language ?? "");
@@ -193,7 +192,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             }
         }
         if (turn.state && failure === null && (sync || remapping)) {
-            change = updateCopyTree({
+            change = CopyTreeUpdater.update({
                 copyTree: latest.tree,
                 sync,
                 remap: remapping,

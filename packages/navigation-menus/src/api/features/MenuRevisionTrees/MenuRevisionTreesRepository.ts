@@ -7,7 +7,7 @@ import { MenuRevisionTreesRepository as RepositoryAbstraction } from "./abstract
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import { menuTreeHash } from "~/api/domain/menuTreeHash.js";
-import { toSourceTree } from "~/api/domain/sourceTree.js";
+import { MenuTree } from "~/api/domain/MenuTree.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
 class MenuRevisionTreesRepositoryImpl implements RepositoryAbstraction.Interface {
@@ -45,7 +45,7 @@ class MenuRevisionTreesRepositoryImpl implements RepositoryAbstraction.Interface
                 .map(entry => this.transformer.fromStorage(entry))
                 .sort((a, b) => b.version - a.version);
             for (const revision of revisions) {
-                const tree = toSourceTree(revision.tree);
+                const tree = MenuTree.toSourceTree(revision.tree);
                 const hash = menuTreeHash(tree);
                 if (wanted.has(hash) && !found.has(hash)) {
                     found.set(hash, tree);
