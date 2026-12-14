@@ -3,12 +3,8 @@ import * as aws from "@pulumi/aws";
 import type { PulumiApp, PulumiAppModule } from "@webiny/pulumi";
 import { createAppModule } from "@webiny/pulumi";
 import type { PostgresOutputs, TenantStorageOutput } from "~/pulumi/apps/common/CoreOutput.js";
-import { SupabaseDatabaseConfig } from "~/pulumi/apps/extensions/SupabaseDatabaseConfig.js";
 import type { ServiceManifest } from "~/pulumi/utils/addServiceManifestTableItem.js";
-import { WEB_FUNCTION_RDS_CA_CERTS } from "~/extensions/Postgres/rdsCaBundle.js";
-import { createLambdaRole } from "~/pulumi/apps/lambdaUtils.js";
 import { ApiGraphql } from "./ApiGraphql.js";
-import { ApiSupabaseSecrets } from "./ApiSupabaseSecrets.js";
 
 /* The event `@webiny/api-composition-aws-pg` answers with the schema setup. */
 export const SQL_SCHEMA_SETUP_EVENT = "WebinySqlSchemaSetup";
@@ -85,33 +81,6 @@ export const getPostgresLambdaEnvFromCore = (
     return Object.fromEntries(
         POSTGRES_LAMBDA_ENV_NAMES.map(name => [name, env.apply(values => values[name])])
     ) as Record<keyof PostgresLambdaEnv, pulumi.Output<string>>;
-};
-
-/**
- * Env only the API's web function gets, on top of the `graphql` Lambda's (and over it), with
- * `<Infra.AuroraPostgres />`, `<Infra.Supabase />` or a `<Infra.TenantStorage.AuroraPostgres>`.
- * Nothing without Postgres.
- *
- * - `WEBINY_PG_POOL_MAX`: its pool size, for each Postgres storage. One web function environment
- *   serves several requests at once, so it needs more than the 1 connection the plain Lambda
- *   functions keep.
- * - `NODE_EXTRA_CA_CERTS`, on Aurora: the RDS CA bundle shipped in its code. Its runtime has no
- *   `/var/runtime/ca-cert.pem`, the bundle the plain Lambda functions verify the database with. On
- *   Supabase every function already verifies the pooler with the CA in its own code.
- */
-export const getPostgresWebFunctionEnv = (
-    postgres: { poolSize: number } | undefined
-): Record<string, string> => {
-    if (!postgres) {
-        return {};
-    }
-    if (postgres instanceof SupabaseDatabaseConfig) {
-        return { WEBINY_PG_POOL_MAX: String(postgres.poolSize) };
-    }
-    return {
-        WEBINY_PG_POOL_MAX: String(postgres.poolSize),
-        NODE_EXTRA_CA_CERTS: WEB_FUNCTION_RDS_CA_CERTS
-    };
 };
 
 /* The env var the API reads its extra storages from (`createAwsPgTenantStorages`). */
@@ -211,10 +180,12 @@ export const getSchemaSetupServiceManifests = (
 };
 
 export interface ApiSchemaSetupParams {
-    /* The core stack's Postgres outputs, with `<Infra.AuroraPostgres />` (a Postgres default storage). */
+    /*
+     * The core stack's Postgres outputs, with `<Infra.AuroraPostgres />` (a Postgres default storage).
+     * None with an external database: its provider's extension gives the functions their connection
+     * and the API role the right to read its password.
+     */
     postgres?: pulumi.Output<PostgresOutputs>;
-    /* The Supabase database's settings, with `<Infra.Supabase />` (a Postgres default storage). */
-    supabase?: SupabaseDatabaseConfig;
     /* The core stack's `storages`, with a `<Infra.TenantStorage.AuroraPostgres>`. */
     tenantStorages?: pulumi.Output<TenantStorageOutput[] | undefined>;
     /*
@@ -230,14 +201,12 @@ export type ApiSchemaSetup = PulumiAppModule<typeof ApiSchemaSetup>;
 
 /**
  * The API's Postgres storages, at deploy time: the default storage's cluster
- * (`<Infra.AuroraPostgres />`) or Supabase database (`<Infra.Supabase />`), and each
- * `<Infra.TenantStorage.AuroraPostgres>`'s.
- * - lets the API role read the database passwords from the clusters' secrets (on Supabase: only
- *   the API's);
+ * (`<Infra.AuroraPostgres />`) and each `<Infra.TenantStorage.AuroraPostgres>`'s, or an external
+ * default database.
+ * - lets the API role read the database passwords from the clusters' secrets (none with only an
+ *   external database, whose provider's extension grants it);
  * - adds the `schema-setup` function: the GraphQL function's bundle, role, env and VPC, with time
- *   for the setup and no route to it. On Supabase it gets a role of its own instead, with the
- *   GraphQL function's policy and both secrets: only the setup may read the migrator's password,
- *   the role that owns the schema;
+ *   for the setup and no route to it;
  * - invokes it on every deploy with the `WebinySqlSchemaSetup` event, which sets every cluster up,
  *   each on its own writer. A failed setup fails the deploy, so the schema is in place before the
  *   after-deploy hooks (AutoInstall) run. With RDS Proxy the setup also waits until the proxy accepts
@@ -250,60 +219,18 @@ export const ApiSchemaSetup = createAppModule({
     name: "ApiSchemaSetup",
     config(app: PulumiApp, params: ApiSchemaSetupParams) {
         const graphql = app.getModule(ApiGraphql);
-        // On Supabase, the secrets `createApiPulumiApp` created with the roles' passwords.
-        const supabaseSecrets = params.supabase ? app.getModule(ApiSupabaseSecrets) : undefined;
 
-        const secretPolicy = app.addResource(aws.iam.RolePolicy, {
-            name: "api-lambda-pg-secret",
-            config: {
-                role: graphql.role.output.id,
-                policy: pulumi
-                    .all([
-                        params.postgres,
-                        params.tenantStorages,
-                        supabaseSecrets?.app.secret.output.arn
-                    ])
-                    .apply(([postgres, storages, supabaseAppSecretArn]) => {
-                        const arns = [
-                            ...(postgres
-                                ? [getPostgresLambdaEnv(postgres).WEBINY_PG_SECRET_ARN]
-                                : []),
-                            // The migrator's secret only goes to the schema setup's own role.
-                            ...(supabaseAppSecretArn ? [supabaseAppSecretArn] : []),
-                            ...(storages ?? []).map(storage => {
-                                return getPostgresLambdaEnv(storage).WEBINY_PG_SECRET_ARN;
-                            })
-                        ];
-                        return JSON.stringify(createPostgresSecretPolicy(arns));
-                    })
-            }
-        });
-
-        const supabaseSetup = supabaseSecrets
-            ? createSupabaseSchemaSetupRole(app, supabaseSecrets, graphql)
+        const hasClusters = Boolean(params.postgres || params.tenantStorages);
+        const secretPolicy = hasClusters
+            ? createClusterSecretPolicy(app, graphql, params)
             : undefined;
 
         const baseConfig = graphql.functions.graphql.config.clone();
-        // On Supabase, the setup's own connection settings, which no other function gets.
-        const environment =
-            params.supabase && supabaseSecrets
-                ? pulumi
-                      .all([baseConfig.environment, supabaseSecrets.migrator.secret.output.arn])
-                      .apply(([environment, migratorSecretArn]) => ({
-                          ...environment,
-                          variables: {
-                              ...environment?.variables,
-                              ...params.supabase!.toSchemaSetupEnv(migratorSecretArn)
-                          }
-                      }))
-                : baseConfig.environment;
 
         const schemaSetup = app.addResource(aws.lambda.Function, {
             name: ApiSchemaSetupLambdaName,
             config: {
                 ...baseConfig,
-                ...(supabaseSetup ? { role: supabaseSetup.role.output.arn } : {}),
-                environment,
                 description: "Sets the Webiny API up on Postgres. Invoked by every deploy.",
                 // Lambda's maximum. Creating the tables of a new database takes longer than a request
                 // may, and with RDS Proxy the setup then waits (up to 10 minutes) until the proxy
@@ -330,20 +257,12 @@ export const ApiSchemaSetup = createAppModule({
             },
             opts: {
                 // The function reads the password from the secret as soon as it runs.
-                dependsOn: [
-                    secretPolicy.output,
-                    ...(supabaseSetup ? [supabaseSetup.policy.output] : []),
-                    // On Supabase, the passwords must be in the secrets before the setup reads them.
-                    ...(supabaseSecrets
-                        ? [supabaseSecrets.app.version.output, supabaseSecrets.migrator.version.output]
-                        : [])
-                ]
+                dependsOn: secretPolicy ? [secretPolicy.output] : []
             }
         });
 
         return {
             secretPolicy,
-            schemaSetupRole: supabaseSetup?.role,
             functions: {
                 schemaSetup
             },
@@ -352,30 +271,27 @@ export const ApiSchemaSetup = createAppModule({
     }
 });
 
-/**
- * The schema setup's own role on `<Infra.Supabase />`: the GraphQL function's policy, as the API role
- * has, and both secrets. The migrator owns the `webiny` schema and may change it; the API role, which
- * every other API function shares, only gets the app role's secret.
- */
-function createSupabaseSchemaSetupRole(
+/* Lets the API role read the passwords of the deploy's clusters from their secrets. */
+function createClusterSecretPolicy(
     app: PulumiApp,
-    secrets: ApiSupabaseSecrets,
-    graphql: PulumiAppModule<typeof ApiGraphql>
+    graphql: PulumiAppModule<typeof ApiGraphql>,
+    params: ApiSchemaSetupParams
 ) {
-    const role = createLambdaRole(app, {
-        name: "api-schema-setup-role",
-        policy: graphql.policy.output
-    });
-
-    const policy = app.addResource(aws.iam.RolePolicy, {
-        name: "api-schema-setup-pg-secret",
+    return app.addResource(aws.iam.RolePolicy, {
+        name: "api-lambda-pg-secret",
         config: {
-            role: role.output.id,
+            role: graphql.role.output.id,
             policy: pulumi
-                .all([secrets.app.secret.output.arn, secrets.migrator.secret.output.arn])
-                .apply(arns => JSON.stringify(createPostgresSecretPolicy(arns)))
+                .all([params.postgres, params.tenantStorages])
+                .apply(([postgres, storages]) => {
+                    const arns = [
+                        ...(postgres ? [getPostgresLambdaEnv(postgres).WEBINY_PG_SECRET_ARN] : []),
+                        ...(storages ?? []).map(storage => {
+                            return getPostgresLambdaEnv(storage).WEBINY_PG_SECRET_ARN;
+                        })
+                    ];
+                    return JSON.stringify(createPostgresSecretPolicy(arns));
+                })
         }
     });
-
-    return { role, policy };
 }

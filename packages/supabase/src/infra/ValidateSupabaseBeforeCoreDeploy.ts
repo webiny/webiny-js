@@ -2,9 +2,9 @@ import { CoreBeforeDeploy } from "@webiny/project-extensions-aws/abstractions/in
 import { GetProjectConfigService } from "@webiny/project/abstractions/index.js";
 import { GracefulError } from "@webiny/project";
 import { AuroraPostgresCluster } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
-import { getOsConfigFromExtension } from "~/pulumi/apps/extensions/getOsConfigFromExtension.js";
-import { getBgDeploymentsConfigFromExtension } from "~/pulumi/apps/extensions/getBgDeploymentsConfigFromExtension.js";
-import { getTenantStoragesFromExtension } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { getOsConfigFromExtension } from "@webiny/project-aws/pulumi/apps/extensions/getOsConfigFromExtension.js";
+import { getBgDeploymentsConfigFromExtension } from "@webiny/project-aws/pulumi/apps/extensions/getBgDeploymentsConfigFromExtension.js";
+import { getTenantStoragesFromExtension } from "@webiny/project-aws/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
 
 const CONFIG_FILE = "webiny.config.tsx";
 const COMPONENT = "<Infra.Supabase />";

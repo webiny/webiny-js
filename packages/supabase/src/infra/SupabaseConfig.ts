@@ -6,16 +6,18 @@ import {
     SUPABASE_DEFAULT_POOL_SIZE,
     SUPABASE_SESSION_POOLER_PORT,
     SUPABASE_TRANSACTION_POOLER_PORT,
+    SUPABASE_EXTENSION_TYPE,
     type SupabaseParams
-} from "@webiny/project-extensions-aws/extensions/Supabase.js";
-import { LAMBDA_SUPABASE_CA } from "~/extensions/Supabase/supabaseCa.js";
+} from "~/params.js";
+import type { IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
+import { LAMBDA_SUPABASE_CA } from "./supabaseCa.js";
 
 /**
- * The Supabase database `<Infra.Supabase />` renders, with its defaults filled in, and how the API
+ * The Supabase database of `<Infra.Supabase />`, with its defaults filled in, and how the API
  * functions connect to it. The two passwords only go into the Secrets Manager secrets the api app
- * creates (`ApiSupabaseSecrets`); the functions get the secrets' ARNs.
+ * creates (`createSupabaseSecrets`); the functions get the secrets' ARNs.
  */
-export class SupabaseDatabaseConfig {
+export class SupabaseConfig {
     private constructor(
         public readonly poolerHost: string,
         public readonly projectRef: string,
@@ -28,8 +30,17 @@ export class SupabaseDatabaseConfig {
         public readonly poolSize: number
     ) {}
 
-    static fromExtension(params: SupabaseParams): SupabaseDatabaseConfig {
-        return new SupabaseDatabaseConfig(
+    /** The project's `<Infra.Supabase />`, or `undefined` when it has none. */
+    static fromProjectConfig(projectConfig: IProjectConfigModel): SupabaseConfig | undefined {
+        const [extension] = projectConfig.extensionsByType(SUPABASE_EXTENSION_TYPE);
+        if (!extension) {
+            return undefined;
+        }
+        return SupabaseConfig.fromParams(extension.params as SupabaseParams);
+    }
+
+    static fromParams(params: SupabaseParams): SupabaseConfig {
+        return new SupabaseConfig(
             params.poolerHost,
             params.projectRef,
             params.database ?? SUPABASE_DEFAULT_DATABASE,
@@ -68,16 +79,17 @@ export class SupabaseDatabaseConfig {
     /**
      * The env only the schema-setup function gets, on top of the API's: the session pooler (5432),
      * which keeps one database connection for the whole setup, as `<migratorRole>.<ref>`, the role
-     * that owns the schema, with the migrator's secret. The setup leaves the roles' settings alone
-     * (`WEBINY_PG_SET_IDLE_SESSION_TIMEOUT=false`): behind the pooler `idle_session_timeout` would
-     * only end the pooler's own connections.
+     * that owns the schema, with the migrator's secret. Because that isn't the API's user, the
+     * setup leaves the roles' settings alone: behind the pooler `idle_session_timeout` would only end
+     * the pooler's own connections anyway.
      */
-    toSchemaSetupEnv(migratorSecretArn: string): Record<string, string> {
+    toSchemaSetupEnv(
+        migratorSecretArn: pulumi.Input<string>
+    ): Record<string, pulumi.Input<string>> {
         return {
             WEBINY_PG_SETUP_PORT: String(SUPABASE_SESSION_POOLER_PORT),
             WEBINY_PG_SETUP_USER: this.poolerUser(this.migratorRole),
-            WEBINY_PG_SETUP_SECRET_ARN: migratorSecretArn,
-            WEBINY_PG_SET_IDLE_SESSION_TIMEOUT: "false"
+            WEBINY_PG_SETUP_SECRET_ARN: migratorSecretArn
         };
     }
 }

@@ -12,7 +12,7 @@ const BUILD_FOLDERS = ["build", "build-web"];
 /**
  * After `build api` with `<Infra.Supabase />`: put Supabase's root CA into each bundle, so every API
  * function can verify the pooler's certificate (see `supabaseCa.ts`). knex and pg get in with
- * `CopyPgModulesAfterApiBuild`, as with `<Infra.AuroraPostgres />`.
+ * `ExternalPostgres` (`@webiny/project-aws`), as for any Postgres database.
  */
 export class CopySupabaseCaAfterApiBuildImpl implements ApiAfterBuild.Interface {
     constructor(

@@ -7,19 +7,30 @@ import { Authorizer } from "@webiny/api-core/features/security/authorization/Aut
 import { Authenticator } from "@webiny/api-core/features/security/authentication/Authenticator/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { ServiceDiscovery } from "@webiny/api-core/features/serviceDiscovery/index.js";
+import { HeadlessCmsPgExtension } from "@webiny/api-headless-cms-pg";
+import { AcoPgExtension } from "@webiny/api-aco-pg";
 import {
     createAwsPgApiHandler,
     createLambdaPgConnection,
     getLambdaPgKnex,
     SQL_SCHEMA_SETUP_EVENT_IDENTIFIER,
     type ISqlSchemaSetupResult
-} from "~/index.js";
-import { getSchemaSetupPgConnectionOptions } from "~/connection/schemaSetupPgEnv.js";
-import { postgresModules } from "../startPglite.js";
+} from "@webiny/api-composition-aws-pg";
+import { getSchemaSetupPgConnectionOptions } from "@webiny/api-composition-aws-pg/connection/schemaSetupPgEnv.js";
+
+/* The Postgres modules `<Infra.Supabase />` adds with `<HeadlessCmsPg />` and `<AcoPg />`. */
+const postgresModules = [
+    createRegisterExtensionPlugin(ctx => {
+        HeadlessCmsPgExtension.register(ctx.container);
+    }),
+    createRegisterExtensionPlugin(ctx => {
+        AcoPgExtension.register(ctx.container);
+    })
+];
 
 /**
- * Supabase spike harness (issue zcuban, Phase 4). Not part of the normal suite: it runs only when
- * `WEBINY_TEST_SUPABASE` holds the two connections' `WEBINY_PG_*` settings as JSON:
+ * Live tests against a real Supabase project. Not part of the normal suite: the first part runs only
+ * when `WEBINY_TEST_SUPABASE` holds the two connections' `WEBINY_PG_*` settings as JSON:
  *
  *   { "api": { WEBINY_PG_HOST, _PORT (6543), _USER (webiny_app.<ref>), … },
  *     "setup": { WEBINY_PG_HOST, _PORT (5432), _USER (webiny_migrator.<ref>), … } }
@@ -399,9 +410,9 @@ describe.skipIf(!settings)("Supabase: the Lambda handler on Supabase's poolers",
 /**
  * The same handler with the settings `<Infra.Supabase />` deploys, and nothing injected: it runs
  * only when `WEBINY_TEST_SUPABASE_COMPONENT` is set, and then reads every connection setting from
- * the process env, as a deployed function does. The wrapper sets that env to the component's
- * (`getSupabaseLambdaEnv` plus the schema-setup function's `getSupabaseSchemaSetupEnv`), with the
- * CA at its local path instead of `/var/task`.
+ * the process env, as a deployed function does. The wrapper sets that env to the package's
+ * (`SupabaseConfig.toLambdaEnv` plus the schema-setup function's `toSchemaSetupEnv`), with the CA at
+ * its local path instead of `/var/task`.
  */
 describe.skipIf(!process.env.WEBINY_TEST_SUPABASE_COMPONENT)(
     "Supabase: the handler with <Infra.Supabase />'s env",
@@ -436,7 +447,8 @@ describe.skipIf(!process.env.WEBINY_TEST_SUPABASE_COMPONENT)(
 
             expect(result).toEqual({
                 ok: true,
-                // No `idle_session_timeout` line: the setup leaves the roles' settings alone.
+                // No `idle_session_timeout` line: the setup runs as another role than the API's, so it
+                // leaves the roles' settings alone.
                 done: [
                     "core",
                     "auditLogs",
@@ -468,7 +480,7 @@ describe.skipIf(!process.env.WEBINY_TEST_SUPABASE_COMPONENT)(
         it("serves a CMS create and read as webiny_app through the transaction pooler", async () => {
             // The API's functions don't get the setup's settings.
             for (const name of Object.keys(process.env)) {
-                if (name.startsWith("WEBINY_PG_SETUP_") || name.startsWith("WEBINY_PG_SET_")) {
+                if (name.startsWith("WEBINY_PG_SETUP_")) {
                     delete process.env[name];
                 }
             }

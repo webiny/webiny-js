@@ -3,10 +3,10 @@ import type { CreateLambdaPgConnectionOptions } from "./createLambdaPgConnection
 type Env = Record<string, string | undefined>;
 
 /*
- * Settings the schema setup may connect with instead of the API's (besides the host). Supabase's
- * session pooler, which the setup needs because it holds one session for the whole setup, listens on
- * another port than the transaction pooler the API uses, and the setup logs in as the role that owns
- * the schema, not as the API's role.
+ * Settings the schema setup may connect with instead of the API's (besides the host). A database the
+ * API reaches through a transaction-mode pooler needs them: the setup holds one session for the whole
+ * setup, which such a pooler doesn't keep, so it connects elsewhere (another port), and it may log in
+ * as the role that owns the schema rather than as the API's.
  */
 const SETUP_OVERRIDES = [
     "WEBINY_PG_SETUP_PORT",

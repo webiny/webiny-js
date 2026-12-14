@@ -1,0 +1,42 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["src", "__tests__"],
+  "references": [
+    { "path": "../api-aco-pg" },
+    { "path": "../api-headless-cms-pg" },
+    { "path": "../project" },
+    { "path": "../project-extensions-aws" },
+    { "path": "../api-composition-aws-pg" },
+    { "path": "../api-core" },
+    { "path": "../handler" },
+    { "path": "../project-aws" },
+    { "path": "../pulumi" }
+  ],
+  "compilerOptions": {
+    "rootDirs": ["./src", "./__tests__"],
+    "outDir": "./dist",
+    "declarationDir": "./dist",
+    "paths": {
+      "~/*": ["./src/*"],
+      "~tests/*": ["./__tests__/*"],
+      "@webiny/api-aco-pg/*": ["../api-aco-pg/src/*"],
+      "@webiny/api-aco-pg": ["../api-aco-pg/src"],
+      "@webiny/api-headless-cms-pg/*": ["../api-headless-cms-pg/src/*"],
+      "@webiny/api-headless-cms-pg": ["../api-headless-cms-pg/src"],
+      "@webiny/project/*": ["../project/src/*"],
+      "@webiny/project": ["../project/src"],
+      "@webiny/project-extensions-aws/*": ["../project-extensions-aws/src/*"],
+      "@webiny/project-extensions-aws": ["../project-extensions-aws/src"],
+      "@webiny/api-composition-aws-pg/*": ["../api-composition-aws-pg/src/*"],
+      "@webiny/api-composition-aws-pg": ["../api-composition-aws-pg/src"],
+      "@webiny/api-core/*": ["../api-core/src/*"],
+      "@webiny/api-core": ["../api-core/src"],
+      "@webiny/handler/*": ["../handler/src/*"],
+      "@webiny/handler": ["../handler/src"],
+      "@webiny/project-aws/*": ["../project-aws/src/*"],
+      "@webiny/project-aws": ["../project-aws/src"],
+      "@webiny/pulumi/*": ["../pulumi/src/*"],
+      "@webiny/pulumi": ["../pulumi/src"]
+    }
+  }
+}

@@ -4,31 +4,32 @@ import { ServiceDiscovery } from "@webiny/api-core/features/serviceDiscovery/ind
 import { createAwsPgApiHandler, SQL_SCHEMA_SETUP_EVENT_IDENTIFIER } from "~/index.js";
 import { createLambdaPgConnection } from "~/connection/createLambdaPgConnection.js";
 import { getSchemaSetupPgConnectionOptions } from "~/connection/schemaSetupPgEnv.js";
+import { SchemaSetupUser } from "~/schemaSetup/index.js";
 import { postgresModules, startPglite } from "./startPglite.js";
 
 /**
- * The connection the schema setup runs on, when it isn't the API's: on Supabase the API goes through
- * the transaction pooler (6543) as `webiny_app.<ref>`, and the setup through the session pooler
- * (5432) as `webiny_migrator.<ref>`, the role that owns the schema, with its own password.
+ * The connection the schema setup runs on, when it isn't the API's: behind a pooler, the API may go
+ * through its transaction-mode port (6543) as an app role, and the setup through its session-mode
+ * port (5432) as the role that owns the schema, with its own password.
  */
 
-const POOLER = "aws-0-eu-west-1.pooler.supabase.com";
+const POOLER = "pooler.db.example.com";
 const APP_SECRET = "arn:aws:secretsmanager:eu-west-1:123456789012:secret:webiny-app-AbCdEf";
 const MIGRATOR_SECRET =
     "arn:aws:secretsmanager:eu-west-1:123456789012:secret:webiny-migrator-GhIjKl";
 
-/* The env `<Infra.Supabase />` gives the API's functions, and the schema-setup function on top. */
+/* The env the API's functions get, and what the schema-setup function gets on top. */
 const API_ENV = {
     WEBINY_PG_HOST: POOLER,
     WEBINY_PG_PORT: "6543",
     WEBINY_PG_DATABASE: "postgres",
-    WEBINY_PG_USER: "webiny_app.abcdefghijklmnop",
+    WEBINY_PG_USER: "app_role",
     WEBINY_PG_SECRET_ARN: APP_SECRET,
     WEBINY_PG_SSL: "true"
 };
 const SETUP_ENV = {
     WEBINY_PG_SETUP_PORT: "5432",
-    WEBINY_PG_SETUP_USER: "webiny_migrator.abcdefghijklmnop",
+    WEBINY_PG_SETUP_USER: "owner_role",
     WEBINY_PG_SETUP_SECRET_ARN: MIGRATOR_SECRET
 };
 
@@ -63,7 +64,7 @@ describe("the schema setup's own connection settings", () => {
         expect(env).toMatchObject({
             WEBINY_PG_HOST: POOLER,
             WEBINY_PG_PORT: "5432",
-            WEBINY_PG_USER: "webiny_migrator.abcdefghijklmnop",
+            WEBINY_PG_USER: "owner_role",
             WEBINY_PG_SECRET_ARN: MIGRATOR_SECRET,
             WEBINY_PG_DATABASE: "postgres",
             WEBINY_PG_SSL: "true"
@@ -100,7 +101,7 @@ describe("the schema setup's own connection settings", () => {
         expect(() =>
             getSchemaSetupPgConnectionOptions({
                 WEBINY_PG_CONNECTION_STRING: "postgres://app@db.example.com:6543/postgres",
-                WEBINY_PG_SETUP_USER: "migrator"
+                WEBINY_PG_SETUP_USER: "owner_role"
             })
         ).toThrow(
             "WEBINY_PG_SETUP_USER can't be combined with WEBINY_PG_CONNECTION_STRING. Set the API's connection with WEBINY_PG_HOST, WEBINY_PG_PORT and WEBINY_PG_USER instead."
@@ -124,24 +125,35 @@ describe("the schema setup's own connection settings", () => {
         expect(api).toMatchObject({
             host: POOLER,
             port: 6543,
-            user: "webiny_app.abcdefghijklmnop",
+            user: "app_role",
             password: "app-password",
             ssl: true
         });
         expect(setup).toMatchObject({
             host: POOLER,
             port: 5432,
-            user: "webiny_migrator.abcdefghijklmnop",
+            user: "owner_role",
             password: "migrator-password",
             ssl: true
         });
+    });
+
+    it("counts as the API's user unless it logs in as another one", () => {
+        const isApiUser = (env: Record<string, string>) => SchemaSetupUser.fromEnv(env).isApiUser();
+        expect(isApiUser(API_ENV)).toBe(true);
+        expect(isApiUser({ ...API_ENV, ...SETUP_ENV })).toBe(false);
+        expect(isApiUser({ ...API_ENV, WEBINY_PG_SETUP_USER: API_ENV.WEBINY_PG_USER })).toBe(true);
+        // Its own port or password alone doesn't make it another user.
+        expect(isApiUser({ ...API_ENV, WEBINY_PG_SETUP_PORT: "5432" })).toBe(true);
+        expect(SchemaSetupUser.apiUser().isApiUser()).toBe(true);
     });
 });
 
 /**
  * The schema-setup event with the setup's own settings: they point at the database, the API's
- * point nowhere, so only a setup that uses its own connects. With
- * `WEBINY_PG_SET_IDLE_SESSION_TIMEOUT=false` it leaves its user's settings alone.
+ * point nowhere, so only a setup that uses its own connects. Logged in as another user than the
+ * API's, it leaves its user's settings alone: `idle_session_timeout` there wouldn't reach the API's
+ * sessions.
  */
 describe("the schema-setup event on a connection of its own", () => {
     let pglite: Awaited<ReturnType<typeof startPglite>>;
@@ -151,7 +163,6 @@ describe("the schema-setup event on a connection of its own", () => {
         vi.stubEnv("WEBINY_PG_HOST", "127.0.0.1");
         // The API's port and password: nothing answers there, and they'd be refused.
         vi.stubEnv("WEBINY_PG_PORT", "1");
-        vi.stubEnv("WEBINY_PG_USER", "webiny_app");
         vi.stubEnv("WEBINY_PG_PASSWORD", "app-password");
         vi.stubEnv("WEBINY_PG_DATABASE", "postgres");
         vi.stubEnv("WEBINY_PG_POOL_MAX", "1");
@@ -164,7 +175,6 @@ describe("the schema-setup event on a connection of its own", () => {
 
     afterEach(() => {
         ServiceDiscovery.clear();
-        vi.stubEnv("WEBINY_PG_SET_IDLE_SESSION_TIMEOUT", "");
     });
 
     afterAll(async () => {
@@ -189,8 +199,8 @@ describe("the schema-setup event on a connection of its own", () => {
         }
     };
 
-    it("sets the schema up and leaves the user's idle_session_timeout alone when told to", async () => {
-        vi.stubEnv("WEBINY_PG_SET_IDLE_SESSION_TIMEOUT", "false");
+    it("sets the schema up as another user than the API's, and leaves that user's settings alone", async () => {
+        vi.stubEnv("WEBINY_PG_USER", "app_role");
 
         const result = await runSetup();
 
@@ -201,18 +211,12 @@ describe("the schema-setup event on a connection of its own", () => {
         expect(await readRoleConfig()).toBeNull();
     });
 
-    it("still sets idle_session_timeout by default", async () => {
+    it("sets idle_session_timeout when it logs in as the API's user", async () => {
+        vi.stubEnv("WEBINY_PG_USER", "postgres");
+
         const result = await runSetup();
 
         expect(result.done).toContain("idle_session_timeout 600000 ms");
         expect(await readRoleConfig()).toContain("idle_session_timeout=600000");
-    });
-
-    it("refuses a WEBINY_PG_SET_IDLE_SESSION_TIMEOUT that isn't true or false", async () => {
-        vi.stubEnv("WEBINY_PG_SET_IDLE_SESSION_TIMEOUT", "no");
-
-        await expect(runSetup()).rejects.toThrow(
-            'WEBINY_PG_SET_IDLE_SESSION_TIMEOUT must be "true" or "false", not "no".'
-        );
     });
 });

@@ -1,8 +1,10 @@
-import React from "react";
 import { z } from "zod";
-import { defineExtension } from "@webiny/project/defineExtension/index.js";
-import { HeadlessCmsPg } from "@webiny/api-headless-cms-pg/project.js";
-import { AcoPg } from "@webiny/api-aco-pg/project.js";
+
+/** The type `<Infra.Supabase />` records its params under in the project config. */
+export const SUPABASE_EXTENSION_TYPE = "Infra/Supabase";
+
+/** How a deploy names the default storage, e.g. in its storages line. */
+export const SUPABASE_STORAGE_FAMILY = "Supabase Postgres";
 
 /* Supavisor's ports on the shared pooler host: transaction mode, and session mode. */
 export const SUPABASE_TRANSACTION_POOLER_PORT = 6543;
@@ -80,60 +82,3 @@ export const supabaseParamsSchema = z.object({
 });
 
 export type SupabaseParams = z.infer<typeof supabaseParamsSchema>;
-
-/**
- * Internal: what the API needs to run on a Supabase database. Projects use `<Infra.Supabase />`,
- * which renders this. Exported because `@webiny/project-aws` registers its implementation, which
- * renders the database setup, the deploy checks and the api build steps, and reads its params
- * (`getPostgresConfigFromExtension`).
- */
-export const SupabaseDatabase = defineExtension({
-    type: "Infra/SupabaseDatabase",
-    tags: { runtimeContext: "project", hosting: "aws" },
-    description: "The Supabase database the API runs on (internal).",
-    paramsSchema: supabaseParamsSchema,
-    render: () => {
-        throw new Error(`"Infra.Supabase" requires the "@webiny/project-aws" package.`);
-    }
-});
-
-/**
- * Postgres on AWS, in a Supabase project: the API, with the Postgres CMS storage and the ACO folder
- * catalog, runs on a Supabase database instead of an Aurora cluster. Webiny creates no database, no
- * RDS Proxy and needs no VPC: the functions reach the project's shared pooler over the internet,
- * with TLS verified against Supabase's root CA, which the api build ships in the functions' code.
- *
- * - The API's functions go through the transaction pooler (port 6543) as `<appRole>.<projectRef>`.
- * - Every deploy's schema setup goes through the session pooler (port 5432) as
- *   `<migratorRole>.<projectRef>`, and never changes a role's settings.
- * - The deploy stores the two roles' passwords in two Secrets Manager secrets it creates, one per
- *   role, and the functions read them from there. Pass them from env vars without the `WEBINY_`
- *   prefix (e.g. `SUPABASE_APP_PASSWORD`): the deploy copies every `WEBINY_*` variable into the API
- *   functions' env, where anyone who can view the functions would read them.
- *
- * The roles and the `webiny` schema are created once, as `postgres`, with the SQL in
- * `@webiny/project-aws/extensions/Supabase/supabase-roles.sql`. The deploy never connects as
- * `postgres`.
- *
- * Renders `<HeadlessCmsPg />` and `<AcoPg />` itself, as `<Infra.AuroraPostgres />` does.
- */
-export const Supabase = defineExtension({
-    type: "Infra/Supabase",
-    tags: { runtimeContext: "project", hosting: "aws" },
-    description: "Run the API on a Supabase Postgres database, through its shared pooler.",
-    paramsSchema: supabaseParamsSchema,
-    render: params => {
-        // Unset settings are left out, so the defaults apply.
-        const databaseParams = Object.fromEntries(
-            Object.entries(params).filter(([, value]) => value !== undefined)
-        ) as SupabaseParams;
-
-        return (
-            <>
-                <SupabaseDatabase {...databaseParams} />
-                <HeadlessCmsPg />
-                <AcoPg />
-            </>
-        );
-    }
-});

@@ -10,7 +10,7 @@ import {
     getLambdaPgKnex
 } from "~/connection/createLambdaPgConnection.js";
 import { getSchemaSetupPgConnectionOptions } from "~/connection/schemaSetupPgEnv.js";
-import { SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
+import { SchemaSetupUser, SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
 import { SqlSchemaSetupFeature } from "~/schemaSetup/feature.js";
 
 export interface CreateAwsPgApiHandlerConfig extends Pick<BaseConfig, "extensions"> {
@@ -26,8 +26,9 @@ export interface CreateAwsPgApiHandlerConfig extends Pick<BaseConfig, "extension
      * Opens the connection the schema-setup event runs on; the handler closes it when it's done.
      * Defaults to a connection to `WEBINY_PG_WRITER_HOST`, else `WEBINY_PG_HOST`: schema changes go
      * to the cluster's writer, not through RDS Proxy. `WEBINY_PG_SETUP_HOST`, `_PORT`, `_USER`,
-     * `_PASSWORD` and `_SECRET_ARN` replace the API's settings for it (Supabase: the session pooler,
-     * as the role that owns the schema). Injectable so tests can point it at a local Postgres.
+     * `_PASSWORD` and `_SECRET_ARN` replace the API's settings for it (a database behind a
+     * transaction-mode pooler: its session-mode port, as the role that owns the schema). Injectable
+     * so tests can point it at a local Postgres.
      */
     createSetupKnex?: () => Knex;
     /**
@@ -91,6 +92,10 @@ export function storageConfig(
                 storage: storage.id,
                 tableNamePrefix,
                 open: config.createSetupKnex ?? openSchemaSetupConnection,
+                // An injected connection is taken to be the API's user, as before.
+                user: config.createSetupKnex
+                    ? SchemaSetupUser.apiUser()
+                    : SchemaSetupUser.fromEnv(),
                 openApi: config.createApiKnex ?? apiConnectionToWaitFor()
             });
 

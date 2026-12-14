@@ -41,22 +41,6 @@ const readMsSetting = (name: string, defaultMs: number): number => {
     return ms;
 };
 
-/*
- * `WEBINY_PG_SET_IDLE_SESSION_TIMEOUT`: whether the setup sets `idle_session_timeout` on its user.
- * Default: yes. Only "true" and "false" are accepted, so a typo can't turn it off.
- */
-const readSetIdleSessionTimeout = (): boolean => {
-    const name = "WEBINY_PG_SET_IDLE_SESSION_TIMEOUT";
-    const value = process.env[name];
-    if (value === undefined || value === "" || value === "true") {
-        return true;
-    }
-    if (value === "false") {
-        return false;
-    }
-    throw new Error(`${name} must be "true" or "false", not "${value}".`);
-};
-
 /** A storage's id as the setup's lines name it: none for the default storage. */
 const isDefaultStorage = (storage: string | undefined): boolean => {
     return TenantStorageId.from(storage).isDefault();
@@ -71,9 +55,8 @@ const isDefaultStorage = (storage: string | undefined): boolean => {
  *    use, and the API runs schema-managed;
  * 2. sets `idle_session_timeout` on the database user (`WEBINY_PG_IDLE_SESSION_TIMEOUT_MS`, default
  *    10 minutes, 0 = off), so connections left open by old function copies after a deploy close.
- *    `WEBINY_PG_SET_IDLE_SESSION_TIMEOUT=false` leaves the user's settings alone: behind Supabase's
- *    pooler the setup's user isn't the API's, and the pooler, not the functions, holds the
- *    database's connections;
+ *    Only when the setup connects as the API's user (`SqlSchemaSetupConnection.user`): on
+ *    another user the setting wouldn't reach the API's sessions;
  * 3. on the default storage only: stores the service manifests it is given, where service discovery
  *    reads them. The api deploy passes `core`, `api` and `scheduler`; the admin deploy passes `admin`
  *    alone. With a DynamoDB default storage the deploy stores them in DynamoDB and passes none.
@@ -103,7 +86,6 @@ class SqlSchemaSetupServiceImpl implements SqlSchemaSetupService.Interface {
             DEFAULT_IDLE_SESSION_TIMEOUT_MS
         );
         const apiWaitMs = readMsSetting("WEBINY_PG_API_WAIT_MS", DEFAULT_API_WAIT_MS);
-        const setIdleSessionTimeout = readSetIdleSessionTimeout();
 
         const runners = [
             ...this.runners.filter(runner => isDefaultStorage(runner.storage)),
@@ -125,7 +107,7 @@ class SqlSchemaSetupServiceImpl implements SqlSchemaSetupService.Interface {
                 runner,
                 connection,
                 serviceManifests: isDefaultStorage(runner.storage) ? serviceManifests : [],
-                idleSessionTimeoutMs: setIdleSessionTimeout ? idleSessionTimeoutMs : undefined
+                idleSessionTimeoutMs
             });
             done.push(...this.label(runner.storage, lines));
         }
@@ -176,15 +158,14 @@ class SqlSchemaSetupServiceImpl implements SqlSchemaSetupService.Interface {
         runner: SqlSchemaSetupRunner.Interface;
         connection: SqlSchemaSetupConnection.Interface;
         serviceManifests: SqlSchemaSetupService.Params["serviceManifests"];
-        /* `undefined`: leave the user's `idle_session_timeout` as it is. */
-        idleSessionTimeoutMs: number | undefined;
+        idleSessionTimeoutMs: number;
     }): Promise<string[]> {
         const { runner, connection, serviceManifests, idleSessionTimeoutMs } = params;
         const knex = connection.open();
         try {
             const done = await runner.run({ request: this.request, knex });
 
-            if (idleSessionTimeoutMs !== undefined) {
+            if (connection.user.isApiUser()) {
                 // A role default: it applies to new sessions of this user. ALTER ROLE takes no
                 // bindings; the value is a checked integer.
                 await knex.raw(

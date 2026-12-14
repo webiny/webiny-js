@@ -112,7 +112,7 @@ export type AuroraPostgresClusterParams = z.infer<typeof auroraPostgresClusterPa
  * needs to run on it. Projects use `<Infra.AuroraPostgres />`, which renders this. Not in any
  * namespace; exported because `@webiny/project-aws` registers its implementation, which renders
  * the database setup, the deploy checks and the core Pulumi module, and reads its params
- * (`getPostgresConfigFromExtension`).
+ * (`PostgresDatabaseConfig.fromExtension`).
  */
 export const AuroraPostgresCluster = defineExtension({
     type: "Infra/AuroraPostgresCluster",

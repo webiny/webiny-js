@@ -13944,6 +13944,7 @@ __metadata:
     "@webiny/project": "npm:0.0.0"
     "@webiny/project-extensions-aws": "npm:0.0.0"
     "@webiny/project-extensions-standalone": "npm:0.0.0"
+    "@webiny/supabase": "npm:0.0.0"
     react: "npm:19.3.1"
     rimraf: "npm:^6.1.4"
     typescript: "npm:^7.0.2"
@@ -14285,6 +14286,46 @@ __metadata:
   checksum: 10/a07f1daa9c1fedd9b783079bc874fa20a0c1c8810cc42bf8f297ddc77b08b67e28b3dadacec0d1dd83ae6716b285aa7ad21a3d9b0cd15a403dfe6261f46af399
   languageName: node
   linkType: hard
+
+"@webiny/supabase@npm:0.0.0, @webiny/supabase@workspace:packages/supabase":
+  version: 0.0.0-use.local
+  resolution: "@webiny/supabase@workspace:packages/supabase"
+  dependencies:
+    "@pulumi/aws": "npm:^7.55.0"
+    "@pulumi/pulumi": "npm:^3.278.0"
+    "@types/react": "npm:19.3.0"
+    "@webiny/api-aco-pg": "npm:0.0.0"
+    "@webiny/api-composition-aws-pg": "npm:0.0.0"
+    "@webiny/api-core": "npm:0.0.0"
+    "@webiny/api-headless-cms-pg": "npm:0.0.0"
+    "@webiny/build-tools": "npm:0.0.0"
+    "@webiny/handler": "npm:0.0.0"
+    "@webiny/project": "npm:0.0.0"
+    "@webiny/project-aws": "npm:0.0.0"
+    "@webiny/project-extensions-aws": "npm:0.0.0"
+    "@webiny/pulumi": "npm:0.0.0"
+    knex: "npm:^3.3.0"
+    react: "npm:19.3.1"
+    rimraf: "npm:^6.1.4"
+    typescript: "npm:^7.0.2"
+    vitest: "npm:^5.1.2"
+    zod: "npm:4.6.7"
+  peerDependencies:
+    "@pulumi/aws": ^7.55.0
+    "@pulumi/pulumi": ^3.278.0
+    "@webiny/project-aws": 0.0.0
+    "@webiny/pulumi": 0.0.0
+  peerDependenciesMeta:
+    "@pulumi/aws":
+      optional: true
+    "@pulumi/pulumi":
+      optional: true
+    "@webiny/project-aws":
+      optional: true
+    "@webiny/pulumi":
+      optional: true
+  languageName: unknown
+  linkType: soft
 
 "@webiny/system-requirements@npm:0.0.0, @webiny/system-requirements@workspace:packages/system-requirements":
   version: 0.0.0-use.local

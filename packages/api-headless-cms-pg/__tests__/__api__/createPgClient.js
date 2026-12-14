@@ -33,7 +33,7 @@ export async function createKnex() {
 
 export async function dropAllTables(knex) {
     // The schema the tables are created in: `public`, unless the role's search_path names another
-    // (on Supabase, Webiny's roles use a schema of their own).
+    // (a database whose roles keep Webiny in a schema of its own).
     const result = await knex.raw(
         "SELECT schemaname, tablename FROM pg_tables WHERE schemaname = current_schema()"
     );

@@ -11,7 +11,7 @@ import {
     createLambdaPgConnection,
     getLambdaPgKnex
 } from "~/connection/createLambdaPgConnection.js";
-import { SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
+import { SchemaSetupUser, SqlSchemaSetupConnection } from "~/schemaSetup/index.js";
 import { SqlSchemaSetupFeature } from "~/schemaSetup/feature.js";
 
 type Env = Record<string, string | undefined>;
@@ -88,6 +88,8 @@ const registerStorages = (container: Container, options: CreateAwsPgTenantStorag
 
         container.registerInstance(SqlSchemaSetupConnection, {
             storage: storage.id,
+            // A storage's setup logs in with the storage's own settings, as its API does.
+            user: SchemaSetupUser.apiUser(),
             open: options.connectSetup
                 ? () => options.connectSetup!(entry)
                 : () => {

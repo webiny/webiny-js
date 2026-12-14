@@ -2,6 +2,7 @@ import type { Knex } from "knex";
 import { createAbstraction } from "@webiny/feature/api";
 import type { InputHandler } from "@webiny/api-kernel-core";
 import type { IServiceManifest } from "@webiny/api-core/features/serviceDiscovery/index.js";
+import type { SchemaSetupUser } from "./SchemaSetupUser.js";
 
 export const SQL_SCHEMA_SETUP_EVENT_IDENTIFIER = "WebinySqlSchemaSetup";
 
@@ -54,6 +55,8 @@ export interface ISqlSchemaSetupConnection {
     readonly tableNamePrefix?: string;
     /** Opens the connection the setup runs on. The handler closes it when it's done. */
     open(): Knex;
+    /** The user `open` logs in as, compared with the API's (`SchemaSetupUser`). */
+    readonly user: SchemaSetupUser;
     /**
      * Opens a connection the way the API's requests do. Set only when they connect somewhere else
      * than `open` does (through RDS Proxy). After the setup, the service opens one per attempt until

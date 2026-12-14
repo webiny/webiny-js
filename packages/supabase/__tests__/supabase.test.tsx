@@ -5,8 +5,7 @@ import os from "os";
 import { X509Certificate } from "crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as aws from "@pulumi/aws";
-import * as pulumi from "@pulumi/pulumi";
-import type { PulumiAppModuleDefinition } from "@webiny/pulumi";
+import type * as pulumi from "@pulumi/pulumi";
 import type { IProjectConfigModel } from "@webiny/project/abstractions/models/index.js";
 import type {
     ApiBeforeWatch,
@@ -15,40 +14,29 @@ import type {
     ProjectSdkParamsService,
     UiService
 } from "@webiny/project/abstractions/index.js";
-import {
-    Supabase,
-    SupabaseDatabase,
-    supabaseParamsSchema
-} from "@webiny/project-extensions-aws/extensions/Supabase.js";
 import { AuroraPostgresCluster } from "@webiny/project-extensions-aws/extensions/AuroraPostgresCluster.js";
 import { PulumiOpenSearch } from "@webiny/project-extensions-aws/extensions/PulumiOpenSearch.js";
 import { BlueGreenDeployments } from "@webiny/project-extensions-aws/extensions/BlueGreenDeployments.js";
 import { TenantStorageAuroraPostgres } from "@webiny/project-extensions-aws/extensions/TenantStorageAuroraPostgres.js";
-import {
-    getPostgresConfigFromExtension,
-    SupabaseDatabaseConfig
-} from "~/pulumi/apps/extensions/getPostgresConfigFromExtension.js";
-import {
-    ApiSchemaSetup,
-    createPostgresSecretPolicy,
-    getPostgresWebFunctionEnv
-} from "~/pulumi/apps/api/ApiSchemaSetup.js";
-import { ApiGraphql } from "~/pulumi/apps/api/ApiGraphql.js";
-import { ApiSupabaseSecrets } from "~/pulumi/apps/api/ApiSupabaseSecrets.js";
-import { ApiGraphqlStream } from "~/pulumi/apps/api/ApiGraphqlStream.js";
-import { ApiGraphqlWeb } from "~/pulumi/apps/api/ApiGraphqlWeb.js";
-import { ApiFileManager } from "~/pulumi/apps/api/ApiFileManager.js";
-import { ApiBackgroundTask } from "~/pulumi/apps/api/ApiBackgroundTask.js";
-import { CoreOutput } from "~/pulumi/apps/common/CoreOutput.js";
-import { VpcConfig } from "~/pulumi/apps/common/VpcConfig.js";
-import { sealEnvVariables } from "~/pulumi/utils/lambdaEnvVariables.js";
-import { AddCorePostgresImpl } from "~/extensions/Postgres/AddCorePostgres.js";
-import { ValidateSupabaseBeforeCoreDeployImpl } from "~/extensions/Supabase/ValidateSupabaseBeforeCoreDeploy.js";
-import { CopySupabaseCaAfterApiBuildImpl } from "~/extensions/Supabase/CopySupabaseCaAfterApiBuild.js";
-import { SUPABASE_CA_SOURCE } from "~/extensions/Supabase/supabaseCa.js";
-import { RefuseApiWatchWithPostgresImpl } from "~/extensions/ProjectAws/RefuseApiWatchWithPostgres.js";
-import { getDefaultStorageFamily } from "~/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
-import { renderAwsConfig, toProjectConfig, useHostingType } from "./renderAwsConfig.js";
+import { ExternalPostgresConfig } from "@webiny/project-aws/pulumi/apps/extensions/ExternalPostgresConfig.js";
+import { PostgresDatabaseConfig } from "@webiny/project-aws/pulumi/apps/extensions/PostgresDatabaseConfig.js";
+import { getDefaultStorageFamily } from "@webiny/project-aws/pulumi/apps/extensions/getTenantStoragesFromExtension.js";
+import { createPostgresSecretPolicy } from "@webiny/project-aws/pulumi/apps/api/ApiSchemaSetup.js";
+import { AddCorePostgresImpl } from "@webiny/project-aws/extensions/Postgres/AddCorePostgres.js";
+import { RefuseApiWatchWithPostgresImpl } from "@webiny/project-aws/extensions/ProjectAws/RefuseApiWatchWithPostgres.js";
+import { sealEnvVariables } from "@webiny/project-aws/pulumi/utils/lambdaEnvVariables.js";
+import projectAwsDefinitions from "@webiny/project-aws/extensions/ProjectAws/definitions.js";
+import awsExtensionDefinitions from "@webiny/project-aws/extensions/definitions.js";
+import { Supabase } from "~/Supabase.js";
+import { SUPABASE_EXTENSION_TYPE, supabaseParamsSchema } from "~/params.js";
+import { SupabaseConfig } from "~/infra/SupabaseConfig.js";
+import { addSupabaseToApi, SupabaseApiPulumiImpl } from "~/infra/SupabaseApiPulumi.js";
+import { ValidateSupabaseBeforeCoreDeployImpl } from "~/infra/ValidateSupabaseBeforeCoreDeploy.js";
+import { CopySupabaseCaAfterApiBuildImpl } from "~/infra/CopySupabaseCaAfterApiBuild.js";
+import { RefuseApiWatchWithSupabaseImpl } from "~/infra/RefuseApiWatchWithSupabase.js";
+import { SUPABASE_CA_SOURCE } from "~/infra/supabaseCa.js";
+import { renderAwsConfig, toProjectConfig, useHostingType } from "./helpers/renderAwsConfig.js";
+import { createApiApp, resolve } from "./helpers/createApiApp.js";
 
 /**
  * `<Infra.Supabase />`: the API runs on a Supabase database, through the project's shared pooler.
@@ -60,7 +48,7 @@ const POOLER = "aws-0-eu-west-1.pooler.supabase.com";
 const REF = "abcdefghijklmnopqrst";
 const APP_PASSWORD = "app-role-test-password";
 const MIGRATOR_PASSWORD = "migrator-role-test-password";
-/* The ARNs of the secrets the api app creates, as the fake app below names them. */
+/* The ARNs of the secrets the api app creates, as the stand-in app names them. */
 const APP_SECRET = "supabase-app-pg.arn";
 const MIGRATOR_SECRET = "supabase-migrator-pg.arn";
 
@@ -71,7 +59,13 @@ const PARAMS = {
     migratorPassword: MIGRATOR_PASSWORD
 };
 
-const SUPABASE = SupabaseDatabaseConfig.fromExtension(PARAMS);
+const SUPABASE = SupabaseConfig.fromParams(PARAMS);
+
+/* The external database `<Infra.Supabase />` renders, as the api app reads it. */
+const EXTERNAL_POSTGRES = new ExternalPostgresConfig({
+    storageFamily: "Supabase Postgres",
+    poolSize: 8
+});
 
 /* What every API function connects with: the transaction pooler, as the app role. */
 const API_ENV = {
@@ -88,8 +82,7 @@ const API_ENV = {
 const SETUP_ENV = {
     WEBINY_PG_SETUP_PORT: "5432",
     WEBINY_PG_SETUP_USER: `webiny_migrator.${REF}`,
-    WEBINY_PG_SETUP_SECRET_ARN: MIGRATOR_SECRET,
-    WEBINY_PG_SET_IDLE_SESSION_TIMEOUT: "false"
+    WEBINY_PG_SETUP_SECRET_ARN: MIGRATOR_SECRET
 };
 
 const asArray = (value: unknown) => (Array.isArray(value) ? value : value ? [value] : []);
@@ -99,7 +92,7 @@ const fileNames = (config: Record<string, any>, type: string) =>
 
 type ExtensionParams = Record<string, unknown>;
 
-/* A project config holding the given extensions' params, keyed by extension component. */
+/* A project config holding the given extensions' params, keyed by extension component or type. */
 const projectConfigWith = (extensions: Array<[unknown, ExtensionParams]>): IProjectConfigModel =>
     ({
         extensionsByType: (type: unknown) =>
@@ -111,10 +104,13 @@ const getProjectConfigService = (extensions: Array<[unknown, ExtensionParams]>) 
         execute: async () => projectConfigWith(extensions)
     }) as unknown as GetProjectConfigService.Interface;
 
-/* GracefulError keeps the short reason as its cause and the "what to change" text as its message. */
-const failure = async (promise: Promise<unknown>) => {
+/*
+ * GracefulError keeps the short reason as its cause and the "what to change" text as its message.
+ * Takes the check as a function, so it catches a check that throws before it returns a promise.
+ */
+const failure = async (check: () => unknown) => {
     try {
-        await promise;
+        await check();
     } catch (error) {
         const graceful = error as Error & { cause?: Error };
         return { reason: graceful.cause?.message, message: graceful.message };
@@ -122,12 +118,20 @@ const failure = async (promise: Promise<unknown>) => {
     throw new Error("Expected the check to fail, and it passed.");
 };
 
-/* Resolves a Pulumi output (or a plain value) outside of a deployment. */
-const resolve = <T,>(value: pulumi.Input<T>): Promise<T> => {
-    return new Promise(done => pulumi.output(value).apply(done as (value: unknown) => void));
+/* The api app with the external database, and `<Infra.Supabase />`'s Pulumi part on top. */
+const createSupabaseApi = (supabase = SUPABASE, options: { isProduction?: boolean } = {}) => {
+    const api = createApiApp(
+        new ExternalPostgresConfig({
+            storageFamily: EXTERNAL_POSTGRES.storageFamily,
+            poolSize: supabase.poolSize
+        }),
+        options
+    );
+    addSupabaseToApi(api.app, supabase);
+    return api;
 };
 
-describe("<Infra.Supabase /> in an AWS project", () => {
+describe("<Infra.Supabase /> in an AWS project's config", () => {
     let restoreHostingType: () => void;
 
     beforeEach(() => {
@@ -138,26 +142,69 @@ describe("<Infra.Supabase /> in an AWS project", () => {
         restoreHostingType();
     });
 
-    it("sets the database setup to pg, and adds its deploy check but nothing to the core app", async () => {
+    it("renders an external Postgres database, named Supabase, with the pg database setup", async () => {
         const config = await renderAwsConfig(<Supabase {...PARAMS} />);
 
         expect(config["Project/DatabaseSetup"]).toEqual({ setupName: "pg" });
-        expect(config["Infra/SupabaseDatabase"]).toEqual(PARAMS);
+        expect(config[SUPABASE_EXTENSION_TYPE]).toEqual(PARAMS);
+        expect(config["Infra/ExternalPostgres"]).toEqual({
+            storageFamily: "Supabase Postgres",
+            poolSize: 8
+        });
+        expect(config["Infra/AuroraPostgresCluster"]).toBeUndefined();
+    });
+
+    it("registers its definition, so the project SDK keeps it when it reads the config", async () => {
+        const config = await renderAwsConfig(<Supabase {...PARAMS} />);
+
+        // What the SDK knows in an AWS project: the definitions `ProjectAws` registers, plus those of
+        // every `<ExtensionDefinitions>` in the config. It skips any other type, as if not rendered.
+        const known = new Set(
+            [...projectAwsDefinitions, ...awsExtensionDefinitions].map(def => def.type)
+        );
+        const registered = asArray(config["Project/ExtensionDefinitions"]);
+        for (const { src } of registered) {
+            const { default: definitions } = await import(src.replace(/\.js$/, ".ts"));
+            for (const def of definitions) {
+                known.add(def.type);
+            }
+        }
+
+        expect(registered.map(({ src }: { src: string }) => src)).toEqual([
+            path.join(path.dirname(SUPABASE_CA_SOURCE), "..", "definitions.js")
+        ]);
+        // Nothing reads these two by type, only the api extension each renders, as with Aurora.
+        const wrappers = ["Project/HeadlessCmsPg", "Project/AcoPg"];
+        const skipped = Object.keys(config).filter(type => !known.has(type));
+        expect(skipped.filter(type => !wrappers.includes(type))).toEqual([]);
+        expect(known.has(SUPABASE_EXTENSION_TYPE)).toBe(true);
+    });
+
+    it("hooks its own deploy check, Pulumi, build step and watch refusal, and nothing into the core app", async () => {
+        const config = await renderAwsConfig(<Supabase {...PARAMS} />);
+
         expect(fileNames(config, "Core/BeforeDeploy")).toEqual([
             "ValidateSupabaseBeforeCoreDeploy.js"
         ]);
         // No cluster, no RDS Proxy: no core Pulumi module at all.
         expect(fileNames(config, "Core/Pulumi")).toEqual([]);
-        expect(config["Infra/AuroraPostgresCluster"]).toBeUndefined();
+        expect(fileNames(config, "Api/Pulumi")).toEqual(["SupabaseApiPulumi.js"]);
+        expect(fileNames(config, "Api/BeforeWatch")).toEqual(["RefuseApiWatchWithSupabase.js"]);
+
+        // Every hook of its own is in this package.
+        for (const type of ["Core/BeforeDeploy", "Api/Pulumi", "Api/BeforeWatch"]) {
+            for (const hook of asArray(config[type])) {
+                expect(hook.src, type).toContain(`${path.sep}supabase${path.sep}`);
+            }
+        }
     });
 
-    it("builds the api with the Postgres handlers, knex + pg, and the Supabase CA in the bundle", async () => {
+    it("builds the api with the Postgres handlers, knex + pg and the Supabase CA, but no RDS CA", async () => {
         const config = await renderAwsConfig(<Supabase {...PARAMS} />);
 
         expect(fileNames(config, "Project/Decorator")).toEqual(["ReplaceApiLambdaFnHandlers.js"]);
-        expect(asArray(config["Project/Decorator"])[0].src).toContain("/Postgres/");
         expect(fileNames(config, "Api/AfterBuild")).toEqual([
-            "CopyPgModulesAfterApiBuild.js",
+            "CopyPgModulesOnlyAfterApiBuild.js",
             "CopySupabaseCaAfterApiBuild.js"
         ]);
     });
@@ -171,7 +218,20 @@ describe("<Infra.Supabase /> in an AWS project", () => {
         ]);
     });
 
-    it("gives the api app its settings, with the defaults filled in", async () => {
+    it("gives the api app an external database with the web function's pool", async () => {
+        const defaults = toProjectConfig(await renderAwsConfig(<Supabase {...PARAMS} />));
+        const custom = toProjectConfig(
+            await renderAwsConfig(<Supabase {...PARAMS} poolSize={4} />)
+        );
+
+        expect(PostgresDatabaseConfig.fromExtension(defaults)).toEqual(EXTERNAL_POSTGRES);
+        expect(PostgresDatabaseConfig.fromExtension(custom)).toEqual(
+            new ExternalPostgresConfig({ storageFamily: "Supabase Postgres", poolSize: 4 })
+        );
+        expect(getDefaultStorageFamily(defaults)).toBe("Supabase Postgres");
+    });
+
+    it("gives its own Pulumi its settings, with the defaults filled in", async () => {
         const defaults = await renderAwsConfig(<Supabase {...PARAMS} />);
         const custom = await renderAwsConfig(
             <Supabase
@@ -183,11 +243,7 @@ describe("<Infra.Supabase /> in an AWS project", () => {
             />
         );
 
-        const defaultConfig = getPostgresConfigFromExtension(toProjectConfig(defaults));
-        const customConfig = getPostgresConfigFromExtension(toProjectConfig(custom));
-
-        expect(defaultConfig).toBeInstanceOf(SupabaseDatabaseConfig);
-        expect(defaultConfig).toMatchObject({
+        expect(SupabaseConfig.fromProjectConfig(toProjectConfig(defaults))).toMatchObject({
             poolerHost: POOLER,
             projectRef: REF,
             database: "postgres",
@@ -197,22 +253,15 @@ describe("<Infra.Supabase /> in an AWS project", () => {
             migratorPassword: MIGRATOR_PASSWORD,
             poolSize: 8
         });
-        expect(customConfig).toBeInstanceOf(SupabaseDatabaseConfig);
+        const customConfig = SupabaseConfig.fromProjectConfig(toProjectConfig(custom))!;
         expect(customConfig).toMatchObject({
             database: "webiny",
             appRole: "cms_app",
             migratorRole: "cms_owner",
             poolSize: 4
         });
-        expect((customConfig as SupabaseDatabaseConfig).poolerUser("cms_app")).toBe(
-            `cms_app.${REF}`
-        );
-    });
-
-    it("names Supabase, not Aurora, as the default storage in the deploy's storages line", async () => {
-        const config = toProjectConfig(await renderAwsConfig(<Supabase {...PARAMS} />));
-
-        expect(getDefaultStorageFamily(config)).toBe("Supabase Postgres");
+        expect(customConfig.poolerUser("cms_app")).toBe(`cms_app.${REF}`);
+        expect(SupabaseConfig.fromProjectConfig(toProjectConfig({}))).toBeUndefined();
     });
 
     it("refuses settings the pooler can't be reached or logged into with", () => {
@@ -230,7 +279,7 @@ describe("<Infra.Supabase /> in an AWS project", () => {
 });
 
 describe("deploy core with <Infra.Supabase />", () => {
-    const SUPABASE_EXTENSION: [unknown, ExtensionParams] = [SupabaseDatabase, PARAMS];
+    const SUPABASE_EXTENSION: [unknown, ExtensionParams] = [SUPABASE_EXTENSION_TYPE, PARAMS];
 
     const validate = (extensions: Array<[unknown, ExtensionParams]>) => {
         return new ValidateSupabaseBeforeCoreDeployImpl(
@@ -243,6 +292,16 @@ describe("deploy core with <Infra.Supabase />", () => {
     });
 
     it("adds no Aurora cluster or RDS Proxy to the core app", async () => {
+        const config = toProjectConfig(
+            await (async () => {
+                const restore = useHostingType("aws");
+                try {
+                    return await renderAwsConfig(<Supabase {...PARAMS} />);
+                } finally {
+                    restore();
+                }
+            })()
+        );
         const added: unknown[] = [];
         const app = {
             env: { isProduction: true },
@@ -251,7 +310,7 @@ describe("deploy core with <Infra.Supabase />", () => {
             getModule: () => undefined
         };
 
-        await new AddCorePostgresImpl(getProjectConfigService([SUPABASE_EXTENSION])).execute(
+        await new AddCorePostgresImpl({ execute: async () => config } as never).execute(
             app as never
         );
 
@@ -259,24 +318,26 @@ describe("deploy core with <Infra.Supabase />", () => {
     });
 
     it("stops with <Infra.AuroraPostgres /> as well", async () => {
-        const result = await failure(validate([SUPABASE_EXTENSION, [AuroraPostgresCluster, {}]]));
+        const result = await failure(() =>
+            validate([SUPABASE_EXTENSION, [AuroraPostgresCluster, {}]])
+        );
         expect(result.reason).toBe("Cannot deploy Supabase and Aurora Postgres together.");
     });
 
     it("stops with OpenSearch or blue-green deployments, which are DynamoDB-only", async () => {
-        const openSearch = await failure(
+        const openSearch = await failure(() =>
             validate([SUPABASE_EXTENSION, [PulumiOpenSearch, { enabled: true }]])
         );
         expect(openSearch.reason).toBe("Cannot deploy Postgres with OpenSearch enabled.");
 
-        const blueGreen = await failure(
+        const blueGreen = await failure(() =>
             validate([SUPABASE_EXTENSION, [BlueGreenDeployments, { enabled: true }]])
         );
         expect(blueGreen.reason).toBe("Cannot deploy Postgres with blue-green deployments.");
     });
 
     it("stops with a tenant storage, which isn't supported next to Supabase yet", async () => {
-        const result = await failure(
+        const result = await failure(() =>
             validate([
                 SUPABASE_EXTENSION,
                 [TenantStorageAuroraPostgres, { id: "pg-eu", label: "EU" }]
@@ -286,135 +347,6 @@ describe("deploy core with <Infra.Supabase />", () => {
         expect(result.message).toContain("<Infra.TenantStorage.AuroraPostgres>");
     });
 });
-
-interface RecordedResource {
-    type: unknown;
-    name: string;
-    config: Record<string, any>;
-    opts: Record<string, any>;
-    output: Record<string, any>;
-}
-
-/* A resource's outputs: what it was configured with, else a string naming it, e.g. `graphql.arn`. */
-const createFakeOutput = (name: string, config: Record<string, any>) => {
-    const outputs = new Map<string, pulumi.Output<unknown>>();
-    return new Proxy({} as Record<string, pulumi.Output<any>>, {
-        get: (_, prop: string | symbol) => {
-            if (typeof prop === "symbol") {
-                return undefined;
-            }
-            if (!outputs.has(prop)) {
-                let value: unknown = `${name}.${prop}`;
-                if (prop in config) {
-                    value = config[prop];
-                } else if (prop === "functionUrl") {
-                    value = `https://${name}.lambda-url.aws/`;
-                }
-                outputs.set(prop, pulumi.output(value));
-            }
-            return outputs.get(prop);
-        }
-    });
-};
-
-/*
- * A stand-in for the api Pulumi app, with a core stack that has no Postgres outputs (Supabase adds
- * none), with the api's functions as `createApiPulumiApp` adds them for `<Infra.Supabase />`.
- */
-const createSupabaseApi = (supabase: SupabaseDatabaseConfig, { isProduction = false } = {}) => {
-    const resources: RecordedResource[] = [];
-    const modules = new Map<unknown, unknown>();
-
-    modules.set(
-        CoreOutput,
-        pulumi.output({
-            eventBusName: "event-bus",
-            eventBusArn: "event-bus-arn",
-            fileManagerBucketId: "fm-bucket"
-        })
-    );
-    modules.set(VpcConfig, {
-        functionVpcConfig: pulumi.output({ subnetIds: [], securityGroupIds: [] }),
-        enabled: pulumi.output(false)
-    });
-
-    const app = {
-        env: { name: isProduction ? "prod" : "dev", isProduction },
-        paths: { workspace: "/project/.webiny/workspaces/apps/api" },
-        addResource(
-            type: unknown,
-            resource: Omit<RecordedResource, "type" | "output" | "opts"> & {
-                opts?: Record<string, any>;
-            }
-        ) {
-            const recorded: RecordedResource = {
-                type,
-                name: resource.name,
-                config: Object.defineProperty(resource.config, "clone", {
-                    value: () => ({ ...resource.config }),
-                    enumerable: false
-                }),
-                opts: resource.opts || {},
-                output: createFakeOutput(resource.name, resource.config)
-            };
-            resources.push(recorded);
-            return recorded;
-        },
-        addHandler() {
-            return pulumi.output("handler");
-        },
-        addModule(def: PulumiAppModuleDefinition<unknown, unknown>, config?: unknown) {
-            const created = def.run(app as never, config);
-            modules.set(def, created);
-            return created;
-        },
-        getModule(def: unknown) {
-            if (!modules.has(def)) {
-                throw new Error(`No module ${String((def as { name?: string }).name)}.`);
-            }
-            return modules.get(def);
-        }
-    };
-
-    // As `createApiPulumiApp`: the secrets first, then both functions of the bundle get the same env.
-    const secrets = app.addModule(ApiSupabaseSecrets as never, { supabase }) as ApiSupabaseSecrets;
-    const graphqlEnv = { DB_TABLE: "", ...supabase.toLambdaEnv(secrets.app.secret.output.arn) };
-    app.addModule(ApiGraphql as never, { env: graphqlEnv });
-    app.addModule(ApiGraphqlStream as never, { env: graphqlEnv });
-    app.addModule(ApiGraphqlWeb as never, {
-        namePrefix: "",
-        vpc: null,
-        env: getPostgresWebFunctionEnv(supabase)
-    });
-    app.addModule(ApiFileManager as never, { env: {}, functionUrl: true });
-    app.addModule(ApiBackgroundTask as never);
-    app.addModule(ApiSchemaSetup as never, {
-        supabase,
-        serviceManifests: [],
-        trigger: "deploy-1"
-    });
-
-    const one = (type: unknown, name: string) => {
-        const resource = resources.find(item => item.type === type && item.name === name);
-        expect(resource, `${name} is created`).toBeDefined();
-        return resource!;
-    };
-
-    /* Every function's env by name: the plain Lambda functions' and the web function's. */
-    const functionEnvs = async () => {
-        const envs: Record<string, Record<string, string>> = {};
-        for (const fn of resources.filter(resource => resource.type === aws.lambda.Function)) {
-            envs[fn.name] = (await resolve(fn.config.environment)).variables;
-        }
-        const revision = one(aws.lambdaweb.FunctionRevision, "graphql-web-revision");
-        envs["graphql-web"] = (await resolve(
-            revision.config.serviceConfig.environmentVariables
-        )) as Record<string, string>;
-        return envs;
-    };
-
-    return { resources, one, functionEnvs };
-};
 
 const PLAIN_LAMBDAS = ["background-task", "fm-download", "graphql", "graphql-stream"];
 
@@ -434,8 +366,18 @@ describe("the API's functions on <Infra.Supabase />", () => {
         }
     });
 
+    it("get no database env from the api app alone", async () => {
+        const envs = await createApiApp(EXTERNAL_POSTGRES).functionEnvs();
+
+        for (const [name, env] of Object.entries(envs)) {
+            const pgNames = Object.keys(env).filter(key => key.startsWith("WEBINY_PG_"));
+            expect(pgNames, name).toEqual(name === "graphql-web" ? ["WEBINY_PG_POOL_MAX"] : []);
+            expect(env, name).not.toHaveProperty("NODE_EXTRA_CA_CERTS");
+        }
+    });
+
     it("connect through the transaction pooler as the app role, verifying TLS with the Supabase CA", async () => {
-        const envs = await createSupabaseApi(SUPABASE).functionEnvs();
+        const envs = await createSupabaseApi().functionEnvs();
 
         expect(Object.keys(envs).sort()).toEqual(
             [...PLAIN_LAMBDAS, "graphql-web", "schema-setup"].sort()
@@ -457,7 +399,8 @@ describe("the API's functions on <Infra.Supabase />", () => {
     });
 
     it("store each role's password in a secret of its own, as the role's pooler user", async () => {
-        const api = createSupabaseApi(SUPABASE);
+        const api = createSupabaseApi();
+        api.create();
         const secrets = api.resources.filter(
             resource => resource.type === aws.secretsmanager.Secret
         );
@@ -468,10 +411,10 @@ describe("the API's functions on <Infra.Supabase />", () => {
 
         const stored = async (name: string) => {
             const version = api.one(aws.secretsmanager.SecretVersion, name);
-            expect(await resolve(version.config.secretId)).toBe(
+            expect(await resolve(version.raw.secretId)).toBe(
                 await resolve(api.one(aws.secretsmanager.Secret, name).output.id)
             );
-            const secretString = version.config.secretString as pulumi.Output<string>;
+            const secretString = version.raw.secretString as pulumi.Output<string>;
             // Encrypted in the Pulumi state.
             expect(await secretString.isSecret, name).toBe(true);
             return JSON.parse(await resolve(secretString));
@@ -490,15 +433,15 @@ describe("the API's functions on <Infra.Supabase />", () => {
     it("let a destroyed environment be deployed again at once, but keep production's secrets for 7 days", () => {
         const recovery = (api: ReturnType<typeof createSupabaseApi>) =>
             ["supabase-app-pg", "supabase-migrator-pg"].map(
-                name => api.one(aws.secretsmanager.Secret, name).config.recoveryWindowInDays
+                name => api.one(aws.secretsmanager.Secret, name).raw.recoveryWindowInDays
             );
 
-        expect(recovery(createSupabaseApi(SUPABASE))).toEqual([0, 0]);
+        expect(recovery(createSupabaseApi())).toEqual([0, 0]);
         expect(recovery(createSupabaseApi(SUPABASE, { isProduction: true }))).toEqual([7, 7]);
     });
 
     it("give the schema setup the session pooler as the migrator role, which no other function gets", async () => {
-        const envs = await createSupabaseApi(SUPABASE).functionEnvs();
+        const envs = await createSupabaseApi().functionEnvs();
 
         expect(envs["schema-setup"]).toMatchObject({ ...API_ENV, ...SETUP_ENV });
         expect(envs["schema-setup"].WEBINY_PG_SETUP_PORT).not.toBe(envs.graphql.WEBINY_PG_PORT);
@@ -508,17 +451,15 @@ describe("the API's functions on <Infra.Supabase />", () => {
             if (name === "schema-setup") {
                 continue;
             }
-            const setupNames = Object.keys(env).filter(
-                key => key.startsWith("WEBINY_PG_SETUP") || key.startsWith("WEBINY_PG_SET_")
-            );
+            const setupNames = Object.keys(env).filter(key => key.startsWith("WEBINY_PG_SETUP"));
             expect(setupNames, name).toEqual([]);
         }
     });
 
     it("keep a pool of 8 in the web function and 1 in the plain Lambda functions", async () => {
-        const envs = await createSupabaseApi(SUPABASE).functionEnvs();
+        const envs = await createSupabaseApi().functionEnvs();
         const custom = await createSupabaseApi(
-            SupabaseDatabaseConfig.fromExtension({ ...PARAMS, poolSize: 4 })
+            SupabaseConfig.fromParams({ ...PARAMS, poolSize: 4 })
         ).functionEnvs();
 
         expect(envs["graphql-web"].WEBINY_PG_POOL_MAX).toBe("8");
@@ -529,45 +470,51 @@ describe("the API's functions on <Infra.Supabase />", () => {
     });
 
     it("let the shared API role read only the app's secret", async () => {
-        const api = createSupabaseApi(SUPABASE);
-        const policy = api.one(aws.iam.RolePolicy, "api-lambda-pg-secret");
+        const api = createSupabaseApi();
+        api.create();
+        const policy = api.one(aws.iam.RolePolicy, "supabase-api-pg-secret");
 
-        expect(JSON.parse(await resolve(policy.config.policy as pulumi.Output<string>))).toEqual(
+        expect(await resolve(policy.raw.role)).toBe(
+            await resolve(api.one(aws.iam.Role, "api-lambda-role").output.id)
+        );
+        expect(JSON.parse(await resolve(policy.raw.policy as pulumi.Output<string>))).toEqual(
             createPostgresSecretPolicy([APP_SECRET])
+        );
+        // No policy for cluster secrets: there are none.
+        expect(api.resources.filter(resource => resource.name === "api-lambda-pg-secret")).toEqual(
+            []
         );
     });
 
     it("run the schema setup with its own role, the only one that can read the migrator's secret", async () => {
-        const api = createSupabaseApi(SUPABASE);
+        const api = createSupabaseApi();
+        api.create();
         const graphqlRole = api.one(aws.iam.Role, "api-lambda-role");
-        const setupRole = api.one(aws.iam.Role, "api-schema-setup-role");
-        const setupSecret = api.one(aws.iam.RolePolicy, "api-schema-setup-pg-secret");
+        const setupRole = api.one(aws.iam.Role, "supabase-schema-setup-role");
+        const setupSecret = api.one(aws.iam.RolePolicy, "supabase-schema-setup-pg-secret");
 
-        expect(await resolve(setupSecret.config.role)).toBe(await resolve(setupRole.output.id));
-        expect(JSON.parse(await resolve(setupSecret.config.policy as pulumi.Output<string>))).toEqual(
+        expect(await resolve(setupSecret.raw.role)).toBe(await resolve(setupRole.output.id));
+        expect(JSON.parse(await resolve(setupSecret.raw.policy as pulumi.Output<string>))).toEqual(
             createPostgresSecretPolicy([APP_SECRET, MIGRATOR_SECRET])
         );
 
         // The GraphQL function's policy, as the API role has.
         const attachment = (name: string) => api.one(aws.iam.RolePolicyAttachment, name);
-        const setupAttachment = attachment("api-schema-setup-role-policy");
-        const graphqlAttachment = attachment("api-lambda-role-policy");
-        expect(await resolve(setupAttachment.config.policyArn)).toBe(
-            await resolve(graphqlAttachment.config.policyArn)
+        expect(await resolve(attachment("supabase-schema-setup-role-policy").raw.policyArn)).toBe(
+            await resolve(attachment("api-lambda-role-policy").raw.policyArn)
         );
 
         const setupRoleArn = await resolve(setupRole.output.arn);
-        const graphqlRoleArn = await resolve(graphqlRole.output.arn);
         for (const fn of api.resources.filter(resource => resource.type === aws.lambda.Function)) {
-            const roleArn = await resolve(fn.config.role);
+            const roleArn = await resolve(fn.raw.role);
             if (fn.name === "schema-setup") {
                 expect(roleArn).toBe(setupRoleArn);
             } else {
                 expect(roleArn, fn.name).not.toBe(setupRoleArn);
             }
         }
-        expect(await resolve(api.one(aws.lambda.Function, "graphql").config.role)).toBe(
-            graphqlRoleArn
+        expect(await resolve(api.one(aws.lambda.Function, "graphql").raw.role)).toBe(
+            await resolve(graphqlRole.output.arn)
         );
 
         const invocation = api.one(aws.lambda.Invocation, "schema-setup");
@@ -581,7 +528,7 @@ describe("the API's functions on <Infra.Supabase />", () => {
     });
 
     it("create no Aurora cluster, RDS Proxy or VPC resources", () => {
-        const { resources } = createSupabaseApi(SUPABASE);
+        const { resources } = createSupabaseApi();
 
         const unwanted = resources.filter(resource =>
             [aws.rds.Cluster, aws.rds.Proxy, aws.ec2.Vpc, aws.ec2.SecurityGroup].includes(
@@ -589,6 +536,18 @@ describe("the API's functions on <Infra.Supabase />", () => {
             )
         );
         expect(unwanted).toEqual([]);
+    });
+
+    it("are connected by the package's ApiPulumi only when the project has <Infra.Supabase />", async () => {
+        const run = async (extensions: Array<[unknown, ExtensionParams]>) => {
+            const api = createApiApp(EXTERNAL_POSTGRES);
+            const handler = new SupabaseApiPulumiImpl(getProjectConfigService(extensions));
+            await handler.execute(api.app);
+            return api.resources.filter(resource => resource.type === aws.secretsmanager.Secret);
+        };
+
+        expect(await run([])).toEqual([]);
+        expect(await run([[SUPABASE_EXTENSION_TYPE, PARAMS]])).toHaveLength(2);
     });
 });
 
@@ -651,17 +610,28 @@ describe("the api build with <Infra.Supabase />", () => {
 });
 
 describe("watching the API with <Infra.Supabase />", () => {
-    it("is refused, naming <Infra.Supabase /> and the CA certificate in the deployed code", async () => {
-        const hook: ApiBeforeWatch.Interface = new RefuseApiWatchWithPostgresImpl(
-            getProjectConfigService([[SupabaseDatabase, PARAMS]]),
-            { get: () => ({ env: "dev" }) } as unknown as ProjectSdkParamsService.Interface
-        );
+    const sdkParams = {
+        get: () => ({ env: "dev" })
+    } as unknown as ProjectSdkParamsService.Interface;
 
-        const result = await failure(
-            Promise.resolve(hook.execute({ app: "api" } as ApiBeforeWatch.Params))
-        );
-        expect(result.reason).toBe("Cannot watch the API of a project that uses Postgres on AWS.");
+    it("is refused, naming <Infra.Supabase /> and the CA certificate in the deployed code", async () => {
+        const hook: ApiBeforeWatch.Interface = new RefuseApiWatchWithSupabaseImpl(sdkParams);
+
+        const result = await failure(() => hook.execute({ app: "api" } as ApiBeforeWatch.Params));
+        expect(result.reason).toBe("Cannot watch the API of a project that uses Supabase.");
         expect(result.message).toContain("<Infra.Supabase />");
         expect(result.message).toContain("CA certificate");
+    });
+
+    it("isn't refused by the Aurora check, which leaves an external database to its provider", async () => {
+        const config = toProjectConfig({
+            "Infra/ExternalPostgres": { storageFamily: "Supabase Postgres", poolSize: 8 }
+        });
+        const hook = new RefuseApiWatchWithPostgresImpl(
+            { execute: async () => config } as unknown as GetProjectConfigService.Interface,
+            sdkParams
+        );
+
+        await expect(hook.execute()).resolves.toBeUndefined();
     });
 });
