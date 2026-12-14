@@ -35,3 +35,11 @@ Keep the row and check it at Save. Don't block selecting another node, because t
 - **Brand-new empty rows** (no field picked) are still removed on save without an error, as in 142.
 
 If the per-node form can't hold unsaved rows when the user switches nodes, tell me before you build a block instead. Losing the row silently is never acceptable.
+
+## Status (plan 15, 2026-12-14)
+
+- 142: DONE (`db7c074aef`, `4b3879afa9`, `4108a3f602`). Admin-side check (the CMS API accepts an empty `eq` value as "is empty"); texts by input kind; "is empty" / "is not empty" exempt; untouched rows removed on save; focus on the row's value field.
+- 145: DONE (`4b3879afa9`, `4108a3f602`, `3505ad89e6`, `20f31eab58`). The editor keeps each node's incomplete rows across node switches; "Incomplete" warning Tag; "<title> · Condition without a value" in unsaved edits; Save checks all nodes, selects the first, focuses, toasts, and flags the rest "Fix errors". Rows hidden in Raw mode count as unsaved edits (the leave guard asks) but do not block save; a successful save drops them (ruling).
+- 143: DONE (`68aaf78bcf`). "Back to latest" in the header while an older revision is open; the banner keeps its text without an action; the drawer closes on open; the leave guard covers unsaved edits.
+- 144: DONE (`68aaf78bcf`). Detach, Duplicate as new menu and Delete menu are shown disabled with "Open the latest revision to use this." (permission reasons win); Copy node id stays enabled; Add child, Move and Delete are disabled with the read-only reason.
+- Browser check on dev (2026-12-14): all of the above pass; no console errors. Seen: a revision row in the drawer opens only through its ⋯ "Open"; the disabled "Delete menu" item keeps its destructive red text (admin-ui styling).
