@@ -1,9 +1,21 @@
 // @vitest-environment jsdom
-import React, { useCallback, useState } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import React from "react";
+import { useCallback } from "react";
+import { useState } from "react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { DiContainerProvider } from "@webiny/app";
 // Keep after `@webiny/app` (see WbPageForm.test.tsx).
 import { AdminUiProvider } from "@webiny/admin-ui";
@@ -14,7 +26,7 @@ import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderO
 import { WbPageListFormPresenterFeature } from "~/admin/presentation/WbPageListForm/feature.js";
 import { WbPageListForm } from "./WbPageListForm.js";
 
-/* No SVG transform in the test runner. */
+// No SVG transform in the test runner.
 vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/check.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
@@ -158,11 +170,13 @@ const setup = (options: ISetupOptions = {}): ISetup => {
     return { onChange };
 };
 
-const radio = (name: string): HTMLButtonElement =>
-    screen.getByRole("radio", { name }) as HTMLButtonElement;
+const radio = (name: string): HTMLButtonElement => {
+    return screen.getByRole<HTMLButtonElement>("radio", { name });
+};
 
-const limitInput = (): HTMLInputElement =>
-    screen.getByRole("spinbutton", { name: "Limit" }) as HTMLInputElement;
+const limitInput = (): HTMLInputElement => {
+    return screen.getByRole<HTMLInputElement>("spinbutton", { name: "Limit" });
+};
 
 const fieldKeys = (): (string | null)[] =>
     Array.from(document.querySelectorAll("[data-node-field]")).map(element =>
@@ -241,9 +255,9 @@ describe("WbPageListForm", () => {
         const where = { OR: [{ title_contains: "a" }, { path: "/b" }] };
         setup({ data: { where } });
 
-        const raw = (await screen.findByRole("textbox", {
+        const raw = await screen.findByRole<HTMLTextAreaElement>("textbox", {
             name: "Raw filter (JSON)"
-        })) as HTMLTextAreaElement;
+        });
         expect(JSON.parse(raw.value)).toEqual(where);
         expect(radio("Conditions").disabled).toBe(true);
         expect(screen.queryByText("Folder")).toBeNull();
@@ -255,8 +269,10 @@ describe("WbPageListForm", () => {
 
         fireEvent.click(radio("Raw"));
 
-        const raw = screen.getByRole("textbox", { name: "Raw filter (JSON)" });
-        expect(JSON.parse((raw as HTMLTextAreaElement).value)).toEqual({ folderId: "company" });
+        const raw = screen.getByRole<HTMLTextAreaElement>("textbox", {
+            name: "Raw filter (JSON)"
+        });
+        expect(JSON.parse(raw.value)).toEqual({ folderId: "company" });
     });
 
     it("shows a failed describe's text", async () => {
@@ -306,14 +322,16 @@ describe("WbPageListForm", () => {
         expect(radio("Newest first").disabled).toBe(true);
         expect(radio("Oldest first").disabled).toBe(true);
         expect(limitInput().disabled).toBe(true);
-        expect(
-            (screen.getByRole("button", { name: "Add condition" }) as HTMLButtonElement).disabled
-        ).toBe(true);
-        expect(
-            (screen.getByRole("button", { name: "Remove condition" }) as HTMLButtonElement).disabled
-        ).toBe(true);
-        for (const combobox of screen.getAllByRole("combobox")) {
-            expect((combobox as HTMLButtonElement).disabled).toBe(true);
+        const addCondition = screen.getByRole<HTMLButtonElement>("button", {
+            name: "Add condition"
+        });
+        expect(addCondition.disabled).toBe(true);
+        const removeCondition = screen.getByRole<HTMLButtonElement>("button", {
+            name: "Remove condition"
+        });
+        expect(removeCondition.disabled).toBe(true);
+        for (const combobox of screen.getAllByRole<HTMLButtonElement>("combobox")) {
+            expect(combobox.disabled).toBe(true);
         }
         await waitFor(() => expect(screen.getAllByRole("combobox").length).toBeGreaterThan(1));
     });

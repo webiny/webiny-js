@@ -1,15 +1,16 @@
-import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
 import type { WbPageData } from "~/admin/domain/WbPageData.js";
 import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
 import { SearchPagesUseCase } from "~/admin/features/SearchPages/abstractions.js";
 import { GetPagesByEntryIdsUseCase } from "~/admin/features/GetPagesByEntryIds/abstractions.js";
 import { WbPageFormPresenter as Abstraction } from "./abstractions.js";
-import type {
-    IWbPageFormPresenter,
-    WbPageFormInput,
-    WbPageFormVm,
-    WbPagePickedState
-} from "./abstractions.js";
+import type { IWbPageFormPresenter } from "./abstractions.js";
+import type { WbPageFormInput } from "./abstractions.js";
+import type { WbPageFormVm } from "./abstractions.js";
+import type { WbPagePickedState } from "./abstractions.js";
 
 const DEBOUNCE_MS = 300;
 
@@ -142,9 +143,11 @@ class WbPageFormPresenterImpl implements IWbPageFormPresenter {
         this.searchSequence += 1;
         this.readSequence += 1;
         this.searching = false;
-        // Forgets the followed id, so the next `init` (a remount under StrictMode or Fast Refresh)
-        // follows the stored page again: it keeps the page it already holds for that id, else reads
-        // it (a read cut off here is dropped).
+        /*
+         * Forgets the followed id, so the next `init` (a remount under StrictMode or Fast Refresh)
+         * follows the stored page again: it keeps the page it already holds for that id, else reads
+         * it (a read cut off here is dropped).
+         */
         this.entryId = undefined;
     }
 

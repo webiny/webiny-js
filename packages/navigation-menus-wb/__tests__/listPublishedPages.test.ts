@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { createDecorator, Result } from "@webiny/feature/api";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createDecorator } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { ListPublishedEntriesUseCase } from "@webiny/api-headless-cms/features/contentEntry/ListEntries/index.js";
@@ -10,10 +14,8 @@ import { PublishPageUseCase } from "@webiny/api-website-builder/features/pages/P
 import { TrashPageUseCase } from "@webiny/api-website-builder/features/pages/TrashPage/index.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
 import type { PageListWhere } from "~/api/domain/PageListQuery.js";
-import {
-    ListPublishedPagesUseCase,
-    type ListPublishedPagesInput
-} from "~/api/features/ListPublishedPages/abstractions.js";
+import { ListPublishedPagesUseCase } from "~/api/features/ListPublishedPages/abstractions.js";
+import { type ListPublishedPagesInput } from "~/api/features/ListPublishedPages/abstractions.js";
 import { useHandler } from "./helpers/useHandler.js";
 import { createLanguage } from "./helpers/createLanguage.js";
 
@@ -200,8 +202,10 @@ describe("ListPublishedPagesUseCase", () => {
         const first = await createPublished({ title: "First", path: "/first" });
         await createPublished({ title: "Second", path: "/second" });
         await createPublished({ title: "Third", path: "/third" });
-        // Republishing the oldest page must not reorder the list: `publishedOn` is the first
-        // publish, not the last.
+        /*
+         * Republishing the oldest page must not reorder the list: `publishedOn` is the first
+         * publish, not the last.
+         */
         const revision = await context.container
             .resolve(CreatePageRevisionFromUseCase)
             .execute({ id: first.id });

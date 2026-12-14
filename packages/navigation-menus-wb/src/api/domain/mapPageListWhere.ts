@@ -50,8 +50,10 @@ const mapNode = (node: PageListWhere): PageListCmsWhere => {
     if (node.OR) {
         out.OR = node.OR.map(mapNode);
     }
-    // The CMS renames only a top-level `location`, so the folder is written as `wbyAco_location`
-    // at every level.
+    /*
+     * The CMS renames only a top-level `location`, so the folder is written as `wbyAco_location`
+     * at every level.
+     */
     if (node.folderId !== undefined) {
         out.wbyAco_location = { folderId: node.folderId };
     }

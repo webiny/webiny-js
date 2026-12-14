@@ -1,13 +1,14 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { Result } from "@webiny/feature/api";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "@webiny/navigation-menus/api/contracts/index.js";
-import {
-    CreatePageUseCase,
-    PublishPageUseCase,
-    TrashPageUseCase
-} from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { CreatePageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { PublishPageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
+import { TrashPageUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
 import { CreateMenuUseCase } from "@webiny/navigation-menus/api/features/CreateMenu/abstractions.js";
 import { PublishMenuUseCase } from "@webiny/navigation-menus/api/features/PublishMenu/abstractions.js";
 import { GetWebsiteMenuUseCase } from "@webiny/navigation-menus/api/features/GetWebsiteMenu/abstractions.js";
@@ -46,7 +47,8 @@ describe("website builder node types in a menu build", () => {
     };
 
     const triggeredInput = (index: number): BuildGroupTaskInput => {
-        return tasks().triggered[index].input as BuildGroupTaskInput;
+        const input = tasks().triggered[index].input as BuildGroupTaskInput;
+        return input;
     };
 
     const buildLatestTriggered = async () => {

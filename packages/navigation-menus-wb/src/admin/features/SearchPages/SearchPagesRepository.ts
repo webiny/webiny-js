@@ -1,10 +1,8 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
-import {
-    SearchPagesGateway,
-    SearchPagesRepository as RepositoryAbstraction
-} from "./abstractions.js";
+import { SearchPagesGateway } from "./abstractions.js";
+import { SearchPagesRepository as RepositoryAbstraction } from "./abstractions.js";
 
 class SearchPagesRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: SearchPagesGateway.Interface) {}

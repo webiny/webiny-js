@@ -1,4 +1,5 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { NavigationPage } from "~/api/domain/NavigationPage.js";
 import type { PageListQuery } from "~/api/domain/PageListQuery.js";
 import type { WbNavigationPagesError } from "~/api/domain/errors.js";

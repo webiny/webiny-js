@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createDecorator } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
@@ -173,8 +176,10 @@ describe("ListPageTranslationsUseCase", () => {
         await new Promise(resolve => setTimeout(resolve, 20));
         await publish(second.id);
         await new Promise(resolve => setTimeout(resolve, 20));
-        // Republishing the older translation makes it the most recently published one, while
-        // `second` keeps the later first publish.
+        /*
+         * Republishing the older translation makes it the most recently published one, while
+         * `second` keeps the later first publish.
+         */
         const revision = await context.container
             .resolve(CreatePageRevisionFromUseCase)
             .execute({ id: first.id });

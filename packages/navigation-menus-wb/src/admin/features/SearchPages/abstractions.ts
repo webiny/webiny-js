@@ -4,8 +4,6 @@ import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { WbPageOption } from "~/admin/domain/WbPageOption.js";
 
-// Gateway
-
 export interface ISearchPagesGateway {
     execute(search: string, language: string | null): Promise<WbPageOption[]>;
 }
@@ -20,8 +18,6 @@ export namespace SearchPagesGateway {
     export type Error = GatewayError;
     export type Return = Promise<WbPageOption[]>;
 }
-
-// Repository
 
 export interface ISearchPagesRepositoryErrors {
     domain: DomainError;
@@ -45,8 +41,6 @@ export namespace SearchPagesRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<WbPageOption[], RepositoryError>>;
 }
-
-// Use Case
 
 export interface ISearchPagesErrors {
     domain: DomainError;

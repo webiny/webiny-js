@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { createDecorator, Result } from "@webiny/feature/api";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { createDecorator } from "@webiny/feature/api";
+import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
 import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index.js";

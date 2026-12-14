@@ -5,10 +5,8 @@ import { PageModelProvider } from "@webiny/api-website-builder/domain/page/abstr
 import { ListPagesUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
 import { NavigationPageView } from "~/api/domain/NavigationPageView.js";
 import { WbNavigationPagesError } from "~/api/domain/errors.js";
-import {
-    GetNavigationPagesByEntryIdsRepository as RepositoryAbstraction,
-    type GetNavigationPagesByEntryIdsQuery
-} from "./abstractions.js";
+import { GetNavigationPagesByEntryIdsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type GetNavigationPagesByEntryIdsQuery } from "./abstractions.js";
 
 class GetNavigationPagesByEntryIdsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -53,7 +51,8 @@ class GetNavigationPagesByEntryIdsRepositoryImpl implements RepositoryAbstractio
 
             return Result.ok(views);
         } catch (error) {
-            return Result.fail(new WbNavigationPagesError(error as Error));
+            const cause = error instanceof Error ? error : new Error(String(error));
+            return Result.fail(new WbNavigationPagesError(cause));
         }
     }
 }

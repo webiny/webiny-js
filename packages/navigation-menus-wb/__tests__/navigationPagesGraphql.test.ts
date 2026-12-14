@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createDecorator } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import type { ApiCoreContext } from "@webiny/api-core/types/core.js";
@@ -100,9 +103,28 @@ interface NavigationPageResult {
     languageMismatch: boolean;
 }
 
+interface PagesError {
+    code: string;
+    message: string;
+}
+
 interface PagesEnvelope {
     data: NavigationPageResult[] | null;
-    error: { code: string; message: string } | null;
+    error: PagesError | null;
+}
+
+interface PagesGraphqlBody {
+    data: {
+        navigationMenusWb: {
+            searchPages: PagesEnvelope;
+            getPagesByEntryIds: PagesEnvelope;
+        };
+    };
+}
+
+interface CreatedPage {
+    id: string;
+    entryId: string;
 }
 
 interface HandlerOptions {
@@ -133,7 +155,8 @@ const searchPages = async (
     const [body] = await createHandler(options).invoke({
         body: { query: SEARCH_PAGES, variables }
     });
-    return (body as any).data.navigationMenusWb.searchPages;
+    const response = body as PagesGraphqlBody;
+    return response.data.navigationMenusWb.searchPages;
 };
 
 const getPages = async (
@@ -143,7 +166,8 @@ const getPages = async (
     const [body] = await createHandler(options).invoke({
         body: { query: GET_PAGES, variables }
     });
-    return (body as any).data.navigationMenusWb.getPagesByEntryIds;
+    const response = body as PagesGraphqlBody;
+    return response.data.navigationMenusWb.getPagesByEntryIds;
 };
 
 const byEntryId = (pages: NavigationPageResult[] | null) => {
@@ -157,13 +181,13 @@ const byEntryId = (pages: NavigationPageResult[] | null) => {
 describe("navigationMenusWb pages GraphQL", () => {
     let context: ApiCoreContext;
     /** en, published. */
-    let home: { id: string; entryId: string };
+    let home: CreatedPage;
     /** en, published "About", then a draft revision "Company" at "/company". */
-    let about: { id: string; entryId: string };
+    let about: CreatedPage;
     /** en, never published. */
-    let draft: { id: string; entryId: string };
+    let draft: CreatedPage;
     /** de, published. */
-    let german: { id: string; entryId: string };
+    let german: CreatedPage;
 
     const createPage = async (title: string, path: string, language: string) => {
         const result = await context.container.resolve(CreatePageUseCase).execute({

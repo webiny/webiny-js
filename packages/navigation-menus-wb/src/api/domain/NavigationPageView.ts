@@ -35,9 +35,10 @@ export class NavigationPageView {
             published.set(entry.entryId, entry);
         }
         return params.latest.map(latest => {
+            const publishedEntry = published.get(latest.entryId) ?? null;
             const view = NavigationPageView.from({
                 latest,
-                published: published.get(latest.entryId) ?? null,
+                published: publishedEntry,
                 language: params.language
             });
             return view.toPage();

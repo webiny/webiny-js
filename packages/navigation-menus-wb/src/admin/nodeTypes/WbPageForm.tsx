@@ -1,6 +1,11 @@
-import React, { useCallback, useEffect } from "react";
+import React from "react";
+import { useCallback } from "react";
+import { useEffect } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, AutoComplete, Tag, Text } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { AutoComplete } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
 import type { NodeDataFormProps } from "@webiny/navigation-menus/exports/admin/navigation-menus.js";
 import type { WbPageOption } from "~/admin/domain/WbPageOption.js";

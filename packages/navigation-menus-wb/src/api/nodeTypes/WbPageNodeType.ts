@@ -1,7 +1,6 @@
-import {
-    NavigationNodeType,
-    type NavigationNodeLanguageMapping
-} from "@webiny/navigation-menus/api/contracts/index.js";
+import { NavigationNodeType } from "@webiny/navigation-menus/api/contracts/index.js";
+import { type NavigationNodeLanguageMapping } from "@webiny/navigation-menus/api/contracts/index.js";
+import type { NavigationPage } from "~/api/domain/NavigationPage.js";
 import { wbPageNodeDataSchema } from "~/api/domain/WbPageNodeData.js";
 import { ListPageTranslationsUseCase } from "~/api/features/ListPageTranslations/abstractions.js";
 import { ListPublishedPagesByEntryIdsUseCase } from "~/api/features/ListPublishedPagesByEntryIds/abstractions.js";
@@ -45,9 +44,10 @@ class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
             node,
             data: wbPageNodeDataSchema.safeParse(node.data)
         }));
-        const entryIds = [
-            ...new Set(parsed.flatMap(item => (item.data.success ? [item.data.data.entryId] : [])))
-        ];
+        const wantedIds = parsed.flatMap(item => {
+            return item.data.success ? [item.data.data.entryId] : [];
+        });
+        const entryIds = [...new Set(wantedIds)];
         const result = await this.listPublishedPages.execute(entryIds);
         if (result.isFail()) {
             throw result.error;
@@ -79,11 +79,10 @@ class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
             node,
             parsed: wbPageNodeDataSchema.safeParse(node.data)
         }));
-        const rootEntryIds = [
-            ...new Set(
-                parsed.flatMap(item => (item.parsed.success ? [item.parsed.data.rootEntryId] : []))
-            )
-        ];
+        const wantedRoots = parsed.flatMap(item => {
+            return item.parsed.success ? [item.parsed.data.rootEntryId] : [];
+        });
+        const rootEntryIds = [...new Set(wantedRoots)];
         const result = await this.listPageTranslations.execute({ rootEntryIds, language });
         if (result.isFail()) {
             throw result.error;
@@ -94,9 +93,10 @@ class WbPageNodeTypeImpl implements NavigationNodeType.Interface {
                 return { nodeId: node.id, data: null };
             }
             const { rootEntryId } = data.data;
-            const page = Object.hasOwn(result.value, rootEntryId)
-                ? result.value[rootEntryId]
-                : undefined;
+            let page: NavigationPage | undefined;
+            if (Object.hasOwn(result.value, rootEntryId)) {
+                page = result.value[rootEntryId];
+            }
             if (!page) {
                 return { nodeId: node.id, data: null };
             }

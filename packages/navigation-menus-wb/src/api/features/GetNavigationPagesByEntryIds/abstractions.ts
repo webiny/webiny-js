@@ -1,4 +1,5 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import { type Result } from "@webiny/feature/api";
 import type { ListPagesUseCase } from "@webiny/api-website-builder/exports/api/website-builder/page.js";
 import type { WbNavigationPage } from "~/api/domain/WbNavigationPage.js";
 import type { WbNavigationPagesError } from "~/api/domain/errors.js";

@@ -34,8 +34,10 @@ export const rewritePageListWherePaths = ({
             return value.endsWith("/") ? `/${rest}/` : `/${rest}`;
         }
         const path = PagePath.create(value).setLanguageCode(language, codes).toString();
-        // `setLanguageCode` drops the trailing slash when it replaces a code. The bare root has no
-        // slash: the translated home page is `/<code>`.
+        /*
+         * `setLanguageCode` drops the trailing slash when it replaces a code. The bare root has no
+         * slash: the translated home page is `/<code>`.
+         */
         const rewritten =
             value.length > 1 && value.endsWith("/") && !path.endsWith("/") ? `${path}/` : path;
         return rewritten.length > WB_PAGE_LIST_MAX_VALUE_LENGTH ? value : rewritten;
