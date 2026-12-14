@@ -1,5 +1,9 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { StatusTag } from "../../statusTag.js";
 import type { EditorHost } from "../EditorHost.js";
+
+/** What the drawer offers on a row: publish the latest, roll back to an older revision that was live. */
+export type RevisionPublishAction = "publish" | "rollback";
 
 /** One revision of the drawer; the view formats `savedOn` with `TimeAgo`. */
 export interface RevisionRow {
@@ -14,13 +18,11 @@ export interface RevisionRow {
     syncedFrom: string | null;
     savedOn: string;
     isLatest: boolean;
-    /** The published revision: the drawer tags it "Live". */
-    isLive: boolean;
+    /** "Live" for the published revision, "Unpublished" once it was live, else "Draft". */
+    statusTag: StatusTag;
     /** The revision the editor shows: the viewed one in a revision view, else the latest. */
     isCurrent: boolean;
-    /** Not the live revision: the drawer tags it "Draft". */
-    isDraft: boolean;
-    publishVisible: boolean;
+    publishAction: RevisionPublishAction | null;
     publishDisabledReason: string | null;
     unpublishVisible: boolean;
     unpublishDisabledReason: string | null;

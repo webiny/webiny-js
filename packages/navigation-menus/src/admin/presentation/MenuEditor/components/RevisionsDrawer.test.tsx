@@ -182,9 +182,12 @@ describe("RevisionsDrawer", () => {
         expect(screen.getByText("Revision 1")).toBeTruthy();
         expect(screen.getAllByText("Live")).toHaveLength(1);
         expect(screen.getAllByText("Current")).toHaveLength(1);
-        expect(screen.getAllByText("Draft")).toHaveLength(2);
+        expect(screen.getAllByText("Draft")).toHaveLength(1);
+        expect(screen.getAllByText("Unpublished")).toHaveLength(1);
         expect(tagClass("Live")).toContain("bg-success");
-        expect(tagClass("Current")).toContain("bg-neutral-muted");
+        expect(tagClass("Unpublished")).toContain("bg-neutral-light");
+        expect(tagClass("Draft")).toContain("bg-neutral-muted");
+        expect(tagClass("Current")).toContain("border-sm");
         expect(
             screen.getAllByText(
                 (_, element) =>
@@ -298,12 +301,37 @@ describe("RevisionsDrawer", () => {
         });
 
         const items = await openMenu(3);
-        const rollback = itemNamed(items, "Roll back to this revision");
+        const rollback = itemNamed(items, "Publish this revision");
         expect(rollback.getAttribute("aria-disabled")).not.toBe("true");
         expect(rollback.hasAttribute("data-disabled")).toBe(false);
         expect(describedReason(rollback)).toBeNull();
-        clickItem(items, "Roll back to this revision");
+        clickItem(items, "Publish this revision");
         expect(publishRevision).toHaveBeenCalledWith("main#0003", 3);
+    });
+
+    it("offers Publish this revision on the latest revision while an older one is open", async () => {
+        const { publishRevision } = await setup({
+            host: { viewingRevision: { id: "main#0001", version: 1, status: "unpublished" } }
+        });
+
+        const items = await openMenu(3);
+        expect(items.map(element => element.textContent)).toEqual([
+            "Open",
+            "Publish this revision",
+            "Delete revision"
+        ]);
+        clickItem(items, "Publish this revision");
+        expect(publishRevision).toHaveBeenCalledWith("main#0003", 3);
+    });
+
+    it("offers no publish or rollback on an older revision that was never live", async () => {
+        await setup({
+            host: { publishedRevisionId: "main#0001" },
+            items: [item(3, "draft", true), item(2, "draft", true), item(1, "published", true)]
+        });
+
+        const items = await openMenu(2);
+        expect(items.map(element => element.textContent)).toEqual(["Open", "Delete revision"]);
     });
 
     it("publishes a revision through the editor", async () => {

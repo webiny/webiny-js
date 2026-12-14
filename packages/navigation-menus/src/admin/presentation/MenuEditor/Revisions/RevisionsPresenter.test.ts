@@ -125,10 +125,9 @@ describe("RevisionsPresenter", () => {
                 syncedFrom: null,
                 savedOn: SAVED_ON,
                 isLatest: true,
-                isLive: false,
+                statusTag: { text: "Draft", variant: "neutral-muted" },
                 isCurrent: true,
-                isDraft: true,
-                publishVisible: false,
+                publishAction: null,
                 publishDisabledReason: null,
                 unpublishVisible: false,
                 unpublishDisabledReason: null,
@@ -143,10 +142,9 @@ describe("RevisionsPresenter", () => {
                 syncedFrom: null,
                 savedOn: SAVED_ON,
                 isLatest: false,
-                isLive: true,
+                statusTag: { text: "Live", variant: "success-light" },
                 isCurrent: false,
-                isDraft: false,
-                publishVisible: false,
+                publishAction: null,
                 publishDisabledReason: null,
                 unpublishVisible: true,
                 unpublishDisabledReason: null,
@@ -161,10 +159,9 @@ describe("RevisionsPresenter", () => {
                 syncedFrom: null,
                 savedOn: SAVED_ON,
                 isLatest: false,
-                isLive: false,
+                statusTag: { text: "Unpublished", variant: "neutral-light" },
                 isCurrent: false,
-                isDraft: true,
-                publishVisible: true,
+                publishAction: "rollback",
                 publishDisabledReason: null,
                 unpublishVisible: false,
                 unpublishDisabledReason: null,
@@ -203,17 +200,39 @@ describe("RevisionsPresenter", () => {
         expect(row(3).isCurrent).toBe(false);
     });
 
-    it("hides publish on the published and the current revision and shows unpublish only on the published one", async () => {
+    it("offers rollback on an older revision that was live, and nothing on the published and the current one", async () => {
         await setup();
 
-        expect(presenter.vm.rows.map(item => item.publishVisible)).toEqual([false, false, true]);
+        expect(presenter.vm.rows.map(item => item.publishAction)).toEqual([null, null, "rollback"]);
         expect(presenter.vm.rows.map(item => item.unpublishVisible)).toEqual([false, true, false]);
     });
 
     it("offers publish on the latest revision while another one is open", async () => {
         await setup({ viewingRevision: { id: "main#0001", version: 1, status: "unpublished" } });
 
-        expect(presenter.vm.rows.map(item => item.publishVisible)).toEqual([true, false, false]);
+        expect(presenter.vm.rows.map(item => item.publishAction)).toEqual(["publish", null, null]);
+    });
+
+    it("offers nothing on an older revision that was never live", async () => {
+        await setup({}, [item(3, "draft"), item(2, "draft"), item(1, "published")]);
+
+        expect(row(2).publishAction).toBeNull();
+    });
+
+    it("tags the published revision Live, an earlier live one Unpublished and the rest Draft", async () => {
+        await setup();
+
+        expect(row(2).statusTag).toEqual({ text: "Live", variant: "success-light" });
+        expect(row(1).statusTag).toEqual({ text: "Unpublished", variant: "neutral-light" });
+        expect(row(3).statusTag).toEqual({ text: "Draft", variant: "neutral-muted" });
+    });
+
+    it("marks the current revision apart from its status tag", async () => {
+        await setup({ viewingRevision: { id: "main#0001", version: 1, status: "unpublished" } });
+
+        expect(row(1).isCurrent).toBe(true);
+        expect(row(1).statusTag.text).toBe("Unpublished");
+        expect(row(1).publishAction).toBeNull();
     });
 
     describe("publish disabled reasons", () => {
@@ -223,7 +242,7 @@ describe("RevisionsPresenter", () => {
                 publishDisabledReason: "Open the latest revision to publish."
             });
 
-            expect(row(3).publishVisible).toBe(true);
+            expect(row(3).publishAction).toBe("publish");
             expect(row(3).publishDisabledReason).toBeNull();
         });
 
@@ -243,7 +262,7 @@ describe("RevisionsPresenter", () => {
                 publishDisabledReason: "Nothing to publish: the latest revision is live."
             });
 
-            expect(row(3).publishVisible).toBe(false);
+            expect(row(3).publishAction).toBeNull();
             expect(row(1).publishDisabledReason).toBeNull();
         });
 
