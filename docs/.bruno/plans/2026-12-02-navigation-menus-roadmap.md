@@ -1118,3 +1118,7 @@ Questions 139–141 are built (`docs/.bruno/plans/2026-12-14-navigation-menus-13
 142. A condition row with an empty value is left out of the query, so the save succeeds and the row is gone after a reload. Should Save be blocked with an error on the row (for example "Enter a value."), or should the row show a hint?
 143. Opening a revision from the Revisions drawer changes the page, so the drawer closes. Should it stay open?
 144. Menu actions (Detach, Duplicate as new menu, Delete menu) are hidden while an older revision is open. Keep that, or show them?
+
+### Plan 14 status (2026-12-14)
+
+Done (`865c2ea240`, `0e420eed59`, `9163ac7cf7`): the Raw filter applies once typing pauses; the URL rule lives in `src/shared/menuUrl.ts` for API and admin, and the template preview follows the trailing-slash setting (`EffectiveTrailingSlash`). OpenSearch and SQL runs of `navigationPagesGraphql`, `menuBuilder`, `preview`, `build`, `buildStatus` and `cmsNodes`: all pass, no code change. Not added: a build-level limit-area case (unreachable through save) and a folder-access page test (the WB test harness has no folder permissions). Browser check on dev: Save turns on while the raw textarea has focus, invalid JSON shows "This is not valid JSON.", generated URLs follow "Always add" / "Always remove"; the template field preview line itself was not found in the browser (unit tests cover it). Open: questions 142–144.
