@@ -13,7 +13,7 @@ import { WcpLicenseLoader } from "@webiny/api-core/features/wcp/WcpLicenseLoader
 import { HeadlessCmsFeature } from "@webiny/api-headless-cms";
 import { AcoHcmsFeature } from "@webiny/api-headless-cms-aco";
 import { HcmsTasksFeature } from "@webiny/api-headless-cms-tasks";
-import { CmsWorkflowsFeature } from "@webiny/api-headless-cms-workflows";
+import { CmsWorkflowsFeature } from "@webiny/workflows-cms/api";
 import { CmsSchedulerFeature } from "@webiny/api-headless-cms-scheduler";
 import { MailerFeature } from "@webiny/api-mailer";
 import { RecordLockingAppFeature } from "@webiny/api-record-locking";

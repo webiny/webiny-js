@@ -22,7 +22,6 @@
     "@webiny/app-graphql-playground": "0.0.0",
     "@webiny/app-headless-cms": "0.0.0",
     "@webiny/app-headless-cms-scheduler": "0.0.0",
-    "@webiny/app-headless-cms-workflows": "0.0.0",
     "@webiny/app-mailer": "0.0.0",
     "@webiny/app-record-locking": "0.0.0",
     "@webiny/app-scheduler": "0.0.0",
@@ -37,6 +36,7 @@
     "@webiny/lexical-theme": "0.0.0",
     "@webiny/plugins": "0.0.0",
     "@webiny/workflows": "0.0.0",
+    "@webiny/workflows-cms": "0.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

@@ -144,7 +144,7 @@
     {
       "files": [
         "packages/workflows/src/api/**/*.ts",
-        "packages/api-headless-cms-workflows/src/**/*.ts",
+        "packages/workflows-cms/src/api/**/*.ts",
         "packages/api-website-builder-workflows/src/**/*.ts"
       ],
       "rules": {

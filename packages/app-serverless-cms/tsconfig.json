@@ -11,7 +11,6 @@
     { "path": "../app-graphql-playground" },
     { "path": "../app-headless-cms" },
     { "path": "../app-headless-cms-scheduler" },
-    { "path": "../app-headless-cms-workflows" },
     { "path": "../app-mailer" },
     { "path": "../app-record-locking" },
     { "path": "../app-scheduler" },
@@ -24,7 +23,8 @@
     { "path": "../lexical-editor-actions" },
     { "path": "../lexical-theme" },
     { "path": "../plugins" },
-    { "path": "../workflows" }
+    { "path": "../workflows" },
+    { "path": "../workflows-cms" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -51,8 +51,6 @@
       "@webiny/app-headless-cms": ["../app-headless-cms/src"],
       "@webiny/app-headless-cms-scheduler/*": ["../app-headless-cms-scheduler/src/*"],
       "@webiny/app-headless-cms-scheduler": ["../app-headless-cms-scheduler/src"],
-      "@webiny/app-headless-cms-workflows/*": ["../app-headless-cms-workflows/src/*"],
-      "@webiny/app-headless-cms-workflows": ["../app-headless-cms-workflows/src"],
       "@webiny/app-mailer/*": ["../app-mailer/src/*"],
       "@webiny/app-mailer": ["../app-mailer/src"],
       "@webiny/app-record-locking/*": ["../app-record-locking/src/*"],
@@ -78,7 +76,9 @@
       "@webiny/plugins/*": ["../plugins/src/*"],
       "@webiny/plugins": ["../plugins/src"],
       "@webiny/workflows/*": ["../workflows/src/*"],
-      "@webiny/workflows": ["../workflows/src"]
+      "@webiny/workflows": ["../workflows/src"],
+      "@webiny/workflows-cms/*": ["../workflows-cms/src/*"],
+      "@webiny/workflows-cms": ["../workflows-cms/src"]
     }
   }
 }

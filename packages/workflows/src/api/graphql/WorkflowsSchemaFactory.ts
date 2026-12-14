@@ -665,7 +665,7 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
  * (R97, D132); the `editor` check lives there.
  */
 class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
-    public getSchemaKey = staticSchemaKey("api-workflows/WorkflowsSchemaFactoryImpl");
+    public getSchemaKey = staticSchemaKey("workflows/WorkflowsSchemaFactory");
 
     public async execute(builder: GraphQLSchemaFactory.SchemaBuilder): GraphQLSchemaFactory.Return {
         builder.addTypeDefs(SHARED_TYPE_DEFS);

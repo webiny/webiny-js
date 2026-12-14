@@ -13,7 +13,6 @@
     { "path": "../api-headless-cms-aco" },
     { "path": "../api-headless-cms-scheduler" },
     { "path": "../api-headless-cms-tasks" },
-    { "path": "../api-headless-cms-workflows" },
     { "path": "../api-kernel-core" },
     { "path": "../api-mailer" },
     { "path": "../api-record-locking" },
@@ -25,7 +24,8 @@
     { "path": "../background-tasks" },
     { "path": "../feature" },
     { "path": "../handler" },
-    { "path": "../workflows" }
+    { "path": "../workflows" },
+    { "path": "../workflows-cms" }
   ],
   "compilerOptions": {
     "rootDirs": ["./src", "./__tests__"],
@@ -56,8 +56,6 @@
       "@webiny/api-headless-cms-scheduler": ["../api-headless-cms-scheduler/src"],
       "@webiny/api-headless-cms-tasks/*": ["../api-headless-cms-tasks/src/*"],
       "@webiny/api-headless-cms-tasks": ["../api-headless-cms-tasks/src"],
-      "@webiny/api-headless-cms-workflows/*": ["../api-headless-cms-workflows/src/*"],
-      "@webiny/api-headless-cms-workflows": ["../api-headless-cms-workflows/src"],
       "@webiny/api-kernel-core/*": ["../api-kernel-core/src/*"],
       "@webiny/api-kernel-core": ["../api-kernel-core/src"],
       "@webiny/api-mailer/*": ["../api-mailer/src/*"],
@@ -81,7 +79,9 @@
       "@webiny/handler/*": ["../handler/src/*"],
       "@webiny/handler": ["../handler/src"],
       "@webiny/workflows/*": ["../workflows/src/*"],
-      "@webiny/workflows": ["../workflows/src"]
+      "@webiny/workflows": ["../workflows/src"],
+      "@webiny/workflows-cms/*": ["../workflows-cms/src/*"],
+      "@webiny/workflows-cms": ["../workflows-cms/src"]
     }
   }
 }

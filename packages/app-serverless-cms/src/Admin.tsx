@@ -18,7 +18,7 @@ import { Extension as WebsiteBuilder } from "@webiny/app-website-builder/Extensi
 import { SchedulerModule } from "@webiny/app-scheduler";
 import { CmsScheduler } from "@webiny/app-headless-cms-scheduler";
 import { WorkflowsAdminApp } from "@webiny/workflows/admin";
-import { CmsWorkflows } from "@webiny/app-headless-cms-workflows";
+import { CmsWorkflows } from "@webiny/workflows-cms/admin";
 import { WebsiteBuilderWorkflows } from "@webiny/app-website-builder-workflows";
 import type { Container } from "@webiny/di";
 import type { PluginCollection } from "@webiny/plugins/types.js";
