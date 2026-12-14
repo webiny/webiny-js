@@ -52,5 +52,5 @@ to be overridden by a subclass. A `private static` is fine when the step only ma
 that class's own process (`BulkItem.runInSlot`).
 
 A rule about a domain concept (a grant's validity, a code's format, a scope's parsing) goes on that
-concept's value object or entity in `domain/`. See
-[domain-is-objects-not-helpers.md](./domain-is-objects-not-helpers.md).
+concept's value object or entity in `domain/`. See the `webiny-api-architect` skill ("A `domain/`
+folder of exported functions").

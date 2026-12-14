@@ -28,5 +28,5 @@ export async function registerWebinyApiRequest(...) { /* ... */ }
 Composition steps, registration functions, and entry points ALWAYS get their own file.
 
 A few exported functions about one domain concept are not an exception to this rule. They are a
-value object that hasn't been written yet. Make them methods on that concept's class; see
-[domain-is-objects-not-helpers.md](./domain-is-objects-not-helpers.md).
+value object that hasn't been written yet. Make them methods on that concept's class; see the
+`webiny-api-architect` skill ("A `domain/` folder of exported functions").
