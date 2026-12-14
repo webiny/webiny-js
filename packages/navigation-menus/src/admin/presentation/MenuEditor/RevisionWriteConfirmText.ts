@@ -1,5 +1,7 @@
 import { SYNC_MODE_DRAFT_SENTENCE } from "./modeSwitchText.js";
 
+const COPIES_STAY_PUBLISHED_SENTENCE = "Its language copies stay published.";
+
 /**
  * The confirm of an unpublish or a rollback (Decision 17). A copy that switches to Draft gets the
  * sync mode sentence in the same dialog.
@@ -11,11 +13,16 @@ export class RevisionWriteConfirmText {
         readonly confirmLabel: string
     ) {}
 
-    static unpublish(menuTitle: string, switchesToDraft: boolean): RevisionWriteConfirmText {
-        const body = RevisionWriteConfirmText.body(
-            "The menu is removed from the website.",
-            switchesToDraft
-        );
+    static unpublish(
+        menuTitle: string,
+        switchesToDraft: boolean,
+        hasLanguageCopies: boolean
+    ): RevisionWriteConfirmText {
+        let text = "The menu is removed from the website.";
+        if (hasLanguageCopies) {
+            text = `${text} ${COPIES_STAY_PUBLISHED_SENTENCE}`;
+        }
+        const body = RevisionWriteConfirmText.body(text, switchesToDraft);
         return new RevisionWriteConfirmText(`Unpublish ${menuTitle}?`, body, "Unpublish");
     }
 

@@ -16,27 +16,20 @@ interface ISetupOptions {
 const blockedCopy = (
     menuId: string,
     title: string,
-    languageLabel: string,
-    statusLine: string
+    languageLabel: string
 ): MenuDeleteBlockedCopy => ({
     menuId,
     title,
     slug: "main",
     languageLabel,
-    statusLine,
     canDetach: true,
     detachDisabledReason: null,
     canDelete: true,
     deleteDisabledReason: null
 });
 
-const FRENCH = blockedCopy(
-    "main-fr",
-    "Menu principal",
-    "French",
-    "Draft · Publish (with original)"
-);
-const GERMAN = blockedCopy("main-de", "Hauptmenü", "German", "Changes pending · Manual");
+const FRENCH = blockedCopy("main-fr", "Menu principal", "French");
+const GERMAN = blockedCopy("main-de", "Hauptmenü", "German");
 
 const setup = (options: ISetupOptions = {}) => {
     const deleteMenu: Mock = vi.fn(async () => Result.ok(undefined));
@@ -176,7 +169,6 @@ describe("DeleteMenuPresenter", () => {
                         title: "copy-new",
                         slug: "",
                         languageLabel: "",
-                        statusLine: "",
                         canDetach: false,
                         detachDisabledReason: null,
                         canDelete: true,

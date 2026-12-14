@@ -1,3 +1,4 @@
+import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type {
     MenuEditToken,
     MenuGroupData,
@@ -18,6 +19,8 @@ export interface RevisionWritesHost {
     readonly record: MenuRecordData | null;
     readonly menu: MenuRevisionData | null;
     readonly group: MenuGroupData | null;
+    /** The language copies of the open menu's original; an open copy is among them. */
+    readonly copies: MenuCopyItem[];
     readonly saving: boolean;
     readonly dialog: EditorDialog | null;
     readonly lastLoadInput: MenuEditorLoadInput | null;

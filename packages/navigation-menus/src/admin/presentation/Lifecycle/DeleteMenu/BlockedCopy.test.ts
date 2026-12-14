@@ -65,7 +65,6 @@ describe("BlockedCopy", () => {
             title: "Hauptmenü",
             slug: "main",
             languageLabel: "German",
-            statusLine: "Changes pending · Manual",
             canDetach: true,
             detachDisabledReason: null,
             canDelete: true,
@@ -88,39 +87,23 @@ describe("BlockedCopy", () => {
         expect(copy.detachDisabledReason).toBe("You are not allowed to edit menus.");
         expect(copy.canDelete).toBe(false);
         expect(copy.deleteDisabledReason).toBe("This menu is still being duplicated.");
-        expect(copy.statusLine).toBe("Duplicating… · Manual");
     });
 
-    it("builds a line from a copy item with the status of the summaries' rule", () => {
+    it("builds a line from a copy item", () => {
         const context = { languageLabel: "German", permissions: ALLOWED };
 
         const published = BlockedCopy.fromCopyItem(createItem(), false, "main", context).toCopy();
-        const unpublished = BlockedCopy.fromCopyItem(
-            createItem({ status: "unpublished", syncMode: "draft" }),
-            false,
-            "main",
-            context
-        ).toCopy();
-        const draft = BlockedCopy.fromCopyItem(
-            createItem({ status: "draft", syncMode: "manual" }),
-            false,
-            "main",
-            context
-        ).toCopy();
 
         expect(published).toEqual({
             menuId: "main-de",
             title: "Hauptmenü",
             slug: "main",
             languageLabel: "German",
-            statusLine: "Published · Publish (with original)",
             canDetach: true,
             detachDisabledReason: null,
             canDelete: true,
             deleteDisabledReason: null
         });
-        expect(unpublished.statusLine).toBe("Unpublished · Draft");
-        expect(draft.statusLine).toBe("Draft · Manual");
     });
 
     it("takes the duplicating state of a copy item from its group", () => {
@@ -128,8 +111,6 @@ describe("BlockedCopy", () => {
             languageLabel: "German",
             permissions: ALLOWED
         }).toCopy();
-
-        expect(copy.statusLine).toBe("Duplicating… · Publish (with original)");
         expect(copy.canDetach).toBe(false);
         expect(copy.detachDisabledReason).toBe("This menu is still being duplicated.");
         expect(copy.canDelete).toBe(false);
@@ -145,7 +126,6 @@ describe("BlockedCopy", () => {
             title: "ghost",
             slug: "",
             languageLabel: "",
-            statusLine: "",
             canDetach: false,
             detachDisabledReason: null,
             canDelete: true,
