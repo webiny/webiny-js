@@ -2,14 +2,10 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/admin/domain/errors.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
-
-// Gateway
 
 export interface IGetMenuCopiesGateway {
     execute(menuId: string): Promise<MenuCopiesData | null>;
@@ -26,8 +22,6 @@ export namespace GetMenuCopiesGateway {
     export type Error = GatewayError;
     export type Return = Promise<MenuCopiesData | null>;
 }
-
-// Repository
 
 export interface IGetMenuCopiesRepositoryErrors {
     notFound: NavigationMenuNotFoundError;
@@ -52,8 +46,6 @@ export namespace GetMenuCopiesRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<MenuCopiesData, RepositoryError>>;
 }
-
-// Use Case
 
 export interface IGetMenuCopiesErrors {
     notFound: NavigationMenuNotFoundError;

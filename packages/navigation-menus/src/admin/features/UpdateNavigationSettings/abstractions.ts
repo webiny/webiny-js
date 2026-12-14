@@ -2,11 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuValidationError,
-    NavigationSettingsStaleError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/admin/domain/errors.js";
+import type { NavigationSettingsStaleError } from "~/admin/domain/errors.js";
 import type { UpdateNavigationSettingsResult } from "~/admin/domain/settings/UpdateNavigationSettingsResult.js";
 
 /**
@@ -18,8 +16,6 @@ export interface UpdateNavigationSettingsInput {
     global?: Record<string, unknown> | null;
     languages?: Record<string, Record<string, unknown> | null>;
 }
-
-// Gateway
 
 export interface IUpdateNavigationSettingsGateway {
     execute(input: UpdateNavigationSettingsInput): Promise<UpdateNavigationSettingsResult>;
@@ -36,8 +32,6 @@ export namespace UpdateNavigationSettingsGateway {
     export type Error = GatewayError;
     export type Return = Promise<UpdateNavigationSettingsResult>;
 }
-
-// Repository
 
 export interface IUpdateNavigationSettingsRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -66,8 +60,6 @@ export namespace UpdateNavigationSettingsRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<UpdateNavigationSettingsResult, RepositoryError>>;
 }
-
-// Use Case
 
 export interface IUpdateNavigationSettingsErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;

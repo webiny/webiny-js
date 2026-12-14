@@ -5,8 +5,6 @@ import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
 import type { CodeChanges } from "~/admin/domain/settings/CodeChanges.js";
 
-// Gateway
-
 export interface IGetCodeChangesGateway {
     execute(): Promise<CodeChanges>;
 }
@@ -21,8 +19,6 @@ export namespace GetCodeChangesGateway {
     export type Error = GatewayError;
     export type Return = Promise<CodeChanges>;
 }
-
-// Repository
 
 export interface IGetCodeChangesRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -44,8 +40,6 @@ export namespace GetCodeChangesRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<CodeChanges, RepositoryError>>;
 }
-
-// Use Case
 
 export interface IGetCodeChangesErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;

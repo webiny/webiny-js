@@ -2,18 +2,14 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuPersistenceError,
-    NavigationMenuValidationError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/admin/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/admin/domain/errors.js";
 
 export interface MenuSlugCheck {
     available: boolean;
     takenByTitle: string | null;
 }
-
-// Gateway
 
 export interface ICheckMenuSlugGateway {
     execute(slug: string, groupId?: string): Promise<MenuSlugCheck>;
@@ -29,8 +25,6 @@ export namespace CheckMenuSlugGateway {
     export type Error = GatewayError;
     export type Return = Promise<MenuSlugCheck>;
 }
-
-// Repository
 
 export interface ICheckMenuSlugRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -54,8 +48,6 @@ export namespace CheckMenuSlugRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<MenuSlugCheck, RepositoryError>>;
 }
-
-// Use Case
 
 export interface ICheckMenuSlugErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;

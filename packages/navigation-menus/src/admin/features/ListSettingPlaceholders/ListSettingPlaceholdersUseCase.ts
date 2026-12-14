@@ -1,7 +1,5 @@
-import {
-    ListSettingPlaceholdersRepository,
-    ListSettingPlaceholdersUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { ListSettingPlaceholdersRepository } from "./abstractions.js";
+import { ListSettingPlaceholdersUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class ListSettingPlaceholdersUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: ListSettingPlaceholdersRepository.Interface) {}

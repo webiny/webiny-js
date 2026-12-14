@@ -1,4 +1,5 @@
-import { RebuildMenuRepository, RebuildMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { RebuildMenuRepository } from "./abstractions.js";
+import { RebuildMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class RebuildMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: RebuildMenuRepository.Interface) {}

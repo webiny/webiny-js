@@ -1,8 +1,6 @@
-import {
-    UpdateMenuRepository,
-    UpdateMenuUseCase as UseCaseAbstraction,
-    type UpdateMenuInput
-} from "./abstractions.js";
+import { UpdateMenuRepository } from "./abstractions.js";
+import { UpdateMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { type UpdateMenuInput } from "./abstractions.js";
 
 class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: UpdateMenuRepository.Interface) {}

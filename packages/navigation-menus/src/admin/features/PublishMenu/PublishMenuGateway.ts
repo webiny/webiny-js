@@ -3,7 +3,8 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import type { MenuEditToken, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import { PublishMenuGateway as GatewayAbstraction } from "./abstractions.js";
 
 const PUBLISH_MENU = /* GraphQL */ `

@@ -5,8 +5,6 @@ import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { FolderDto } from "~/admin/domain/FolderDto.js";
 import type { FolderOption } from "~/admin/domain/FolderOption.js";
 
-// Gateway
-
 export interface IListFolderOptionsGateway {
     execute(type: string): Promise<FolderDto[]>;
 }
@@ -21,8 +19,6 @@ export namespace ListFolderOptionsGateway {
     export type Error = GatewayError;
     export type Return = Promise<FolderDto[]>;
 }
-
-// Repository
 
 export interface IListFolderOptionsRepositoryErrors {
     domain: DomainError;
@@ -43,8 +39,6 @@ export namespace ListFolderOptionsRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<FolderOption[], RepositoryError>>;
 }
-
-// Use Case
 
 export interface IListFolderOptionsErrors {
     domain: DomainError;

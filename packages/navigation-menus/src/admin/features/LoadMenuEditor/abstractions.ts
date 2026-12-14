@@ -2,17 +2,13 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/admin/domain/errors.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { MenuEditorLoad } from "~/admin/domain/MenuEditorLoad.js";
-
-// Gateway
 
 /** The three fields of the editor's load document, as the API answers them. */
 export interface LoadMenuEditorDto {
@@ -36,8 +32,6 @@ export namespace LoadMenuEditorGateway {
     export type Return = Promise<LoadMenuEditorDto>;
 }
 
-// Repository
-
 export interface ILoadMenuEditorRepositoryErrors {
     notFound: NavigationMenuNotFoundError;
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -60,8 +54,6 @@ export namespace LoadMenuEditorRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<MenuEditorLoad, RepositoryError>>;
 }
-
-// Use Case
 
 export interface ILoadMenuEditorErrors {
     notFound: NavigationMenuNotFoundError;

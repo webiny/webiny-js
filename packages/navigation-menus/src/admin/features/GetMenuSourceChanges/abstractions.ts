@@ -2,14 +2,10 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotACopyError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuNotACopyError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
 import type { MenuSourceChange } from "~/admin/domain/MenuSourceChange.js";
-
-// Gateway
 
 export interface IGetMenuSourceChangesGateway {
     execute(menuId: string): Promise<MenuSourceChange[]>;
@@ -25,8 +21,6 @@ export namespace GetMenuSourceChangesGateway {
     export type Error = GatewayError;
     export type Return = Promise<MenuSourceChange[]>;
 }
-
-// Repository
 
 export interface IGetMenuSourceChangesRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -51,8 +45,6 @@ export namespace GetMenuSourceChangesRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<MenuSourceChange[], RepositoryError>>;
 }
-
-// Use Case
 
 export interface IGetMenuSourceChangesErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;

@@ -2,13 +2,11 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuDuplicatingError,
-    NavigationMenuLanguageTakenError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuValidationError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuDuplicatingError } from "~/admin/domain/errors.js";
+import type { NavigationMenuLanguageTakenError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/admin/domain/errors.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 
@@ -17,8 +15,6 @@ export interface CreateMenuCopyInput {
     language: string;
     syncMode: SyncMode;
 }
-
-// Gateway
 
 export interface ICreateMenuCopyGateway {
     execute(input: CreateMenuCopyInput): Promise<MenuWriteResult>;
@@ -34,8 +30,6 @@ export namespace CreateMenuCopyGateway {
     export type Error = GatewayError;
     export type Return = Promise<MenuWriteResult>;
 }
-
-// Repository
 
 export interface ICreateMenuCopyRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -61,8 +55,6 @@ export namespace CreateMenuCopyRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<MenuWriteResult, RepositoryError>>;
 }
-
-// Use Case
 
 export interface ICreateMenuCopyErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;

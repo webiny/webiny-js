@@ -1,17 +1,16 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
-import {
-    UpdateMenuGateway,
-    UpdateMenuRepository as RepositoryAbstraction,
-    type UpdateMenuInput
-} from "./abstractions.js";
+import { UpdateMenuGateway } from "./abstractions.js";
+import { UpdateMenuRepository as RepositoryAbstraction } from "./abstractions.js";
+import { type UpdateMenuInput } from "./abstractions.js";
 
 class UpdateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(private readonly gateway: UpdateMenuGateway.Interface) {}
 
     async execute(input: UpdateMenuInput): RepositoryAbstraction.Return {
         try {
-            return Result.ok(await this.gateway.execute(input));
+            const dto = await this.gateway.execute(input);
+            return Result.ok(dto);
         } catch (error) {
             return Result.fail(DomainError.from(error));
         }

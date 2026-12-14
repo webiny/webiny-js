@@ -2,13 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
 import type { SettingPlaceholder } from "~/admin/domain/settings/SettingPlaceholder.js";
-
-// Gateway
 
 export interface IListSettingPlaceholdersGateway {
     execute(key: string, context: Record<string, unknown> | null): Promise<SettingPlaceholder[]>;
@@ -24,8 +20,6 @@ export namespace ListSettingPlaceholdersGateway {
     export type Error = GatewayError;
     export type Return = Promise<SettingPlaceholder[]>;
 }
-
-// Repository
 
 export interface IListSettingPlaceholdersRepositoryErrors {
     notFound: NavigationMenuNotFoundError;
@@ -53,8 +47,6 @@ export namespace ListSettingPlaceholdersRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<SettingPlaceholder[], RepositoryError>>;
 }
-
-// Use Case
 
 export interface IListSettingPlaceholdersErrors {
     notFound: NavigationMenuNotFoundError;

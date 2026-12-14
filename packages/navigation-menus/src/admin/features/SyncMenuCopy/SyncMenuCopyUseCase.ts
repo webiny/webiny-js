@@ -1,7 +1,5 @@
-import {
-    SyncMenuCopyRepository,
-    SyncMenuCopyUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { SyncMenuCopyRepository } from "./abstractions.js";
+import { SyncMenuCopyUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class SyncMenuCopyUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: SyncMenuCopyRepository.Interface) {}

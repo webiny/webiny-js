@@ -2,13 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotACopyError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError
-} from "~/admin/domain/errors.js";
-
-// Gateway
+import type { NavigationMenuNotACopyError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
 
 export interface ISyncMenuCopyGateway {
     execute(menuId: string): Promise<void>;
@@ -24,8 +20,6 @@ export namespace SyncMenuCopyGateway {
     export type Error = GatewayError;
     export type Return = Promise<void>;
 }
-
-// Repository
 
 export interface ISyncMenuCopyRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -49,8 +43,6 @@ export namespace SyncMenuCopyRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<void, RepositoryError>>;
 }
-
-// Use Case
 
 export interface ISyncMenuCopyErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;

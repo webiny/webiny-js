@@ -1,5 +1,6 @@
 import { createAbstraction } from "@webiny/feature/admin";
-import type { Result, DomainError } from "@webiny/feature/admin";
+import type { Result } from "@webiny/feature/admin";
+import type { DomainError } from "@webiny/feature/admin";
 import type { SettingKeySegment } from "~/admin/domain/settings/SettingKeySegment.js";
 
 export interface ISettingKeySegments {

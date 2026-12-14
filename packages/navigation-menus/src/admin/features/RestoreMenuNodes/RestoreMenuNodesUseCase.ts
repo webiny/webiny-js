@@ -1,8 +1,6 @@
-import {
-    RestoreMenuNodesRepository,
-    RestoreMenuNodesUseCase as UseCaseAbstraction,
-    type RestoreMenuNodesInput
-} from "./abstractions.js";
+import { RestoreMenuNodesRepository } from "./abstractions.js";
+import { RestoreMenuNodesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { type RestoreMenuNodesInput } from "./abstractions.js";
 
 class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: RestoreMenuNodesRepository.Interface) {}

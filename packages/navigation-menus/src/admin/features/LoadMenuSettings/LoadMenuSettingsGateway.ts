@@ -2,10 +2,8 @@ import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.
 import { unwrapGraphQLResponse } from "@webiny/app/features/graphqlClient/index.js";
 import type { GraphQLResponseEnvelopeError } from "@webiny/app/features/graphqlClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    MenuSettingsContext,
-    MenuSettingsLevel
-} from "~/admin/domain/settings/MenuSettingsContext.js";
+import type { MenuSettingsContext } from "~/admin/domain/settings/MenuSettingsContext.js";
+import type { MenuSettingsLevel } from "~/admin/domain/settings/MenuSettingsContext.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import { SETTINGS_FIELDS_SELECTION } from "~/admin/features/settingsFieldsSelection.js";
 import { LoadMenuSettingsGateway as GatewayAbstraction } from "./abstractions.js";

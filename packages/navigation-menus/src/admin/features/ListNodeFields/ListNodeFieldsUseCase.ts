@@ -1,7 +1,5 @@
-import {
-    ListNodeFieldsRepository,
-    ListNodeFieldsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { ListNodeFieldsRepository } from "./abstractions.js";
+import { ListNodeFieldsUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class ListNodeFieldsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: ListNodeFieldsRepository.Interface) {}

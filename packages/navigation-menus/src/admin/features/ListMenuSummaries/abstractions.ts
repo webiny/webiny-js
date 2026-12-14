@@ -2,13 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuPersistenceError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/admin/domain/errors.js";
 import type { MenuSummaryList } from "~/admin/domain/MenuSummary.js";
-
-// Gateway
 
 export interface IListMenuSummariesGateway {
     execute(): Promise<MenuSummaryList>;
@@ -24,8 +20,6 @@ export namespace ListMenuSummariesGateway {
     export type Error = GatewayError;
     export type Return = Promise<MenuSummaryList>;
 }
-
-// Repository
 
 export interface IListMenuSummariesRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -48,8 +42,6 @@ export namespace ListMenuSummariesRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<MenuSummaryList, RepositoryError>>;
 }
-
-// Use Case
 
 export interface IListMenuSummariesErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;

@@ -1,7 +1,5 @@
-import {
-    GetMenuCopiesRepository,
-    GetMenuCopiesUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { GetMenuCopiesRepository } from "./abstractions.js";
+import { GetMenuCopiesUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class GetMenuCopiesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: GetMenuCopiesRepository.Interface) {}

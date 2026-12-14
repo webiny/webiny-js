@@ -4,8 +4,6 @@ import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
 import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
 
-// Gateway
-
 export interface IRebuildAllMenusGateway {
     execute(): Promise<void>;
 }
@@ -20,8 +18,6 @@ export namespace RebuildAllMenusGateway {
     export type Error = GatewayError;
     export type Return = Promise<void>;
 }
-
-// Repository
 
 export interface IRebuildAllMenusRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -43,8 +39,6 @@ export namespace RebuildAllMenusRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<void, RepositoryError>>;
 }
-
-// Use Case
 
 export interface IRebuildAllMenusErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;

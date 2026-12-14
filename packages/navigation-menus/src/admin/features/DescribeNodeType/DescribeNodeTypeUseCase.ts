@@ -1,7 +1,5 @@
-import {
-    DescribeNodeTypeRepository,
-    DescribeNodeTypeUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { DescribeNodeTypeRepository } from "./abstractions.js";
+import { DescribeNodeTypeUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class DescribeNodeTypeUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: DescribeNodeTypeRepository.Interface) {}

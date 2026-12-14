@@ -1,7 +1,5 @@
-import {
-    GetCodeChangesRepository,
-    GetCodeChangesUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { GetCodeChangesRepository } from "./abstractions.js";
+import { GetCodeChangesUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class GetCodeChangesUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: GetCodeChangesRepository.Interface) {}

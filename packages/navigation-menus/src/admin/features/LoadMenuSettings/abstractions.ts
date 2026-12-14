@@ -2,13 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
 import type { MenuSettingsContext } from "~/admin/domain/settings/MenuSettingsContext.js";
-
-// Gateway
 
 export interface ILoadMenuSettingsGateway {
     execute(menuId: string): Promise<MenuSettingsContext>;
@@ -24,8 +20,6 @@ export namespace LoadMenuSettingsGateway {
     export type Error = GatewayError;
     export type Return = Promise<MenuSettingsContext>;
 }
-
-// Repository
 
 export interface ILoadMenuSettingsRepositoryErrors {
     notFound: NavigationMenuNotFoundError;
@@ -48,8 +42,6 @@ export namespace LoadMenuSettingsRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<MenuSettingsContext, RepositoryError>>;
 }
-
-// Use Case
 
 export interface ILoadMenuSettingsErrors {
     notFound: NavigationMenuNotFoundError;

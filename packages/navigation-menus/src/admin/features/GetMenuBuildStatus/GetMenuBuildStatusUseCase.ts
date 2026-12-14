@@ -1,7 +1,5 @@
-import {
-    GetMenuBuildStatusRepository,
-    GetMenuBuildStatusUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { GetMenuBuildStatusRepository } from "./abstractions.js";
+import { GetMenuBuildStatusUseCase as UseCaseAbstraction } from "./abstractions.js";
 
 class GetMenuBuildStatusUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(private readonly repository: GetMenuBuildStatusRepository.Interface) {}

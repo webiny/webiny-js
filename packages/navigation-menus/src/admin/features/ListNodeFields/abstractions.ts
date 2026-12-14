@@ -2,13 +2,9 @@ import { createAbstraction } from "@webiny/feature/admin";
 import type { Result } from "@webiny/feature/admin";
 import type { DomainError } from "@webiny/feature/admin";
 import type { GatewayError } from "@webiny/app/errors/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuPersistenceError
-} from "~/admin/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/admin/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/admin/domain/errors.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
-
-// Gateway
 
 export interface IListNodeFieldsGateway {
     execute(): Promise<NodeFieldsData>;
@@ -24,8 +20,6 @@ export namespace ListNodeFieldsGateway {
     export type Error = GatewayError;
     export type Return = Promise<NodeFieldsData>;
 }
-
-// Repository
 
 export interface IListNodeFieldsRepositoryErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
@@ -48,8 +42,6 @@ export namespace ListNodeFieldsRepository {
     export type Error = RepositoryError;
     export type Return = Promise<Result<NodeFieldsData, RepositoryError>>;
 }
-
-// Use Case
 
 export interface IListNodeFieldsErrors {
     notAuthorized: NavigationMenuNotAuthorizedError;
