@@ -12,6 +12,7 @@ export const isOwnerHeartbeatFresh = (
     if (!owner || !owner.ownerToken || !owner.heartbeatAt) {
         return false;
     }
-    const age = now.getTime() - new Date(owner.heartbeatAt).getTime();
+    const heartbeat = new Date(owner.heartbeatAt);
+    const age = now.getTime() - heartbeat.getTime();
     return age < OWNER_STALE_AFTER_MS;
 };

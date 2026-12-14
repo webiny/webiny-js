@@ -58,27 +58,33 @@ interface NavigationMenuPersistenceErrorData {
     originalData?: unknown;
 }
 
+interface ErrorWithStorageDetails extends Error {
+    code?: string;
+    data?: unknown;
+}
+
 export class NavigationMenuPersistenceError extends BaseError<NavigationMenuPersistenceErrorData> {
     override readonly code = "NavigationMenus/Menu/PersistenceError" as const;
 
-    constructor(error: Error) {
-        super({ message: error.message, data: { originalMessage: error.message } });
+    constructor(error: Error, data?: NavigationMenuPersistenceErrorData) {
+        super({ message: error.message, data: data ?? { originalMessage: error.message } });
     }
 
     static from(error: unknown): NavigationMenuPersistenceError {
         if (error instanceof Error) {
-            const instance = new NavigationMenuPersistenceError(error);
+            const source: ErrorWithStorageDetails = error;
             const data: NavigationMenuPersistenceErrorData = {
                 originalMessage: error.message,
-                originalCode: (error as any).code,
-                originalData: (error as any).data
+                originalCode: source.code,
+                originalData: source.data
             };
-            (instance as any).data = data;
+            const instance = new NavigationMenuPersistenceError(error, data);
             instance.stack = error.stack;
             return instance;
         }
 
-        return new NavigationMenuPersistenceError(new Error(String(error)));
+        const cause = new Error(String(error));
+        return new NavigationMenuPersistenceError(cause);
     }
 }
 
@@ -126,11 +132,14 @@ export class NavigationMenuStaleError extends BaseError<NavigationMenuStaleError
     override readonly code = "NavigationMenus/Menu/Stale" as const;
 
     constructor(cause: NavigationMenuStaleCause, lastSave?: MenuLastSave) {
+        const data: NavigationMenuStaleErrorData = { cause };
+        if (lastSave) {
+            data.savedBy = lastSave.savedBy;
+            data.savedOn = lastSave.savedOn;
+        }
         super({
             message: "The navigation menu was changed in the meantime.",
-            data: lastSave
-                ? { cause, savedBy: lastSave.savedBy, savedOn: lastSave.savedOn }
-                : { cause }
+            data
         });
     }
 }

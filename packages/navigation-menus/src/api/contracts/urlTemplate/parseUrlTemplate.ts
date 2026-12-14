@@ -68,7 +68,10 @@ function isValidFormat(format: string): boolean {
 
 function hasForbiddenCharacter(template: string): boolean {
     for (const char of template) {
-        const code = char.codePointAt(0) as number;
+        const code = char.codePointAt(0);
+        if (code === undefined) {
+            continue;
+        }
         if (code <= 0x20 || code === 0x7f || (code >= 0x80 && code <= 0x9f)) {
             return true;
         }

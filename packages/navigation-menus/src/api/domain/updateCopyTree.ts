@@ -1,7 +1,8 @@
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { MappedNodeData } from "./MappedNodeData.js";
 import type { NodeTypeLookup } from "./NodeTypeLookup.js";
-import { remapCandidates, remapCopyTree } from "./remapCopyTree.js";
+import { remapCandidates } from "./remapCopyTree.js";
+import { remapCopyTree } from "./remapCopyTree.js";
 import { syncCopyTree } from "./syncCopyTree.js";
 import type { CopyTreeChange } from "./syncCopyTree.js";
 import { flattenNodes } from "./tree.js";

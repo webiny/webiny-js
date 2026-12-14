@@ -1,6 +1,7 @@
 import { isSafeMenuUrl } from "~/api/contracts/index.js";
 import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
-import { buildMenuUrl, isAbsoluteMenuValue } from "./urls.js";
+import { buildMenuUrl } from "./urls.js";
+import { isAbsoluteMenuValue } from "./urls.js";
 import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 
 export interface ResolvedNodeUrl {
@@ -21,11 +22,18 @@ export function resolveNodeUrl(
         return undefined;
     }
 
-    const baseUrl = settings.value("baseUrl") as string | undefined;
-    const url = buildMenuUrl(trimmed, {
-        baseUrl,
-        trailingSlash: settings.value("trailingSlash") as TrailingSlashMode | undefined
-    });
+    const rawBaseUrl = settings.value("baseUrl");
+    const baseUrl = typeof rawBaseUrl === "string" ? rawBaseUrl : undefined;
+    const rawTrailingSlash = settings.value("trailingSlash");
+    let trailingSlash: TrailingSlashMode | undefined;
+    if (
+        rawTrailingSlash === "leave" ||
+        rawTrailingSlash === "add" ||
+        rawTrailingSlash === "remove"
+    ) {
+        trailingSlash = rawTrailingSlash;
+    }
+    const url = buildMenuUrl(trimmed, { baseUrl, trailingSlash });
     if (url === undefined || !isSafeMenuUrl(url)) {
         return undefined;
     }

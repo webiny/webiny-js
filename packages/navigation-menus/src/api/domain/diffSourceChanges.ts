@@ -4,7 +4,8 @@ import { linkedCopyNodes } from "./linkedCopyNodes.js";
 import { movedNodeIds } from "./movedNodeIds.js";
 import { nodeTextHash } from "./nodeTextHash.js";
 import { tombstonedSourceIds } from "./tombstonedSourceIds.js";
-import { deepEqual, walkNodes } from "./tree.js";
+import { deepEqual } from "./tree.js";
+import { walkNodes } from "./tree.js";
 
 export type MenuSourceChangeKind = "added" | "moved" | "renamed" | "relinked" | "removed";
 

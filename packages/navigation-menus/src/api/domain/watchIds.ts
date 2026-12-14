@@ -1,10 +1,8 @@
-import type { INavigationNodeType, NavigationMenuNode } from "~/api/contracts/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { NodeTypeLookup } from "./NodeTypeLookup.js";
 
 /** Watch ids of a tree's nodes; tombstones (`excludedFromSync`) and their subtrees watch nothing. */
-export function collectWatchIds(
-    tree: NavigationMenuNode[],
-    getType: (type: string) => INavigationNodeType | undefined
-): string[] {
+export function collectWatchIds(tree: NavigationMenuNode[], getType: NodeTypeLookup): string[] {
     const watchIds: string[] = [];
     const collect = (nodes: NavigationMenuNode[]) => {
         for (const node of nodes) {

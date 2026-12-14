@@ -1,8 +1,6 @@
-import type {
-    NavigationBuildFingerprint,
-    NavigationNodeIssues,
-    ResolvedNavigationNode
-} from "./resolvedMenu.js";
+import type { NavigationBuildFingerprint } from "./resolvedMenu.js";
+import type { NavigationNodeIssues } from "./resolvedMenu.js";
+import type { ResolvedNavigationNode } from "./resolvedMenu.js";
 
 export interface NavigationMenuBuildKey {
     slug: string;

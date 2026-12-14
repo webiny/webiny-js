@@ -1,6 +1,7 @@
 import type { ZodType } from "zod";
 import type { NavigationMenuNode } from "../NodeType/types.js";
-import type { UrlTemplateKey, UrlTemplateWarning } from "../urlTemplate/types.js";
+import type { UrlTemplateKey } from "../urlTemplate/types.js";
+import type { UrlTemplateWarning } from "../urlTemplate/types.js";
 
 export type NavigationSettingsLevel = "node" | "menu" | "language" | "global";
 
@@ -45,7 +46,7 @@ export interface NavigationSettingsFieldPreviewInput {
 
 export interface NavigationSettingsFieldPreview {
     url?: string;
-    /** "invalidTemplate" | "missingValue" | "invalidDate" | "invalidValue" | "noEntry" | "unsafeUrl" | "noLanguage" */
+    /** "invalidTemplate" | "missingValue" | "invalidDate" | "invalidValue" | "noEntry" | "unsafeUrl" | "noLanguage". */
     reason?: string;
     /** The placeholder that could not be filled. */
     placeholder?: string;

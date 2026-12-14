@@ -6,10 +6,8 @@ import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.j
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { PreviewListNodesUseCase } from "~/api/features/PreviewListNodes/abstractions.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 
 interface DescribeNodeTypeArgs {
     type: string;
@@ -122,16 +120,15 @@ class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
                     if (!(await permissions.canRead("menu"))) {
                         return new ErrorResponse(new NavigationMenuNotAuthorizedError());
                     }
-                    return new Response(
-                        nodeTypes.list().map(nodeType => ({
-                            type: nodeType.type,
-                            label: nodeType.label,
-                            group: nodeType.group ?? null,
-                            languageAware: nodeType.languageAware,
-                            expands: nodeType.expands,
-                            overridableSettings: nodeType.overridableSettings ?? []
-                        }))
-                    );
+                    const items = nodeTypes.list().map(nodeType => ({
+                        type: nodeType.type,
+                        label: nodeType.label,
+                        group: nodeType.group ?? null,
+                        languageAware: nodeType.languageAware,
+                        expands: nodeType.expands,
+                        overridableSettings: nodeType.overridableSettings ?? []
+                    }));
+                    return new Response(items);
                 };
             }
         });
@@ -155,7 +152,8 @@ class NavigationNodeTypesSchema_ implements GraphQLSchemaFactory.Interface {
                         return new ErrorResponse(new NavigationMenuNotFoundError(args.type));
                     }
                     try {
-                        return new Response(await nodeType.describe(args.input ?? {}));
+                        const description = await nodeType.describe(args.input ?? {});
+                        return new Response(description);
                     } catch (error) {
                         return new ErrorResponse(error);
                     }

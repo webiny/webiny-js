@@ -2,7 +2,8 @@ import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { MappedNodeData } from "./MappedNodeData.js";
 import type { CopyTreeChange } from "./syncCopyTree.js";
 import { toSourceTree } from "./sourceTree.js";
-import { deepEqual, flattenNodes } from "./tree.js";
+import { deepEqual } from "./tree.js";
+import { flattenNodes } from "./tree.js";
 
 export interface RemapCopyTreeInput {
     copyTree: NavigationMenuNode[];
@@ -19,8 +20,10 @@ const isCandidate = (node: NavigationMenuNode, dead: Set<string>, live: Set<stri
     live.has(node.sourceNodeId) &&
     (Boolean(node.missingTranslation) || dead.has(node.id));
 
-const liveSourceNodes = (input: RemapCopyTreeInput): NavigationMenuNode[] =>
-    flattenNodes(toSourceTree(input.sourceTree));
+const liveSourceNodes = (input: RemapCopyTreeInput): NavigationMenuNode[] => {
+    const sourceTree = toSourceTree(input.sourceTree);
+    return flattenNodes(sourceTree);
+};
 
 /** Source nodes to map: linked to a candidate copy node whose source node still exists. */
 export const remapCandidates = (input: RemapCopyTreeInput): NavigationMenuNode[] => {
@@ -29,8 +32,8 @@ export const remapCandidates = (input: RemapCopyTreeInput): NavigationMenuNode[]
     const live = new Set(sourceNodes.map(node => node.id));
     const linked = new Set<string>();
     for (const node of flattenNodes(input.copyTree)) {
-        if (isCandidate(node, dead, live)) {
-            linked.add(node.sourceNodeId as string);
+        if (node.sourceNodeId !== undefined && isCandidate(node, dead, live)) {
+            linked.add(node.sourceNodeId);
         }
     }
     return sourceNodes.filter(node => linked.has(node.id));
@@ -42,14 +45,15 @@ export const remapCopyTree = (
     mapped: MappedNodeData
 ): CopyTreeChange => {
     const dead = new Set(input.deadNodeIds);
-    const live = new Set(liveSourceNodes(input).map(node => node.id));
+    const sourceNodes = liveSourceNodes(input);
+    const live = new Set(sourceNodes.map(node => node.id));
     const remap = (nodes: NavigationMenuNode[]): NavigationMenuNode[] =>
         nodes.map(node => {
             const children = remap(node.children);
-            if (!isCandidate(node, dead, live)) {
+            if (node.sourceNodeId === undefined || !isCandidate(node, dead, live)) {
                 return { ...node, children };
             }
-            const data = mapped.get(node.sourceNodeId as string);
+            const data = mapped.get(node.sourceNodeId);
             if (!data) {
                 return { ...node, children };
             }

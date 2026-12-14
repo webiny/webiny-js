@@ -7,10 +7,8 @@ import { UpdateNavigationSettingsUseCase } from "~/api/features/UpdateNavigation
 import { GetMenuEffectiveSettingsUseCase } from "~/api/features/GetMenuEffectiveSettings/abstractions.js";
 import { SettingsFieldRegistry } from "~/api/features/SettingsFieldRegistry/abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 import { isValidSettingsKey } from "~/api/contracts/index.js";
 
 interface IUpdateSettingsArgs {
@@ -26,13 +24,19 @@ interface IPreviewSettingArgs extends ISettingKeyArgs {
     value: string;
 }
 
+interface IMenuEffectiveSettingsArgs {
+    menuId: string;
+    revision?: string;
+}
+
 interface ISettingKeyResolverParams<TArgs> {
     args: TArgs;
 }
 
 const toContext = (context: unknown): Record<string, unknown> => {
     if (typeof context === "object" && context !== null && !Array.isArray(context)) {
-        return context as Record<string, unknown>;
+        const record = context as Record<string, unknown>;
+        return record;
     }
     return {};
 };
@@ -207,14 +211,13 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
                     ) {
                         return new ErrorResponse(new NavigationMenuNotAuthorizedError());
                     }
-                    return new Response(
-                        fields.list().map(field => ({
-                            key: field.key,
-                            label: field.label,
-                            group: field.group,
-                            description: field.description
-                        }))
-                    );
+                    const items = fields.list().map(field => ({
+                        key: field.key,
+                        label: field.label,
+                        group: field.group,
+                        description: field.description
+                    }));
+                    return new Response(items);
                 };
             }
         });
@@ -238,19 +241,16 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
                         return new ErrorResponse(new NavigationMenuNotFoundError(args.key));
                     }
                     try {
-                        const placeholders = await field.placeholders({
-                            key: args.key,
-                            context: toContext(args.context)
-                        });
-                        return new Response(
-                            placeholders.map(placeholder => ({
-                                key: placeholder.name,
-                                label: placeholder.label,
-                                kind: placeholder.kind,
-                                uniquePerEntry: placeholder.uniquePerEntry ?? false,
-                                warning: placeholder.warning ?? null
-                            }))
-                        );
+                        const context = toContext(args.context);
+                        const placeholders = await field.placeholders({ key: args.key, context });
+                        const items = placeholders.map(placeholder => ({
+                            key: placeholder.name,
+                            label: placeholder.label,
+                            kind: placeholder.kind,
+                            uniquePerEntry: placeholder.uniquePerEntry ?? false,
+                            warning: placeholder.warning ?? null
+                        }));
+                        return new Response(items);
                     } catch (error) {
                         return new ErrorResponse(error);
                     }
@@ -292,13 +292,13 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
                         });
                     }
                     try {
-                        return new Response(
-                            await field.preview({
-                                key: args.key,
-                                value: parsed.data,
-                                context: toContext(args.context)
-                            })
-                        );
+                        const context = toContext(args.context);
+                        const preview = await field.preview({
+                            key: args.key,
+                            value: parsed.data,
+                            context
+                        });
+                        return new Response(preview);
                     } catch (error) {
                         return new ErrorResponse(error);
                     }
@@ -306,7 +306,7 @@ class NavigationSettingsSchema_ implements GraphQLSchemaFactory.Interface {
             }
         });
 
-        builder.addResolver<{ menuId: string; revision?: string }>({
+        builder.addResolver<IMenuEffectiveSettingsArgs>({
             path: "NavigationMenusQuery.getMenuEffectiveSettings",
             dependencies: [GetMenuEffectiveSettingsUseCase],
             resolver: (getEffective: GetMenuEffectiveSettingsUseCase.Interface) => {
