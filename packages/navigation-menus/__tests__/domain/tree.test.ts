@@ -1,6 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
-import { walkNodes, flattenNodes, findNode, changedNodeIds } from "~/api/domain/tree.js";
+import { walkNodes } from "~/api/domain/tree.js";
+import { flattenNodes } from "~/api/domain/tree.js";
+import { findNode } from "~/api/domain/tree.js";
+import { changedNodeIds } from "~/api/domain/tree.js";
 
 const node = (id: string, children: NavigationMenuNode[] = [], data = {}): NavigationMenuNode => ({
     id,

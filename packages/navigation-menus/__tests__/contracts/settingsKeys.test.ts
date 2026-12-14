@@ -1,9 +1,9 @@
-import { describe, it, expect } from "vitest";
-import {
-    isValidSettingsKey,
-    isValidSettingsFieldKey,
-    matchesSettingsFieldKey
-} from "~/api/contracts/index.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { isValidSettingsKey } from "~/api/contracts/index.js";
+import { isValidSettingsFieldKey } from "~/api/contracts/index.js";
+import { matchesSettingsFieldKey } from "~/api/contracts/index.js";
 
 describe("settings keys", () => {
     it("validates concrete keys", () => {

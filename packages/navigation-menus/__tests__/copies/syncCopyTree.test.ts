@@ -1,9 +1,9 @@
-import { describe, it, expect } from "vitest";
-import type {
-    NavigationMenuNode,
-    NavigationNodeType,
-    NavigationOverridableSetting
-} from "~/api/contracts/index.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { NavigationNodeType } from "~/api/contracts/index.js";
+import type { NavigationOverridableSetting } from "~/api/contracts/index.js";
 import { syncCopyTree } from "~/api/domain/syncCopyTree.js";
 import type { CopyTreeChange } from "~/api/domain/syncCopyTree.js";
 import { cloneMenuTree } from "~/api/domain/cloneMenuTree.js";
@@ -14,11 +14,9 @@ import { findNode } from "~/api/domain/tree.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
-import {
-    TestLinkNodeType,
-    TestListNodeType,
-    TestPageNodeType
-} from "~tests/helpers/buildNodeTypes.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestListNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
 
 interface TypeStub {
     languageAware: boolean;
@@ -396,8 +394,8 @@ describe("syncCopyTree", () => {
                 c.register(TestLinkNodeType);
             }
         }).handle();
-        const registry = container.resolve(NodeTypeRegistry) as NodeTypeRegistry.Interface;
-        const validator = container.resolve(MenuTreeValidator) as MenuTreeValidator.Interface;
+        const registry = container.resolve(NodeTypeRegistry);
+        const validator = container.resolve(MenuTreeValidator);
         const realGetType: NodeTypeLookup = type => registry.get(type);
 
         const source = [

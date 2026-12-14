@@ -1,12 +1,19 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/api";
-import { GetTaskUseCase, ListTasksUseCase } from "@webiny/background-tasks/api";
+import { GetTaskUseCase } from "@webiny/background-tasks/api";
+import { ListTasksUseCase } from "@webiny/background-tasks/api";
 import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js";
 import { BuildTaskStatus as BuildTaskStatusImplementation } from "~/api/features/BuildTaskStatus/BuildTaskStatus.js";
 
+interface TaskListWhere {
+    id_in?: string[];
+}
+
 interface TaskListCall {
-    where?: { id_in?: string[] };
+    where?: TaskListWhere;
 }
 
 const createStatus = (getResult: Result<any, any>, listResult: Result<any, any>) => {
@@ -20,7 +27,7 @@ const createStatus = (getResult: Result<any, any>, listResult: Result<any, any>)
         }
     });
     container.register(BuildTaskStatusImplementation);
-    const status = container.resolve(BuildTaskStatus) as BuildTaskStatus.Interface;
+    const status = container.resolve(BuildTaskStatus);
     return { status, listCalls };
 };
 

@@ -1,17 +1,19 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import {
-    TestLinkNodeType,
-    TestPageNodeType,
-    resetBuildNodeTypeCalls,
-    testPageTranslations
-} from "~tests/helpers/buildNodeTypes.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
+import { testPageTranslations } from "~tests/helpers/buildNodeTypes.js";
 import { publishLatest } from "~tests/helpers/menus.js";
-import { runBuildTask, NoopTaskService } from "~/testing/index.js";
+import { runBuildTask } from "~/testing/index.js";
+import { NoopTaskService } from "~/testing/index.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
@@ -23,14 +25,10 @@ import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/api/features/CreateMenuCopy/abstractions.js";
 import { DetachMenuCopyUseCase } from "~/api/features/DetachMenuCopy/abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import type {
-    NavigationMenuGroupCreateInput,
-    NavigationMenuGroupPatch
-} from "~/api/domain/NavigationMenuGroup.js";
-import type {
-    NavigationMenuSettingsRecord,
-    NavigationMenuSettingsStorageInput
-} from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuGroupCreateInput } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroupPatch } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 interface RecordHooks {
     /** Records `listByGroup` still shows instead of the stored ones. */
@@ -260,10 +258,10 @@ describe("DetachMenuCopyUseCase", () => {
         expect(record.adoptRequestedAt).toBeUndefined();
 
         const triggered = ctx.tasks.triggered.slice(before);
-        expect(triggered.map(task => (task.input as BuildGroupTaskInput).groupKey)).toEqual([
-            ctx.root.menuId,
-            ctx.copy.menuId
-        ]);
+        const groupKeys = triggered
+            .map(task => task.input as BuildGroupTaskInput)
+            .map(input => input.groupKey);
+        expect(groupKeys).toEqual([ctx.root.menuId, ctx.copy.menuId]);
 
         await runTriggered(ctx, before);
         expect((await ctx.builds.get({ slug: "main", language: "de" })).value).toBeNull();
@@ -402,9 +400,10 @@ describe("DetachMenuCopyUseCase", () => {
 
         expect(result.isOk()).toBe(true);
         const triggered = ctx.tasks.triggered.slice(before);
-        expect(triggered.map(task => (task.input as BuildGroupTaskInput).groupKey)).toEqual([
-            ctx.copy.menuId
-        ]);
+        const groupKeys = triggered
+            .map(task => task.input as BuildGroupTaskInput)
+            .map(input => input.groupKey);
+        expect(groupKeys).toEqual([ctx.copy.menuId]);
         expect((await ctx.records.get(ctx.copy.menuId)).value!.source).toBeUndefined();
     });
     describe("copy flags in the tree", () => {

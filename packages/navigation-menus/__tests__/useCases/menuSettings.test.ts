@@ -1,17 +1,19 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import type { Container } from "@webiny/di";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { tokenOf } from "~tests/helpers/menus.js";
-import {
-    TestEntryTemplateSettingsField,
-    TestOverrideNodeType,
-    TestTemplateSettingsField,
-    templateValidateCalls
-} from "~tests/helpers/settings.js";
+import { TestEntryTemplateSettingsField } from "~tests/helpers/settings.js";
+import { TestOverrideNodeType } from "~tests/helpers/settings.js";
+import { TestTemplateSettingsField } from "~tests/helpers/settings.js";
+import { templateValidateCalls } from "~tests/helpers/settings.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
-import { UpdateMenuRepository, UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
+import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
+import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 
 const NODE_ID = "node-aaaaaa";
@@ -53,7 +55,8 @@ interface ValidationErrorLike {
 }
 
 const issuesOf = (error: unknown): NavigationMenuValidationIssue[] => {
-    return (error as ValidationErrorLike).data.issues;
+    const validationError = error as ValidationErrorLike;
+    return validationError.data.issues;
 };
 
 const storedMenu = async (container: Container, menuId: string) => {

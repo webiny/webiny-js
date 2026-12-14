@@ -161,14 +161,11 @@ const readOptions = (): Options => {
     return { prefix, listModelId, listField };
 };
 
-const apiUrl = process.env.WEBINY_API_URL;
-const apiKey = process.env.WEBINY_API_KEY;
-if (!apiUrl || !apiKey) {
-    fail(
-        "Set WEBINY_API_URL (the GraphQL endpoint of the deployed API) and WEBINY_API_KEY " +
-            "(an API key with navigation menus full access) and run again."
-    );
-}
+const missingEnvironmentMessage =
+    "Set WEBINY_API_URL (the GraphQL endpoint of the deployed API) and WEBINY_API_KEY " +
+    "(an API key with navigation menus full access) and run again.";
+const apiUrl: string = process.env.WEBINY_API_URL || fail(missingEnvironmentMessage);
+const apiKey: string = process.env.WEBINY_API_KEY || fail(missingEnvironmentMessage);
 
 const post = async (url: string, query: string, variables: object): Promise<GraphQLData> => {
     const response = await fetch(url, {
@@ -182,7 +179,7 @@ const post = async (url: string, query: string, variables: object): Promise<Grap
     if (!response.ok) {
         return fail(`HTTP ${response.status} from the API: ${await response.text()}`);
     }
-    const envelope = (await response.json()) as GraphQLEnvelope;
+    const envelope: GraphQLEnvelope = await response.json();
     if (envelope.errors?.length || !envelope.data) {
         return fail(`GraphQL error: ${JSON.stringify(envelope.errors ?? envelope)}`);
     }
@@ -190,13 +187,13 @@ const post = async (url: string, query: string, variables: object): Promise<Grap
 };
 
 const request = async (query: string, variables: object): Promise<WriteResponse> => {
-    const data = await post(apiUrl as string, query, variables);
+    const data = await post(apiUrl, query, variables);
     const [operation] = Object.values(data.navigationMenus);
     return operation as unknown as WriteResponse;
 };
 
 /** The CMS manage endpoint sits next to the main one: `/graphql` becomes `/cms/manage`. */
-const cmsUrl = (apiUrl as string).replace(/\/graphql\/?$/, "/cms/manage");
+const cmsUrl = apiUrl.replace(/\/graphql\/?$/, "/cms/manage");
 
 /** A CMS manage or website builder operation: the single field under its namespace, unwrapped. */
 const unwrapEnvelope = (label: string, envelope: Envelope): unknown => {
@@ -222,7 +219,7 @@ const nestedOperation = async (
     query: string,
     variables: object = {}
 ): Promise<unknown> => {
-    const data = await post(apiUrl as string, query, variables);
+    const data = await post(apiUrl, query, variables);
     const [operation] = Object.values(data[namespace]);
     return unwrapEnvelope(label, operation as unknown as Envelope);
 };
@@ -315,13 +312,17 @@ interface ContentModelGroup {
     slug: string;
 }
 
+interface FieldRenderer {
+    name: string;
+}
+
 interface ContentModelField {
     id: string;
     fieldId: string;
     type: string;
     label: string;
     storageId?: string;
-    renderer: { name: string };
+    renderer: FieldRenderer;
     settings?: Record<string, unknown>;
 }
 
@@ -333,14 +334,28 @@ interface SeedModel {
     fields: ContentModelField[];
 }
 
+interface ModelListing {
+    models: ModelRef[];
+}
+
 interface ContentModelState {
     layout: string[][];
     fields: ContentModelField[];
 }
 
+interface BuildLanguageError {
+    message: string;
+}
+
+interface BuildLanguageStatus {
+    language: string;
+    builtAt: string | null;
+    error: BuildLanguageError | null;
+}
+
 interface BuildStatus {
     building: boolean;
-    languages: { language: string; builtAt: string | null; error: { message: string } | null }[];
+    languages: BuildLanguageStatus[];
     nodeIssues: unknown;
 }
 
@@ -423,7 +438,7 @@ const findNavigationModel = async (): Promise<ModelRef | undefined> => {
                 }
             }
         `
-    )) as { models: ModelRef[] };
+    )) as ModelListing;
     return data.models.find(model => model.modelId === "code-article") ?? data.models[0];
 };
 
@@ -934,9 +949,15 @@ interface SettingsState {
     hash: string;
 }
 
+interface SettingsWarning {
+    level: string;
+    key: string;
+    message: string;
+}
+
 interface SettingsUpdated {
     hash: string;
-    warnings: { level: string; key: string; message: string }[];
+    warnings: SettingsWarning[];
 }
 
 const SEED_LANGUAGE = "de";

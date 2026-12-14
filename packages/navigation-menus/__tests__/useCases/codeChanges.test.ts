@@ -1,15 +1,16 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import { Result } from "@webiny/feature/api";
 import type { Container } from "@webiny/di";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import {
-    TestLinkNodeType,
-    TestExtraNodeType,
-    buildFingerprintFailure,
-    buildNodeTypeCalls,
-    resetBuildNodeTypeCalls
-} from "~tests/helpers/buildNodeTypes.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestExtraNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { buildFingerprintFailure } from "~tests/helpers/buildNodeTypes.js";
+import { buildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
+import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
 import { publishLatest } from "~tests/helpers/menus.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { MenuBuildRepository } from "~/api/features/MenuBuilds/abstractions.js";
@@ -18,6 +19,7 @@ import { BuildFingerprint } from "~/api/features/BuildFingerprint/abstractions.j
 import { GetCodeChangesUseCase } from "~/api/features/GetCodeChanges/abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import type { NavigationBuildFingerprint } from "~/api/domain/resolvedMenu.js";
+import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 
 const node = (id: string, type = "testLink", model = "model-a"): NavigationMenuNode => ({
     id,
@@ -76,7 +78,7 @@ const ListPageWithCursor = MenuBuildRepository.createDecorator({
     dependencies: []
 });
 
-const setup = async (permissions?: any[], withCursor = false) => {
+const setup = async (permissions?: SecurityPermission[], withCursor = false) => {
     const { container } = await useHandler({
         permissions,
         register: (c: Container) => {

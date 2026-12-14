@@ -1,16 +1,18 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { Container } from "@webiny/di";
-import {
-    IdentityContext,
-    AnonymousIdentity
-} from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { IdentityContext } from "@webiny/api-core/features/security/IdentityContext/index.js";
+import { AnonymousIdentity } from "@webiny/api-core/features/security/IdentityContext/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { useGraphQLHandler } from "~tests/helpers/useGraphQLHandler.js";
 import type { UseGraphQLHandlerParams } from "~tests/helpers/useGraphQLHandler.js";
 import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
-import { createCopy, publishLatest } from "~tests/helpers/menus.js";
-import { runBuildTask, NoopTaskService } from "~/testing/index.js";
+import { createCopy } from "~tests/helpers/menus.js";
+import { publishLatest } from "~tests/helpers/menus.js";
+import { runBuildTask } from "~/testing/index.js";
+import { NoopTaskService } from "~/testing/index.js";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import { NavigationMenuNodeExtension } from "~/exports/api/navigation-menus.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
@@ -178,6 +180,15 @@ const query = async (
     return response;
 };
 
+interface NodeRow {
+    id: string;
+    parentId: string | null;
+}
+
+interface FieldRow {
+    name: string;
+}
+
 describe("Website menu GraphQL", () => {
     it("lists nodes depth-first with parentId", async () => {
         const { container } = await buildHandler();
@@ -191,7 +202,7 @@ describe("Website menu GraphQL", () => {
         expect(result.error).toBeNull();
         expect(result.data.slug).toBe("site-tree");
         expect(result.data.language).toBeNull();
-        expect(result.data.nodes.map((n: any) => [n.id, n.parentId])).toEqual([
+        expect(result.data.nodes.map((n: NodeRow) => [n.id, n.parentId])).toEqual([
             ["node-a", null],
             ["node-a1", "node-a"],
             ["node-a2", "node-a"],
@@ -213,7 +224,7 @@ describe("Website menu GraphQL", () => {
         const de = await query(GET_NAVIGATION_MENU, { slug: "site-lang", language: "de" });
         const deResult = de.data.navigationMenus.getNavigationMenu;
         expect(deResult.data.language).toBe("de");
-        expect(deResult.data.nodes.map((n: any) => n.id)).toEqual(["node-de"]);
+        expect(deResult.data.nodes.map((n: NodeRow) => n.id)).toEqual(["node-de"]);
 
         const fr = await query(GET_NAVIGATION_MENU, { slug: "site-lang", language: "fr" });
         expect(fr.data.navigationMenus.getNavigationMenu.error.code).toBe(
@@ -224,7 +235,7 @@ describe("Website menu GraphQL", () => {
         const none = await query(GET_NAVIGATION_MENU, { slug: "site-lang" });
         const noneResult = none.data.navigationMenus.getNavigationMenu;
         expect(noneResult.data.language).toBeNull();
-        expect(noneResult.data.nodes.map((n: any) => n.id)).toEqual(["node-root"]);
+        expect(noneResult.data.nodes.map((n: NodeRow) => n.id)).toEqual(["node-root"]);
     });
 
     it("drops extension keys of removed fields and returns null for missing ones", async () => {
@@ -317,16 +328,16 @@ describe("Website menu GraphQL", () => {
         );
         const result = response.data.navigationMenus.getNavigationMenu;
         expect(result.error).toBeNull();
-        expect(result.data.nodes.map((n: any) => n.id)).toEqual(["node-a"]);
+        expect(result.data.nodes.map((n: NodeRow) => n.id)).toEqual(["node-a"]);
     });
 
     it("has no extensions field or type without registered node fields", async () => {
         const response = await query(INTROSPECT, {});
-        expect(response.data.node.fields.map((f: any) => f.name)).not.toContain("extensions");
+        expect(response.data.node.fields.map((f: FieldRow) => f.name)).not.toContain("extensions");
         expect(response.data.extensions).toBeNull();
 
         const withFields = await query(INTROSPECT, {}, { register: c => c.register(QueryFields) });
-        expect(withFields.data.node.fields.map((f: any) => f.name)).toContain("extensions");
+        expect(withFields.data.node.fields.map((f: FieldRow) => f.name)).toContain("extensions");
         expect(withFields.data.extensions).toEqual({ name: "NavigationMenuNodeExtensions" });
     });
 });

@@ -1,6 +1,10 @@
-import { describe, it, expect } from "vitest";
-import type { NavigationMenuNode, NavigationNodeType } from "~/api/contracts/index.js";
-import { cloneMenuTree, cloneMenuNode } from "~/api/domain/cloneMenuTree.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { NavigationNodeType } from "~/api/contracts/index.js";
+import { cloneMenuTree } from "~/api/domain/cloneMenuTree.js";
+import { cloneMenuNode } from "~/api/domain/cloneMenuTree.js";
 import type { CloneMenuTreeInput } from "~/api/domain/cloneMenuTree.js";
 import type { NodeTypeLookup } from "~/api/domain/NodeTypeLookup.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
@@ -20,8 +24,11 @@ const stubs: Record<string, TypeStub> = {
 const getType: NodeTypeLookup = type =>
     stubs[type] as unknown as NavigationNodeType.Interface | undefined;
 
-const node = (partial: Partial<NavigationMenuNode> & { id: string; type: string }) =>
-    ({ data: {}, extensions: {}, children: [], ...partial }) as NavigationMenuNode;
+const node = (
+    partial: Partial<NavigationMenuNode> & { id: string; type: string }
+): NavigationMenuNode => {
+    return { data: {}, extensions: {}, children: [], ...partial };
+};
 
 const input = (
     sourceTree: NavigationMenuNode[],

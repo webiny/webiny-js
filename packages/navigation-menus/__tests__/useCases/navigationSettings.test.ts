@@ -1,19 +1,21 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { createCacheKey } from "@webiny/utils";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import type { SecurityPermission } from "@webiny/api-core/types/security.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import { NAVIGATION_SETTINGS_MODEL_ID, ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
+import { NAVIGATION_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
+import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
 import { hashNavigationSettings } from "~/api/domain/NavigationSettings.js";
 import { GetNavigationSettingsUseCase } from "~/api/features/GetNavigationSettings/abstractions.js";
-import {
-    NavigationSettingsAfterUpdateEventHandler,
-    UpdateNavigationSettingsUseCase
-} from "~/api/features/UpdateNavigationSettings/abstractions.js";
+import { NavigationSettingsAfterUpdateEventHandler } from "~/api/features/UpdateNavigationSettings/abstractions.js";
+import { UpdateNavigationSettingsUseCase } from "~/api/features/UpdateNavigationSettings/abstractions.js";
 import type { NavigationSettingsAfterUpdatePayload } from "~/api/features/UpdateNavigationSettings/abstractions.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 import type { NavigationSettingsValues } from "~/api/domain/settings.js";
+import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 const setup = async (params?: Parameters<typeof useHandler>[0]) => {
     const { container } = await useHandler(params).handle();
@@ -33,7 +35,8 @@ interface ValidationErrorLike {
 }
 
 const issuesOf = (error: unknown): NavigationMenuValidationIssue[] => {
-    return (error as ValidationErrorLike).data.issues;
+    const validationError = error as ValidationErrorLike;
+    return validationError.data.issues;
 };
 
 const hashOf = async (get: GetNavigationSettingsUseCase.Interface): Promise<string> => {
@@ -141,7 +144,8 @@ describe("NavigationSettings", () => {
         });
         expect(result.isFail()).toBe(true);
         expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
-        const issues = (result.error as any).data.issues as { path: string }[];
+        const error = result.error as NavigationMenuValidationError;
+        const issues = error.data.issues;
         expect(issues.map(issue => issue.path)).toEqual(["global.baseUrl"]);
 
         expect((await get.execute()).value).toEqual(before);

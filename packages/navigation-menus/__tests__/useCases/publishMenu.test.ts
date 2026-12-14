@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import type { Container } from "@webiny/di";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
@@ -8,21 +10,19 @@ import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
 import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import { groupNode, tokenOf } from "~tests/helpers/menus.js";
+import { groupNode } from "~tests/helpers/menus.js";
+import { tokenOf } from "~tests/helpers/menus.js";
 import { CreateMenuUseCase } from "~/api/features/CreateMenu/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/api/features/UpdateMenu/abstractions.js";
-import {
-    PublishMenuUseCase,
-    NavigationMenuAfterPublishEventHandler
-} from "~/api/features/PublishMenu/abstractions.js";
+import { PublishMenuUseCase } from "~/api/features/PublishMenu/abstractions.js";
+import { NavigationMenuAfterPublishEventHandler } from "~/api/features/PublishMenu/abstractions.js";
 import type { NavigationMenuAfterPublishPayload } from "~/api/features/PublishMenu/abstractions.js";
-import {
-    UnpublishMenuUseCase,
-    NavigationMenuAfterUnpublishEventHandler
-} from "~/api/features/UnpublishMenu/abstractions.js";
+import { UnpublishMenuUseCase } from "~/api/features/UnpublishMenu/abstractions.js";
+import { NavigationMenuAfterUnpublishEventHandler } from "~/api/features/UnpublishMenu/abstractions.js";
 import type { NavigationMenuAfterUnpublishPayload } from "~/api/features/UnpublishMenu/abstractions.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
+import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 interface Recorded {
     published: NavigationMenuAfterPublishPayload[];
@@ -423,7 +423,8 @@ describe("UnpublishMenuUseCase", () => {
             token: await tokenOf(container, menu.menuId)
         });
         expect(fresh.error!.code).toBe("NavigationMenus/Menu/ValidationError");
-        expect((fresh.error as any).data.issues[0].message).toBe("Menu is not published.");
+        const freshError = fresh.error as NavigationMenuValidationError;
+        expect(freshError.data.issues[0].message).toBe("Menu is not published.");
     });
 
     it("fails when the menu is not published", async () => {
@@ -434,7 +435,8 @@ describe("UnpublishMenuUseCase", () => {
             token: await tokenOf(container, menu.menuId)
         });
         expect(result.error!.code).toBe("NavigationMenus/Menu/ValidationError");
-        expect((result.error as any).data.issues[0].message).toBe("Menu is not published.");
+        const error = result.error as NavigationMenuValidationError;
+        expect(error.data.issues[0].message).toBe("Menu is not published.");
         expect(recorded.unpublished).toHaveLength(0);
     });
 

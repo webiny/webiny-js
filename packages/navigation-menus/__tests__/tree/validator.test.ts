@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { z } from "zod";
 import type { Container } from "@webiny/di";
 import { useHandler } from "~tests/helpers/useHandler.js";
@@ -139,7 +141,7 @@ const run = async (input: MenuTreeValidatorInput, ...register: Array<(c: Contain
     const { container } = await useHandler({
         register: c => register.forEach(fn => fn(c))
     }).handle();
-    const validator = container.resolve(MenuTreeValidator) as MenuTreeValidator.Interface;
+    const validator = container.resolve(MenuTreeValidator);
     return validator.execute(input);
 };
 
@@ -156,11 +158,16 @@ describe("MenuTreeValidator", () => {
     });
 
     it("reports invalid shape without descending", async () => {
-        const bad = { id: "node-shape1", type: "group", children: [{ nope: true }] } as any;
+        const bad = {
+            id: "node-shape1",
+            type: "group",
+            children: [{ nope: true }]
+        } as unknown as NavigationMenuNode;
         const issues = await run({ tree: [bad], mode: "editor" });
         expect(issues).toHaveLength(1);
         expect(issues[0].code).toBe("invalidShape");
-        const notArray = await run({ tree: {} as any, mode: "editor" });
+        const notAnArray = {} as unknown as NavigationMenuNode[];
+        const notArray = await run({ tree: notAnArray, mode: "editor" });
         expect(notArray.map(i => i.code)).toEqual(["invalidShape"]);
     });
 

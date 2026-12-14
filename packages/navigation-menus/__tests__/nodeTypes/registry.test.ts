@@ -1,13 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
 import { z } from "zod";
 import { useHandler } from "~tests/helpers/useHandler.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NavigationNodeType } from "~/api/contracts/index.js";
-import type {
-    NavigationMenuNode,
-    NavigationOverridableSetting,
-    NavigationResolvedSettings
-} from "~/api/contracts/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { NavigationOverridableSetting } from "~/api/contracts/index.js";
+import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
+import type { Container } from "@webiny/di";
 
 const emptySettings: NavigationResolvedSettings = {
     levels: [],
@@ -95,9 +96,9 @@ const createNode = (type: string): NavigationMenuNode => ({
     children: []
 });
 
-const getRegistry = async (register?: (container: any) => void) => {
+const getRegistry = async (register?: (container: Container) => void) => {
     const { container } = await useHandler({ register }).handle();
-    return container.resolve(NodeTypeRegistry) as NodeTypeRegistry.Interface;
+    return container.resolve(NodeTypeRegistry);
 };
 
 describe("NodeTypeRegistry", () => {

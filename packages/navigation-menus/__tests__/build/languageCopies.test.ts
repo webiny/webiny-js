@@ -1,16 +1,18 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { beforeEach } from "vitest";
 import type { Container } from "@webiny/di";
 import { TaskService } from "@webiny/api-core/exports/api/tasks.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { useHandler } from "~tests/helpers/useHandler.js";
-import {
-    TestLinkNodeType,
-    TestPageNodeType,
-    resetBuildNodeTypeCalls,
-    testPageTranslations
-} from "~tests/helpers/buildNodeTypes.js";
+import { TestLinkNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { TestPageNodeType } from "~tests/helpers/buildNodeTypes.js";
+import { resetBuildNodeTypeCalls } from "~tests/helpers/buildNodeTypes.js";
+import { testPageTranslations } from "~tests/helpers/buildNodeTypes.js";
 import { tokenOf } from "~tests/helpers/menus.js";
-import { runBuildTask, NoopTaskService } from "~/testing/index.js";
+import { runBuildTask } from "~/testing/index.js";
+import { NoopTaskService } from "~/testing/index.js";
 import type { BuildGroupTaskInput } from "~/api/features/BuildGroupTask/types.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { ListLatestMenusRepository } from "~/api/features/ListLatestMenus/abstractions.js";
@@ -251,10 +253,9 @@ describe("language copies end to end", () => {
             translated(deClone.tree, germanTitles)
         );
         expect(ctx.tasks.triggered.length).toBeGreaterThan(translateFrom);
-        expect(
-            (ctx.tasks.triggered[ctx.tasks.triggered.length - 1].input as BuildGroupTaskInput)
-                .groupKey
-        ).toBe(groupId);
+        const lastTriggered = ctx.tasks.triggered[ctx.tasks.triggered.length - 1];
+        const lastInput = lastTriggered.input as BuildGroupTaskInput;
+        expect(lastInput.groupKey).toBe(groupId);
         await runTriggered(ctx, translateFrom);
 
         const deLive = await readWebsite(ctx, "main", "de");
@@ -334,7 +335,7 @@ describe("language copies end to end", () => {
         const frChanged = (await readWebsite(ctx, "main", "fr")).value!;
         expect(frChanged.nodes.map(node => node.title)).toEqual(["Company", "Blog"]);
         expect(frChanged.nodes[0].children.map(node => node.title)).toEqual(["Home"]);
-        // An untranslated copy title follows a source rename ("Source text changes" in the spec) and stays flagged.
+        // An untranslated copy title follows a source rename and stays flagged.
         expect(findNode(frSynced.tree, "node-about1")).toMatchObject({
             title: "About us",
             needsTranslation: true,
