@@ -20,18 +20,25 @@ export const SegmentItemFooter = ({
     onUseDefaults,
     onCancel,
     onDone
-}: SegmentItemFooterProps) => (
-    <div className={"flex items-center gap-sm"}>
-        {canUseDefaults && (
+}: SegmentItemFooterProps) => {
+    let useDefaults: React.ReactNode = null;
+    if (canUseDefaults) {
+        useDefaults = (
             <Button
                 variant={"link"}
                 size={"sm"}
                 text={`Use defaults for ${title}`}
                 onClick={onUseDefaults}
             />
-        )}
-        <div className={"flex-1"} />
-        <Button variant={"secondary"} size={"sm"} text={CANCEL_TEXT} onClick={onCancel} />
-        <Button variant={"tertiary"} size={"sm"} text={DONE_TEXT} onClick={onDone} />
-    </div>
-);
+        );
+    }
+
+    return (
+        <div className={"flex items-center gap-sm"}>
+            {useDefaults}
+            <div className={"flex-1"} />
+            <Button variant={"secondary"} size={"sm"} text={CANCEL_TEXT} onClick={onCancel} />
+            <Button variant={"tertiary"} size={"sm"} text={DONE_TEXT} onClick={onDone} />
+        </div>
+    );
+};

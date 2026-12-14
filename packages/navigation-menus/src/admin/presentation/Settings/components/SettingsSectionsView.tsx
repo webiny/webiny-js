@@ -77,57 +77,81 @@ export const SettingsSectionsView = (props: SettingsSectionsViewProps) => {
     const renderSection = (section: SettingsSectionVm) => {
         const { segmentList } = props;
         const asList = segmentList !== undefined && section.defaults !== null;
+        let hint: React.ReactNode = null;
+        if (asList) {
+            hint = (
+                <Text size={"sm"} className={"text-neutral-strong"}>
+                    {SEGMENT_HINT}
+                </Text>
+            );
+        }
+        let plainRows: React.ReactNode = null;
+        if (!asList) {
+            plainRows = renderRows(section.rows);
+        }
+        let toolbar: React.ReactNode = null;
+        if (asList && section.segmentTotal > TOOLBAR_THRESHOLD) {
+            toolbar = (
+                <SegmentToolbar
+                    total={section.segmentTotal}
+                    filter={segmentList.filter}
+                    search={segmentList.search}
+                    onFilter={segmentList.onFilter}
+                    onSearch={segmentList.onSearch}
+                />
+            );
+        }
+        let itemsList: React.ReactNode = null;
+        if (asList) {
+            itemsList = (
+                <SegmentItemsList
+                    section={section}
+                    segmentList={segmentList}
+                    renderRows={renderRows}
+                />
+            );
+        }
+        const renderSegmentGroup = (group: SettingsSectionVm["segmentGroups"][number]) => {
+            let error: React.ReactNode = null;
+            if (group.error) {
+                error = (
+                    <Alert
+                        type={"danger"}
+                        actions={
+                            <Alert.Action
+                                text={"Try again"}
+                                onClick={() => props.onRetrySegments(group.prefix)}
+                            />
+                        }
+                    >
+                        {group.error}
+                    </Alert>
+                );
+            }
+            let items: React.ReactNode = null;
+            if (!asList) {
+                items = group.items.map(item => (
+                    <React.Fragment key={item.value}>{renderRows(item.rows)}</React.Fragment>
+                ));
+            }
+            return (
+                <React.Fragment key={group.prefix}>
+                    {error}
+                    {items}
+                </React.Fragment>
+            );
+        };
         return (
             <div key={section.title} className={"flex flex-col gap-sm"}>
                 <div className={"flex flex-col gap-xs"}>
                     <Separator labelPosition={"start"}>{section.title}</Separator>
-                    {asList && (
-                        <Text size={"sm"} className={"text-neutral-strong"}>
-                            {SEGMENT_HINT}
-                        </Text>
-                    )}
+                    {hint}
                 </div>
                 <div className={"flex flex-col gap-lg"}>
-                    {!asList && renderRows(section.rows)}
-                    {section.segmentGroups.map(group => (
-                        <React.Fragment key={group.prefix}>
-                            {group.error && (
-                                <Alert
-                                    type={"danger"}
-                                    actions={
-                                        <Alert.Action
-                                            text={"Try again"}
-                                            onClick={() => props.onRetrySegments(group.prefix)}
-                                        />
-                                    }
-                                >
-                                    {group.error}
-                                </Alert>
-                            )}
-                            {!asList &&
-                                group.items.map(item => (
-                                    <React.Fragment key={item.value}>
-                                        {renderRows(item.rows)}
-                                    </React.Fragment>
-                                ))}
-                        </React.Fragment>
-                    ))}
-                    {asList && section.segmentTotal > TOOLBAR_THRESHOLD && (
-                        <SegmentToolbar
-                            total={section.segmentTotal}
-                            filter={segmentList.filter}
-                            search={segmentList.search}
-                            onFilter={segmentList.onFilter}
-                            onSearch={segmentList.onSearch}
-                        />
-                    )}
-                    {asList && (
-                        <SegmentItemsList
-                            section={section}
-                            segmentList={segmentList}
-                            renderRows={renderRows}
-                        />
-                    )}
+                    {plainRows}
+                    {section.segmentGroups.map(renderSegmentGroup)}
+                    {toolbar}
+                    {itemsList}
                 </div>
             </div>
         );
