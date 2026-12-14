@@ -12,6 +12,7 @@ import { DuplicateMenuPresenter } from "../DuplicateMenu/DuplicateMenuPresenter.
 import { DuplicateMenuDialog } from "./DuplicateMenuDialog.js";
 
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
+vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
 
 const GROUP = {
     groupId: "g",
@@ -63,7 +64,7 @@ describe("DuplicateMenuDialog", () => {
         presenter.open({ menuId: "menu-1", title: "Main" });
         expect(await screen.findByText("Duplicate as new menu")).toBeTruthy();
         expect((screen.getByRole("textbox", { name: /Title/ }) as HTMLInputElement).value).toBe(
-            "Main copy"
+            "Main (copy)"
         );
         expect(
             (screen.getByRole("textbox", { name: /New identifier/ }) as HTMLInputElement).value
@@ -94,10 +95,10 @@ describe("DuplicateMenuDialog", () => {
             expect(duplicate).toHaveBeenCalledWith({
                 menuId: "menu-1",
                 slug: "main-copy",
-                title: "Main copy"
+                title: "Main (copy)"
             })
         );
-        await waitFor(() => expect(onDuplicated).toHaveBeenCalledWith(GROUP, "Main copy"));
+        await waitFor(() => expect(onDuplicated).toHaveBeenCalledWith(GROUP, "Main (copy)"));
     });
 
     it("typing a title moves the identifier", async () => {
