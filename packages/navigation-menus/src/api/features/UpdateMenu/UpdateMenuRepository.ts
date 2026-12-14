@@ -3,19 +3,17 @@ import { GetModelRepository } from "@webiny/api-headless-cms/features/contentMod
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { CreateEntryRevisionFromRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntryRevisionFrom/index.js";
-import {
-    CreateEntryRevisionFromDataFactory,
-    UpdateEntryDataFactory
-} from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { CreateEntryRevisionFromDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { NavigationMenuTransformer } from "~/api/features/Transformers/NavigationMenuTransformer/abstractions.js";
 import { UpdateMenuRepository as RepositoryAbstraction } from "./abstractions.js";
-import {
-    NavigationMenuChangedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
-import { NAVIGATION_MENU_MODEL_ID, ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
-import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import { NavigationMenuChangedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
+import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
 class UpdateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -58,12 +56,13 @@ class UpdateMenuRepositoryImpl implements RepositoryAbstraction.Interface {
             }
 
             // Editor saves carry no systemStamp: the stored one survives untouched through the merge.
-            const values = this.transformer.toStorage({
+            const storageValues = this.transformer.toStorage({
                 title: input.title,
                 tree: input.tree,
                 settings: input.settings,
                 systemStamp: input.systemStamp
-            }) as NavigationMenuValues;
+            });
+            const values = storageValues as NavigationMenuValues;
 
             if (!latest.locked && latest.status === "draft") {
                 const dataResult = await this.updateEntryDataFactory.create<NavigationMenuValues>(

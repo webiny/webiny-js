@@ -1,30 +1,37 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { NavigationMenuGroupRequestTransformer as TransformerAbstraction } from "./abstractions.js";
-import type {
-    NavigationMenuGroupRequest,
-    NavigationMenuGroupRequestStorageInput,
-    NavigationMenuGroupRequestValues
-} from "~/api/domain/NavigationMenuGroupRequest.js";
+import type { NavigationMenuGroupRequest } from "~/api/domain/NavigationMenuGroupRequest.js";
+import type { NavigationMenuGroupRequestStorageInput } from "~/api/domain/NavigationMenuGroupRequest.js";
+import type { NavigationMenuGroupRequestValues } from "~/api/domain/NavigationMenuGroupRequest.js";
 
 class NavigationMenuGroupRequestTransformerImpl implements TransformerAbstraction.Interface {
     public fromStorage(
         entry: CmsEntry<NavigationMenuGroupRequestValues>
     ): NavigationMenuGroupRequest {
+        let deletedMenuIds: NavigationMenuGroupRequest["deletedMenuIds"] = {};
+        if (entry.values.deletedMenuIds) {
+            deletedMenuIds = JSON.parse(entry.values.deletedMenuIds);
+        }
+        let touchedMenuIds: NavigationMenuGroupRequest["touchedMenuIds"] = {};
+        if (entry.values.touchedMenuIds) {
+            touchedMenuIds = JSON.parse(entry.values.touchedMenuIds);
+        }
+        let syncRequestedAt: NavigationMenuGroupRequest["syncRequestedAt"] = {};
+        if (entry.values.syncRequestedAt) {
+            syncRequestedAt = JSON.parse(entry.values.syncRequestedAt);
+        }
+        let syncSuggestedAt: NavigationMenuGroupRequest["syncSuggestedAt"] = {};
+        if (entry.values.syncSuggestedAt) {
+            syncSuggestedAt = JSON.parse(entry.values.syncSuggestedAt);
+        }
+
         return {
             groupKey: entry.values.groupKey,
             requestId: entry.values.requestId || "",
-            deletedMenuIds: entry.values.deletedMenuIds
-                ? JSON.parse(entry.values.deletedMenuIds)
-                : {},
-            touchedMenuIds: entry.values.touchedMenuIds
-                ? JSON.parse(entry.values.touchedMenuIds)
-                : {},
-            syncRequestedAt: entry.values.syncRequestedAt
-                ? JSON.parse(entry.values.syncRequestedAt)
-                : {},
-            syncSuggestedAt: entry.values.syncSuggestedAt
-                ? JSON.parse(entry.values.syncSuggestedAt)
-                : {}
+            deletedMenuIds,
+            touchedMenuIds,
+            syncRequestedAt,
+            syncSuggestedAt
         };
     }
 

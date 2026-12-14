@@ -19,18 +19,18 @@ import { isPublishPending } from "~/api/domain/isPublishPending.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
 import type { CopyTreeChange } from "~/api/domain/syncCopyTree.js";
 import { syncErrorMessage } from "~/api/domain/syncErrorMessage.js";
-import { copyTreeNodesToMap, updateCopyTree } from "~/api/domain/updateCopyTree.js";
-import type { CopyTreeRemap, CopyTreeSync } from "~/api/domain/updateCopyTree.js";
+import { copyTreeNodesToMap } from "~/api/domain/updateCopyTree.js";
+import { updateCopyTree } from "~/api/domain/updateCopyTree.js";
+import type { CopyTreeRemap } from "~/api/domain/updateCopyTree.js";
+import type { CopyTreeSync } from "~/api/domain/updateCopyTree.js";
 import { countTranslationFlags } from "~/api/domain/translationFlags.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuGroupOwnerPatch } from "~/api/domain/NavigationMenuGroupOwner.js";
 import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
-import type {
-    NavigationMenuSyncState,
-    NavigationMenuSyncStatePatch
-} from "~/api/domain/NavigationMenuSyncState.js";
+import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
+import type { NavigationMenuSyncStatePatch } from "~/api/domain/NavigationMenuSyncState.js";
 
 const now = (): string => new Date().toISOString();
 
@@ -68,7 +68,7 @@ interface ISystemWriteInput {
 
 interface ISystemWrite {
     write: WriteMenuBySystemUseCase.Input;
-    /** Step (3): the stamp pending, the adopt and the sync handled. */
+    /** The stamp pending, the adopt and the sync handled. */
     done: NavigationMenuSyncStatePatch;
 }
 
@@ -150,9 +150,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         if (!turn.state) {
             const ownerBeforeState = await this.owners.get(groupKey);
             if (ownerBeforeState.isFail()) {
-                return input.wroteBefore
-                    ? Result.ok({ ...turn, status: "continue" })
-                    : Result.fail(ownerBeforeState.error);
+                if (input.wroteBefore) {
+                    return Result.ok({ ...turn, status: "continue" });
+                }
+                return Result.fail(ownerBeforeState.error);
             }
             if (ownerBeforeState.value?.ownerToken !== ownerToken) {
                 return Result.ok({ ...turn, status: "released" });
@@ -169,8 +170,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             }
         }
 
-        // The copy's tree synced from its source and re-mapped, in the copy's language: one
-        // mapping call per turn.
+        /*
+         * The copy's tree synced from its source and re-mapped, in the copy's language: one
+         * mapping call per turn.
+         */
         const sync: CopyTreeSync | null = plan
             ? { sourceTree: plan.source.tree, previousSourceTree: plan.previousSourceTree }
             : null;
@@ -178,10 +181,8 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             ? { sourceTree: remap.source.tree, deadNodeIds: remap.deadNodeIds }
             : null;
         let change: CopyTreeChange | null = null;
-        const toMap =
-            turn.state && failure === null
-                ? copyTreeNodesToMap(latest.tree, sync, remapping)
-                : null;
+        const canMap = turn.state && failure === null;
+        const toMap = canMap ? copyTreeNodesToMap(latest.tree, sync, remapping) : null;
         let mapped: MappedNodeData = new Map();
         if (toMap) {
             const mappedResult = await this.mapper.execute(toMap, latest.language ?? "");
@@ -215,9 +216,21 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             adoptRequestedAt > (turn.state?.adoptHandledAt ?? "");
         const tree = change?.changed ? change.tree : null;
 
-        // System write, in this order: (1) the next stamp (publishing modes),
-        // (2) the revision, (3) the stamp pending, the adopt and the sync handled.
+        /*
+         * System write, in this order: the next stamp (publishing modes), the revision, then
+         * the stamp pending, the adopt and the sync handled.
+         */
         if (turn.state && failure === null && (adoptPending || tree)) {
+            /*
+             * A built copy keeps watching its built tree until the next build; without a
+             * build the written tree is all there is to watch.
+             */
+            let systemWatchIds: string[] = [];
+            if (tree) {
+                const builtWatchIds = input.hasBuild ? turn.state.systemWatchIds : [];
+                const treeWatchIds = collectWatchIds(tree, type => this.nodeTypes.get(type));
+                systemWatchIds = unique([...builtWatchIds, ...treeWatchIds]);
+            }
             const { write, done } = systemWrite({
                 latest,
                 stamp: randomUUID(),
@@ -225,23 +238,17 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 adoptRequestedAt: adoptPending ? adoptRequestedAt : undefined,
                 sourceHash: plan?.source.hash,
                 tree,
-                // A built copy keeps watching its built tree until the next build; without a
-                // build the written tree is all there is to watch.
-                systemWatchIds: tree
-                    ? unique([
-                          ...(input.hasBuild ? turn.state.systemWatchIds : []),
-                          ...collectWatchIds(tree, type => this.nodeTypes.get(type))
-                      ])
-                    : []
+                systemWatchIds
             });
 
-            // (1) The next stamp.
+            // The next stamp.
             if (publishing) {
                 const ownerBeforeStamp = await this.owners.get(groupKey);
                 if (ownerBeforeStamp.isFail()) {
-                    return input.wroteBefore || turn.wrote
-                        ? Result.ok({ ...turn, status: "continue" })
-                        : Result.fail(ownerBeforeStamp.error);
+                    if (input.wroteBefore || turn.wrote) {
+                        return Result.ok({ ...turn, status: "continue" });
+                    }
+                    return Result.fail(ownerBeforeStamp.error);
                 }
                 if (ownerBeforeStamp.value?.ownerToken !== ownerToken) {
                     return Result.ok({ ...turn, status: "released" });
@@ -259,13 +266,14 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 }
             }
 
-            // (2) The revision with that stamp.
+            // The revision with that stamp.
             if (failure === null) {
                 const ownerBeforeWrite = await this.owners.get(groupKey);
                 if (ownerBeforeWrite.isFail()) {
-                    return input.wroteBefore || turn.wrote
-                        ? Result.ok({ ...turn, status: "continue" })
-                        : Result.fail(ownerBeforeWrite.error);
+                    if (input.wroteBefore || turn.wrote) {
+                        return Result.ok({ ...turn, status: "continue" });
+                    }
+                    return Result.fail(ownerBeforeWrite.error);
                 }
                 if (ownerBeforeWrite.value?.ownerToken !== ownerToken) {
                     return Result.ok({ ...turn, status: "released" });
@@ -286,7 +294,7 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
                 }
             }
 
-            // (3) The stamp is pending, the adopt and the sync handled.
+            // The stamp is pending, the adopt and the sync handled.
             if (written) {
                 const doneResult = await this.syncStates.update(menuId, {
                     ...done,
@@ -305,9 +313,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             if (plan.source.hash !== turn.state.lastSyncedSourceHash) {
                 const ownerBeforeHash = await this.owners.get(groupKey);
                 if (ownerBeforeHash.isFail()) {
-                    return input.wroteBefore || turn.wrote
-                        ? Result.ok({ ...turn, status: "continue" })
-                        : Result.fail(ownerBeforeHash.error);
+                    if (input.wroteBefore || turn.wrote) {
+                        return Result.ok({ ...turn, status: "continue" });
+                    }
+                    return Result.fail(ownerBeforeHash.error);
                 }
                 if (ownerBeforeHash.value?.ownerToken !== ownerToken) {
                     return Result.ok({ ...turn, status: "released" });
@@ -329,10 +338,13 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             }
         }
 
-        // Completes the step (3) update after a crash between steps (2) and (3): the stamp is
-        // recorded as pending and the latest revision's `savedOn` as the last system write.
-        // An editor save between the crash and this heal is recorded as the system
-        // write. A draft-mode crash after step (2) is not detectable (no next stamp) and not healed.
+        /*
+         * Completes the sync-state update after a crash between the revision write and that
+         * update: the stamp is recorded as pending and the latest revision's `savedOn` as the
+         * last system write. An editor save between the crash and this heal is recorded as the
+         * system write. A draft-mode crash after the revision write is not detectable (no next
+         * stamp) and not healed.
+         */
         if (
             turn.state &&
             failure === null &&
@@ -343,9 +355,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         ) {
             const ownerBeforeHeal = await this.owners.get(groupKey);
             if (ownerBeforeHeal.isFail()) {
-                return input.wroteBefore || turn.wrote
-                    ? Result.ok({ ...turn, status: "continue" })
-                    : Result.fail(ownerBeforeHeal.error);
+                if (input.wroteBefore || turn.wrote) {
+                    return Result.ok({ ...turn, status: "continue" });
+                }
+                return Result.fail(ownerBeforeHeal.error);
             }
             if (ownerBeforeHeal.value?.ownerToken !== ownerToken) {
                 return Result.ok({ ...turn, status: "released" });
@@ -366,8 +379,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             }
         }
 
-        // Publish per the copy's mode, checked again on the directly read record and, without a
-        // write in this turn, on the directly read latest revision of a `publishWhenTranslated` copy.
+        /*
+         * Publish per the copy's mode, checked again on the directly read record and, without a
+         * write in this turn, on the directly read latest revision of a `publishWhenTranslated` copy.
+         */
         const published = input.published;
         if (
             failure === null &&
@@ -376,9 +391,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
         ) {
             const ownerBeforePublish = await this.owners.get(groupKey);
             if (ownerBeforePublish.isFail()) {
-                return input.wroteBefore || turn.wrote
-                    ? Result.ok({ ...turn, status: "continue" })
-                    : Result.fail(ownerBeforePublish.error);
+                if (input.wroteBefore || turn.wrote) {
+                    return Result.ok({ ...turn, status: "continue" });
+                }
+                return Result.fail(ownerBeforePublish.error);
             }
             if (ownerBeforePublish.value?.ownerToken !== ownerToken) {
                 return Result.ok({ ...turn, status: "released" });
@@ -428,9 +444,10 @@ class SyncCopyInBuildImpl implements SyncCopyInBuildAbstraction.Interface {
             const patch = ownerPatch(menuId, failure, editorChanged, handledAt);
             const ownerResult = await this.owners.update(groupKey, patch, ownerToken);
             if (ownerResult.isFail()) {
-                return input.wroteBefore || turn.wrote
-                    ? Result.ok({ ...turn, status: "continue" })
-                    : Result.fail(ownerResult.error);
+                if (input.wroteBefore || turn.wrote) {
+                    return Result.ok({ ...turn, status: "continue" });
+                }
+                return Result.fail(ownerResult.error);
             }
             if (!ownerResult.value) {
                 return Result.ok({ ...turn, status: "released" });

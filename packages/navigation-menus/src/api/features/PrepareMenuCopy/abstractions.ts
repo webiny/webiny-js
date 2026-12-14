@@ -1,12 +1,11 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { MappedNodeData } from "~/api/domain/MappedNodeData.js";
-import type {
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface PrepareMenuCopyInput {
     menuId: string;

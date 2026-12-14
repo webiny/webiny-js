@@ -1,13 +1,28 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { NavigationMenuGroupOwnerTransformer as TransformerAbstraction } from "./abstractions.js";
-import type {
-    NavigationMenuGroupOwner,
-    NavigationMenuGroupOwnerStorageInput,
-    NavigationMenuGroupOwnerValues
-} from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupOwnerStorageInput } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupOwnerValues } from "~/api/domain/NavigationMenuGroupOwner.js";
 
 class NavigationMenuGroupOwnerTransformerImpl implements TransformerAbstraction.Interface {
     public fromStorage(entry: CmsEntry<NavigationMenuGroupOwnerValues>): NavigationMenuGroupOwner {
+        let deletionsHandledAt: NavigationMenuGroupOwner["deletionsHandledAt"] = {};
+        if (entry.values.deletionsHandledAt) {
+            deletionsHandledAt = JSON.parse(entry.values.deletionsHandledAt);
+        }
+        let buildErrors: NavigationMenuGroupOwner["buildErrors"] = {};
+        if (entry.values.buildErrors) {
+            buildErrors = JSON.parse(entry.values.buildErrors);
+        }
+        let syncHandledAt: NavigationMenuGroupOwner["syncHandledAt"] = {};
+        if (entry.values.syncHandledAt) {
+            syncHandledAt = JSON.parse(entry.values.syncHandledAt);
+        }
+        let syncErrors: NavigationMenuGroupOwner["syncErrors"] = {};
+        if (entry.values.syncErrors) {
+            syncErrors = JSON.parse(entry.values.syncErrors);
+        }
+
         return {
             groupKey: entry.values.groupKey,
             ownerToken: entry.values.ownerToken || undefined,
@@ -17,12 +32,10 @@ class NavigationMenuGroupOwnerTransformerImpl implements TransformerAbstraction.
             slugConflict: entry.values.slugConflict === true,
             handledRequestId: entry.values.handledRequestId || undefined,
             stoppedRequestId: entry.values.stoppedRequestId || undefined,
-            deletionsHandledAt: entry.values.deletionsHandledAt
-                ? JSON.parse(entry.values.deletionsHandledAt)
-                : {},
-            buildErrors: entry.values.buildErrors ? JSON.parse(entry.values.buildErrors) : {},
-            syncHandledAt: entry.values.syncHandledAt ? JSON.parse(entry.values.syncHandledAt) : {},
-            syncErrors: entry.values.syncErrors ? JSON.parse(entry.values.syncErrors) : {}
+            deletionsHandledAt,
+            buildErrors,
+            syncHandledAt,
+            syncErrors
         };
     }
 

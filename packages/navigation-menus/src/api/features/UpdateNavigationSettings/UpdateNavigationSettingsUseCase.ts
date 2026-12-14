@@ -1,29 +1,25 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    UpdateNavigationSettingsRepository,
-    UpdateNavigationSettingsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
-import { MAX_SETTINGS_LANGUAGES, UpdateNavigationSettingsInputSchema } from "./schema.js";
+import { UpdateNavigationSettingsRepository } from "./abstractions.js";
+import { UpdateNavigationSettingsUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { MAX_SETTINGS_LANGUAGES } from "./schema.js";
+import { UpdateNavigationSettingsInputSchema } from "./schema.js";
 import { NavigationSettingsAfterUpdateEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions.js";
 import { SettingsValidator } from "~/api/features/SettingsValidator/abstractions.js";
 import type { SettingsValidatorMap } from "~/api/features/SettingsValidator/abstractions.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuValidationError,
-    NavigationSettingsStaleError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
+import { NavigationSettingsStaleError } from "~/api/domain/errors.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 import { hashNavigationSettings } from "~/api/domain/NavigationSettings.js";
 import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
-import {
-    dropNullSettings,
-    MAX_SETTINGS_KEYS,
-    MAX_SETTINGS_KEYS_MESSAGE
-} from "~/api/domain/settings.js";
-import type { NavigationSettingsValues, NavigationSettingsWarning } from "~/api/domain/settings.js";
+import { dropNullSettings } from "~/api/domain/settings.js";
+import { MAX_SETTINGS_KEYS } from "~/api/domain/settings.js";
+import { MAX_SETTINGS_KEYS_MESSAGE } from "~/api/domain/settings.js";
+import type { NavigationSettingsValues } from "~/api/domain/settings.js";
+import type { NavigationSettingsWarning } from "~/api/domain/settings.js";
 
 class UpdateNavigationSettingsUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

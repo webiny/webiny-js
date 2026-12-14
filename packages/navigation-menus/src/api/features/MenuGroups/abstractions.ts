@@ -1,13 +1,10 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type {
-    NavigationMenuGroup,
-    NavigationMenuGroupCreateInput,
-    NavigationMenuGroupPatch
-} from "~/api/domain/NavigationMenuGroup.js";
-import type {
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroupCreateInput } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroupPatch } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface IMenuGroupPage {
     items: NavigationMenuGroup[];

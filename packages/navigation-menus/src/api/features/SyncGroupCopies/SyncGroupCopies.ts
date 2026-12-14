@@ -35,12 +35,14 @@ interface ISyncingCopy {
 }
 
 /** Node ids of a build with a `notLive` issue. */
-const notLiveNodeIds = (build: NavigationMenuBuild | undefined): string[] =>
-    build
-        ? Object.keys(build.nodeIssues).filter(nodeId =>
-              build.nodeIssues[nodeId].some(issue => issue.code === "notLive")
-          )
-        : [];
+const notLiveNodeIds = (build: NavigationMenuBuild | undefined): string[] => {
+    if (!build) {
+        return [];
+    }
+    return Object.keys(build.nodeIssues).filter(nodeId =>
+        build.nodeIssues[nodeId].some(issue => issue.code === "notLive")
+    );
+};
 
 const output = (status: IStatus, progress: IProgress): SyncGroupCopiesAbstraction.Output => ({
     status,
@@ -61,10 +63,18 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
         input: SyncGroupCopiesAbstraction.Input
     ): Promise<Result<SyncGroupCopiesAbstraction.Output, NavigationMenuPersistenceError>> {
         const { groupKey, ownerToken, request } = input;
+        const publishedEntries = input.published.map((menu): [string, NavigationMenu] => [
+            menu.menuId,
+            menu
+        ]);
+        const stateEntries = input.states.map((state): [string, NavigationMenuSyncState] => [
+            state.menuId,
+            state
+        ]);
         const progress: IProgress = {
-            publishedById: new Map(input.published.map(menu => [menu.menuId, menu])),
+            publishedById: new Map(publishedEntries),
             publishedMenuIds: [],
-            statesById: new Map(input.states.map(state => [state.menuId, state])),
+            statesById: new Map(stateEntries),
             latestById: new Map(),
             wrote: false
         };
@@ -76,11 +86,16 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             return Result.ok(output("finished", progress));
         }
 
-        const latestResult = await this.latestMenus.execute(copies.map(copy => copy.menuId));
+        const copyMenuIds = copies.map(copy => copy.menuId);
+        const latestResult = await this.latestMenus.execute(copyMenuIds);
         if (latestResult.isFail()) {
             return Result.fail(latestResult.error);
         }
-        const latestById = new Map(latestResult.value.map(menu => [menu.menuId, menu]));
+        const latestEntries = latestResult.value.map((menu): [string, NavigationMenu] => [
+            menu.menuId,
+            menu
+        ]);
+        const latestById = new Map(latestEntries);
         progress.latestById = new Map(latestById);
 
         // Sources with a published revision; a copy whose source has none does not sync.
@@ -97,8 +112,10 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             }
         }
 
-        // A copy syncs on a pending forced sync, or, outside `manual`, on a changed source; it is
-        // re-mapped on a pending forced sync, or outside `manual`.
+        /*
+         * A copy syncs on a pending forced sync, or, outside `manual`, on a changed source; it is
+         * re-mapped on a pending forced sync, or outside `manual`.
+         */
         const syncingById = new Map<string, ISyncingCopy>();
         const remapById = new Map<string, SyncCopyInBuild.Remap>();
         for (const record of copies) {
@@ -107,13 +124,14 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
                 continue;
             }
             const menuId = record.menuId;
-            const requestedAt =
-                request && Object.hasOwn(request.syncRequestedAt, menuId)
-                    ? request.syncRequestedAt[menuId]
-                    : undefined;
-            const handledAt = Object.hasOwn(input.owner.syncHandledAt, menuId)
-                ? input.owner.syncHandledAt[menuId]
-                : "";
+            let requestedAt: string | undefined;
+            if (request && Object.hasOwn(request.syncRequestedAt, menuId)) {
+                requestedAt = request.syncRequestedAt[menuId];
+            }
+            let handledAt = "";
+            if (Object.hasOwn(input.owner.syncHandledAt, menuId)) {
+                handledAt = input.owner.syncHandledAt[menuId];
+            }
             const forcedAt = requestedAt && requestedAt > handledAt ? requestedAt : undefined;
             const lastSyncedHash =
                 progress.statesById.get(menuId)?.lastSyncedSourceHash ?? record.clonedSourceHash;
@@ -126,8 +144,10 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             }
         }
 
-        // One read of the source's revisions for the trees the syncing copies last synced from.
-        // Every copy of a group has the group's root as its source.
+        /*
+         * One read of the source's revisions for the trees the syncing copies last synced from.
+         * Every copy of a group has the group's root as its source.
+         */
         const syncing = Array.from(syncingById.values());
         const previousSourceId = syncing[0]?.source.menuId;
         const hashes = new Set<string>();
@@ -138,9 +158,10 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
         }
         let previousTrees = new Map<string, NavigationMenuNode[]>();
         if (previousSourceId && hashes.size > 0) {
+            const treeHashes = Array.from(hashes);
             const treesResult = await this.revisionTrees.findByTreeHashes(
                 previousSourceId,
-                Array.from(hashes)
+                treeHashes
             );
             if (treesResult.isFail()) {
                 return Result.fail(treesResult.error);
@@ -159,6 +180,15 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
                 continue;
             }
             const item = syncingById.get(menuId);
+            let plan: SyncCopyInBuild.Plan | null = null;
+            if (item) {
+                let previousSourceTree: NavigationMenuNode[] | undefined;
+                if (item.lastSyncedHash && item.source.menuId === previousSourceId) {
+                    previousSourceTree = previousTrees.get(item.lastSyncedHash);
+                }
+                plan = { source: item.source, previousSourceTree, forcedAt: item.forcedAt };
+            }
+            const hasBuild = input.builds.some(build => build.menuId === menuId);
             const turnResult = await this.syncCopy.execute({
                 groupKey,
                 ownerToken,
@@ -167,19 +197,10 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
                 published: progress.publishedById.get(menuId) ?? null,
                 state: progress.statesById.get(menuId) ?? null,
                 owner,
-                plan: item
-                    ? {
-                          source: item.source,
-                          previousSourceTree:
-                              item.lastSyncedHash && item.source.menuId === previousSourceId
-                                  ? previousTrees.get(item.lastSyncedHash)
-                                  : undefined,
-                          forcedAt: item.forcedAt
-                      }
-                    : null,
+                plan,
                 remap: remapById.get(menuId) ?? null,
                 wroteBefore: progress.wrote,
-                hasBuild: input.builds.some(build => build.menuId === menuId)
+                hasBuild
             });
             if (turnResult.isFail()) {
                 return Result.fail(turnResult.error);
@@ -207,7 +228,8 @@ class SyncGroupCopiesImpl implements SyncGroupCopiesAbstraction.Interface {
             }
         }
 
-        return Result.ok(output(unhandled ? "continue" : "finished", progress));
+        const finalStatus: IStatus = unhandled ? "continue" : "finished";
+        return Result.ok(output(finalStatus, progress));
     }
 }
 

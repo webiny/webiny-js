@@ -1,11 +1,11 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { NavigationMenu, NavigationMenuStatus } from "~/api/domain/NavigationMenu.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuStatus } from "~/api/domain/NavigationMenu.js";
 import type { NavigationMenuIdentity } from "~/api/domain/NavigationMenu.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuPersistenceError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 export interface ListMenusInput {
     search?: string;

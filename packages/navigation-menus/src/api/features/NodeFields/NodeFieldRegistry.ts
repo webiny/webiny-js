@@ -1,10 +1,9 @@
 import { z } from "zod";
-import {
-    NavigationMenuNodeExtension,
-    NodeFieldRegistry as RegistryAbstraction
-} from "./abstractions.js";
+import { NavigationMenuNodeExtension } from "./abstractions.js";
+import { NodeFieldRegistry as RegistryAbstraction } from "./abstractions.js";
 import { NodeFieldBuilder } from "./NodeFieldBuilder.js";
-import type { NodeFieldDefinition, NodeFieldIssue } from "./types.js";
+import type { NodeFieldDefinition } from "./types.js";
+import type { NodeFieldIssue } from "./types.js";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DATE_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/;

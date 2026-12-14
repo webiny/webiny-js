@@ -1,8 +1,7 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type {
-    NavigationMenuSyncState,
-    NavigationMenuSyncStatePatch
-} from "~/api/domain/NavigationMenuSyncState.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
+import type { NavigationMenuSyncStatePatch } from "~/api/domain/NavigationMenuSyncState.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface ISyncStateRepository {

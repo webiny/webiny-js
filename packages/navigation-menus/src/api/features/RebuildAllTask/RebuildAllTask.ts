@@ -1,6 +1,7 @@
 import "@webiny/background-tasks/api/types.js";
 import { Result } from "@webiny/feature/api";
-import { TaskDefinition, TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
+import { TaskDefinition } from "@webiny/api-core/exports/api/tasks.js";
+import { TaskHandler } from "@webiny/api-core/exports/api/tasks.js";
 import { GroupOwnerRepository } from "~/api/features/GroupOwners/abstractions.js";
 import { GroupRequestRepository } from "~/api/features/GroupRequests/abstractions.js";
 import { MenuGroupRepository } from "~/api/features/MenuGroups/abstractions.js";
@@ -12,12 +13,10 @@ import { NAVIGATION_MENUS_REBUILD_ALL_TASK } from "~/api/domain/constants.js";
 import { buildKeyRecordId } from "~/api/domain/recordIds.js";
 import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import type {
-    RebuildAllOrphanBuild,
-    RebuildAllPhase,
-    RebuildAllTaskInput,
-    RebuildAllTaskOutput
-} from "./types.js";
+import type { RebuildAllOrphanBuild } from "./types.js";
+import type { RebuildAllPhase } from "./types.js";
+import type { RebuildAllTaskInput } from "./types.js";
+import type { RebuildAllTaskOutput } from "./types.js";
 
 type IRunParams = TaskHandler.RunParams<RebuildAllTaskInput, RebuildAllTaskOutput>;
 
@@ -39,7 +38,7 @@ interface IPassParams {
     controller: IRunParams["controller"];
 }
 
-/** Every phase is done; the task goes on with step 7. */
+/** Every phase is done; the task finishes unless the request changed during the pass. */
 interface IPassFinished {
     status: "finished";
 }
@@ -103,11 +102,12 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
         });
 
         while (input.released !== true) {
-            // 1. Owner and request. The heartbeat update checks the token in the same read.
+            // The heartbeat update checks the owner token in the same read.
             const requestResult = await this.requests.get(groupKey);
             if (requestResult.isFail()) {
                 // A read or write failed: the next iteration retries with the same progress.
-                return controller.response.continue(progress(false));
+                const continueInput = progress(false);
+                return controller.response.continue(continueInput);
             }
             const request = requestResult.value;
 
@@ -117,7 +117,8 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 ownerToken
             );
             if (ownerResult.isFail()) {
-                return controller.response.continue(progress(false));
+                const continueInput = progress(false);
+                return controller.response.continue(continueInput);
             }
             if (!ownerResult.value) {
                 return controller.response.done();
@@ -132,16 +133,18 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
 
             const pass = await this.runPass({ groupKey, ownerToken, pageSize, state, controller });
             if (pass.status === "failed" || pass.status === "continue") {
-                return controller.response.continue(progress(false));
+                const continueInput = progress(false);
+                return controller.response.continue(continueInput);
             }
             if (pass.status === "released") {
                 return controller.response.done();
             }
 
-            // 7. Finish, unless the request changed during the pass.
+            // Finish, unless the request changed during the pass.
             const latestResult = await this.requests.get(groupKey);
             if (latestResult.isFail()) {
-                return controller.response.continue(progress(false));
+                const continueInput = progress(false);
+                return controller.response.continue(continueInput);
             }
             const latest = latestResult.value;
             if (latest && latest.requestId !== requestId) {
@@ -151,7 +154,8 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 state.orphanBuilds = [];
                 if (controller.runtime.isCloseToTimeout()) {
                     // The next iteration starts a new pass.
-                    return controller.response.continue(progress(false));
+                    const continueInput = progress(false);
+                    return controller.response.continue(continueInput);
                 }
                 continue;
             }
@@ -162,7 +166,8 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 ownerToken
             );
             if (releasedResult.isFail()) {
-                return controller.response.continue(progress(false));
+                const continueInput = progress(false);
+                return controller.response.continue(continueInput);
             }
             if (!releasedResult.value) {
                 return controller.response.done();
@@ -170,24 +175,29 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
             break;
         }
 
-        // A request stored between the last check and the release found a live owner and
-        // started no task: start one for it. A failure here continues with `released: true`,
-        // so the next iteration repeats only this check.
+        /*
+         * A request stored between the last check and the release found a live owner and
+         * started no task: start one for it. A failure here continues with `released: true`,
+         * so the next iteration repeats only this check.
+         */
         const afterResult = await this.requests.get(groupKey);
         if (afterResult.isFail()) {
-            return controller.response.continue(progress(true));
+            const releasedInput = progress(true);
+            return controller.response.continue(releasedInput);
         }
         if (afterResult.value && afterResult.value.requestId !== requestId) {
             const ownerAfterResult = await this.owners.get(groupKey);
             if (ownerAfterResult.isFail()) {
-                return controller.response.continue(progress(true));
+                const releasedInput = progress(true);
+                return controller.response.continue(releasedInput);
             }
             if (!ownerAfterResult.value?.ownerToken) {
                 const triggered = await this.triggerGroupBuild.execute({
                     groupKeys: [groupKey]
                 });
                 if (triggered.isFail()) {
-                    return controller.response.continue(progress(true));
+                    const releasedInput = progress(true);
+                    return controller.response.continue(releasedInput);
                 }
             }
         }
@@ -207,8 +217,9 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 }
                 const page = pageResult.value;
 
+                const pageGroupKeys = page.items.map(group => group.groupId);
                 const triggered = await this.triggerGroupBuild.execute({
-                    groupKeys: page.items.map(group => group.groupId)
+                    groupKeys: pageGroupKeys
                 });
                 if (triggered.isFail()) {
                     return { status: "failed", error: triggered.error };
@@ -247,9 +258,8 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
                 }
                 const page = pageResult.value;
 
-                const groupsResult = await this.groups.getMany(
-                    unique(page.items.map(build => build.groupId))
-                );
+                const buildGroupIds = page.items.map(build => build.groupId);
+                const groupsResult = await this.groups.getMany(unique(buildGroupIds));
                 if (groupsResult.isFail()) {
                     return { status: "failed", error: groupsResult.error };
                 }
@@ -291,48 +301,58 @@ class RebuildAllTaskHandlerImpl implements TaskHandler.Interface<
             }
         }
 
-        // A new group may have saved its build under an orphan's key since the sweep: only
-        // builds that still belong to the gone group are removed.
-        const currentResult = await this.builds.getMany(
-            state.orphanBuilds.map(build => ({ slug: build.slug, language: build.language }))
-        );
+        /*
+         * A new group may have saved its build under an orphan's key since the sweep: only
+         * builds that still belong to the gone group are removed.
+         */
+        const orphanKeys = state.orphanBuilds.map(build => ({
+            slug: build.slug,
+            language: build.language
+        }));
+        const currentResult = await this.builds.getMany(orphanKeys);
         if (currentResult.isFail()) {
             return { status: "failed", error: currentResult.error };
         }
         const orphanGroupByKey = new Map<string, string>();
         for (const orphan of state.orphanBuilds) {
-            orphanGroupByKey.set(buildKeyRecordId(orphan), orphan.groupId);
+            const orphanRecordId = buildKeyRecordId(orphan);
+            orphanGroupByKey.set(orphanRecordId, orphan.groupId);
         }
-        const stillOrphaned = currentResult.value.filter(
-            build => orphanGroupByKey.get(buildKeyRecordId(build)) === build.groupId
-        );
+        const stillOrphaned = currentResult.value.filter(build => {
+            const buildRecordId = buildKeyRecordId(build);
+            return orphanGroupByKey.get(buildRecordId) === build.groupId;
+        });
 
-        // A menu of an orphan build that another group has taken since loses its sync state
-        // too, when it has no settings record any more.
-        const orphanMenuIds = unique(state.orphanBuilds.map(build => build.menuId));
-        const recordsResult =
-            orphanMenuIds.length > 0
-                ? await this.settingsRecords.getMany(orphanMenuIds)
-                : Result.ok<NavigationMenuSettingsRecord[]>([]);
+        /*
+         * A menu of an orphan build that another group has taken since loses its sync state
+         * too, when it has no settings record any more.
+         */
+        const orphanBuildMenuIds = state.orphanBuilds.map(build => build.menuId);
+        const orphanMenuIds = unique(orphanBuildMenuIds);
+        let recordsResult: Result<NavigationMenuSettingsRecord[], NavigationMenuPersistenceError> =
+            Result.ok([]);
+        if (orphanMenuIds.length > 0) {
+            recordsResult = await this.settingsRecords.getMany(orphanMenuIds);
+        }
         if (recordsResult.isFail()) {
             return { status: "failed", error: recordsResult.error };
         }
         const recordedIds = new Set(recordsResult.value.map(record => record.menuId));
 
         // A sync state goes before the builds of its menu.
-        const deletedStatesResult = await this.syncStates.deleteMany(
-            unique([
-                ...stillOrphaned.map(build => build.menuId),
-                ...orphanMenuIds.filter(menuId => !recordedIds.has(menuId))
-            ])
-        );
+        const stillOrphanedMenuIds = stillOrphaned.map(build => build.menuId);
+        const unrecordedMenuIds = orphanMenuIds.filter(menuId => !recordedIds.has(menuId));
+        const statesToDelete = unique([...stillOrphanedMenuIds, ...unrecordedMenuIds]);
+        const deletedStatesResult = await this.syncStates.deleteMany(statesToDelete);
         if (deletedStatesResult.isFail()) {
             return { status: "failed", error: deletedStatesResult.error };
         }
 
-        const deletedBuildsResult = await this.builds.deleteMany(
-            stillOrphaned.map(build => ({ slug: build.slug, language: build.language }))
-        );
+        const buildsToDelete = stillOrphaned.map(build => ({
+            slug: build.slug,
+            language: build.language
+        }));
+        const deletedBuildsResult = await this.builds.deleteMany(buildsToDelete);
         if (deletedBuildsResult.isFail()) {
             return { status: "failed", error: deletedBuildsResult.error };
         }

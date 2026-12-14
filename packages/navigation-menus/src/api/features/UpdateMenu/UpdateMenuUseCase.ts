@@ -2,7 +2,8 @@ import { Result } from "@webiny/feature/api";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
-import { UpdateMenuRepository, UpdateMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { UpdateMenuRepository } from "./abstractions.js";
+import { UpdateMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { UpdateMenuInputSchema } from "./schema.js";
 import { NavigationMenuAfterUpdateEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
@@ -14,11 +15,9 @@ import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
 import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { mergeEditorSyncFields } from "~/api/domain/mergeEditorSyncFields.js";
 import { countTranslationFlags } from "~/api/domain/translationFlags.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
@@ -54,7 +53,10 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
         }
         const { menuId, token } = parsed.data;
         const title = parsed.data.title ?? undefined;
-        const rawTree = (parsed.data.tree ?? undefined) as NavigationMenuNode[] | undefined;
+        let rawTree: NavigationMenuNode[] | undefined;
+        if (parsed.data.tree) {
+            rawTree = parsed.data.tree as NavigationMenuNode[];
+        }
         if (title === undefined && rawTree === undefined && parsed.data.settings === undefined) {
             return Result.fail(new NavigationMenuValidationError("Nothing to update."));
         }
@@ -97,17 +99,19 @@ class UpdateMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             }
         }
 
-        const inputTree = rawTree
-            ? mergeEditorSyncFields({
-                  tree: rawTree,
-                  previousTree: original.tree,
-                  isCopy: !!record.source,
-                  translatableFieldIds: this.nodeFields
-                      .list()
-                      .filter(field => field.translatable)
-                      .map(field => field.fieldId)
-              })
-            : undefined;
+        let inputTree: NavigationMenuNode[] | undefined;
+        if (rawTree) {
+            const translatableFieldIds = this.nodeFields
+                .list()
+                .filter(field => field.translatable)
+                .map(field => field.fieldId);
+            inputTree = mergeEditorSyncFields({
+                tree: rawTree,
+                previousTree: original.tree,
+                isCopy: !!record.source,
+                translatableFieldIds
+            });
+        }
 
         if (inputTree) {
             const issues = await this.validator.execute({

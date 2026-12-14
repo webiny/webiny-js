@@ -64,16 +64,16 @@ class PrepareMenuCopyImpl implements Abstraction.Interface {
         if (membersResult.isFail()) {
             return Result.fail(membersResult.error);
         }
-        const latestResult = await this.listLatestMenus.execute(
-            membersResult.value.map(member => member.menuId)
-        );
+        const memberMenuIds = membersResult.value.map(member => member.menuId);
+        const latestResult = await this.listLatestMenus.execute(memberMenuIds);
         if (latestResult.isFail()) {
             return Result.fail(latestResult.error);
         }
         const holder = [source, ...latestResult.value].find(item => item.language === language);
 
         const sourceTree = toSourceTree(source.tree);
-        const mappedResult = await this.mapper.execute(flattenNodes(sourceTree), language);
+        const sourceNodes = flattenNodes(sourceTree);
+        const mappedResult = await this.mapper.execute(sourceNodes, language);
         if (mappedResult.isFail()) {
             return Result.fail(mappedResult.error);
         }

@@ -1,9 +1,7 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { NavigationMenuBuildTransformer as TransformerAbstraction } from "./abstractions.js";
-import type {
-    NavigationMenuBuild,
-    NavigationMenuBuildValues
-} from "~/api/domain/NavigationMenuBuild.js";
+import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
+import type { NavigationMenuBuildValues } from "~/api/domain/NavigationMenuBuild.js";
 
 class NavigationMenuBuildTransformerImpl implements TransformerAbstraction.Interface {
     public fromStorage(entry: CmsEntry<NavigationMenuBuildValues>): NavigationMenuBuild {

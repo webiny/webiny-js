@@ -1,11 +1,9 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { NavigationMenuSettingsTransformer as TransformerAbstraction } from "./abstractions.js";
-import type {
-    NavigationMenuSettingsRecord,
-    NavigationMenuSettingsStorageInput,
-    NavigationMenuSettingsValues,
-    NavigationMenuSyncMode
-} from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsValues } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSyncMode } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 const SYNC_MODES: NavigationMenuSyncMode[] = [
     "manual",

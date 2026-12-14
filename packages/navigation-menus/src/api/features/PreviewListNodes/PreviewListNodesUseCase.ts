@@ -1,11 +1,9 @@
 import { Result } from "@webiny/feature/api";
-import type {
-    INavigationNodeType,
-    NavigationMenuNode,
-    NavigationNodeExpansion,
-    NavigationNodeTypeContext,
-    NavigationResolvedSettings
-} from "~/api/contracts/index.js";
+import type { INavigationNodeType } from "~/api/contracts/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { NavigationNodeExpansion } from "~/api/contracts/index.js";
+import type { NavigationNodeTypeContext } from "~/api/contracts/index.js";
+import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { GetMenuUseCase } from "~/api/features/GetMenu/abstractions.js";
 import { GetNavigationSettingsRepository } from "~/api/features/GetNavigationSettings/abstractions.js";
@@ -15,18 +13,14 @@ import { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js"
 import { resolveNodeUrl } from "~/api/domain/nodeUrl.js";
 import { uniqueGeneratedNodes } from "~/api/domain/uniqueGeneratedNodes.js";
 import type { NavigationSettingsValues } from "~/api/domain/settings.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuPersistenceError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 import { PreviewListNodesInputSchema } from "./schema.js";
-import {
-    PreviewListNodesUseCase as UseCaseAbstraction,
-    type ListNodePreview,
-    type ListPreviewNode
-} from "./abstractions.js";
+import { PreviewListNodesUseCase as UseCaseAbstraction } from "./abstractions.js";
+import type { ListNodePreview } from "./abstractions.js";
+import type { ListPreviewNode } from "./abstractions.js";
 
 interface NodesOfType {
     nodeType: INavigationNodeType;
@@ -56,12 +50,8 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuValidationError(parsed.error));
         }
         // Children are cleared once: validation, grouping and `expand` all see the same nodes.
-        const nodes: NavigationMenuNode[] = (parsed.data.nodes as NavigationMenuNode[]).map(
-            node => ({
-                ...node,
-                children: []
-            })
-        );
+        const parsedNodes = parsed.data.nodes as NavigationMenuNode[];
+        const nodes = parsedNodes.map((node): NavigationMenuNode => ({ ...node, children: [] }));
 
         let language = parsed.data.language ?? undefined;
         let menuSettings: NavigationSettingsValues = {};
@@ -76,11 +66,10 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
 
         const validatorIssues = await this.validator.execute({ tree: nodes, mode: "editor" });
         // A node without a valid shape cannot be read or reported per node, so the whole request is invalid.
-        if (
-            validatorIssues.some(
-                issue => issue.nodeId === undefined || issue.code === "invalidShape"
-            )
-        ) {
+        const hasUnreportableIssue = validatorIssues.some(
+            issue => issue.nodeId === undefined || issue.code === "invalidShape"
+        );
+        if (hasUnreportableIssue) {
             return Result.fail(new NavigationMenuValidationError(validatorIssues));
         }
         const issuesByNode = new Map<string, NavigationMenuValidationIssue[]>();
@@ -152,14 +141,10 @@ class PreviewListNodesUseCaseImpl implements UseCaseAbstraction.Interface {
 
         let expanded: NavigationNodeExpansion[][];
         try {
-            expanded = await Promise.all(
-                Array.from(byType.values()).map(({ nodeType, nodes: typeNodes }) =>
-                    (nodeType.expand as NonNullable<INavigationNodeType["expand"]>)(
-                        typeNodes,
-                        context
-                    )
-                )
+            const pending = Array.from(byType.values()).map(({ nodeType, nodes: typeNodes }) =>
+                nodeType.expand!(typeNodes, context)
             );
+            expanded = await Promise.all(pending);
         } catch (error) {
             return Result.fail(NavigationMenuPersistenceError.from(error));
         }

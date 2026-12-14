@@ -5,7 +5,8 @@ import { NavigationMenuTransformer } from "~/api/features/Transformers/Navigatio
 import { ListLatestMenusRepository as RepositoryAbstraction } from "./abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 import { NAVIGATION_MENU_MODEL_ID } from "~/api/domain/constants.js";
-import type { NavigationMenu, NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
 class ListLatestMenusRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
