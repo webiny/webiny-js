@@ -1,4 +1,5 @@
 import { createAbstraction } from "@webiny/feature/admin";
+import type { DeletedMenu } from "./DeletedMenu.js";
 
 export interface MenuDeleteBlockedCopy {
     menuId: string;
@@ -46,8 +47,8 @@ export interface DeleteMenuOpenInput {
     languageLabel: string | null;
     /** The original's copies the host knows: any opens the blocked dialog instead of the confirm. */
     copies: MenuDeleteBlockedCopy[];
-    /** Called after each successful delete with the deleted menu's id: a copy or the menu itself. */
-    onDeleted(menuId: string): void;
+    /** Called after each successful delete with the deleted menu: a copy or the menu itself. */
+    onDeleted(menu: DeletedMenu): void;
     /**
      * The lines of the copies a HasCopies answer names, built by the host from what it loaded.
      * Without it the presenter uses `copies`, and a line with the menu id for the rest.
