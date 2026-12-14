@@ -264,6 +264,18 @@ describe("CmsEntryForm", () => {
         expect(await screen.findByText("Pick an entry.")).toBeTruthy();
     });
 
+    it("marks the model select and the entry field for the focus after a rejected save", async () => {
+        setup({ data: { modelId: "article" }, errors: { entryId: "Pick an entry." } });
+        await screen.findByText("Pick an entry.");
+
+        const model = modelSelect().closest("[data-node-field]");
+        const entry = entryInput().closest("[data-node-field]");
+        expect(model?.getAttribute("data-node-field")).toBe("modelId");
+        expect(model?.querySelector("input,textarea,[role=combobox]")).toBe(modelSelect());
+        expect(entry?.getAttribute("data-node-field")).toBe("entryId");
+        expect(entry?.querySelector("input,textarea,[role=combobox]")).toBe(entryInput());
+    });
+
     it("shows the modelId error", async () => {
         setup({ errors: { modelId: "Pick a model." } });
 

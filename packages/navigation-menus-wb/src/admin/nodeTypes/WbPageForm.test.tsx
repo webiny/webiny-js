@@ -211,6 +211,15 @@ describe("WbPageForm", () => {
         expect(await screen.findByText("Pick a page.")).toBeTruthy();
     });
 
+    it("marks the page field as entryId for the focus after a rejected save", async () => {
+        setup({ errors: { entryId: "Pick a page." } });
+        await screen.findByText("Pick a page.");
+
+        const wrapper = pageInput().closest("[data-node-field]");
+        expect(wrapper?.getAttribute("data-node-field")).toBe("entryId");
+        expect(wrapper?.querySelector("input,textarea,[role=combobox]")).toBe(pageInput());
+    });
+
     it("searches in the menu language, shows each page's description and tags, and stores the picked page", async () => {
         const { search, onChange, onTargetTitle } = setup();
 

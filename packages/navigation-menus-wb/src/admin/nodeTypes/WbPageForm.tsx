@@ -144,29 +144,32 @@ export const WbPageForm = observer((props: NodeDataFormProps) => {
 
     return (
         <div className={"flex flex-col gap-sm"}>
-            <AutoComplete
-                label={"Page"}
-                required={true}
-                disabled={readOnly}
-                value={shownValue(vm, entryId)}
-                options={options}
-                optionRenderer={optionRenderer}
-                onValueChange={onValueChange}
-                onValueSearch={onValueSearch}
-                shouldFilter={false}
-                loading={vm.searching}
-                placeholder={vm.pickedState === "loading" ? LOADING_TEXT : undefined}
-                emptyMessage={vm.searchError ?? EMPTY_TEXT}
-                description={
-                    picked ? (
-                        <span className={"flex items-center gap-sm"}>
-                            {pageDescription(picked, languageLabel)}
-                            <PageTags page={picked} languageLabel={languageLabel} />
-                        </span>
-                    ) : undefined
-                }
-                validation={error ? { isValid: false, message: error } : undefined}
-            />
+            {/* `data-node-field`: a rejected save focuses the field in error (answer 137). */}
+            <div data-node-field={"entryId"}>
+                <AutoComplete
+                    label={"Page"}
+                    required={true}
+                    disabled={readOnly}
+                    value={shownValue(vm, entryId)}
+                    options={options}
+                    optionRenderer={optionRenderer}
+                    onValueChange={onValueChange}
+                    onValueSearch={onValueSearch}
+                    shouldFilter={false}
+                    loading={vm.searching}
+                    placeholder={vm.pickedState === "loading" ? LOADING_TEXT : undefined}
+                    emptyMessage={vm.searchError ?? EMPTY_TEXT}
+                    description={
+                        picked ? (
+                            <span className={"flex items-center gap-sm"}>
+                                {pageDescription(picked, languageLabel)}
+                                <PageTags page={picked} languageLabel={languageLabel} />
+                            </span>
+                        ) : undefined
+                    }
+                    validation={error ? { isValid: false, message: error } : undefined}
+                />
+            </div>
             {vm.pickedState === "missing" ? (
                 <Alert type={"warning"} variant={"subtle"} size={"sm"}>
                     {MISSING_TEXT}

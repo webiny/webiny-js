@@ -182,6 +182,11 @@ export interface MenuEditorVm {
     generalIssues: string[];
     /** The menu title's and settings' issues; their setters clear their own entry (Decision 9). */
     menuIssues: MenuIssues;
+    /**
+     * Bumped when a rejected save or publish selects the first flagged node: the node form then
+     * focuses its first field in error (answer 137).
+     */
+    focusErrorRequest: number;
     listNodeCount: number;
     listLimitReached: boolean;
     canCreate: boolean;

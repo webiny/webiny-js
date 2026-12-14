@@ -51,16 +51,19 @@ export const ModelSelect = observer((props: ModelSelectProps) => {
 
     const message = error ?? vm.error;
 
+    // `data-node-field`: a rejected save focuses the field in error (answer 137).
     return (
-        <Select
-            label={"Model"}
-            required={true}
-            displayResetAction={false}
-            options={modelOptions(vm, value)}
-            value={value || undefined}
-            validation={message ? { isValid: false, message } : undefined}
-            disabled={readOnly}
-            onChange={(modelId: string) => onChange(modelId)}
-        />
+        <div data-node-field={"modelId"}>
+            <Select
+                label={"Model"}
+                required={true}
+                displayResetAction={false}
+                options={modelOptions(vm, value)}
+                value={value || undefined}
+                validation={message ? { isValid: false, message } : undefined}
+                disabled={readOnly}
+                onChange={(modelId: string) => onChange(modelId)}
+            />
+        </div>
     );
 });

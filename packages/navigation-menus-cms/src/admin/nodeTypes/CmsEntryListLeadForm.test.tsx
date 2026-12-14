@@ -135,6 +135,14 @@ describe("CmsEntryListLeadForm", () => {
         expect(await screen.findByText("Pick a model.")).toBeTruthy();
     });
 
+    it("marks the model select as the modelId field, the first a rejected save can focus", async () => {
+        setup({ errors: { modelId: "Pick a model." } });
+
+        const wrapper = modelSelect().closest("[data-node-field]");
+        expect(wrapper?.getAttribute("data-node-field")).toBe("modelId");
+        expect(wrapper?.querySelector("input,textarea,[role=combobox]")).toBe(modelSelect());
+    });
+
     it("is disabled when read-only", async () => {
         setup({ readOnly: true });
 
