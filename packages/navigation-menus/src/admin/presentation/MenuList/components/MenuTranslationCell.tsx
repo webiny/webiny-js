@@ -1,5 +1,7 @@
 import React from "react";
-import { ProgressBar, Tag, Text } from "@webiny/admin-ui";
+import { ProgressBar } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as CheckIcon } from "@webiny/icons/check.svg";
 import type { MenuListRow } from "../abstractions.js";
 

@@ -1,4 +1,9 @@
-import { makeObservable, observable, observableRef, computed, action, runInAction } from "mobx";
+import { makeObservable } from "mobx";
+import { observable } from "mobx";
+import { observableRef } from "mobx";
+import { computed } from "mobx";
+import { action } from "mobx";
+import { runInAction } from "mobx";
 import { LocalDataSource } from "@webiny/app-admin/presentation/listPresenter/LocalDataSource.js";
 import type { IDataSourceQuery } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -8,15 +13,18 @@ import type { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummarie
 import type { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
 import { NO_LANGUAGE_FILTER } from "./abstractions.js";
-import type { MenuLanguageOption, MenuListFilters, MenuListRow } from "./abstractions.js";
+import type { MenuLanguageOption } from "./abstractions.js";
+import type { MenuListFilters } from "./abstractions.js";
+import type { MenuListRow } from "./abstractions.js";
 import { menuStatusState } from "./menuStatusState.js";
-import { menuBuildState, menuGroupBuildFailures } from "./menuBuildState.js";
+import { menuBuildState } from "./menuBuildState.js";
+import { menuGroupBuildFailures } from "./menuBuildState.js";
 import { menuTranslationState } from "./menuTranslationState.js";
 import { menuActionState } from "../menuActionState.js";
 
 const ANY_LANGUAGE_LABEL = "Any language";
 const NO_LANGUAGE_LABEL = "No language";
-// Placeholder: a build only builds the published revision, so nothing published has nothing to build.
+// A build only builds the published revision, so nothing published has nothing to build.
 const NOT_PUBLISHED = "Publish the menu first.";
 
 /** Told when a load of the summaries starts and when one (quiet reads too) has loaded. */
@@ -73,7 +81,7 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     override async query(params: IDataSourceQuery): Promise<void> {
         const { filters, ...rest } = params;
         runInAction(() => {
-            this._filters = (filters ?? {}) as MenuListFilters;
+            this._filters = filters ?? {};
         });
 
         const previous = this._lastQuery;
@@ -101,8 +109,10 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     }
 
     get languageOptions(): MenuLanguageOption[] {
-        // Known languages first, then any code a menu uses that the language list lacks
-        // (the list failed, is empty, or no longer has that language).
+        /*
+         * Known languages first, then any code a menu uses that the language list lacks
+         * (the list failed, is empty, or no longer has that language).
+         */
         const known: MenuLanguageOption[] = (this._languages ?? []).map(language => ({
             code: language.code,
             label: language.name
@@ -138,11 +148,12 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
         // Reads already in flight predate the mark: drop them.
         this._readSequence += 1;
         this._appliedSequence = this._readSequence;
-        this._summaries = this._summaries.map(summary =>
-            summary.groupId === groupId && !summary.build.building
-                ? { ...summary, build: { ...summary.build, building: true } }
-                : summary
-        );
+        this._summaries = this._summaries.map(summary => {
+            if (summary.groupId === groupId && !summary.build.building) {
+                return { ...summary, build: { ...summary.build, building: true } };
+            }
+            return summary;
+        });
     }
 
     /** Shows every stopped menu of the group as duplicating again, until a read says otherwise. */
@@ -244,10 +255,10 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
     }
 
     protected async load(): Promise<void> {
-        const languages =
-            this.listLanguages && !this._languagesRequested
-                ? this.listLanguages.execute()
-                : Promise.resolve(null);
+        let languages: ReturnType<ListLanguagesUseCase.Interface["execute"]> | null = null;
+        if (this.listLanguages && !this._languagesRequested) {
+            languages = this.listLanguages.execute();
+        }
         this._languagesRequested = true;
         this._readSequence += 1;
         const sequence = this._readSequence;
@@ -290,13 +301,14 @@ export class MenuSummaryDataSource extends LocalDataSource<MenuListRow> {
 
     private toRow(summary: MenuSummary, copies: MenuListRow[]): MenuListRow {
         const groupBuildFailures = menuGroupBuildFailures(summary);
-        const rebuildDisabledReason = !this.permissions.canEdit("menu")
-            ? SHARED_REASONS.notAllowedToRebuild
-            : summary.duplicating && summary.duplicate?.running !== false
-              ? SHARED_REASONS.duplicating
-              : summary.publishedRevisionId === null
-                ? NOT_PUBLISHED
-                : null;
+        let rebuildDisabledReason: string | null = null;
+        if (!this.permissions.canEdit("menu")) {
+            rebuildDisabledReason = SHARED_REASONS.notAllowedToRebuild;
+        } else if (summary.duplicating && summary.duplicate?.running !== false) {
+            rebuildDisabledReason = SHARED_REASONS.duplicating;
+        } else if (summary.publishedRevisionId === null) {
+            rebuildDisabledReason = NOT_PUBLISHED;
+        }
 
         const actions = menuActionState(summary, {
             canCreate: this.permissions.canCreate("menu"),

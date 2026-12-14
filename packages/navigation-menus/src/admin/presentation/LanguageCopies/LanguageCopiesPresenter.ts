@@ -1,4 +1,7 @@
-import { makeAutoObservable, computed, observableRef, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
@@ -15,16 +18,15 @@ import { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";
 import type { MenuLanguageOption } from "../MenuList/abstractions.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
 import { LanguageCopiesPresenter as Abstraction } from "./abstractions.js";
-import type {
-    CopyLineVm,
-    CopyRootVm,
-    ILanguageCopiesPresenter,
-    LanguageCopiesListener,
-    LanguageCopiesOpenInput,
-    LanguageCopiesVm
-} from "./abstractions.js";
+import type { CopyLineVm } from "./abstractions.js";
+import type { CopyRootVm } from "./abstractions.js";
+import type { ILanguageCopiesPresenter } from "./abstractions.js";
+import type { LanguageCopiesListener } from "./abstractions.js";
+import type { LanguageCopiesOpenInput } from "./abstractions.js";
+import type { LanguageCopiesVm } from "./abstractions.js";
 import { CopyLine } from "./CopyLine.js";
-import type { CopyLineAction, SourceChangesState } from "./CopyLine.js";
+import type { CopyLineAction } from "./CopyLine.js";
+import type { SourceChangesState } from "./CopyLine.js";
 import { CreateCopyForm } from "./CreateCopyForm.js";
 import type { CreateCopyLanguages } from "./CreateCopyForm.js";
 

@@ -1,4 +1,5 @@
-import React, { useMemo } from "react";
+import React from "react";
+import { useMemo } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
 import { Select } from "@webiny/admin-ui";
 import { ListView } from "@webiny/app-admin/components/ListView/index.js";

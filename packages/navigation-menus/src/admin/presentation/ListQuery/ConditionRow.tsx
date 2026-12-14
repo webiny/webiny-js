@@ -1,5 +1,8 @@
 import React from "react";
-import { IconButton, Input, Select, type SelectOptionDto } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Input } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import type { SelectOptionDto } from "@webiny/admin-ui";
 import { ReactComponent as CloseIcon } from "@webiny/icons/close.svg";
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
@@ -54,8 +57,10 @@ export const ConditionRow = (props: ConditionRowProps) => {
     }
 
     const hasValueInput = field !== null && valueInputKind(field, row.operator) !== "none";
-    const operatorValidation =
-        props.error && !hasValueInput ? { isValid: false, message: props.error } : undefined;
+    let operatorValidation;
+    if (props.error && !hasValueInput) {
+        operatorValidation = { isValid: false, message: props.error };
+    }
     const rowError = hasValueInput && (props.unfinished || props.error !== null);
 
     return (

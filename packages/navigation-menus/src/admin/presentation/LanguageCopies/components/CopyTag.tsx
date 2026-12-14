@@ -1,5 +1,6 @@
 import React from "react";
-import { Tag, Tooltip } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
 import type { CopyTagVm } from "../abstractions.js";
 
 export interface CopyTagProps {

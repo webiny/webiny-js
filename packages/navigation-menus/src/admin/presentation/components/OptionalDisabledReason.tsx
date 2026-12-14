@@ -6,7 +6,6 @@ export interface OptionalDisabledReasonProps {
     children: React.ReactElement;
 }
 
-/** The child as it is, or with its reason on hover when there is one. */
 export const OptionalDisabledReason = ({ reason, children }: OptionalDisabledReasonProps) => {
     if (!reason) {
         return children;

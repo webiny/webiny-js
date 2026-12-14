@@ -1,7 +1,13 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Button, ProgressBar, Select, Tag, Text } from "@webiny/admin-ui";
-import type { CopyLineVm, ILanguageCopiesPresenter } from "../abstractions.js";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { ProgressBar } from "@webiny/admin-ui";
+import { Select } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import type { CopyLineVm } from "../abstractions.js";
+import type { ILanguageCopiesPresenter } from "../abstractions.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import { CopyLineActionsMenu } from "./CopyLineActionsMenu.js";

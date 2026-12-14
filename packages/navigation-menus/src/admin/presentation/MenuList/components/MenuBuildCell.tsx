@@ -1,5 +1,7 @@
 import React from "react";
-import { Tag, Text, TimeAgo } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { TimeAgo } from "@webiny/admin-ui";
 import type { MenuListRow } from "../abstractions.js";
 import type { MenuGroupBuildFailures } from "../menuBuildState.js";
 import { NotBuiltReasonTooltip } from "./NotBuiltReasonTooltip.js";

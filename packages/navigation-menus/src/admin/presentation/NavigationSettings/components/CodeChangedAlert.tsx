@@ -1,6 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Text } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 

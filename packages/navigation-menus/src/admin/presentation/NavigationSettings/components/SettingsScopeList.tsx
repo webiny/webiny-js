@@ -1,6 +1,10 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Heading, List, Tag, Text } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Heading } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import { ReactComponent as SiteWideIcon } from "@webiny/icons/table_chart.svg";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 import { SettingsScopeItemTexts } from "../SettingsScopeItemTexts.js";
