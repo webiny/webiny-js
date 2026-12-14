@@ -1,10 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type {
-    INavigationNodeType,
-    NavigationMenuNode,
-    NavigationNodeResolution,
-    NavigationNodeTypeContext
-} from "./types.js";
+import type { INavigationNodeType } from "./types.js";
+import type { NavigationMenuNode } from "./types.js";
+import type { NavigationNodeResolution } from "./types.js";
+import type { NavigationNodeTypeContext } from "./types.js";
 
 export const NavigationNodeType = createAbstraction<INavigationNodeType>(
     "NavigationMenus/NodeType"

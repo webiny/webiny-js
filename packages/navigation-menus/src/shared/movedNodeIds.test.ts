@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { movedNodeIds, type MovableNode } from "./movedNodeIds.js";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { movedNodeIds } from "./movedNodeIds.js";
+import { type MovableNode } from "./movedNodeIds.js";
 
 const node = (
     id: string,

@@ -1,6 +1,8 @@
 import { ModelFactory } from "@webiny/api-headless-cms/features/modelBuilder/index.js";
 import { NAVIGATION_MENU_GROUP_MODEL_ID } from "~/api/domain/constants.js";
-import { MAX_SLUG_LENGTH, MIN_SLUG_LENGTH, SLUG_PATTERN } from "~/shared/menuSlug.js";
+import { MAX_SLUG_LENGTH } from "~/shared/menuSlug.js";
+import { MIN_SLUG_LENGTH } from "~/shared/menuSlug.js";
+import { SLUG_PATTERN } from "~/shared/menuSlug.js";
 
 class NavigationMenuGroupModelFactory implements ModelFactory.Interface {
     async execute(builder: ModelFactory.Builder) {

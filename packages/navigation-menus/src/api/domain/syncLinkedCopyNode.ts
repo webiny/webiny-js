@@ -24,7 +24,8 @@ const withoutUndefined = (node: NavigationMenuNode): NavigationMenuNode => {
             delete result[key];
         }
     }
-    return result as unknown as NavigationMenuNode;
+    const cleaned = result as unknown as NavigationMenuNode;
+    return cleaned;
 };
 
 /** An absent mapping keeps the source data; `null` keeps it and flags `missingTranslation`. */
@@ -115,13 +116,13 @@ export const syncLinkedCopyNode = (
         const titleBefore = input.previousTitles.get(sourceNode.id);
         node.sourceTitleBefore =
             titleBefore && titleBefore !== (sourceNode.title ?? "") ? titleBefore : undefined;
-        // An untranslated title follows the source (5.9).
+        // An untranslated title follows the source.
         if (copyNode.needsTranslation && titleBefore && copyNode.title === titleBefore) {
             node.title = sourceNode.title;
         }
     }
 
-    // Task-only repair (5.6): a node that needs a title takes the source's.
+    // Task-only repair: a node that needs a title takes the source's.
     const type = getType(node.type);
     if (type?.titleRequired(node) && !(node.title ?? "").trim() && sourceNode.title) {
         node.title = sourceNode.title;

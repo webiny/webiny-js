@@ -1,6 +1,7 @@
 import { formatTemplateDate } from "./formatTemplateDate.js";
 import { parseUrlTemplate } from "./parseUrlTemplate.js";
-import type { UrlTemplateRender, UrlTemplateValue } from "./types.js";
+import type { UrlTemplateRender } from "./types.js";
+import type { UrlTemplateValue } from "./types.js";
 
 const ISO_DATE =
     /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:\d{2})?)?$/;
@@ -23,25 +24,29 @@ function toDate(value: UrlTemplateValue): Date | undefined {
     if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) {
         return undefined;
     }
-    const calendar = new Date(Date.UTC(year, month - 1, day));
+    const calendarTime = Date.UTC(year, month - 1, day);
+    const calendar = new Date(calendarTime);
     calendar.setUTCFullYear(year);
     if (calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day) {
         return undefined;
     }
     let offsetMinutes = 0;
     if (zone && zone !== "Z") {
-        const offsetHours = Number(zone.slice(1, 3));
-        const offsetMins = Number(zone.slice(4, 6));
+        const hoursPart = zone.slice(1, 3);
+        const minutesPart = zone.slice(4, 6);
+        const offsetHours = Number(hoursPart);
+        const offsetMins = Number(minutesPart);
         if (offsetHours > 23 || offsetMins > 59) {
             return undefined;
         }
         offsetMinutes = (zone[0] === "-" ? -1 : 1) * (offsetHours * 60 + offsetMins);
     }
-    const time = new Date(
-        Date.UTC(year, month - 1, day, hour, minute, second, Number(ms.padEnd(3, "0")))
-    );
+    const milliseconds = Number(ms.padEnd(3, "0"));
+    const utcTime = Date.UTC(year, month - 1, day, hour, minute, second, milliseconds);
+    const time = new Date(utcTime);
     time.setUTCFullYear(year);
-    return new Date(time.getTime() - offsetMinutes * 60000);
+    const shiftedTime = time.getTime() - offsetMinutes * 60000;
+    return new Date(shiftedTime);
 }
 
 export function renderUrlTemplate(

@@ -1,10 +1,8 @@
 import { parseUrlTemplate } from "./parseUrlTemplate.js";
-import type {
-    UrlTemplateKey,
-    UrlTemplateValidation,
-    UrlTemplateValidationOptions,
-    UrlTemplateWarning
-} from "./types.js";
+import type { UrlTemplateKey } from "./types.js";
+import type { UrlTemplateValidation } from "./types.js";
+import type { UrlTemplateValidationOptions } from "./types.js";
+import type { UrlTemplateWarning } from "./types.js";
 
 export function validateUrlTemplate(
     template: string,
