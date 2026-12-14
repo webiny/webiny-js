@@ -1,7 +1,10 @@
 import React from "react";
-import { Property, useIdGenerator } from "@webiny/react-properties";
-import { createDecoratorFactory, makeDecoratable } from "@webiny/app";
-import type { NodeTypeDecoratorProps, NodeTypeProps } from "./types.js";
+import { Property } from "@webiny/react-properties";
+import { useIdGenerator } from "@webiny/react-properties";
+import { createDecoratorFactory } from "@webiny/app";
+import { makeDecoratable } from "@webiny/app";
+import type { NodeTypeDecoratorProps } from "./types.js";
+import type { NodeTypeProps } from "./types.js";
 
 const BaseNodeType = makeDecoratable(
     "NavigationMenusNodeType",

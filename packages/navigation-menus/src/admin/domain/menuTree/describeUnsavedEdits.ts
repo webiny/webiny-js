@@ -77,21 +77,21 @@ export const describeUnsavedEdits = (input: UnsavedEditsInput): UnsavedEdit[] =>
         }
         if (moved.has(node.id)) {
             if (current.index === 0) {
-                parts.push(
-                    current.parent
-                        ? `Moved to the top of ${titleOf(current.parent)}`
-                        : "Moved to the top of the menu"
-                );
+                let movedText = "Moved to the top of the menu";
+                if (current.parent) {
+                    movedText = `Moved to the top of ${titleOf(current.parent)}`;
+                }
+                parts.push(movedText);
             } else {
                 parts.push(`Moved after ${titleOf(current.siblings[current.index - 1])}`);
             }
         }
         if (!isEqual(node.data, previous.data)) {
-            parts.push(
-                node.type === EXTERNAL_TYPE
-                    ? `URL: ${String(node.data.url ?? "")}`
-                    : `${typeLabel(node.type)} changed`
-            );
+            let dataText = `${typeLabel(node.type)} changed`;
+            if (node.type === EXTERNAL_TYPE) {
+                dataText = `URL: ${String(node.data.url ?? "")}`;
+            }
+            parts.push(dataText);
         }
         if (Boolean(node.hidden) !== Boolean(previous.hidden)) {
             parts.push(node.hidden ? "Hidden" : "Shown");

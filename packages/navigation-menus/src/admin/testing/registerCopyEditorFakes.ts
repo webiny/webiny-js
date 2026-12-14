@@ -1,5 +1,6 @@
 import type { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { RestoreMenuNodesUseCase } from "~/admin/features/RestoreMenuNodes/abstractions.js";
 import { CopyEditorPresenter } from "~/admin/presentation/MenuEditor/CopyEditor/CopyEditorPresenter.js";
 

@@ -2,7 +2,8 @@ import React from "react";
 import { createConfigurableComponent } from "@webiny/react-properties";
 import { NodeType } from "./NodeType.js";
 import { SettingsField } from "./SettingsField.js";
-import type { NavigationMenusConfigData, NavigationMenusConfigProps } from "./types.js";
+import type { NavigationMenusConfigData } from "./types.js";
+import type { NavigationMenusConfigProps } from "./types.js";
 
 export const base = createConfigurableComponent<NavigationMenusConfigData>("NavigationMenus");
 
