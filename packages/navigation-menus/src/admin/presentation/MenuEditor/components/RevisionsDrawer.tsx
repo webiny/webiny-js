@@ -17,18 +17,16 @@ import { Routes } from "~/admin/routes.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import type { RevisionRow } from "../Revisions/abstractions.js";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
-import { STATUS_STRONG } from "../../statusTag.js";
-import { STATUS_TAGS } from "../../statusTag.js";
+import { CURRENT_REVISION_VARIANT } from "../../statusTag.js";
 
 const DRAWER_TITLE = "Revisions";
 const ACTIONS_LABEL = "Revision actions";
 const OPEN_TEXT = "Open";
+const PUBLISH_TEXT = "Publish this revision";
 const ROLLBACK_TEXT = "Roll back to this revision";
 const UNPUBLISH_TEXT = "Unpublish";
 const DELETE_TEXT = "Delete revision";
-const LIVE_TEXT = "Live";
 const CURRENT_TEXT = "Current";
-const DRAFT_TEXT = "Draft";
 const CONFIRM_BODY = "This can't be undone.";
 const CONFIRM_ACTION = "Delete revision";
 
@@ -58,6 +56,11 @@ const RevisionActions = ({ presenter, row, onDelete }: ActionsProps) => {
     const menuId = presenter.vm.menuId;
 
     // The latest revision opens without `revision`; the leave guard asks when dirty.
+    let publishText = ROLLBACK_TEXT;
+    if (row.publishAction === "publish") {
+        publishText = PUBLISH_TEXT;
+    }
+
     const open = () =>
         goToRoute(Routes.Editor, row.isLatest ? { menuId } : { menuId, revision: row.id });
 
@@ -74,11 +77,11 @@ const RevisionActions = ({ presenter, row, onDelete }: ActionsProps) => {
             }
         >
             <DropdownMenu.Item text={OPEN_TEXT} onClick={open} />
-            {row.publishVisible
+            {row.publishAction
                 ? withReason(
                       row.publishDisabledReason,
                       <DropdownMenu.Item
-                          text={ROLLBACK_TEXT}
+                          text={publishText}
                           disabled={row.publishDisabledReason !== null}
                           onClick={() => void presenter.publishRevision(row.id, row.version)}
                       />,
@@ -131,14 +134,9 @@ const RevisionItem = ({ presenter, row, onDelete }: ActionsProps) => {
                 <>
                     {revisionTitle(row.version)}{" "}
                     <span className={"inline-flex gap-sm"}>
-                        {row.isLive ? (
-                            <Tag variant={STATUS_TAGS.published.variant} content={LIVE_TEXT} />
-                        ) : null}
+                        <Tag variant={row.statusTag.variant} content={row.statusTag.text} />
                         {row.isCurrent ? (
-                            <Tag variant={STATUS_STRONG} content={CURRENT_TEXT} />
-                        ) : null}
-                        {row.isDraft ? (
-                            <Tag variant={STATUS_TAGS.draft.variant} content={DRAFT_TEXT} />
+                            <Tag variant={CURRENT_REVISION_VARIANT} content={CURRENT_TEXT} />
                         ) : null}
                     </span>
                 </>

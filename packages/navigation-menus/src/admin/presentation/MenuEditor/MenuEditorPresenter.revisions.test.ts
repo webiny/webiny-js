@@ -243,13 +243,16 @@ const revisionItem = (menuId: string, version: number, status: string): MenuRevi
 /** Revisions 6 (latest), 5 and 4; the published one has the status `published`. */
 const createRevisions = (options: ISetupOptions): MenuRevisionItem[] => {
     const menuId = menuIdOf(options);
-    return [6, 5, 4].map(version =>
-        revisionItem(
-            menuId,
-            version,
-            revisionId(menuId, version) === options.publishedRevisionId ? "published" : "draft"
-        )
-    );
+    return [6, 5, 4].map(version => {
+        const id = revisionId(menuId, version);
+        let status = "unpublished";
+        if (id === options.publishedRevisionId) {
+            status = "published";
+        } else if (version === 6) {
+            status = "draft";
+        }
+        return revisionItem(menuId, version, status);
+    });
 };
 
 const writeResult = (
@@ -270,6 +273,18 @@ const staleError = (data: Record<string, unknown>): DomainError =>
         code: "NavigationMenus/Menu/Stale",
         message: "The navigation menu was changed in the meantime.",
         data
+    });
+
+const validationError = (): DomainError =>
+    new DomainError({
+        code: "NavigationMenus/Menu/ValidationError",
+        message: "Validation failed.",
+        data: {
+            issues: [
+                { path: "nodes.b.title", nodeId: "b", code: "required", message: "Required." },
+                { path: "title", code: "required", message: "Needs a title." }
+            ]
+        }
     });
 
 describe("MenuEditorPresenter revisions", () => {
@@ -766,6 +781,7 @@ describe("MenuEditorPresenter revisions", () => {
             await presenter.publishRevision("main-de#0006", 6);
 
             expect(presenter.vm.dialog).toBeNull();
+            expect(notifier.success).toHaveBeenCalledWith("Menu published.");
             expect(notifier.success).not.toHaveBeenCalledWith("Rolled back to revision 6.");
             expect(updateMenu).toHaveBeenCalledTimes(1);
             expect(publishMenu).toHaveBeenCalledWith(
@@ -947,7 +963,8 @@ describe("MenuEditorPresenter revisions", () => {
                 "main#0006",
                 createToken("main", { publishedRevisionId: "main#0004" })
             );
-            expect(notifier.success).toHaveBeenCalledWith("Menu published.");
+            expect(notifier.success).toHaveBeenCalledWith("Revision 6 published.");
+            expect(notifier.success).not.toHaveBeenCalledWith("Menu published.");
             expect(notifier.success).not.toHaveBeenCalledWith("Rolled back to revision 6.");
             expect(presenter.vm.viewingRevision?.id).toBe("main#0005");
             expect(presenter.vm.tree).toBe(viewed);
@@ -987,32 +1004,14 @@ describe("MenuEditorPresenter revisions", () => {
                 "main-de#0006",
                 createToken("main-de", { publishedRevisionId: "main-de#0004" })
             );
-            expect(notifier.success).toHaveBeenCalledWith("Menu published.");
+            expect(notifier.success).toHaveBeenCalledWith("Revision 6 published.");
             expect(notifier.infoWithAction).not.toHaveBeenCalled();
             expect(presenter.vm.syncMode).toBe("publish");
         });
 
         it("shows only a toast when the latest revision's publish from an older one is rejected", async () => {
             await setup({ revision: "main#0005", publishedRevisionId: "main#0004" });
-            publishMenu.mockResolvedValue(
-                Result.fail(
-                    new DomainError({
-                        code: "NavigationMenus/Menu/ValidationError",
-                        message: "Validation failed.",
-                        data: {
-                            issues: [
-                                {
-                                    path: "nodes.b.title",
-                                    nodeId: "b",
-                                    code: "required",
-                                    message: "Required."
-                                },
-                                { path: "title", code: "required", message: "Needs a title." }
-                            ]
-                        }
-                    })
-                )
-            );
+            publishMenu.mockResolvedValue(Result.fail(validationError()));
             presenter.select("e");
             const focusBefore = presenter.focusErrorRequest;
 
@@ -1153,6 +1152,49 @@ describe("MenuEditorPresenter revisions", () => {
             expect(publishMenu).not.toHaveBeenCalled();
         });
 
+        it("offers no rollback on an older revision that was never live", async () => {
+            await setup({
+                publishedRevisionId: "main#0006",
+                revisions: [
+                    revisionItem("main", 6, "published"),
+                    revisionItem("main", 5, "draft"),
+                    revisionItem("main", 4, "unpublished")
+                ]
+            });
+
+            await presenter.publishRevision("main#0005", 5);
+
+            expect(presenter.vm.dialog).toBeNull();
+            expect(publishMenu).not.toHaveBeenCalled();
+        });
+
+        it("does not map the issues of a rejected rollback onto the latest tree", async () => {
+            await setup({ publishedRevisionId: "main#0006" });
+            publishMenu.mockResolvedValue(Result.fail(validationError()));
+            presenter.select("e");
+            const focusBefore = presenter.focusErrorRequest;
+
+            await presenter.publishRevision("main#0005", 5);
+            await presenter.confirmRevisionWrite();
+
+            expect(notifier.error).toHaveBeenCalledWith("Validation failed.");
+            expect(presenter.vm.nodeIssues).toEqual({});
+            expect(presenter.vm.generalIssues).toEqual([]);
+            expect(presenter.vm.menuIssues.title).toBeNull();
+            expect(presenter.vm.selectedId).toBe("e");
+            expect(presenter.focusErrorRequest).toBe(focusBefore);
+        });
+
+        it("keeps the issue mapping for a rejected unpublish", async () => {
+            await setup({ publishedRevisionId: "main#0006" });
+            unpublishMenu.mockResolvedValue(Result.fail(validationError()));
+
+            await presenter.unpublish();
+            await presenter.confirmRevisionWrite();
+
+            expect(presenter.vm.nodeIssues).toHaveProperty("b");
+        });
+
         it("refuses the published revision", async () => {
             await setup({ publishedRevisionId: "main#0005" });
 
@@ -1176,7 +1218,10 @@ describe("MenuEditorPresenter revisions", () => {
                 )
             );
             listMenuRevisions.mockResolvedValue(
-                Result.ok([revisionItem("main", 5, "draft"), revisionItem("main", 4, "draft")])
+                Result.ok([
+                    revisionItem("main", 5, "draft"),
+                    revisionItem("main", 4, "unpublished")
+                ])
             );
 
             const outcome = await presenter.deleteRevision("main#0006");

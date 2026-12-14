@@ -37,13 +37,17 @@ export class RevisionWrites {
             return;
         }
         const row = host.revisions.vm.rows.find(item => item.id === revisionId);
-        if (!row || !row.publishVisible || row.publishDisabledReason !== null || host.saving) {
+        if (
+            !row ||
+            row.publishAction === null ||
+            row.publishDisabledReason !== null ||
+            host.saving
+        ) {
             return;
         }
-        let action: RevisionWriteAction = "rollback";
+        const action = row.publishAction;
         let text: RevisionWriteConfirmText;
-        if (isLatest) {
-            action = "publish";
+        if (action === "publish") {
             text = RevisionWriteConfirmText.publish(version);
         } else {
             const switchesToDraft = this.switchesToDraft();
@@ -107,7 +111,7 @@ export class RevisionWrites {
         }
         let success = `Rolled back to revision ${version}.`;
         if (dialog.action === "publish") {
-            success = RevisionWriteConfirmText.PUBLISHED;
+            success = RevisionWriteConfirmText.published(version);
         }
         await this.writeRevision(dialog.action, revisionId, version, success, () =>
             this.publishMenu.execute(revisionId, token)
@@ -186,9 +190,14 @@ export class RevisionWrites {
         return this.host.copies.some(copy => copy.status === PUBLISHED_STATUS);
     }
 
-    private writesAnotherRevision(revisionId: string | null): boolean {
-        const viewing = this.host.viewingRevision;
-        return viewing !== null && revisionId !== viewing.id;
+    private writesAnotherRevision(action: RevisionWriteAction, revisionId: string | null): boolean {
+        const host = this.host;
+        const viewing = host.viewingRevision;
+        if (action === "unpublish") {
+            return viewing !== null && revisionId !== viewing.id;
+        }
+        const openId = viewing?.id ?? host.token?.latestRevisionId ?? null;
+        return revisionId !== openId;
     }
 
     /** A copy in a publishing sync mode switches to Draft mode on unpublish and rollback. */
@@ -218,7 +227,7 @@ export class RevisionWrites {
         const result = await write();
         if (result.isFail()) {
             const error = result.error;
-            const otherRevision = this.writesAnotherRevision(revisionId);
+            const otherRevision = this.writesAnotherRevision(action, revisionId);
             runInAction(() => {
                 host.setSaving(false);
                 // Node ids are shared between revisions: another revision's issues would

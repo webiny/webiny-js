@@ -14,6 +14,10 @@ describe("RevisionWriteConfirmText", () => {
         expect(RevisionWriteConfirmText.PUBLISHED).toBe("Menu published.");
     });
 
+    it("names the toast of a published revision", () => {
+        expect(RevisionWriteConfirmText.published(6)).toBe("Revision 6 published.");
+    });
+
     it("adds the sync mode sentence to a rollback that switches to Draft", () => {
         const text = RevisionWriteConfirmText.rollback(5, true);
 
