@@ -1,10 +1,8 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { NavigationMenuGroupTransformer as TransformerAbstraction } from "./abstractions.js";
-import type {
-    NavigationMenuGroup,
-    NavigationMenuGroupStorageInput,
-    NavigationMenuGroupValues
-} from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroupStorageInput } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroupValues } from "~/api/domain/NavigationMenuGroup.js";
 
 class NavigationMenuGroupTransformerImpl implements TransformerAbstraction.Interface {
     public fromStorage(entry: CmsEntry<NavigationMenuGroupValues>): NavigationMenuGroup {

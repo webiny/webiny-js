@@ -1,5 +1,7 @@
 import { createAbstraction } from "@webiny/feature/api";
-import type { INodeFieldsBuilder, NodeFieldDefinition, NodeFieldIssue } from "./types.js";
+import type { INodeFieldsBuilder } from "./types.js";
+import type { NodeFieldDefinition } from "./types.js";
+import type { NodeFieldIssue } from "./types.js";
 
 export interface INavigationMenuNodeExtension {
     execute(fields: INodeFieldsBuilder): void;

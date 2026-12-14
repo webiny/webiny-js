@@ -1,7 +1,8 @@
 import { Result } from "@webiny/feature/api";
 import { StaleMenuGuard as GuardAbstraction } from "./abstractions.js";
 import { NavigationMenuStaleError } from "~/api/domain/errors.js";
-import type { MenuEditToken, MenuLastSave } from "~/api/domain/MenuEditToken.js";
+import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
+import type { MenuLastSave } from "~/api/domain/MenuEditToken.js";
 
 class StaleMenuGuardImpl implements GuardAbstraction.Interface {
     check(

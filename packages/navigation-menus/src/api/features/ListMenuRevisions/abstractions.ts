@@ -1,10 +1,10 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { NavigationMenuIdentity, NavigationMenuStatus } from "~/api/domain/NavigationMenu.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { NavigationMenuIdentity } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuStatus } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 /** A revision as the repository reads it. */
 export interface MenuRevisionRecord {

@@ -1,10 +1,7 @@
 import { Result } from "@webiny/feature/api";
-import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
-import {
-    CreateEntryDataFactory,
-    UpdateEntryDataFactory
-} from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { CreateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { CreateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { DeleteMultipleEntriesRepository } from "@webiny/api-headless-cms/features/contentEntry/DeleteMultipleEntries/index.js";
@@ -16,13 +13,12 @@ import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abst
 import { NavigationMenuBuildTransformer } from "~/api/features/Transformers/NavigationMenuBuildTransformer/abstractions.js";
 import { MenuBuildRepository as RepositoryAbstraction } from "./abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import { NAVIGATION_MENU_BUILD_MODEL_ID, ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
+import { NAVIGATION_MENU_BUILD_MODEL_ID } from "~/api/domain/constants.js";
+import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
 import { buildKeyRecordId } from "~/api/domain/recordIds.js";
-import type {
-    NavigationMenuBuild,
-    NavigationMenuBuildKey,
-    NavigationMenuBuildValues
-} from "~/api/domain/NavigationMenuBuild.js";
+import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
+import type { NavigationMenuBuildKey } from "~/api/domain/NavigationMenuBuild.js";
+import type { NavigationMenuBuildValues } from "~/api/domain/NavigationMenuBuild.js";
 
 const PAGE_SIZE = 1000;
 
@@ -86,10 +82,11 @@ class MenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
+            const recordIds = keys.map(key => buildKeyRecordId(key));
             const entriesResult =
                 await this.getLatestEntriesByIdsRepository.execute<NavigationMenuBuildValues>(
                     modelResult.value,
-                    keys.map(key => buildKeyRecordId(key))
+                    recordIds
                 );
             if (entriesResult.isFail()) {
                 return Result.fail(NavigationMenuPersistenceError.from(entriesResult.error));
@@ -114,22 +111,21 @@ class MenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
 
             const items: NavigationMenuBuild[] = [];
             let after: string | null | undefined = undefined;
+            const mappedWhere = this.whereMapper.map({
+                fields: modelResult.value.fields,
+                input: { groupId }
+            });
+            const sort = this.sortMapper.map({
+                fields: modelResult.value.fields,
+                input: ["slug_ASC"]
+            });
             do {
-                const listResult: Awaited<ReturnType<ListEntriesRepository.Interface["execute"]>> =
+                const listResult: Awaited<ListEntriesRepository.Return<NavigationMenuBuildValues>> =
                     await this.listEntriesRepository.execute<NavigationMenuBuildValues>(
                         modelResult.value,
                         {
-                            where: {
-                                ...this.whereMapper.map({
-                                    fields: modelResult.value.fields,
-                                    input: { groupId }
-                                }),
-                                latest: true
-                            },
-                            sort: this.sortMapper.map({
-                                fields: modelResult.value.fields,
-                                input: ["slug_ASC"]
-                            }),
+                            where: { ...mappedWhere, latest: true },
+                            sort,
                             limit: PAGE_SIZE,
                             after
                         }
@@ -138,11 +134,8 @@ class MenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
                     return Result.fail(NavigationMenuPersistenceError.from(listResult.error));
                 }
                 const { entries, meta } = listResult.value;
-                items.push(
-                    ...entries.map(e =>
-                        this.transformer.fromStorage(e as CmsEntry<NavigationMenuBuildValues>)
-                    )
-                );
+                const pageItems = entries.map(e => this.transformer.fromStorage(e));
+                items.push(...pageItems);
                 after = meta.hasMoreItems ? meta.cursor : null;
             } while (after);
 
@@ -165,22 +158,21 @@ class MenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
 
             const items: NavigationMenuBuild[] = [];
             let after: string | null | undefined = undefined;
+            const mappedWhere = this.whereMapper.map({
+                fields: modelResult.value.fields,
+                input: { slug }
+            });
+            const sort = this.sortMapper.map({
+                fields: modelResult.value.fields,
+                input: ["groupId_ASC"]
+            });
             do {
-                const listResult: Awaited<ReturnType<ListEntriesRepository.Interface["execute"]>> =
+                const listResult: Awaited<ListEntriesRepository.Return<NavigationMenuBuildValues>> =
                     await this.listEntriesRepository.execute<NavigationMenuBuildValues>(
                         modelResult.value,
                         {
-                            where: {
-                                ...this.whereMapper.map({
-                                    fields: modelResult.value.fields,
-                                    input: { slug }
-                                }),
-                                latest: true
-                            },
-                            sort: this.sortMapper.map({
-                                fields: modelResult.value.fields,
-                                input: ["groupId_ASC"]
-                            }),
+                            where: { ...mappedWhere, latest: true },
+                            sort,
                             limit: PAGE_SIZE,
                             after
                         }
@@ -189,11 +181,8 @@ class MenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
                     return Result.fail(NavigationMenuPersistenceError.from(listResult.error));
                 }
                 const { entries, meta } = listResult.value;
-                items.push(
-                    ...entries.map(e =>
-                        this.transformer.fromStorage(e as CmsEntry<NavigationMenuBuildValues>)
-                    )
-                );
+                const pageItems = entries.map(e => this.transformer.fromStorage(e));
+                items.push(...pageItems);
                 after = meta.hasMoreItems ? meta.cursor : null;
             } while (after);
 
@@ -263,10 +252,11 @@ class MenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
             }
 
             if (entryResult.isFail()) {
+                const createValues = values as NavigationMenuBuildValues;
                 const { entry } =
                     await this.createEntryDataFactory.create<NavigationMenuBuildValues>(
                         modelResult.value,
-                        { id, values: values as NavigationMenuBuildValues }
+                        { id, values: createValues }
                     );
                 const createResult = await this.createEntryRepository.execute(
                     modelResult.value,
@@ -315,9 +305,10 @@ class MenuBuildRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
+            const recordIds = keys.map(key => buildKeyRecordId(key));
             const deleteResult = await this.deleteMultipleEntriesRepository.execute(
                 modelResult.value,
-                keys.map(key => buildKeyRecordId(key))
+                recordIds
             );
             if (deleteResult.isFail()) {
                 return Result.fail(NavigationMenuPersistenceError.from(deleteResult.error));

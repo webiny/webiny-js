@@ -2,12 +2,10 @@ import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { NavigationMenuTransformer as TransformerAbstraction } from "./abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import type {
-    NavigationMenu,
-    NavigationMenuStatus,
-    NavigationMenuStorageInput,
-    NavigationMenuValues
-} from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuStatus } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuStorageInput } from "~/api/domain/NavigationMenu.js";
+import type { NavigationMenuValues } from "~/api/domain/NavigationMenu.js";
 
 const STATUSES: NavigationMenuStatus[] = ["draft", "published", "unpublished"];
 
@@ -69,13 +67,13 @@ class NavigationMenuTransformerImpl implements TransformerAbstraction.Interface 
             return fallback;
         }
         try {
-            return JSON.parse(stored) as T;
+            const parsed: T = JSON.parse(stored);
+            return parsed;
         } catch (error) {
-            throw new NavigationMenuPersistenceError(
-                new Error(`Stored navigation menu "${field}" is not valid JSON.`, {
-                    cause: error
-                })
-            );
+            const cause = new Error(`Stored navigation menu "${field}" is not valid JSON.`, {
+                cause: error
+            });
+            throw new NavigationMenuPersistenceError(cause);
         }
     }
 }

@@ -1,10 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import type {
-    NavigationMenuSettingsRecord,
-    NavigationMenuSettingsStorageInput,
-    NavigationMenuSettingsValues
-} from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsValues } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 export interface INavigationMenuSettingsTransformer {
     fromStorage(entry: CmsEntry<NavigationMenuSettingsValues>): NavigationMenuSettingsRecord;

@@ -1,7 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
-import type { NavigationNodeIssues, ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
+import type { NavigationNodeIssues } from "~/api/domain/resolvedMenu.js";
+import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 
 export interface MenuBuilderInput {
     menu: NavigationMenu;

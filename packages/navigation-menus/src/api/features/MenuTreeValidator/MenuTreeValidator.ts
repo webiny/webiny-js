@@ -1,15 +1,14 @@
 import { z } from "zod";
-import type { INavigationNodeType, NavigationMenuNode } from "~/api/contracts/index.js";
+import type { INavigationNodeType } from "~/api/contracts/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { MenuTreeValidator as ValidatorAbstraction } from "./abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { NodeFieldRegistry } from "~/api/features/NodeFields/abstractions.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
-import {
-    MAX_LIST_NODES,
-    MAX_NODE_DEPTH,
-    MAX_TOTAL_NODES,
-    NODE_ID_PATTERN
-} from "~/api/domain/constants.js";
+import { MAX_LIST_NODES } from "~/api/domain/constants.js";
+import { MAX_NODE_DEPTH } from "~/api/domain/constants.js";
+import { MAX_TOTAL_NODES } from "~/api/domain/constants.js";
+import { NODE_ID_PATTERN } from "~/api/domain/constants.js";
 import { changedNodeIds } from "~/api/domain/tree.js";
 
 const MAX_TITLE_LENGTH = 200;
@@ -89,7 +88,8 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
                 const shape = nodeShapeSchema.safeParse(raw);
                 if (!shape.success) {
                     shapeFailed = true;
-                    const rawId = (raw as RawNodeCandidate | null)?.id;
+                    const candidate = raw as RawNodeCandidate | null;
+                    const rawId = candidate?.id;
                     const hasId = typeof rawId === "string";
                     issues.push({
                         path: hasId ? `nodes.${rawId}` : `${basePath}[${index}]`,
@@ -211,7 +211,8 @@ class MenuTreeValidatorImpl implements ValidatorAbstraction.Interface {
             return issues;
         }
 
-        const changedIds = new Set(changedNodeIds(previousTree ?? [], tree));
+        const changed = changedNodeIds(previousTree ?? [], tree);
+        const changedIds = new Set(changed);
         for (const [typeName, nodes] of typedNodes) {
             const nodeType = this.nodeTypes.get(typeName);
             if (!nodeType || !nodeType.validate) {

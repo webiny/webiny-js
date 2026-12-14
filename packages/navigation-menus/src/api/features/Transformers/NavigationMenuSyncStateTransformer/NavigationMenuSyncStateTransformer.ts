@@ -1,10 +1,8 @@
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { NavigationMenuSyncStateTransformer as TransformerAbstraction } from "./abstractions.js";
-import type {
-    NavigationMenuSyncState,
-    NavigationMenuSyncStateStorageInput,
-    NavigationMenuSyncStateValues
-} from "~/api/domain/NavigationMenuSyncState.js";
+import type { NavigationMenuSyncState } from "~/api/domain/NavigationMenuSyncState.js";
+import type { NavigationMenuSyncStateStorageInput } from "~/api/domain/NavigationMenuSyncState.js";
+import type { NavigationMenuSyncStateValues } from "~/api/domain/NavigationMenuSyncState.js";
 
 class NavigationMenuSyncStateTransformerImpl implements TransformerAbstraction.Interface {
     public fromStorage(entry: CmsEntry<NavigationMenuSyncStateValues>): NavigationMenuSyncState {

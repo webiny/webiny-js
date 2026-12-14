@@ -1,12 +1,12 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { NavigationMenuNode, NavigationNodeQueryError } from "~/api/contracts/index.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError,
-    NavigationMenuValidationError,
-    NavigationMenuValidationIssue
-} from "~/api/domain/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { NavigationNodeQueryError } from "~/api/contracts/index.js";
+import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
+import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 
 /**
  * Hidden nodes are previewed (the preview shows what the node would generate once shown).

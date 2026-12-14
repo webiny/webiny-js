@@ -1,13 +1,12 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
 import type { MenuWriteBase } from "~/api/domain/MenuWriteBase.js";
-import type {
-    NavigationMenuChangedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import type { NavigationMenuChangedError } from "~/api/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 export interface SystemMenuWriteContent {
     tree: NavigationMenuNode[];

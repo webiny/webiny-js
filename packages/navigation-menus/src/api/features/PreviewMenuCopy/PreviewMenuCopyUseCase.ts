@@ -5,10 +5,8 @@ import { CreateMenuCopyInputSchema } from "~/api/features/CreateMenuCopy/schema.
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { PrepareMenuCopy } from "~/api/features/PrepareMenuCopy/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { countTranslationFlags } from "~/api/domain/translationFlags.js";
 import { flattenNodes } from "~/api/domain/tree.js";
 

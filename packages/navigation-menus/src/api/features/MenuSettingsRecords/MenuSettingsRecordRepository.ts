@@ -1,5 +1,4 @@
 import { Result } from "@webiny/feature/api";
-import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
 import { GetModelRepository } from "@webiny/api-headless-cms/features/contentModel/GetModel/index.js";
 import { CreateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
@@ -13,17 +12,14 @@ import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/ab
 import { CmsSortMapper } from "@webiny/api-headless-cms/features/sortMapper/abstractions.js";
 import { NavigationMenuSettingsTransformer } from "~/api/features/Transformers/NavigationMenuSettingsTransformer/abstractions.js";
 import { MenuSettingsRecordRepository as RepositoryAbstraction } from "./abstractions.js";
-import {
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
-import { NAVIGATION_MENU_SETTINGS_MODEL_ID, ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import { NAVIGATION_MENU_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
+import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
 import { settingsRecordId } from "~/api/domain/recordIds.js";
-import type {
-    NavigationMenuSettingsRecord,
-    NavigationMenuSettingsStorageInput,
-    NavigationMenuSettingsValues
-} from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsRecord } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsStorageInput } from "~/api/domain/NavigationMenuSettingsRecord.js";
+import type { NavigationMenuSettingsValues } from "~/api/domain/NavigationMenuSettingsRecord.js";
 
 const MAX_RECORDS_PER_GROUP = 1000;
 const PAGE_SIZE = 1000;
@@ -88,10 +84,11 @@ class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interfac
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
+            const recordIds = menuIds.map(menuId => settingsRecordId(menuId));
             const entriesResult =
                 await this.getLatestEntriesByIdsRepository.execute<NavigationMenuSettingsValues>(
                     modelResult.value,
-                    menuIds.map(menuId => settingsRecordId(menuId))
+                    recordIds
                 );
             if (entriesResult.isFail()) {
                 return Result.fail(NavigationMenuPersistenceError.from(entriesResult.error));
@@ -195,35 +192,32 @@ class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interfac
 
             const records: NavigationMenuSettingsRecord[] = [];
             let after: string | null | undefined = undefined;
+            const mappedWhere = this.whereMapper.map({
+                fields: modelResult.value.fields,
+                input: { editorWatchIds_in: watchIds }
+            });
+            const sort = this.sortMapper.map({
+                fields: modelResult.value.fields,
+                input: ["menuId_ASC"]
+            });
             do {
-                const listResult: Awaited<ReturnType<ListEntriesRepository.Interface["execute"]>> =
-                    await this.listEntriesRepository.execute<NavigationMenuSettingsValues>(
-                        modelResult.value,
-                        {
-                            where: {
-                                ...this.whereMapper.map({
-                                    fields: modelResult.value.fields,
-                                    input: { editorWatchIds_in: watchIds }
-                                }),
-                                latest: true
-                            },
-                            sort: this.sortMapper.map({
-                                fields: modelResult.value.fields,
-                                input: ["menuId_ASC"]
-                            }),
-                            limit: PAGE_SIZE,
-                            after
-                        }
-                    );
+                const listResult: Awaited<
+                    ListEntriesRepository.Return<NavigationMenuSettingsValues>
+                > = await this.listEntriesRepository.execute<NavigationMenuSettingsValues>(
+                    modelResult.value,
+                    {
+                        where: { ...mappedWhere, latest: true },
+                        sort,
+                        limit: PAGE_SIZE,
+                        after
+                    }
+                );
                 if (listResult.isFail()) {
                     return Result.fail(NavigationMenuPersistenceError.from(listResult.error));
                 }
                 const { entries, meta } = listResult.value;
-                records.push(
-                    ...entries.map(e =>
-                        this.transformer.fromStorage(e as CmsEntry<NavigationMenuSettingsValues>)
-                    )
-                );
+                const pageItems = entries.map(e => this.transformer.fromStorage(e));
+                records.push(...pageItems);
                 after = meta.hasMoreItems ? meta.cursor : null;
             } while (after);
 
@@ -244,13 +238,12 @@ class MenuSettingsRecordRepositoryImpl implements RepositoryAbstraction.Interfac
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
+            const storageValues = this.transformer.toStorage(record);
+            const values = storageValues as NavigationMenuSettingsValues;
             const { entry } =
                 await this.createEntryDataFactory.create<NavigationMenuSettingsValues>(
                     modelResult.value,
-                    {
-                        id: settingsRecordId(record.menuId),
-                        values: this.transformer.toStorage(record) as NavigationMenuSettingsValues
-                    }
+                    { id: settingsRecordId(record.menuId), values }
                 );
 
             const createResult = await this.createEntryRepository.execute(modelResult.value, entry);

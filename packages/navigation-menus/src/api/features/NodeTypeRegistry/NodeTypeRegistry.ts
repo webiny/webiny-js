@@ -1,4 +1,5 @@
-import { isValidSettingsKey, NavigationNodeType } from "~/api/contracts/index.js";
+import { isValidSettingsKey } from "~/api/contracts/index.js";
+import { NavigationNodeType } from "~/api/contracts/index.js";
 import { NodeTypeRegistry as RegistryAbstraction } from "./abstractions.js";
 
 class NodeTypeRegistryImpl implements RegistryAbstraction.Interface {

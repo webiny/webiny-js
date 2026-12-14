@@ -1,9 +1,8 @@
-import { isValidSettingsKey, type NavigationSettingsField } from "~/api/contracts/index.js";
-import {
-    SettingsValidator as ValidatorAbstraction,
-    type SettingsKeyIssue,
-    type SettingsKeyWarning
-} from "./abstractions.js";
+import { isValidSettingsKey } from "~/api/contracts/index.js";
+import type { NavigationSettingsField } from "~/api/contracts/index.js";
+import { SettingsValidator as ValidatorAbstraction } from "./abstractions.js";
+import type { SettingsKeyIssue } from "./abstractions.js";
+import type { SettingsKeyWarning } from "./abstractions.js";
 import { SettingsFieldRegistry } from "~/api/features/SettingsFieldRegistry/abstractions.js";
 import { deepEqual } from "~/api/domain/tree.js";
 
@@ -76,11 +75,11 @@ class SettingsValidatorImpl implements ValidatorAbstraction.Interface {
         }
 
         // `async` turns a synchronous throw from `validate` into a rejection too.
-        const results = await Promise.allSettled(
-            Array.from(groups.values()).map(async group => group.field.validate!(group.inputs))
-        );
+        const groupList = Array.from(groups.values());
+        const validations = groupList.map(async group => group.field.validate!(group.inputs));
+        const results = await Promise.allSettled(validations);
 
-        Array.from(groups.values()).forEach((group, groupIndex) => {
+        groupList.forEach((group, groupIndex) => {
             const settled = results[groupIndex];
             if (settled.status === "rejected") {
                 group.inputs.forEach((input, index) => {

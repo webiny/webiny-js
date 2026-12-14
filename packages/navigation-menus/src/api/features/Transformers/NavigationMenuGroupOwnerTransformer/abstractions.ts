@@ -1,10 +1,8 @@
 import { createAbstraction } from "@webiny/feature/api";
 import type { CmsEntry } from "@webiny/api-headless-cms/types/index.js";
-import type {
-    NavigationMenuGroupOwner,
-    NavigationMenuGroupOwnerStorageInput,
-    NavigationMenuGroupOwnerValues
-} from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupOwnerStorageInput } from "~/api/domain/NavigationMenuGroupOwner.js";
+import type { NavigationMenuGroupOwnerValues } from "~/api/domain/NavigationMenuGroupOwner.js";
 
 export interface INavigationMenuGroupOwnerTransformer {
     fromStorage(entry: CmsEntry<NavigationMenuGroupOwnerValues>): NavigationMenuGroupOwner;

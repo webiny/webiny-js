@@ -6,7 +6,7 @@ export const PreviewListNodesInputSchema = z.object({
     menuId: z.string().min(1).nullish(),
     language: z.string().min(1).nullish(),
     nodes: z
-        .array(z.any())
+        .array(z.unknown())
         .min(1, "At least one node is required.")
         .max(MAX_LIST_NODES, `At most ${MAX_LIST_NODES} nodes can be previewed at once.`)
 });

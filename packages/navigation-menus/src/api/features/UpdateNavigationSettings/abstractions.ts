@@ -1,13 +1,14 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
-import type { NavigationSettingsValues, NavigationSettingsWarning } from "~/api/domain/settings.js";
-import type {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuPersistenceError,
-    NavigationMenuValidationError,
-    NavigationSettingsStaleError
-} from "~/api/domain/errors.js";
+import type { NavigationSettingsValues } from "~/api/domain/settings.js";
+import type { NavigationSettingsWarning } from "~/api/domain/settings.js";
+import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
+import type { NavigationSettingsStaleError } from "~/api/domain/errors.js";
 
 export interface UpdateNavigationSettingsInput {
     /** The hash the client loaded. */

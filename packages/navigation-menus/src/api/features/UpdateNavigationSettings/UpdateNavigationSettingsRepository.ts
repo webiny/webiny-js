@@ -4,18 +4,15 @@ import { GetModelRepository } from "@webiny/api-headless-cms/features/contentMod
 import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/features/contentEntry/GetLatestRevisionByEntryId/index.js";
 import { CreateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/CreateEntry/index.js";
 import { UpdateEntryRepository } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
-import {
-    CreateEntryDataFactory,
-    UpdateEntryDataFactory
-} from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { CreateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
+import { UpdateEntryDataFactory } from "@webiny/api-headless-cms/exports/api/cms/entry.js";
 import { NavigationSettingsTransformer } from "~/api/features/Transformers/NavigationSettingsTransformer/abstractions.js";
 import { UpdateNavigationSettingsRepository as RepositoryAbstraction } from "./abstractions.js";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import { NAVIGATION_SETTINGS_MODEL_ID, ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
-import type {
-    NavigationSettings,
-    NavigationSettingsStorageValues
-} from "~/api/domain/NavigationSettings.js";
+import { NAVIGATION_SETTINGS_MODEL_ID } from "~/api/domain/constants.js";
+import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
+import type { NavigationSettings } from "~/api/domain/NavigationSettings.js";
+import type { NavigationSettingsStorageValues } from "~/api/domain/NavigationSettings.js";
 
 class UpdateNavigationSettingsRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(

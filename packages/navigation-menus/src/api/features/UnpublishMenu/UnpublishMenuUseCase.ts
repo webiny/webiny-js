@@ -1,19 +1,15 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import {
-    UnpublishMenuRepository,
-    UnpublishMenuUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { UnpublishMenuRepository } from "./abstractions.js";
+import { UnpublishMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { UnpublishMenuInputSchema } from "./schema.js";
 import { NavigationMenuAfterUnpublishEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
 import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
@@ -85,11 +81,12 @@ class UnpublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(afterResult.error);
         }
 
-        return Result.ok({
-            menu,
-            token: afterResult.value.token,
-            ...(switchToDraft ? { syncModeChanged: "draft" as const } : {})
-        });
+        const writeResult: NavigationMenuWriteResult = { menu, token: afterResult.value.token };
+        if (switchToDraft) {
+            writeResult.syncModeChanged = "draft";
+        }
+
+        return Result.ok(writeResult);
     }
 }
 

@@ -1,8 +1,6 @@
-import {
-    NavigationSettingsField,
-    isValidSettingsFieldKey,
-    matchesSettingsFieldKey
-} from "~/api/contracts/index.js";
+import { NavigationSettingsField } from "~/api/contracts/index.js";
+import { isValidSettingsFieldKey } from "~/api/contracts/index.js";
+import { matchesSettingsFieldKey } from "~/api/contracts/index.js";
 import { SettingsFieldRegistry as RegistryAbstraction } from "./abstractions.js";
 
 class SettingsFieldRegistryImpl implements RegistryAbstraction.Interface {
