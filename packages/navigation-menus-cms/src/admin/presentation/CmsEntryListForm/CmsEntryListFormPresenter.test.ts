@@ -54,6 +54,10 @@ interface IFormHarness {
     onChange: Mock<(data: Record<string, unknown>) => void>;
     /** Picks a model as the lead form does: writes `ListModelChange.next()` as the next props. */
     pickModel: (modelId: string) => void;
+    onUnfinished: Mock<(keys: string[]) => void>;
+    saveAttempt: number;
+    /** A save of the editor: the same props with the next save attempt. */
+    save: () => void;
 }
 
 const NOT_FOUND = "NavigationMenusCms/Model/NotFound";
@@ -148,10 +152,19 @@ const open = (
     data: Record<string, unknown>,
     errors: Record<string, string> = {}
 ): IFormHarness => {
+    const follow = (): void => {
+        presenter.update({
+            data: harness.data,
+            errors,
+            onChange,
+            onUnfinished: harness.onUnfinished,
+            saveAttempt: harness.saveAttempt
+        });
+    };
     const onChange = (next: Record<string, unknown>): void => {
         harness.data = next;
         harness.onChange(next);
-        presenter.update({ data: next, errors, onChange });
+        follow();
     };
     const pickModel = (modelId: string): void => {
         const change = ListModelChange.from(harness.data, modelId);
@@ -163,13 +176,27 @@ const open = (
     const harness: IFormHarness = {
         data,
         onChange: vi.fn<(data: Record<string, unknown>) => void>(),
-        pickModel
+        pickModel,
+        onUnfinished: vi.fn<(keys: string[]) => void>(),
+        saveAttempt: 0,
+        save: () => {
+            harness.saveAttempt += 1;
+            follow();
+        }
     };
-    presenter.init({ data, errors, onChange });
+    presenter.init({
+        data,
+        errors,
+        onChange,
+        onUnfinished: harness.onUnfinished,
+        saveAttempt: harness.saveAttempt
+    });
     return harness;
 };
 
 const STORED = { modelId: "article", sort: ["firstPublishedOn_DESC"], limit: 10 };
+
+const onUnfinished = (): void => undefined;
 
 describe("CmsEntryListFormPresenter", () => {
     describe("fields", () => {
@@ -432,10 +459,16 @@ describe("CmsEntryListFormPresenter", () => {
         it("describes again when the model changes from outside", async () => {
             const { presenter, describe } = setup();
             const onChange = vi.fn();
-            presenter.init({ data: STORED, errors: {}, onChange });
+            presenter.init({ data: STORED, errors: {}, onChange, onUnfinished, saveAttempt: 0 });
             await flush();
 
-            presenter.update({ data: { ...STORED, modelId: "product" }, errors: {}, onChange });
+            presenter.update({
+                data: { ...STORED, modelId: "product" },
+                errors: {},
+                onChange,
+                onUnfinished,
+                saveAttempt: 0
+            });
             await flush();
 
             expect(describe).toHaveBeenLastCalledWith("cmsEntryList", { modelId: "product" });
@@ -448,13 +481,13 @@ describe("CmsEntryListFormPresenter", () => {
             const { presenter, describe } = setup();
             const onChange = vi.fn();
             const data = { ...STORED, where: { title_contains: "a" }, sort: ["price_ASC"] };
-            presenter.init({ data, errors: {}, onChange });
+            presenter.init({ data, errors: {}, onChange, onUnfinished, saveAttempt: 0 });
             await flush();
             presenter.vm.query.setMode("raw");
             expect(presenter.vm.query.rows.length).toBe(1);
 
             const next = ListModelChange.from(data, "product").next();
-            presenter.update({ data: next, errors: {}, onChange });
+            presenter.update({ data: next, errors: {}, onChange, onUnfinished, saveAttempt: 0 });
             await flush();
 
             expect(presenter.vm.modelId).toBe("product");
@@ -476,11 +509,17 @@ describe("CmsEntryListFormPresenter", () => {
             });
             const onChange = vi.fn();
             const data = { ...STORED, where: { body_startsWith: "x" } };
-            presenter.init({ data, errors: {}, onChange });
+            presenter.init({ data, errors: {}, onChange, onUnfinished, saveAttempt: 0 });
             await flush();
             expect(presenter.vm.query.rows[0].unavailable).toBe("operator");
 
-            presenter.update({ data: { ...data, modelId: "product" }, errors: {}, onChange });
+            presenter.update({
+                data: { ...data, modelId: "product" },
+                errors: {},
+                onChange,
+                onUnfinished,
+                saveAttempt: 0
+            });
             await flush();
 
             expect(presenter.vm.describeError).toBe("No access.");
@@ -677,8 +716,14 @@ describe("CmsEntryListFormPresenter", () => {
         it("follows a limit changed from outside", async () => {
             const { presenter } = setup();
             const onChange = vi.fn();
-            presenter.init({ data: STORED, errors: {}, onChange });
-            presenter.update({ data: { ...STORED, limit: 30 }, errors: {}, onChange });
+            presenter.init({ data: STORED, errors: {}, onChange, onUnfinished, saveAttempt: 0 });
+            presenter.update({
+                data: { ...STORED, limit: 30 },
+                errors: {},
+                onChange,
+                onUnfinished,
+                saveAttempt: 0
+            });
 
             expect(presenter.vm.limitText).toBe("30");
         });
@@ -753,6 +798,73 @@ describe("CmsEntryListFormPresenter", () => {
 
             presenter.setLimit("50");
             expect(presenter.vm.errors.limit).toBe("Too big.");
+        });
+    });
+
+    describe("unfinished rows", () => {
+        it("reports where while a row waits for its value, and nothing once it is filled", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, { ...STORED, where: { title: "a" } });
+            await flush();
+            const { query } = presenter.vm;
+
+            query.addRow();
+            const key = query.rows[1].key;
+            expect(form.onUnfinished).not.toHaveBeenCalled();
+
+            query.setField(key, "price");
+            expect(form.onUnfinished).toHaveBeenLastCalledWith(["where"]);
+
+            query.setValue(key, "5");
+            presenter.writeQuery();
+            expect(form.onUnfinished).toHaveBeenLastCalledWith([]);
+        });
+
+        it("reports nothing on dispose", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, STORED);
+            await flush();
+            presenter.vm.query.addRow();
+            presenter.vm.query.setField(presenter.vm.query.rows[0].key, "price");
+            expect(form.onUnfinished).toHaveBeenLastCalledWith(["where"]);
+
+            presenter.dispose();
+
+            expect(form.onUnfinished).toHaveBeenLastCalledWith([]);
+        });
+
+        it("reveals the empty value errors and drops the untouched rows on a save", async () => {
+            const { presenter } = setup();
+            const form = open(presenter, { ...STORED, where: { title: "a" } });
+            await flush();
+            const { query } = presenter.vm;
+            query.addRow();
+            const key = query.rows[1].key;
+            query.setField(key, "category");
+            query.addRow();
+            expect(presenter.vm.errors.conditions.rows).toEqual({});
+
+            form.save();
+
+            expect(query.rows.map(row => row.key)).toEqual([query.rows[0].key, key]);
+            expect(presenter.vm.errors.conditions.rows).toEqual({ [key]: "Choose a value." });
+        });
+
+        it("does not reveal on the first props", async () => {
+            const { presenter } = setup();
+            open(presenter, STORED);
+            await flush();
+            presenter.vm.query.addRow();
+
+            presenter.update({
+                data: STORED,
+                errors: {},
+                onChange: vi.fn(),
+                onUnfinished,
+                saveAttempt: 0
+            });
+
+            expect(presenter.vm.query.rows).toHaveLength(1);
         });
     });
 });

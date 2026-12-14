@@ -29,4 +29,11 @@ export interface NodeDataFormProps {
      * as a picked target's language. Stable for one menu.
      */
     languageLabel: (code: string | null) => string;
+    /**
+     * The data keys (for example `["where"]`) that are not ready to save, `[]` once they are; Save
+     * then refuses and focuses them. Call it with `[]` on unmount. Stable.
+     */
+    onUnfinished: (keys: string[]) => void;
+    /** A new number on every save, so the form can show its own errors for what it reported. */
+    saveAttempt: number;
 }

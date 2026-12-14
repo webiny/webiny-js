@@ -202,6 +202,10 @@ export interface IMenuEditorPresenter extends EditorHost {
      * on every vm change.
      */
     readonly focusErrorRequest: number;
+    /** Bumped by every save, for the selected node's data form (`NodeDataFormProps.saveAttempt`). */
+    readonly saveAttempt: number;
+    /** The selected node's data form reports its keys that are not ready to save. */
+    setUnfinished(keys: string[]): void;
     /**
      * The load applied the issues kept for the opened revision: the node form, mounted after the
      * load, focuses the first field in error once.

@@ -68,20 +68,20 @@ const invalid = (message: string | null) => {
 };
 
 export const CmsEntryListForm = observer((props: NodeDataFormProps) => {
-    const { data, onChange, errors, readOnly } = props;
+    const { data, onChange, errors, readOnly, onUnfinished, saveAttempt } = props;
     const { presenter } = useFeature(CmsEntryListFormPresenterFeature);
     const { vm } = presenter;
     const { query } = vm;
 
     useEffect(() => {
-        presenter.init({ data, errors, onChange });
+        presenter.init({ data, errors, onChange, onUnfinished, saveAttempt });
         return () => presenter.dispose();
         // Mount only; later props go through `update`.
     }, [presenter]);
 
     useEffect(() => {
-        presenter.update({ data, errors, onChange });
-    }, [presenter, data, errors, onChange]);
+        presenter.update({ data, errors, onChange, onUnfinished, saveAttempt });
+    }, [presenter, data, errors, onChange, onUnfinished, saveAttempt]);
 
     const onMode = (mode: ListQueryMode) => {
         query.setMode(mode);
@@ -134,6 +134,7 @@ export const CmsEntryListForm = observer((props: NodeDataFormProps) => {
                             <ConditionBuilder
                                 fields={vm.fields}
                                 rows={query.rows}
+                                unfinished={query.unfinished}
                                 errors={vm.errors.conditions}
                                 readOnly={readOnly || vm.loading}
                                 note={CONDITIONS_NOTE}

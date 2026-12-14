@@ -8,6 +8,7 @@ import { toConditionValue } from "~/admin/domain/listQuery/conditionValue.js";
 import type { WhereLayout, WrittenWhere } from "~/admin/domain/listQuery/conditionsToWhere.js";
 import { conditionsToWhere } from "~/admin/domain/listQuery/conditionsToWhere.js";
 import { createRowKey } from "~/admin/domain/listQuery/createRowKey.js";
+import { EmptyValueText } from "~/admin/domain/listQuery/EmptyValueText.js";
 import { MAX_CONDITION_ROWS } from "~/admin/domain/listQuery/maxConditionRows.js";
 import { parseRawWhere } from "~/admin/domain/listQuery/parseRawWhere.js";
 import { readConditionKey } from "~/admin/domain/listQuery/readConditionKey.js";
@@ -76,6 +77,8 @@ export class ListQueryState {
     /** The `where` committed in Raw (or read while not representable), written as it is. */
     private rawWhere: Where = undefined;
     private inputErrors: Record<string, string> = {};
+    /** The rows a save found unfinished: their empty value error shows while they stay so. */
+    private revealed: string[] = [];
     /** The layout of the stored `where` as read, valid until a row, match or extra edit. */
     private readLayout: WhereLayout | null = null;
     /** A row, match or extra edit since the last read: `written()` then writes the rows. */
@@ -91,6 +94,7 @@ export class ListQueryState {
             | "fields"
             | "rawWhere"
             | "inputErrors"
+            | "revealed"
             | "lastWhere"
             | "options"
             | "readLayout"
@@ -101,6 +105,7 @@ export class ListQueryState {
             fields: observableRef,
             rawWhere: observableRef,
             inputErrors: observableRef,
+            revealed: observableRef,
             readLayout: observableRef,
             lastWhere: false,
             rawTimer: false,
@@ -108,6 +113,27 @@ export class ListQueryState {
             written: false,
             errorsFor: false
         });
+    }
+
+    /**
+     * The keys of the rows a save refuses: edited, not filled, and taking a value. Empty in Raw;
+     * the rows stay, so they count again after Raw.
+     */
+    public get unfinished(): string[] {
+        if (this.mode !== "conditions") {
+            return [];
+        }
+        const keys: string[] = [];
+        for (const row of this.rows) {
+            if (row.filled || row.untouched) {
+                continue;
+            }
+            const field = this.fieldOf(row.fieldId);
+            if (field && valueInputKind(field, row.operator) !== "none") {
+                keys.push(row.key);
+            }
+        }
+        return keys;
     }
 
     public get rawNote(): string | null {
@@ -127,11 +153,33 @@ export class ListQueryState {
         return written;
     }
 
-    /** Maps server errors through the written layout; a value the input refused wins on its row. */
+    /**
+     * Maps server errors through the written layout, then the empty value errors of the revealed
+     * rows still unfinished; a value the input refused wins on its row.
+     */
     public errorsFor(errors: Record<string, string>): ConditionErrors {
         const layout = this.written().layout;
         const result = conditionErrors(errors, layout);
-        return { ...result, rows: { ...result.rows, ...this.inputErrors } };
+        const empty: Record<string, string> = {};
+        const unfinished = this.unfinished;
+        for (const row of this.rows) {
+            if (!this.revealed.includes(row.key) || !unfinished.includes(row.key)) {
+                continue;
+            }
+            const field = this.fieldOf(row.fieldId);
+            const kind = field ? valueInputKind(field, row.operator) : "none";
+            const text = EmptyValueText.for(kind).text;
+            if (text) {
+                empty[row.key] = text;
+            }
+        }
+        return { ...result, rows: { ...result.rows, ...empty, ...this.inputErrors } };
+    }
+
+    /** A save: the unfinished rows show their error, the untouched ones are dropped. */
+    public revealEmpty(): void {
+        this.revealed = this.unfinished;
+        this.rows = this.rows.filter(row => !row.untouched);
     }
 
     public setFields(fields: QueryField[]): void {
@@ -154,6 +202,7 @@ export class ListQueryState {
         this.lastWhere = key;
         this.clearRawTimer();
         this.inputErrors = {};
+        this.revealed = [];
         this.rawError = null;
         this.rawText = prettyJson(where);
         this.apply(where);
@@ -175,6 +224,7 @@ export class ListQueryState {
         this.readLayout = null;
         this.edited = false;
         this.inputErrors = {};
+        this.revealed = [];
         this.lastWhere = whereKey(undefined);
     }
 
@@ -189,7 +239,8 @@ export class ListQueryState {
             operator: field.operators[0],
             value: null,
             filled: false,
-            unavailable: null
+            unavailable: null,
+            untouched: true
         };
         this.rows = [...this.rows, row];
     }
@@ -211,6 +262,7 @@ export class ListQueryState {
             value: null,
             filled: false,
             unavailable: null,
+            untouched: false,
             input: undefined
         });
         this.clearInputError(key);
@@ -232,6 +284,7 @@ export class ListQueryState {
                 value: null,
                 filled: true,
                 unavailable,
+                untouched: false,
                 input: undefined
             });
         } else if (before !== after) {
@@ -240,10 +293,11 @@ export class ListQueryState {
                 value: null,
                 filled: false,
                 unavailable,
+                untouched: false,
                 input: undefined
             });
         } else {
-            this.updateRow(key, { operator, unavailable });
+            this.updateRow(key, { operator, unavailable, untouched: false });
         }
         this.clearInputError(key);
         this.changed();
@@ -256,7 +310,12 @@ export class ListQueryState {
             return;
         }
         const value = toConditionValue(field, row.operator, input);
-        this.updateRow(key, { value: value ?? null, filled: value !== undefined, input });
+        this.updateRow(key, {
+            value: value ?? null,
+            filled: value !== undefined,
+            untouched: false,
+            input
+        });
         const kind = valueInputKind(field, row.operator);
         const refused = Array.isArray(input) && input.length > 0 && value === undefined;
         if (kind === "numberList" && refused) {
@@ -353,6 +412,7 @@ export class ListQueryState {
     private applyParsed(where: unknown): void {
         this.rawError = null;
         this.inputErrors = {};
+        this.revealed = [];
         this.apply(where);
         this.remember();
     }

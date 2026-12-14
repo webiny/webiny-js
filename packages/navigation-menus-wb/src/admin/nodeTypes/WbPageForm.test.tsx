@@ -105,7 +105,9 @@ const setup = (options: ISetupOptions = {}): ISetup => {
         readOnly: options.readOnly ?? false,
         language: options.language === undefined ? "en" : options.language,
         onTargetTitle,
-        languageLabel: code => (code === "de" ? "Deutsch" : (code ?? "Any language"))
+        languageLabel: code => (code === "de" ? "Deutsch" : (code ?? "Any language")),
+        onUnfinished: () => undefined,
+        saveAttempt: 0
     };
     render(
         <AdminUiProvider>

@@ -41,7 +41,8 @@ describe("ListQueryState", () => {
                 operator: "eq",
                 value: null,
                 filled: false,
-                unavailable: null
+                unavailable: null,
+                untouched: true
             }
         ]);
         expect(state.written().where).toBeUndefined();
@@ -347,6 +348,139 @@ describe("ListQueryState", () => {
         state.setRawText("");
         state.commitRaw();
         expect(state.written().where).toBeUndefined();
+    });
+
+    describe("unfinished rows", () => {
+        it("does not count a row that was only added", () => {
+            const state = createState();
+            state.addRow();
+
+            expect(state.unfinished).toEqual([]);
+        });
+
+        it("counts an edited row without a value", () => {
+            const state = createState();
+            state.addRow();
+            const key = lastKey(state);
+            state.setOperator(key, "contains");
+
+            expect(state.unfinished).toEqual([key]);
+        });
+
+        it("does not count is empty and is not empty", () => {
+            const state = createState();
+            state.addRow();
+            const key = lastKey(state);
+            state.setOperator(key, "empty");
+            state.addRow();
+            const other = lastKey(state);
+            state.setOperator(other, "not_empty");
+
+            expect(state.unfinished).toEqual([]);
+        });
+
+        it("shows the error only after revealEmpty, which drops the untouched rows", () => {
+            const state = createState();
+            state.sync({ title: "A" });
+            state.addRow();
+            const key = lastKey(state);
+            state.setField(key, "price");
+            state.addRow();
+
+            expect(state.errorsFor({}).rows).toEqual({});
+            state.revealEmpty();
+
+            expect(state.rows.map(row => row.key)).toEqual([state.rows[0].key, key]);
+            expect(state.errorsFor({}).rows).toEqual({ [key]: "Enter a value." });
+            expect(state.written().where).toEqual({ title: "A" });
+        });
+
+        it.each([
+            ["active", "Choose a value."],
+            ["category", "Choose a value."],
+            ["publishedOn", "Choose a date."]
+        ])("shows the text of the %s value input", (fieldId, text) => {
+            const state = createState();
+            state.addRow();
+            const key = lastKey(state);
+            state.setField(key, fieldId);
+            state.revealEmpty();
+
+            expect(state.errorsFor({}).rows).toEqual({ [key]: text });
+        });
+
+        it("lets a value the input refused keep its own error", () => {
+            const state = createState();
+            state.addRow();
+            const key = lastKey(state);
+            state.setField(key, "price");
+            state.setOperator(key, "in");
+            state.revealEmpty();
+            state.setValue(key, ["abc"]);
+
+            expect(state.unfinished).toEqual([key]);
+            expect(state.errorsFor({}).rows).toEqual({ [key]: "Use numbers only." });
+        });
+
+        it("clears the error once the value is filled", () => {
+            const state = createState();
+            state.addRow();
+            const key = lastKey(state);
+            state.setField(key, "price");
+            state.revealEmpty();
+            state.setValue(key, "5");
+
+            expect(state.unfinished).toEqual([]);
+            expect(state.errorsFor({}).rows).toEqual({});
+        });
+
+        it("clears the error when the operator becomes is empty", () => {
+            const state = createState();
+            state.addRow();
+            const key = lastKey(state);
+            state.setField(key, "price");
+            state.revealEmpty();
+            state.setOperator(key, "empty");
+
+            expect(state.errorsFor({}).rows).toEqual({});
+        });
+
+        it("clears the error when the row is removed", () => {
+            const state = createState();
+            state.addRow();
+            const key = lastKey(state);
+            state.setField(key, "price");
+            state.revealEmpty();
+            state.removeRow(key);
+
+            expect(state.unfinished).toEqual([]);
+            expect(state.errorsFor({}).rows).toEqual({});
+        });
+
+        it("does not count rows in Raw, and counts them again after it", () => {
+            const state = createState();
+            state.sync({ title: "A" });
+            state.addRow();
+            const key = lastKey(state);
+            state.setField(key, "price");
+
+            state.setMode("raw");
+            expect(state.unfinished).toEqual([]);
+
+            state.setMode("conditions");
+            expect(state.unfinished).toEqual([key]);
+        });
+
+        it("keeps the folder extra with match all when dropping untouched rows", () => {
+            const state = createState(PAGES);
+            state.sync({ AND: [{ folderId: "f1" }, { title: "A" }] });
+            state.addRow();
+            state.revealEmpty();
+
+            expect(state.match).toBe("all");
+            expect(state.extra).toEqual({ folderId: "f1" });
+            expect(state.written().where).toEqual({ AND: [{ folderId: "f1" }, { title: "A" }] });
+        });
     });
 
     describe("raw validation", () => {
