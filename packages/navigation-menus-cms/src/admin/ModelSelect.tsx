@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Select } from "@webiny/admin-ui";
 import type { SelectOptionDto } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
@@ -29,7 +29,7 @@ const modelOptions = (vm: ModelOptionsVm, value: string): SelectOptionDto[] => {
     return notAvailableOptions(options, value ? [value] : []);
 };
 
-export const ModelSelect = observer((props: ModelSelectProps) => {
+export const ModelSelect = createReactiveComponent((props: ModelSelectProps) => {
     const { value, onChange, onNameChange, error, readOnly } = props;
     const { presenter } = useFeature(ModelOptionsPresenterFeature);
     const { vm } = presenter;

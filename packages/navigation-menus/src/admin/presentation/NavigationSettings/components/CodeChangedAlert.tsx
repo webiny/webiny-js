@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Text } from "@webiny/admin-ui";
 import { DisabledWithReason } from "../../components/DisabledWithReason.js";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
@@ -9,7 +9,7 @@ interface CodeChangedAlertProps {
 }
 
 /** The banner above the split view: what changed in code and the action that rebuilds the menus. */
-export const CodeChangedAlert = observer(({ presenter }: CodeChangedAlertProps) => {
+export const CodeChangedAlert = createReactiveComponent(({ presenter }: CodeChangedAlertProps) => {
     const { vm } = presenter;
     const banner = vm.codeChanges;
     if (!banner) {

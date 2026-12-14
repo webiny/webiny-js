@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Select } from "@webiny/admin-ui";
 import { ListView } from "@webiny/app-admin/components/ListView/index.js";
 import { useBind } from "@webiny/app-admin/exports/admin/form.js";
@@ -65,13 +65,15 @@ export interface MenuListFiltersProps {
 }
 
 /** Always shown (no toggle): status and language, bound to the `ListView.Filters` form. */
-export const MenuListFilters = observer(({ languageOptions }: MenuListFiltersProps) => {
-    return (
-        <ListView.Filters
-            filters={[
-                { name: "status", element: <StatusFilter /> },
-                { name: "language", element: <LanguageFilter options={languageOptions} /> }
-            ]}
-        />
-    );
-});
+export const MenuListFilters = createReactiveComponent(
+    ({ languageOptions }: MenuListFiltersProps) => {
+        return (
+            <ListView.Filters
+                filters={[
+                    { name: "status", element: <StatusFilter /> },
+                    { name: "language", element: <LanguageFilter options={languageOptions} /> }
+                ]}
+            />
+        );
+    }
+);

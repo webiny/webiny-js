@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Alert, Label, SegmentedControl, Select } from "@webiny/admin-ui";
 import type { SelectOptionDto } from "@webiny/admin-ui";
 import { useFeature } from "@webiny/app";
@@ -47,7 +47,7 @@ const invalid = (message: string | null) => {
     return message ? { isValid: false, message } : undefined;
 };
 
-export const WbPageListForm = observer((props: NodeDataFormProps) => {
+export const WbPageListForm = createReactiveComponent((props: NodeDataFormProps) => {
     const { data, onChange, errors, readOnly, onKeep, kept, showUnfinished, saveAttempt } = props;
     const { presenter } = useFeature(WbPageListFormPresenterFeature);
     const { vm } = presenter;
