@@ -31,7 +31,6 @@ import {
     RecordingEventPublisher,
     recordedEvents
 } from "~tests/__helpers/RecordingEventPublisher.js";
-import { CancelCmsEntryReviewsForDeleteUseCase } from "@webiny/api-headless-cms-workflows/features/wrappers/CancelCmsEntryReviewsForDelete/index.js";
 import { PAGE_MODEL_ID } from "@webiny/api-website-builder/domain/page/page.model.js";
 import { CreatePageRevisionFromUseCase } from "@webiny/api-website-builder/features/pages/CreatePageRevisionFrom/index.js";
 import { CancelWebsiteBuilderPageReviewsForDeleteUseCase } from "~/features/wrappers/CancelWebsiteBuilderPageReviewsForDelete/index.js";
@@ -233,21 +232,6 @@ describe("WB cancel-for-delete wrapper (D134)", () => {
         expect(unauthenticated.error.code).toBe("Security/Identity/NotAuthenticated");
         const stored = expectOk(
             await admin.container.resolve(GetReviewUseCase).execute({ id: cmsReview.id })
-        );
-        expect(stored.state).toBe("inProgress");
-    });
-
-    it("is not cancelled through the Headless CMS wrapper (R46)", async () => {
-        const { admin, page, review } = await createScenario();
-
-        const result = await admin.container
-            .resolve(CancelCmsEntryReviewsForDeleteUseCase)
-            .execute({ model: `cms.${PAGE_MODEL_ID}`, targetId: page.entryId, action: "trash" });
-
-        // The CMS wrapper does not serve the private page model, so it cancels nothing.
-        expect(result.error.code).toBe("Workflows/Workflow/NotAuthorized");
-        const stored = expectOk(
-            await admin.container.resolve(GetReviewUseCase).execute({ id: review.id })
         );
         expect(stored.state).toBe("inProgress");
     });

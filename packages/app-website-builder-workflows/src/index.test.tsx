@@ -31,7 +31,6 @@ import { InspectRoutingUseCase } from "@webiny/app-workflows/editor/useCases/ins
 import { InspectRoutingFeature } from "@webiny/app-workflows/editor/useCases/inspectRouting/feature.js";
 import { createEditorWorkflowDto } from "@webiny/app-workflows/editor/testing/editorFixtures.js";
 import { createFakeEditorAppGateway } from "@webiny/app-workflows/editor/testing/fakeWorkflowEditorAppGateway.js";
-import { CmsWorkflows } from "@webiny/app-headless-cms-workflows";
 import { WbWorkflowEditorAppAdapter } from "~/features/editorMounting/abstractions.js";
 import { createFolder } from "~/testing/createFolder.js";
 import { ReviewAppGateway } from "@webiny/app-workflows/review/appGateway/abstractions.js";
@@ -102,56 +101,6 @@ vi.mock(
 
 vi.mock("@webiny/app-workflows/review/trash/components/ActiveReviewWarningConfig.js", () => {
     return { ActiveReviewWarningConfig: () => null };
-});
-
-vi.mock("@webiny/app-headless-cms-workflows/Routes/index.js", () => {
-    return { CmsWorkflowEditor: () => null };
-});
-
-vi.mock("@webiny/app-headless-cms-workflows/Components/ContentEntryForm/index.js", () => {
-    return {
-        CmsEntryReviewBar: () => null,
-        CmsEntryReviewBlockedActions: () => null,
-        ForcePublishNoticeDecorator: () => null,
-        CmsEntryReviewFormLock: () => null,
-        CmsEntryReviewNewRevision: () => null,
-        CmsEntryReviewNewRevisionButton: () => null,
-        CmsEntryReviewScheduleMenuItem: () => null
-    };
-});
-
-vi.mock("@webiny/app-headless-cms-workflows/Components/ContentReviews/CmsContentReviews.js", () => {
-    return { CmsContentReviews: () => null };
-});
-
-vi.mock(
-    "@webiny/app-headless-cms-workflows/Components/ContentReviews/CmsContentReviewsSidebarItem.js",
-    () => {
-        return { CmsContentReviewsSidebarItem: () => null };
-    }
-);
-
-vi.mock(
-    "@webiny/app-headless-cms-workflows/Components/CmsEntriesList/CmsReviewMoveEntryAction.js",
-    () => {
-        return { CmsReviewMoveEntryAction: () => null };
-    }
-);
-
-vi.mock("@webiny/app-headless-cms-workflows/presentation/feature.js", () => {
-    return {
-        CmsWorkflowsFeature: { name: "Mock", register: () => undefined, resolve: () => undefined }
-    };
-});
-
-vi.mock("@webiny/app-headless-cms-workflows/features/feature.js", () => {
-    return {
-        CmsWorkflowsCacheFeature: {
-            name: "Mock",
-            register: () => undefined,
-            resolve: () => undefined
-        }
-    };
 });
 
 describe("WebsiteBuilderWorkflows composition", () => {
@@ -436,28 +385,26 @@ describe("WebsiteBuilderWorkflows composition", () => {
         expect(vi.mocked(client.execute)).not.toHaveBeenCalled();
     });
 
-    it("routes the editor of each app to its own gateway with the three roots rendered in admin order (R349, A113, R362)", async () => {
+    it("routes the editor of each app to its own gateway with the engine and a second app rendered in admin order (R349, A113, R362)", async () => {
         const container = createContainer(true);
+        // A fake second app registered ahead of the WB one, as the admin's order does.
+        const cmsGateway = createFakeEditorAppGateway("cms");
+        cmsGateway.getWorkflow.mockResolvedValue({
+            data: createEditorWorkflowDto({ id: "workflow-cms" }),
+            error: null
+        });
+        container.registerInstance(WorkflowEditorAppGateway, cmsGateway);
 
         render(
             <DiContainerProvider container={container}>
                 <CompositionProvider>
                     <WorkflowsAdminApp />
-                    <CmsWorkflows />
                     <WebsiteBuilderWorkflows />
                 </CompositionProvider>
             </DiContainerProvider>
         );
         const client = container.resolve(MainGraphQLClient);
         vi.mocked(client.execute).mockClear();
-        vi.mocked(client.execute).mockResolvedValueOnce({
-            cms: {
-                getCmsEntryWorkflow: {
-                    data: createEditorWorkflowDto({ id: "workflow-cms" }),
-                    error: null
-                }
-            }
-        });
         vi.mocked(client.execute).mockResolvedValueOnce({
             websiteBuilder: {
                 getWebsiteBuilderPageWorkflow: {
@@ -474,9 +421,9 @@ describe("WebsiteBuilderWorkflows composition", () => {
         const calls = vi.mocked(client.execute).mock.calls;
         expect(cms.id).toBe("workflow-cms");
         expect(wb.id).toBe("workflow-wb");
-        expect(calls).toHaveLength(2);
-        expect(calls[0][0].query).toContain("getCmsEntryWorkflow");
-        expect(calls[1][0].query).toContain("getWebsiteBuilderPageWorkflow");
+        expect(calls).toHaveLength(1);
+        expect(calls[0][0].query).toContain("getWebsiteBuilderPageWorkflow");
+        expect(cmsGateway.getWorkflow).toHaveBeenCalledWith("workflow-cms");
         const apps = container.resolveAll(WorkflowEditorAppGateway).map(gateway => gateway.app);
         expect(apps).toEqual(["cms", "wb"]);
     });
@@ -547,14 +494,17 @@ describe("WebsiteBuilderWorkflows composition", () => {
         expect(cmsStub.getReview).toHaveBeenCalledWith("review-1");
     });
 
-    it("routes cms.article to CMS and wb.page to WB when the three roots render in the admin's order (Review Focus 10, R349, R362)", async () => {
+    it("routes cms.article to the other app and wb.page to WB when the roots render in the admin's order (Review Focus 10, R349, R362)", async () => {
         const container = createContainer(true);
+        // A fake second app registered ahead of the WB one, as the admin's order does.
+        const cmsStub = createFakeReviewAppGateway("cms", ["cms.article"]);
+        cmsStub.getReview.mockResolvedValue({ data: createReviewWithFlagsDto(), error: null });
+        container.registerInstance(ReviewAppGateway, cmsStub);
 
         render(
             <DiContainerProvider container={container}>
                 <CompositionProvider>
                     <WorkflowsAdminApp />
-                    <CmsWorkflows />
                     <WebsiteBuilderWorkflows />
                 </CompositionProvider>
             </DiContainerProvider>
@@ -562,18 +512,10 @@ describe("WebsiteBuilderWorkflows composition", () => {
 
         const gateway = container.resolve(ReviewGatewayAbstraction);
         const client = container.resolve(MainGraphQLClient);
-        vi.mocked(client.execute).mockImplementation(async (request: MainGraphQLClient.Request) => {
-            const query = request.query as string;
-            if (query.includes("getCmsEntryReview")) {
-                return {
-                    cms: { getCmsEntryReview: { data: createReviewWithFlagsDto(), error: null } }
-                };
-            }
-            const pageReviewDto = createReviewDto({ id: "review-2" });
-            const pageReview = createReviewWithFlagsDto({ review: pageReviewDto });
-            return {
-                websiteBuilder: { getWebsiteBuilderPageReview: { data: pageReview, error: null } }
-            };
+        const pageReviewDto = createReviewDto({ id: "review-2" });
+        const pageReview = createReviewWithFlagsDto({ review: pageReviewDto });
+        vi.mocked(client.execute).mockResolvedValue({
+            websiteBuilder: { getWebsiteBuilderPageReview: { data: pageReview, error: null } }
         });
 
         await gateway.getReview({ namespace: "cms.article", reviewId: "review-1" });
@@ -582,7 +524,7 @@ describe("WebsiteBuilderWorkflows composition", () => {
         expect(gateway.getApp("cms.article")).toBe("cms");
         expect(gateway.getApp("wb.page")).toBe("wb");
         const queries = vi.mocked(client.execute).mock.calls.map(call => call[0].query as string);
-        expect(queries.filter(query => query.includes("getCmsEntryReview("))).toHaveLength(1);
+        expect(cmsStub.getReview).toHaveBeenCalledWith("review-1");
         expect(
             queries.filter(query => query.includes("getWebsiteBuilderPageReview("))
         ).toHaveLength(1);

@@ -10,7 +10,7 @@ import { ReviewTargetEditor } from "@webiny/api-workflows/features/review/Review
 import { ReviewTargetLink } from "@webiny/api-workflows/features/notifications/ReviewTargetLink/index.js";
 import { ReviewListReadFilterProvider } from "@webiny/api-workflows/features/review/ReviewListReadFilterProvider/index.js";
 import { WbPageFolderExistsService } from "~/features/target/WbPageFolderExistsService/index.js";
-import { CmsEntryReviewNamespace } from "@webiny/api-headless-cms-workflows/features/target/CmsEntryReviewNamespace/index.js";
+import { CmsEntryReviewNamespace } from "@webiny/api-workflows/features/review/CmsEntryReviewNamespace/index.js";
 import { PageBeforePublishEventHandler } from "@webiny/api-website-builder/features/pages/PublishPage/index.js";
 import { PageBeforeMoveEventHandler } from "@webiny/api-website-builder/features/pages/MovePage/index.js";
 import { PageBeforeTrashEventHandler } from "@webiny/api-website-builder/features/pages/TrashPage/index.js";
@@ -73,14 +73,14 @@ const WRAPPERS: Abstraction<unknown>[] = [
 ];
 
 describe("WebsiteBuilderWorkflowsFeature registration", () => {
-    it("registers one page adapter port of each kind beside the CMS ones, and every wrapper once", async () => {
+    it("registers one page adapter port of each kind, and every wrapper once", async () => {
         const { container } = await createContextHandler().context();
 
-        // One per namespace: `cms.*` from the CMS package, `wb.page` from this one.
+        // The test handler adds a fake `cms.article` loader beside the `wb.page` one.
         expect(container.resolveAll(ReviewTargetLoader)).toHaveLength(2);
-        expect(container.resolveAll(ReviewTargetSync)).toHaveLength(2);
-        expect(container.resolveAll(ReviewTargetReadAccess)).toHaveLength(2);
-        expect(container.resolveAll(ReviewTargetFolderChain)).toHaveLength(2);
+        expect(container.resolveAll(ReviewTargetSync)).toHaveLength(1);
+        expect(container.resolveAll(ReviewTargetReadAccess)).toHaveLength(1);
+        expect(container.resolveAll(ReviewTargetFolderChain)).toHaveLength(1);
         expect(
             container
                 .resolveAll(ReviewTargetFolderChain)
@@ -92,16 +92,15 @@ describe("WebsiteBuilderWorkflowsFeature registration", () => {
                 .resolveAll(ReviewTargetEditor)
                 .filter((item: ReviewTargetEditor.Interface) => item.canEdit("wb.page"))
         ).toHaveLength(1);
-        // One link adapter per namespace too: `cms.*` from the CMS package, `wb.page` from this one.
-        expect(container.resolveAll(ReviewTargetLink)).toHaveLength(2);
+        expect(container.resolveAll(ReviewTargetLink)).toHaveLength(1);
         expect(
             container
                 .resolveAll(ReviewTargetLink)
                 .filter((item: ReviewTargetLink.Interface) => item.canLink("wb.page"))
         ).toHaveLength(1);
-        // One review list read filter per app (D1): CMS and Website Builder.
-        expect(container.resolveAll(ReviewListReadFilterProvider)).toHaveLength(2);
-        expect(container.resolveAll(CmsEntryReviewNamespace)).toHaveLength(2);
+        // One review list read filter per app (D1): Website Builder.
+        expect(container.resolveAll(ReviewListReadFilterProvider)).toHaveLength(1);
+        expect(container.resolveAll(CmsEntryReviewNamespace)).toHaveLength(1);
         expect(
             container
                 .resolveAll(ReviewTargetLoader)
@@ -122,7 +121,11 @@ describe("WebsiteBuilderWorkflowsFeature registration", () => {
             expect(container.resolveAll(abstraction)).toHaveLength(0);
         }
         // The engine's own ports, the page adapter and the page namespace are all gated.
-        expect(container.resolveAll(ReviewTargetLoader)).toHaveLength(0);
+        expect(
+            container
+                .resolveAll(ReviewTargetLoader)
+                .filter((item: ReviewTargetLoader.Interface) => item.canLoad("wb.page"))
+        ).toHaveLength(0);
         expect(container.resolveAll(ReviewTargetSync)).toHaveLength(0);
         expect(container.resolveAll(ReviewTargetReadAccess)).toHaveLength(0);
         expect(container.resolveAll(ReviewTargetFolderChain)).toHaveLength(0);

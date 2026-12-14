@@ -1,6 +1,6 @@
 import type { CmsModel } from "@webiny/api-headless-cms/types/index.js";
 import { PAGE_MODEL_ID } from "@webiny/api-website-builder/domain/page/page.model.js";
-import { CmsEntryReviewNamespace } from "@webiny/api-headless-cms-workflows/features/target/CmsEntryReviewNamespace/index.js";
+import { CmsEntryReviewNamespace } from "@webiny/api-workflows/features/review/CmsEntryReviewNamespace/index.js";
 import { WB_PAGE_NAMESPACE } from "~/constants.js";
 
 /**

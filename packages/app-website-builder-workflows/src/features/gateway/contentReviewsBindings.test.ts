@@ -7,21 +7,51 @@ import { Container } from "@webiny/di";
 import { WebsocketEvent } from "@webiny/app-websockets/events/WebsocketEvent.js";
 import { WebsocketEventHandler } from "@webiny/app-websockets/events/abstractions.js";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
-import { CmsReviewContentAdapter } from "@webiny/app-headless-cms-workflows/features/gateway/CmsReviewContentAdapter/abstractions.js";
-import { CmsReviewNotificationHandler } from "@webiny/app-headless-cms-workflows/features/gateway/CmsReviewNotificationHandler.js";
-import { CmsReviewRowProvider as CmsRowProviderAbstraction } from "@webiny/app-headless-cms-workflows/features/gateway/CmsReviewRowProvider/abstractions.js";
-import { CmsReviewRowProvider } from "@webiny/app-headless-cms-workflows/features/gateway/CmsReviewRowProvider/CmsReviewRowProvider.js";
+import { createAbstraction } from "@webiny/feature/admin";
 import type { IReviewContentAdapter } from "@webiny/app-workflows/review/content/IReviewContentAdapter.js";
 import { AppReviewRowProvider } from "@webiny/app-workflows/review/mounting/AppReviewRowProvider.js";
+import type { IReviewRowProvider } from "@webiny/app-workflows/review/presentation/reviewList/abstractions.js";
 import { ReviewNotificationHandler } from "@webiny/app-workflows/review/mounting/ReviewNotificationHandler.js";
 import { ReviewNotificationService } from "@webiny/app-workflows/review/notifications/abstractions.js";
 import { ReviewActivity } from "@webiny/app-workflows/review/activity/abstractions.js";
 import { ReviewChangeMessageHandler } from "@webiny/app-workflows/review/mounting/ReviewChangeMessageHandler.js";
 import { WORKFLOWS_REVIEW_CHANGED_ACTION } from "@webiny/app-workflows/review/domain/constants.js";
-import { CmsReviewChangeMessageHandler } from "@webiny/app-headless-cms-workflows/features/gateway/CmsReviewChangeMessageHandler.js";
 import { WORKFLOWS_NOTIFICATION_ACTION } from "@webiny/app-workflows/review/domain/constants.js";
 import { WbReviewFeature } from "./feature.js";
 import { WbReviewRowProvider } from "./WbReviewRowProvider/abstractions.js";
+
+// A fake second app's bindings (the shared classes, each subclassed and bound on its own, R237).
+const FakeContentAdapter = createAbstraction<IReviewContentAdapter>(
+    "Fake/Workflows/ContentAdapter"
+);
+const FakeRowProviderAbstraction = createAbstraction<IReviewRowProvider>(
+    "Fake/Workflows/ReviewRowProvider"
+);
+
+class FakeRowProviderImpl extends AppReviewRowProvider implements IReviewRowProvider {}
+
+class FakeNotificationHandlerImpl
+    extends ReviewNotificationHandler
+    implements WebsocketEventHandler.Interface {}
+
+class FakeChangeMessageHandlerImpl
+    extends ReviewChangeMessageHandler
+    implements WebsocketEventHandler.Interface {}
+
+const FakeRowProvider = FakeRowProviderAbstraction.createImplementation({
+    implementation: FakeRowProviderImpl,
+    dependencies: [FakeContentAdapter]
+});
+
+const FakeNotificationHandler = WebsocketEventHandler.createImplementation({
+    implementation: FakeNotificationHandlerImpl,
+    dependencies: [ReviewNotificationService, FakeContentAdapter]
+});
+
+const FakeChangeMessageHandler = WebsocketEventHandler.createImplementation({
+    implementation: FakeChangeMessageHandlerImpl,
+    dependencies: [ReviewActivity, FakeContentAdapter]
+});
 
 const handle = vi.fn();
 const notify = vi.fn();
@@ -118,12 +148,12 @@ describe("WbReviewFeature Content Reviews registrations", () => {
             getContentTypeLabel: () => null,
             renderContentTypeIcon: () => null
         };
-        container.registerInstance(CmsReviewContentAdapter, cmsAdapter);
-        container.register(CmsReviewRowProvider).inSingletonScope();
-        container.register(CmsReviewNotificationHandler);
+        container.registerInstance(FakeContentAdapter, cmsAdapter);
+        container.register(FakeRowProvider).inSingletonScope();
+        container.register(FakeNotificationHandler);
 
         const wbProvider = container.resolve(WbReviewRowProvider);
-        const cmsProvider = container.resolve(CmsRowProviderAbstraction);
+        const cmsProvider = container.resolve(FakeRowProviderAbstraction);
 
         expect(cmsProvider).not.toBe(wbProvider);
         expect(wbProvider.getBinding("wb.page")).not.toBeNull();
@@ -180,8 +210,8 @@ describe("WbReviewFeature Content Reviews registrations", () => {
             getContentTypeLabel: () => null,
             renderContentTypeIcon: () => null
         };
-        container.registerInstance(CmsReviewContentAdapter, cmsAdapter);
-        container.register(CmsReviewChangeMessageHandler);
+        container.registerInstance(FakeContentAdapter, cmsAdapter);
+        container.register(FakeChangeMessageHandler);
 
         const handlers = container
             .resolveAll(WebsocketEventHandler)

@@ -12,7 +12,7 @@ import { ReviewTargetLink } from "@webiny/api-workflows/features/notifications/R
 import { ReviewListReadFilterProvider } from "@webiny/api-workflows/features/review/ReviewListReadFilterProvider/index.js";
 import { CandidateFolderReadRules } from "@webiny/api-workflows/features/identity/CandidateFolderReadRules/index.js";
 import { createContextHandler } from "./__handler/context.js";
-import { CmsEntryReviewNamespace } from "~/features/target/CmsEntryReviewNamespace/index.js";
+import { CmsEntryReviewNamespace } from "@webiny/api-workflows/features/review/CmsEntryReviewNamespace/index.js";
 import { StoreCmsEntryWorkflowUseCase } from "~/features/wrappers/StoreCmsEntryWorkflow/index.js";
 import { DeleteCmsEntryWorkflowUseCase } from "~/features/wrappers/DeleteCmsEntryWorkflow/index.js";
 import { ListCmsEntryWorkflowsUseCase } from "~/features/wrappers/ListCmsEntryWorkflows/index.js";

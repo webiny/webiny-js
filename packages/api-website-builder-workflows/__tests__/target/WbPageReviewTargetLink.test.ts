@@ -11,9 +11,9 @@ beforeEach(async () => {
 });
 
 describe("WbPageReviewTargetLink (R195)", () => {
-    it("claims the wb.page namespace only, beside the CMS adapter", () => {
+    it("claims the wb.page namespace only", () => {
         expect(links.filter(item => item.canLink("wb.page"))).toHaveLength(1);
-        expect(links.filter(item => item.canLink("cms.article"))).toHaveLength(1);
+        expect(links.some(item => item.canLink("cms.article"))).toBe(false);
         expect(links.some(item => item.canLink("wb.pages"))).toBe(false);
         expect(links.some(item => item.canLink("wb"))).toBe(false);
         expect(links.some(item => item.canLink("page"))).toBe(false);

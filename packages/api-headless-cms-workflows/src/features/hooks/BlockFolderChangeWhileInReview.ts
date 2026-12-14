@@ -1,6 +1,6 @@
 import { EntryBeforeUpdateEventHandler } from "@webiny/api-headless-cms/features/contentEntry/UpdateEntry/index.js";
 import { ReviewTargetFolderChangeGuard } from "@webiny/api-workflows/features/review/ReviewTargetFolderChangeGuard/index.js";
-import { CmsEntryReviewNamespace } from "~/features/target/CmsEntryReviewNamespace/index.js";
+import { CmsEntryReviewNamespace } from "@webiny/api-workflows/features/review/CmsEntryReviewNamespace/index.js";
 
 /**
  * Move rule of the `cms.*` adapter applied to updates (D84, R55, A24). An update can relocate the

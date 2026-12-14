@@ -25,7 +25,6 @@ import {
     throwingAccessChecks,
     throwOnAccessChecks
 } from "~tests/__helpers/ThrowingWbPageAccess.js";
-import { GetCmsEntryReviewUseCase } from "@webiny/api-headless-cms-workflows/features/wrappers/GetCmsEntryReview/index.js";
 import { RequestWebsiteBuilderPageReviewUseCase } from "~/features/wrappers/RequestWebsiteBuilderPageReview/index.js";
 import { GetWebsiteBuilderPageReviewUseCase } from "~/features/wrappers/GetWebsiteBuilderPageReview/index.js";
 
@@ -208,18 +207,6 @@ describe("WB request and get review wrappers", () => {
 
         expect(result.error.code).toBe("Workflows/Review/NotFound");
         expect(engineCalls).toEqual(["GetReview"]);
-    });
-
-    it("reports a page review as not found through the Headless CMS wrapper (R46)", async () => {
-        const { admin, page } = await createScenario();
-        const review = await requestPageReview(admin, page);
-        const reviewer = await createUserContext({ identity: REVIEWER, permissions: WB_READER });
-
-        const result = await reviewer.container
-            .resolve(GetCmsEntryReviewUseCase)
-            .execute({ id: review.id });
-
-        expect(result.error.code).toBe("Workflows/Review/NotFound");
     });
 
     it("refuses an anonymous identity, before the engine", async () => {

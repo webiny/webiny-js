@@ -11,9 +11,9 @@ import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { PageEditorConfig } from "@webiny/app-website-builder/presentation/pages/PageEditor/PageEditorConfig.js";
 import { TargetReviewPresenter } from "@webiny/app-workflows/review/presentation/targetReview/abstractions.js";
-import { CmsEntryReview } from "@webiny/app-headless-cms-workflows/features/editorReview/abstractions.js";
-import { CmsEntryReviewFeature } from "@webiny/app-headless-cms-workflows/features/editorReview/feature.js";
-import { CmsReviewFeature } from "@webiny/app-headless-cms-workflows/features/gateway/feature.js";
+import { createAbstraction } from "@webiny/feature/admin";
+import type { IEditorReviewSession } from "@webiny/app-workflows/review/editor/abstractions.js";
+import { EditorReviewSession } from "@webiny/app-workflows/review/editor/EditorReviewSession.js";
 import { WbPageReview } from "~/features/editorReview/abstractions.js";
 import { WbEditorHarness } from "~/testing/WbEditorHarness.js";
 import { createFakeSession } from "~/testing/createFakeSession.js";
@@ -74,6 +74,16 @@ vi.mock("@webiny/app-workflows/review/editor/components/EditorReviewBar.js", asy
 
 const { Ui } = PageEditorConfig;
 
+// A fake second app's editor session, bound over the same shared presenter token (R237).
+const FakeOtherAppReview = createAbstraction<IEditorReviewSession>("Fake/Workflows/OtherAppReview");
+
+class FakeOtherAppReviewSessionImpl extends EditorReviewSession implements IEditorReviewSession {}
+
+const FakeOtherAppReviewImplementation = FakeOtherAppReview.createImplementation({
+    implementation: FakeOtherAppReviewSessionImpl,
+    dependencies: [TargetReviewPresenter]
+});
+
 const mountRoot = (enabled: boolean) => {
     flags.enabled = enabled;
     const handle = createFakeSession("inProgress");
@@ -107,13 +117,12 @@ describe("Website Builder editor glue from the composition root", () => {
         expect(session).not.toHaveProperty("useCases");
     });
 
-    it("flag on: this app's session and the CMS editor session coexist in one container (R237)", () => {
+    it("flag on: this app's session and another app's editor session coexist in one container (R237)", () => {
         const { container, presenter } = mountRoot(true);
-        CmsReviewFeature.register(container);
-        CmsEntryReviewFeature.register(container);
+        container.register(FakeOtherAppReviewImplementation);
 
         const wbSession = container.resolve(WbPageReview);
-        const cmsSession = container.resolve(CmsEntryReview);
+        const cmsSession = container.resolve(FakeOtherAppReview);
 
         expect(cmsSession).not.toBe(wbSession);
         expect(wbSession.presenter).toBe(presenter);

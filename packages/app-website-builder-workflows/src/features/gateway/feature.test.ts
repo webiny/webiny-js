@@ -7,7 +7,7 @@ import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/abstractions.js";
 import { ReviewAppGateway } from "@webiny/app-workflows/review/appGateway/abstractions.js";
 import { ReviewWidgetSource } from "@webiny/app-workflows/review/widgetSource/abstractions.js";
-import { CmsReviewGateway } from "@webiny/app-headless-cms-workflows/features/gateway/CmsReviewGateway/CmsReviewGateway.js";
+import { createFakeReviewAppGateway } from "@webiny/app-workflows/review/testing/fakeReviewAppGateway.js";
 import { WbReviewContentAdapter } from "./WbReviewContentAdapter/abstractions.js";
 import { WbReviewRowProvider } from "./WbReviewRowProvider/abstractions.js";
 import { WbReviewGateway } from "./WbReviewGateway/WbReviewGateway.js";
@@ -60,12 +60,15 @@ describe("WbReviewFeature", () => {
     });
 
     it("keeps both apps' gateways under the shared token in one container (A83, A114)", () => {
-        container.register(CmsReviewGateway).inSingletonScope();
+        container.registerInstance(
+            ReviewAppGateway,
+            createFakeReviewAppGateway("cms", ["cms.article"])
+        );
 
         const gateways = container.resolveAll(ReviewAppGateway);
-        const apps = gateways.map(gateway => gateway.app);
+        const apps = gateways.map(gateway => gateway.app).sort();
 
-        expect(apps).toEqual(["wb", "cms"]);
+        expect(apps).toEqual(["cms", "wb"]);
         expect(gateways[0]).not.toBe(gateways[1]);
     });
 

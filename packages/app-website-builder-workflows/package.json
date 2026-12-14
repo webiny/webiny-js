@@ -29,7 +29,6 @@
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
     "@types/react": "19.3.0",
-    "@webiny/app-headless-cms-workflows": "0.0.0",
     "@webiny/build-tools": "0.0.0",
     "@webiny/di": "^2.0.0",
     "@webiny/feature-flags": "0.0.0",
