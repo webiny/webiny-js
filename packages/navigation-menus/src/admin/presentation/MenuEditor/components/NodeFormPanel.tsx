@@ -491,6 +491,7 @@ export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
             return;
         }
         handledRequest.current = focusErrorRequest;
+        presenter.acknowledgeOpenedIssues();
         if (presenter.vm.readOnly || !fields.current) {
             return;
         }

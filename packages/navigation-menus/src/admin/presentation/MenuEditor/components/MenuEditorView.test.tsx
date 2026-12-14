@@ -52,7 +52,7 @@ import type { IMenuEditorPresenter } from "../abstractions.js";
 import { MenuEditorPresenterFeature } from "../feature.js";
 import { MenuEditorView } from "./MenuEditorView.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
-import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
+import { PendingRevisionIssuesFeature } from "../PendingRevisionIssues/feature.js";
 
 /* No SVG transform in the test runner. */
 vi.mock("@webiny/icons/arrow_back.svg", () => ({ ReactComponent: () => null }));
@@ -643,7 +643,7 @@ const contactTitleInput = (): HTMLElement | undefined =>
         .find(element => (element as HTMLInputElement).value === "Contact");
 
 const revisionItem = (version: number, status: string): MenuRevisionItem => ({
-    id: `main#000${version}`,
+    id: `main#${String(version).padStart(4, "0")}`,
     version,
     status,
     savedOn: "2026-12-04T10:00:00.000Z",
@@ -1103,7 +1103,7 @@ describe("MenuEditorView", () => {
 
     it("asks before opening a revision from the drawer while dirty; Stay keeps the route", async () => {
         const revisions: MenuRevisionItem[] = [2, 1].map(version => ({
-            id: `main#000${version}`,
+            id: `main#${String(version).padStart(4, "0")}`,
             version,
             status: "draft",
             savedOn: "2026-12-04T10:00:00.000Z",
