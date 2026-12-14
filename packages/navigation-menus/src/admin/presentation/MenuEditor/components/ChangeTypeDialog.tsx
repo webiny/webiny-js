@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Button, Dialog, Text } from "@webiny/admin-ui";
 import type { ChangeTypeDialogState, IMenuEditorPresenter } from "../abstractions.js";
 
@@ -10,28 +10,30 @@ export interface ChangeTypeDialogProps {
     dialog: ChangeTypeDialogState;
 }
 
-export const ChangeTypeDialog = observer(({ presenter, dialog }: ChangeTypeDialogProps) => {
-    return (
-        <Dialog
-            open={true}
-            onOpenChange={open => {
-                if (!open) {
-                    presenter.cancelDialog();
+export const ChangeTypeDialog = createReactiveComponent(
+    ({ presenter, dialog }: ChangeTypeDialogProps) => {
+        return (
+            <Dialog
+                open={true}
+                onOpenChange={open => {
+                    if (!open) {
+                        presenter.cancelDialog();
+                    }
+                }}
+                title={dialog.title}
+                actions={
+                    <>
+                        <Dialog.CancelAction />
+                        <Button
+                            variant={"primary"}
+                            text={CHANGE_TYPE_TEXT}
+                            onClick={() => presenter.confirmTypeChange()}
+                        />
+                    </>
                 }
-            }}
-            title={dialog.title}
-            actions={
-                <>
-                    <Dialog.CancelAction />
-                    <Button
-                        variant={"primary"}
-                        text={CHANGE_TYPE_TEXT}
-                        onClick={() => presenter.confirmTypeChange()}
-                    />
-                </>
-            }
-        >
-            <Text as={"div"}>{dialog.body}</Text>
-        </Dialog>
-    );
-});
+            >
+                <Text as={"div"}>{dialog.body}</Text>
+            </Dialog>
+        );
+    }
+);

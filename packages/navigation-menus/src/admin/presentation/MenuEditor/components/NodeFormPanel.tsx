@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef } from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import {
     Alert,
     Button,
@@ -97,7 +97,7 @@ const groupOptions = (options: NodeTypeOption[]): SelectOptionDto[] => {
 const customFieldsText = (count: number): string =>
     count === 1 ? "1 field added by your developers" : `${count} fields added by your developers`;
 
-const HeaderActions = observer(({ presenter, node, vm }: NodeFormProps) => {
+const HeaderActions = createReactiveComponent(({ presenter, node, vm }: NodeFormProps) => {
     const showFlagHeader = vm.copy !== null || vm.flaggedText !== "";
     const menu = <NodeActionsMenu presenter={presenter} nodeId={node.id} placement={"header"} />;
     const flagHeader = showFlagHeader ? (
@@ -141,7 +141,7 @@ const HeaderActions = observer(({ presenter, node, vm }: NodeFormProps) => {
     );
 });
 
-const TypeSelect = observer(({ presenter, node, vm }: NodeFormProps) => (
+const TypeSelect = createReactiveComponent(({ presenter, node, vm }: NodeFormProps) => (
     <Select
         label={"Node type"}
         displayResetAction={false}
@@ -173,7 +173,7 @@ interface DataFormProps extends NodeFormProps {
  * The registration's `data` form or lead form; the server's data issues as
  * `errors`. Keyed by node id, so two nodes of one type never share form state.
  */
-const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
+const DataForm = createReactiveComponent(({ presenter, node, vm, slot }: DataFormProps) => {
     const nodeId = node.id;
     // Stable (`NodeDataFormProps`): a form may list them in its effects. `onChange` writes to the
     // selected node; `onTargetTitle` is bound to this node.
@@ -216,7 +216,7 @@ const DataForm = observer(({ presenter, node, vm, slot }: DataFormProps) => {
     );
 });
 
-const LeadFormColumn = observer((props: NodeFormProps) => {
+const LeadFormColumn = createReactiveComponent((props: NodeFormProps) => {
     const { presenter, node } = props;
     const config = presenter.vm.nodeTypes.find(item => item.type === node.type)?.config;
     if (!config?.leadForm) {
@@ -229,7 +229,7 @@ const LeadFormColumn = observer((props: NodeFormProps) => {
     );
 });
 
-const TitleField = observer(({ presenter, node, vm }: NodeFormProps) => {
+const TitleField = createReactiveComponent(({ presenter, node, vm }: NodeFormProps) => {
     let validation: InputProps["validation"];
     if (vm.issues.title) {
         validation = { isValid: false, message: vm.issues.title };
@@ -262,14 +262,14 @@ const TitleField = observer(({ presenter, node, vm }: NodeFormProps) => {
 });
 
 /** The Title with the original's title under it in a copy. */
-const TitleFields = observer((props: NodeFormProps) => (
+const TitleFields = createReactiveComponent((props: NodeFormProps) => (
     <>
         <TitleField {...props} />
         {props.vm.copy ? <NodeOriginalTitle copy={props.vm.copy} /> : null}
     </>
 ));
 
-const PlacementField = observer(({ presenter, vm }: NodeFormProps) => {
+const PlacementField = createReactiveComponent(({ presenter, vm }: NodeFormProps) => {
     if (!vm.placement) {
         return null;
     }
@@ -291,7 +291,7 @@ const PlacementField = observer(({ presenter, vm }: NodeFormProps) => {
     );
 });
 
-const CopyNote = observer(({ vm }: NodeFormProps) =>
+const CopyNote = createReactiveComponent(({ vm }: NodeFormProps) =>
     vm.copyNote ? (
         <Grid.Column span={12}>
             <Alert type={"info"}>{vm.copyNote}</Alert>
@@ -304,7 +304,7 @@ interface DataFormColumnProps extends NodeFormProps {
     wrapper: React.RefObject<HTMLDivElement | null>;
 }
 
-const DataFormColumn = observer(({ wrapper, ...props }: DataFormColumnProps) => {
+const DataFormColumn = createReactiveComponent(({ wrapper, ...props }: DataFormColumnProps) => {
     if (props.vm.kind === "noForm") {
         return null;
     }
@@ -320,7 +320,7 @@ const DataFormColumn = observer(({ wrapper, ...props }: DataFormColumnProps) => 
 /**
  * The fields of every node type after Title, as `Grid` columns: the switches side by side.
  */
-const CommonFields = observer(({ presenter, node, vm }: NodeFormProps) => {
+const CommonFields = createReactiveComponent(({ presenter, node, vm }: NodeFormProps) => {
     const { nodeForm } = presenter;
     const readOnly = vm.kind === "readOnly";
     return (
@@ -361,7 +361,7 @@ const CommonFields = observer(({ presenter, node, vm }: NodeFormProps) => {
     );
 });
 
-const QueryInvalidAlert = observer(({ presenter, vm }: NodeFormProps) => {
+const QueryInvalidAlert = createReactiveComponent(({ presenter, vm }: NodeFormProps) => {
     if (!vm.queryInvalid) {
         return null;
     }
@@ -399,7 +399,7 @@ const QueryInvalidAlert = observer(({ presenter, vm }: NodeFormProps) => {
     );
 });
 
-const NodeFormFields = observer((props: NodeFormProps) => {
+const NodeFormFields = createReactiveComponent((props: NodeFormProps) => {
     const { vm } = props;
     const dataFormWrapper = useRef<HTMLDivElement>(null);
     // A form lists its picker last: the CMS entry form has the model select before it.
@@ -476,7 +476,7 @@ const NodeFormFields = observer((props: NodeFormProps) => {
  * The content of the editor's right panel: the selected node's
  * form.
  */
-export const NodeFormPanel = observer(({ presenter }: NodeFormPanelProps) => {
+export const NodeFormPanel = createReactiveComponent(({ presenter }: NodeFormPanelProps) => {
     const { vm } = presenter.nodeForm;
     const { node } = vm;
     const nodeId = node?.id ?? null;

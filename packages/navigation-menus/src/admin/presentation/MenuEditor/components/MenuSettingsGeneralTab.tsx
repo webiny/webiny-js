@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { Input } from "@webiny/admin-ui";
 import type { MenuSettingsPresenter } from "../MenuSettings/abstractions.js";
 import { MenuSettingsEditableIdentifier } from "./MenuSettingsEditableIdentifier.js";
@@ -14,32 +14,36 @@ export interface MenuSettingsGeneralTabProps {
     presenter: MenuSettingsPresenter.Interface;
 }
 
-export const MenuSettingsGeneralTab = observer(({ presenter }: MenuSettingsGeneralTabProps) => {
-    const { vm } = presenter;
-    const validation = vm.titleError ? { isValid: false, message: vm.titleError } : undefined;
-    const mode = vm.identifier.mode;
-    return (
-        <div className={"flex flex-col gap-md"}>
-            <Input
-                label={TITLE_LABEL}
-                required
-                maxLength={TITLE_MAX_LENGTH}
-                value={vm.title}
-                validation={validation}
-                disabled={vm.readOnly}
-                onChange={value => presenter.setTitle(value)}
-            />
-            {mode === "editable" ? <MenuSettingsEditableIdentifier presenter={presenter} /> : null}
-            {mode === "locked" ? <MenuSettingsLockedIdentifier presenter={presenter} /> : null}
-            {mode === "copy" ? (
+export const MenuSettingsGeneralTab = createReactiveComponent(
+    ({ presenter }: MenuSettingsGeneralTabProps) => {
+        const { vm } = presenter;
+        const validation = vm.titleError ? { isValid: false, message: vm.titleError } : undefined;
+        const mode = vm.identifier.mode;
+        return (
+            <div className={"flex flex-col gap-md"}>
                 <Input
-                    variant={"secondary"}
-                    label={IDENTIFIER_LABEL}
-                    description={COPY_DESCRIPTION}
-                    value={vm.identifier.value}
-                    readOnly
+                    label={TITLE_LABEL}
+                    required
+                    maxLength={TITLE_MAX_LENGTH}
+                    value={vm.title}
+                    validation={validation}
+                    disabled={vm.readOnly}
+                    onChange={value => presenter.setTitle(value)}
                 />
-            ) : null}
-        </div>
-    );
-});
+                {mode === "editable" ? (
+                    <MenuSettingsEditableIdentifier presenter={presenter} />
+                ) : null}
+                {mode === "locked" ? <MenuSettingsLockedIdentifier presenter={presenter} /> : null}
+                {mode === "copy" ? (
+                    <Input
+                        variant={"secondary"}
+                        label={IDENTIFIER_LABEL}
+                        description={COPY_DESCRIPTION}
+                        value={vm.identifier.value}
+                        readOnly
+                    />
+                ) : null}
+            </div>
+        );
+    }
+);

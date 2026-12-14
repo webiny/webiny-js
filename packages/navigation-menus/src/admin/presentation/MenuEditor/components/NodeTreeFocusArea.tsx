@@ -1,5 +1,5 @@
 import React from "react";
-import { observer } from "mobx-react-lite";
+import { createReactiveComponent } from "@webiny/app-admin";
 import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import type { MoveDirection } from "../abstractions.js";
@@ -37,7 +37,7 @@ const hasChildRows = (presenter: IMenuEditorPresenter, id: string): boolean => {
  * act only when the wrapper itself has the event: a key pressed on a row
  * button or a menu inside it is that control's.
  */
-export const NodeTreeFocusArea = observer(
+export const NodeTreeFocusArea = createReactiveComponent(
     React.forwardRef<HTMLDivElement, NodeTreeFocusAreaProps>(function NodeTreeFocusArea(
         { presenter, children },
         ref
