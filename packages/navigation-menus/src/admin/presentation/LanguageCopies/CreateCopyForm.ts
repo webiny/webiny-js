@@ -1,4 +1,5 @@
-import { makeAutoObservable, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { runInAction } from "mobx";
 import type { MenuCopyPreview } from "~/admin/domain/MenuCopyPreview.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";

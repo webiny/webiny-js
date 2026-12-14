@@ -1,24 +1,21 @@
-import { makeAutoObservable, observableRef } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import type { TrailingSlashMode } from "~/shared/TrailingSlashMode.js";
 import type { SettingPlaceholder } from "~/admin/domain/settings/SettingPlaceholder.js";
 import type { SettingPreview } from "~/admin/domain/settings/SettingPreview.js";
 import { ListSettingPlaceholdersUseCase } from "~/admin/features/ListSettingPlaceholders/abstractions.js";
 import { PreviewSettingUseCase } from "~/admin/features/PreviewSetting/abstractions.js";
 import { UrlTemplateInputPresenter as Abstraction } from "./abstractions.js";
-import type {
-    IUrlTemplateInputPresenter,
-    UrlTemplateInputInit,
-    UrlTemplateInputVm
-} from "./abstractions.js";
+import type { IUrlTemplateInputPresenter } from "./abstractions.js";
+import type { UrlTemplateInputInit } from "./abstractions.js";
+import type { UrlTemplateInputVm } from "./abstractions.js";
 import { PlaceholderToken } from "./PlaceholderToken.js";
 import { PreviewUrl } from "./PreviewUrl.js";
 import { QuickPlaceholders } from "./QuickPlaceholders.js";
-import {
-    PLACEHOLDERS_FAILED_TEXT,
-    PREVIEW_FAILED_TEXT,
-    PREVIEW_LINE_PREFIX,
-    PreviewMessage
-} from "./previewMessages.js";
+import { PLACEHOLDERS_FAILED_TEXT } from "./previewMessages.js";
+import { PREVIEW_FAILED_TEXT } from "./previewMessages.js";
+import { PREVIEW_LINE_PREFIX } from "./previewMessages.js";
+import { PreviewMessage } from "./previewMessages.js";
 
 /** After the last change of the value, while focused. */
 const DEBOUNCE_MS = 600;

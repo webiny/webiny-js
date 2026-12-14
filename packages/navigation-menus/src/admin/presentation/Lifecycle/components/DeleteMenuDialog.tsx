@@ -1,6 +1,10 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Button, Code, Dialog, Text } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Code } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
 import type { MenuDeleteConfirmState } from "../DeleteMenu/abstractions.js";
 

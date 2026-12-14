@@ -1,5 +1,6 @@
 import React from "react";
-import { Alert, Textarea } from "@webiny/admin-ui";
+import { Alert } from "@webiny/admin-ui";
+import { Textarea } from "@webiny/admin-ui";
 
 export interface RawWhereEditorProps {
     text: string;

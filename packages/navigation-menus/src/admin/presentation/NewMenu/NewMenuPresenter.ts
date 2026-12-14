@@ -1,11 +1,14 @@
-import { makeAutoObservable, computed, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { runInAction } from "mobx";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { CreateMenuUseCase } from "~/admin/features/CreateMenu/abstractions.js";
 import type { MenuLanguageOption } from "../MenuList/abstractions.js";
 import { IdentifierCheck } from "../IdentifierCheck/IdentifierCheck.js";
 import { NewMenuPresenter as Abstraction } from "./abstractions.js";
-import type { INewMenuPresenter, NewMenuViewModel } from "./abstractions.js";
+import type { INewMenuPresenter } from "./abstractions.js";
+import type { NewMenuViewModel } from "./abstractions.js";
 
 class NewMenuPresenterImpl implements INewMenuPresenter {
     private isOpen = false;

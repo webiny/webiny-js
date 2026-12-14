@@ -1,7 +1,15 @@
-import React, { useEffect, useMemo } from "react";
+import React from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Button, IconButton, Tooltip, useToast } from "@webiny/admin-ui";
-import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { IconButton } from "@webiny/admin-ui";
+import { Tooltip } from "@webiny/admin-ui";
+import { useToast } from "@webiny/admin-ui";
+import { DiContainerProvider } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
 import { useRouter } from "@webiny/app/router.js";
 import { ListView } from "@webiny/app-admin/components/ListView/index.js";
 import { ReactComponent as NavigationIcon } from "@webiny/icons/account_tree.svg";

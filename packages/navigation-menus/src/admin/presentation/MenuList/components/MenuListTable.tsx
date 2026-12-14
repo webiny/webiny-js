@@ -1,9 +1,14 @@
-import React, { useMemo } from "react";
+import React from "react";
+import { useMemo } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Code, DataTable, Text } from "@webiny/admin-ui";
-import type { DataTableColumns, OnDataTableExpandedChange } from "@webiny/admin-ui";
+import { Code } from "@webiny/admin-ui";
+import { DataTable } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import type { DataTableColumns } from "@webiny/admin-ui";
+import type { OnDataTableExpandedChange } from "@webiny/admin-ui";
 import { useListViewTableProps } from "@webiny/app-admin/components/ListView/index.js";
-import type { IMenuListPresenter, MenuListRow } from "../abstractions.js";
+import type { IMenuListPresenter } from "../abstractions.js";
+import type { MenuListRow } from "../abstractions.js";
 import { MenuStatusCell } from "./MenuStatusCell.js";
 import { MenuBuildCell } from "./MenuBuildCell.js";
 import { MenuTranslationCell } from "./MenuTranslationCell.js";

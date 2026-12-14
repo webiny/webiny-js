@@ -1,6 +1,9 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, Dialog, List, Text } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
+import { List } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
 import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
 import type { MenuDeleteBlockedState } from "../DeleteMenu/abstractions.js";
 import { OptionalDisabledReason } from "../../components/OptionalDisabledReason.js";

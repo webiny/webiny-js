@@ -1,10 +1,14 @@
-import { makeAutoObservable, computed, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { runInAction } from "mobx";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { DetachMenuCopyUseCase } from "~/admin/features/DetachMenuCopy/abstractions.js";
 import { IdentifierCheck } from "../../IdentifierCheck/IdentifierCheck.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { DetachCopyPresenter as Abstraction } from "./abstractions.js";
-import type { DetachCopyOpenInput, DetachCopyVm, IDetachCopyPresenter } from "./abstractions.js";
+import type { DetachCopyOpenInput } from "./abstractions.js";
+import type { DetachCopyVm } from "./abstractions.js";
+import type { IDetachCopyPresenter } from "./abstractions.js";
 
 const NOT_A_COPY = "This menu is no longer a copy.";
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";

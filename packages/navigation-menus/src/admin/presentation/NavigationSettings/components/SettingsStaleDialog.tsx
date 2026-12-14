@@ -1,6 +1,7 @@
 import React from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Button, Dialog } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { Dialog } from "@webiny/admin-ui";
 import type { INavigationSettingsPresenter } from "../abstractions.js";
 
 const TITLE = "These settings changed";

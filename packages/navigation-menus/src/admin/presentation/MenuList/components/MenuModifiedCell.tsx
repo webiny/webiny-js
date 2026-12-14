@@ -1,5 +1,6 @@
 import React from "react";
-import { Text, TimeAgo } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { TimeAgo } from "@webiny/admin-ui";
 import type { MenuListRow } from "../abstractions.js";
 
 export interface MenuModifiedCellProps {

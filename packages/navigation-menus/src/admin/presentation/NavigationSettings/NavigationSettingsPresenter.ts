@@ -1,4 +1,6 @@
-import { makeAutoObservable, observableRef, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
+import { runInAction } from "mobx";
 import type React from "react";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -23,15 +25,14 @@ import { SettingSegmentsLoader } from "../Settings/SettingSegmentsLoader.js";
 import { SettingsLevelText } from "../Settings/SettingsLevelText.js";
 import { SettingsSections } from "../Settings/SettingsSections.js";
 import type { SettingsScope } from "../Settings/SettingsScope.js";
-import type { SettingSegmentItemVm, SettingsSectionVm } from "../Settings/SettingsSectionVm.js";
+import type { SettingSegmentItemVm } from "../Settings/SettingsSectionVm.js";
+import type { SettingsSectionVm } from "../Settings/SettingsSectionVm.js";
 import { NavigationSettingsPresenter as Abstraction } from "./abstractions.js";
-import type {
-    INavigationSettingsPresenter,
-    NavigationSettingsInit,
-    NavigationSettingsVm,
-    SettingsNotifier,
-    SettingsScopeItemVm
-} from "./abstractions.js";
+import type { INavigationSettingsPresenter } from "./abstractions.js";
+import type { NavigationSettingsInit } from "./abstractions.js";
+import type { NavigationSettingsVm } from "./abstractions.js";
+import type { SettingsNotifier } from "./abstractions.js";
+import type { SettingsScopeItemVm } from "./abstractions.js";
 import type { CodeChangedVm } from "./CodeChangedVm.js";
 import { CodeChangedText } from "../CodeChangedText.js";
 import { SegmentItemsState } from "./SegmentItemsState.js";
@@ -219,8 +220,10 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
             return;
         }
         const scopeId = this.selectedScopeId;
-        // Site-wide inherits nothing: an empty value is no value. A language keeps it, so the
-        // server's message shows instead of a silent switch to the inherited value.
+        /*
+         * Site-wide inherits nothing: an empty value is no value. A language keeps it, so the
+         * server's message shows instead of a silent switch to the inherited value.
+         */
         if (scopeId === SettingsScopeId.GLOBAL && value === "") {
             draft.remove(scopeId, key);
         } else {
@@ -363,9 +366,12 @@ class NavigationSettingsPresenterImpl implements INavigationSettingsPresenter {
         const settings = this.loadSettings.execute();
         const languages = this.listLanguages ? this.listLanguages.execute() : null;
         // The providers need the loaded fields, so they list as soon as these arrive.
-        const segments = settings.then(result =>
-            result.isOk() ? this.segments.listUsed(result.value.fields) : []
-        );
+        const segments = settings.then(result => {
+            if (result.isOk()) {
+                return this.segments.listUsed(result.value.fields);
+            }
+            return [];
+        });
         // Only those who can open the settings and rebuild the menus read the code changes.
         const codeChanges = this.canEdit() ? this.getCodeChanges.execute() : null;
         const [settingsResult, codeChangesResult, languagesResult, segmentLists] =

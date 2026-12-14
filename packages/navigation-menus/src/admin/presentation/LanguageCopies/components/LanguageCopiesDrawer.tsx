@@ -73,7 +73,6 @@ export const LanguageCopiesDrawer = createReactiveComponent(
                             />
                         </List>
                     ) : null}
-                    {/* 12 px between the copy blocks; each block keeps its own row gap. */}
                     <div className={"flex flex-col gap-sm-extra"}>
                         {vm.copies.map(line => (
                             <CopyLineItem

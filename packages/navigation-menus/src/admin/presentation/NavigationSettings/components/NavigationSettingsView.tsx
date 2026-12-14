@@ -1,14 +1,24 @@
-import React, { useCallback, useEffect, useMemo } from "react";
+import React from "react";
+import { useCallback } from "react";
+import { useEffect } from "react";
+import { useMemo } from "react";
 import { createReactiveComponent } from "@webiny/app-admin";
-import { Alert, Button, EmptyState, Icon, OverlayLoader, Text } from "@webiny/admin-ui";
-import { DiContainerProvider, useContainer, useFeature } from "@webiny/app";
-import { LeftPanel, RightPanel, SplitView } from "@webiny/app-admin/components/SplitView/index.js";
-import {
-    SimpleForm,
-    SimpleFormContent,
-    SimpleFormFooter,
-    SimpleFormHeader
-} from "@webiny/app-admin/components/SimpleForm/index.js";
+import { Alert } from "@webiny/admin-ui";
+import { Button } from "@webiny/admin-ui";
+import { EmptyState } from "@webiny/admin-ui";
+import { Icon } from "@webiny/admin-ui";
+import { OverlayLoader } from "@webiny/admin-ui";
+import { Text } from "@webiny/admin-ui";
+import { DiContainerProvider } from "@webiny/app";
+import { useContainer } from "@webiny/app";
+import { useFeature } from "@webiny/app";
+import { LeftPanel } from "@webiny/app-admin/components/SplitView/index.js";
+import { RightPanel } from "@webiny/app-admin/components/SplitView/index.js";
+import { SplitView } from "@webiny/app-admin/components/SplitView/index.js";
+import { SimpleForm } from "@webiny/app-admin/components/SimpleForm/index.js";
+import { SimpleFormContent } from "@webiny/app-admin/components/SimpleForm/index.js";
+import { SimpleFormFooter } from "@webiny/app-admin/components/SimpleForm/index.js";
+import { SimpleFormHeader } from "@webiny/app-admin/components/SimpleForm/index.js";
 import { ReactComponent as SettingsIcon } from "@webiny/icons/settings.svg";
 import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.js";
 import { useNavigationMenusConfig } from "~/admin/config/useNavigationMenusConfig.js";

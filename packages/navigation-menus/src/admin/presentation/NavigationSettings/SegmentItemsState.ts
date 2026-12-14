@@ -1,4 +1,5 @@
-import { makeAutoObservable, observableRef } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { observableRef } from "mobx";
 import type { SegmentFilter } from "../Settings/SegmentFilter.js";
 import type { SettingsDraft } from "./SettingsDraft.js";
 import type { SegmentKeySnapshot } from "./SegmentKeySnapshot.js";

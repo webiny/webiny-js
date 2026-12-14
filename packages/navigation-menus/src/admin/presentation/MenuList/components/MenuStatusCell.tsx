@@ -1,6 +1,8 @@
 import React from "react";
-import { Button, Tag } from "@webiny/admin-ui";
-import type { IMenuListPresenter, MenuListRow } from "../abstractions.js";
+import { Button } from "@webiny/admin-ui";
+import { Tag } from "@webiny/admin-ui";
+import type { IMenuListPresenter } from "../abstractions.js";
+import type { MenuListRow } from "../abstractions.js";
 import { STATUS_TAGS } from "../../statusTag.js";
 import { useRetryDuplicate } from "./useRetryDuplicate.js";
 

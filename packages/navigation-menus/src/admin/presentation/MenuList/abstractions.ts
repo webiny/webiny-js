@@ -3,7 +3,8 @@ import type { IListViewModel } from "@webiny/app-admin/presentation/listPresente
 import type { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/abstractions.js";
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import type { MenuStatusKind } from "./menuStatusState.js";
-import type { MenuBuildState, MenuGroupBuildFailures } from "./menuBuildState.js";
+import type { MenuBuildState } from "./menuBuildState.js";
+import type { MenuGroupBuildFailures } from "./menuBuildState.js";
 import type { MenuTranslationState } from "./menuTranslationState.js";
 import type { LanguageCopiesPresenter } from "../LanguageCopies/abstractions.js";
 import type { DetachCopyPresenter } from "../Lifecycle/DetachCopy/abstractions.js";

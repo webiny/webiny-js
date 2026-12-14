@@ -54,6 +54,7 @@ export const IdentifierField = ({
     checkFailedNote
 }: IdentifierFieldProps) => {
     const feedback = identifierFeedback(state, checkFailedNote);
+    const validation = feedback.message ? { isValid: false, message: feedback.message } : undefined;
     return (
         <Input
             label={label}
@@ -64,9 +65,7 @@ export const IdentifierField = ({
             onChange={onChange}
             onEnter={onEnter}
             note={feedback.note}
-            validation={
-                feedback.message ? { isValid: false, message: feedback.message } : undefined
-            }
+            validation={validation}
         />
     );
 };

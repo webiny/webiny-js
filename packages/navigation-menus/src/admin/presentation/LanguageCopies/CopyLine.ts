@@ -26,7 +26,7 @@ const CHANGE_KINDS: Record<MenuSourceChangeKind, CopyTagVm> = {
     removed: { text: "Removed", variant: "destructive-light", tooltip: null }
 };
 
-/** Placeholder for a change of a node without a title. */
+/** The title shown for a change of a node without a title. */
 const UNTITLED = "Untitled";
 
 export interface CopyLinePermissions {
@@ -204,7 +204,6 @@ export class CopyLine {
 
     private syncModeNote(): string | null {
         if (!this.input.permissions.canEdit) {
-            // Placeholder: the whole select is disabled.
             return SHARED_REASONS.notAllowedToEdit;
         }
         return this.publishingPermissionReason() ?? this.publishingStateReason();

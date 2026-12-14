@@ -1,15 +1,15 @@
-import { makeAutoObservable, computed, runInAction } from "mobx";
+import { makeAutoObservable } from "mobx";
+import { computed } from "mobx";
+import { runInAction } from "mobx";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { DuplicateMenuGroupUseCase } from "~/admin/features/DuplicateMenuGroup/abstractions.js";
 import { IdentifierCheck } from "../../IdentifierCheck/IdentifierCheck.js";
 import { SHARED_REASONS } from "../../sharedReasons.js";
 import { DuplicateMenuPresenter as Abstraction } from "./abstractions.js";
-import type {
-    DuplicateMenuOpenInput,
-    DuplicateMenuVm,
-    IDuplicateMenuPresenter
-} from "./abstractions.js";
+import type { DuplicateMenuOpenInput } from "./abstractions.js";
+import type { DuplicateMenuVm } from "./abstractions.js";
+import type { IDuplicateMenuPresenter } from "./abstractions.js";
 
 const DUPLICATING_CODE = "NavigationMenus/Menu/Duplicating";
 
