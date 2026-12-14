@@ -8,7 +8,7 @@ Rules: `presenter-owns-component-state`, `services-through-di-not-react-context`
 
 The finding is confirmed.
 
-- `packages/app-workflows/src/editor/presentation/editor/WorkflowEditorPresenter.ts` is 2,133
+- `packages/workflows/src/admin/editor/presentation/editor/WorkflowEditorPresenter.ts` is 2,133
   lines. It has 15 dependencies (`:2116-2132`) and implements a 54-member interface
   (`abstractions.ts:271-353`). One class holds six concerns:
 
@@ -297,9 +297,9 @@ yarn build -p @webiny/app-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-headless-cms-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-website-builder-workflows --safe-replace 2>&1 | tail -30
 
-yarn test packages/app-workflows/src/editor 2>&1 | tail -50
-yarn test packages/app-headless-cms-workflows/src/features/editorMounting 2>&1 | tail -50
-yarn test packages/app-website-builder-workflows/src/features/editorMounting 2>&1 | tail -50
+yarn test packages/workflows/src/admin/editor 2>&1 | tail -50
+yarn test packages/workflows-cms/src/admin/features/editorMounting 2>&1 | tail -50
+yarn test packages/workflows-wb/src/admin/features/editorMounting 2>&1 | tail -50
 ```
 
 These must print nothing:

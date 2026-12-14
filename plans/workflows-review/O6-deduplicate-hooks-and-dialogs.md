@@ -193,7 +193,7 @@ Each phase is one commit.
    `api-website-builder-workflows/__tests__/target/WbPageTrashAndDelete.test.ts`,
    `WbPageRevisionDelete.test.ts`. They must pass unchanged. Add one
    `api-workflows/__tests__/review/ReviewTargetRemovalGuard.test.ts` next to the update guard's
-   test (find it with `grep -rl ReviewTargetUpdateGuard packages/api-workflows/__tests__`). Put it
+   test (find it with `grep -rl ReviewTargetUpdateGuard packages/workflows/__tests__`). Put it
    in that same file if it is a shared guards file. It needs four cases: unbound → ok; no reviews
    → ok; delete → `ReviewActiveOnTrashError` with reviews in target order; move →
    `ReviewTargetLockedError`.
@@ -328,15 +328,15 @@ yarn build -p @webiny/app-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-headless-cms-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-website-builder-workflows --safe-replace 2>&1 | tail -30
 
-WEBINY_STORAGE=sql yarn test packages/api-workflows/__tests__/review 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows/__tests__/target 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows/__tests__/registration.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-website-builder-workflows/__tests__/target 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-website-builder-workflows/__tests__/registration.test.ts 2>&1 | tail -50
-yarn test packages/app-workflows/src/editor/presentation/editor 2>&1 | tail -50
-yarn test packages/app-workflows/src/review 2>&1 | tail -50
-yarn test packages/app-headless-cms-workflows 2>&1 | tail -50
-yarn test packages/app-website-builder-workflows 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/review 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-cms/__tests__/api/target 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-cms/__tests__/api/registration.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-wb/__tests__/api/target 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-wb/__tests__/api/registration.test.ts 2>&1 | tail -50
+yarn test packages/workflows/src/admin/editor/presentation/editor 2>&1 | tail -50
+yarn test packages/workflows/src/admin/review 2>&1 | tail -50
+yarn test packages/workflows-cms 2>&1 | tail -50
+yarn test packages/workflows-wb 2>&1 | tail -50
 ```
 
 Check that the storage runs do not report `N skipped`. These must print nothing:

@@ -137,11 +137,11 @@ yarn build -p @webiny/app-headless-cms-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-website-builder-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-admin --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-admin-ui --safe-replace 2>&1 | tail -30
-yarn test packages/app-workflows/src/review/activity/ReviewActivity.test.ts 2>&1 | tail -50
-yarn test packages/app-workflows/src/review/presentation/reviewWidget/ReviewWidgetPresenter.test.ts 2>&1 | tail -50
-yarn test packages/app-workflows/src/review/presentation/reviewWidget/components/ReviewWidgets.test.tsx 2>&1 | tail -50
-yarn test packages/app-headless-cms-workflows/src/features/gateway/feature.test.ts 2>&1 | tail -50
-yarn test packages/app-website-builder-workflows/src/features/gateway/feature.test.ts 2>&1 | tail -50
+yarn test packages/workflows/src/admin/review/activity/ReviewActivity.test.ts 2>&1 | tail -50
+yarn test packages/workflows/src/admin/review/presentation/reviewWidget/ReviewWidgetPresenter.test.ts 2>&1 | tail -50
+yarn test packages/workflows/src/admin/review/presentation/reviewWidget/components/ReviewWidgets.test.tsx 2>&1 | tail -50
+yarn test packages/workflows-cms/src/admin/features/gateway/feature.test.ts 2>&1 | tail -50
+yarn test packages/workflows-wb/src/admin/features/gateway/feature.test.ts 2>&1 | tail -50
 yarn test packages/app-admin-ui/src/Dashboard/dashboardLayout/presenter/DashboardLayoutPresenter.test.ts 2>&1 | tail -50
 grep -rn "listNamespaces" packages/app-*/src   # expect no output
 ```

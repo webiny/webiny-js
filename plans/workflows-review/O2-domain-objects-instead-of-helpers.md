@@ -450,7 +450,7 @@ Not planned (left as is, revisit when touched): the remaining ~200 one-off app h
 - **Large diffs that conflict with O3, O6 and O8.** Order the work as O2 phase 1 → O2 phase 7 →
   O3 → O6 → O2 phases 2–6, 8–10 → O8. Phases 2–6 touch only the API, so they can run alongside O3.
 - `ai-powerups` and the two app glue packages import api-workflows domain paths
-  (`@webiny/api-workflows/domain/review/toBlockingReview.js`). Deleted paths break them at build
+  (`@webiny/workflows/api/domain/review/toBlockingReview.js`). Deleted paths break them at build
   time, not silently. Grep for each deleted path before committing.
 - The `CmsNamespace` regex change on the app side could reject a model id that the API accepts
   today. It can't, because the API uses the same regex. Still, check the 19 callers for one that
@@ -471,13 +471,13 @@ yarn build -p @webiny/ai-powerups --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-headless-cms-workflows --safe-replace 2>&1 | tail -30
 
-yarn test packages/api-workflows/__tests__/domain 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-workflows/__tests__/routing 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-workflows/__tests__/notifications 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows/__tests__/workflow 2>&1 | tail -50
-yarn test packages/app-workflows/src/editor 2>&1 | tail -50
-yarn test packages/app-workflows/src/settings 2>&1 | tail -50
-yarn test packages/app-workflows/src/domain/permissions 2>&1 | tail -50
+yarn test packages/workflows/__tests__/api/domain 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/routing 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/notifications 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-cms/__tests__/api/workflow 2>&1 | tail -50
+yarn test packages/workflows/src/admin/editor 2>&1 | tail -50
+yarn test packages/workflows/src/admin/settings 2>&1 | tail -50
+yarn test packages/workflows/src/admin/domain/permissions 2>&1 | tail -50
 ```
 
 Check that the storage-backed runs do not report `N skipped`.

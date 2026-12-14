@@ -73,7 +73,7 @@ Cost after P4, as rough round-trip counts (estimates, not measured):
 
 ## 3. Steps (option a)
 
-Paths under `packages/api-workflows/src/features/notifications/ReviewNotifierService/`.
+Paths under `packages/workflows/src/api/features/notifications/ReviewNotifierService/`.
 
 1. `ReviewNotifierService.ts`: split `notify` after `readableDeliveries` is built (`:74`) into three
    private methods, each holding today's code unchanged:
@@ -106,7 +106,7 @@ too large to fold in here.
 
 ## 4. Tests
 
-- `packages/api-workflows/__tests__/notifications/ReviewNotifierService.test.ts`: the existing order
+- `packages/workflows/__tests__/api/notifications/ReviewNotifierService.test.ts`: the existing order
   assertions are within transports only (`:580`, `:724`), and they stay. Add one case to the
   transports/channels `describe`: a websocket sender, a sink and a transport that each wait on a
   shared deferred promise. `notify` resolves only after all three start, which proves they overlap.
@@ -127,9 +127,9 @@ too large to fold in here.
 ```bash
 yarn build -p @webiny/api-workflows --safe-replace 2>&1 | tail -30
 
-WEBINY_STORAGE=sql yarn test packages/api-workflows/__tests__/notifications/ReviewNotifierService.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-workflows/__tests__/notifications/ReviewNotifications.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-workflows/__tests__/notifications/ReviewNotificationsBackgroundTask.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/notifications/ReviewNotifierService.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/notifications/ReviewNotifications.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/notifications/ReviewNotificationsBackgroundTask.test.ts 2>&1 | tail -50
 ```
 
 ## Review corrections (apply these; they override the text above)

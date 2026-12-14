@@ -61,7 +61,7 @@ inheritance in security code for one caller. Revisit if pools of hundreds appear
 
 ## 3. Steps
 
-1. `packages/api-workflows/src/features/identity/CandidateReadAccess/abstractions.ts`: replace
+1. `packages/workflows/src/api/features/identity/CandidateReadAccess/abstractions.ts`: replace
    `canUserRead` (`:17`) with
    ```ts
    export interface CandidateReadParams {
@@ -101,7 +101,7 @@ inheritance in security code for one caller. Revisit if pools of hundreds appear
 
 ## 4. Tests
 
-- `packages/api-workflows/__tests__/identity/CandidateReadAccess.test.ts`: change the seven cases
+- `packages/workflows/__tests__/api/identity/CandidateReadAccess.test.ts`: change the seven cases
   (`:48-120`) from `canUserRead(user, check)` to `filterReadable({ users: [user], check })`, asserting
   `[user.id]` or `[]`. The behaviour is the same. Add two cases to the same `describe`:
   - 25 users, readable when the index is even, with a check that counts calls in flight: the result
@@ -129,15 +129,15 @@ yarn build -p @webiny/api-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/api-headless-cms-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/api-website-builder-workflows --safe-replace 2>&1 | tail -30
 
-WEBINY_STORAGE=sql yarn test packages/api-workflows/__tests__/identity/CandidateReadAccess.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-workflows/__tests__/routing/RoutingEvaluatorService.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-workflows/__tests__/notifications/NotificationRecipientService.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows/__tests__/target/CmsEntryAdapter.tenants.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows/__tests__/target/CmsEntryFolderPort.test.ts 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-website-builder-workflows/__tests__/target/WbPageAccess.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/identity/CandidateReadAccess.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/routing/RoutingEvaluatorService.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows/__tests__/api/notifications/NotificationRecipientService.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-cms/__tests__/api/target/CmsEntryAdapter.tenants.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-cms/__tests__/api/target/CmsEntryFolderPort.test.ts 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-wb/__tests__/api/target/WbPageAccess.test.ts 2>&1 | tail -50
 
 # The sequential loops are gone (expect no output).
-grep -rn "one user at a time" packages/api-headless-cms-workflows/src packages/api-website-builder-workflows/src
+grep -rn "one user at a time" packages/workflows-cms/src packages/workflows-wb/src
 ```
 
 ## Review corrections (apply these; they override the text above)

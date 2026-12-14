@@ -153,8 +153,8 @@ Each phase is one commit.
 ### Phase 2 — Autofix pass (≈ 1,000 files, no hand edits)
 
 ```bash
-npx oxlint --fix packages/api-workflows packages/api-headless-cms-workflows packages/api-website-builder-workflows packages/app-workflows packages/app-headless-cms-workflows packages/app-website-builder-workflows
-npx oxfmt packages/api-workflows packages/api-headless-cms-workflows packages/api-website-builder-workflows packages/app-workflows packages/app-headless-cms-workflows packages/app-website-builder-workflows
+npx oxlint --fix packages/workflows packages/workflows-cms packages/workflows-wb packages/workflows packages/workflows-cms packages/workflows-wb
+npx oxfmt packages/workflows packages/workflows-cms packages/workflows-wb packages/workflows packages/workflows-cms packages/workflows-wb
 ```
 
 This fixes imports, `//` runs and trailing periods. Review the diff for comment periods appended
@@ -256,7 +256,7 @@ Set the phase 1 rules to `"error"` in `.oxlintrc.json`, then run `yarn lint`.
 ## 6. Verification
 
 ```bash
-npx oxlint --deny-warnings packages/api-workflows packages/api-headless-cms-workflows packages/api-website-builder-workflows packages/app-workflows packages/app-headless-cms-workflows packages/app-website-builder-workflows
+npx oxlint --deny-warnings packages/workflows packages/workflows-cms packages/workflows-wb packages/workflows packages/workflows-cms packages/workflows-wb
 yarn format:check
 yarn lint
 
@@ -267,12 +267,12 @@ yarn build -p @webiny/app-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-headless-cms-workflows --safe-replace 2>&1 | tail -30
 yarn build -p @webiny/app-website-builder-workflows --safe-replace 2>&1 | tail -30
 
-WEBINY_STORAGE=sql yarn test packages/api-workflows 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-headless-cms-workflows 2>&1 | tail -50
-WEBINY_STORAGE=sql yarn test packages/api-website-builder-workflows 2>&1 | tail -50
-yarn test packages/app-workflows 2>&1 | tail -50
-yarn test packages/app-headless-cms-workflows 2>&1 | tail -50
-yarn test packages/app-website-builder-workflows 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-cms 2>&1 | tail -50
+WEBINY_STORAGE=sql yarn test packages/workflows-wb 2>&1 | tail -50
+yarn test packages/workflows 2>&1 | tail -50
+yarn test packages/workflows-cms 2>&1 | tail -50
+yarn test packages/workflows-wb 2>&1 | tail -50
 ```
 
 The full-package test runs are deliberate here: the sweep touches every file. Run them one at a
