@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { SettingRowVm } from "./SettingRowVm.js";
 import { SettingRowGroups } from "./SettingRowGroups.js";
 
-const rows = (...keys: string[]) => keys.map(key => ({ key }) as SettingRowVm);
+const rows = (...keys: string[]) => keys.map(key => ({ key }) as unknown as SettingRowVm);
 const keysOf = (groups: ReturnType<SettingRowGroups["toList"]>) =>
     groups.map(group => ({ half: group.half, keys: group.rows.map(row => row.key) }));
 

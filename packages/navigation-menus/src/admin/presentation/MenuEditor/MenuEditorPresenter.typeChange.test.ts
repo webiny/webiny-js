@@ -1,4 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
@@ -179,7 +183,7 @@ const BUILD: MenuBuildStatus = {
 
 describe("MenuEditorPresenter type change", () => {
     let presenter: Abstraction.Interface;
-    let previewListNodes: Mock;
+    let previewListNodes: Mock<(menuId: string, nodes: EditorNode[]) => Promise<unknown>>;
 
     const find = (id: string): EditorNode | null => findNode(presenter.vm.tree, id);
 
@@ -467,7 +471,7 @@ describe("MenuEditorPresenter type change", () => {
         expect(presenter.generated.vm.rows.news).toBeUndefined();
         expect(presenter.vm.expandedIds).toEqual(["news"]);
         expect(previewListNodes).toHaveBeenCalledTimes(1);
-        const [, sent] = previewListNodes.mock.calls[0] as [string, EditorNode[]];
+        const [, sent] = previewListNodes.mock.calls[0];
         expect(sent.map(item => [item.id, item.type])).toEqual([["news", "otherList"]]);
         await vi.waitFor(() => expect(presenter.generated.vm.loadingIds).toEqual([]));
         expect(presenter.generated.vm.rows.news?.rows.map(row => row.title)).toEqual(["otherList"]);

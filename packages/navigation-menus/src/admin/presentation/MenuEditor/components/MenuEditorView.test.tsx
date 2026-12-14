@@ -1,11 +1,24 @@
 // @vitest-environment jsdom
 import React, { useState } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import { CompositionProvider, DiContainerProvider } from "@webiny/app";
+import { CompositionProvider } from "@webiny/app";
+import { DiContainerProvider } from "@webiny/app";
 import { Properties } from "@webiny/react-properties";
 import { LocalStorageFeature } from "@webiny/app/features/localStorage/feature.js";
 import type { RouteTransitionGuardConfig } from "@webiny/app/features/router/abstractions.js";
@@ -18,7 +31,8 @@ import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLangu
 import { NavigationMenusConfig } from "~/admin/config/NavigationMenusConfig.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
-import type { MenuDetails, MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { MenuRevisionItem } from "~/admin/domain/MenuRevisionItem.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
@@ -54,7 +68,7 @@ import { MenuEditorView } from "./MenuEditorView.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 import { PendingRevisionIssuesFeature } from "../PendingRevisionIssues/feature.js";
 
-/* No SVG transform in the test runner. */
+// No SVG transform in the test runner.
 vi.mock("@webiny/icons/arrow_back.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/history.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/category.svg", () => ({ ReactComponent: () => null }));
@@ -555,7 +569,7 @@ const renderView = async (options: ISetupOptions = {}): Promise<ISetupResult> =>
 
     return {
         // A route change mounts a new editor with its own presenter: the last one is shown.
-        presenter: () => resolve.mock.results.at(-1)?.value.presenter as IMenuEditorPresenter,
+        presenter: () => resolve.mock.results.at(-1)?.value.presenter,
         router,
         getMenu,
         updateMenu,
@@ -585,7 +599,7 @@ const press = (key: string, modifiers: KeyboardEventInit = {}): KeyboardEvent =>
 
 const pressSave = (): KeyboardEvent => press("s", { ctrlKey: true });
 
-/* `hidden`: an open dialog marks the rest of the page `aria-hidden`. */
+// `hidden`: an open dialog marks the rest of the page `aria-hidden`.
 const treeArea = (): HTMLElement =>
     screen.getByRole("group", { name: "Main menu nodes", hidden: true });
 
@@ -603,7 +617,7 @@ const pressOnTree = (key: string, modifiers: KeyboardEventInit = {}): KeyboardEv
 };
 
 const saveButton = (): HTMLButtonElement =>
-    screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
 
 /** The reason a disabled action gives to assistive technology (`aria-describedby`). */
 const describedReason = (element: HTMLElement): string | null => {
@@ -639,8 +653,8 @@ const pickLanguage = async (label: string): Promise<void> => {
 /** The node form's Title input of the selected Contact node. */
 const contactTitleInput = (): HTMLElement | undefined =>
     screen
-        .getAllByRole("textbox", { hidden: true })
-        .find(element => (element as HTMLInputElement).value === "Contact");
+        .getAllByRole<HTMLInputElement>("textbox", { hidden: true })
+        .find(element => element.value === "Contact");
 
 const revisionItem = (version: number, status: string): MenuRevisionItem => ({
     id: `main#${String(version).padStart(4, "0")}`,
@@ -666,6 +680,15 @@ const contactTitleError = (): DomainError =>
             ]
         }
     });
+
+/** The closest ancestor matching the selector, which the test expects to exist. */
+const closestOf = (element: HTMLElement, selector: string): HTMLElement => {
+    const found = element.closest<HTMLElement>(selector);
+    if (!found) {
+        throw new Error(`No element matches ${selector}.`);
+    }
+    return found;
+};
 
 describe("MenuEditorView", () => {
     it("shows the title, the status, the languages and the build status", async () => {
@@ -804,7 +827,7 @@ describe("MenuEditorView", () => {
     it("shows why Publish is disabled without canPublish", async () => {
         await renderView({ canPublish: false });
 
-        const publish = screen.getByRole("button", { name: "Publish" }) as HTMLButtonElement;
+        const publish = screen.getByRole<HTMLButtonElement>("button", { name: "Publish" });
         expect(publish.disabled).toBe(true);
         expect(describedReason(publish)).toBe("You are not allowed to publish menus.");
     });
@@ -819,7 +842,7 @@ describe("MenuEditorView", () => {
     it("disables Rebuild with nothing published and describes why", async () => {
         const { rebuildMenu } = await renderView();
 
-        const rebuild = screen.getByRole("button", { name: "Rebuild" }) as HTMLButtonElement;
+        const rebuild = screen.getByRole<HTMLButtonElement>("button", { name: "Rebuild" });
         expect(rebuild.disabled).toBe(true);
         expect(describedReason(rebuild)).toBe("Publish the menu first.");
         fireEvent.click(rebuild);
@@ -905,6 +928,9 @@ describe("MenuEditorView", () => {
         const { getMenu, rerender } = await renderView();
         const reads = new Map<string, (details: MenuDetails) => void>();
         const original = getMenu.getMockImplementation();
+        if (!original) {
+            throw new Error("The getMenu mock has no implementation.");
+        }
         getMenu.mockImplementation(
             (menuId: string) =>
                 new Promise(resolve => {
@@ -917,7 +943,7 @@ describe("MenuEditorView", () => {
         rerender({ menuId: "main", revision: null });
         await waitFor(() => expect(reads.has("main")).toBe(true));
 
-        getMenu.mockImplementation(original as never);
+        getMenu.mockImplementation(original);
         act(() => {
             reads.get("main")?.(createDetails("main", "en-US", createTree()));
         });
@@ -936,9 +962,10 @@ describe("MenuEditorView", () => {
 
     it("covers the editor with a loader while a save runs", async () => {
         const { presenter, updateMenu } = await renderView();
-        const original = updateMenu.getMockImplementation() as (
-            input: UpdateMenuInput
-        ) => Promise<unknown>;
+        const original = updateMenu.getMockImplementation();
+        if (!original) {
+            throw new Error("The updateMenu mock has no implementation.");
+        }
         let finish: () => void = () => undefined;
         updateMenu.mockImplementationOnce(
             (input: UpdateMenuInput) =>
@@ -959,9 +986,10 @@ describe("MenuEditorView", () => {
 
     it("makes the editor inert while a save runs, the overlay outside it", async () => {
         const { presenter, updateMenu } = await renderView();
-        const original = updateMenu.getMockImplementation() as (
-            input: UpdateMenuInput
-        ) => Promise<unknown>;
+        const original = updateMenu.getMockImplementation();
+        if (!original) {
+            throw new Error("The updateMenu mock has no implementation.");
+        }
         let finish: () => void = () => undefined;
         updateMenu.mockImplementationOnce(
             (input: UpdateMenuInput) =>
@@ -1127,7 +1155,10 @@ describe("MenuEditorView", () => {
         const open = (await screen.findAllByRole("menuitem")).find(
             element => element.textContent === "Open"
         );
-        fireEvent.click(within(open as HTMLElement).getByText("Open"));
+        if (!open) {
+            throw new Error("Expected the Open menu item.");
+        }
+        fireEvent.click(within(open).getByText("Open"));
 
         expect(router.goToRoute).toHaveBeenCalledWith(Routes.Editor, {
             menuId: "main",
@@ -1172,7 +1203,7 @@ describe("MenuEditorView", () => {
         await renderView();
 
         const settings = screen.getByRole("button", { name: "Menu settings" });
-        const copies = screen.getByRole("button", { name: "Language copies" });
+        const copies = screen.getByRole<HTMLButtonElement>("button", { name: "Language copies" });
         expect(
             settings.compareDocumentPosition(copies) & Node.DOCUMENT_POSITION_FOLLOWING
         ).not.toBe(0);
@@ -1187,8 +1218,8 @@ describe("MenuEditorView", () => {
     it("disables Language copies with the reason while the group is being duplicated", async () => {
         await renderView({ duplicating: true });
 
-        const copies = screen.getByRole("button", { name: "Language copies" });
-        expect((copies as HTMLButtonElement).disabled).toBe(true);
+        const copies = screen.getByRole<HTMLButtonElement>("button", { name: "Language copies" });
+        expect(copies.disabled).toBe(true);
         expect(describedReason(copies)).toBe("This menu is still being duplicated.");
         fireEvent.click(copies);
         expect(screen.queryByRole("dialog")).toBeNull();
@@ -1284,7 +1315,7 @@ describe("MenuEditorView", () => {
 
     describe("the copy editor", () => {
         const syncNowButton = (): HTMLButtonElement =>
-            screen.getByRole("button", { name: "Sync now" }) as HTMLButtonElement;
+            screen.getByRole<HTMLButtonElement>("button", { name: "Sync now" });
 
         it("shows the sync controls and the progress strip in a copy", async () => {
             await renderView({ menuId: "main-de" });
@@ -1342,13 +1373,13 @@ describe("MenuEditorView", () => {
             const item = await openCopyActions();
             fireEvent.click(within(item).getByText("Detach"));
             const title = await screen.findByText("Detach Deutsch copy?");
-            const dialog = title.closest("[role=dialog]") as HTMLElement;
+            const dialog = closestOf(title, "[role=dialog]");
             fireEvent.change(within(dialog).getByRole("textbox", { name: /New identifier/ }), {
                 target: { value: "main-de" }
             });
             await waitFor(() =>
                 expect(
-                    (within(dialog).getByRole("button", { name: "Detach" }) as HTMLButtonElement)
+                    within(dialog).getByRole<HTMLButtonElement>("button", { name: "Detach" })
                         .disabled
                 ).toBe(false)
             );
@@ -1401,13 +1432,13 @@ describe("MenuEditorView", () => {
             const item = screen.getByRole("menuitem", { name: "Detach" });
             fireEvent.click(within(item).getByText("Detach"));
             const title = await screen.findByText("Detach Deutsch copy?");
-            const dialog = title.closest("[role=dialog]") as HTMLElement;
+            const dialog = closestOf(title, "[role=dialog]");
             fireEvent.change(within(dialog).getByRole("textbox", { name: /New identifier/ }), {
                 target: { value: "main-de" }
             });
             await waitFor(() =>
                 expect(
-                    (within(dialog).getByRole("button", { name: "Detach" }) as HTMLButtonElement)
+                    within(dialog).getByRole<HTMLButtonElement>("button", { name: "Detach" })
                         .disabled
                 ).toBe(false)
             );
@@ -1432,8 +1463,7 @@ describe("MenuEditorView", () => {
             return item;
         };
 
-        const dialogOf = (title: HTMLElement): HTMLElement =>
-            title.closest("[role=dialog]") as HTMLElement;
+        const dialogOf = (title: HTMLElement): HTMLElement => closestOf(title, "[role=dialog]");
 
         it("offers Duplicate and Delete on an original as Menu actions", async () => {
             await renderView();
@@ -1575,7 +1605,7 @@ describe("MenuEditorView", () => {
             });
             await waitFor(() =>
                 expect(
-                    (within(detach).getByRole("button", { name: "Detach" }) as HTMLButtonElement)
+                    within(detach).getByRole<HTMLButtonElement>("button", { name: "Detach" })
                         .disabled
                 ).toBe(false)
             );

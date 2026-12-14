@@ -1,6 +1,10 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
 import type { IFormModel } from "@webiny/app-admin/features/formModel/index.js";
-import type { NodeFieldDefinition, NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
+import type { NodeFieldDefinition } from "~/admin/domain/NodeFieldDefinition.js";
+import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
 import { buildNodeFieldsForm } from "./buildNodeFieldsForm.js";
 import type { NodeFieldChangeHandler } from "./buildNodeFieldsForm.js";

@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render as baseRender, screen } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render as baseRender } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingChainEntry } from "~/admin/domain/settings/SettingChainEntry.js";
@@ -116,7 +123,7 @@ describe("InheritedSettingField", () => {
     it("shows an inherited row as a read-only input with the text and the action", () => {
         const props = setup(createRow());
         expect(screen.getByText("From site-wide")).toBeTruthy();
-        const input = screen.getByDisplayValue("https://a.b") as HTMLInputElement;
+        const input = screen.getByDisplayValue<HTMLInputElement>("https://a.b");
         expect(input.readOnly).toBe(true);
         expect(input.disabled).toBe(false);
         expect(screen.getByTestId("note").textContent).toBe("Override for this menu");
@@ -245,17 +252,17 @@ describe("InheritedSettingField", () => {
 
     it("keeps an inherited input read only and disables the action when read only", () => {
         setup(createRow({ readOnly: true }));
-        expect((screen.getByLabelText("input baseUrl") as HTMLInputElement).readOnly).toBe(true);
+        expect(screen.getByLabelText<HTMLInputElement>("input baseUrl").readOnly).toBe(true);
         expect(
-            (screen.getByRole("button", { name: "Override for this menu" }) as HTMLButtonElement)
+            screen.getByRole<HTMLButtonElement>("button", { name: "Override for this menu" })
                 .disabled
         ).toBe(true);
     });
 
     it("disables a set row's input and action when read only", () => {
         setup(createRow({ set: true, value: "v", actionText: "Reset", readOnly: true }));
-        expect((screen.getByLabelText("input baseUrl") as HTMLInputElement).disabled).toBe(true);
-        expect((screen.getByRole("button", { name: "Reset" }) as HTMLButtonElement).disabled).toBe(
+        expect(screen.getByLabelText<HTMLInputElement>("input baseUrl").disabled).toBe(true);
+        expect(screen.getByRole<HTMLButtonElement>("button", { name: "Reset" }).disabled).toBe(
             true
         );
     });

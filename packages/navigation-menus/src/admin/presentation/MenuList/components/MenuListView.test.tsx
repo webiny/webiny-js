@@ -1,16 +1,29 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { DiContainerProvider } from "@webiny/app";
 import { RouterPresenter } from "@webiny/app/features/router/abstractions.js";
 import { RouteElementRegistry } from "@webiny/app/presentation/router/abstractions.js";
 import { ListPresenter } from "@webiny/app-admin/presentation/listPresenter/ListPresenter.js";
 import { AssistantPageContext } from "@webiny/app-admin/features/assistantPageContext/AssistantPageContext.js";
-import type { MenuSummary, MenuSummaryList } from "~/admin/domain/MenuSummary.js";
+import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
+import type { MenuSummaryList } from "~/admin/domain/MenuSummary.js";
 import { NavigationMenuHasCopiesError } from "~/admin/domain/errors.js";
 import { ListMenuSummariesUseCase } from "~/admin/features/ListMenuSummaries/abstractions.js";
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
@@ -33,7 +46,7 @@ import { Routes } from "~/admin/routes.js";
 import { MenuListView } from "./MenuListView.js";
 import { MenuBuildMessages } from "~/admin/features/MenuBuildMessages/MenuBuildMessages.js";
 
-/* No SVG transform in the test runner. */
+// No SVG transform in the test runner.
 vi.mock("@webiny/icons/account_tree.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/settings.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/add.svg", () => ({ ReactComponent: () => null }));
@@ -353,6 +366,15 @@ const openRowMenu = async (title: string): Promise<HTMLElement[]> => {
     return screen.getAllByRole("menuitem");
 };
 
+/** The closest ancestor matching the selector, which the test expects to exist. */
+const closestOf = (element: HTMLElement, selector: string): HTMLElement => {
+    const found = element.closest<HTMLElement>(selector);
+    if (!found) {
+        throw new Error(`No element matches ${selector}.`);
+    }
+    return found;
+};
+
 describe("MenuListView", () => {
     it("shows a root collapsed and its two copies after the expand toggle", async () => {
         await renderView({ summaries: [main, mainDe, mainFr] });
@@ -435,7 +457,7 @@ describe("MenuListView", () => {
 
         await screen.findByText("Footer");
         expect(screen.queryByText("No menus match your search or filters.")).toBeNull();
-        expect((screen.getByPlaceholderText("Search menus") as HTMLInputElement).value).toBe("");
+        expect(screen.getByPlaceholderText<HTMLInputElement>("Search menus").value).toBe("");
     });
 
     it("shows the truncation alert above the table", async () => {
@@ -663,7 +685,7 @@ describe("MenuListView", () => {
         fireEvent.click(within(confirm).getByRole("button", { name: "Delete menu" }));
 
         const dialog = await screen.findByText("Footer can't be deleted yet");
-        const blocked = dialog.closest("[role=dialog]") as HTMLElement;
+        const blocked = closestOf(dialog, "[role=dialog]");
         // The title falls back to the id: never an empty label.
         expect(within(blocked).getAllByText("ghost-copy")).toHaveLength(1);
         expect(blocked.textContent).toContain(
@@ -796,7 +818,7 @@ describe("MenuListView", () => {
             target: { value: "Main menu" }
         });
 
-        expect((within(dialog).getByLabelText(/Identifier/) as HTMLInputElement).value).toBe(
+        expect(within(dialog).getByLabelText<HTMLInputElement>(/Identifier/).value).toBe(
             "main-menu"
         );
         await waitFor(() => expect(within(dialog).getByText("Available")).toBeTruthy());
@@ -952,9 +974,10 @@ describe("MenuListView", () => {
 
                 const detach = items.find(item => item.textContent === "Detach");
                 expect(detach?.getAttribute("aria-disabled")).toBe("true");
-                expect(describedReason(detach as HTMLElement)).toBe(
-                    "This menu is still being duplicated."
-                );
+                if (!detach) {
+                    throw new Error("Expected the Detach item.");
+                }
+                expect(describedReason(detach)).toBe("This menu is still being duplicated.");
             });
 
             it("retries a stopped duplicate from the row menu and shows the group running", async () => {
@@ -1022,7 +1045,7 @@ describe("MenuListView", () => {
                 fireEvent.click(within(items[4]).getByText("Duplicate as new menu"));
 
                 const dialog = await screen.findByRole("dialog");
-                expect((within(dialog).getByLabelText(/Title/) as HTMLInputElement).value).toBe(
+                expect(within(dialog).getByLabelText<HTMLInputElement>(/Title/).value).toBe(
                     "Footer (copy)"
                 );
                 await waitFor(() => expect(within(dialog).getByText("Available")).toBeTruthy());
@@ -1095,11 +1118,11 @@ describe("MenuListView", () => {
                 fireEvent.click(lines[0]);
 
                 const confirm = await screen.findByText("Delete Hauptmenü (de-DE)?");
-                const dialog = confirm.closest("[role=dialog]") as HTMLElement;
+                const dialog = closestOf(confirm, "[role=dialog]");
                 fireEvent.click(within(dialog).getByRole("button", { name: "Delete menu" }));
 
                 const back = await screen.findByText("Main menu can't be deleted yet");
-                const backDialog = back.closest("[role=dialog]") as HTMLElement;
+                const backDialog = closestOf(back, "[role=dialog]");
                 expect(within(backDialog).queryByText("de-DE")).toBeNull();
                 expect(within(backDialog).getByText("fr-FR")).toBeTruthy();
                 await waitFor(() => expect(listMenuSummaries).toHaveBeenCalledTimes(2));
@@ -1112,15 +1135,13 @@ describe("MenuListView", () => {
                 const confirm = await screen.findByText("Delete Hauptmenü (de-DE)?");
 
                 fireEvent.click(
-                    within(confirm.closest("[role=dialog]") as HTMLElement).getByRole("button", {
+                    within(closestOf(confirm, "[role=dialog]")).getByRole("button", {
                         name: "Cancel"
                     })
                 );
 
                 const back = await screen.findByText("Main menu can't be deleted yet");
-                expect(
-                    within(back.closest("[role=dialog]") as HTMLElement).getByText("de-DE")
-                ).toBeTruthy();
+                expect(within(closestOf(back, "[role=dialog]")).getByText("de-DE")).toBeTruthy();
             });
 
             it("opens Detach from a copy line and returns to the dialog on cancel", async () => {
@@ -1134,14 +1155,12 @@ describe("MenuListView", () => {
                 expect(screen.queryByText("Main menu can't be deleted yet")).toBeNull();
                 expect(screen.getAllByRole("dialog")).toHaveLength(1);
                 fireEvent.click(
-                    within(detach.closest("[role=dialog]") as HTMLElement).getByRole("button", {
+                    within(closestOf(detach, "[role=dialog]")).getByRole("button", {
                         name: "Cancel"
                     })
                 );
                 const back = await screen.findByText("Main menu can't be deleted yet");
-                expect(
-                    within(back.closest("[role=dialog]") as HTMLElement).getByText("de-DE")
-                ).toBeTruthy();
+                expect(within(closestOf(back, "[role=dialog]")).getByText("de-DE")).toBeTruthy();
             });
 
             it("words the dialog for an original with no copy left", async () => {
@@ -1150,13 +1169,13 @@ describe("MenuListView", () => {
                 fireEvent.click(within(blocked).getByRole("button", { name: "Delete" }));
                 const confirm = await screen.findByText("Delete Hauptmenü (de-DE)?");
                 fireEvent.click(
-                    within(confirm.closest("[role=dialog]") as HTMLElement).getByRole("button", {
+                    within(closestOf(confirm, "[role=dialog]")).getByRole("button", {
                         name: "Delete menu"
                     })
                 );
 
                 const title = await screen.findByText("Main menu has no copies left");
-                const dialog = title.closest("[role=dialog]") as HTMLElement;
+                const dialog = closestOf(title, "[role=dialog]");
                 expect(dialog.textContent).toContain("You can delete Main menu now.");
                 expect(dialog.textContent).not.toContain("can't be deleted yet");
                 expect(dialog.textContent).not.toContain("0 language copies");
@@ -1171,12 +1190,12 @@ describe("MenuListView", () => {
                 fireEvent.click(within(blocked).getByRole("button", { name: "Delete" }));
                 const confirm = await screen.findByText("Delete Hauptmenü (de-DE)?");
                 fireEvent.click(
-                    within(confirm.closest("[role=dialog]") as HTMLElement).getByRole("button", {
+                    within(closestOf(confirm, "[role=dialog]")).getByRole("button", {
                         name: "Delete menu"
                     })
                 );
                 const back = await screen.findByText("Main menu has no copies left");
-                const backDialog = back.closest("[role=dialog]") as HTMLElement;
+                const backDialog = closestOf(back, "[role=dialog]");
                 const enabled = within(backDialog).getByRole("button", { name: "Delete menu" });
                 expect(enabled.hasAttribute("disabled")).toBe(false);
 

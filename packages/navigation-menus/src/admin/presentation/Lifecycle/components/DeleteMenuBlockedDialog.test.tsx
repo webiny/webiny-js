@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { DeleteMenuPresenter } from "../DeleteMenu/abstractions.js";
 import type { MenuDeleteBlockedState } from "../DeleteMenu/abstractions.js";

@@ -1,8 +1,13 @@
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -10,7 +15,8 @@ import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
-import type { MenuDetails, MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { NavigationMenuNotFoundError } from "~/admin/domain/errors.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";

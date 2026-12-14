@@ -1,9 +1,21 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
@@ -52,7 +64,7 @@ import { moveInCopyStorageKey } from "../moveInCopyStorageKey.js";
 import { EditorDialogs } from "./EditorDialogs.js";
 import { PendingRevisionIssuesFeature } from "~/admin/presentation/MenuEditor/PendingRevisionIssues/feature.js";
 
-/* No SVG transform in the test runner. */
+// No SVG transform in the test runner.
 vi.mock("@webiny/icons/category.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/info.svg", () => ({ ReactComponent: () => null }));
 vi.mock("@webiny/icons/close.svg", () => ({ ReactComponent: () => null }));
@@ -678,7 +690,7 @@ describe("EditorDialogs", () => {
         act(() => presenter.build.openDetails());
 
         const view = within(await screen.findByRole("dialog"));
-        const rebuild = view.getByRole("button", { name: "Rebuild menu" }) as HTMLButtonElement;
+        const rebuild = view.getByRole<HTMLButtonElement>("button", { name: "Rebuild menu" });
         expect(rebuild.disabled).toBe(true);
         const describedBy = rebuild.closest("[aria-describedby]")?.getAttribute("aria-describedby");
         expect(describedBy ? document.getElementById(describedBy)?.textContent : null).toBe(

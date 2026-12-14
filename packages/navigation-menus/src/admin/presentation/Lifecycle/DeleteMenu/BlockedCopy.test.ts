@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { MenuSummary } from "~/admin/domain/MenuSummary.js";
 import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import type { MenuActionPermissions } from "../../menuActionState.js";

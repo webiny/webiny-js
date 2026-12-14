@@ -1,13 +1,24 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
-import type { MenuCopiesData, MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
-import type { MenuRecordData } from "~/admin/domain/MenuDetails.js";
+import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
 import { CreateMenuCopyUseCase } from "~/admin/features/CreateMenuCopy/abstractions.js";
 import { PreviewMenuCopyUseCase } from "~/admin/features/PreviewMenuCopy/abstractions.js";
@@ -97,7 +108,7 @@ const renderDrawer = async (options: IRenderOptions) => {
                 groupId: "menu-1",
                 source: "menu-1",
                 syncMode
-            } as MenuRecordData)
+            })
         );
     const sync = options.sync ?? vi.fn(async () => Result.ok(undefined));
     const getMenuCopies = vi.fn(async () => Result.ok(data));
@@ -169,6 +180,15 @@ const renderDrawer = async (options: IRenderOptions) => {
     return { presenter, onOpenMenu, changeMode, sync, sourceChanges, detach, getMenuCopies };
 };
 
+/** The closest ancestor matching the selector, which the test expects to exist. */
+const closestOf = (element: HTMLElement, selector: string): HTMLElement => {
+    const found = element.closest<HTMLElement>(selector);
+    if (!found) {
+        throw new Error(`No element matches ${selector}.`);
+    }
+    return found;
+};
+
 describe("LanguageCopiesDrawer", () => {
     it("shows the title, the original and a section per copy with its tags and progress", async () => {
         await renderDrawer({
@@ -217,13 +237,15 @@ describe("LanguageCopiesDrawer", () => {
 
     it("shows Syncing… on a disabled button while Sync now runs and the label returns after", async () => {
         let finish: (value: Result<undefined, DomainError>) => void = () => undefined;
-        const sync = vi.fn(() => new Promise(resolve => (finish = resolve as typeof finish)));
+        const sync = vi.fn(
+            () => new Promise<Result<undefined, DomainError>>(resolve => (finish = resolve))
+        );
         await renderDrawer({ copies: [copyItem()], sync });
 
         fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
 
-        const pending = await screen.findByRole("button", { name: "Syncing…" });
-        expect((pending as HTMLButtonElement).disabled).toBe(true);
+        const pending = await screen.findByRole<HTMLButtonElement>("button", { name: "Syncing…" });
+        expect(pending.disabled).toBe(true);
         finish(Result.fail(new DomainError({ message: "Busy." })));
         await screen.findByText("Busy.");
         expect(screen.queryByRole("button", { name: "Syncing…" })).toBeNull();
@@ -252,7 +274,9 @@ describe("LanguageCopiesDrawer", () => {
 
     it("shows Syncing… on Try again while the sync runs", async () => {
         let finish: (value: Result<undefined, DomainError>) => void = () => undefined;
-        const sync = vi.fn(() => new Promise(resolve => (finish = resolve as typeof finish)));
+        const sync = vi.fn(
+            () => new Promise<Result<undefined, DomainError>>(resolve => (finish = resolve))
+        );
         await renderDrawer({
             copies: [copyItem({ syncError: { message: "Boom", at: "2026-12-10T10:00:00.000Z" } })],
             sync
@@ -278,8 +302,8 @@ describe("LanguageCopiesDrawer", () => {
             ]
         });
 
-        const retry = screen.getByRole("button", { name: "Try again" });
-        expect((retry as HTMLButtonElement).disabled).toBe(true);
+        const retry = screen.getByRole<HTMLButtonElement>("button", { name: "Try again" });
+        expect(retry.disabled).toBe(true);
     });
 
     it("lays a copy out as a bordered block without a separator", async () => {
@@ -347,8 +371,10 @@ describe("LanguageCopiesDrawer", () => {
     it("disables the footer button with its reason without canCreate", async () => {
         await renderDrawer({ copies: [], canCreate: false });
 
-        const button = screen.getByRole("button", { name: "Create language copy" });
-        expect((button as HTMLButtonElement).disabled).toBe(true);
+        const button = screen.getByRole<HTMLButtonElement>("button", {
+            name: "Create language copy"
+        });
+        expect(button.disabled).toBe(true);
         expect(within(document.body).getAllByText(/not allowed to create/i).length).toBeGreaterThan(
             0
         );
@@ -391,13 +417,13 @@ describe("LanguageCopiesDrawer", () => {
             const item = await openCopyMenu("German");
             fireEvent.click(within(item).getByText("Detach"));
             const title = await screen.findByText("Detach German copy?");
-            const dialog = title.closest("[role=dialog]") as HTMLElement;
+            const dialog = closestOf(title, "[role=dialog]");
             fireEvent.change(within(dialog).getByRole("textbox", { name: /New identifier/ }), {
                 target: { value: "main-de" }
             });
             await waitFor(() =>
                 expect(
-                    (within(dialog).getByRole("button", { name: "Detach" }) as HTMLButtonElement)
+                    within(dialog).getByRole<HTMLButtonElement>("button", { name: "Detach" })
                         .disabled
                 ).toBe(false)
             );

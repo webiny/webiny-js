@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import React from "react";
-import { describe, it, expect } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { render } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { CompositionProvider } from "@webiny/app";
-import { NavigationMenusConfig, NavigationMenusWithConfig } from "./NavigationMenusConfig.js";
+import { NavigationMenusConfig } from "./NavigationMenusConfig.js";
+import { NavigationMenusWithConfig } from "./NavigationMenusConfig.js";
 import { useNavigationMenusConfig } from "./useNavigationMenusConfig.js";
 import type { NavigationMenusConfigData } from "./types.js";
 import { CoreNodeTypes } from "~/admin/nodeTypes/CoreNodeTypes.js";
@@ -34,8 +38,10 @@ const renderConfig = async (children?: React.ReactNode): Promise<NavigationMenus
 
 describe("NavigationMenusConfig", () => {
     it("returns empty arrays without any config", () => {
-        // WithConfig renders its children only after the first registration flushed, so
-        // "no config" is the hook read outside of it (default, empty context).
+        /*
+         * WithConfig renders its children only after the first registration flushed, so
+         * "no config" is the hook read outside of it (default, empty context).
+         */
         let result: NavigationMenusConfigData | undefined;
         render(<Probe onConfig={config => (result = config)} />);
         expect(result?.nodeTypes).toEqual([]);

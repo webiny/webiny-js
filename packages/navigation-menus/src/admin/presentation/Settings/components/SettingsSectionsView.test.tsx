@@ -1,11 +1,19 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render as baseRender, screen } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render as baseRender } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import type { SettingInputProps } from "~/admin/config/SettingInputProps.js";
 import type { SettingRowVm } from "../SettingRowVm.js";
-import type { SettingSegmentItemVm, SettingsSectionVm } from "../SettingsSectionVm.js";
+import type { SettingSegmentItemVm } from "../SettingsSectionVm.js";
+import type { SettingsSectionVm } from "../SettingsSectionVm.js";
 import { SettingsSectionsView } from "./SettingsSectionsView.js";
 import type { SettingsSectionsViewProps } from "./SettingsSectionsView.js";
 import type { SegmentListProps } from "./SegmentListProps.js";
@@ -206,6 +214,24 @@ const setupList = (options: ListOptions = {}) => {
     return segmentList;
 };
 
+/** The closest ancestor matching the selector, which the test expects to exist. */
+const closestOf = (element: HTMLElement, selector: string): HTMLElement => {
+    const found = element.closest<HTMLElement>(selector);
+    if (!found) {
+        throw new Error(`No element matches ${selector}.`);
+    }
+    return found;
+};
+
+/** The parent element, which the test expects to exist. */
+const parentOf = (element: HTMLElement): HTMLElement => {
+    const parent = element.parentElement;
+    if (!parent) {
+        throw new Error("The element has no parent.");
+    }
+    return parent;
+};
+
 describe("SettingsSectionsView", () => {
     afterEach(cleanup);
 
@@ -218,8 +244,8 @@ describe("SettingsSectionsView", () => {
 
     it("stacks a separator and its first field at gap-sm, and the sections at gap-lg", () => {
         setup();
-        const header = screen.getByText("General").closest(".gap-xs") as HTMLElement;
-        const section = header.parentElement as HTMLElement;
+        const header = closestOf(screen.getByText("General"), ".gap-xs");
+        const section = parentOf(header);
         expect(section.className).toContain("gap-sm");
         expect(section.contains(screen.getByLabelText("input baseUrl"))).toBe(true);
         expect(section.parentElement?.className).toContain("gap-lg");
@@ -482,7 +508,7 @@ describe("SettingsSectionsView", () => {
                 "Items use the defaults unless they have their own pattern"
             );
             expect(hint.className).toContain("text-neutral-strong");
-            const stack = hint.parentElement as HTMLElement;
+            const stack = parentOf(hint);
             expect(stack.className).toContain("flex-col");
             expect(stack.className).toContain("gap-xs");
             expect(stack.querySelector("[role='none']")).not.toBeNull();

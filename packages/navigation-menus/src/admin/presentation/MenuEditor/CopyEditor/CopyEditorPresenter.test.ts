@@ -1,16 +1,25 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
-import { observable, observableRef } from "mobx";
+import { observable } from "mobx";
+import { observableRef } from "mobx";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
-import type { MenuCopiesData, MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
-import type { MenuDetails, MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuCopiesData } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuCopyItem } from "~/admin/domain/MenuCopyItem.js";
+import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { updateNode } from "~/admin/domain/menuTree/treeEdits.js";
 import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
-import { NavigationMenuStaleError, NavigationMenuValidationError } from "~/admin/domain/errors.js";
+import { NavigationMenuStaleError } from "~/admin/domain/errors.js";
+import { NavigationMenuValidationError } from "~/admin/domain/errors.js";
 import { ChangeMenuSyncModeUseCase } from "~/admin/features/ChangeMenuSyncMode/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
 import { GetMenuCopiesUseCase } from "~/admin/features/GetMenuCopies/abstractions.js";
@@ -81,13 +90,17 @@ interface FakeHost extends CopyEditorHost {
     reveal: Mock;
     patchNodes: Mock;
     copyChanged: Mock;
-    copiesRead: Mock;
+    copiesRead: Mock<(data: MenuCopiesData) => void>;
     adoptPublish: Mock;
     showWriteError: Mock;
     markBuilding: Mock;
     refresh: Mock;
     error: Mock;
     success: Mock;
+}
+
+interface ISyncModeData {
+    syncMode: string;
 }
 
 describe("CopyEditorPresenter", () => {
@@ -147,7 +160,7 @@ describe("CopyEditorPresenter", () => {
                 if (state.vmThrows) {
                     throw new Error("host.vm read");
                 }
-                return state.vm as MenuEditorVm;
+                return state.vm as unknown as MenuEditorVm;
             },
             get tree(): EditorNode[] {
                 return state.tree;
@@ -246,7 +259,10 @@ describe("CopyEditorPresenter", () => {
             expect(presenter.vm.active).toBe(true);
             expect(presenter.vm.reviewActive).toBe(true);
             expect(presenter.vm.filterItems).toEqual(["all", "flagged", "syncChanged"]);
-            host.state.vm = { ...host.state.vm, viewingRevision: { id: "x" } as never };
+            host.state.vm = {
+                ...host.state.vm,
+                viewingRevision: { id: "x", version: 1, status: "published" }
+            };
             expect(presenter.vm.active).toBe(false);
             expect(presenter.vm.reviewActive).toBe(false);
             host.state.vm = { ...host.state.vm, viewingRevision: null, isCopy: false };
@@ -401,7 +417,10 @@ describe("CopyEditorPresenter", () => {
         });
 
         it("is not in review mode in a revision view", () => {
-            host.state.vm = { ...host.state.vm, viewingRevision: { id: "x" } as never };
+            host.state.vm = {
+                ...host.state.vm,
+                viewingRevision: { id: "x", version: 1, status: "published" }
+            };
             expect(presenter.vm.reviewActive).toBe(false);
             expect(presenter.vm.flagCounts).toEqual([]);
             presenter.selectFlagged("next");
@@ -728,7 +747,7 @@ describe("CopyEditorPresenter", () => {
         it("is syncing, not just busy, while Sync now runs; a mode change is not syncing", async () => {
             let finish: (value: Result<undefined, DomainError>) => void = () => undefined;
             syncMenuCopy.mockImplementationOnce(
-                () => new Promise(resolve => (finish = resolve as typeof finish))
+                () => new Promise<Result<undefined, DomainError>>(resolve => (finish = resolve))
             );
             const pending = presenter.syncNow();
             expect(presenter.vm.syncMode?.syncing).toBe(true);
@@ -740,10 +759,9 @@ describe("CopyEditorPresenter", () => {
         });
 
         it("is not syncing while a mode change runs", async () => {
-            let finish: (value: Result<{ syncMode: string }, DomainError>) => void = () =>
-                undefined;
+            let finish: (value: Result<ISyncModeData, DomainError>) => void = () => undefined;
             changeMenuSyncMode.mockImplementationOnce(
-                () => new Promise(resolve => (finish = resolve as typeof finish))
+                () => new Promise<Result<ISyncModeData, DomainError>>(resolve => (finish = resolve))
             );
             const pending = presenter.setSyncMode("draft");
             expect(presenter.vm.syncMode?.busy).toBe(true);
@@ -777,7 +795,7 @@ describe("CopyEditorPresenter", () => {
             await flush();
             expect(getMenuCopies).toHaveBeenCalledTimes(1);
             expect(getMenuCopies).toHaveBeenCalledWith("copy");
-            const data = host.copiesRead.mock.calls[0][0] as MenuCopiesData;
+            const data = host.copiesRead.mock.calls[0][0];
             host.state.copy = data.copies[0];
             expect(presenter.vm.syncMode?.syncNowDisabledReason).toBeNull();
         });
@@ -955,10 +973,7 @@ describe("CopyEditorPresenter", () => {
         });
 
         it("toasts the message of a validation error", async () => {
-            const error = new NavigationMenuValidationError({
-                message: "Not a deleted node.",
-                issues: []
-            } as never);
+            const error = new NavigationMenuValidationError("Not a deleted node.");
             restoreMenuNodes.mockResolvedValueOnce(Result.fail(error));
             await presenter.restore(["t1"]);
             expect(host.error).toHaveBeenCalledWith(error.message);

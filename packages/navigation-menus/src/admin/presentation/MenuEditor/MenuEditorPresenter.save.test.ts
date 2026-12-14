@@ -1,23 +1,24 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
-import type {
-    MenuDetails,
-    MenuEditToken,
-    MenuRevisionData,
-    MenuWriteResult
-} from "~/admin/domain/MenuDetails.js";
-import {
-    describeUnsavedEdits,
-    unsavedEditsAsText
-} from "~/admin/domain/menuTree/describeUnsavedEdits.js";
+import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuRevisionData } from "~/admin/domain/MenuDetails.js";
+import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
+import { describeUnsavedEdits } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
+import { unsavedEditsAsText } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
 import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
@@ -263,9 +264,9 @@ const staleError = (data: Record<string, unknown>): DomainError =>
 
 describe("MenuEditorPresenter save and publish", () => {
     let presenter: Abstraction.Interface;
-    let previewListNodes: Mock;
+    let previewListNodes: Mock<(menuId: string, nodes: EditorNode[]) => Promise<unknown>>;
     let getMenu: Mock;
-    let updateMenu: Mock;
+    let updateMenu: Mock<(input: UpdateMenuInput) => Promise<unknown>>;
     let publishMenu: Mock;
     let getBuildStatus: Mock;
     let buildMessages: MenuBuildMessagesAbstraction.Interface;
@@ -418,9 +419,7 @@ describe("MenuEditorPresenter save and publish", () => {
             presenter.updateNode("a", { title: "Start" });
             await presenter.save();
 
-            const sent = previewListNodes.mock.calls.map(call =>
-                (call as [string, EditorNode[]])[1].map(item => item.id)
-            );
+            const sent = previewListNodes.mock.calls.map(call => call[1].map(item => item.id));
             expect(sent).toEqual([["news", "posts"]]);
             expect(previewListNodes.mock.calls[0][0]).toBe("main");
         });
@@ -442,7 +441,7 @@ describe("MenuEditorPresenter save and publish", () => {
             await presenter.save();
 
             expect(previewListNodes).toHaveBeenCalledTimes(1);
-            const [menuId, nodes] = previewListNodes.mock.calls[0] as [string, EditorNode[]];
+            const [menuId, nodes] = previewListNodes.mock.calls[0];
             expect(menuId).toBe("main");
             expect(nodes.map(item => item.id)).toEqual(["news", "posts"]);
         });
@@ -455,9 +454,7 @@ describe("MenuEditorPresenter save and publish", () => {
             // Opened last-first: the cap keeps the first ones in tree order.
             presenter.setExpandedIds([...ids].reverse());
             await vi.waitFor(() => expect(presenter.generated.vm.loadingIds).toEqual([]));
-            const opened = previewListNodes.mock.calls.map(call =>
-                (call as [string, EditorNode[]])[1].map(item => item.id)
-            );
+            const opened = previewListNodes.mock.calls.map(call => call[1].map(item => item.id));
             expect(opened).toEqual([ids.slice(0, MAX_LIST_NODES)]);
             previewListNodes.mockClear();
             echoSave({ savedOn: SAVED_ON });
@@ -466,7 +463,7 @@ describe("MenuEditorPresenter save and publish", () => {
             await presenter.save();
 
             expect(previewListNodes).toHaveBeenCalledTimes(1);
-            const [, nodes] = previewListNodes.mock.calls[0] as [string, EditorNode[]];
+            const [, nodes] = previewListNodes.mock.calls[0];
             expect(nodes.map(item => item.id)).toEqual(ids.slice(0, MAX_LIST_NODES));
         });
 
@@ -1103,7 +1100,10 @@ describe("MenuEditorPresenter save and publish", () => {
             await presenter.save();
             await presenter.copyUnsavedEdits();
 
-            const dialog = presenter.vm.dialog as StaleDialogState;
+            const dialog = presenter.vm.dialog;
+            if (dialog?.kind !== "stale") {
+                throw new Error("Expected the stale dialog.");
+            }
             expect(notifier.copyText).toHaveBeenCalledWith(unsavedEditsAsText(dialog.edits));
             expect(notifier.copyText).toHaveBeenCalledWith("Contact — Title: Contact");
             expect(notifier.success).toHaveBeenCalledWith("Edits copied.");

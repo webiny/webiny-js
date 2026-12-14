@@ -1,4 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
 import type { Mock } from "vitest";
 import { runInAction } from "mobx";
 import { Container } from "@webiny/di";
@@ -11,13 +15,12 @@ import type { NodeTypeConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
-import type { EditorNode, NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
-import {
-    indentPosition,
-    moveDownPosition,
-    moveUpPosition,
-    outdentPosition
-} from "~/admin/domain/menuTree/movePositions.js";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
+import { indentPosition } from "~/admin/domain/menuTree/movePositions.js";
+import { moveDownPosition } from "~/admin/domain/menuTree/movePositions.js";
+import { moveUpPosition } from "~/admin/domain/menuTree/movePositions.js";
+import { outdentPosition } from "~/admin/domain/menuTree/movePositions.js";
 import { moveNode } from "~/admin/domain/menuTree/treeEdits.js";
 import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
@@ -38,7 +41,8 @@ import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js
 import { RebuildMenuUseCase } from "~/admin/features/RebuildMenu/abstractions.js";
 import { StopMenuBuildUseCase } from "~/admin/features/StopMenuBuild/abstractions.js";
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
-import { MAX_LIST_NODES, NODE_ID_PATTERN } from "~/shared/menuTree.js";
+import { MAX_LIST_NODES } from "~/shared/menuTree.js";
+import { NODE_ID_PATTERN } from "~/shared/menuTree.js";
 import type { MoveDirection } from "./abstractions.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
 import { createTestFormModelFactory } from "~/admin/testing/createTestFormModelFactory.js";
@@ -484,12 +488,14 @@ describe("MenuEditorPresenter tree commands", () => {
             await setup();
             const before = presenter.vm.tree;
             const to = item.position(before, item.id);
-            expect(to).not.toBeNull();
+            if (to === null) {
+                throw new Error("Expected a target position.");
+            }
             presenter.select(item.id);
 
             expect(presenter.moveSelected(item.direction)).toBe(true);
 
-            expect(presenter.vm.tree).toEqual(moveNode(before, item.id, to as NodePosition));
+            expect(presenter.vm.tree).toEqual(moveNode(before, item.id, to));
         });
 
         it("opens the new parent on indent", async () => {
@@ -763,10 +769,9 @@ describe("MenuEditorPresenter tree commands", () => {
             node("deeplist", [], { type: "testList" })
         ];
 
-        const sentIds = (previewListNodes: Mock): string[][] =>
-            previewListNodes.mock.calls.map(call =>
-                (call as [string, EditorNode[]])[1].map(item => item.id)
-            );
+        const sentIds = (
+            previewListNodes: Mock<(menuId: string, nodes: EditorNode[]) => Promise<unknown>>
+        ): string[][] => previewListNodes.mock.calls.map(call => call[1].map(item => item.id));
 
         it("expanding a list node loads its preview, collapsing drops it, expanding again reads again", async () => {
             const previewListNodes = vi.fn(answer);

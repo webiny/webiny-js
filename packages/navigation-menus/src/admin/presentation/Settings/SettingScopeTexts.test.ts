@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { SettingScopeTexts } from "./SettingScopeTexts.js";
 import type { SettingsScope } from "./SettingsScope.js";
 

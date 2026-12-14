@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { act } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { useEditorHotkeys } from "./useEditorHotkeys.js";
 

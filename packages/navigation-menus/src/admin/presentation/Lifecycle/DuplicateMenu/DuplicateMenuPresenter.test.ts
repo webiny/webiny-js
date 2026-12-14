@@ -1,10 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
-import {
-    NavigationMenuDuplicatingError,
-    NavigationMenuSlugTakenError
-} from "~/admin/domain/errors.js";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
+import { NavigationMenuDuplicatingError } from "~/admin/domain/errors.js";
+import { NavigationMenuSlugTakenError } from "~/admin/domain/errors.js";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
 import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.js";

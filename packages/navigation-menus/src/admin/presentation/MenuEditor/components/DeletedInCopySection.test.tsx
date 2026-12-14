@@ -1,9 +1,18 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
-import type { CopyEditorVm, ICopyEditorPresenter } from "../CopyEditor/abstractions.js";
+import type { CopyEditorVm } from "../CopyEditor/abstractions.js";
+import type { ICopyEditorPresenter } from "../CopyEditor/abstractions.js";
 import { OriginalTitles } from "../CopyEditor/OriginalTitles.js";
 
 import { DeletedInCopySection } from "./DeletedInCopySection.js";
@@ -68,7 +77,7 @@ const renderSection = (vm: CopyEditorVm) => {
 };
 
 const button = (name: string): HTMLButtonElement =>
-    screen.getByRole("button", { name }) as HTMLButtonElement;
+    screen.getByRole<HTMLButtonElement>("button", { name });
 
 describe("DeletedInCopySection", () => {
     it("is hidden without tombstones", () => {

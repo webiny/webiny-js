@@ -1,11 +1,19 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
+import { afterEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
-import type { ListNodePreview, ListPreviewNode } from "~/admin/domain/ListNodePreview.js";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
+import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
+import type { ListPreviewNode } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
-import { GeneratedRowsPresenter as Abstraction, PREVIEW_ROWS } from "./abstractions.js";
+import { GeneratedRowsPresenter as Abstraction } from "./abstractions.js";
+import { PREVIEW_ROWS } from "./abstractions.js";
 import type { GeneratedRowsLoadInput } from "./abstractions.js";
 import { GeneratedRowsPresenter } from "./GeneratedRowsPresenter.js";
 

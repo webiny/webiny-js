@@ -1,13 +1,18 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { NavigationMenuHasCopiesError } from "~/admin/domain/errors.js";
 import { DeleteMenuUseCase } from "~/admin/features/DeleteMenu/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import type { DeletedMenu } from "./DeletedMenu.js";
 import { DeleteMenuPresenter as Abstraction } from "./abstractions.js";
-import type { DeleteMenuOpenInput, MenuDeleteBlockedCopy } from "./abstractions.js";
+import type { DeleteMenuOpenInput } from "./abstractions.js";
+import type { MenuDeleteBlockedCopy } from "./abstractions.js";
 import { DeleteMenuPresenter } from "./DeleteMenuPresenter.js";
 
 interface ISetupOptions {

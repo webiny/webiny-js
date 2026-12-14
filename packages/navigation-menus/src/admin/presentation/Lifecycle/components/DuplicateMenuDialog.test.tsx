@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
@@ -63,11 +72,11 @@ describe("DuplicateMenuDialog", () => {
         const { presenter } = renderDialog();
         presenter.open({ menuId: "menu-1", title: "Main" });
         expect(await screen.findByText("Duplicate as new menu")).toBeTruthy();
-        expect((screen.getByRole("textbox", { name: /Title/ }) as HTMLInputElement).value).toBe(
+        expect(screen.getByRole<HTMLInputElement>("textbox", { name: /Title/ }).value).toBe(
             "Main (copy)"
         );
         expect(
-            (screen.getByRole("textbox", { name: /New identifier/ }) as HTMLInputElement).value
+            screen.getByRole<HTMLInputElement>("textbox", { name: /New identifier/ }).value
         ).toBe("main-copy");
         expect(
             screen.getByText(
@@ -82,12 +91,12 @@ describe("DuplicateMenuDialog", () => {
         const { presenter, duplicate, onDuplicated } = renderDialog();
         presenter.open({ menuId: "menu-1", title: "Main" });
         await screen.findByText("Duplicate as new menu");
-        expect(
-            (screen.getByRole("button", { name: "Duplicate" }) as HTMLButtonElement).disabled
-        ).toBe(true);
+        expect(screen.getByRole<HTMLButtonElement>("button", { name: "Duplicate" }).disabled).toBe(
+            true
+        );
         await waitFor(() =>
             expect(
-                (screen.getByRole("button", { name: "Duplicate" }) as HTMLButtonElement).disabled
+                screen.getByRole<HTMLButtonElement>("button", { name: "Duplicate" }).disabled
             ).toBe(false)
         );
         fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
@@ -109,7 +118,7 @@ describe("DuplicateMenuDialog", () => {
             target: { value: "Footer links" }
         });
         expect(
-            (screen.getByRole("textbox", { name: /New identifier/ }) as HTMLInputElement).value
+            screen.getByRole<HTMLInputElement>("textbox", { name: /New identifier/ }).value
         ).toBe("footer-links");
     });
 });

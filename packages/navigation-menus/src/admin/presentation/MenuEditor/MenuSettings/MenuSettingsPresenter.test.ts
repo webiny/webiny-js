@@ -1,25 +1,27 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { beforeEach } from "vitest";
+import { afterEach } from "vitest";
 import type { Mock } from "vitest";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { FormModelFactory } from "@webiny/app-admin/features/formModel/index.js";
 import { LocalStorage } from "@webiny/app/features/localStorage/abstractions.js";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { SettingContextInput } from "~/admin/config/SettingContextInput.js";
 import type { SettingsFieldConfig } from "~/admin/config/types.js";
 import type { MenuBuildStatus } from "~/admin/domain/MenuBuildStatus.js";
-import type {
-    MenuDetails,
-    MenuEditToken,
-    MenuRevisionData,
-    MenuWriteResult
-} from "~/admin/domain/MenuDetails.js";
+import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
+import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
+import type { MenuRevisionData } from "~/admin/domain/MenuDetails.js";
+import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
-import type {
-    MenuSettingsContext,
-    MenuSettingsLevel
-} from "~/admin/domain/settings/MenuSettingsContext.js";
+import type { MenuSettingsContext } from "~/admin/domain/settings/MenuSettingsContext.js";
+import type { MenuSettingsLevel } from "~/admin/domain/settings/MenuSettingsContext.js";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import { ChangeMenuSlugUseCase } from "~/admin/features/ChangeMenuSlug/abstractions.js";
@@ -558,7 +560,7 @@ describe("MenuSettingsPresenter", () => {
         expect(presenter.contextReady).toBe(false);
 
         loadMenuSettings.mockResolvedValueOnce(
-            Result.ok({ levels: [GLOBAL], fields: FIELDS } as MenuSettingsContext)
+            Result.ok<MenuSettingsContext>({ levels: [GLOBAL], fields: FIELDS })
         );
         presenter.retry();
         await vi.waitFor(() => expect(presenter.vm.contextReady).toBe(true));

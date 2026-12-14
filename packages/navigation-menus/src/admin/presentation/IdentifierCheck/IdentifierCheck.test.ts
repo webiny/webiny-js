@@ -1,5 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { afterEach } from "vitest";
+import { beforeEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import type { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import type { MenuSlugCheck } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import { IdentifierCheck } from "./IdentifierCheck.js";

@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 import React from "react";
-import { describe, it, expect, vi, afterEach } from "vitest";
-import {
-    render as baseRender,
-    screen,
-    fireEvent,
-    cleanup,
-    waitFor,
-    act
-} from "@testing-library/react";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import { vi } from "vitest";
+import { afterEach } from "vitest";
+import { render as baseRender } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
+import { act } from "@testing-library/react";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { CompositionProvider } from "@webiny/app";
 import { NavigationMenusWithConfig } from "~/admin/config/NavigationMenusConfig.js";
@@ -83,7 +85,7 @@ describe("CoreSettingsFields", () => {
                 <TextSettingInput {...props} readOnly />
             </AdminUiProvider>
         );
-        expect((screen.getByDisplayValue("a") as HTMLInputElement).disabled).toBe(true);
+        expect(screen.getByDisplayValue<HTMLInputElement>("a").disabled).toBe(true);
     });
 
     it("TrailingSlashSettingInput offers three options and writes the value", async () => {

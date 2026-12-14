@@ -1,8 +1,15 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import type { Mock } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { Container } from "@webiny/di";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { DiContainerProvider } from "@webiny/app";
@@ -137,13 +144,15 @@ const createVm = (overrides: Partial<NodeOverridesVm> = {}): NodeOverridesVm => 
     ...overrides
 });
 
+interface ISetupNodeForm {
+    setOverride: Mock;
+    setOwnOverride: Mock;
+    inputFor: Mock;
+    contextFor: Mock;
+}
+
 interface ISetupResult {
-    nodeForm: {
-        setOverride: Mock;
-        setOwnOverride: Mock;
-        inputFor: Mock;
-        contextFor: Mock;
-    };
+    nodeForm: ISetupNodeForm;
     retry: Mock;
     goToRoute: Mock;
 }
@@ -190,6 +199,15 @@ const setup = (vm: NodeOverridesVm | null): ISetupResult => {
 const MISSING_TEXT =
     "Article has no Entry URL set, so this node has no URL. Set one in navigation settings or override it here.";
 
+/** The closest ancestor matching the selector, which the test expects to exist. */
+const closestOf = (element: HTMLElement, selector: string): HTMLElement => {
+    const found = element.closest<HTMLElement>(selector);
+    if (!found) {
+        throw new Error(`No element matches ${selector}.`);
+    }
+    return found;
+};
+
 describe("NodeOverridesSection", () => {
     afterEach(() => {
         cleanup();
@@ -203,8 +221,8 @@ describe("NodeOverridesSection", () => {
 
     it("stacks the separator and the first field at gap-sm", () => {
         setup(createVm());
-        const stack = screen.getByText("URL").closest(".gap-sm") as HTMLElement;
-        const body = stack.children[1] as HTMLElement;
+        const stack = closestOf(screen.getByText("URL"), ".gap-sm");
+        const body = stack.querySelectorAll<HTMLElement>(":scope > *")[1];
         expect(stack.children).toHaveLength(2);
         expect(body.contains(screen.getByText("Entry URL"))).toBe(true);
     });

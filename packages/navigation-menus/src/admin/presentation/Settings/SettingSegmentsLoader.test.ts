@@ -1,5 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import type { SettingsFieldInfo } from "~/admin/domain/settings/SettingsFieldInfo.js";
 import type { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
 import { SettingSegmentsLoader } from "./SettingSegmentsLoader.js";
@@ -9,8 +13,10 @@ const FIELDS: SettingsFieldInfo[] = [
     { key: "cms.models.*.entryUrlTemplate", label: "Entry URL", group: "CMS", description: null }
 ];
 
-const provider = (prefix: string, list: SettingKeySegments.Interface["list"]) =>
-    ({ prefix, label: prefix, list }) as SettingKeySegments.Interface;
+const provider = (
+    prefix: string,
+    list: SettingKeySegments.Interface["list"]
+): SettingKeySegments.Interface => ({ prefix, label: prefix, list });
 
 describe("SettingSegmentsLoader", () => {
     it("lists only the providers a wildcard field uses", async () => {

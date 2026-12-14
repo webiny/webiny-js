@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import type { EditorNode, NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
+import { describe } from "vitest";
+import { it } from "vitest";
+import { expect } from "vitest";
+import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
+import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import { CopyTreeReview } from "./CopyTreeReview.js";
 import type { CopyTreeReviewInput } from "./CopyTreeReview.js";

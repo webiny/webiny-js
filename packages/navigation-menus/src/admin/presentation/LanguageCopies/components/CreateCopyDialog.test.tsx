@@ -1,9 +1,19 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach } from "vitest";
+import { beforeAll } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
 import { Container } from "@webiny/di";
-import { DomainError, Result } from "@webiny/feature/admin";
+import { DomainError } from "@webiny/feature/admin";
+import { Result } from "@webiny/feature/admin";
 import { AdminUiProvider } from "@webiny/admin-ui";
 import { ListLanguagesUseCase } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
 import type { LanguageDto } from "@webiny/languages/admin/features/listLanguages/abstractions.js";
@@ -143,7 +153,7 @@ const pickLanguage = async (name: string) => {
 describe("CreateCopyDialog", () => {
     it("offers the languages minus the original's, with Create disabled until one is picked", async () => {
         await renderDialog();
-        const create = screen.getByRole("button", { name: "Create copy" }) as HTMLButtonElement;
+        const create = screen.getByRole<HTMLButtonElement>("button", { name: "Create copy" });
         expect(create.disabled).toBe(true);
 
         fireEvent.keyDown(screen.getByRole("combobox", { name: /Language/ }), { key: "Enter" });
@@ -161,7 +171,7 @@ describe("CreateCopyDialog", () => {
         expect(await screen.findByText(/31 of 40 nodes have a target in Italian/)).toBeTruthy();
         await waitFor(() =>
             expect(
-                (screen.getByRole("button", { name: "Create copy" }) as HTMLButtonElement).disabled
+                screen.getByRole<HTMLButtonElement>("button", { name: "Create copy" }).disabled
             ).toBe(false)
         );
     });
@@ -174,7 +184,7 @@ describe("CreateCopyDialog", () => {
         expect(
             screen.getByText("You can't publish menus, so publishing modes are off.")
         ).toBeTruthy();
-        const radios = screen.getAllByRole("radio") as HTMLButtonElement[];
+        const radios = screen.getAllByRole<HTMLButtonElement>("radio");
         expect(radios).toHaveLength(4);
         expect(radios.map(radio => radio.disabled)).toEqual([false, false, true, true]);
     });
@@ -184,7 +194,7 @@ describe("CreateCopyDialog", () => {
 
         expect(await screen.findByText("There are no other languages to copy into.")).toBeTruthy();
         expect(
-            (screen.getByRole("button", { name: "Create copy" }) as HTMLButtonElement).disabled
+            screen.getByRole<HTMLButtonElement>("button", { name: "Create copy" }).disabled
         ).toBe(true);
     });
 
@@ -194,7 +204,7 @@ describe("CreateCopyDialog", () => {
         expect(await screen.findByText("Couldn't load the languages.")).toBeTruthy();
         expect(screen.queryByText("There are no other languages to copy into.")).toBeNull();
         expect(
-            (screen.getByRole("button", { name: "Create copy" }) as HTMLButtonElement).disabled
+            screen.getByRole<HTMLButtonElement>("button", { name: "Create copy" }).disabled
         ).toBe(true);
     });
 
@@ -203,7 +213,7 @@ describe("CreateCopyDialog", () => {
         await pickLanguage("Italian (it)");
         await waitFor(() =>
             expect(
-                (screen.getByRole("button", { name: "Create copy" }) as HTMLButtonElement).disabled
+                screen.getByRole<HTMLButtonElement>("button", { name: "Create copy" }).disabled
             ).toBe(false)
         );
 
