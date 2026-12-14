@@ -12,18 +12,15 @@ import { GetLatestRevisionByEntryIdRepository } from "@webiny/api-headless-cms/f
 import { CmsWhereMapper } from "@webiny/api-headless-cms/features/whereMapper/abstractions.js";
 import { NavigationMenuGroupTransformer } from "~/api/features/Transformers/NavigationMenuGroupTransformer/abstractions.js";
 import { MenuGroupRepository as RepositoryAbstraction } from "./abstractions.js";
-import {
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError
-} from "~/api/domain/errors.js";
-import { NAVIGATION_MENU_GROUP_MODEL_ID, ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import { NAVIGATION_MENU_GROUP_MODEL_ID } from "~/api/domain/constants.js";
+import { ENTRY_NOT_FOUND_CODE } from "~/api/domain/constants.js";
 import { groupRecordId } from "~/api/domain/recordIds.js";
-import type {
-    NavigationMenuGroup,
-    NavigationMenuGroupCreateInput,
-    NavigationMenuGroupPatch,
-    NavigationMenuGroupValues
-} from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroup } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroupCreateInput } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroupPatch } from "~/api/domain/NavigationMenuGroup.js";
+import type { NavigationMenuGroupValues } from "~/api/domain/NavigationMenuGroup.js";
 
 class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
     constructor(
@@ -158,10 +155,11 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
+            const recordIds = groupIds.map(groupId => groupRecordId(groupId));
             const entriesResult =
                 await this.getLatestEntriesByIdsRepository.execute<NavigationMenuGroupValues>(
                     modelResult.value,
-                    groupIds.map(groupId => groupRecordId(groupId))
+                    recordIds
                 );
             if (entriesResult.isFail()) {
                 return Result.fail(NavigationMenuPersistenceError.from(entriesResult.error));
@@ -222,12 +220,11 @@ class MenuGroupRepositoryImpl implements RepositoryAbstraction.Interface {
                 return Result.fail(NavigationMenuPersistenceError.from(modelResult.error));
             }
 
+            const storageValues = this.transformer.toStorage(group);
+            const values = storageValues as NavigationMenuGroupValues;
             const { entry } = await this.createEntryDataFactory.create<NavigationMenuGroupValues>(
                 modelResult.value,
-                {
-                    id: groupRecordId(group.groupId),
-                    values: this.transformer.toStorage(group) as NavigationMenuGroupValues
-                }
+                { id: groupRecordId(group.groupId), values }
             );
 
             const createResult = await this.createEntryRepository.execute(modelResult.value, entry);

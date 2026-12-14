@@ -9,17 +9,13 @@ import { BuildTaskStatus } from "~/api/features/BuildTaskStatus/abstractions.js"
 import { isOwnerAlive } from "~/api/domain/isOwnerAlive.js";
 import { forEachWithConcurrency } from "@webiny/utils";
 import { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
-import type {
-    NavigationMenuGroupRequest,
-    NavigationMenuGroupRequestPatch
-} from "~/api/domain/NavigationMenuGroupRequest.js";
+import type { NavigationMenuGroupRequest } from "~/api/domain/NavigationMenuGroupRequest.js";
+import type { NavigationMenuGroupRequestPatch } from "~/api/domain/NavigationMenuGroupRequest.js";
 import type { NavigationMenuGroupOwner } from "~/api/domain/NavigationMenuGroupOwner.js";
-import {
-    NAVIGATION_MENUS_BUILD_TASK,
-    NAVIGATION_MENUS_REBUILD_ALL_TASK,
-    REBUILD_ALL_GROUP_KEY,
-    REQUEST_PATCH_ATTEMPTS
-} from "~/api/domain/constants.js";
+import { NAVIGATION_MENUS_BUILD_TASK } from "~/api/domain/constants.js";
+import { NAVIGATION_MENUS_REBUILD_ALL_TASK } from "~/api/domain/constants.js";
+import { REBUILD_ALL_GROUP_KEY } from "~/api/domain/constants.js";
+import { REQUEST_PATCH_ATTEMPTS } from "~/api/domain/constants.js";
 
 const CONCURRENCY = 10;
 
@@ -70,21 +66,26 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
 
         const patch: NavigationMenuGroupRequestPatch = {};
         if (input.touchedMenuIds && input.touchedMenuIds.length > 0) {
-            patch.touchedMenuIds = Object.fromEntries(input.touchedMenuIds.map(id => [id, now]));
+            const touchedEntries = input.touchedMenuIds.map((id): [string, string] => [id, now]);
+            patch.touchedMenuIds = Object.fromEntries(touchedEntries);
         }
         if (input.deletedMenuIds) {
             patch.deletedMenuIds = input.deletedMenuIds;
         }
 
         if (input.syncRequestedMenuIds && input.syncRequestedMenuIds.length > 0) {
-            patch.syncRequestedAt = Object.fromEntries(
-                input.syncRequestedMenuIds.map(id => [id, now])
-            );
+            const requestedEntries = input.syncRequestedMenuIds.map((id): [string, string] => [
+                id,
+                now
+            ]);
+            patch.syncRequestedAt = Object.fromEntries(requestedEntries);
         }
         if (input.syncSuggestedMenuIds && input.syncSuggestedMenuIds.length > 0) {
-            patch.syncSuggestedAt = Object.fromEntries(
-                input.syncSuggestedMenuIds.map(id => [id, now])
-            );
+            const suggestedEntries = input.syncSuggestedMenuIds.map((id): [string, string] => [
+                id,
+                now
+            ]);
+            patch.syncSuggestedAt = Object.fromEntries(suggestedEntries);
         }
 
         const namesMenus =
@@ -93,9 +94,11 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
             !!patch.syncRequestedAt ||
             !!patch.syncSuggestedAt;
 
-        // The request is stored first, so a task that starts later always sees it. The update is
-        // a read-merge-write: a racing trigger can drop this patch's menus, so they are read
-        // back and applied again (a lost `requestId` needs no repair: the racer set a new one).
+        /*
+         * The request is stored first, so a task that starts later always sees it. The update is
+         * a read-merge-write: a racing trigger can drop this patch's menus, so they are read
+         * back and applied again (a lost `requestId` needs no repair: the racer set a new one).
+         */
         await forEachWithConcurrency(groupKeys, CONCURRENCY, async groupKey => {
             for (let attempt = 1; attempt <= REQUEST_PATCH_ATTEMPTS; attempt++) {
                 const updated = await this.requests.update(groupKey, {
@@ -120,11 +123,10 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
                 }
             }
 
-            const error = new NavigationMenuPersistenceError(
-                new Error(
-                    `The request menus (touched, deleted and sync maps) of group "${groupKey}" could not be stored.`
-                )
+            const cause = new Error(
+                `The request menus (touched, deleted and sync maps) of group "${groupKey}" could not be stored.`
             );
+            const error = new NavigationMenuPersistenceError(cause);
             this.logger.error(
                 { error, groupKey, attempts: REQUEST_PATCH_ATTEMPTS },
                 "Racing writes kept dropping the menus of a group build request."
@@ -158,11 +160,12 @@ class TriggerGroupBuildImpl implements TriggerGroupBuildAbstraction.Interface {
                 return;
             }
 
+            let definition = NAVIGATION_MENUS_BUILD_TASK;
+            if (groupKey === REBUILD_ALL_GROUP_KEY) {
+                definition = NAVIGATION_MENUS_REBUILD_ALL_TASK;
+            }
             const triggered = await this.taskService.trigger<IBuildTaskInput>({
-                definition:
-                    groupKey === REBUILD_ALL_GROUP_KEY
-                        ? NAVIGATION_MENUS_REBUILD_ALL_TASK
-                        : NAVIGATION_MENUS_BUILD_TASK,
+                definition,
                 input: { groupKey, ownerToken }
             });
             if (triggered.isFail()) {

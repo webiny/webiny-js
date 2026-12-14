@@ -1,4 +1,5 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface MenuSlugOwnerRef {

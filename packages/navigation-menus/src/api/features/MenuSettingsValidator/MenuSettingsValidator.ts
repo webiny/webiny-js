@@ -3,18 +3,18 @@ import { MenuSettingsValidator as ValidatorAbstraction } from "./abstractions.js
 import { SettingsValidator } from "~/api/features/SettingsValidator/abstractions.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
-import {
-    dropNullSettings,
-    type NavigationSettingsValues,
-    type NavigationSettingsWarning
-} from "~/api/domain/settings.js";
-import { changedNodeIds, deepEqual, flattenNodes } from "~/api/domain/tree.js";
+import { dropNullSettings } from "~/api/domain/settings.js";
+import type { NavigationSettingsValues } from "~/api/domain/settings.js";
+import type { NavigationSettingsWarning } from "~/api/domain/settings.js";
+import { changedNodeIds } from "~/api/domain/tree.js";
+import { deepEqual } from "~/api/domain/tree.js";
+import { flattenNodes } from "~/api/domain/tree.js";
 
 const MENU_REF = "menu";
 
 interface NodeMapRef {
     nodeId: string;
-    /** settingKey -> overrideKey */
+    /** settingKey -> overrideKey. */
     overrideKeys: Map<string, string>;
 }
 
@@ -51,7 +51,8 @@ class MenuSettingsValidatorImpl implements ValidatorAbstraction.Interface {
             for (const node of flattenNodes(input.previousTree)) {
                 previousNodes.set(node.id, node);
             }
-            const changedIds = new Set(changedNodeIds(input.previousTree, tree));
+            const changed = changedNodeIds(input.previousTree, tree);
+            const changedIds = new Set(changed);
 
             for (const node of flattenNodes(tree)) {
                 const nodeType = this.nodeTypes.get(node.type);

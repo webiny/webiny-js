@@ -1,9 +1,7 @@
-import type {
-    NavigationMenuNode,
-    NavigationResolvedSettings,
-    NavigationSettingsLevel,
-    NavigationSettingsLevelValues
-} from "~/api/contracts/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
+import type { NavigationSettingsLevel } from "~/api/contracts/index.js";
+import type { NavigationSettingsLevelValues } from "~/api/contracts/index.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { SettingsFieldRegistry } from "~/api/features/SettingsFieldRegistry/abstractions.js";
 import type { NavigationSettingsValues } from "~/api/domain/settings.js";

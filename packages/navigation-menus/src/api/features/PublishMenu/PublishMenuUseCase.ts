@@ -1,6 +1,7 @@
 import { Result } from "@webiny/feature/api";
 import { EventPublisher } from "@webiny/api-core/features/eventPublisher/index.js";
-import { PublishMenuRepository, PublishMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
+import { PublishMenuRepository } from "./abstractions.js";
+import { PublishMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { PublishMenuInputSchema } from "./schema.js";
 import { NavigationMenuAfterPublishEvent } from "./events.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
@@ -8,10 +9,8 @@ import { MenuTreeValidator } from "~/api/features/MenuTreeValidator/abstractions
 import { GetMenuRepository } from "~/api/features/GetMenu/abstractions.js";
 import { StaleMenuGuard } from "~/api/features/StaleMenuGuard/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import { isPublishingMode } from "~/api/domain/isPublishingMode.js";
 import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 
@@ -110,11 +109,12 @@ class PublishMenuUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(afterResult.error);
         }
 
-        return Result.ok({
-            menu,
-            token: afterResult.value.token,
-            ...(switchToDraft ? { syncModeChanged: "draft" as const } : {})
-        });
+        const writeResult: NavigationMenuWriteResult = { menu, token: afterResult.value.token };
+        if (switchToDraft) {
+            writeResult.syncModeChanged = "draft";
+        }
+
+        return Result.ok(writeResult);
     }
 }
 

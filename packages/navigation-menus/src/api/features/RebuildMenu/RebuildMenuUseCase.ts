@@ -3,10 +3,8 @@ import { RebuildMenuUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { NavigationMenuPermissions } from "~/api/features/NavigationMenuPermissions/abstractions.js";
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
-import {
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
 
 class RebuildMenuUseCaseImpl implements UseCaseAbstraction.Interface {
     constructor(

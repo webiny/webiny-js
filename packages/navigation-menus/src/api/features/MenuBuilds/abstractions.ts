@@ -1,8 +1,7 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type {
-    NavigationMenuBuild,
-    NavigationMenuBuildKey
-} from "~/api/domain/NavigationMenuBuild.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { NavigationMenuBuild } from "~/api/domain/NavigationMenuBuild.js";
+import type { NavigationMenuBuildKey } from "~/api/domain/NavigationMenuBuild.js";
 import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
 
 export interface IMenuBuildPage {

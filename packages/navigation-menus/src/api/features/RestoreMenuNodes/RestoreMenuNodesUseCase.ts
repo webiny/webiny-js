@@ -11,12 +11,10 @@ import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.j
 import { MenuSettingsRecordRepository } from "~/api/features/MenuSettingsRecords/abstractions.js";
 import { UpdateMenuRepository } from "~/api/features/UpdateMenu/abstractions.js";
 import { TriggerGroupBuild } from "~/api/features/TriggerGroupBuild/abstractions.js";
-import {
-    NavigationMenuNotACopyError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { NavigationMenuNotACopyError } from "~/api/domain/errors.js";
+import { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import { NavigationMenuValidationError } from "~/api/domain/errors.js";
 import type { NavigationMenuValidationIssue } from "~/api/domain/errors.js";
 import { collectWatchIds } from "~/api/domain/watchIds.js";
 import { createMenuEditToken } from "~/api/domain/MenuEditToken.js";
@@ -79,9 +77,8 @@ class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(guardResult.error);
         }
 
-        const tombstoneIds = new Set(
-            original.tree.filter(node => node.excludedFromSync).map(node => node.id)
-        );
+        const tombstoneNodes = original.tree.filter(node => node.excludedFromSync);
+        const tombstoneIds = new Set(tombstoneNodes.map(node => node.id));
         const issues: NavigationMenuValidationIssue[] = [];
         for (const nodeId of new Set(nodeIds)) {
             if (!tombstoneIds.has(nodeId)) {
@@ -97,10 +94,10 @@ class RestoreMenuNodesUseCaseImpl implements UseCaseAbstraction.Interface {
             return Result.fail(new NavigationMenuValidationError(issues));
         }
 
-        const pendingIds = new Set(
-            original.tree.filter(node => node.restorePending).map(node => node.id)
-        );
-        const restoring = new Set(nodeIds.filter(nodeId => !pendingIds.has(nodeId)));
+        const pendingNodes = original.tree.filter(node => node.restorePending);
+        const pendingIds = new Set(pendingNodes.map(node => node.id));
+        const restorableIds = nodeIds.filter(nodeId => !pendingIds.has(nodeId));
+        const restoring = new Set(restorableIds);
         if (restoring.size === 0) {
             return Result.ok({
                 menu: original,

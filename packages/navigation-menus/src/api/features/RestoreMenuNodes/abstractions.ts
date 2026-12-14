@@ -1,14 +1,14 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { MenuEditToken, NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
-import type {
-    NavigationMenuChangedError,
-    NavigationMenuNotACopyError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError,
-    NavigationMenuStaleError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
+import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
+import type { NavigationMenuChangedError } from "~/api/domain/errors.js";
+import type { NavigationMenuNotACopyError } from "~/api/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { NavigationMenuStaleError } from "~/api/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 export interface RestoreMenuNodesInput {
     menuId: string;

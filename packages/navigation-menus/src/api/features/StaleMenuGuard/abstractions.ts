@@ -1,5 +1,7 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { MenuEditToken, MenuLastSave } from "~/api/domain/MenuEditToken.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
+import type { MenuLastSave } from "~/api/domain/MenuEditToken.js";
 import type { NavigationMenuStaleError } from "~/api/domain/errors.js";
 
 export interface IStaleMenuGuard {

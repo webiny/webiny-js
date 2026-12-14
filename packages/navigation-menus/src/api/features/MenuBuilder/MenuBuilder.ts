@@ -1,17 +1,16 @@
-import type {
-    INavigationNodeType,
-    NavigationMenuNode,
-    NavigationNodeExpansion,
-    NavigationNodeResolution,
-    NavigationNodeTypeContext,
-    NavigationResolvedSettings
-} from "~/api/contracts/index.js";
+import type { INavigationNodeType } from "~/api/contracts/index.js";
+import type { NavigationMenuNode } from "~/api/contracts/index.js";
+import type { NavigationNodeExpansion } from "~/api/contracts/index.js";
+import type { NavigationNodeResolution } from "~/api/contracts/index.js";
+import type { NavigationNodeTypeContext } from "~/api/contracts/index.js";
+import type { NavigationResolvedSettings } from "~/api/contracts/index.js";
 import { NodeTypeRegistry } from "~/api/features/NodeTypeRegistry/abstractions.js";
 import { SettingsCascade } from "~/api/features/SettingsCascade/abstractions.js";
 import { resolveNodeUrl } from "~/api/domain/nodeUrl.js";
 import type { ResolvedNodeUrl } from "~/api/domain/nodeUrl.js";
 import { uniqueGeneratedNodes } from "~/api/domain/uniqueGeneratedNodes.js";
-import type { NavigationNodeIssue, ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
+import type { NavigationNodeIssue } from "~/api/domain/resolvedMenu.js";
+import type { ResolvedNavigationNode } from "~/api/domain/resolvedMenu.js";
 import { MenuBuilder as BuilderAbstraction } from "./abstractions.js";
 
 interface NodesOfType {
@@ -79,11 +78,12 @@ class MenuBuilderImpl implements BuilderAbstraction.Interface {
         const [resolved, expanded] = await Promise.all([
             Promise.all(groups.map(({ nodeType, nodes }) => nodeType.resolve(nodes, context))),
             Promise.all(
-                groups.map(({ nodeType, nodes }) =>
-                    nodeType.expands && nodeType.expand
-                        ? nodeType.expand(nodes, context)
-                        : Promise.resolve([])
-                )
+                groups.map(async ({ nodeType, nodes }) => {
+                    if (nodeType.expands && nodeType.expand) {
+                        return nodeType.expand(nodes, context);
+                    }
+                    return [];
+                })
             )
         ]);
 

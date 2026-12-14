@@ -1,13 +1,11 @@
 import { NavigationMenuValidationError } from "~/api/domain/errors.js";
-import type {
-    INodeFieldChain,
-    INodeFieldsBuilder,
-    INodeFieldStart,
-    INodeFieldValidation,
-    NodeFieldDefinition,
-    NodeFieldOption,
-    NodeFieldType
-} from "./types.js";
+import type { INodeFieldChain } from "./types.js";
+import type { INodeFieldsBuilder } from "./types.js";
+import type { INodeFieldStart } from "./types.js";
+import type { INodeFieldValidation } from "./types.js";
+import type { NodeFieldDefinition } from "./types.js";
+import type { NodeFieldOption } from "./types.js";
+import type { NodeFieldType } from "./types.js";
 
 const FIELD_ID_PATTERN = /^[a-z][A-Za-z0-9]{0,39}$/;
 
@@ -51,8 +49,10 @@ class NodeFieldValidation implements INodeFieldValidation {
     public pattern(regex: RegExp | string): INodeFieldValidation {
         this.used.push("pattern");
         this.patternValue = typeof regex === "string" ? regex : regex.source;
-        this.patternFlagsValue =
-            typeof regex === "string" || !regex.flags ? undefined : regex.flags;
+        this.patternFlagsValue = undefined;
+        if (typeof regex !== "string" && regex.flags) {
+            this.patternFlagsValue = regex.flags;
+        }
         return this;
     }
 

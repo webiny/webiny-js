@@ -1,17 +1,18 @@
-import { createAbstraction, type Result } from "@webiny/feature/api";
-import type { DomainEvent, IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
+import { createAbstraction } from "@webiny/feature/api";
+import type { Result } from "@webiny/feature/api";
+import type { DomainEvent } from "@webiny/api-core/features/eventPublisher/index.js";
+import type { IEventHandler } from "@webiny/api-core/features/eventPublisher/index.js";
 import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import type { NavigationMenu } from "~/api/domain/NavigationMenu.js";
-import type { MenuEditToken, NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
+import type { MenuEditToken } from "~/api/domain/MenuEditToken.js";
+import type { NavigationMenuWriteResult } from "~/api/domain/MenuEditToken.js";
 import type { MenuWriteBase } from "~/api/domain/MenuWriteBase.js";
-import type {
-    NavigationMenuChangedError,
-    NavigationMenuNotAuthorizedError,
-    NavigationMenuNotFoundError,
-    NavigationMenuPersistenceError,
-    NavigationMenuStaleError,
-    NavigationMenuValidationError
-} from "~/api/domain/errors.js";
+import type { NavigationMenuChangedError } from "~/api/domain/errors.js";
+import type { NavigationMenuNotAuthorizedError } from "~/api/domain/errors.js";
+import type { NavigationMenuNotFoundError } from "~/api/domain/errors.js";
+import type { NavigationMenuPersistenceError } from "~/api/domain/errors.js";
+import type { NavigationMenuStaleError } from "~/api/domain/errors.js";
+import type { NavigationMenuValidationError } from "~/api/domain/errors.js";
 
 export interface UpdateMenuInput {
     menuId: string;
