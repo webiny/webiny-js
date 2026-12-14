@@ -1,7 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
-import type { ValueInputKind } from "./valueInputKind.js";
+import type { ValueInputKind } from "./ValueInputKind.js";
 import { EmptyValueText } from "./EmptyValueText.js";
 
 describe("EmptyValueText", () => {

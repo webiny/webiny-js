@@ -17,12 +17,9 @@ import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
-import { indentPosition } from "~/admin/domain/menuTree/movePositions.js";
-import { moveDownPosition } from "~/admin/domain/menuTree/movePositions.js";
-import { moveUpPosition } from "~/admin/domain/menuTree/movePositions.js";
-import { outdentPosition } from "~/admin/domain/menuTree/movePositions.js";
-import { moveNode } from "~/admin/domain/menuTree/treeEdits.js";
-import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
+import { EditorTreeMoves } from "~/admin/domain/menuTree/EditorTreeMoves.js";
+import { EditorTreeEdits } from "~/admin/domain/menuTree/EditorTreeEdits.js";
+import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
@@ -309,7 +306,8 @@ describe("MenuEditorPresenter tree commands", () => {
     };
 
     const childIds = (id: string | null): string[] => {
-        const nodes = id === null ? presenter.vm.tree : findNode(presenter.vm.tree, id)?.children;
+        const nodes =
+            id === null ? presenter.vm.tree : EditorTree.findNode(presenter.vm.tree, id)?.children;
         return (nodes ?? []).map(item => item.id);
     };
 
@@ -371,7 +369,7 @@ describe("MenuEditorPresenter tree commands", () => {
 
             presenter.addNode("external", "b");
 
-            const added = findNode(presenter.vm.tree, "b")?.children[1];
+            const added = EditorTree.findNode(presenter.vm.tree, "b")?.children[1];
             expect(added?.id).toMatch(NODE_ID_PATTERN);
             expect(added?.type).toBe("external");
             expect(added?.data).toEqual({ url: "" });
@@ -385,7 +383,7 @@ describe("MenuEditorPresenter tree commands", () => {
 
             presenter.addNode("group", "b");
 
-            const added = findNode(presenter.vm.tree, "b")?.children[1];
+            const added = EditorTree.findNode(presenter.vm.tree, "b")?.children[1];
             expect(added).toBeDefined();
             expect(presenter.vm.search).toBe("");
             expect(presenter.vm.filterIds).toBeNull();
@@ -478,10 +476,10 @@ describe("MenuEditorPresenter tree commands", () => {
 
     describe("moveSelected", () => {
         const cases: IMoveCase[] = [
-            { direction: "up", id: "d", position: moveUpPosition },
-            { direction: "down", id: "b", position: moveDownPosition },
-            { direction: "indent", id: "d", position: indentPosition },
-            { direction: "outdent", id: "b", position: outdentPosition }
+            { direction: "up", id: "d", position: EditorTreeMoves.moveUpPosition },
+            { direction: "down", id: "b", position: EditorTreeMoves.moveDownPosition },
+            { direction: "indent", id: "d", position: EditorTreeMoves.indentPosition },
+            { direction: "outdent", id: "b", position: EditorTreeMoves.outdentPosition }
         ];
 
         it.each(cases)("$direction moves to the tree domain's position", async item => {
@@ -495,7 +493,7 @@ describe("MenuEditorPresenter tree commands", () => {
 
             expect(presenter.moveSelected(item.direction)).toBe(true);
 
-            expect(presenter.vm.tree).toEqual(moveNode(before, item.id, to));
+            expect(presenter.vm.tree).toEqual(EditorTreeEdits.moveNode(before, item.id, to));
         });
 
         it("opens the new parent on indent", async () => {

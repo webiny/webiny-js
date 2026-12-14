@@ -1,6 +1,6 @@
 import type { MenuNodeIssue } from "~/admin/domain/MenuBuildStatus.js";
 import type { MenuGroupData } from "~/admin/domain/MenuDetails.js";
-import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
+import type { EditorNodePatch } from "~/admin/domain/menuTree/EditorTreeEdits.js";
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
 import type { MenuEditorVm } from "./abstractions.js";
 import type { CopyEditorPresenter } from "./CopyEditor/abstractions.js";

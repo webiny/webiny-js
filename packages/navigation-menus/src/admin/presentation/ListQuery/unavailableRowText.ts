@@ -1,6 +1,6 @@
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
-import { operatorLabel } from "~/admin/domain/listQuery/operatorLabels.js";
+import { OperatorLabel } from "~/admin/domain/listQuery/OperatorLabel.js";
 
 /**
  * `The condition "<label or id> <operator label>" is no longer allowed.` for an unavailable row.
@@ -9,6 +9,6 @@ import { operatorLabel } from "~/admin/domain/listQuery/operatorLabels.js";
 export const unavailableRowText = (row: QueryRow, fields: QueryField[]): string => {
     const field = fields.find(item => item.id === row.fieldId);
     const name = field ? field.label : row.fieldId;
-    const operator = operatorLabel(field ? field.valueType : "text", row.operator);
+    const operator = OperatorLabel.of(field ? field.valueType : "text", row.operator);
     return `The condition "${name} ${operator}" is no longer allowed.`;
 };

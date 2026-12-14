@@ -6,8 +6,8 @@ import type { SelectOptionDto } from "@webiny/admin-ui";
 import { ReactComponent as CloseIcon } from "@webiny/icons/close.svg";
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
-import { operatorLabel } from "~/admin/domain/listQuery/operatorLabels.js";
-import { valueInputKind } from "~/admin/domain/listQuery/valueInputKind.js";
+import { OperatorLabel } from "~/admin/domain/listQuery/OperatorLabel.js";
+import { ConditionInput } from "~/admin/domain/listQuery/ConditionInput.js";
 import { ConditionValueInput } from "./ConditionValueInput.js";
 import { notAvailableOptions } from "./notAvailableOptions.js";
 
@@ -34,7 +34,7 @@ const operatorOptions = (field: QueryField): SelectOptionDto[] => {
         operators.push("not_empty");
     }
     return operators.map(operator => ({
-        label: operatorLabel(field.valueType, operator),
+        label: OperatorLabel.of(field.valueType, operator),
         value: operator
     }));
 };
@@ -50,13 +50,13 @@ export const ConditionRow = (props: ConditionRowProps) => {
 
     const offered = field ? operatorOptions(field) : [];
     const valueType = field ? field.valueType : "text";
-    const currentLabel = operatorLabel(valueType, row.operator);
+    const currentLabel = OperatorLabel.of(valueType, row.operator);
     const operatorItems = offered.map(item => ({ label: item.label, value: String(item.value) }));
     if (!operatorItems.some(item => item.value === row.operator)) {
         operatorItems.push({ label: `${currentLabel} (not available)`, value: row.operator });
     }
 
-    const hasValueInput = field !== null && valueInputKind(field, row.operator) !== "none";
+    const hasValueInput = field !== null && ConditionInput.kindOf(field, row.operator) !== "none";
     let operatorValidation;
     if (props.error && !hasValueInput) {
         operatorValidation = { isValid: false, message: props.error };

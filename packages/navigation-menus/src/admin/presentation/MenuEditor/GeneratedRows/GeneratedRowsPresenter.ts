@@ -5,7 +5,7 @@ import { runInAction } from "mobx";
 import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import type { ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { GeneratedRows } from "~/admin/domain/menuTree/toTreeNodes.js";
+import type { GeneratedRows } from "~/admin/domain/menuTree/EditorTreeRows.js";
 import { PreviewListNodesUseCase } from "~/admin/features/PreviewListNodes/abstractions.js";
 import { sameListPreviewInput } from "../sameListPreviewInput.js";
 import { GeneratedRowsPresenter as Abstraction } from "./abstractions.js";

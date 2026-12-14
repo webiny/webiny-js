@@ -1,7 +1,7 @@
 import { createAbstraction } from "@webiny/feature/admin";
 import type { FolderOption } from "@webiny/navigation-menus/admin/domain/FolderOption.js";
 import type { QueryField } from "@webiny/navigation-menus/admin/domain/listQuery/QueryField.js";
-import type { ConditionErrors } from "@webiny/navigation-menus/admin/domain/listQuery/conditionErrors.js";
+import type { ConditionErrors } from "@webiny/navigation-menus/admin/domain/listQuery/ConditionErrors.js";
 import type { ListFormInput } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListFormInput.js";
 import type { ListQueryState } from "@webiny/navigation-menus/admin/presentation/ListQuery/ListQueryState.js";
 

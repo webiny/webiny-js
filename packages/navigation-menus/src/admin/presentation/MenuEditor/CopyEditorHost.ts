@@ -5,7 +5,7 @@ import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
-import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
+import type { EditorNodePatch } from "~/admin/domain/menuTree/EditorTreeEdits.js";
 import type { BuildStatusPresenter } from "./BuildStatus/abstractions.js";
 import type { MenuEditorVm } from "./abstractions.js";
 import type { EditorNotifier } from "./EditorNotifier.js";

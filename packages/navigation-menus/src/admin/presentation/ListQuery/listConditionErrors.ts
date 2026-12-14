@@ -1,6 +1,6 @@
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
-import type { ConditionErrors } from "~/admin/domain/listQuery/conditionErrors.js";
+import type { ConditionErrors } from "~/admin/domain/listQuery/ConditionErrors.js";
 import { CONDITIONS_UNAVAILABLE_TEXT } from "./listQueryTexts.js";
 import { unavailableRowText } from "./unavailableRowText.js";
 

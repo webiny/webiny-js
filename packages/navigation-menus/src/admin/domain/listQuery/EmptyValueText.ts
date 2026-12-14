@@ -1,4 +1,4 @@
-import type { ValueInputKind } from "./valueInputKind.js";
+import type { ValueInputKind } from "./ValueInputKind.js";
 
 const ENTER_TEXT = "Enter a value.";
 const CHOOSE_TEXT = "Choose a value.";

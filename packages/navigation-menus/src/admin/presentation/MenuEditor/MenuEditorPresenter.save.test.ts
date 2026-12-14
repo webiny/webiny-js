@@ -17,11 +17,10 @@ import type { MenuDetails } from "~/admin/domain/MenuDetails.js";
 import type { MenuEditToken } from "~/admin/domain/MenuDetails.js";
 import type { MenuRevisionData } from "~/admin/domain/MenuDetails.js";
 import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
-import { describeUnsavedEdits } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
-import { unsavedEditsAsText } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
+import { UnsavedEdits } from "~/admin/domain/menuTree/UnsavedEdits.js";
 import type { ListNodePreview } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
+import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevision/abstractions.js";
 import { GetMenuUseCase } from "~/admin/features/GetMenu/abstractions.js";
@@ -558,10 +557,10 @@ describe("MenuEditorPresenter save and publish", () => {
             });
 
             presenter.updateNode("n", { title: "Übersetzt" });
-            expect(findNode(presenter.vm.tree, "n")?.needsTranslation).toBe(true);
+            expect(EditorTree.findNode(presenter.vm.tree, "n")?.needsTranslation).toBe(true);
             await presenter.save();
 
-            const saved = findNode(presenter.vm.tree, "n");
+            const saved = EditorTree.findNode(presenter.vm.tree, "n");
             expect(saved?.title).toBe("Übersetzt");
             expect(saved?.needsTranslation).toBeUndefined();
         });
@@ -605,7 +604,7 @@ describe("MenuEditorPresenter save and publish", () => {
 
             expect(notifier.error).toHaveBeenCalledWith("Network request failed.");
             expect(presenter.vm.dirty).toBe(true);
-            expect(findNode(presenter.vm.tree, "e")?.title).toBe("Contact");
+            expect(EditorTree.findNode(presenter.vm.tree, "e")?.title).toBe("Contact");
             expect(presenter.vm.saving).toBe(false);
 
             echoSave({});
@@ -1035,7 +1034,7 @@ describe("MenuEditorPresenter save and publish", () => {
             const working = presenter.vm.tree;
             await presenter.save();
 
-            const edits = describeUnsavedEdits({
+            const edits = UnsavedEdits.describe({
                 loaded,
                 working,
                 typeLabel: type => type,
@@ -1104,7 +1103,7 @@ describe("MenuEditorPresenter save and publish", () => {
             if (dialog?.kind !== "stale") {
                 throw new Error("Expected the stale dialog.");
             }
-            expect(notifier.copyText).toHaveBeenCalledWith(unsavedEditsAsText(dialog.edits));
+            expect(notifier.copyText).toHaveBeenCalledWith(UnsavedEdits.asText(dialog.edits));
             expect(notifier.copyText).toHaveBeenCalledWith("Contact — Title: Contact");
             expect(notifier.success).toHaveBeenCalledWith("Edits copied.");
         });
@@ -1166,7 +1165,7 @@ describe("MenuEditorPresenter save and publish", () => {
             expect(getMenu).toHaveBeenLastCalledWith("main", "latest");
             expect(presenter.vm.dialog).toBeNull();
             expect(presenter.vm.dirty).toBe(false);
-            expect(findNode(presenter.vm.tree, "e")?.title).toBe("E");
+            expect(EditorTree.findNode(presenter.vm.tree, "e")?.title).toBe("E");
         });
     });
 

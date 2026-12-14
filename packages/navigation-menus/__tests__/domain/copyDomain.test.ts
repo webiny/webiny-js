@@ -7,7 +7,7 @@ import { MenuTreeHash } from "~/api/domain/MenuTreeHash.js";
 import { NodeTextHash } from "~/api/domain/NodeTextHash.js";
 import { TranslationFlags } from "~/api/domain/TranslationFlags.js";
 import { CopyPublish } from "~/api/domain/CopyPublish.js";
-import { generateNodeId } from "~/api/domain/generateNodeId.js";
+import { MenuNodeId } from "~/shared/MenuNodeId.js";
 import { MenuTree } from "~/api/domain/MenuTree.js";
 import { MenuWatchIds } from "~/api/domain/MenuWatchIds.js";
 import { SyncErrorMessage } from "~/api/domain/SyncErrorMessage.js";
@@ -123,11 +123,11 @@ describe("copy domain helpers", () => {
         expect(CopyPublish.isPublishingMode(undefined)).toBe(false);
     });
 
-    it("generateNodeId matches the pattern", () => {
-        const id = generateNodeId();
+    it("MenuNodeId.generate matches the pattern", () => {
+        const id = MenuNodeId.generate();
         expect(id).toMatch(/^[0-9a-f]{32}$/);
         expect(NODE_ID_PATTERN.test(id)).toBe(true);
-        expect(generateNodeId()).not.toBe(id);
+        expect(MenuNodeId.generate()).not.toBe(id);
     });
 
     it("MenuTree.toSourceTree drops tombstones and strips sync fields", () => {

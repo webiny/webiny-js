@@ -1,4 +1,4 @@
-import type { ListPreviewState } from "~/admin/domain/menuTree/toTreeNodes.js";
+import type { ListPreviewState } from "~/admin/domain/menuTree/EditorTreeRows.js";
 import type { GeneratedRowsVm } from "./abstractions.js";
 
 /**

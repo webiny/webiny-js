@@ -2,7 +2,7 @@ import type { NavigationMenuNode } from "~/api/contracts/index.js";
 import { MenuNodeSyncFields } from "./MenuNodeSyncFields.js";
 import { MenuTree } from "./MenuTree.js";
 import { MenuValue } from "./MenuValue.js";
-import { movedNodeIds } from "./movedNodeIds.js";
+import { MovedNodeIds } from "~/shared/MovedNodeIds.js";
 
 export interface MergeEditorSyncFieldsInput {
     tree: NavigationMenuNode[];
@@ -32,7 +32,7 @@ export class EditorSyncFieldsMerger {
             return EditorSyncFieldsMerger.stripTree(tree);
         }
 
-        const moved = movedNodeIds(tree, input.previousTree);
+        const moved = MovedNodeIds.between(tree, input.previousTree);
         const presentIds = new Set<string>();
 
         const mergeTree = (nodes: NavigationMenuNode[]): NavigationMenuNode[] =>

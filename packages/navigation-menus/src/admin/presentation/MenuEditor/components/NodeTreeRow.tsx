@@ -16,8 +16,8 @@ import { ReactComponent as AddIcon } from "@webiny/icons/add.svg";
 import { ReactComponent as ErrorIcon } from "@webiny/icons/error_outline.svg";
 import type { ListNodeQueryError } from "~/admin/domain/ListNodePreview.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
-import type { EditorTreeRowData } from "~/admin/domain/menuTree/toTreeNodes.js";
-import { countDescendants } from "~/admin/domain/menuTree/treeQueries.js";
+import type { EditorTreeRowData } from "~/admin/domain/menuTree/EditorTreeRows.js";
+import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
 import { DisabledWithReason } from "~/admin/presentation/components/DisabledWithReason.js";
 import type { IMenuEditorPresenter } from "../abstractions.js";
 import { listPreviewStates } from "../GeneratedRows/listPreviewStates.js";
@@ -70,7 +70,7 @@ const HandMadeRow = createReactiveComponent(({ presenter, node }: HandMadeRowPro
     // An unknown type names its descendants in its text, not in a count.
     let collapsedDescendants: number | null = null;
     if (nodeType !== null && !expanded && node.children.length > 0) {
-        collapsedDescendants = countDescendants(node);
+        collapsedDescendants = EditorTree.countDescendants(node);
     }
     const tags = rowFlags({
         node,
@@ -159,7 +159,7 @@ const HandMadeRow = createReactiveComponent(({ presenter, node }: HandMadeRowPro
                 />
             ))}
             {nodeType === null ? (
-                <Text size={"sm"}>{hiddenText(countDescendants(node))}</Text>
+                <Text size={"sm"}>{hiddenText(EditorTree.countDescendants(node))}</Text>
             ) : null}
             {selected ? (
                 // `ButtonGroup` centres the actions on the row's icon and title.

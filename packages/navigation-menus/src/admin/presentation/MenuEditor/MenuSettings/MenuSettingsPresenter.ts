@@ -26,7 +26,7 @@ import { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstraction
 import { LoadMenuSettingsUseCase } from "~/admin/features/LoadMenuSettings/abstractions.js";
 import { NavigationMenuPermissions } from "~/admin/features/NavigationMenuPermissions/abstractions.js";
 import { SettingKeySegments } from "~/admin/features/SettingKeySegments/abstractions.js";
-import { matchesSettingsFieldKey } from "~/shared/settingsKeys.js";
+import { SettingsKey } from "~/shared/SettingsKey.js";
 import { IdentifierCheck } from "../../IdentifierCheck/IdentifierCheck.js";
 import type { IdentifierState } from "../../IdentifierCheck/IdentifierState.js";
 import { SettingSegmentsLoader } from "../../Settings/SettingSegmentsLoader.js";
@@ -328,7 +328,7 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         if (exact) {
             return exact;
         }
-        const wildcard = fields.find(field => matchesSettingsFieldKey(field.key, settingKey));
+        const wildcard = fields.find(field => SettingsKey.matchesFieldKey(field.key, settingKey));
         return wildcard ? { ...wildcard, key: settingKey } : null;
     }
 
@@ -344,7 +344,8 @@ class MenuSettingsPresenterImpl implements IMenuSettingsPresenter {
         }
         const wildcard = fields.find(
             field =>
-                field.key.split(".").includes("*") && matchesSettingsFieldKey(field.key, firstKey)
+                field.key.split(".").includes("*") &&
+                SettingsKey.matchesFieldKey(field.key, firstKey)
         );
         if (!wildcard) {
             return own;

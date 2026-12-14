@@ -1,7 +1,7 @@
 import { Result } from "@webiny/feature/admin";
 import { DomainError } from "@webiny/feature/admin";
 import type { FolderOption } from "~/admin/domain/FolderOption.js";
-import { folderPaths } from "~/admin/domain/folderPaths.js";
+import { FolderPaths } from "~/admin/domain/FolderPaths.js";
 import { ListFolderOptionsGateway } from "./abstractions.js";
 import { ListFolderOptionsRepository as RepositoryAbstraction } from "./abstractions.js";
 
@@ -36,7 +36,7 @@ class ListFolderOptionsRepositoryImpl implements RepositoryAbstraction.Interface
         let options: FolderOption[];
         try {
             const paths = await this.gateway.execute(type);
-            options = folderPaths(paths);
+            options = FolderPaths.toOptions(paths);
         } catch (error) {
             return Result.fail(DomainError.from(error));
         }

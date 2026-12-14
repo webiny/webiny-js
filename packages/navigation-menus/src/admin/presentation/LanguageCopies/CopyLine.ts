@@ -3,8 +3,8 @@ import type { MenuSourceChange } from "~/admin/domain/MenuSourceChange.js";
 import type { MenuSourceChangeKind } from "~/admin/domain/MenuSourceChange.js";
 import type { SyncMode } from "~/admin/domain/SyncMode.js";
 import { SYNC_MODE_OPTIONS } from "~/admin/domain/syncModeOptions.js";
-import { menuActionState } from "../menuActionState.js";
-import type { MenuActionSubject } from "../menuActionState.js";
+import { MenuActionState } from "../MenuActionState.js";
+import type { MenuActionSubject } from "../MenuActionState.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
 import { STATUS_TAGS } from "../statusTag.js";
 import { STATUS_LIGHT } from "../statusTag.js";
@@ -92,7 +92,7 @@ export class CopyLine {
             duplicate: null,
             hasUnsavedChanges: this.input.dirty
         };
-        const actions = menuActionState(subject, this.input.permissions);
+        const actions = MenuActionState.from(subject, this.input.permissions);
         let canDetach = actions.canDetach;
         let detachDisabledReason = actions.detachDisabledReason;
         if (canDetach && this.input.saving) {

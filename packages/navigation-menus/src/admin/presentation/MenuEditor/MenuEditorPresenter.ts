@@ -26,33 +26,15 @@ import type { MenuWriteResult } from "~/admin/domain/MenuDetails.js";
 import { LanguageOptionText } from "~/admin/domain/LanguageOptionText.js";
 import type { NavigationMenuStaleErrorData } from "~/admin/domain/errors.js";
 import type { NavigationMenuValidationIssue } from "~/admin/domain/errors.js";
-import { canHaveChildren } from "~/admin/domain/menuTree/canMoveTo.js";
-import { canMoveTo } from "~/admin/domain/menuTree/canMoveTo.js";
+import { EditorTree } from "~/admin/domain/menuTree/EditorTree.js";
+import { EditorTreeMoves } from "~/admin/domain/menuTree/EditorTreeMoves.js";
 import type { EditorNode } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodeKindResolver } from "~/admin/domain/menuTree/EditorNode.js";
 import type { NodePosition } from "~/admin/domain/menuTree/EditorNode.js";
-import { indentPosition } from "~/admin/domain/menuTree/movePositions.js";
-import { isSamePosition } from "~/admin/domain/menuTree/movePositions.js";
-import { moveDownPosition } from "~/admin/domain/menuTree/movePositions.js";
-import { moveUpPosition } from "~/admin/domain/menuTree/movePositions.js";
-import { outdentPosition } from "~/admin/domain/menuTree/movePositions.js";
-import type { UnsavedEdit } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
-import { describeUnsavedEdits } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
-import { unsavedEditsAsText } from "~/admin/domain/menuTree/describeUnsavedEdits.js";
-import { splitTombstones } from "~/admin/domain/menuTree/splitTombstones.js";
-import type { EditorNodePatch } from "~/admin/domain/menuTree/treeEdits.js";
-import { insertNode } from "~/admin/domain/menuTree/treeEdits.js";
-import { moveNode } from "~/admin/domain/menuTree/treeEdits.js";
-import { removeNode } from "~/admin/domain/menuTree/treeEdits.js";
-import { updateNode as updateTreeNode } from "~/admin/domain/menuTree/treeEdits.js";
-import { liftChildren } from "~/admin/domain/menuTree/treeEdits.js";
-import { countDescendants } from "~/admin/domain/menuTree/treeQueries.js";
-import { countListNodes } from "~/admin/domain/menuTree/treeQueries.js";
-import { depthOf } from "~/admin/domain/menuTree/treeQueries.js";
-import { findNode } from "~/admin/domain/menuTree/treeQueries.js";
-import { listNodesInOrder } from "~/admin/domain/menuTree/treeQueries.js";
-import { nodePath } from "~/admin/domain/menuTree/treeQueries.js";
-import { visibleOrder } from "~/admin/domain/menuTree/treeQueries.js";
+import type { UnsavedEdit } from "~/admin/domain/menuTree/UnsavedEdits.js";
+import { UnsavedEdits } from "~/admin/domain/menuTree/UnsavedEdits.js";
+import type { EditorNodePatch } from "~/admin/domain/menuTree/EditorTreeEdits.js";
+import { EditorTreeEdits } from "~/admin/domain/menuTree/EditorTreeEdits.js";
 import type { NodeFieldsData } from "~/admin/domain/NodeFieldDefinition.js";
 import type { NodeTypeInfo } from "~/admin/domain/NodeTypeInfo.js";
 import type { SettingsWarning } from "~/admin/domain/settings/SettingsWarning.js";
@@ -66,7 +48,7 @@ import { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js
 import { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import { UpdateMenuUseCase } from "~/admin/features/UpdateMenu/abstractions.js";
 import type { UpdateMenuInput } from "~/admin/features/UpdateMenu/abstractions.js";
-import { generateNodeId } from "~/shared/menuTree.js";
+import { MenuNodeId } from "~/shared/MenuNodeId.js";
 import { MAX_LIST_NODES } from "~/shared/menuTree.js";
 import { MAX_NODE_DEPTH } from "~/shared/menuTree.js";
 import { MenuEditorPresenter as Abstraction } from "./abstractions.js";
@@ -85,10 +67,9 @@ import { DeleteMenuPresenter } from "../Lifecycle/DeleteMenu/abstractions.js";
 import type { MenuDeleteBlockedCopy } from "../Lifecycle/DeleteMenu/abstractions.js";
 import { BlockedCopy } from "../Lifecycle/DeleteMenu/BlockedCopy.js";
 import { detachCopyText } from "../Lifecycle/detachCopyText.js";
-import { menuActionState } from "../menuActionState.js";
-import type { MenuActionPermissions } from "../menuActionState.js";
-import type { MenuActionState } from "../menuActionState.js";
-import type { MenuActionSubject } from "../menuActionState.js";
+import { MenuActionState } from "../MenuActionState.js";
+import type { MenuActionPermissions } from "../MenuActionState.js";
+import type { MenuActionSubject } from "../MenuActionState.js";
 import { CopyEditorPresenter } from "./CopyEditor/abstractions.js";
 import type { CopyEditorHost } from "./CopyEditorHost.js";
 import { SHARED_REASONS } from "../sharedReasons.js";
@@ -398,7 +379,7 @@ class MenuEditorPresenterImpl
     }
 
     keepForm(nodeId: string, state: KeptFormState | null): void {
-        if (this.readOnlyReason() !== null || !findNode(this.tree, nodeId)) {
+        if (this.readOnlyReason() !== null || !EditorTree.findNode(this.tree, nodeId)) {
             return;
         }
         const current = Object.hasOwn(this.keptForms, nodeId) ? this.keptForms[nodeId] : null;
@@ -430,7 +411,7 @@ class MenuEditorPresenterImpl
         const token = this.token;
         const readOnlyReason = this.readOnlyReason();
         const isCopy = record !== null && record.source !== null;
-        const listNodeCount = countListNodes(this.tree, this.kinds());
+        const listNodeCount = EditorTree.countListNodes(this.tree, this.kinds());
         const actions = this.actionState();
         return {
             loading: this.loading,
@@ -542,7 +523,7 @@ class MenuEditorPresenterImpl
         // A failed language read leaves the editor without names: the codes are the labels.
         const languageList = languagesResult?.isOk() ? languagesResult.value : null;
         runInAction(() => {
-            const { tree, tombstones } = splitTombstones(details.menu.tree);
+            const { tree, tombstones } = EditorTree.splitTombstones(details.menu.tree);
             const isRevisionView =
                 input.revision !== null && input.revision !== details.token.latestRevisionId;
 
@@ -601,7 +582,7 @@ class MenuEditorPresenterImpl
         if (nodeId === null) {
             return;
         }
-        const ancestorIds = nodePath(this.tree, nodeId).map(ancestor => ancestor.id);
+        const ancestorIds = EditorTree.nodePath(this.tree, nodeId).map(ancestor => ancestor.id);
         this.reveal(ancestorIds);
     }
 
@@ -617,7 +598,7 @@ class MenuEditorPresenterImpl
     }
 
     refreshPreview(nodeId: string): void {
-        const node = findNode(this.tree, nodeId);
+        const node = EditorTree.findNode(this.tree, nodeId);
         if (!node || !this.kinds().expands(node.type)) {
             return;
         }
@@ -632,11 +613,13 @@ class MenuEditorPresenterImpl
             this.dialog = { kind: "addNode", parentId, positionText: TOP_LEVEL_TEXT };
             return;
         }
-        const parent = findNode(this.tree, parentId);
+        const parent = EditorTree.findNode(this.tree, parentId);
         if (!parent || this.addChildDisabledReason(parentId) !== null) {
             return;
         }
-        const path = [...nodePath(this.tree, parentId), parent].map(item => this.nodeTitle(item));
+        const path = [...EditorTree.nodePath(this.tree, parentId), parent].map(item =>
+            this.nodeTitle(item)
+        );
         this.dialog = {
             kind: "addNode",
             parentId,
@@ -652,23 +635,29 @@ class MenuEditorPresenterImpl
         if (!nodeType) {
             return;
         }
-        if (nodeType.expands && countListNodes(this.tree, this.kinds()) >= MAX_LIST_NODES) {
+        if (
+            nodeType.expands &&
+            EditorTree.countListNodes(this.tree, this.kinds()) >= MAX_LIST_NODES
+        ) {
             return;
         }
         if (parentId !== null) {
-            if (!findNode(this.tree, parentId) || this.addChildDisabledReason(parentId) !== null) {
+            if (
+                !EditorTree.findNode(this.tree, parentId) ||
+                this.addChildDisabledReason(parentId) !== null
+            ) {
                 return;
             }
         }
         const node: EditorNode = {
-            id: generateNodeId(),
+            id: MenuNodeId.generate(),
             type,
             title: "",
             data: nodeType.config?.defaultData?.() ?? {},
             extensions: {},
             children: []
         };
-        this.tree = insertNode(this.tree, node, parentId);
+        this.tree = EditorTreeEdits.insertNode(this.tree, node, parentId);
         if (this.dialog?.kind === "addNode") {
             this.dialog = null;
         }
@@ -681,7 +670,7 @@ class MenuEditorPresenterImpl
         if (this.editingBlocked()) {
             return;
         }
-        const node = findNode(this.tree, id);
+        const node = EditorTree.findNode(this.tree, id);
         if (!node) {
             return;
         }
@@ -690,7 +679,7 @@ class MenuEditorPresenterImpl
                 kind: "deleteNode",
                 nodeId: id,
                 title: this.nodeTitle(node),
-                descendants: countDescendants(node)
+                descendants: EditorTree.countDescendants(node)
             };
             return;
         }
@@ -713,7 +702,7 @@ class MenuEditorPresenterImpl
         if (this.editingBlocked()) {
             return null;
         }
-        const node = findNode(this.tree, id);
+        const node = EditorTree.findNode(this.tree, id);
         const nodeType = this.nodeTypes().find(item => item.type === type);
         if (!node || !nodeType || node.type === type) {
             return null;
@@ -759,7 +748,7 @@ class MenuEditorPresenterImpl
         if (this.editingBlocked()) {
             return;
         }
-        const node = findNode(this.tree, dialog.nodeId);
+        const node = EditorTree.findNode(this.tree, dialog.nodeId);
         const nodeType = this.nodeTypes().find(item => item.type === dialog.type);
         if (!node || !nodeType || this.typeChangeRefusal(node, nodeType) !== null) {
             return;
@@ -769,7 +758,7 @@ class MenuEditorPresenterImpl
             if (this.expandedIds.includes(node.id)) {
                 this.applyExpanded(this.expandedIds.filter(item => item !== node.id));
             }
-            this.tree = liftChildren(this.tree, node.id);
+            this.tree = EditorTreeEdits.liftChildren(this.tree, node.id);
         }
         this.applyTypeChange(node.id, nodeType);
     }
@@ -782,7 +771,7 @@ class MenuEditorPresenterImpl
         if (this.editingBlocked() || this.moveDisabledReason() !== null) {
             return false;
         }
-        const node = findNode(this.tree, id);
+        const node = EditorTree.findNode(this.tree, id);
         if (!node || !this.canApplyMove(id, to)) {
             return false;
         }
@@ -825,7 +814,7 @@ class MenuEditorPresenterImpl
 
     selectSibling(direction: SiblingDirection): boolean {
         const filterIds = this.filterIds();
-        const order = visibleOrder(
+        const order = EditorTree.visibleOrder(
             this.tree,
             new Set(this.expandedIds),
             filterIds ? new Set(filterIds) : null
@@ -855,7 +844,9 @@ class MenuEditorPresenterImpl
         // In the filter, a node with a child in the filter is an ancestor of a match.
         const filtered = new Set(filterIds);
         const ancestorIds = filterIds.filter(id =>
-            (findNode(this.tree, id)?.children ?? []).some(child => filtered.has(child.id))
+            (EditorTree.findNode(this.tree, id)?.children ?? []).some(child =>
+                filtered.has(child.id)
+            )
         );
         this.reveal(ancestorIds);
     }
@@ -864,7 +855,7 @@ class MenuEditorPresenterImpl
         if (this.editingBlocked()) {
             return;
         }
-        this.tree = updateTreeNode(this.tree, id, patch);
+        this.tree = EditorTreeEdits.updateNode(this.tree, id, patch);
         // A list node's count is of its old query; a type change passes here.
         if (Object.hasOwn(patch, "data")) {
             this.generated.clearCounts([id]);
@@ -883,7 +874,7 @@ class MenuEditorPresenterImpl
         }
         let tree = this.tree;
         for (const id of ids) {
-            tree = updateTreeNode(tree, id, patch);
+            tree = EditorTreeEdits.updateNode(tree, id, patch);
         }
         this.tree = tree;
     }
@@ -927,8 +918,8 @@ class MenuEditorPresenterImpl
     }
 
     isNodeDataUnchanged(nodeId: string): boolean {
-        const node = findNode(this.tree, nodeId);
-        const loaded = findNode(this.loadedTree, nodeId);
+        const node = EditorTree.findNode(this.tree, nodeId);
+        const loaded = EditorTree.findNode(this.loadedTree, nodeId);
         if (!node || !loaded) {
             return false;
         }
@@ -962,7 +953,7 @@ class MenuEditorPresenterImpl
     }
 
     addChildDisabledReason(id: string): string | null {
-        const node = findNode(this.tree, id);
+        const node = EditorTree.findNode(this.tree, id);
         if (!node) {
             return null;
         }
@@ -970,10 +961,10 @@ class MenuEditorPresenterImpl
         if (!kinds.isKnown(node.type)) {
             return UNKNOWN_TYPE_REASON;
         }
-        if (!canHaveChildren(node, kinds)) {
+        if (!EditorTree.canHaveChildren(node, kinds)) {
             return LIST_CHILDREN_REASON;
         }
-        if (depthOf(this.tree, id) >= MAX_NODE_DEPTH) {
+        if (EditorTree.depthOf(this.tree, id) >= MAX_NODE_DEPTH) {
             return DEPTH_REASON;
         }
         return null;
@@ -1110,7 +1101,7 @@ class MenuEditorPresenterImpl
         }
         const edits = this.dialog?.kind === "stale" ? this.dialog.edits : this.unsavedEdits();
         try {
-            await notifier.copyText(unsavedEditsAsText(edits));
+            await notifier.copyText(UnsavedEdits.asText(edits));
         } catch {
             // A denied or missing clipboard; the stale dialog stays open, so the edits stay listed.
             notifier.error(EDITS_NOT_COPIED_TEXT);
@@ -1397,7 +1388,7 @@ class MenuEditorPresenterImpl
             viewingRevision: this.viewingRevision !== null
         };
         const permissions = this.actionPermissions();
-        return menuActionState(subject, permissions);
+        return MenuActionState.from(subject, permissions);
     }
 
     private actionPermissions(): MenuActionPermissions {
@@ -1481,7 +1472,7 @@ class MenuEditorPresenterImpl
         return Object.keys(this.keptForms).some(id => {
             const state = this.keptForms[id].state;
             return (
-                findNode(this.tree, id) !== null &&
+                EditorTree.findNode(this.tree, id) !== null &&
                 KeptRowsReport.isPendingRows(state) &&
                 state.length > 0
             );
@@ -1587,25 +1578,25 @@ class MenuEditorPresenterImpl
 
     /** Working and loaded trees become the given one; selection and open state kept by id. */
     private replaceTree(menuTree: EditorNode[]): void {
-        const { tree, tombstones } = splitTombstones(menuTree);
+        const { tree, tombstones } = EditorTree.splitTombstones(menuTree);
         // A count is of the read data: it goes when the node left or its data changed.
         const previous = this.tree;
         const staleCounts = Object.keys(this.generated.vm.lastCounts).filter(id => {
-            const next = findNode(tree, id);
+            const next = EditorTree.findNode(tree, id);
             if (!next) {
                 return true;
             }
-            const previousData = findNode(previous, id)?.data;
+            const previousData = EditorTree.findNode(previous, id)?.data;
             return !compareStructural(next.data, previousData);
         });
         this.generated.clearCounts(staleCounts);
         this.tree = tree;
         this.loadedTree = tree;
         this.tombstones = tombstones;
-        if (this.selectedId !== null && !findNode(tree, this.selectedId)) {
+        if (this.selectedId !== null && !EditorTree.findNode(tree, this.selectedId)) {
             this.selectedId = null;
         }
-        const expandedIds = this.expandedIds.filter(id => findNode(tree, id) !== null);
+        const expandedIds = this.expandedIds.filter(id => EditorTree.findNode(tree, id) !== null);
         if (expandedIds.length !== this.expandedIds.length) {
             this.expandedIds = expandedIds;
         }
@@ -1631,7 +1622,7 @@ class MenuEditorPresenterImpl
         if (!adoptsWriteMenu(result)) {
             return;
         }
-        const { tree, tombstones } = splitTombstones(result.menu.tree);
+        const { tree, tombstones } = EditorTree.splitTombstones(result.menu.tree);
         this.menu = result.menu;
         this.draft.adoptLoaded(result.menu);
         this.loadedTree = tree;
@@ -1745,7 +1736,7 @@ class MenuEditorPresenterImpl
     private unsavedEdits(): UnsavedEdit[] {
         const fields = this.nodeFields.fields;
         const draftEdits = this.draft.edits(key => this.menuSettings.fieldFor(key)?.label ?? key);
-        const treeEdits = describeUnsavedEdits({
+        const treeEdits = UnsavedEdits.describe({
             loaded: this.loadedTree,
             working: this.tree,
             typeLabel: type => this.typeLabel(type),
@@ -1794,13 +1785,13 @@ class MenuEditorPresenterImpl
     private movePosition(id: string, direction: MoveDirection): NodePosition | null {
         switch (direction) {
             case "up":
-                return moveUpPosition(this.tree, id);
+                return EditorTreeMoves.moveUpPosition(this.tree, id);
             case "down":
-                return moveDownPosition(this.tree, id);
+                return EditorTreeMoves.moveDownPosition(this.tree, id);
             case "indent":
-                return indentPosition(this.tree, id);
+                return EditorTreeMoves.indentPosition(this.tree, id);
             case "outdent":
-                return outdentPosition(this.tree, id);
+                return EditorTreeMoves.outdentPosition(this.tree, id);
         }
     }
 
@@ -1809,7 +1800,7 @@ class MenuEditorPresenterImpl
      * API rejects a bigger batch and would fail every node in it.
      */
     private listNodesOf(ids: string[]): EditorNode[] {
-        return listNodesInOrder(this.tree, this.kinds())
+        return EditorTree.listNodesInOrder(this.tree, this.kinds())
             .filter(node => ids.includes(node.id))
             .slice(0, MAX_LIST_NODES);
     }
@@ -1825,12 +1816,12 @@ class MenuEditorPresenterImpl
     private applyExpanded(ids: string[]): void {
         const kinds = this.kinds();
         const previous = this.expandedIds;
-        const next = [...new Set(ids)].filter(id => findNode(this.tree, id) !== null);
+        const next = [...new Set(ids)].filter(id => EditorTree.findNode(this.tree, id) !== null);
         this.expandedIds = next;
         const opened = this.listNodesOf(next.filter(id => !previous.includes(id)));
         void this.generated.load(this.generatedRowsLoadInput(opened));
         for (const id of previous) {
-            const node = findNode(this.tree, id);
+            const node = EditorTree.findNode(this.tree, id);
             if (!next.includes(id) && (!node || kinds.expands(node.type))) {
                 this.generated.drop(id);
             }
@@ -1839,19 +1830,22 @@ class MenuEditorPresenterImpl
 
     /** `moveNode` drops the subtree on an unknown or descendant target, so every move passes here first. */
     private canApplyMove(id: string, to: NodePosition): boolean {
-        if (isSamePosition(this.tree, id, to)) {
+        if (EditorTreeMoves.isSamePosition(this.tree, id, to)) {
             return false;
         }
-        return canMoveTo(this.tree, id, to, this.kinds()) === null;
+        return EditorTreeMoves.canMoveTo(this.tree, id, to, this.kinds()) === null;
     }
 
     /** Opens the new parent with its ancestors, so the moved node stays visible. */
     private applyMove(id: string, to: NodePosition): void {
-        this.tree = moveNode(this.tree, id, to);
+        this.tree = EditorTreeEdits.moveNode(this.tree, id, to);
         if (to.parentId === null) {
             return;
         }
-        const openIds = [...nodePath(this.tree, to.parentId).map(item => item.id), to.parentId];
+        const openIds = [
+            ...EditorTree.nodePath(this.tree, to.parentId).map(item => item.id),
+            to.parentId
+        ];
         const missing = openIds.filter(item => !this.expandedIds.includes(item));
         if (missing.length > 0) {
             this.expandedIds = [...this.expandedIds, ...missing];
@@ -1865,7 +1859,7 @@ class MenuEditorPresenterImpl
             return UNKNOWN_TYPE_REASON;
         }
         if (nodeType.expands && !kinds.expands(node.type)) {
-            const listNodeCount = countListNodes(this.tree, kinds);
+            const listNodeCount = EditorTree.countListNodes(this.tree, kinds);
             if (listNodeCount >= MAX_LIST_NODES) {
                 return listLimitRefusal(listNodeCount);
             }
@@ -1903,25 +1897,29 @@ class MenuEditorPresenterImpl
      * open rows close and their previews go (through `applyExpanded`).
      */
     private removeFromTree(id: string): void {
-        const removed = findNode(this.tree, id);
-        const path = nodePath(this.tree, id);
+        const removed = EditorTree.findNode(this.tree, id);
+        const path = EditorTree.nodePath(this.tree, id);
         const parentId = path.length > 0 ? path[path.length - 1].id : null;
         const selectionRemoved =
             this.selectedId !== null &&
             (this.selectedId === id ||
-                nodePath(this.tree, this.selectedId).some(item => item.id === id));
-        this.tree = removeNode(this.tree, id);
+                EditorTree.nodePath(this.tree, this.selectedId).some(item => item.id === id));
+        this.tree = EditorTreeEdits.removeNode(this.tree, id);
         if (selectionRemoved) {
             this.selectedId = parentId;
         }
         if (removed) {
             const subtree = [removed];
             const keptIds = [...Object.keys(this.keptForms), ...this.fixErrorIds];
-            const removedKept = keptIds.filter(item => findNode(subtree, item) !== null);
+            const removedKept = keptIds.filter(item => EditorTree.findNode(subtree, item) !== null);
             this.dropKeptForms(removedKept);
-            this.applyExpanded(this.expandedIds.filter(item => findNode(subtree, item) === null));
+            this.applyExpanded(
+                this.expandedIds.filter(item => EditorTree.findNode(subtree, item) === null)
+            );
             const counted = Object.keys(this.generated.vm.lastCounts);
-            const removedCounts = counted.filter(item => findNode(subtree, item) !== null);
+            const removedCounts = counted.filter(
+                item => EditorTree.findNode(subtree, item) !== null
+            );
             this.generated.clearCounts(removedCounts);
         }
     }

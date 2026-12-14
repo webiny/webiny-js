@@ -3,22 +3,19 @@ import { observableRef } from "mobx";
 import type { QueryField } from "~/admin/domain/listQuery/QueryField.js";
 import type { ConditionMatch } from "~/admin/domain/listQuery/QueryRow.js";
 import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
-import type { ConditionErrors } from "~/admin/domain/listQuery/conditionErrors.js";
-import { conditionErrors } from "~/admin/domain/listQuery/conditionErrors.js";
-import { conditionKey } from "~/admin/domain/listQuery/conditionKey.js";
-import { toConditionValue } from "~/admin/domain/listQuery/conditionValue.js";
-import type { WhereLayout } from "~/admin/domain/listQuery/conditionsToWhere.js";
-import type { WrittenWhere } from "~/admin/domain/listQuery/conditionsToWhere.js";
-import { conditionsToWhere } from "~/admin/domain/listQuery/conditionsToWhere.js";
-import { createRowKey } from "~/admin/domain/listQuery/createRowKey.js";
+import type { ConditionErrors } from "~/admin/domain/listQuery/ConditionErrors.js";
+import { WhereErrorPaths } from "~/admin/domain/listQuery/WhereErrorPaths.js";
+import { ConditionKey } from "~/admin/domain/listQuery/ConditionKey.js";
+import { ConditionInput } from "~/admin/domain/listQuery/ConditionInput.js";
+import type { WhereLayout } from "~/admin/domain/listQuery/WhereLayout.js";
+import type { WrittenWhere } from "~/admin/domain/listQuery/ListQueryWhere.js";
+import { ListQueryWhere } from "~/admin/domain/listQuery/ListQueryWhere.js";
+import { QueryRowKey } from "~/admin/domain/listQuery/QueryRowKey.js";
 import { EmptyValueText } from "~/admin/domain/listQuery/EmptyValueText.js";
 import { MAX_CONDITION_ROWS } from "~/admin/domain/listQuery/maxConditionRows.js";
 import type { PendingRow } from "~/admin/domain/listQuery/PendingRow.js";
-import { parseRawWhere } from "~/admin/domain/listQuery/parseRawWhere.js";
-import { readConditionKey } from "~/admin/domain/listQuery/readConditionKey.js";
-import { rowUnavailable } from "~/admin/domain/listQuery/rowUnavailable.js";
-import { valueInputKind } from "~/admin/domain/listQuery/valueInputKind.js";
-import { whereToConditions } from "~/admin/domain/listQuery/whereToConditions.js";
+import { RawWhere } from "~/admin/domain/listQuery/RawWhere.js";
+import { RowAvailability } from "~/admin/domain/listQuery/RowAvailability.js";
 import type { ListQueryMode } from "./ListQueryMode.js";
 import { whereKey } from "./whereKey.js";
 
@@ -50,11 +47,11 @@ const prettyJson = (where: unknown): string => {
 /** Recomputes a row's availability against the described fields. */
 const markRow = (row: QueryRow, fields: QueryField[]): QueryRow => {
     if (!row.filled) {
-        const unavailable = rowUnavailable(row.fieldId, row.operator, fields);
+        const unavailable = RowAvailability.of(row.fieldId, row.operator, fields);
         return { ...row, unavailable };
     }
-    const key = conditionKey(row.fieldId, row.operator);
-    const parsed = readConditionKey(key, row.value, fields);
+    const key = ConditionKey.of(row.fieldId, row.operator);
+    const parsed = ConditionKey.read(key, row.value, fields);
     return { ...row, ...parsed };
 };
 
@@ -133,7 +130,7 @@ export class ListQueryState {
                 continue;
             }
             const field = this.fieldOf(row.fieldId);
-            if (field && valueInputKind(field, row.operator) !== "none") {
+            if (field && ConditionInput.kindOf(field, row.operator) !== "none") {
                 keys.push(row.key);
             }
         }
@@ -164,7 +161,7 @@ export class ListQueryState {
      */
     public written(): WrittenWhere {
         const extra = this.match === "all" ? this.extra : null;
-        const written = conditionsToWhere(this.rows, this.match, extra);
+        const written = ListQueryWhere.write(this.rows, this.match, extra);
         if (this.mode === "raw" || !this.representable || !this.edited) {
             return { where: this.rawWhere, layout: this.readLayout ?? written.layout };
         }
@@ -177,7 +174,7 @@ export class ListQueryState {
      */
     public errorsFor(errors: Record<string, string>): ConditionErrors {
         const layout = this.written().layout;
-        const result = conditionErrors(errors, layout);
+        const result = WhereErrorPaths.map(errors, layout);
         const empty: Record<string, string> = {};
         const unfinished = this.unfinished;
         for (const row of this.rows) {
@@ -185,7 +182,7 @@ export class ListQueryState {
                 continue;
             }
             const field = this.fieldOf(row.fieldId);
-            const kind = field ? valueInputKind(field, row.operator) : "none";
+            const kind = field ? ConditionInput.kindOf(field, row.operator) : "none";
             const text = EmptyValueText.for(kind).text;
             if (text) {
                 empty[row.key] = text;
@@ -276,7 +273,7 @@ export class ListQueryState {
             return;
         }
         const row: QueryRow = {
-            key: createRowKey(),
+            key: QueryRowKey.create(),
             fieldId: field.id,
             operator: field.operators[0],
             value: null,
@@ -317,9 +314,9 @@ export class ListQueryState {
         if (!row || !field) {
             return;
         }
-        const before = valueInputKind(field, row.operator);
-        const after = valueInputKind(field, operator);
-        const unavailable = rowUnavailable(field.id, operator, this.fields ?? []);
+        const before = ConditionInput.kindOf(field, row.operator);
+        const after = ConditionInput.kindOf(field, operator);
+        const unavailable = RowAvailability.of(field.id, operator, this.fields ?? []);
         if (after === "none") {
             this.updateRow(key, {
                 operator,
@@ -351,14 +348,14 @@ export class ListQueryState {
         if (!row || !field) {
             return;
         }
-        const value = toConditionValue(field, row.operator, input);
+        const value = ConditionInput.toValue(field, row.operator, input);
         this.updateRow(key, {
             value: value ?? null,
             filled: value !== undefined,
             untouched: false,
             input
         });
-        const kind = valueInputKind(field, row.operator);
+        const kind = ConditionInput.kindOf(field, row.operator);
         const refused = Array.isArray(input) && input.length > 0 && value === undefined;
         if (kind === "numberList" && refused) {
             this.inputErrors = { ...this.inputErrors, [key]: NUMBERS_ONLY_TEXT };
@@ -419,7 +416,7 @@ export class ListQueryState {
     /** Text that parses is applied and reported to `onRawCommit`; invalid text only sets `rawError`. */
     public validateRaw(): void {
         this.rawTimer = null;
-        const result = parseRawWhere(this.rawText);
+        const result = RawWhere.parse(this.rawText);
         if (!result.ok) {
             this.rawError = result.error;
             return;
@@ -443,7 +440,7 @@ export class ListQueryState {
     /** Parses the raw text; invalid text shows its error and keeps the old `where`. */
     public commitRaw(): void {
         this.clearRawTimer();
-        const result = parseRawWhere(this.rawText);
+        const result = RawWhere.parse(this.rawText);
         if (!result.ok) {
             this.rawError = result.error;
             return;
@@ -461,7 +458,7 @@ export class ListQueryState {
 
     private apply(where: unknown): void {
         this.rawWhere = isRecord(where) ? { ...where } : undefined;
-        const result = whereToConditions(where, this.fields ?? [], this.options);
+        const result = ListQueryWhere.read(where, this.fields ?? [], this.options);
         this.edited = false;
         if (!result.representable) {
             this.readLayout = null;

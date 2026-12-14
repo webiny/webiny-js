@@ -1,5 +1,5 @@
 import type { TagProps } from "@webiny/admin-ui";
-import type { MenuStatusKind } from "./MenuList/menuStatusState.js";
+import type { MenuStatusKind } from "./MenuList/MenuStatusState.js";
 
 export interface StatusTag {
     text: string;

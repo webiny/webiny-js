@@ -26,8 +26,7 @@ import type { MenuListRow } from "./abstractions.js";
 import type { MenuListViewModel } from "./abstractions.js";
 import type { MenuRebuildResult } from "./abstractions.js";
 import { MenuSummaryDataSource } from "./MenuSummaryDataSource.js";
-import { menuActionState } from "../menuActionState.js";
-import type { MenuActionState } from "../menuActionState.js";
+import { MenuActionState } from "../MenuActionState.js";
 
 /** The build messages update the list; this quiet read only covers a message that never came. */
 const BUILD_FALLBACK_MS = 60_000;
@@ -405,7 +404,7 @@ class MenuListPresenterImpl implements IMenuListPresenter {
     }
 
     private actionState(summary: MenuSummary): MenuActionState {
-        return menuActionState(summary, {
+        return MenuActionState.from(summary, {
             canCreate: this.permissions.canCreate("menu"),
             canEdit: this.permissions.canEdit("menu"),
             canDelete: this.permissions.canDelete("menu")

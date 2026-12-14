@@ -3,7 +3,7 @@ import { runInAction } from "mobx";
 import { MAX_SLUG_LENGTH } from "~/shared/menuSlug.js";
 import { MIN_SLUG_LENGTH } from "~/shared/menuSlug.js";
 import { SLUG_PATTERN } from "~/shared/menuSlug.js";
-import { slugFromTitle } from "~/admin/domain/slugFromTitle.js";
+import { MenuSlug } from "~/admin/domain/MenuSlug.js";
 import type { CheckMenuSlugUseCase } from "~/admin/features/CheckMenuSlug/abstractions.js";
 import type { IdentifierState } from "./IdentifierState.js";
 
@@ -88,7 +88,8 @@ export class IdentifierCheck {
     /** Follows the title as a slug, until `set` was called. */
     followTitle(title: string): void {
         if (!this.edited) {
-            this.change(slugFromTitle(title));
+            const slug = MenuSlug.fromTitle(title);
+            this.change(slug);
         }
     }
 

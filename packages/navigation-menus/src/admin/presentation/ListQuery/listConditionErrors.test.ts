@@ -2,7 +2,7 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import type { QueryRow } from "~/admin/domain/listQuery/QueryRow.js";
-import type { ConditionErrors } from "~/admin/domain/listQuery/conditionErrors.js";
+import type { ConditionErrors } from "~/admin/domain/listQuery/ConditionErrors.js";
 import { createQueryFields } from "~/admin/testing/createQueryFields.js";
 import { listConditionErrors } from "./listConditionErrors.js";
 
