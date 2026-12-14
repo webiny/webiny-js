@@ -1108,3 +1108,7 @@ Question 138 is built (the latest draft is published from an older revision). Op
 139. While you view an older revision, the latest draft's ⋯ item reads "Roll back to this revision", but it publishes that draft: the dialog says "Publish revision <n>?" with "The live menu is replaced with revision <n>." and the toast says "Menu published.". Should the item read "Publish this revision" on the latest draft?
 140. When publishing or rolling back another revision fails validation while you view an older revision, only the server message shows (often "Validation failed."). Should it say more, for example "Open revision <n> to see the errors."?
 141. After a newer revision goes live, the replaced revision is "Unpublished" in the API and in the editor header, but the Revisions drawer tags every non-live revision "Draft" (the tags are Live / Current / Draft). Should the drawer show "Unpublished" for a revision that was live before?
+
+### Plan 13 (2026-12-14)
+
+Questions 139–141 are built (`docs/.bruno/plans/2026-12-14-navigation-menus-13-designer-round4.md`). No open designer questions from plans 10–13.
