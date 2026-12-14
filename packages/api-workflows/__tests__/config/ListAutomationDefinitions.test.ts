@@ -244,6 +244,7 @@ describe("ListAutomationDefinitionsUseCase (R138)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }

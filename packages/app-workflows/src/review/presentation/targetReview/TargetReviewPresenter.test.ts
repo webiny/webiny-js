@@ -13,8 +13,7 @@ import type { Identity } from "@webiny/app-admin/domain/Identity.js";
 import type { ITeam } from "@webiny/app-admin/domain/Identity.js";
 import { IdentityContext } from "@webiny/app-admin/features/security/IdentityContext/abstractions.js";
 import { ReviewActivity } from "~/review/activity/abstractions.js";
-import { PublishingOverridesRepository } from "~/review/publishingOverrides/repository/abstractions.js";
-import { createFakePublishingOverridesRepository } from "~/review/testing/FakePublishingOverridesRepository.js";
+import { createWorkflowsIdentityContext } from "~/review/testing/createWorkflowsIdentityContext.js";
 import { StepState } from "~/review/domain/StepState.js";
 import type { StepStateValue } from "~/review/domain/StepState.js";
 import { createActor } from "~/review/testing/createActor.js";
@@ -74,13 +73,8 @@ const createParams = (overrides: Partial<TargetReviewInitParams> = {}): TargetRe
     };
 };
 
-const createIdentityContext = (teams: ITeam[]): IdentityContext.Interface => {
-    const identity = { teams } as unknown as Identity;
-    return { getIdentity: () => identity, setIdentity: vi.fn(), clear: vi.fn() };
-};
-
 // One fake per injected use case (R355): the namespace has a workflow, the revision no review.
-const createSetup = (teams: ITeam[] = []) => {
+const createSetup = (teams: ITeam[] = [], permissions: Identity.Permission[] = []) => {
     const container = new Container();
     const publisher = { publish: vi.fn().mockResolvedValue(undefined) };
     const activity = createFakeActivity();
@@ -98,10 +92,9 @@ const createSetup = (teams: ITeam[] = []) => {
     container.registerInstance(EventPublisher, publisher);
     container.registerInstance(ReviewActivity, activity);
     container.registerInstance(
-        PublishingOverridesRepository,
-        createFakePublishingOverridesRepository()
+        IdentityContext,
+        createWorkflowsIdentityContext({ teams, permissions })
     );
-    container.registerInstance(IdentityContext, createIdentityContext(teams));
     TargetReviewPresenterFeature.register(container);
     const { presenter } = TargetReviewPresenterFeature.resolve(container);
     return { container, presenter, publisher, activity, getBoundWorkflow, getTargetReview };
@@ -137,6 +130,39 @@ describe("TargetReviewPresenter", () => {
         await setup.presenter.init(createParams());
 
         expect(setup.presenter.vm.message).toBe("Waiting in the Legal team pool.");
+    });
+
+    it.each([
+        ["full access", [{ name: "*" }], true],
+        ["Workflows full access", [{ name: "workflows.*" }], true],
+        [
+            "a scope covering the namespace",
+            [{ name: "workflows", forcePublish: [{ app: "cms", targets: ["article"] }] }],
+            true
+        ],
+        [
+            "a scope of the app with every target",
+            [{ name: "workflows", forcePublish: [{ app: "cms", targets: ["*"] }] }],
+            true
+        ],
+        [
+            "a scope of another model",
+            [{ name: "workflows", forcePublish: [{ app: "cms", targets: ["product"] }] }],
+            false
+        ],
+        [
+            "a scope of another app",
+            [{ name: "workflows", forcePublish: [{ app: "wb", targets: ["*"] }] }],
+            false
+        ],
+        ["a workflows permission without the flag", [{ name: "workflows", editor: true }], false],
+        ["no permissions", [], false]
+    ])("force publishes with %s: %s", async (_name, permissions, expected) => {
+        setup = createSetup([], permissions);
+
+        await setup.presenter.init(createParams());
+
+        expect(setup.presenter.vm.isForcePublish).toBe(expected);
     });
 
     it("starts in the loading status before init", () => {

@@ -24,6 +24,8 @@ export interface IWorkflowRepository {
     list(
         params: WorkflowRepositoryListParams
     ): Promise<Result<WorkflowRepositoryListResult, WorkflowPersistenceError>>;
+    // The workflow bound to a namespace, or `null`; read once per request.
+    getBound(model: string): Promise<Result<Workflow | null, WorkflowPersistenceError>>;
     create(values: WorkflowValues): Promise<Result<Workflow, WorkflowPersistenceError>>;
     update(
         values: WorkflowValues

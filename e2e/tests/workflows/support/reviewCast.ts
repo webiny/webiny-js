@@ -35,12 +35,19 @@ interface CastMember {
     teams: TestTeam[];
 }
 
-/** Creates the role, both teams and the four users, every name unique to `runId`. */
-export const createReviewCast = async (session: ApiSession, runId: string): Promise<ReviewCast> => {
+/**
+ * Creates the role, both teams and the four users, every name unique to `runId`. `extraPermissions`
+ * are added to the role's Headless CMS access.
+ */
+export const createReviewCast = async (
+    session: ApiSession,
+    runId: string,
+    extraPermissions: RolePermission[] = []
+): Promise<ReviewCast> => {
     const roleId = await createTestRole(session, {
         name: `E2E review people ${runId}`,
         slug: `e2e-review-people-${runId}`,
-        permissions: AUTHOR_PERMISSIONS
+        permissions: [...AUTHOR_PERMISSIONS, ...extraPermissions]
     });
     const teamA = await createTestTeam(session, `${runId}-a`);
     const teamB = await createTestTeam(session, `${runId}-b`);

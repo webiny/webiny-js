@@ -46,7 +46,7 @@ describe("ExclusionsPagePresenter: dialog gate (R329, Review Focus 1)", () => {
 
         expect(presenter.vm.canAdd).toBe(false);
         expectNoDialogOpens(presenter);
-        pending.resolve(Result.ok({ exclusions: [createAnaExclusion()], publishingOverrides: [] }));
+        pending.resolve(Result.ok({ exclusions: [createAnaExclusion()] }));
         await init;
     });
 
@@ -141,8 +141,7 @@ describe("ExclusionsPagePresenter: the dialogs' source (R318, R322, R337)", () =
                 createAnaExclusion(),
                 createCidExclusion(),
                 { userId: "user-dan", reason: null, endsOn: null }
-            ],
-            publishingOverrides: []
+            ]
         };
 
         presenter.applySaved({ settings: saved, change: "add", user: dan });
@@ -168,8 +167,7 @@ describe("ExclusionsPagePresenter: the dialogs' source (R318, R322, R337)", () =
 
         presenter.applySaved({
             settings: {
-                exclusions: [createAnaExclusion(), createCidExclusion()],
-                publishingOverrides: []
+                exclusions: [createAnaExclusion(), createCidExclusion()]
             },
             change: "edit",
             user: null
@@ -177,7 +175,7 @@ describe("ExclusionsPagePresenter: the dialogs' source (R318, R322, R337)", () =
         expect(presenter.vm.tab).toBe("expired");
 
         presenter.applySaved({
-            settings: { exclusions: [createAnaExclusion()], publishingOverrides: [] },
+            settings: { exclusions: [createAnaExclusion()] },
             change: "remove",
             user: null
         });
@@ -190,7 +188,7 @@ describe("ExclusionsPagePresenter: the dialogs' source (R318, R322, R337)", () =
         presenter.openEdit("user-ana");
 
         presenter.applySaved({
-            settings: { exclusions: [createAnaExclusion()], publishingOverrides: [] },
+            settings: { exclusions: [createAnaExclusion()] },
             change: "edit",
             user: null
         });

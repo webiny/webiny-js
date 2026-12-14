@@ -4,24 +4,24 @@ import type {
     ReviewPersistenceError,
     ReviewPublishBlockedError
 } from "@webiny/api-workflows/domain/review/errors.js";
-import type { WorkflowSettingsPersistenceError } from "@webiny/api-workflows/domain/settings/errors.js";
 
 export interface ApprovedReviewPublishRuleParams {
     /** Review namespace id, e.g. "cms.article" or "wb.page". */
     namespace: string;
     targetRevisionId: string;
     /**
-     * Lets a user on the force publish list publish past an unapproved review (immediate publish
-     * paths only); `false` by default. The schedule guards never pass it.
+     * Lets an identity with the force publish permission publish past an unapproved review
+     * (immediate publish paths only); `false` by default. The schedule guards never pass it.
      */
     allowForcePublish?: boolean;
+    /* The revision is being created, so it has no review and the lookup is skipped. */
+    newRevision?: boolean;
 }
 
 export interface IApprovedReviewPublishRuleErrors {
     publishBlocked: ReviewPublishBlockedError;
     workflowPersistence: WorkflowPersistenceError;
     reviewPersistence: ReviewPersistenceError;
-    settingsPersistence: WorkflowSettingsPersistenceError;
 }
 
 type RuleError = IApprovedReviewPublishRuleErrors[keyof IApprovedReviewPublishRuleErrors];
@@ -33,11 +33,11 @@ export interface IApprovedReviewPublishRule {
 /**
  * The publish rule of the review adapters (spec 5.1, D79, D121, R53): with a workflow bound to the
  * namespace, a revision may be published only with its active review approved or overridden.
- * Otherwise, with `allowForcePublish`, an admin user on the force publish list may still publish it
- * now; the rule then records a `ForcePublishMarkers` marker. Never inside a scheduled run and never
- * outside a marker scope. Lookup failures fail (fail closed). Shared by the publish hooks and the
+ * Otherwise, with `allowForcePublish`, an admin user or API key with the `forcePublish` permission for the namespace may still
+ * publish it now; the rule then records a `ForcePublishMarkers` marker. Never inside a scheduled run and never
+ * outside a marker scope (the create-as-published handlers open their own). Lookup failures fail (fail closed). Shared by the publish hooks and the
  * scheduler guards, which call it without the override: scheduling a publish is allowed exactly
- * when publishing now is allowed without force publish (refines D221), so a listed user can
+ * when publishing now is allowed without force publish (refines D221), so a force publisher can
  * publish an unapproved revision now but not schedule it.
  */
 export const ApprovedReviewPublishRule = createAbstraction<IApprovedReviewPublishRule>(
@@ -63,7 +63,5 @@ declare module "@webiny/api-scheduler/features/ScheduleAction/abstractions.js" {
         workflowPersistence: WorkflowPersistenceError;
         /** The review lookup failed; the schedule is refused (fail closed). */
         reviewPersistence: ReviewPersistenceError;
-        /** The settings lookup failed; the schedule is refused (fail closed). */
-        settingsPersistence: WorkflowSettingsPersistenceError;
     }
 }

@@ -10,20 +10,9 @@ export interface WorkflowExclusion {
     endsOn: string | null;
 }
 
-/*
- * One user allowed to force publish in one app. `app` and the `targets` are opaque here: the app
- * packages give them meaning. `["*"]` stands for every target of the app; the list is never empty.
- */
-export interface WorkflowPublishingOverride {
-    userId: string;
-    app: string;
-    targets: string[];
-}
-
 // The tenant's workflow settings record.
 export interface WorkflowSettings {
     exclusions: WorkflowExclusion[];
-    publishingOverrides: WorkflowPublishingOverride[];
 }
 
 /*
@@ -32,5 +21,4 @@ export interface WorkflowSettings {
  */
 export interface WorkflowSettingsUpdate {
     exclusions?: WorkflowExclusion[];
-    publishingOverrides?: WorkflowPublishingOverride[];
 }

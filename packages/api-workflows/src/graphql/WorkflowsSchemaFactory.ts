@@ -5,7 +5,6 @@ import { ListErrorResponse } from "@webiny/api-graphql";
 import { ListResponse } from "@webiny/api-graphql";
 import { Response } from "@webiny/api-graphql";
 import { Logger } from "@webiny/api-core/features/logger/index.js";
-import { GetMyPublishingOverridesUseCase } from "~/features/config/GetMyPublishingOverrides/index.js";
 import { hasErrorSource } from "~/domain/hasErrorSource.js";
 import { GetWorkflowSettingsForEditorUseCase } from "~/features/config/GetWorkflowSettingsForEditor/index.js";
 import { SaveWorkflowSettingsForEditorUseCase } from "~/features/config/SaveWorkflowSettingsForEditor/index.js";
@@ -19,11 +18,7 @@ import { ListReviewCandidateTeamsUseCase } from "~/features/review/ListReviewCan
 import { ListReviewsAcrossAppsUseCase } from "~/features/review/ListReviewsAcrossApps/index.js";
 import { REVIEW_STEP_TYPE } from "~/domain/workflow/stepTypes.js";
 import { parseReviewStepConfig } from "~/domain/workflow/reviewStepConfigSchema.js";
-import type {
-    WorkflowExclusion,
-    WorkflowPublishingOverride,
-    WorkflowSettingsInput
-} from "~/domain/settings/types.js";
+import type { WorkflowExclusion, WorkflowSettingsInput } from "~/domain/settings/types.js";
 
 interface GetSettingsArgs {
     includeExpired?: boolean | null;
@@ -35,15 +30,8 @@ interface ExclusionInputArgs {
     endsOn?: string | null;
 }
 
-interface PublishingOverrideInputArgs {
-    userId: string;
-    app: string;
-    targets: string[];
-}
-
 interface SettingsInputArgs {
     exclusions?: ExclusionInputArgs[] | null;
-    publishingOverrides?: PublishingOverrideInputArgs[] | null;
 }
 
 interface UpdateSettingsArgs {
@@ -105,17 +93,6 @@ const toWorkflowSettings = (input: SettingsInputArgs): WorkflowSettingsInput => 
                           ...(exclusion.endsOn ? { endsOn: exclusion.endsOn } : {})
                       };
                   })
-              }
-            : {}),
-        ...(input.publishingOverrides
-            ? {
-                  publishingOverrides: input.publishingOverrides.map(
-                      (override): WorkflowPublishingOverride => ({
-                          userId: override.userId,
-                          app: override.app,
-                          targets: override.targets
-                      })
-                  )
               }
             : {})
     };
@@ -504,15 +481,8 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         endsOn: DateTime
     }
 
-    type WorkflowsPublishingOverride {
-        userId: String!
-        app: String!
-        targets: [String!]!
-    }
-
     type WorkflowsSettings {
         exclusions: [WorkflowsExclusion!]!
-        publishingOverrides: [WorkflowsPublishingOverride!]!
     }
 
     type WorkflowsSettingsResponse {
@@ -527,15 +497,8 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         endsOn: String
     }
 
-    input WorkflowsPublishingOverrideInput {
-        userId: String!
-        app: String!
-        targets: [String!]!
-    }
-
     input WorkflowsSettingsInput {
         exclusions: [WorkflowsExclusionInput!]
-        publishingOverrides: [WorkflowsPublishingOverrideInput!]
     }
 
     type WorkflowsStepType {
@@ -638,11 +601,6 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
         error: WorkflowsError
     }
 
-    type WorkflowsPublishingOverrideListResponse {
-        data: [WorkflowsPublishingOverride!]
-        error: WorkflowsError
-    }
-
     "Whose reviews the list across apps shows."
     enum WorkflowsReviewsAcrossAppsScope {
         assignedToMe
@@ -664,8 +622,6 @@ const ROOT_TYPE_DEFS = /* GraphQL */ `
 
     type WorkflowsQuery {
         getSettings(includeExpired: Boolean): WorkflowsSettingsResponse!
-        "The caller's own rows of the force publish list; needs no workflows permission."
-        listMyPublishingOverrides: WorkflowsPublishingOverrideListResponse!
         listStepTypes: WorkflowsStepTypeListResponse!
         listAutomationDefinitions: WorkflowsAutomationDefinitionListResponse!
         listAiTools: WorkflowsAiToolListResponse!
@@ -861,26 +817,6 @@ class WorkflowsSchemaFactoryImpl implements GraphQLSchemaFactory.Interface {
                     const result = await getSettings.execute({
                         includeExpired: args.includeExpired === true
                     });
-                    if (result.isFail()) {
-                        if (hasErrorSource(result.error)) {
-                            logger.error({ err: result.error.source }, result.error.message);
-                        }
-                        return new ErrorResponse(result.error);
-                    }
-                    return new Response(result.value);
-                };
-            }
-        });
-
-        builder.addResolver({
-            path: "WorkflowsQuery.listMyPublishingOverrides",
-            dependencies: [GetMyPublishingOverridesUseCase, Logger],
-            resolver: (
-                getOverrides: GetMyPublishingOverridesUseCase.Interface,
-                logger: Logger.Interface
-            ) => {
-                return async () => {
-                    const result = await getOverrides.execute();
                     if (result.isFail()) {
                         if (hasErrorSource(result.error)) {
                             logger.error({ err: result.error.source }, result.error.message);

@@ -25,7 +25,7 @@ describe("Workflow settings use cases", () => {
         const result = await getSettings.execute();
 
         expect(result.isOk()).toBe(true);
-        expect(result.value).toEqual({ exclusions: [], publishingOverrides: [] });
+        expect(result.value).toEqual({ exclusions: [] });
     });
 
     it("saves exclusions and hides expired ones unless asked", async () => {
@@ -57,8 +57,7 @@ describe("Workflow settings use cases", () => {
     it("rejects a second entry for the same user and keeps the stored record", async () => {
         const { saveSettings, getSettings } = await createUseCases();
         const stored = {
-            exclusions: [{ userId: "user-z", reason: "Parental leave" }],
-            publishingOverrides: []
+            exclusions: [{ userId: "user-z", reason: "Parental leave" }]
         };
         expectOk(await saveSettings.execute(stored));
 
@@ -75,8 +74,7 @@ describe("Workflow settings use cases", () => {
         const { context } = await createContextHandler();
         const getSettings = context.container.resolve(GetWorkflowSettingsUseCase);
         expect(expectOk(await getSettings.execute())).toEqual({
-            exclusions: [],
-            publishingOverrides: []
+            exclusions: []
         });
 
         // Written straight to the model, as a record from before the field existed.
@@ -89,8 +87,7 @@ describe("Workflow settings use cases", () => {
         );
 
         expect(expectOk(await getSettings.execute())).toEqual({
-            exclusions: [{ userId: "user-a" }],
-            publishingOverrides: []
+            exclusions: [{ userId: "user-a" }]
         });
     });
 
@@ -104,8 +101,7 @@ describe("Workflow settings use cases", () => {
 
         const result = expectOk(await getSettings.execute({ includeExpired: true }));
         expect(result).toEqual({
-            exclusions: [{ userId: "user-b", reason: "Training" }],
-            publishingOverrides: []
+            exclusions: [{ userId: "user-b", reason: "Training" }]
         });
     });
 });

@@ -93,10 +93,6 @@ vi.mock("@webiny/app-workflows/settings/mounting/ExclusionsSettings.js", () => {
     return { ExclusionsSettings: () => null };
 });
 
-vi.mock("@webiny/app-workflows/settings/mounting/ForcePublishSettings.js", () => {
-    return { ForcePublishSettings: () => null };
-});
-
 vi.mock(
     "@webiny/app-workflows/review/publishingOverrides/components/ForcePublishConfirmConfig.js",
     () => {

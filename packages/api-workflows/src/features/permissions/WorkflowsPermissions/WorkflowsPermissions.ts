@@ -2,6 +2,7 @@ import { IdentityContext } from "@webiny/api-core/features/security/IdentityCont
 import { WORKFLOWS_PERMISSION } from "~/constants.js";
 import type { IWorkflowsSecurityPermission } from "~/types.js";
 import type { WorkflowsPermissionSet } from "~/domain/permissions/types.js";
+import { ForcePublishScope } from "~/domain/permissions/ForcePublishScope.js";
 import { WorkflowsPermissions as Abstraction } from "./abstractions.js";
 
 const FULL_ACCESS_PERMISSION = `${WORKFLOWS_PERMISSION}.*`;
@@ -43,6 +44,22 @@ class WorkflowsPermissionsImpl implements Abstraction.Interface {
                 WORKFLOWS_PERMISSION
             );
         return permissions.some(permission => permission.reassign === true);
+    }
+
+    public async canForcePublish(namespace: string): Promise<boolean> {
+        // Granted when full access, or when any `workflows` permission (one per role) has a scope
+        // covering the namespace.
+        if (await this.isFullAccess()) {
+            return true;
+        }
+        const permissions =
+            await this.identityContext.getPermissions<IWorkflowsSecurityPermission>(
+                WORKFLOWS_PERMISSION
+            );
+        return permissions.some(permission => {
+            const scopes = permission.forcePublish ?? [];
+            return scopes.some(scope => ForcePublishScope.from(scope).matches(namespace));
+        });
     }
 
     public async getPermissionSet(): Promise<WorkflowsPermissionSet> {

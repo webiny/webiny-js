@@ -50,6 +50,7 @@ export const registerFakeWorkflowsAccess = (
             return canEdit;
         },
         canReassign: async () => false,
+        canForcePublish: async () => false,
         getPermissionSet: async () => {
             return { fullAccess: canEdit === true, editor: canEdit === true, reassign: false };
         }

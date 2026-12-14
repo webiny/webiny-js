@@ -4,17 +4,14 @@ import { PublishPageUseCase } from "@webiny/api-website-builder/features/pages/P
 import { GetActiveTargetReviewUseCase } from "@webiny/api-workflows/features/review/GetActiveTargetReview/index.js";
 import { createUserContext } from "~tests/__helpers/userContext.js";
 import { createPage, expectOk } from "~tests/__helpers/pages.js";
+import { readPage, requestPageReview, storeWbWorkflow } from "~tests/__helpers/engine.js";
 import {
-    readPage,
-    requestPageReview,
-    savePublishingOverrides,
-    storeWbWorkflow
-} from "~tests/__helpers/engine.js";
-import { ADMIN } from "~tests/__helpers/identities.js";
+    ADMIN,
+    WB_PUBLISHER_WITHOUT_FORCE_PUBLISH,
+    WB_FORCE_PUBLISHER
+} from "~tests/__helpers/identities.js";
 import { captureLoggedErrors, loggedErrors } from "~tests/__helpers/CapturingLogger.js";
 import { failTargetSync } from "~tests/__helpers/FailingReviewTargetSync.js";
-
-const LISTED_ROWS = [{ userId: ADMIN.id, app: "wb", targets: ["page"] }];
 
 const publish = (context: CmsContext, id: string) => {
     return context.container.resolve(PublishPageUseCase).execute({ id });
@@ -33,10 +30,12 @@ beforeEach(() => {
 });
 
 describe("force publish of a page", () => {
-    it("lets a listed user publish an in-review page and marks the review overridden", async () => {
-        const context = await createUserContext({ legacyPlugins: [captureLoggedErrors] });
+    it("lets a force publisher publish an in-review page and marks the review overridden", async () => {
+        const context = await createUserContext({
+            permissions: WB_FORCE_PUBLISHER,
+            legacyPlugins: [captureLoggedErrors]
+        });
         await storeWbWorkflow(context);
-        await savePublishingOverrides(context, LISTED_ROWS);
         const page = await createPage(context, { title: "In review" });
         await requestPageReview(context, page);
 
@@ -50,8 +49,11 @@ describe("force publish of a page", () => {
         expect(loggedErrors).toEqual([]);
     });
 
-    it("still blocks an unlisted user", async () => {
-        const context = await createUserContext({ legacyPlugins: [captureLoggedErrors] });
+    it("still blocks an admin without the flag", async () => {
+        const context = await createUserContext({
+            permissions: WB_PUBLISHER_WITHOUT_FORCE_PUBLISH,
+            legacyPlugins: [captureLoggedErrors]
+        });
         await storeWbWorkflow(context);
         const page = await createPage(context, { title: "In review" });
         await requestPageReview(context, page);
@@ -66,10 +68,10 @@ describe("force publish of a page", () => {
     it("logs and still succeeds when marking fails", async () => {
         const setup = await createUserContext();
         await storeWbWorkflow(setup);
-        await savePublishingOverrides(setup, LISTED_ROWS);
         const page = await createPage(setup, { title: "In review" });
         await requestPageReview(setup, page);
         const context = await createUserContext({
+            permissions: WB_FORCE_PUBLISHER,
             legacyPlugins: [captureLoggedErrors, failTargetSync]
         });
 

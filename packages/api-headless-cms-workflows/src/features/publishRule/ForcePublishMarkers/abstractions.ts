@@ -25,7 +25,8 @@ export interface IForcePublishMarkers {
 /**
  * Forced-publish markers of the current publish call chain (force publish spec, section 3). The
  * publish decorators open the scope around the whole use case; `ApprovedReviewPublishRule` writes a
- * marker only when the override let the publish through, and the after-publish handlers read it.
+ * marker only when the override let the publish through, and the after-publish handlers read it. The
+ * create-as-published handlers open their own scope; the marker they write is not read.
  */
 export const ForcePublishMarkers = createAbstraction<IForcePublishMarkers>(
     "CmsWorkflows/ForcePublishMarkers"

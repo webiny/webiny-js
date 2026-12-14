@@ -486,6 +486,7 @@ describe("ListWorkflowUsersUseCase (D48, D117, R123, R286)", () => {
                     isFullAccess: throwing,
                     canEdit: throwing,
                     canReassign: throwing,
+                    canForcePublish: throwing,
                     getPermissionSet: throwing
                 });
             }

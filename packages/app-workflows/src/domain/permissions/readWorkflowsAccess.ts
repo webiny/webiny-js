@@ -1,5 +1,6 @@
 import { minimatch } from "minimatch";
 import type { Permission } from "@webiny/app-admin";
+import type { WorkflowsForcePublishScopeData } from "~/types.js";
 import type { WorkflowsAccess } from "./WorkflowsAccess.js";
 
 const WORKFLOWS_FULL_ACCESS_NAME = "workflows.*";
@@ -17,7 +18,7 @@ const WORKFLOWS_PERMISSION_NAME = "workflows";
  */
 export const readWorkflowsAccess = (value: Permission[]): WorkflowsAccess => {
     if (!Array.isArray(value)) {
-        return { level: "none", editor: false, reassign: false, locked: false };
+        return { level: "none", editor: false, reassign: false, forcePublish: null, locked: false };
     }
 
     // `minimatch` throws on a pattern that is not a string, so an entry without a name is skipped.
@@ -28,21 +29,29 @@ export const readWorkflowsAccess = (value: Permission[]): WorkflowsAccess => {
         return minimatch(WORKFLOWS_FULL_ACCESS_NAME, entry.name);
     });
     if (lockedAccess) {
-        return { level: "full", editor: false, reassign: false, locked: true };
+        return { level: "full", editor: false, reassign: false, forcePublish: null, locked: true };
     }
 
     const fullAccess = value.some(entry => entry.name === WORKFLOWS_FULL_ACCESS_NAME);
     if (fullAccess) {
-        return { level: "full", editor: false, reassign: false, locked: false };
+        return { level: "full", editor: false, reassign: false, forcePublish: null, locked: false };
     }
 
     const entries = value.filter(entry => entry.name === WORKFLOWS_PERMISSION_NAME);
     if (entries.length === 0) {
-        return { level: "none", editor: false, reassign: false, locked: false };
+        return { level: "none", editor: false, reassign: false, forcePublish: null, locked: false };
     }
 
     const editor = entries.some(entry => entry.editor === true);
     const reassign = entries.some(entry => entry.reassign === true);
 
-    return { level: "custom", editor, reassign, locked: false };
+    // Ticked when any entry carries a `forcePublish` list; every entry's scopes add up.
+    let forcePublish: WorkflowsForcePublishScopeData[] | null = null;
+    for (const entry of entries) {
+        if (Array.isArray(entry.forcePublish)) {
+            forcePublish = [...(forcePublish ?? []), ...entry.forcePublish];
+        }
+    }
+
+    return { level: "custom", editor, reassign, forcePublish, locked: false };
 };

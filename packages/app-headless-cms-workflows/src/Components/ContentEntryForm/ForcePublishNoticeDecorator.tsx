@@ -25,7 +25,7 @@ const ForcePublishNotice = createReactiveComponent(() => {
 });
 
 /*
- * Decorates the "Publish entry" dialog to tell a listed user that publishing now overrides the
+ * Decorates the "Publish entry" dialog to tell a user who may force publish that publishing now overrides the
  * entry's review (or the missing one).
  */
 export const ForcePublishNoticeDecorator = PublishEntryConfirmDialog.createDecorator(Original => {
