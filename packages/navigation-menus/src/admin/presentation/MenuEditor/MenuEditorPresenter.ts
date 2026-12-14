@@ -129,6 +129,7 @@ import { NotBuiltMembers } from "./NotBuiltMembers.js";
 import type { NotBuiltMembersHost } from "./NotBuiltMembersHost.js";
 import { QuietReload } from "./QuietReload.js";
 import type { QuietReloadHost } from "./QuietReloadHost.js";
+import { RevisionWriteConfirmText } from "./RevisionWriteConfirmText.js";
 import { RevisionWrites } from "./RevisionWrites.js";
 import type { RevisionWritesHost } from "./RevisionWritesHost.js";
 import { searchNodes } from "./searchNodes.js";
@@ -157,7 +158,6 @@ const SAVED_TEXT = "Menu saved.";
 // Placeholders: the loader over the editor while a write runs.
 const SAVING_TEXT = "Saving…";
 const PUBLISHING_TEXT = "Publishing…";
-const PUBLISHED_TEXT = "Menu published.";
 const FIX_ERRORS_TEXT = "Fix the errors before saving.";
 const FIX_SETTINGS_ERRORS_TEXT = "Fix the errors in Menu settings before saving.";
 const OPEN_SETTINGS_TEXT = "Open";
@@ -968,7 +968,7 @@ class MenuEditorPresenterImpl
             this.adoptPublish(published);
         });
         void this.revisions.reload();
-        this.notifier?.success(PUBLISHED_TEXT);
+        this.notifier?.success(RevisionWriteConfirmText.PUBLISHED);
     }
 
     async publishRevision(revisionId: string, version: number): Promise<void> {

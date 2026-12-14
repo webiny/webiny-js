@@ -289,6 +289,23 @@ describe("RevisionsDrawer", () => {
         expect(goToRoute).toHaveBeenLastCalledWith(Routes.Editor, { menuId: "main" });
     });
 
+    it("offers the latest revision's rollback enabled while an older one is open", async () => {
+        const { publishRevision } = await setup({
+            host: {
+                viewingRevision: { id: "main#0001", version: 1, status: "unpublished" },
+                publishDisabledReason: "Open the latest revision to publish."
+            }
+        });
+
+        const items = await openMenu(3);
+        const rollback = itemNamed(items, "Roll back to this revision");
+        expect(rollback.getAttribute("aria-disabled")).not.toBe("true");
+        expect(rollback.hasAttribute("data-disabled")).toBe(false);
+        expect(describedReason(rollback)).toBeNull();
+        clickItem(items, "Roll back to this revision");
+        expect(publishRevision).toHaveBeenCalledWith("main#0003", 3);
+    });
+
     it("publishes a revision through the editor", async () => {
         const { publishRevision } = await setup();
 

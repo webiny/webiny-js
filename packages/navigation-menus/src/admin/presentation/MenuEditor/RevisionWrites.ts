@@ -5,8 +5,8 @@ import type { DeleteMenuRevisionUseCase } from "~/admin/features/DeleteMenuRevis
 import type { PublishMenuUseCase } from "~/admin/features/PublishMenu/abstractions.js";
 import type { UnpublishMenuUseCase } from "~/admin/features/UnpublishMenu/abstractions.js";
 import type { RevisionDeleteOutcome } from "./abstractions.js";
+import type { RevisionWriteAction } from "./abstractions.js";
 import type { MenuWriteError } from "./MenuWriteError.js";
-import type { ModeSwitchAction } from "./modeSwitchText.js";
 import { switchesToDraft } from "./modeSwitchText.js";
 import { SYNC_MODE_DRAFT_TITLE } from "./modeSwitchText.js";
 import { syncModeDraftMessage } from "./modeSwitchText.js";
@@ -31,7 +31,8 @@ export class RevisionWrites {
         if (!token) {
             return;
         }
-        if (revisionId === token.latestRevisionId) {
+        const isLatest = revisionId === token.latestRevisionId;
+        if (isLatest && !host.viewingRevision) {
             await host.publish();
             return;
         }
@@ -39,11 +40,19 @@ export class RevisionWrites {
         if (!row || !row.publishVisible || row.publishDisabledReason !== null || host.saving) {
             return;
         }
-        const switchesToDraft = this.switchesToDraft();
-        const text = RevisionWriteConfirmText.rollback(version, switchesToDraft);
+        let action: RevisionWriteAction = "rollback";
+        let text: RevisionWriteConfirmText;
+        if (isLatest) {
+            // A viewed revision is read-only, so there is nothing to save before.
+            action = "publish";
+            text = RevisionWriteConfirmText.publish(version);
+        } else {
+            const switchesToDraft = this.switchesToDraft();
+            text = RevisionWriteConfirmText.rollback(version, switchesToDraft);
+        }
         host.setDialog({
             kind: "revisionWrite",
-            action: "rollback",
+            action,
             title: text.title,
             body: text.body,
             confirmLabel: text.confirmLabel,
@@ -97,8 +106,11 @@ export class RevisionWrites {
         if (host.saving || host.group?.duplicating) {
             return;
         }
-        const success = `Rolled back to revision ${version}.`;
-        await this.writeRevision("rollback", version, success, () =>
+        let success = `Rolled back to revision ${version}.`;
+        if (dialog.action === "publish") {
+            success = RevisionWriteConfirmText.PUBLISHED;
+        }
+        await this.writeRevision(dialog.action, revisionId, version, success, () =>
             this.publishMenu.execute(revisionId, token)
         );
     }
@@ -161,7 +173,7 @@ export class RevisionWrites {
         }
         const menuTitle = this.host.menu?.title ?? "";
         const success = `${menuTitle} unpublished.`;
-        await this.writeRevision("unpublish", null, success, () =>
+        await this.writeRevision("unpublish", token.publishedRevisionId, null, success, () =>
             this.unpublishMenu.execute(menuId, token)
         );
     }
@@ -175,6 +187,12 @@ export class RevisionWrites {
         return this.host.copies.some(copy => copy.status === PUBLISHED_STATUS);
     }
 
+    /** A write to a revision other than the one open in a revision view. */
+    private writesAnotherRevision(revisionId: string | null): boolean {
+        const viewing = this.host.viewingRevision;
+        return viewing !== null && revisionId !== viewing.id;
+    }
+
     /** A copy in a publishing sync mode switches to Draft mode on unpublish and rollback. */
     private switchesToDraft(): boolean {
         const record = this.host.record;
@@ -182,12 +200,13 @@ export class RevisionWrites {
     }
 
     /**
-     * An unpublish or a rollback: adopts the result as a publish, shows the sync mode
-     * toast next to the success toast, or the write error (a stale token
-     * opens the stale dialog).
+     * An unpublish, a rollback or a publish of the latest revision: adopts the result as a
+     * publish, shows the sync mode toast next to the success toast, or the write error (a
+     * stale token opens the stale dialog).
      */
     private async writeRevision(
-        action: ModeSwitchAction,
+        action: RevisionWriteAction,
+        revisionId: string | null,
         version: number | null,
         success: string,
         write: () => Promise<Result<MenuWriteResult, MenuWriteError>>
@@ -201,8 +220,15 @@ export class RevisionWrites {
         const result = await write();
         if (result.isFail()) {
             const error = result.error;
+            const otherRevision = this.writesAnotherRevision(revisionId);
             runInAction(() => {
                 host.setSaving(false);
+                // Node ids are shared between revisions: another revision's issues would
+                // flag and select nodes of the viewed, read-only tree.
+                if (otherRevision && error.is("NavigationMenus/Menu/ValidationError")) {
+                    host.notifier?.error(error.message);
+                    return;
+                }
                 host.showWriteError(error);
             });
             return;
@@ -219,7 +245,7 @@ export class RevisionWrites {
         void host.build.refresh();
         void host.revisions.reload();
         host.notifier?.success(success);
-        if (written.syncModeChanged === "draft") {
+        if (written.syncModeChanged === "draft" && action !== "publish") {
             const languageLabel = host.languageLabel(host.menu?.language ?? null);
             const message = syncModeDraftMessage(action, version, languageLabel);
             const changeMode: EditorNotifierAction = {

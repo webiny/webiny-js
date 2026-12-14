@@ -94,17 +94,20 @@ export interface StaleDialogState {
     edits: UnsavedEdit[];
 }
 
+/** A publish of the latest revision from an older one never switches the sync mode. */
+export type RevisionWriteAction = ModeSwitchAction | "publish";
+
 /**
- * Confirms an unpublish or a rollback; on a copy that switches to Draft mode the body
- * says so.
+ * Confirms an unpublish, a rollback or a publish of the latest revision while an older one
+ * is open; on a copy that switches to Draft mode the body says so.
  */
 export interface RevisionWriteDialogState {
     kind: "revisionWrite";
-    action: ModeSwitchAction;
+    action: RevisionWriteAction;
     title: string;
     body: string;
     confirmLabel: string;
-    /** The revision to roll back to; null for an unpublish. */
+    /** The revision to roll back to or publish; null for an unpublish. */
     revisionId: string | null;
     version: number | null;
 }
