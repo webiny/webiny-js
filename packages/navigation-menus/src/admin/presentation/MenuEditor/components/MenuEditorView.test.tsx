@@ -786,7 +786,7 @@ describe("MenuEditorView", () => {
         expect(router.navigations).toEqual([{ route: Routes.Editor, params: { menuId: "main" } }]);
     });
 
-    it("shows Back to latest only while an older revision is open", async () => {
+    it("hides Back to latest on the latest revision", async () => {
         await renderView();
 
         expect(screen.queryByRole("button", { name: "Back to latest" })).toBeNull();
