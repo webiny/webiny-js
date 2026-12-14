@@ -195,6 +195,7 @@ class FakeEditorHost implements EditorHost {
     draft = new MenuDraft();
     menuIssues: MenuIssues = { title: null, settings: {} };
     saveWarnings: SettingsWarning[] = [];
+    unfinishedKeys: string[] = [];
     overrideChanges: IOverrideChange[] = [];
     // Only the URL overrides tests attach a real one.
     menuSettings = {} as unknown as MenuSettingsAbstraction.Interface;

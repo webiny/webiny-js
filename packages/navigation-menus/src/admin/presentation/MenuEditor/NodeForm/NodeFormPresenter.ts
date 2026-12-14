@@ -172,7 +172,8 @@ class NodeFormPresenterImpl implements INodeFormPresenter {
             .filter(key => issues.data[key] !== undefined)
             .map(key => key.split(".")[0])
             .filter(key => key !== TITLE_KEY);
-        const issueKeys = [...new Set(dataKeys)];
+        const keys = [...dataKeys, ...host.unfinishedKeys];
+        const issueKeys = [...new Set(keys)];
         if (issues.title !== null) {
             issueKeys.push(TITLE_KEY);
         }

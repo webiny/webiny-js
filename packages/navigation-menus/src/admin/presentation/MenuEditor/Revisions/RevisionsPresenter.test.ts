@@ -83,6 +83,7 @@ describe("RevisionsPresenter", () => {
             draft: new MenuDraft(),
             menuIssues: { title: null, settings: {} },
             saveWarnings: [],
+            unfinishedKeys: [],
             setTitle: vi.fn(),
             setMenuSetting: vi.fn(),
             removeMenuSetting: vi.fn(),

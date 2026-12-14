@@ -64,6 +64,7 @@ export interface NodeFormVm {
      * errors under them in `title` and `data` (save issues win per key).
      */
     issues: NodeValidationIssues;
+    /** The keys with an issue and the data keys the form reports as unfinished. */
     issueKeys: string[];
     /** Null unless the latest build skipped the node and its query is still invalid. */
     queryInvalid: QueryInvalidVm | null;

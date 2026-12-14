@@ -123,7 +123,9 @@ const Harness = (props: IHarnessProps) => {
         readOnly: props.readOnly,
         language: null,
         onTargetTitle: () => undefined,
-        languageLabel: (code: string | null) => code ?? "Any language"
+        languageLabel: (code: string | null) => code ?? "Any language",
+        onUnfinished: () => undefined,
+        saveAttempt: 0
     };
     return <WbPageListForm {...formProps} />;
 };

@@ -13,6 +13,8 @@ export interface ConditionRowProps {
     row: QueryRow;
     fields: QueryField[];
     error: string | null;
+    /** A save refuses the row: its value is missing. */
+    unfinished: boolean;
     readOnly: boolean;
     onRemove(key: string): void;
     onField(key: string, fieldId: string): void;
@@ -82,7 +84,10 @@ export const ConditionRow = (props: ConditionRowProps) => {
                     onChange={(value: string) => props.onOperator(row.key, value)}
                 />
             </div>
-            <div className={"flex-1"}>
+            <div
+                className={"flex-1"}
+                data-row-error={props.unfinished || props.error !== null ? "" : undefined}
+            >
                 {field ? (
                     <ConditionValueInput
                         field={field}
