@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import { createQueryFields } from "~/admin/testing/createQueryFields.js";
-import type { ConditionValue, QueryRow } from "./QueryRow.js";
+import type { ConditionValue } from "./QueryRow.js";
+import type { QueryRow } from "./QueryRow.js";
 import type { WhereLayout } from "./conditionsToWhere.js";
 import type { WhereReadOptions } from "./whereToConditions.js";
 import { conditionErrors } from "./conditionErrors.js";

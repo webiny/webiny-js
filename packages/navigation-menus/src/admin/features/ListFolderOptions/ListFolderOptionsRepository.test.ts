@@ -1,14 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { DomainError } from "@webiny/feature/admin";
 import { GatewayError } from "@webiny/app/errors/index.js";
 import type { FolderDto } from "~/admin/domain/FolderDto.js";
 import { MenuEditorPresenterFeature } from "~/admin/presentation/MenuEditor/feature.js";
-import {
-    ListFolderOptionsGateway,
-    ListFolderOptionsRepository as RepositoryAbstraction,
-    ListFolderOptionsUseCase as UseCaseAbstraction
-} from "./abstractions.js";
+import { ListFolderOptionsGateway } from "./abstractions.js";
+import { ListFolderOptionsRepository as RepositoryAbstraction } from "./abstractions.js";
+import { ListFolderOptionsUseCase as UseCaseAbstraction } from "./abstractions.js";
 import { ListFolderOptionsRepository } from "./ListFolderOptionsRepository.js";
 import { ListFolderOptionsUseCase } from "./ListFolderOptionsUseCase.js";
 
@@ -21,8 +22,8 @@ interface IDeferred {
     resolve: (value: FolderDto[]) => void;
 }
 
-const createGateway = (execute: ReturnType<typeof vi.fn>): IFakeGateway => {
-    return { execute } as IFakeGateway;
+const createGateway = (execute: IFakeGateway["execute"]): IFakeGateway => {
+    return { execute };
 };
 
 const createRepository = (gateway: IFakeGateway): RepositoryAbstraction.Interface => {

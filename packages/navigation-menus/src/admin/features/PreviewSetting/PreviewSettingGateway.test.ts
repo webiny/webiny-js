@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import { vi } from "vitest";
 import { Container } from "@webiny/di";
 import { MainGraphQLClient } from "@webiny/app/features/mainGraphQLClient/index.js";
 import { GatewayError } from "@webiny/app/errors/index.js";
@@ -8,7 +11,9 @@ import { PreviewSettingGateway } from "./PreviewSettingGateway.js";
 
 const createGateway = (execute: ReturnType<typeof vi.fn>): GatewayAbstraction.Interface => {
     const container = new Container();
-    container.registerInstance(MainGraphQLClient, { execute } as MainGraphQLClient.Interface);
+    container.registerInstance(MainGraphQLClient, {
+        execute
+    } as unknown as MainGraphQLClient.Interface);
     container.register(PreviewSettingGateway);
     return container.resolve(GatewayAbstraction);
 };
@@ -48,9 +53,12 @@ describe("PreviewSettingGateway", () => {
 
         const error = await createGateway(execute)
             .execute("k", "v", {})
-            .catch(e => e as GatewayError);
+            .catch((e: unknown) => e);
 
         expect(error).toBeInstanceOf(GatewayError);
-        expect((error as GatewayError).data).toEqual({ a: 1 });
+        if (!(error instanceof GatewayError)) {
+            throw error;
+        }
+        expect(error.data).toEqual({ a: 1 });
     });
 });

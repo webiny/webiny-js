@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
 import type { EditorNode } from "./EditorNode.js";
-import { describeUnsavedEdits, unsavedEditsAsText } from "./describeUnsavedEdits.js";
+import { describeUnsavedEdits } from "./describeUnsavedEdits.js";
+import { unsavedEditsAsText } from "./describeUnsavedEdits.js";
 import type { UnsavedEditsInput } from "./describeUnsavedEdits.js";
 
 const make = (id: string, title: string, children: EditorNode[] = []): EditorNode => ({
