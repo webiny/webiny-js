@@ -55,12 +55,12 @@ const RevisionActions = ({ presenter, row, onDelete }: ActionsProps) => {
     const { goToRoute } = useRouter();
     const menuId = presenter.vm.menuId;
 
-    // The latest revision opens without `revision`; the leave guard asks when dirty.
     let publishText = ROLLBACK_TEXT;
     if (row.publishAction === "publish") {
         publishText = PUBLISH_TEXT;
     }
 
+    // The latest revision opens without `revision`; the leave guard asks when dirty.
     const open = () =>
         goToRoute(Routes.Editor, row.isLatest ? { menuId } : { menuId, revision: row.id });
 
