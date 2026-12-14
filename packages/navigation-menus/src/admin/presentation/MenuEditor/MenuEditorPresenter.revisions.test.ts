@@ -1284,7 +1284,7 @@ describe("MenuEditorPresenter revisions", () => {
     });
 
     describe("opening a revision with kept issues", () => {
-        it("applies the kept issues of the loaded revision without a toast and clears them", async () => {
+        it("applies the kept issues of the loaded revision and clears them", async () => {
             await setup({ publishedRevisionId: "main#0004" });
             const focusBefore = presenter.focusErrorRequest;
             store.put("main#0006", VALIDATION_ISSUES);
@@ -1298,8 +1298,33 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.openedWithIssues).toBe(true);
             expect(presenter.menuSettings.vm.open).toBe(false);
             expect(notifier.error).not.toHaveBeenCalled();
-            expect(notifier.errorWithAction).not.toHaveBeenCalled();
             expect(store.take("main#0006")).toBeNull();
+        });
+
+        it("offers Menu settings in a toast when the kept issues are in nodes and settings", async () => {
+            await setup({ publishedRevisionId: "main#0004" });
+            store.put("main#0006", VALIDATION_ISSUES);
+
+            await presenter.load({ menuId: "main", revision: null });
+
+            expect(notifier.errorWithAction).toHaveBeenCalledTimes(1);
+            const action: EditorNotifierAction = notifier.errorWithAction.mock.calls[0][1];
+            expect(notifier.errorWithAction.mock.calls[0][0]).toBe(
+                "Fix the errors in Menu settings before saving."
+            );
+            expect(presenter.menuSettings.vm.open).toBe(false);
+            action.onClick();
+            expect(presenter.menuSettings.vm.open).toBe(true);
+        });
+
+        it("acknowledges the opened issues once the node form handled them", async () => {
+            await setup({ publishedRevisionId: "main#0004" });
+            store.put("main#0006", VALIDATION_ISSUES);
+            await presenter.load({ menuId: "main", revision: null });
+
+            presenter.acknowledgeOpenedIssues();
+
+            expect(presenter.openedWithIssues).toBe(false);
         });
 
         it("shows the kept issues of an older revision read-only", async () => {
@@ -1322,6 +1347,8 @@ describe("MenuEditorPresenter revisions", () => {
             expect(presenter.vm.nodeIssues).toEqual({});
             expect(presenter.vm.menuIssues.title).toBe("Needs a title.");
             expect(presenter.menuSettings.vm.open).toBe(true);
+            expect(presenter.openedWithIssues).toBe(false);
+            expect(notifier.errorWithAction).not.toHaveBeenCalled();
         });
 
         it("applies nothing from issues kept for another revision and drops them", async () => {
@@ -1347,6 +1374,42 @@ describe("MenuEditorPresenter revisions", () => {
 
             expect(presenter.openedWithIssues).toBe(false);
             expect(presenter.vm.nodeIssues).toEqual({});
+        });
+    });
+
+    describe("header writes", () => {
+        it("clears the kept issues after a successful save", async () => {
+            await setup({ publishedRevisionId: "main#0004" });
+            store.put("main#0005", VALIDATION_ISSUES);
+            updateMenu.mockResolvedValue(
+                Result.ok(writeResult("main", createTree(), { publishedRevisionId: "main#0004" }))
+            );
+            presenter.updateNode("a", { title: "Start" });
+
+            const saved = await presenter.save();
+
+            expect(saved).toBe(true);
+            expect(store.take("main#0005")).toBeNull();
+        });
+
+        it("clears the kept issues after a successful publish", async () => {
+            await setup({ publishedRevisionId: "main#0004" });
+            store.put("main#0005", VALIDATION_ISSUES);
+            publishMenu.mockResolvedValue(
+                Result.ok(
+                    writeResult(
+                        "main",
+                        createTree(),
+                        { publishedRevisionId: "main#0006" },
+                        { id: "main#0006", version: 6, status: "published" }
+                    )
+                )
+            );
+
+            await presenter.publish();
+
+            expect(publishMenu).toHaveBeenCalledTimes(1);
+            expect(store.take("main#0005")).toBeNull();
         });
     });
 

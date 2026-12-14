@@ -947,9 +947,27 @@ describe("NodeFormPanel", () => {
         it("focuses the first field in error when mounted after a load that applied kept issues", async () => {
             const { presenter } = await renderPanels({ keptIssues: CONTACT_URL_AND_TITLE });
 
-            expect(presenter.openedWithIssues).toBe(true);
             expect(formHeading().textContent).toBe("Contact");
             expect(document.activeElement).toBe(textInput(/URL/));
+            expect(presenter.openedWithIssues).toBe(false);
+        });
+
+        it("does not move the focus again when the panel remounts after the opened focus", async () => {
+            const { presenter } = await renderPanels({ keptIssues: CONTACT_URL_AND_TITLE });
+            expect(document.activeElement).toBe(textInput(/URL/));
+            cleanup();
+            expect(document.activeElement).toBe(document.body);
+
+            render(
+                <AdminUiProvider>
+                    <div data-testid={"form"}>
+                        <NodeFormPanel presenter={presenter} />
+                    </div>
+                </AdminUiProvider>
+            );
+
+            expect(formHeading().textContent).toBe("Contact");
+            expect(document.activeElement).toBe(document.body);
         });
 
         it("moves no focus when mounted after a load without kept issues", async () => {

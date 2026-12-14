@@ -207,6 +207,8 @@ export interface IMenuEditorPresenter extends EditorHost {
      * load, focuses the first field in error once.
      */
     readonly openedWithIssues: boolean;
+    /** The node form handled the focus request of an opened revision; later mounts stay put. */
+    acknowledgeOpenedIssues(): void;
     readonly build: BuildStatusPresenter.Interface;
     readonly revisions: RevisionsPresenter.Interface;
     readonly generated: GeneratedRowsPresenter.Interface;

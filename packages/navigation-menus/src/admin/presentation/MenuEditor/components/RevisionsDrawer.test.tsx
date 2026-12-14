@@ -301,10 +301,10 @@ describe("RevisionsDrawer", () => {
         });
 
         const items = await openMenu(3);
-        const rollback = itemNamed(items, "Publish this revision");
-        expect(rollback.getAttribute("aria-disabled")).not.toBe("true");
-        expect(rollback.hasAttribute("data-disabled")).toBe(false);
-        expect(describedReason(rollback)).toBeNull();
+        const publish = itemNamed(items, "Publish this revision");
+        expect(publish.getAttribute("aria-disabled")).not.toBe("true");
+        expect(publish.hasAttribute("data-disabled")).toBe(false);
+        expect(describedReason(publish)).toBeNull();
         clickItem(items, "Publish this revision");
         expect(publishRevision).toHaveBeenCalledWith("main#0003", 3);
     });
